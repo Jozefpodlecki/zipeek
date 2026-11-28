@@ -276,15 +276,18 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
 
     {
         let interaction = interaction.clone();
-        use_effect_with(interaction.last_incorrect, move |incorrect| {
-            let timeout = incorrect.map(|_| {
-                let interaction = interaction.clone();
-                Timeout::new(650, move || {
-                    interaction.dispatch(QuizInteractionAction::ClearIncorrect)
-                })
-            });
-            move || drop(timeout)
-        });
+        use_effect_with(
+            (interaction.last_incorrect, interaction.wrong_attempts),
+            move |(incorrect, _)| {
+                let timeout = incorrect.map(|_| {
+                    let interaction = interaction.clone();
+                    Timeout::new(650, move || {
+                        interaction.dispatch(QuizInteractionAction::ClearIncorrect)
+                    })
+                });
+                move || drop(timeout)
+            },
+        );
     }
 
     let on_pick_pair = {
@@ -651,6 +654,15 @@ mod format_tests {
         assert_eq!(state.wrong_attempts, 1);
         let state = state.reduce(QuizInteractionAction::Reset);
         assert_eq!(*state, QuizInteractionState::default());
+    }
+
+    #[test]
+    fn repeated_wrong_pair_increments_attempt_generation() {
+        let state = Rc::new(QuizInteractionState::default())
+            .reduce(QuizInteractionAction::PairIncorrect(1, 2))
+            .reduce(QuizInteractionAction::PairIncorrect(1, 2));
+        assert_eq!(state.last_incorrect, Some((1, 2)));
+        assert_eq!(state.wrong_attempts, 2);
     }
 
     #[test]

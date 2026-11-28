@@ -17,9 +17,13 @@ pub(super) struct WaveformProps {
     pub on_activate: Option<Callback<MouseEvent>>,
 }
 
+fn progress_bucket(value: f64) -> Option<f64> {
+    value.is_finite().then(|| (value.clamp(0.0, 1.0) * 100.0).round() / 100.0)
+}
+
 #[hook]
 pub(super) fn use_playback_progress(active: bool) -> UseStateHandle<f64> {
-    let progress = use_state(|| 0.0_f64);
+    let progress = use_state_eq(|| 0.0_f64);
     {
         let progress = progress.clone();
         use_effect_with(active, move |active| {
@@ -27,8 +31,8 @@ pub(super) fn use_playback_progress(active: bool) -> UseStateHandle<f64> {
                 let progress = progress.clone();
                 Some(Interval::new(60, move || {
                     if let Some(value) = local_speech::playback_progress() {
-                        if (*progress - value).abs() >= 0.001 {
-                            progress.set(value);
+                        if let Some(percentage) = progress_bucket(value) {
+                            progress.set(percentage);
                         }
                     }
                 }))
@@ -82,5 +86,18 @@ pub(super) fn waveform(props: &WaveformProps) -> Html {
                 }
             }
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::progress_bucket;
+
+    #[test]
+    fn playback_progress_is_bounded_and_quantized() {
+        assert_eq!(progress_bucket(-1.0), Some(0.0));
+        assert_eq!(progress_bucket(0.253), Some(0.25));
+        assert_eq!(progress_bucket(1.5), Some(1.0));
+        assert_eq!(progress_bucket(f64::NAN), None);
     }
 }

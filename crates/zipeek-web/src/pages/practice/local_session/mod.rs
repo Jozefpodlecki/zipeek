@@ -2,6 +2,7 @@ mod exercise;
 mod frame;
 mod generation;
 mod history;
+mod loading_character_hunt;
 mod page;
 mod persistence;
 mod progress;

@@ -1,26 +1,10 @@
 use crate::{
-    reducers::browse::{BrowseAction, BrowseInput, BrowseState},
-    services::database::BrowseField,
+    components::providers::browse_controller::BrowseController,
+    reducers::browse::BrowseInput,
 };
-use yew::prelude::*;
-use zipeek_core::{HskLevel, HskSystem};
+use zipeek_core::HskSystem;
 
-pub(super) fn selected_hsk(value: &str) -> Option<HskLevel> {
-    let (system, number) = value.split_once(':')?;
-    let system = HskSystem::from_code(system)?;
-    let number = number.parse::<i32>().ok()?;
-    HskLevel::try_from((system, number)).ok()
-}
-
-pub(super) fn selected_field(value: &str) -> BrowseField {
-    match value {
-        "hanzi" => BrowseField::Hanzi,
-        "pinyin" => BrowseField::Pinyin,
-        "english" => BrowseField::English,
-        "english_fts" => BrowseField::EnglishFts,
-        _ => BrowseField::All,
-    }
-}
+pub(super) use crate::reducers::browse::selected_hsk;
 
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct FilterChoice {
@@ -93,7 +77,7 @@ pub(super) fn filter_choices() -> Vec<FilterChoice> {
     choices
 }
 
-pub(super) fn apply_choice(state: &UseReducerHandle<BrowseState>, choice: &FilterChoice) {
+pub(super) fn apply_choice(state: &BrowseController, choice: &FilterChoice) {
     let action = match choice.field {
         "field" => BrowseInput::Field(choice.value.clone()),
         "hsk" => BrowseInput::Hsk(choice.value.clone()),
@@ -101,5 +85,5 @@ pub(super) fn apply_choice(state: &UseReducerHandle<BrowseState>, choice: &Filte
         "category" => BrowseInput::Category(choice.value.clone()),
         _ => return,
     };
-    state.dispatch(BrowseAction::Input(action));
+    state.set_input(action);
 }

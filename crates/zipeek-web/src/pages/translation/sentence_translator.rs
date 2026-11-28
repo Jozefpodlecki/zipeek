@@ -57,6 +57,7 @@ pub fn sentence_translator_page() -> Html {
     let dictionary = use_dictionary();
     let state = use_reducer(TranslatorState::default);
     let generation = use_mut_ref(|| 0_u64);
+    let copy_generation = use_mut_ref(|| 0_u64);
     let configured = ai::configuration();
 
     let on_source = {
@@ -176,20 +177,27 @@ pub fn sentence_translator_page() -> Html {
 
     let on_copy = {
         let navigator = environment.navigator.clone();
+        let copy_generation = copy_generation.clone();
         let state = state.clone();
         let generation = generation.clone();
         Callback::from(move |text: String| {
             let ticket = *generation.borrow();
+            let copy_ticket = {
+                let mut current = copy_generation.borrow_mut();
+                *current = current.wrapping_add(1);
+                *current
+            };
             let clipboard = navigator.clipboard();
             let state = state.clone();
             let generation = generation.clone();
+            let copy_generation = copy_generation.clone();
             state.dispatch(TranslatorAction::CopyStatus("Copying…".to_owned()));
             spawn_local(async move {
                 let message = wasm_bindgen_futures::JsFuture::from(clipboard.write_text(&text))
                     .await
                     .map(|_| "Copied translation to clipboard.")
                     .unwrap_or("Clipboard is unavailable or permission denied. Select and copy the translation manually.");
-                if *generation.borrow() == ticket {
+                if *generation.borrow() == ticket && *copy_generation.borrow() == copy_ticket {
                     state.dispatch(TranslatorAction::CopyStatus(message.to_owned()));
                 }
             });

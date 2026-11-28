@@ -51,13 +51,15 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
 
     {
         let state = state.clone();
+        let selected_target = props.selected.is_none().then_some(state.target);
+        let target = state.target;
         use_effect_with(
-            (character.to_owned(), state.target, *retry_epoch),
-            move |(character, target, _)| {
+            (character.to_owned(), selected_target, *retry_epoch),
+            move |(character, _, _)| {
                 let alive = Rc::new(Cell::new(true));
                 let pending = alive.clone();
                 state.dispatch(WritingAction::Select {
-                    target: *target,
+                    target,
                     character: character.clone(),
                 });
                 state.dispatch(WritingAction::Loading {

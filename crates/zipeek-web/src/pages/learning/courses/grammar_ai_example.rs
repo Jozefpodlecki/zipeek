@@ -46,11 +46,26 @@ pub fn grammar_ai_example(props: &GrammarAiExampleProps) -> Html {
         let result = result.clone();
         let busy = busy.clone();
         let generation = generation.clone();
-        use_effect_with(props.point_id.clone(), move |_| {
-            *generation.borrow_mut() += 1;
-            result.set(None);
-            busy.set(false);
-        });
+        use_effect_with(
+            (
+                props.point_id.clone(),
+                props.pattern.clone(),
+                props.explanation.clone(),
+                props.example.clone(),
+            ),
+            move |_| {
+                {
+                    let mut current = generation.borrow_mut();
+                    *current = current.wrapping_add(1);
+                }
+                result.set(None);
+                busy.set(false);
+                move || {
+                    let mut current = generation.borrow_mut();
+                    *current = current.wrapping_add(1);
+                }
+            },
+        );
     }
     let generate = {
         let busy = busy.clone();

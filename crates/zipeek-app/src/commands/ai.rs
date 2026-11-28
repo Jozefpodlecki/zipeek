@@ -33,6 +33,33 @@ fn validated_endpoint(endpoint: &str) -> Result<SocketAddr, String> {
     }
 }
 
+fn classify_ai_http_failure(status: u16, body: &[u8]) -> String {
+    let diagnostic = serde_json::from_slice::<Value>(body)
+        .ok()
+        .and_then(|value| {
+            value
+                .pointer("/error/message")
+                .or_else(|| value.get("error"))
+                .and_then(Value::as_str)
+                .map(|message| {
+                    let message = message.to_ascii_lowercase();
+                    if message.starts_with("model unavailable:") {
+                        "model_mismatch: selected model is not loaded by the AI server; refresh AI model selection"
+                    } else if message.contains("response_format") || message.contains("json_schema") {
+                        "schema_rejected: server does not accept this structured response format"
+                    } else if message.contains("context budget") || message.contains("context length") {
+                        "context_limit: request exceeds the model context budget"
+                    } else if message.contains("unsupported message role") {
+                        "invalid_messages: unsupported chat role"
+                    } else {
+                        "invalid_request: server rejected the request"
+                    }
+                })
+        })
+        .unwrap_or("unknown_rejection: server did not return a recognized error response");
+    format!("AI request rejected (HTTP {status}): {diagnostic}")
+}
+
 #[command]
 pub async fn ai_models(endpoint: String, key: String) -> Result<Vec<String>, CommandError> {
     let address = validated_endpoint(&endpoint).map_err(CommandError::Ai)?;
@@ -143,7 +170,7 @@ pub async fn ai_complete(
             Duration::from_secs(180),
         )?;
         if status != 200 {
-            return Err(format!("AI request rejected (HTTP {status})"));
+            return Err(classify_ai_http_failure(status, &response));
         }
         let value: Value =
             serde_json::from_slice(&response).map_err(|_| "Invalid AI completion response")?;
@@ -168,7 +195,7 @@ pub async fn ai_complete(
 
 #[cfg(test)]
 mod tests {
-    use super::validated_endpoint;
+    use super::{classify_ai_http_failure, validated_endpoint};
 
     #[test]
     fn blocks_untrusted_destination_and_credentials() {
@@ -184,4 +211,29 @@ mod tests {
             assert!(validated_endpoint(url).is_err(), "{url}");
         }
     }
+
+    #[test]
+    fn native_http_rejections_preserve_safe_failure_categories() {
+        let model = classify_ai_http_failure(
+            400,
+            br#"{"error":{"message":"model unavailable: private-model-name"}}"#,
+        );
+        assert!(model.contains("model_mismatch"));
+        assert!(!model.contains("private-model-name"));
+        let schema = classify_ai_http_failure(
+            400,
+            br#"{"error":{"message":"response_format does not match the required strict schema"}}"#,
+        );
+        assert!(schema.contains("schema_rejected"));
+        let invalid = classify_ai_http_failure(
+            422,
+            br#"{"error":{"message":"some unknown invalid user content"}}"#,
+        );
+        assert!(invalid.contains("invalid_request"));
+        assert!(!invalid.contains("user content"));
+        let malformed = classify_ai_http_failure(400, b"<html>secret</html>");
+        assert!(malformed.contains("unknown_rejection"));
+        assert!(!malformed.contains("secret"));
+    }
+
 }

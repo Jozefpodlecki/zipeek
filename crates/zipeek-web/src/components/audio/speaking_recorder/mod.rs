@@ -82,13 +82,19 @@ fn recorder_playback(props: &RecorderPlaybackProps) -> Html {
     }
 }
 
+#[derive(Clone, PartialEq)]
+enum TranscriptionState {
+    Idle,
+    Running,
+    Finished(Result<String, String>),
+}
+
 #[function_component(SpeakingRecorder)]
 pub fn speaking_recorder() -> Html {
     let environment = use_app_environment();
     let recorder = use_reducer(RecorderState::default);
     let bindings = use_mut_ref(|| None::<RecorderBindings>);
-    let transcript = use_state(|| None::<Result<String, String>>);
-    let transcribing = use_state(|| false);
+    let transcription = use_state(|| TranscriptionState::Idle);
     let transcription_epoch = use_mut_ref(|| 0_u64);
 
     {
@@ -156,12 +162,12 @@ pub fn speaking_recorder() -> Html {
     let on_start = {
         let recorder = recorder.clone();
         let bindings = bindings.clone();
-        let transcript = transcript.clone();
+        let transcription = transcription.clone();
         let transcription_epoch = transcription_epoch.clone();
         Callback::from(move |_: MouseEvent| {
             *transcription_epoch.borrow_mut() += 1;
             local_speech::cancel();
-            transcript.set(None);
+            transcription.set(TranscriptionState::Idle);
             recorder.dispatch(RecorderAction::StartRequested);
             if let Some(active) = bindings.borrow().as_ref() {
                 active.start();
@@ -183,12 +189,12 @@ pub fn speaking_recorder() -> Html {
     let on_discard = {
         let recorder = recorder.clone();
         let bindings = bindings.clone();
-        let transcript = transcript.clone();
+        let transcription = transcription.clone();
         let transcription_epoch = transcription_epoch.clone();
         Callback::from(move |_: MouseEvent| {
             *transcription_epoch.borrow_mut() += 1;
             local_speech::cancel();
-            transcript.set(None);
+            transcription.set(TranscriptionState::Idle);
             if let Some(active) = bindings.borrow().as_ref() {
                 active.discard();
             }
@@ -197,21 +203,21 @@ pub fn speaking_recorder() -> Html {
     };
     let on_transcribe = {
         let url = recorder.audio_url.clone();
-        let transcript = transcript.clone();
-        let transcribing = transcribing.clone();
+        let transcription = transcription.clone();
         let transcription_epoch = transcription_epoch.clone();
         Callback::from(move |_: MouseEvent| {
-            if *transcribing || url.is_empty() || !local_speech::enabled() {
+            if matches!(&*transcription, TranscriptionState::Running)
+                || url.is_empty()
+                || !local_speech::enabled()
+            {
                 return;
             }
             *transcription_epoch.borrow_mut() += 1;
             let revision = *transcription_epoch.borrow();
             let transcription_epoch = transcription_epoch.clone();
-            let transcript = transcript.clone();
-            let transcribing = transcribing.clone();
+            let transcription = transcription.clone();
             let url = url.clone();
-            transcribing.set(true);
-            transcript.set(None);
+            transcription.set(TranscriptionState::Running);
             wasm_bindgen_futures::spawn_local(async move {
                 let result = local_speech::transcribe_recording(&url)
                     .await
@@ -223,8 +229,7 @@ pub fn speaking_recorder() -> Html {
                     })
                     .map_err(|error| error.as_string().unwrap_or_else(|| format!("{error:?}")));
                 if *transcription_epoch.borrow() == revision {
-                    transcript.set(Some(result));
-                    transcribing.set(false);
+                    transcription.set(TranscriptionState::Finished(result));
                 }
             });
         })
@@ -265,12 +270,12 @@ pub fn speaking_recorder() -> Html {
                 if ready {
                     <RecorderPlayback audio_url={recorder.audio_url.clone()} />
                     if local_speech::enabled() {
-                        <button type="button" onclick={on_transcribe} disabled={*transcribing}
+                        <button type="button" onclick={on_transcribe} disabled={matches!(&*transcription, TranscriptionState::Running)}
                             class="min-h-11 rounded-lg border border-line px-4 py-2 font-semibold disabled:opacity-50">
-                            {if *transcribing { "Transcribing locally..." } else { "Transcribe locally" }}
+                            {if matches!(&*transcription, TranscriptionState::Running) { "Transcribing locally..." } else { "Transcribe locally" }}
                         </button>
                     }
-                    if let Some(result) = &*transcript {
+                    if let TranscriptionState::Finished(result) = &*transcription {
                         <p role={if result.is_ok() {"status"} else {"alert"}} class="text-sm">
                             {if result.is_ok() {"Mandarin transcript: "} else {"Transcription failed: "}}
                             <span lang="zh-CN">{result.as_ref().map(String::as_str).unwrap_or_else(|error| error.as_str())}</span>

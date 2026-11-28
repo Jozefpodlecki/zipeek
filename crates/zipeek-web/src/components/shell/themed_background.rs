@@ -1,7 +1,7 @@
 use yew::prelude::*;
 use zipeek_themes::{ThemeRequest, resolve_theme};
 
-use crate::appearance::Appearance;
+use crate::hooks::use_appearance;
 
 #[derive(Properties, PartialEq)]
 pub struct ThemedBackgroundProps {
@@ -13,7 +13,7 @@ pub struct ThemedBackgroundProps {
 #[function_component(ThemedBackground)]
 pub fn themed_background(props: &ThemedBackgroundProps) -> Html {
     let appearance =
-        use_context::<Appearance>().expect("Appearance provider missing from themed background");
+        use_appearance();
     let theme = resolve_theme(&ThemeRequest {
         categories: props.categories.clone(),
         seed: props.seed,

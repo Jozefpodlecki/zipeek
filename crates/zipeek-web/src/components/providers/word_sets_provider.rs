@@ -2,8 +2,9 @@ use yew::prelude::*;
 
 use crate::{
     hooks::use_app_environment,
+    components::providers::browse_controller::BrowseController,
     reducers::{
-        browse::{BrowseAction, BrowseInput, BrowseState},
+        browse::{BrowseAction, BrowseInput},
         word_sets::{WordSetsAction, WordSetsFeedback, WordSetsState},
     },
     services::word_sets,
@@ -41,7 +42,7 @@ pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
     let environment = use_app_environment();
     let initial_storage = environment.local_storage.clone();
     let state = use_reducer_eq(move || WordSetsState::load(&initial_storage));
-    let browse = use_context::<UseReducerHandle<BrowseState>>();
+    let browse = use_context::<BrowseController>();
 
     let execute = {
         let state = state.clone();

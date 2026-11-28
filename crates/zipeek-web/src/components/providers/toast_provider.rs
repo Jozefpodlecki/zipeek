@@ -1,4 +1,5 @@
 use gloo::timers::callback::Timeout;
+use std::rc::Rc;
 use yew::prelude::*;
 
 #[derive(Clone, PartialEq)]
@@ -31,6 +32,40 @@ impl ToastBus {
     }
 }
 
+
+#[derive(Clone, PartialEq, Default)]
+struct ToastState {
+    sequence: u64,
+    current: Option<(u64, ToastMessage)>,
+}
+
+enum ToastAction {
+    Publish(ToastMessage),
+    Dismiss,
+    Expire(u64),
+}
+
+impl Reducible for ToastState {
+    type Action = ToastAction;
+
+    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+        let mut next = (*self).clone();
+        match action {
+            ToastAction::Publish(message) => {
+                next.sequence = next.sequence.wrapping_add(1);
+                next.current = Some((next.sequence, message));
+            }
+            ToastAction::Dismiss => next.current = None,
+            ToastAction::Expire(id) => {
+                if next.current.as_ref().is_some_and(|(current, _)| *current == id) {
+                    next.current = None;
+                }
+            }
+        }
+        Rc::new(next)
+    }
+}
+
 #[derive(Properties, PartialEq)]
 pub(crate) struct ToastProviderProps {
     pub children: Children,
@@ -38,16 +73,10 @@ pub(crate) struct ToastProviderProps {
 
 #[function_component(ToastProvider)]
 pub(crate) fn toast_provider(props: &ToastProviderProps) -> Html {
-    let toast = use_state(|| None::<(u64, ToastMessage)>);
-    let sequence = use_mut_ref(|| 0_u64);
+    let toast = use_reducer_eq(ToastState::default);
     let publish = {
         let toast = toast.clone();
-        let sequence = sequence.clone();
-        Callback::from(move |message: ToastMessage| {
-            let mut current = sequence.borrow_mut();
-            *current = current.wrapping_add(1);
-            toast.set(Some((*current, message)));
-        })
+        Callback::from(move |message: ToastMessage| toast.dispatch(ToastAction::Publish(message)))
     };
     {
         let publish = publish.clone();
@@ -57,10 +86,10 @@ pub(crate) fn toast_provider(props: &ToastProviderProps) -> Html {
                 let unavailable = publish.clone();
                 (
                     gloo::events::EventListener::new(&window, "zipeek:speech-browser-fallback", move |_| {
-                        fallback.emit(ToastMessage { text: "Native pronunciation unavailable. Using a Mandarin browser voice.".to_owned(), kind: ToastKind::Success });
+                        fallback.emit(ToastMessage { text: "Local pronunciation unavailable. Trying browser speech instead.".to_owned(), kind: ToastKind::Success });
                     }),
                     gloo::events::EventListener::new(&window, "zipeek:speech-unavailable", move |_| {
-                        unavailable.emit(ToastMessage { text: "Mandarin audio is unavailable. No suitable browser voice was found.".to_owned(), kind: ToastKind::Error });
+                        unavailable.emit(ToastMessage { text: "Mandarin audio could not play. Check your browser speech voices or audio settings.".to_owned(), kind: ToastKind::Error });
                     }),
                 )
             });
@@ -69,28 +98,21 @@ pub(crate) fn toast_provider(props: &ToastProviderProps) -> Html {
     }
     {
         let toast = toast.clone();
-        use_effect_with((*toast).clone(), move |current| {
-            let timer = current.as_ref().map(|(sequence, _)| {
+        let current_id = toast.current.as_ref().map(|(id, _)| *id);
+        use_effect_with(current_id, move |id| {
+            let timer = id.map(|id| {
                 let toast = toast.clone();
-                let sequence = *sequence;
-                Timeout::new(3800, move || {
-                    if (*toast)
-                        .as_ref()
-                        .is_some_and(|(active, _)| *active == sequence)
-                    {
-                        toast.set(None);
-                    }
-                })
+                Timeout::new(3800, move || toast.dispatch(ToastAction::Expire(id)))
             });
             move || drop(timer)
         });
     }
     let dismiss = {
         let toast = toast.clone();
-        Callback::from(move |_| toast.set(None))
+        Callback::from(move |_| toast.dispatch(ToastAction::Dismiss))
     };
     let toast_content = {
-        if let Some((_, message)) = (*toast).as_ref() {
+        if let Some((_, message)) = toast.current.as_ref() {
             let element_classes_1 = classes!(
                 "fixed",
                 "bottom-5",
@@ -149,5 +171,26 @@ pub(crate) fn toast_provider(props: &ToastProviderProps) -> Html {
             {props.children.clone()}
             {toast_content}
         </ContextProvider<ToastBus>>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn old_expiry_does_not_dismiss_newer_toast() {
+        let state = Rc::new(ToastState::default()).reduce(ToastAction::Publish(ToastMessage {
+            text: "first".into(),
+            kind: ToastKind::Success,
+        }));
+        let state = state.reduce(ToastAction::Publish(ToastMessage {
+            text: "second".into(),
+            kind: ToastKind::Error,
+        }));
+        let state = state.reduce(ToastAction::Expire(1));
+        assert_eq!(state.current.as_ref().map(|(_, message)| message.text.as_str()), Some("second"));
+        let state = state.reduce(ToastAction::Expire(2));
+        assert!(state.current.is_none());
     }
 }

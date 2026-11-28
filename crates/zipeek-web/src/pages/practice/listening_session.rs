@@ -104,13 +104,13 @@ pub(crate) fn resumable_listening_choice(props: &ResumableListeningChoiceProps) 
         use_effect_with(
             ((*prepared).clone(), props.options.autoplay),
             move |(prompt, autoplay)| {
-                if *autoplay {
-                    if let Some(Ok(prompt)) = prompt {
-                        if let Err(error) =
-                            practice_audio::speak(&speech, &prompt.question.spoken_hanzi)
-                        {
-                            audio_error.set(format!("Automatic Mandarin playback unavailable: {error:?}. Use the speaker to try again."));
-                        }
+                if !*autoplay {
+                    let _ = speech.cancel();
+                } else if let Some(Ok(prompt)) = prompt {
+                    if let Err(error) =
+                        practice_audio::speak(&speech, &prompt.question.spoken_hanzi)
+                    {
+                        audio_error.set(format!("Automatic Mandarin playback unavailable: {error:?}. Use the speaker to try again."));
                     }
                 }
                 || ()

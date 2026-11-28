@@ -1,12 +1,11 @@
 use yew::prelude::*;
 
-use crate::appearance::{Appearance, Density, Preset};
-use crate::hooks::{use_theme, use_theme_commands};
+use crate::appearance::{Density, Preset};
+use crate::hooks::{use_appearance, use_theme, use_theme_commands};
 
 #[function_component(AppearanceSettings)]
 pub(super) fn appearance_settings() -> Html {
-    let appearance = use_context::<Appearance>()
-        .expect("Appearance provider is missing; mount AppearanceProvider");
+    let appearance = use_appearance();
     let theme = use_theme();
     let theme_commands = use_theme_commands();
 

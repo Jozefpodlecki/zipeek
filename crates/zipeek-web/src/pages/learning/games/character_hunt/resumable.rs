@@ -7,7 +7,7 @@ use crate::{
 use yew::prelude::*;
 use zipeek_exercises::character_hunt::Candidate;
 
-use super::{config::HuntConfig, session::HuntSession, vocabulary::load_candidates};
+use super::{config::{HuntConfig, VocabularySource}, session::HuntSession, vocabulary::load_candidates};
 
 #[derive(Properties, PartialEq)]
 pub struct ResumableCharacterHuntProps {
@@ -19,7 +19,7 @@ pub struct ResumableCharacterHuntProps {
 #[function_component(ResumableCharacterHunt)]
 pub fn resumable_character_hunt(props: &ResumableCharacterHuntProps) -> Html {
     let dictionary = use_dictionary();
-    let candidates = use_state(|| None::<Result<Vec<Candidate>, String>>);
+    let candidates = use_state(|| None::<(VocabularySource, Result<Vec<Candidate>, String>)>);
     let configuration = HuntConfig::from_query(&props.vocabulary);
     let source = configuration.vocabulary;
     let difficulty = configuration.difficulty;
@@ -35,14 +35,15 @@ pub fn resumable_character_hunt(props: &ResumableCharacterHuntProps) -> Html {
             wasm_bindgen_futures::spawn_local(async move {
                 let loaded = load_candidates(&dictionary, &source).await;
                 if pending.get() {
-                    candidates.set(Some(loaded));
+                    candidates.set(Some((source, loaded)));
                 }
             });
             move || active.set(false)
         });
     }
 
-    let content = match &*candidates {
+    let current = candidates.as_ref().filter(|(key, _)| key == &source).map(|(_, value)| value);
+    let content = match current {
         None => html! {
             <p role="status">{"Loading Character Hunt vocabulary…"}</p>
         },

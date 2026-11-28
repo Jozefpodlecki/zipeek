@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use super::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
 use super::instruction::InstructionIcon;
 use super::surface::ExerciseSurface;
@@ -13,34 +15,57 @@ pub struct SpotMistakeProps {
     pub on_assessed: Option<Callback<ExerciseAssessment>>,
 }
 
+#[derive(Clone, Debug, Default, PartialEq)]
+struct SpotAnswer {
+    selected: Option<usize>,
+    replacement: String,
+    checked: bool,
+    composing: bool,
+}
+
+enum SpotAction {
+    Reset,
+    Select(usize),
+    Edit(String, bool),
+    Check,
+}
+
+impl Reducible for SpotAnswer {
+    type Action = SpotAction;
+
+    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+        let mut next = (*self).clone();
+        match action {
+            SpotAction::Reset => next = Self::default(),
+            SpotAction::Select(index) if !next.checked => next.selected = Some(index),
+            SpotAction::Edit(value, composing) if !next.checked => {
+                next.replacement = value;
+                next.composing = composing;
+            }
+            SpotAction::Check if next.selected.is_some()
+                && !next.replacement.trim().is_empty()
+                && !next.composing => next.checked = true,
+            _ => {}
+        }
+        Rc::new(next)
+    }
+}
+
 #[function_component(SpotMistake)]
 pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
     let prompt: &'static MistakePrompt =
         &spot_mistake::PROMPTS[props.seed as usize % spot_mistake::PROMPTS.len()];
-    let selected = use_state(|| None::<usize>);
-    let replacement = use_state(String::new);
-    let checked = use_state(|| false);
-    let composing = use_state(|| false);
+    let answer = use_reducer(SpotAnswer::default);
     {
-        let selected = selected.clone();
-        let replacement = replacement.clone();
-        let checked = checked.clone();
-        let composing = composing.clone();
-        use_effect_with(props.seed, move |_| {
-            selected.set(None);
-            replacement.set(String::new());
-            checked.set(false);
-            composing.set(false);
-        });
+        let answer = answer.clone();
+        use_effect_with(props.seed, move |_| answer.dispatch(SpotAction::Reset));
     }
-    let verdict = spot_mistake::grade(prompt, *selected, &replacement);
+    let verdict = spot_mistake::grade(prompt, answer.selected, &answer.replacement);
     let on_input = {
-        let replacement = replacement.clone();
-        let composing = composing.clone();
+        let answer = answer.clone();
         Callback::from(move |event: InputEvent| {
-            composing.set(event.is_composing());
-            let input: web_sys::HtmlInputElement = event.target_unchecked_into();
-            replacement.set(input.value());
+            let field: web_sys::HtmlInputElement = event.target_unchecked_into();
+            answer.dispatch(SpotAction::Edit(field.value(), event.is_composing()));
         })
     };
     let on_keydown = Callback::from(move |event: KeyboardEvent| {
@@ -49,15 +74,10 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
         }
     });
     let on_check = {
-        let selected = selected.clone();
-        let replacement = replacement.clone();
-        let checked = checked.clone();
-        let composing = composing.clone();
+        let answer = answer.clone();
         Callback::from(move |event: SubmitEvent| {
             event.prevent_default();
-            if selected.is_some() && !replacement.trim().is_empty() && !*composing && !*checked {
-                checked.set(true);
-            }
+            answer.dispatch(SpotAction::Check);
         })
     };
     let on_continue = {
@@ -90,11 +110,11 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
             <p>{prompt.meaning}</p>
             <div class="flex flex-wrap gap-2" role="group" aria-label="Select the incorrect Chinese phrase" lang="zh-CN">
                 {for prompt.spans.iter().enumerate().map(|(index, span)| {
-                    let selected_value = selected.clone();
-                    let choose = Callback::from(move |_: MouseEvent| selected_value.set(Some(index)));
+                    let answer_for_click = answer.clone();
+                    let choose = Callback::from(move |_: MouseEvent| answer_for_click.dispatch(SpotAction::Select(index)));
                     html! {
                         <button key={index.to_string()} type="button" onclick={choose}
-                            disabled={*checked} aria-pressed={(*selected == Some(index)).to_string()}
+                            disabled={answer.checked} aria-pressed={(answer.selected == Some(index)).to_string()}
                             class="rounded-lg border border-line bg-raised px-3 py-3 text-ink disabled:opacity-60">
                             {span.to_string()}
                         </button>
@@ -105,14 +125,14 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
                 <label for="spot-mistake-repair" class="block font-medium">{"Replacement Chinese phrase"}</label>
                 <input id="spot-mistake-repair" type="text" lang="zh-CN" autocomplete="off"
                     class="w-full rounded-lg border border-line bg-raised px-4 py-3 text-ink"
-                    value={(*replacement).clone()} oninput={on_input} onkeydown={on_keydown}
-                    disabled={*checked} />
-                {if !*checked { html! {
+                    value={answer.replacement.clone()} oninput={on_input} onkeydown={on_keydown}
+                    disabled={answer.checked} />
+                {if !answer.checked { html! {
                     <ExerciseSubmitAction label="Check answer" spot_mistake=true
-                        disabled={selected.is_none() || replacement.trim().is_empty() || *composing} />
+                        disabled={answer.selected.is_none() || answer.replacement.trim().is_empty() || answer.composing} />
                 }} else { Html::default() }}
             </form>
-            {if *checked { html! {
+            {if answer.checked { html! {
                 <ExerciseReview verdict={if verdict.identified && verdict.repaired { FeedbackVerdict::Correct } else if verdict.identified || verdict.repaired { FeedbackVerdict::Partial } else { FeedbackVerdict::Incorrect }} on_continue={on_continue} spot_mistake=true>
                     <p>{if verdict.identified { "Mistake identified correctly" } else { "Mistake not identified" }}</p>
                     <p>{if verdict.repaired { "Correction accepted" } else { "Correction not accepted" }}</p>
@@ -122,5 +142,35 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
             }} else { Html::default() }}
             </ExerciseSurface>
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn submit_requires_selection_and_nonempty_replacement() {
+        let state = Rc::new(SpotAnswer::default()).reduce(SpotAction::Check);
+        assert!(!state.checked);
+        let state = state.reduce(SpotAction::Select(1));
+        let state = state.reduce(SpotAction::Edit("  ".to_owned(), false));
+        assert!(!state.reduce(SpotAction::Check).checked);
+    }
+
+    #[test]
+    fn composition_and_checked_answers_block_changes() {
+        let state = Rc::new(SpotAnswer::default())
+            .reduce(SpotAction::Select(1))
+            .reduce(SpotAction::Edit("朋友".to_owned(), true));
+        assert!(!state.clone().reduce(SpotAction::Check).checked);
+        let state = state.reduce(SpotAction::Edit("朋友".to_owned(), false))
+            .reduce(SpotAction::Check);
+        assert!(state.checked);
+        let unchanged = state.clone().reduce(SpotAction::Select(2))
+            .reduce(SpotAction::Edit("wrong".to_owned(), false));
+        assert_eq!(state.selected, unchanged.selected);
+        assert_eq!(state.replacement, unchanged.replacement);
+        assert_eq!(*unchanged.reduce(SpotAction::Reset), SpotAnswer::default());
     }
 }

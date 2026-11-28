@@ -13,6 +13,7 @@ pub struct GeneratedPracticeProps {
     pub seed: u64,
     pub on_completed: Callback<()>,
     pub on_scored: Callback<bool>,
+    pub on_regenerate: Callback<MouseEvent>,
 }
 
 #[function_component(GeneratedPractice)]
@@ -54,6 +55,7 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
                 image_url={image_url}
                 scene={scene}
                 on_completed={props.on_completed.clone()}
+                on_regenerate={props.on_regenerate.clone()}
             />
         },
     };

@@ -115,6 +115,12 @@ impl QuizSessionContext {
     }
 }
 
+#[hook]
+pub(crate) fn use_quiz_session() -> QuizSessionContext {
+    use_context::<QuizSessionContext>()
+        .expect("QuizSessionProvider must wrap translation")
+}
+
 #[derive(Properties, PartialEq)]
 pub(crate) struct QuizSessionProviderProps {
     pub children: Children,

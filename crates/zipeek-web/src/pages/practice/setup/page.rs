@@ -55,7 +55,14 @@ pub fn practice_setup() -> Html {
     let saved = use_saved_exclusions();
     let navigator = use_navigator().expect("Practice setup requires the router provider");
     let storage = environment.local_storage.clone();
-    let personal_sets = use_state(move || word_sets::read(&storage));
+    let personal_sets = use_state_eq(move || word_sets::read(&storage));
+    {
+        let personal_sets = personal_sets.clone();
+        let storage = environment.local_storage.clone();
+        use_effect_with(*session_revision, move |_| {
+            personal_sets.set(word_sets::read(&storage));
+        });
+    }
     let location = use_location();
     let preselected_source = route_source::preselected_source(
         location

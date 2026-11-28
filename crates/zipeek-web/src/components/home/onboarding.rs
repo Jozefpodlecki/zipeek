@@ -2,8 +2,8 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use crate::{
-    appearance::{Appearance, Preset},
-    hooks::use_app_environment,
+    appearance::Preset,
+    hooks::{use_app_environment, use_appearance},
     preferences::PreferencesStore,
     services::practice_history::{
         RecordingPreference, notify_recording_preference_changed, recording_preference,
@@ -19,8 +19,7 @@ pub(super) struct Props {
 #[function_component(OnboardingForm)]
 pub(super) fn onboarding_form(props: &Props) -> Html {
     let environment = use_app_environment();
-    let appearance = use_context::<Appearance>()
-        .expect("Appearance provider is missing; mount AppearanceProvider");
+    let appearance = use_appearance();
     let initial_preset = use_state(|| appearance.preset);
     let original_preset = *initial_preset;
     let selected = use_state(|| original_preset);
@@ -42,7 +41,9 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
     let error = use_state(|| None::<String>);
     let on_recording_change = {
         let recording_enabled = recording_enabled.clone();
+        let error = error.clone();
         Callback::from(move |event: Event| {
+            error.set(None);
             recording_enabled.set(
                 event
                     .target_unchecked_into::<web_sys::HtmlInputElement>()
@@ -98,9 +99,11 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
                     {for Preset::ALL.into_iter().map(|preset| {
                         let chosen = *selected == preset;
                         let selected = selected.clone();
+                        let error = error.clone();
                         let preview_preset = appearance.preview_preset.clone();
                         let onclick = Callback::from(move |_: MouseEvent| {
                             selected.set(preset);
+                            error.set(None);
                             preview_preset.emit(preset);
                         });
                         let tile_classes = classes!(

@@ -1,5 +1,10 @@
-use std::{num::NonZeroU32, path::PathBuf, sync::Arc};
+use std::{num::NonZeroU32, sync::Arc};
 
+use super::{
+    config::LocalModelConfig,
+    scene_output::{StructuredOutput, grammar_for},
+    utf8_decoder::Utf8Decoder,
+};
 use llama_cpp_2::{
     context::params::LlamaContextParams,
     llama_backend::LlamaBackend,
@@ -9,73 +14,8 @@ use llama_cpp_2::{
 };
 use zipeek_ai_core::{
     ChatRole, GenerationBackend, GenerationCancellation, GenerationError, GenerationEvent,
-    GenerationFuture, GenerationRequest,
+    GenerationFormat, GenerationFuture, GenerationRequest,
 };
-
-pub struct LocalModelConfig {
-    pub path: PathBuf,
-    pub gpu_layers: u32,
-    pub context_tokens: u32,
-}
-
-impl LocalModelConfig {
-    pub fn from_environment() -> Result<Self, String> {
-        let path = match std::env::var_os("ZIPEEK_AI_MODEL_PATH") {
-            Some(path) => PathBuf::from(path),
-            None => find_model_in_directory()?,
-        };
-        if !path.is_file() || path.extension().and_then(|ext| ext.to_str()) != Some("gguf") {
-            return Err(format!("GGUF model not found at {}", path.display()));
-        }
-        let gpu_layers = number_from_env("ZIPEEK_AI_GPU_LAYERS", 0)?;
-        let context_tokens = number_from_env("ZIPEEK_AI_CONTEXT", 4096)?;
-        if !(512..=131_072).contains(&context_tokens) {
-            return Err("ZIPEEK_AI_CONTEXT must be between 512 and 131072".into());
-        }
-        Ok(Self {
-            path,
-            gpu_layers,
-            context_tokens,
-        })
-    }
-}
-
-fn number_from_env(name: &str, default: u32) -> Result<u32, String> {
-    std::env::var(name)
-        .map(|text| text.parse::<u32>().map_err(|_| format!("Invalid {name}")))
-        .unwrap_or(Ok(default))
-}
-
-fn find_model_in_directory() -> Result<PathBuf, String> {
-    let cwd = std::env::current_dir().map_err(|error| error.to_string())?;
-    let executable_directory = std::env::current_exe()
-        .ok()
-        .and_then(|path| path.parent().map(PathBuf::from));
-    let path = [
-        Some(cwd.join("models/ai")),
-        executable_directory.map(|directory| directory.join("models/ai")),
-    ]
-    .into_iter()
-    .flatten()
-    .find(|candidate| candidate.is_dir())
-    .ok_or("Configure ZIPEEK_AI_MODEL_PATH or install one GGUF in models/ai")?;
-    let mut models = std::fs::read_dir(&path)
-        .map_err(|error| error.to_string())?
-        .filter_map(Result::ok)
-        .map(|entry| entry.path())
-        .filter(|candidate| {
-            candidate.is_file()
-                && candidate
-                    .extension()
-                    .and_then(|extension| extension.to_str())
-                    == Some("gguf")
-        });
-    let model = models.next().ok_or("No GGUF model found in models/ai")?;
-    if models.next().is_some() {
-        return Err("Multiple GGUF files found; set ZIPEEK_AI_MODEL_PATH explicitly".into());
-    }
-    Ok(model)
-}
 
 #[derive(Clone)]
 pub struct LocalLlama {
@@ -136,6 +76,22 @@ fn produce(
     sender: tokio::sync::mpsc::Sender<GenerationEvent>,
 ) -> Result<(), GenerationError> {
     request.validate()?;
+    let prompt = prompt_for_model(&engine.model, &request)?;
+    let tokens = engine.model.vocab().tokenize(prompt.as_bytes(), true, true);
+    let output_limit = request.options.max_output_tokens;
+    eprintln!(
+        "[ai-server] inference format={:?} prompt_tokens={} output_budget={} grammar_required={}",
+        request.format,
+        tokens.len(),
+        output_limit,
+        request.format != GenerationFormat::Text
+    );
+    let prompt_limit = engine.context_tokens.saturating_sub(output_limit);
+    if tokens.is_empty() || tokens.len() as u32 > prompt_limit {
+        return Err(GenerationError::InvalidRequest(
+            "prompt exceeds configured context budget",
+        ));
+    }
     let context_params = LlamaContextParams::default()
         .with_n_ctx(NonZeroU32::new(engine.context_tokens))
         .with_n_batch(512);
@@ -143,15 +99,6 @@ fn produce(
         .model
         .new_context(&engine.backend, context_params)
         .map_err(|error| GenerationError::Backend(error.to_string()))?;
-    let prompt = prompt_for_model(&engine.model, &request)?;
-    let tokens = engine.model.vocab().tokenize(prompt.as_bytes(), true, true);
-    let output_limit = request.options.max_output_tokens;
-    let prompt_limit = engine.context_tokens.saturating_sub(output_limit);
-    if tokens.is_empty() || tokens.len() as u32 > prompt_limit {
-        return Err(GenerationError::InvalidRequest(
-            "prompt exceeds configured context budget",
-        ));
-    }
     let mut position = 0_i32;
     for chunk in tokens.chunks(512) {
         if cancellation.is_cancelled() {
@@ -169,7 +116,7 @@ fn produce(
             .map_err(|error| GenerationError::Backend(error.to_string()))?;
         position += chunk.len() as i32;
     }
-    let mut sampler = if request.options.temperature <= 0.0 {
+    let distribution = if request.options.temperature <= 0.0 {
         LlamaSampler::greedy()
     } else {
         LlamaSampler::chain(
@@ -180,30 +127,43 @@ fn produce(
             false,
         )
     };
-    let mut pending = Vec::<u8>::new();
+    let mut sampler = if let Some(grammar_text) = grammar_for(&request.format).map_err(GenerationError::Backend)? {
+        let grammar = LlamaSampler::grammar(&engine.model, &grammar_text, "root")
+            .map_err(|error| GenerationError::Backend(format!("structured output grammar unavailable: {error}")))?;
+        LlamaSampler::chain([grammar, distribution], false)
+    } else {
+        distribution
+    };
+    let mut decoder = Utf8Decoder::default();
+    let mut structured = StructuredOutput::new(request.format.clone());
+    let mut finished = false;
+    let mut finish_reason = "output_limit";
     for _ in 0..output_limit {
         if cancellation.is_cancelled() {
             return Err(GenerationError::Cancelled);
         }
         let token = sampler.sample(&context, -1);
-        sampler.accept(token);
         if engine.model.vocab().is_eog(token) {
+            finished = true;
+            finish_reason = "end_of_generation";
             break;
         }
-        pending.extend(engine.model.vocab().token_to_piece(token, false, None));
-        if let Ok(text) = std::str::from_utf8(&pending) {
+        let piece = engine.model.vocab().token_to_piece(token, false, None);
+        let mut completed_structured = false;
+        if let Some(text) = decoder.push(&piece)? {
+            if request.format != GenerationFormat::Text {
+                completed_structured = structured.append(&text);
+            }
             if !text.is_empty()
-                && sender
-                    .blocking_send(GenerationEvent::Content(text.to_owned()))
-                    .is_err()
+                && sender.blocking_send(GenerationEvent::Content(text)).is_err()
             {
                 return Err(GenerationError::Cancelled);
             }
-            pending.clear();
-        } else if pending.len() > 8_192 {
-            return Err(GenerationError::Backend(
-                "Invalid model UTF-8 output".into(),
-            ));
+        }
+        if completed_structured {
+            finished = true;
+            finish_reason = "structured_json_complete";
+            break;
         }
         let mut batch = LlamaBatch::new(1, 1);
         batch
@@ -214,11 +174,23 @@ fn produce(
             .map_err(|error| GenerationError::Backend(error.to_string()))?;
         position += 1;
     }
-    if !pending.is_empty() {
-        let text = String::from_utf8_lossy(&pending).into_owned();
-        let _ = sender.blocking_send(GenerationEvent::Content(text));
+    eprintln!(
+        "[ai-server] inference_finish format={:?} reason={finish_reason} output_budget={output_limit}",
+        request.format
+    );
+    if !finished {
+        return Err(GenerationError::Backend(
+            "model reached the output token limit before completing its response".into(),
+        ));
     }
-    let _ = sender.blocking_send(GenerationEvent::Complete);
+    if !decoder.is_complete() {
+        return Err(GenerationError::Backend(
+            "Invalid model UTF-8 output".into(),
+        ));
+    }
+    if sender.blocking_send(GenerationEvent::Complete).is_err() {
+        return Err(GenerationError::Cancelled);
+    }
     Ok(())
 }
 
@@ -251,17 +223,3 @@ impl GenerationBackend for LocalLlama {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn rejects_missing_model_path() {
-        let config = LocalModelConfig {
-            path: PathBuf::from("nonexistent-test-model.gguf"),
-            gpu_layers: 0,
-            context_tokens: 4096,
-        };
-        assert!(!config.path.is_file());
-    }
-}

@@ -102,16 +102,18 @@ fn valid_text(text: &str, max_chars: usize) -> bool {
 fn validate_sentences(sentences: &[String], expected: u8) -> Result<(), &'static str> {
     if !(MIN_PASSAGE_SENTENCES..=MAX_PASSAGE_SENTENCES).contains(&expected)
         || sentences.len() != usize::from(expected)
-        || sentences.iter().any(|sentence| {
-            !valid_text(sentence, 240)
-                || sentence
-                    .trim_end()
-                    .chars()
-                    .last()
-                    .is_none_or(|ch| !matches!(ch, '。' | '！' | '？' | '!' | '?'))
-        })
     {
         return Err("The AI passage must contain exactly the configured number of sentences");
+    }
+    if sentences.iter().any(|sentence| {
+        !valid_text(sentence, 240)
+            || sentence
+                .trim_end()
+                .chars()
+                .last()
+                .is_none_or(|ch| !matches!(ch, '。' | '！' | '？' | '!' | '?'))
+    }) {
+        return Err("The AI passage contains an invalid or unfinished sentence");
     }
     Ok(())
 }
@@ -229,6 +231,39 @@ mod tests {
             .validate()
             .is_err()
         );
+    }
+
+    #[test]
+    fn distinguishes_invalid_sentence_from_wrong_count() {
+        let mut passage = sentences(5);
+        passage[4] = "________".into();
+        assert_eq!(validate_sentences(&passage, 5), Err("The AI passage contains an invalid or unfinished sentence"));
+        assert_eq!(validate_sentences(&passage, 6), Err("The AI passage must contain exactly the configured number of sentences"));
+    }
+
+    #[test]
+    fn story_rejects_reused_gap_answers_and_multiple_blanks() {
+        let story = StoryBuilder {
+            sentences: vec![
+                "我和____一起____去图书馆。".into(),
+                "____，我和____一起去图书馆。".into(),
+                "我和____一起____去图书馆。".into(),
+                "____，我和____一起____去图书馆。".into(),
+                "我和____一起____去图书馆。".into(),
+            ],
+            gaps: vec![
+                StoryGap { id: 0, sentence_index: 0, answer: "朋友".into() },
+                StoryGap { id: 1, sentence_index: 1, answer: "今天".into() },
+                StoryGap { id: 2, sentence_index: 2, answer: "学习".into() },
+                StoryGap { id: 3, sentence_index: 3, answer: "朋友".into() },
+                StoryGap { id: 4, sentence_index: 4, answer: "今天".into() },
+            ],
+            word_bank: ["朋友", "今天", "学习", "昨天", "明天"]
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
+        };
+        assert!(story.validate(5).is_err());
     }
 
     #[test]

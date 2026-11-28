@@ -23,18 +23,33 @@ fn describe_error(error: JsValue) -> String {
 #[function_component(LearningDiagnostics)]
 pub(super) fn learning_diagnostics() -> Html {
     let status = use_state(|| WorkerCheck::NotChecked);
+    let mounted = use_mut_ref(|| true);
+    let in_flight = use_mut_ref(|| false);
+    {
+        let mounted = mounted.clone();
+        use_effect_with((), move |_| move || *mounted.borrow_mut() = false);
+    }
     let on_check = {
         let status = status.clone();
+        let mounted = mounted.clone();
+        let in_flight = in_flight.clone();
         Callback::from(move |_: MouseEvent| {
-            if matches!(&*status, WorkerCheck::Checking) {
+            if *in_flight.borrow() || !*mounted.borrow() {
                 return;
             }
+            *in_flight.borrow_mut() = true;
             status.set(WorkerCheck::Checking);
             let status = status.clone();
+            let mounted = mounted.clone();
+            let in_flight = in_flight.clone();
             spawn_local(async move {
-                match inspect_worker().await {
-                    Ok(message) => status.set(WorkerCheck::Available(message)),
-                    Err(error) => status.set(WorkerCheck::Failed(describe_error(error))),
+                let outcome = inspect_worker().await;
+                *in_flight.borrow_mut() = false;
+                if *mounted.borrow() {
+                    match outcome {
+                        Ok(message) => status.set(WorkerCheck::Available(message)),
+                        Err(error) => status.set(WorkerCheck::Failed(describe_error(error))),
+                    }
                 }
             });
         })

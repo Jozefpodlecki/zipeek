@@ -5,9 +5,11 @@
 
 pub mod exercise_types;
 pub mod image_scene;
+pub mod matching;
 pub mod prompts;
 pub mod sentence_analysis;
 pub mod sentence_insights;
+pub mod structured_schema;
 
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::translation::TranslationDirection;
@@ -101,6 +103,21 @@ pub struct Evaluation {
     pub accurate: bool,
     pub feedback: String,
     pub suggested_translation: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct SentencePair {
+    pub chinese: String,
+    pub english: String,
+}
+
+pub fn sentence_pair_json_schema() -> serde_json::Value {
+    structured_schema::sentence_pair()
+}
+
+pub fn evaluation_json_schema() -> serde_json::Value {
+    structured_schema::translation_evaluation()
 }
 
 pub fn generation_messages(set: &StarterWordSet) -> Vec<serde_json::Value> {
@@ -518,3 +535,5 @@ mod prompt_contract_tests {
         assert!(!messages[0]["content"].as_str().unwrap().contains(injected));
     }
 }
+
+pub mod realtime;

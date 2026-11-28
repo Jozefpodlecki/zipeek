@@ -54,7 +54,7 @@ async fn load_document(window: &Window, path: &str) -> Result<String, String> {
 #[hook]
 pub(in crate::pages::system::docs) fn use_index() -> UseStateHandle<LoadState<Vec<DocumentEntry>>> {
     let environment = use_app_environment();
-    let state = use_state(|| LoadState::Loading);
+    let state = use_state_eq(|| LoadState::Loading);
     {
         let state = state.clone();
         let window = environment.window.clone();
@@ -81,7 +81,7 @@ pub(in crate::pages::system::docs) fn use_document(
     path: String,
 ) -> UseStateHandle<LoadState<String>> {
     let environment = use_app_environment();
-    let state = use_state(|| LoadState::Loading);
+    let state = use_state_eq(|| LoadState::Loading);
     {
         let state = state.clone();
         let window = environment.window.clone();

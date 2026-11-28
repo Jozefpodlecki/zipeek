@@ -318,3 +318,8 @@ mod tests {
         assert!(attempted.highlighted.is_empty());
     }
 }
+
+#[hook]
+pub(super) fn use_hunt_session() -> HuntSessionContext {
+    use_context::<HuntSessionContext>().expect("HuntSession must wrap Character Hunt consumers")
+}

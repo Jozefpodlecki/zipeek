@@ -1,7 +1,6 @@
 mod filters;
-use self::filters::{apply_choice, filter_choices, selected_field, selected_hsk};
-use crate::hooks::use_browse_state;
-use crate::hooks::use_word_sets;
+use self::filters::{apply_choice, filter_choices, selected_hsk};
+use crate::hooks::use_browse;
 use gloo::timers::callback::Timeout;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
@@ -9,61 +8,30 @@ use yew_icons::{Icon, IconData};
 #[cfg(test)]
 use zipeek_core::{Hsk2Level, Hsk3Level, HskLevel};
 
-use crate::{
-    reducers::browse::{BrowseAction, BrowseInput, BrowseState, PAGE_SIZE},
-    services::{database::BrowseSearch, word_sets},
-};
-
-pub(super) fn submit_search(
-    state: &UseReducerHandle<BrowseState>,
-    _sets: &Result<Vec<word_sets::UserWordSet>, String>,
-    reset_page: bool,
-) {
-    let request = BrowseSearch {
-        text: state.query_text.clone(),
-        field: selected_field(&state.field),
-        hsk: selected_hsk(&state.hsk),
-        part_of_speech: if state.pos.is_empty() {
-            vec![]
-        } else {
-            vec![state.pos.clone()]
-        },
-        categories: if state.category.is_empty() {
-            vec![]
-        } else {
-            vec![state.category.clone()]
-        },
-        word_set: None,
-        saved_word_ids: None,
-        offset: if reset_page { 0 } else { state.offset },
-        limit: PAGE_SIZE,
-    };
-    state.dispatch(BrowseAction::Search(request));
-}
+use crate::reducers::browse::{BrowseInput, SearchMode};
 
 #[function_component(BrowseSearchForm)]
 pub(crate) fn browse_search_form() -> Html {
-    let state = use_browse_state();
-    let sets = use_word_sets();
+    let state = use_browse();
     let filter_text = use_state(String::new);
     let focused = use_state(|| false);
     let highlighted = use_state(|| 0usize);
+    let normalized_filter = filter_text.trim().to_lowercase();
     let filter_options: Vec<_> = filter_choices()
         .into_iter()
         .filter(|choice| {
-            let search = filter_text.trim().to_lowercase();
-            search.is_empty()
-                || choice.label.to_lowercase().contains(&search)
-                || choice.value.to_lowercase().contains(&search)
+            normalized_filter.is_empty()
+                || choice.label.to_lowercase().contains(&normalized_filter)
+                || choice.value.to_lowercase().contains(&normalized_filter)
         })
         .take(8)
         .collect();
     let on_query = {
         let state = state.clone();
         Callback::from(move |event: InputEvent| {
-            state.dispatch(BrowseAction::Input(BrowseInput::QueryText(
+            state.set_input(BrowseInput::QueryText(
                 event.target_unchecked_into::<HtmlInputElement>().value(),
-            )))
+            ))
         })
     };
     let on_filter_input = {
@@ -119,7 +87,6 @@ pub(crate) fn browse_search_form() -> Html {
     let last_query = use_mut_ref(|| state.query_text.clone());
     {
         let state = state.clone();
-        let sets_snapshot = sets.state.sets.clone();
         let last_query = last_query.clone();
         let dependencies = (
             state.query_text.clone(),
@@ -135,7 +102,7 @@ pub(crate) fn browse_search_form() -> Html {
                 0
             };
             *last_query.borrow_mut() = query.clone();
-            let timeout = Timeout::new(delay, move || submit_search(&state, &sets_snapshot, true));
+            let timeout = Timeout::new(delay, move || state.submit_search(SearchMode::FirstPage));
             move || drop(timeout)
         });
     }
@@ -147,7 +114,7 @@ pub(crate) fn browse_search_form() -> Html {
         let state = state.clone();
         let filter_text = filter_text.clone();
         Callback::from(move |_| {
-            state.dispatch(BrowseAction::ClearFilters);
+            state.clear_filters();
             filter_text.set(String::new());
         })
     };
@@ -326,7 +293,7 @@ pub(crate) fn browse_search_form() -> Html {
                             "pos" => BrowseInput::PartOfSpeech(String::new()),
                             _ => BrowseInput::Category(String::new()),
                         };
-                        state.dispatch(BrowseAction::Input(action));
+                        state.set_input(action);
                     });
                     html! {
                         <button

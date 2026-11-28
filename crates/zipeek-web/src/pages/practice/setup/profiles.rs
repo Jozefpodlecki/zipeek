@@ -35,9 +35,15 @@ pub(super) fn use_profile_controls(
     let pending_delete = use_state(|| None::<String>);
     let on_name_change = {
         let name = name.clone();
+        let error = error.clone();
+        let saved_notice = saved_notice.clone();
+        let pending_delete = pending_delete.clone();
         Callback::from(move |event: InputEvent| {
             let input: web_sys::HtmlInputElement = event.target_unchecked_into();
             name.set(input.value());
+            error.set(None);
+            saved_notice.set(None);
+            pending_delete.set(None);
         })
     };
     let on_save = {
@@ -73,6 +79,7 @@ pub(super) fn use_profile_controls(
         })
     };
     let on_load = {
+        let pending_delete = pending_delete.clone();
         let flow = flow.clone();
         let profiles = profiles.clone();
         let error = error.clone();
@@ -80,6 +87,7 @@ pub(super) fn use_profile_controls(
         let loaded = loaded.clone();
         let saved_notice = saved_notice.clone();
         Callback::from(move |selected: String| {
+            pending_delete.set(None);
             let result = match &*profiles {
                 Ok(saved) => saved
                     .iter()

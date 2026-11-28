@@ -111,8 +111,15 @@ pub fn sentence_page() -> Html {
         let request = request.clone();
         let view = view.clone();
         use_effect_with(source_key, move |_| {
-            *request.borrow_mut() += 1;
+            {
+                let mut ticket = request.borrow_mut();
+                *ticket = ticket.wrapping_add(1);
+            }
             view.set(SentenceView::Setup);
+            move || {
+                let mut ticket = request.borrow_mut();
+                *ticket = ticket.wrapping_add(1);
+            }
         });
     }
     let on_start = {

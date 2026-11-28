@@ -5,7 +5,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use super::super::{
-    context::{StatsSourceContext, use_stats_ui},
+    context::{use_stats_source, use_stats_ui},
     controls::{ChoiceOption, ChoiceSelect, SelectionCheckbox},
     data::WordRecord,
     fixture::EvidenceStatus,
@@ -19,9 +19,7 @@ use super::row::VocabularyRow;
 #[function_component(VocabularyExplorer)]
 pub(crate) fn vocabulary_explorer() -> Html {
     let dashboard = use_stats_ui().0;
-    let source = use_context::<StatsSourceContext>()
-        .expect("Statistics query source is required")
-        .0;
+    let source = use_stats_source();
     let page_size = dashboard.word_page_size;
     let requested_page = dashboard.evidence_page;
     let query = WordQuery {
@@ -30,8 +28,9 @@ pub(crate) fn vocabulary_explorer() -> Html {
         gap: dashboard.skill_gap,
         page: PageRequest::new(requested_page, page_size).expect("Validated vocabulary page size"),
     };
+    let query_source = source.clone();
     let loader: Rc<dyn Fn(WordQuery) -> QueryFuture<WordRecord>> =
-        Rc::new(move |query| source.words(query));
+        Rc::new(move |query| query_source.words(query));
     let (loaded_page, loading, failure, retry) = use_query_page(query.clone(), loader);
     let records = loaded_page
         .as_ref()
@@ -63,9 +62,6 @@ pub(crate) fn vocabulary_explorer() -> Html {
         );
     }
     let retry_request = Callback::from(move |_: MouseEvent| retry.emit(()));
-    let source = use_context::<StatsSourceContext>()
-        .expect("Statistics query source is required")
-        .0;
     let bulk_selection = use_bulk_selection(query.clone());
     let selection_loading = bulk_selection.loading.clone();
     let selection_error = bulk_selection.error.clone();

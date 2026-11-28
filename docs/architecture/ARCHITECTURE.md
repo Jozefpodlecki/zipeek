@@ -13,7 +13,7 @@ The root Cargo workspace contains:
 | `zipeek-exercises` | Practice definitions, validated setup drafts and pure exercise/session domains |
 | `zipeek-ai-protocol` | Authored prompts and validation of model responses, including sentence analysis and generated exercise contracts |
 | `zipeek-ai-core` | New provider-neutral generation request, validation and streamed event contract; no backend connected yet |
-| `zipeek-ai-server` | Injectable HTTP chat-completion transport with JSON/SSE and restricted CORS; executable/model runtime still unimplemented |
+| `zipeek-ai-server` | Injectable local GGUF chat-completion server with HTTP JSON/SSE and a WIP text-only WebSocket endpoint; restricted browser origins and bounded generation concurrency |
 | `zipeek-ai-client` | OpenAI-compatible HTTP transport for native and WASM clients |
 | `zipeek-db` | Native/WASM database infrastructure, typed queries and personal-storage probe |
 | `zipeek-db-gen` | Native generator for the read-only DuckDB dictionary and manifest |

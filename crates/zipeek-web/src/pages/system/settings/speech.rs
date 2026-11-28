@@ -168,14 +168,16 @@ pub(super) fn speech_settings() -> Html {
     };
     let on_tts_test = {
         let feedback = tts_feedback.clone();
+        let listening = listening.clone();
         let playing = playing.clone();
         let local = local.clone();
         let speech = environment.speech.clone();
         let epoch = epoch.clone();
         Callback::from(move |_: MouseEvent| {
-            if *playing {
+            if *playing || *listening {
                 return;
             }
+            *epoch.borrow_mut() += 1;
             feedback.set(None);
             if *local {
                 playing.set(true);
@@ -228,12 +230,14 @@ pub(super) fn speech_settings() -> Html {
         let recording_phase = recording_phase.clone();
         let microphone_level = microphone_level.clone();
         let local = local.clone();
+        let playing = playing.clone();
         let window = environment.window.clone();
         let epoch = epoch.clone();
         Callback::from(move |_: MouseEvent| {
-            if *listening {
+            if *listening || *playing {
                 return;
             }
+            *epoch.borrow_mut() += 1;
             listening.set(true);
             microphone_level.set(0.0);
             recording_phase.set(RecordingPhase::Recording);
@@ -265,7 +269,12 @@ pub(super) fn speech_settings() -> Html {
                 let feedback_out = feedback.clone();
                 let listening_out = listening.clone();
                 let recording_phase_out = recording_phase.clone();
+                let epoch_out = epoch.clone();
+                let revision = *epoch.borrow();
                 let finished = Callback::from(move |result: Result<String, String>| {
+                    if *epoch_out.borrow() != revision {
+                        return;
+                    }
                     feedback_out.set(Some(result));
                     listening_out.set(false);
                     recording_phase_out.set(RecordingPhase::Idle);

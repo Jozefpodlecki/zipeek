@@ -36,6 +36,14 @@ pub(crate) fn word_set_panel() -> Html {
     let set_name = use_state(String::new);
     let renamed_set = use_state(String::new);
     let confirm_delete = use_state(|| false);
+    {
+        let confirm_delete = confirm_delete.clone();
+        let renamed_set = renamed_set.clone();
+        use_effect_with(sets.state.target.clone(), move |_| {
+            confirm_delete.set(false);
+            renamed_set.set(String::new());
+        });
+    }
 
     let backup_text = use_state(String::new);
 

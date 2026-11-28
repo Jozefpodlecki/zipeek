@@ -78,7 +78,13 @@ pub fn image_vocabulary_page() -> Html {
                         Err(message) => session.dispatch(Action::Failed(message)),
                     }
                 });
-                move || alive.set(false)
+                move || {
+                    alive.set(false);
+                    let mut current = active.borrow_mut();
+                    if *current == ticket {
+                        *current = current.wrapping_add(1);
+                    }
+                }
             },
         );
     }
@@ -96,7 +102,12 @@ pub fn image_vocabulary_page() -> Html {
     };
     let regenerate = {
         let retry_number = retry_number.clone();
-        Callback::from(move |_| retry_number.set(retry_number.wrapping_add(1)))
+        let active = active.clone();
+        Callback::from(move |_| {
+            let mut current = active.borrow_mut();
+            *current = current.wrapping_add(1);
+            retry_number.set(retry_number.wrapping_add(1));
+        })
     };
     let approve = {
         let session = session.clone();

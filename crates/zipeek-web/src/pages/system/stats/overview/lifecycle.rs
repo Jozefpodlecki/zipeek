@@ -4,7 +4,7 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlCanvasElement;
 use yew::prelude::*;
 
-use crate::{AppEnvironment, appearance::Appearance, services::charts};
+use crate::{hooks::{use_app_environment, use_appearance}, services::charts};
 
 use super::activity::WEEKS;
 
@@ -20,8 +20,8 @@ pub(super) fn use_activity_chart(
     canvas: NodeRef,
     buckets: [u32; WEEKS],
 ) -> UseStateHandle<ChartStatus> {
-    let environment = use_context::<AppEnvironment>().expect("Statistics requires AppEnvironment");
-    let appearance = use_context::<Appearance>().expect("Statistics requires Appearance");
+    let environment = use_app_environment();
+    let appearance = use_appearance();
     let instance = use_mut_ref(|| None::<zipeek_browser::charts::ChartInstance>);
     let status = use_state(|| ChartStatus::Loading);
     {

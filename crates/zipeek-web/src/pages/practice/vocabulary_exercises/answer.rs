@@ -27,6 +27,7 @@ impl Default for AnswerState {
 }
 
 pub(super) enum AnswerAction {
+    Reset,
     Submit { correct: bool, retry: bool },
     Edit,
 }
@@ -36,6 +37,7 @@ impl Reducible for AnswerState {
 
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         match action {
+            AnswerAction::Reset => Rc::new(Self::default()),
             AnswerAction::Edit => Rc::new(Self {
                 retry_notice: false,
                 ..(*self).clone()
@@ -81,6 +83,17 @@ mod tests {
         assert_eq!(state.phase, AnswerPhase::Reviewed { correct: true });
         assert_eq!(state.attempts, 2);
         assert_eq!(state.mistakes, 1);
+    }
+
+    #[test]
+    fn reset_clears_previous_word_attempts_and_feedback() {
+        let state = Rc::new(AnswerState::default()).reduce(AnswerAction::Submit {
+            correct: false,
+            retry: true,
+        });
+        assert_eq!(state.attempts, 1);
+        let next = state.reduce(AnswerAction::Reset);
+        assert_eq!(*next, AnswerState::default());
     }
 
     #[test]

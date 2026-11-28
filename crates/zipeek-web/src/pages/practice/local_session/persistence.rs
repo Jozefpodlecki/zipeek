@@ -26,6 +26,19 @@ pub(super) fn retry_generation(
     persist_or_reload(store, session, updated)
 }
 
+pub(super) fn regenerate_image(
+    store: &PracticeSessionStore,
+    session: &PracticeSession,
+    expected_step_id: &str,
+) -> Result<PracticeSession, PracticeSessionError> {
+    if !is_current_step(session, expected_step_id) {
+        return Err(PracticeSessionError::WrongSession);
+    }
+    let mut updated = session.clone();
+    updated.regenerate_image(expected_step_id)?;
+    persist_or_reload(store, session, updated)
+}
+
 pub(super) fn complete_step(
     store: &PracticeSessionStore,
     session: &PracticeSession,

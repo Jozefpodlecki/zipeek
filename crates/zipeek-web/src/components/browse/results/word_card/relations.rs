@@ -1,8 +1,7 @@
-use crate::hooks::use_browse_state;
+use crate::hooks::use_browse;
 use crate::hooks::use_dictionary;
 use crate::{
-    reducers::browse::{BrowseAction, BrowseInput, PAGE_SIZE},
-    services::database::{BrowseField, BrowseRelation, BrowseSearch},
+    services::database::BrowseRelation,
 };
 use yew::prelude::*;
 
@@ -20,8 +19,8 @@ fn relation_label(relation_type: &str) -> &str {
 #[function_component(BrowseWordRelations)]
 pub(super) fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
     let dictionary = use_dictionary();
-    let browse = use_browse_state();
-    let result = use_state(|| None::<Result<Vec<BrowseRelation>, String>>);
+    let browse = use_browse();
+    let result = use_state(|| None::<(zipeek_core::WordId, Result<Vec<BrowseRelation>, String>)>);
     {
         let dictionary = dictionary.clone();
         let result = result.clone();
@@ -40,13 +39,14 @@ pub(super) fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
                     Err(error) => Err(error.to_string()),
                 };
                 if pending.get() {
-                    result.set(Some(fetched));
+                    result.set(Some((word_id, fetched)));
                 }
             });
             move || active.set(false)
         });
     }
-    match &*result {
+    let current = result.as_ref().filter(|(id, _)| *id == props.word_id).map(|(_, value)| value);
+    match current {
         Some(Ok(relations)) if !relations.is_empty() => html! {
             <div
                 data-browse-relations=""
@@ -57,12 +57,7 @@ pub(super) fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
                     let browse = browse.clone();
                     let target = relation.target_simplified.clone();
                     let on_reference = Callback::from(move |_| {
-                        browse.dispatch(BrowseAction::ClearFilters);
-                        browse.dispatch(BrowseAction::Input(BrowseInput::QueryText(target.clone())));
-                        browse.dispatch(BrowseAction::Search(BrowseSearch {
-                            text: target.clone(), field: BrowseField::Hanzi,
-                            limit: PAGE_SIZE, ..Default::default()
-                        }));
+                        browse.open_reference(target.clone());
                     });
                     html! {
                         <span

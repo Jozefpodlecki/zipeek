@@ -6,6 +6,13 @@ use yew_router::prelude::*;
 
 use crate::{route::Route, services::ai};
 
+#[derive(Clone, PartialEq)]
+enum SentenceGeneration {
+    Idle,
+    Loading,
+    Ready(Result<String, String>),
+}
+
 #[function_component(SentencesPage)]
 pub fn sentences_page() -> Html {
     let location = use_location();
@@ -17,29 +24,40 @@ pub fn sentences_page() -> Html {
     let meaning = params.get("meaning").cloned().unwrap_or_default();
     let valid_word = !hanzi.is_empty() && hanzi.chars().count() <= 32;
     let configured = !ai::configuration().model.trim().is_empty();
-    let busy = use_state(|| false);
-    let result = use_state(|| None::<Result<String, String>>);
+    let generation_state = use_state_eq(|| SentenceGeneration::Idle);
     let request_generation = use_mut_ref(|| 0_u64);
+    {
+        let request_generation = request_generation.clone();
+        let generation_state = generation_state.clone();
+        use_effect_with((hanzi.clone(), pinyin.clone(), meaning.clone()), move |_| {
+            {
+                let mut generation = request_generation.borrow_mut();
+                *generation = generation.wrapping_add(1);
+            }
+            generation_state.set(SentenceGeneration::Idle);
+            move || {
+                let mut generation = request_generation.borrow_mut();
+                *generation = generation.wrapping_add(1);
+            }
+        });
+    }
     let on_generate = {
-        let busy = busy.clone();
-        let result = result.clone();
+        let generation_state = generation_state.clone();
         let request_generation = request_generation.clone();
         let hanzi = hanzi.clone();
         let pinyin = pinyin.clone();
         let meaning = meaning.clone();
         Callback::from(move |_: MouseEvent| {
-            if *busy || hanzi.is_empty() {
+            if matches!(&*generation_state, SentenceGeneration::Loading) || hanzi.is_empty() {
                 return;
             }
             let request_id = {
                 let mut generation = request_generation.borrow_mut();
-                *generation += 1;
+                *generation = generation.wrapping_add(1);
                 *generation
             };
-            busy.set(true);
-            result.set(None);
-            let result = result.clone();
-            let busy = busy.clone();
+            generation_state.set(SentenceGeneration::Loading);
+            let generation_state = generation_state.clone();
             let generation = request_generation.clone();
             let hanzi = hanzi.clone();
             let pinyin = pinyin.clone();
@@ -47,8 +65,7 @@ pub fn sentences_page() -> Html {
             spawn_local(async move {
                 let response = ai::example_sentence(&hanzi, &pinyin, &meaning).await;
                 if *generation.borrow() == request_id {
-                    result.set(Some(response));
-                    busy.set(false);
+                    generation_state.set(SentenceGeneration::Ready(response));
                 }
             });
         })
@@ -84,15 +101,15 @@ pub fn sentences_page() -> Html {
                     type="button"
                     data-generate-sentence=""
                     onclick={on_generate}
-                    disabled={!valid_word || !configured || *busy}
+                    disabled={!valid_word || !configured || matches!(&*generation_state, SentenceGeneration::Loading)}
                     class="inline-flex min-h-10 items-center justify-center rounded-lg bg-brand-action px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                    {if *busy { "Generating…" } else { "Generate sentence" }}
+                    {if matches!(&*generation_state, SentenceGeneration::Loading) { "Generating…" } else { "Generate sentence" }}
                 </button>
-                if *busy {
+                if matches!(&*generation_state, SentenceGeneration::Loading) {
                     <p role="status" class="text-sm text-muted">{"Waiting for your AI model…"}</p>
                 }
-                if let Some(response) = &*result {
+                if let SentenceGeneration::Ready(response) = &*generation_state {
                     <div data-generated-sentence="" class="space-y-2 rounded-xl border border-line bg-raised p-4 text-sm leading-relaxed">
                         <p class="text-xs font-semibold text-muted">{"AI-generated · not a verified dictionary citation"}</p>
                         {match response {

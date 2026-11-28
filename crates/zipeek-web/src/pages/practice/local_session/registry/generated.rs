@@ -28,6 +28,7 @@ impl ExerciseDefinition for GeneratedDefinition {
                     seed={step.instance_seed}
                     on_completed={on_finish.clone()}
                     on_scored={on_scored.clone()}
+                    on_regenerate={context.on_retry.clone()}
                 /> }
             } else {
                 html! { <p role="alert">{"Generated exercise content is missing."}</p> }

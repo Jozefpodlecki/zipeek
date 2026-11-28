@@ -2,7 +2,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use serde::{Deserialize, Serialize};
 use web_sys::Storage;
-use zipeek_ai_protocol::{Sentence, SentenceVocabulary};
+use zipeek_ai_protocol::{Sentence, SentenceVocabulary, matching::{parse_generated_matching, validate_matching_words}};
 use zipeek_core::Word;
 use zipeek_exercises::ai_narrative::{
     ConversationPractice, NarrativeSettings, ReadingComprehension, StoryBuilder,
@@ -163,74 +163,6 @@ impl GeneratedInstance {
     }
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct GeneratedMatchingResponse {
-    words: Vec<MatchingCandidate>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct MatchingCandidate {
-    hanzi: String,
-    pinyin: String,
-    meaning: String,
-}
-
-fn validate_matching_words(words: &[QuizWord]) -> Result<(), String> {
-    if !(2..=7).contains(&words.len()) {
-        return Err("Matching requires 2 to 7 distinct pairs".to_owned());
-    }
-    let mut hanzi = BTreeSet::new();
-    let mut meaning = BTreeSet::new();
-    for (index, word) in words.iter().enumerate() {
-        if word.id != index as i32 + 1
-            || word.hanzi.chars().count() == 0
-            || word.hanzi.chars().count() > 12
-            || !word
-                .hanzi
-                .chars()
-                .all(|ch| matches!(ch as u32, 0x3400..=0x9fff | 0x20000..=0x2fa1f))
-            || word.pinyin.trim().is_empty()
-            || word.pinyin.chars().count() > 80
-            || word.pinyin.chars().any(char::is_control)
-            || word.meaning.trim().is_empty()
-            || word.meaning.chars().count() > 160
-            || word.meaning.chars().any(char::is_control)
-            || !hanzi.insert(word.hanzi.clone())
-            || !meaning.insert(word.meaning.trim().to_lowercase())
-        {
-            return Err("AI matching data has invalid, duplicate or incomplete pairs".to_owned());
-        }
-    }
-    Ok(())
-}
-
-fn parse_generated_matching(raw: &str, count: usize) -> Result<Vec<QuizWord>, String> {
-    if raw.len() > 16_384 {
-        return Err("AI matching response is too large".to_owned());
-    }
-    let response: GeneratedMatchingResponse = serde_json::from_str(raw).map_err(|_| {
-        "AI matching response must contain a JSON object with a words array".to_owned()
-    })?;
-    if response.words.len() != count {
-        return Err("AI matching response contains the wrong number of pairs".to_owned());
-    }
-    let words = response
-        .words
-        .into_iter()
-        .enumerate()
-        .map(|(index, candidate)| QuizWord {
-            id: index as i32 + 1,
-            hanzi: candidate.hanzi,
-            pinyin: candidate.pinyin,
-            meaning: candidate.meaning,
-        })
-        .collect::<Vec<_>>();
-    validate_matching_words(&words)?;
-    Ok(words)
-}
-
 fn sentence_vocabulary(words: &[Word], seed: u64) -> Result<SentenceVocabulary, String> {
     let mut usable = words
         .iter()
@@ -265,6 +197,13 @@ fn configured_translation_direction(
     }
 }
 
+
+fn should_retry_image_scene(error: &str) -> bool {
+    error.contains("unfinished reasoning")
+        || error.contains("no final JSON response")
+        || error.contains("did not follow its JSON contract")
+}
+
 pub(crate) async fn prepare(
     exercise_id: &str,
     vocabulary: &HashMap<String, String>,
@@ -286,10 +225,10 @@ pub(crate) async fn prepare(
             if !(2..=7).contains(&count) {
                 return Err("Matching requires 2 to 7 pairs".to_owned());
             }
-            let raw = ai::complete(&config.url, &config.model, vec![
+            let raw = ai::complete_exercise_json(&config.url, &config.model, vec![
                 serde_json::json!({"role":"system", "content":"Generate accurate educational Mandarin vocabulary. Return only a JSON object with a words array, no Markdown. Each item must have exactly hanzi, pinyin with tone marks, and a concise English meaning. All meanings and words must be unique. Never include IDs or additional fields."}),
                 serde_json::json!({"role":"user", "content": format!("Create exactly {count} distinct beginner Mandarin vocabulary pairs, each 1 to 6 Chinese characters. The JSON format is an object with one words array and each word contains exactly hanzi, pinyin and meaning fields. No extra text.")}),
-            ]).await?;
+            ], "matching", zipeek_ai_protocol::structured_schema::matching(), 768).await?;
             GeneratedInstance::Matching {
                 words: parse_generated_matching(&raw, count)?,
             }
@@ -311,41 +250,61 @@ pub(crate) async fn prepare(
             .filter(|_| narrative.grammar_pattern_index != 0)
             .map(|item| item.target_structure)
             .unwrap_or("natural HSK-level grammar");
-            let instructions = match exercise_id {
-                "story-builder" => format!(
-                    "Return exactly {{\"sentences\": [exactly {count} Chinese sentence strings], \"gaps\": [{{\"id\":0,\"sentence_index\":0,\"answer\":\"词\"}}, ...], \"word_bank\": [Chinese words]}}. Use 2 to 6 unique gaps, one in each selected sentence, marked exactly ____; answers must appear exactly once in word_bank. Word bank includes plausible distractors. Write a coherent story."
-                ),
-                "reading-comprehension" => format!(
-                    "Return a JSON object with exactly {{\"sentences\": [exactly {count} complete Chinese sentences], \"question_type\":\"main_idea\" or \"character_action\" or \"circumstances\", \"question\":\"Chinese question\", \"choices\":[three distinct Chinese answers], \"correct_index\":0, \"explanation\":\"brief Chinese explanation\"}}. The question must be answerable only from the passage; exactly one defensible answer."
-                ),
-                _ => format!(
-                    "Return a JSON object with exactly {{\"scenario\":\"short context\", \"turns\": [exactly {count} objects each with \"speaker_text\":\"AI speaker utterance\", \"choices\":[three distinct Chinese responses], \"correct_index\":0]}}. Produce a coherent 5 to 10 round dialogue with one contextually appropriate reply for each round."
-                ),
+            let story_plan = if exercise_id == "story-builder" {
+                Some(zipeek_ai_protocol::prompts::story_builder::StoryPlan::new(count, &vocabulary_words)?)
+            } else {
+                None
             };
-            let raw = ai::complete(&config.url, &config.model, vec![
-                serde_json::json!({"role":"system","content":"Create accurate, cohesive Mandarin learning exercises. Return only valid JSON with the exact requested fields, no Markdown. Preserve the requested sentence/round count."}),
-                serde_json::json!({"role":"user","content":format!("Exercise: {exercise_id}. Focus grammar: {grammar_focus}. Vocabulary to incorporate naturally: {}. {instructions}", vocabulary_words.join("、"))}),
-            ]).await?;
+            let reading_plan = if exercise_id == "reading-comprehension" {
+                Some(zipeek_ai_protocol::prompts::reading_comprehension::ReadingPlan::new(
+                    count, &vocabulary_words, seed,
+                )?)
+            } else {
+                None
+            };
+            let conversation_plan = if exercise_id == "conversation-practice" {
+                Some(zipeek_ai_protocol::prompts::conversation_practice::ConversationPlan::new(
+                    count, &vocabulary_words, seed,
+                )?)
+            } else {
+                None
+            };
+            let messages = if let Some(plan) = &story_plan {
+                plan.messages(grammar_focus)
+            } else if let Some(plan) = &reading_plan {
+                plan.messages(grammar_focus)
+            } else {
+                conversation_plan.as_ref().expect("conversation plan").messages(grammar_focus)
+            };
+            let raw = ai::complete_exercise_json(&config.url, &config.model, messages, match exercise_id {
+                "story-builder" => "story_sentences",
+                "reading-comprehension" => "reading_comprehension",
+                _ => "conversation_practice",
+            }, match exercise_id {
+                "story-builder" => zipeek_ai_protocol::structured_schema::story_sentences(),
+                "reading-comprehension" => zipeek_ai_protocol::structured_schema::reading_draft(),
+                _ => zipeek_ai_protocol::structured_schema::conversation_draft(),
+            }, 2048).await?;
             if raw.len() > 262_144 {
                 return Err("AI passage exceeds the allowed response size".to_owned());
             }
             match exercise_id {
                 "story-builder" => {
-                    let content: StoryBuilder =
-                        serde_json::from_str(&raw).map_err(|_| "Invalid AI story JSON")?;
-                    content.validate(count).map_err(str::to_owned)?;
+                    let sentences: zipeek_ai_protocol::prompts::story_builder::StorySentences =
+                        serde_json::from_str(&raw).map_err(|_| "Invalid AI story sentences JSON")?;
+                    let content = story_plan.expect("story plan").build(sentences)?;
                     GeneratedInstance::StoryBuilder { content }
                 }
                 "reading-comprehension" => {
-                    let content: ReadingComprehension =
+                    let draft: zipeek_ai_protocol::prompts::reading_comprehension::ReadingDraft =
                         serde_json::from_str(&raw).map_err(|_| "Invalid AI reading JSON")?;
-                    content.validate(count).map_err(str::to_owned)?;
+                    let content = reading_plan.expect("reading plan").build(draft)?;
                     GeneratedInstance::ReadingComprehension { content }
                 }
                 _ => {
-                    let content: ConversationPractice =
+                    let draft: zipeek_ai_protocol::prompts::conversation_practice::ConversationDraft =
                         serde_json::from_str(&raw).map_err(|_| "Invalid AI dialogue JSON")?;
-                    content.validate(count).map_err(str::to_owned)?;
+                    let content = conversation_plan.expect("conversation plan").build(draft)?;
                     GeneratedInstance::ConversationPractice { content }
                 }
             }
@@ -383,14 +342,32 @@ pub(crate) async fn prepare(
                 seed,
             )
             .map_err(|error| error.to_string())?;
-            let scene_raw = ai::complete(
-                &config.url,
-                &config.model,
-                zipeek_ai_protocol::image_scene::messages(&question),
-            )
-            .await?;
-            let (scene, prompt) =
-                zipeek_ai_protocol::image_scene::image_prompt(&question, &scene_raw)?;
+            let messages = zipeek_ai_protocol::image_scene::messages(&question);
+            let scene_raw = ai::complete_scene(&config.url, &config.model, messages.clone()).await?;
+            let (scene, prompt) = match zipeek_ai_protocol::image_scene::image_prompt(&question, &scene_raw) {
+                Ok(value) => {
+                    web_sys::console::info_1(&"[ai.scene] validated attempt=1 contract=image_scene".into());
+                    value
+                }
+                Err(error) if should_retry_image_scene(&error) => {
+                    ai::log_scene_validation(1, &scene_raw, &error);
+                    let retry_raw = ai::complete_scene(&config.url, &config.model, messages).await?;
+                    match zipeek_ai_protocol::image_scene::image_prompt(&question, &retry_raw) {
+                        Ok(value) => {
+                            web_sys::console::info_1(&"[ai.scene] validated attempt=2 contract=image_scene".into());
+                            value
+                        }
+                        Err(retry_error) => {
+                            ai::log_scene_validation(2, &retry_raw, &retry_error);
+                            return Err(retry_error);
+                        }
+                    }
+                }
+                Err(error) => {
+                    ai::log_scene_validation(1, &scene_raw, &error);
+                    return Err(error);
+                }
+            };
             let image_server = image_generation::read_api_url(storage);
             let image_url = image_generation::generate(&image_server, &prompt).await?;
             GeneratedInstance::ImageVocabulary {

@@ -8,6 +8,12 @@ pub(super) fn personal_learning_history_panel() -> Html {
     let environment = use_app_environment();
     let confirmation = use_state(String::new);
     let running = use_state(|| false);
+    let in_flight = use_mut_ref(|| false);
+    let mounted = use_mut_ref(|| true);
+    {
+        let mounted = mounted.clone();
+        use_effect_with((), move |_| move || *mounted.borrow_mut() = false);
+    }
     let feedback = use_state(String::new);
     let on_input = {
         let confirmation = confirmation.clone();
@@ -21,23 +27,32 @@ pub(super) fn personal_learning_history_panel() -> Html {
         let confirmation = confirmation.clone();
         let running = running.clone();
         let feedback = feedback.clone();
+        let in_flight = in_flight.clone();
+        let mounted = mounted.clone();
         Callback::from(move |_: MouseEvent| {
-            if *running || *confirmation != "DELETE HISTORY" {
+            if *in_flight.borrow() || !*mounted.borrow() || *confirmation != "DELETE HISTORY" {
                 return;
             }
+            *in_flight.borrow_mut() = true;
             running.set(true);
             let document = document.clone();
             let storage = storage.clone();
             let confirmation = confirmation.clone();
             let running = running.clone();
             let feedback = feedback.clone();
+            let in_flight = in_flight.clone();
+            let mounted = mounted.clone();
             spawn_local(async move {
-                match async {
+                let result = async {
                     crate::services::learning_history::erase(&document).await?;
                     crate::services::practice_observations::erase(&storage)
                 }
-                .await
-                {
+                .await;
+                *in_flight.borrow_mut() = false;
+                if !*mounted.borrow() {
+                    return;
+                }
+                match result {
                     Ok(()) => {
                         confirmation.set(String::new());
                         feedback.set("Saved Practice history erased. Active temporary sessions are unchanged.".into());

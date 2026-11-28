@@ -2,7 +2,7 @@ use yew::*;
 use yew_router::{Routable, prelude::Redirect};
 
 use crate::{
-    components::{BrowseProvider, DatabaseBoundary, WordSetsProvider},
+    components::{BrowseProvider, WordSetsProvider},
     pages::courses::VocabularyCoursePage,
     pages::*,
 };
@@ -72,28 +72,6 @@ pub enum Route {
 }
 
 pub fn switch(routes: Route) -> Html {
-    let without_dictionary = matches!(
-        routes,
-        Route::NotFound
-            | Route::Sentences
-            | Route::TranslateSentence
-            | Route::Settings
-            | Route::Stats
-            | Route::Debug
-            | Route::Docs
-            | Route::DocsArticle { .. }
-            | Route::Games
-            | Route::Game { .. }
-            | Route::Themes
-            | Route::Courses
-            | Route::GrammarCourse
-            | Route::VocabularyCourse
-            | Route::PinyinCourse
-            | Route::CourseLesson { .. }
-            | Route::GrammarLesson { .. }
-            | Route::GrammarExpanded { .. }
-            | Route::GrammarAssessment { .. }
-    );
     let page = match routes {
         Route::Home => html! { <Home /> },
         Route::Sentences => html! { <SentencesPage /> },
@@ -179,19 +157,7 @@ pub fn switch(routes: Route) -> Html {
         },
         Route::NotFound => html! { <NotFound /> },
     };
-    if without_dictionary {
-        html! {
-            <>
-                {page}
-            </>
-        }
-    } else {
-        html! {
-            <DatabaseBoundary>
-                {page}
-            </DatabaseBoundary>
-        }
-    }
+    page
 }
 
 impl Route {

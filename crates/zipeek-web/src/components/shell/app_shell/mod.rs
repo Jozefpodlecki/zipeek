@@ -32,7 +32,7 @@ pub fn app_shell(props: &AppShellProps) -> Html {
     let route = use_route::<Route>();
     let recording_enabled = {
         let storage = environment.local_storage.clone();
-        use_state(move || {
+        use_state_eq(move || {
             matches!(
                 recording_preference(&storage),
                 Ok(RecordingPreference::Enabled)
@@ -110,7 +110,7 @@ pub fn app_shell(props: &AppShellProps) -> Html {
         route.as_ref(),
         Some(Route::VocabularyCourse | Route::GrammarCourse | Route::PinyinCourse)
     );
-    let expanded = use_state(|| true);
+    let expanded = use_state_eq(|| true);
     let on_drawer_toggle = {
         let expanded = expanded.clone();
         Callback::from(move |_| expanded.set(!*expanded))

@@ -53,11 +53,13 @@ pub fn cloud_match_page() -> Html {
     {
         let dictionary = dictionary.clone();
         let pool = pool.clone();
+        let session = session.clone();
         use_effect_with(pool_key.clone(), move |key| {
             let live = Rc::new(Cell::new(true));
             let pending = live.clone();
             let key = key.clone();
             pool.set(None);
+            session.dispatch(CloudAction::ReturnToSetup);
             wasm_bindgen_futures::spawn_local(async move {
                 let result = vocabulary::load_pairs(
                     &dictionary,

@@ -10,7 +10,7 @@ use yew_router::prelude::use_location;
 use zipeek_ai_protocol::starter_set;
 use zipeek_exercises::translation::DirectionSelection;
 
-use crate::{components::QuizSessionContext, hooks::use_app_environment};
+use crate::{components::practice::session::quiz_session_provider::use_quiz_session, hooks::use_app_environment};
 
 use state::{TranslationController, TranslationRuntime, TranslationSession};
 
@@ -54,8 +54,7 @@ pub fn sentence_translation() -> Html {
     let direction = direction_from_query(&query);
 
     let environment = use_app_environment();
-    let quiz_session =
-        use_context::<QuizSessionContext>().expect("QuizSessionProvider must wrap translation");
+    let quiz_session = use_quiz_session();
     let dictionary = use_dictionary();
 
     let session = {

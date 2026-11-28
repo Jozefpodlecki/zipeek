@@ -15,39 +15,74 @@ enum NativeStorageState {
 pub(super) fn native_storage_inspector() -> Html {
     let state = use_state(|| NativeStorageState::Loading);
     let action_error = use_state(|| None::<String>);
+    let request_generation = use_mut_ref(|| 0_u64);
+    let mounted = use_mut_ref(|| true);
     {
         let state = state.clone();
+        let generation = request_generation.clone();
+        let mounted = mounted.clone();
         use_effect_with((), move |_| {
+            *mounted.borrow_mut() = true;
+            let id = {
+                let mut current = generation.borrow_mut();
+                *current = current.wrapping_add(1);
+                *current
+            };
+            let active = generation.clone();
+            let mounted_for_task = mounted.clone();
             spawn_local(async move {
-                state.set(match tauri_database::personal_storage_info().await {
-                    Ok(info) => NativeStorageState::Ready(info),
-                    Err(error) => NativeStorageState::Failed(error),
-                });
+                let result = tauri_database::personal_storage_info().await;
+                if *mounted_for_task.borrow() && *active.borrow() == id {
+                    state.set(match result {
+                        Ok(info) => NativeStorageState::Ready(info),
+                        Err(error) => NativeStorageState::Failed(error),
+                    });
+                }
             });
-            || ()
+            move || {
+                *mounted.borrow_mut() = false;
+                let mut current = generation.borrow_mut();
+                *current = current.wrapping_add(1);
+            }
         });
     }
     let refresh = {
         let state = state.clone();
+        let generation = request_generation.clone();
+        let mounted = mounted.clone();
         Callback::from(move |_: MouseEvent| {
+            let id = {
+                let mut current = generation.borrow_mut();
+                *current = current.wrapping_add(1);
+                *current
+            };
             state.set(NativeStorageState::Loading);
             let state = state.clone();
+            let generation = generation.clone();
+            let mounted = mounted.clone();
             spawn_local(async move {
-                state.set(match tauri_database::personal_storage_info().await {
-                    Ok(info) => NativeStorageState::Ready(info),
-                    Err(error) => NativeStorageState::Failed(error),
-                });
+                let result = tauri_database::personal_storage_info().await;
+                if *mounted.borrow() && *generation.borrow() == id {
+                    state.set(match result {
+                        Ok(info) => NativeStorageState::Ready(info),
+                        Err(error) => NativeStorageState::Failed(error),
+                    });
+                }
             });
         })
     };
     let reveal = {
         let action_error = action_error.clone();
+        let mounted = mounted.clone();
         Callback::from(move |_: MouseEvent| {
             let action_error = action_error.clone();
+            let mounted = mounted.clone();
             action_error.set(None);
             spawn_local(async move {
                 if let Err(error) = tauri_database::personal_storage_reveal().await {
-                    action_error.set(Some(error));
+                    if *mounted.borrow() {
+                        action_error.set(Some(error));
+                    }
                 }
             });
         })

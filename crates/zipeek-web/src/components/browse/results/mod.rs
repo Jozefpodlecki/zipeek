@@ -2,13 +2,13 @@ mod pagination;
 mod status;
 mod word_card;
 
-use crate::hooks::use_browse_state;
+use crate::hooks::use_browse;
 use crate::hooks::use_word_sets;
 use yew::prelude::*;
 
 use crate::{
     components::WordSetsCommand,
-    reducers::browse::{BrowseAction, PAGE_SIZE, SearchState},
+    reducers::browse::{PAGE_SIZE, SearchMode, SearchState},
 };
 
 use self::{
@@ -16,25 +16,23 @@ use self::{
     status::{BrowseEmpty, BrowseError, BrowseLoading},
     word_card::BrowseWordCard,
 };
-use super::search_form::submit_search;
 
 #[function_component(BrowseResults)]
 pub(crate) fn browse_results() -> Html {
-    let state = use_browse_state();
+    let state = use_browse();
     let sets = use_word_sets();
 
     let previous = {
         let state = state.clone();
-        Callback::from(move |_| state.dispatch(BrowseAction::Previous))
+        Callback::from(move |_| state.previous_page())
     };
     let next = {
         let state = state.clone();
-        Callback::from(move |_| state.dispatch(BrowseAction::Next))
+        Callback::from(move |_| state.next_page())
     };
     let retry = {
         let state = state.clone();
-        let sets = sets.clone();
-        Callback::from(move |_| submit_search(&state, &sets.state.sets, false))
+        Callback::from(move |_| state.submit_search(SearchMode::CurrentPage))
     };
     let on_toggle = {
         let execute = sets.execute.clone();

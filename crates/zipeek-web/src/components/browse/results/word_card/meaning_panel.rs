@@ -12,7 +12,7 @@ pub(super) struct BrowseMeaningPanelProps {
 #[function_component(BrowseMeaningPanel)]
 pub(super) fn browse_meaning_panel(props: &BrowseMeaningPanelProps) -> Html {
     let dictionary = use_dictionary();
-    let result = use_state(|| None::<Result<Vec<DictionaryMeaning>, String>>);
+    let result = use_state(|| None::<(WordId, Result<Vec<DictionaryMeaning>, String>)>);
     let selected = use_state(|| 0_usize);
     {
         let dictionary = dictionary.clone();
@@ -33,12 +33,13 @@ pub(super) fn browse_meaning_panel(props: &BrowseMeaningPanelProps) -> Html {
                     Err(error) => Err(error.to_string()),
                 };
                 if pending.get() {
-                    result.set(Some(response));
+                    result.set(Some((word_id, response)));
                 }
             });
             move || alive.set(false)
         });
     }
+    let current = result.as_ref().filter(|(id, _)| *id == props.word_id).map(|(_, value)| value);
     let on_select = {
         let selected = selected.clone();
         Callback::from(move |index| selected.set(index))
@@ -49,7 +50,7 @@ pub(super) fn browse_meaning_panel(props: &BrowseMeaningPanelProps) -> Html {
             class="mt-3 min-w-0"
         >
             {
-                match &*result {
+                match current {
                     None => html! { <p role="status" class="text-xs text-muted">{"Loading meanings"}</p> },
                     Some(Err(error)) => html! { <p role="alert" class="text-xs text-red-500">{error}</p> },
                     Some(Ok(meanings)) if meanings.is_empty() => html! { <p class="text-xs text-muted">{"No individual meanings available"}</p> },

@@ -61,6 +61,27 @@ pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
     let leaving = use_state(|| false);
     let pending_advance = use_mut_ref(|| None::<gloo::timers::callback::Timeout>);
     {
+        let picked = picked.clone();
+        let dragged_tile = dragged_tile.clone();
+        let pointer_drag = pointer_drag.clone();
+        let answer_state = answer_state.clone();
+        let auto_error = auto_error.clone();
+        let leaving = leaving.clone();
+        let pending_advance = pending_advance.clone();
+        use_effect_with(
+            (props.word.id, props.seed, props.options.clone()),
+            move |_| {
+                pending_advance.borrow_mut().take();
+                pointer_drag.borrow_mut().take();
+                picked.set(Vec::new());
+                dragged_tile.set(None);
+                answer_state.dispatch(AnswerAction::Reset);
+                auto_error.set(false);
+                leaving.set(false);
+            },
+        );
+    }
+    {
         let pending_advance = pending_advance.clone();
         use_effect_with((), move |_| {
             move || {

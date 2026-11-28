@@ -11,6 +11,19 @@ pub fn construction_assessment(props: &ConstructionAssessmentProps) -> Html {
     let Some(item) = item_for_region(props.region) else {
         return Html::default();
     };
+    html! { <ConstructionAssessmentContent key={item.id} region={props.region} /> }
+}
+
+#[derive(Properties, PartialEq)]
+struct ConstructionAssessmentContentProps {
+    region: usize,
+}
+
+#[function_component(ConstructionAssessmentContent)]
+fn construction_assessment_content(props: &ConstructionAssessmentContentProps) -> Html {
+    let Some(item) = item_for_region(props.region) else {
+        return Html::default();
+    };
     let session =
         use_state(|| ConstructionSession::new(item).expect("validated construction item"));
     let add = {

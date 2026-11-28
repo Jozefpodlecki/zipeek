@@ -1,6 +1,77 @@
 use std::sync::Arc;
 
 use super::{AiServer, fixture_backend::FixtureBackend};
+use zipeek_ai_core::{
+    GenerationBackend, GenerationCancellation, GenerationError, GenerationEvent,
+    GenerationFuture, GenerationRequest,
+};
+
+struct SceneBackend {
+    chunks: Vec<String>,
+}
+
+impl GenerationBackend for SceneBackend {
+    fn generate<'a>(
+        &'a self,
+        request: GenerationRequest,
+        cancellation: GenerationCancellation,
+        on_event: &'a mut (dyn FnMut(GenerationEvent) + Send),
+    ) -> GenerationFuture<'a> {
+        Box::pin(async move {
+            request.validate()?;
+            if cancellation.is_cancelled() {
+                return Err(GenerationError::Cancelled);
+            }
+            for chunk in &self.chunks {
+                if cancellation.is_cancelled() {
+                    return Err(GenerationError::Cancelled);
+                }
+                on_event(GenerationEvent::Content(chunk.clone()));
+            }
+            on_event(GenerationEvent::Complete);
+            Ok(())
+        })
+    }
+}
+
+struct EmptyCompletionBackend;
+
+impl GenerationBackend for EmptyCompletionBackend {
+    fn generate<'a>(
+        &'a self,
+        request: GenerationRequest,
+        _cancellation: GenerationCancellation,
+        on_event: &'a mut (dyn FnMut(GenerationEvent) + Send),
+    ) -> GenerationFuture<'a> {
+        Box::pin(async move {
+            request.validate()?;
+            on_event(GenerationEvent::Content(" ".into()));
+            on_event(GenerationEvent::Complete);
+            Ok(())
+        })
+    }
+}
+
+struct MissingCompletionBackend;
+
+impl GenerationBackend for MissingCompletionBackend {
+    fn generate<'a>(
+        &'a self,
+        request: GenerationRequest,
+        cancellation: GenerationCancellation,
+        on_event: &'a mut (dyn FnMut(GenerationEvent) + Send),
+    ) -> GenerationFuture<'a> {
+        Box::pin(async move {
+            request.validate()?;
+            if cancellation.is_cancelled() {
+                return Err(GenerationError::Cancelled);
+            }
+            on_event(GenerationEvent::Content("unfinished".to_owned()));
+            Ok(())
+        })
+    }
+}
+
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::TcpListener,
@@ -11,7 +82,17 @@ async fn send(method: &str, path: &str, body: &str) -> String {
 }
 
 async fn send_with_origin(method: &str, path: &str, body: &str, origin: Option<&str>) -> String {
-    let server = AiServer::new(Arc::new(FixtureBackend), "fixture", 2).unwrap();
+    send_with_backend(method, path, body, origin, Arc::new(FixtureBackend)).await
+}
+
+async fn send_with_backend(
+    method: &str,
+    path: &str,
+    body: &str,
+    origin: Option<&str>,
+    backend: Arc<dyn GenerationBackend>,
+) -> String {
+    let server = AiServer::new(backend, "fixture", 2).unwrap();
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let task = tokio::spawn(async move {
@@ -61,6 +142,23 @@ async fn returns_openai_compatible_json_completion() {
     assert!(response.starts_with("HTTP/1.1 200"), "{response}");
     assert!(response.contains("chat.completion"), "{response}");
     assert!(response.contains("你好"), "{response}");
+}
+
+#[tokio::test]
+async fn nonstreaming_rejects_backend_without_completion_marker() {
+    let body =
+        r#"{"model":"fixture","messages":[{"role":"user","content":"你好"}],"stream":false}"#;
+    let response = send_with_backend(
+        "POST",
+        "/v1/chat/completions",
+        body,
+        None,
+        Arc::new(MissingCompletionBackend),
+    )
+    .await;
+    assert!(response.starts_with("HTTP/1.1 502"), "{response}");
+    assert!(response.contains("without a completion marker"), "{response}");
+    assert!(!response.contains("finish_reason"), "{response}");
 }
 
 #[tokio::test]
@@ -120,4 +218,461 @@ async fn rejects_invalid_generation_options_and_unsupported_response_formats() {
         let response = send("POST", "/v1/chat/completions", payload).await;
         assert!(response.starts_with("HTTP/1.1 400"), "{response}");
     }
+}
+
+fn scene_request(streaming: bool) -> String {
+    serde_json::json!({
+        "model": "fixture",
+        "messages": [
+            {"role": "system", "content": "Return exactly {\"sentence\":\"...\"} as JSON."},
+            {"role": "user", "content": "REQUIRED SUBJECTS: cat; dog"}
+        ],
+        "temperature": 0.2,
+        "stream": streaming
+    })
+    .to_string()
+}
+
+fn scene_backend(chunks: &[&str]) -> Arc<dyn GenerationBackend> {
+    Arc::new(SceneBackend {
+        chunks: chunks.iter().map(|chunk| (*chunk).to_owned()).collect(),
+    })
+}
+
+#[tokio::test]
+async fn scene_json_completion_preserves_a_valid_model_json_object() {
+    let response = send_with_backend(
+        "POST",
+        "/v1/chat/completions",
+        &scene_request(false),
+        None,
+        scene_backend(&[r#"{"sentence":"A cat watches a dog by a tree."}"#]),
+    )
+    .await;
+    assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+    let (_, body) = response.split_once("\r\n\r\n").unwrap();
+    let envelope: serde_json::Value = serde_json::from_str(body).unwrap();
+    assert_eq!(envelope["object"], "chat.completion");
+    assert_eq!(envelope["choices"][0]["finish_reason"], "stop");
+    let content = envelope["choices"][0]["message"]["content"]
+        .as_str()
+        .unwrap();
+    let scene: serde_json::Value = serde_json::from_str(content).unwrap();
+    assert_eq!(scene["sentence"], "A cat watches a dog by a tree.");
+    assert_eq!(scene.as_object().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn scene_sse_stream_assembles_fragmented_json_without_changing_content() {
+    let chunks = [r#"{"sen"#, r#"tence":"A cat "#, r#"watches a dog by a tree."}"#];
+    let response = send_with_backend(
+        "POST",
+        "/v1/chat/completions",
+        &scene_request(true),
+        None,
+        scene_backend(&chunks),
+    )
+    .await;
+    assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+    assert!(response.contains("text/event-stream"), "{response}");
+    let mut assembled = String::new();
+    let mut finished = false;
+    let mut done = false;
+    for line in response.lines() {
+        let Some(data) = line.strip_prefix("data: ") else {
+            continue;
+        };
+        if data == "[DONE]" {
+            done = true;
+            continue;
+        }
+        let event: serde_json::Value = serde_json::from_str(data).unwrap();
+        if let Some(delta) = event["choices"][0]["delta"]["content"].as_str() {
+            assembled.push_str(delta);
+        }
+        if event["choices"][0]["finish_reason"] == "stop" {
+            finished = true;
+        }
+    }
+    assert!(done && finished, "missing final SSE markers: {response}");
+    assert_eq!(assembled, chunks.concat());
+    let scene: serde_json::Value = serde_json::from_str(&assembled).unwrap();
+    assert_eq!(scene["sentence"], "A cat watches a dog by a tree.");
+}
+
+#[tokio::test]
+async fn malformed_scene_is_transported_as_text_not_silently_made_valid() {
+    let invalid = "I cannot generate that scene.";
+    let response = send_with_backend(
+        "POST",
+        "/v1/chat/completions",
+        &scene_request(false),
+        None,
+        scene_backend(&[invalid]),
+    )
+    .await;
+    assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+    let (_, body) = response.split_once("\r\n\r\n").unwrap();
+    let envelope: serde_json::Value = serde_json::from_str(body).unwrap();
+    let content = envelope["choices"][0]["message"]["content"]
+        .as_str()
+        .unwrap();
+    assert_eq!(content, invalid);
+    assert!(serde_json::from_str::<serde_json::Value>(content).is_err());
+}
+
+async fn websocket_client(origin: &str) -> (tokio::net::TcpStream, String, super::RunningAiServer) {
+    websocket_client_with_backend(origin, Arc::new(FixtureBackend)).await
+}
+
+async fn websocket_client_with_backend(
+    origin: &str,
+    backend: Arc<dyn GenerationBackend>,
+) -> (tokio::net::TcpStream, String, super::RunningAiServer) {
+    let server = AiServer::new(backend, "fixture", 1)
+        .unwrap()
+        .run("127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap();
+    let mut connection = tokio::net::TcpStream::connect(server.address()).await.unwrap();
+    let request = format!(
+        "GET /v1/realtime HTTP/1.1\r\nHost: localhost\r\nOrigin: {origin}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
+    );
+    connection.write_all(request.as_bytes()).await.unwrap();
+    let mut headers = Vec::new();
+    loop {
+        let mut byte = [0u8; 1];
+        tokio::time::timeout(std::time::Duration::from_secs(5), connection.read_exact(&mut byte))
+            .await.unwrap().unwrap();
+        headers.push(byte[0]);
+        if headers.ends_with(b"\r\n\r\n") {
+            break;
+        }
+        assert!(headers.len() < 4096);
+    }
+    let status = String::from_utf8(headers).unwrap();
+    (connection, status, server)
+}
+
+async fn send_ws_text(connection: &mut tokio::net::TcpStream, text: &str) {
+    let body = text.as_bytes();
+    let mut frame = vec![0x81];
+    if body.len() < 126 {
+        frame.push(0x80 | body.len() as u8);
+    } else {
+        frame.push(0x80 | 126);
+        frame.extend_from_slice(&(body.len() as u16).to_be_bytes());
+    }
+    let mask = [1u8, 2, 3, 4];
+    frame.extend_from_slice(&mask);
+    frame.extend(body.iter().enumerate().map(|(index, byte)| *byte ^ mask[index % 4]));
+    connection.write_all(&frame).await.unwrap();
+}
+
+async fn recv_ws_text(connection: &mut tokio::net::TcpStream) -> String {
+    tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        loop {
+            let mut header = [0u8; 2];
+            connection.read_exact(&mut header).await.unwrap();
+            let len = match header[1] & 0x7f {
+                126 => { let mut len = [0u8; 2]; connection.read_exact(&mut len).await.unwrap(); u16::from_be_bytes(len) as usize }
+                127 => panic!("test does not support 64-bit frames"),
+                value => value as usize,
+            };
+            assert_eq!(header[1] & 0x80, 0);
+            let mut body = vec![0u8; len];
+            connection.read_exact(&mut body).await.unwrap();
+            if header[0] & 0x0f == 1 { return String::from_utf8(body).unwrap(); }
+            assert_eq!(header[0] & 0x0f, 0x8);
+        }
+    }).await.unwrap()
+}
+
+#[tokio::test]
+async fn websocket_upgrades_and_delivers_typed_completion() {
+    use zipeek_ai_protocol::realtime::ServerFrame;
+    let (mut stream, status, _server) = websocket_client("http://localhost:1420").await;
+    assert!(status.starts_with("HTTP/1.1 101"), "{status}");
+    send_ws_text(&mut stream, r#"{"type":"ping","request_id":"check"}"#).await;
+    let pong: ServerFrame = serde_json::from_str(&recv_ws_text(&mut stream).await).unwrap();
+    assert_eq!(pong, ServerFrame::Pong { request_id: "check".into() });
+    send_ws_text(&mut stream, r#"{"type":"start","request_id":"r1","prompt":"hello"}"#).await;
+    let started: ServerFrame = serde_json::from_str(&recv_ws_text(&mut stream).await).unwrap();
+    assert_eq!(started, ServerFrame::Started { request_id: "r1".into() });
+    let delta: ServerFrame = serde_json::from_str(&recv_ws_text(&mut stream).await).unwrap();
+    assert_eq!(delta, ServerFrame::Delta { request_id: "r1".into(), text: "你好".into() });
+    let completed: ServerFrame = serde_json::from_str(&recv_ws_text(&mut stream).await).unwrap();
+    assert_eq!(completed, ServerFrame::Completed { request_id: "r1".into() });
+}
+
+#[tokio::test]
+async fn websocket_rejects_untrusted_origin_before_upgrade() {
+    let (_stream, status, _server) = websocket_client("https://untrusted.example").await;
+    assert!(status.starts_with("HTTP/1.1 403"), "{status}");
+}
+
+
+struct WaitForCancellationBackend;
+
+impl GenerationBackend for WaitForCancellationBackend {
+    fn generate<'a>(
+        &'a self,
+        request: GenerationRequest,
+        cancellation: GenerationCancellation,
+        _on_event: &'a mut (dyn FnMut(GenerationEvent) + Send),
+    ) -> GenerationFuture<'a> {
+        Box::pin(async move {
+            request.validate()?;
+            loop {
+                if cancellation.is_cancelled() {
+                    return Err(zipeek_ai_core::GenerationError::Cancelled);
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            }
+        })
+    }
+}
+
+#[tokio::test]
+async fn websocket_cancellation_terminates_active_generation() {
+    use zipeek_ai_protocol::realtime::ServerFrame;
+    let (mut stream, status, _server) = websocket_client_with_backend(
+        "http://localhost:1420", Arc::new(WaitForCancellationBackend),
+    ).await;
+    assert!(status.starts_with("HTTP/1.1 101"), "{status}");
+    send_ws_text(&mut stream, r#"{"type":"start","request_id":"first","prompt":"hello"}"#).await;
+    assert_eq!(
+        serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
+        ServerFrame::Started { request_id: "first".into() }
+    );
+    send_ws_text(&mut stream, r#"{"type":"start","request_id":"second","prompt":"hello"}"#).await;
+    assert_eq!(
+        serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
+        ServerFrame::Failed { request_id: "second".into(), message: "connection already has an active request".into() }
+    );
+    send_ws_text(&mut stream, r#"{"type":"cancel","request_id":"first"}"#).await;
+    assert_eq!(
+        serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
+        ServerFrame::Cancelled { request_id: "first".into() }
+    );
+}
+
+#[tokio::test]
+async fn websocket_rejects_empty_successful_generation() {
+    use zipeek_ai_protocol::realtime::ServerFrame;
+
+    let (mut stream, status, _server) = websocket_client_with_backend(
+        "http://localhost:1420",
+        Arc::new(EmptyCompletionBackend),
+    )
+    .await;
+    assert!(status.starts_with("HTTP/1.1 101"), "{status}");
+    send_ws_text(&mut stream, r#"{"type":"start","request_id":"empty","prompt":"hello"}"#).await;
+    assert_eq!(
+        serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
+        ServerFrame::Started {
+            request_id: "empty".into(),
+        }
+    );
+    assert_eq!(
+        serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
+        ServerFrame::Delta {
+            request_id: "empty".into(),
+            text: " ".into(),
+        }
+    );
+    assert_eq!(
+        serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
+        ServerFrame::Failed {
+            request_id: "empty".into(),
+            message: "model returned an empty response".into(),
+        }
+    );
+}
+
+
+struct DeltaThenWaitBackend;
+
+impl GenerationBackend for DeltaThenWaitBackend {
+    fn generate<'a>(
+        &'a self,
+        request: GenerationRequest,
+        cancellation: GenerationCancellation,
+        on_event: &'a mut (dyn FnMut(GenerationEvent) + Send),
+    ) -> GenerationFuture<'a> {
+        Box::pin(async move {
+            request.validate()?;
+            on_event(GenerationEvent::Content("first".into()));
+            on_event(GenerationEvent::Content("second".into()));
+            loop {
+                if cancellation.is_cancelled() {
+                    return Err(zipeek_ai_core::GenerationError::Cancelled);
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            }
+        })
+    }
+}
+
+#[tokio::test]
+async fn websocket_cancellation_discards_pending_deltas_and_terminates() {
+    use zipeek_ai_protocol::realtime::ServerFrame;
+    let (mut stream, status, _server) = websocket_client_with_backend(
+        "http://localhost:1420", Arc::new(DeltaThenWaitBackend),
+    ).await;
+    assert!(status.starts_with("HTTP/1.1 101"), "{status}");
+    send_ws_text(&mut stream, r#"{"type":"start","request_id":"r","prompt":"hello"}"#).await;
+    assert_eq!(
+        serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
+        ServerFrame::Started { request_id: "r".into() }
+    );
+    send_ws_text(&mut stream, r#"{"type":"cancel","request_id":"r"}"#).await;
+    let mut terminal = false;
+    for _ in 0..4 {
+        match serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap() {
+            ServerFrame::Cancelled { request_id } => {
+                assert_eq!(request_id, "r");
+                terminal = true;
+                break;
+            }
+            ServerFrame::Delta { request_id, .. } => assert_eq!(request_id, "r"),
+            frame => panic!("unexpected cancellation frame: {frame:?}"),
+        }
+    }
+    assert!(terminal);
+}
+
+#[tokio::test]
+async fn sse_empty_generation_emits_error_instead_of_stop() {
+    let request = r#"{"model":"fixture","messages":[{"role":"user","content":"hello"}],"stream":true}"#;
+    let response = send_with_backend(
+        "POST", "/v1/chat/completions", request, None,
+        Arc::new(EmptyCompletionBackend),
+    ).await;
+    assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+    assert!(response.contains("model returned an empty response"), "{response}");
+    assert!(!response.contains("\"finish_reason\":\"stop\""), "{response}");
+}
+
+#[tokio::test]
+async fn websocket_can_start_another_request_after_cancellation() {
+    use zipeek_ai_protocol::realtime::ServerFrame;
+    let (mut stream, status, _server) = websocket_client_with_backend(
+        "http://localhost:1420", Arc::new(WaitForCancellationBackend),
+    ).await;
+    assert!(status.starts_with("HTTP/1.1 101"), "{status}");
+    for request_id in ["first", "second"] {
+        send_ws_text(&mut stream, &serde_json::json!({
+            "type": "start", "request_id": request_id, "prompt": "hello"
+        }).to_string()).await;
+        assert_eq!(
+            serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
+            ServerFrame::Started { request_id: request_id.into() }
+        );
+        send_ws_text(&mut stream, &serde_json::json!({
+            "type": "cancel", "request_id": request_id
+        }).to_string()).await;
+        assert_eq!(
+            serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
+            ServerFrame::Cancelled { request_id: request_id.into() }
+        );
+    }
+}
+
+struct OverflowBackend;
+
+impl GenerationBackend for OverflowBackend {
+    fn generate<'a>(
+        &'a self,
+        request: GenerationRequest,
+        cancellation: GenerationCancellation,
+        on_event: &'a mut (dyn FnMut(GenerationEvent) + Send),
+    ) -> GenerationFuture<'a> {
+        Box::pin(async move {
+            request.validate()?;
+            for _ in 0..200 {
+                on_event(GenerationEvent::Content("x".repeat(2048)));
+                if cancellation.is_cancelled() {
+                    return Err(GenerationError::Cancelled);
+                }
+            }
+            on_event(GenerationEvent::Complete);
+            Ok(())
+        })
+    }
+}
+
+#[tokio::test]
+async fn websocket_backpressure_is_failure_not_user_cancellation() {
+    use zipeek_ai_protocol::realtime::ServerFrame;
+    let (mut stream, status, _server) = websocket_client_with_backend(
+        "http://localhost:1420", Arc::new(OverflowBackend),
+    ).await;
+    assert!(status.starts_with("HTTP/1.1 101"), "{status}");
+    send_ws_text(&mut stream, r#"{"type":"start","request_id":"overflow","prompt":"hello"}"#).await;
+    assert_eq!(
+        serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
+        ServerFrame::Started { request_id: "overflow".into() }
+    );
+    let mut failure = None;
+    for _ in 0..40 {
+        match serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap() {
+            ServerFrame::Delta { request_id, .. } => assert_eq!(request_id, "overflow"),
+            ServerFrame::Failed { request_id, message } => {
+                assert_eq!(request_id, "overflow");
+                failure = Some(message);
+                break;
+            }
+            other => panic!("expected backpressure failure, received {other:?}"),
+        }
+    }
+    assert!(
+        failure.as_deref().is_some_and(|message| message.contains("consumer capacity")),
+        "expected explicit backpressure failure, got {failure:?}"
+    );
+}
+
+struct CancellationObservedBackend(std::sync::Arc<std::sync::atomic::AtomicBool>);
+
+impl GenerationBackend for CancellationObservedBackend {
+    fn generate<'a>(
+        &'a self,
+        request: GenerationRequest,
+        cancellation: GenerationCancellation,
+        _on_event: &'a mut (dyn FnMut(GenerationEvent) + Send),
+    ) -> GenerationFuture<'a> {
+        Box::pin(async move {
+            request.validate()?;
+            loop {
+                if cancellation.is_cancelled() {
+                    self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+                    return Err(GenerationError::Cancelled);
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+            }
+        })
+    }
+}
+
+#[tokio::test]
+async fn websocket_disconnect_cancels_generation_worker() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use zipeek_ai_protocol::realtime::ServerFrame;
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let (mut stream, status, _server) = websocket_client_with_backend(
+        "http://localhost:1420",
+        Arc::new(CancellationObservedBackend(cancelled.clone())),
+    ).await;
+    assert!(status.starts_with("HTTP/1.1 101"), "{status}");
+    send_ws_text(&mut stream, r#"{"type":"start","request_id":"gone","prompt":"hello"}"#).await;
+    assert_eq!(
+        serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
+        ServerFrame::Started { request_id: "gone".into() }
+    );
+    drop(stream);
+    tokio::time::timeout(std::time::Duration::from_secs(3), async {
+        while !cancelled.load(Ordering::SeqCst) {
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+    }).await.expect("disconnect should cancel the active generation");
 }

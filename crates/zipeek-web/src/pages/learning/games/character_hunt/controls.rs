@@ -4,13 +4,12 @@ use yew::prelude::*;
 
 use super::{
     exit::HuntExit,
-    state::{HuntAction, HuntSessionContext},
+    state::{HuntAction, use_hunt_session},
 };
 
 #[function_component(HuntControls)]
 pub(super) fn hunt_controls() -> Html {
-    let context = use_context::<HuntSessionContext>()
-        .expect("HuntControls must be rendered within HuntSession");
+    let context = use_hunt_session();
     let session = &context.0;
 
     let completed = session.board.as_ref().is_some_and(|board| board.complete());

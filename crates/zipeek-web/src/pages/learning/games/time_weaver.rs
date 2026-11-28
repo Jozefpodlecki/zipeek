@@ -42,9 +42,13 @@ pub fn time_weaver_page() -> Html {
     let reset = {
         let game = game.clone();
         let started = started.clone();
+        let dragging = dragging.clone();
+        let audio_error = audio_error.clone();
         let options = options.clone();
         Callback::from(move |_: MouseEvent| {
             game.set(random_session(options.question_count));
+            dragging.set(None);
+            audio_error.set(false);
             started.set(false);
         })
     };
@@ -53,9 +57,13 @@ pub fn time_weaver_page() -> Html {
         let on_start = {
             let started = started.clone();
             let game = game.clone();
+            let dragging = dragging.clone();
+            let audio_error = audio_error.clone();
             let options = options.clone();
             Callback::from(move |_: MouseEvent| {
                 game.set(random_session(options.question_count));
+                dragging.set(None);
+                audio_error.set(false);
                 started.set(true);
             })
         };

@@ -13,6 +13,7 @@ use crate::{
     services::word_sets::{self, UserWordSet},
 };
 use wasm_bindgen_futures::spawn_local;
+use std::{cell::Cell, rc::Rc};
 
 #[derive(Properties, PartialEq)]
 pub struct PracticeVocabularySourceProps {
@@ -54,7 +55,7 @@ pub fn practice_vocabulary_source(props: &PracticeVocabularySourceProps) -> Html
         })
     };
     let category_text = use_state(String::new);
-    let suggestions = use_state(Vec::<String>::new);
+    let suggestions = use_state_eq(Vec::<String>::new);
     let loading_categories = use_state(|| false);
     let dictionary = use_dictionary();
     let suggestion_epoch = use_mut_ref(|| 0u64);
@@ -65,6 +66,7 @@ pub fn practice_vocabulary_source(props: &PracticeVocabularySourceProps) -> Html
         use_effect_with(
             ((*category_text).clone(), dictionary.clone()),
             move |(prefix, dictionary)| {
+                let alive = Rc::new(Cell::new(true));
                 let epoch = {
                     let mut value = suggestion_epoch.borrow_mut();
                     *value += 1;
@@ -76,9 +78,10 @@ pub fn practice_vocabulary_source(props: &PracticeVocabularySourceProps) -> Html
                     let suggestions = suggestions.clone();
                     let loading_categories = loading_categories.clone();
                     let generation = suggestion_epoch.clone();
+                    let pending = alive.clone();
                     spawn_local(async move {
                         let result = database.practice_category_suggestions(&prefix).await;
-                        if *generation.borrow() == epoch {
+                        if pending.get() && *generation.borrow() == epoch {
                             loading_categories.set(false);
                             match result {
                                 Ok(values) => suggestions.set(values),
@@ -93,7 +96,7 @@ pub fn practice_vocabulary_source(props: &PracticeVocabularySourceProps) -> Html
                     loading_categories.set(false);
                     suggestions.set(Vec::new());
                 }
-                || ()
+                move || alive.set(false)
             },
         );
     }

@@ -31,6 +31,14 @@ pub fn crossword_page() -> Html {
         CrosswordState::from_environment(&initial_environment, initial_session_id.as_deref())
     });
     let workflow = use_reducer(CrosswordWorkflow::default);
+    let mounted = use_mut_ref(|| true);
+    {
+        let mounted = mounted.clone();
+        use_effect_with((), move |_| {
+            *mounted.borrow_mut() = true;
+            move || *mounted.borrow_mut() = false
+        });
+    }
 
     {
         let id = session.session_id.clone();
@@ -79,6 +87,7 @@ pub fn crossword_page() -> Html {
         let session = session.clone();
         let workflow = workflow.clone();
         let environment = environment.clone();
+        let mounted = mounted.clone();
         Callback::from(move |_| {
             if workflow.loading {
                 return;
@@ -94,6 +103,7 @@ pub fn crossword_page() -> Html {
             let workflow = workflow.clone();
             let history = storage::load_rotation(&environment);
             workflow.dispatch(WorkflowAction::Begin);
+            let mounted = mounted.clone();
             spawn_local(async move {
                 let result = async {
                     let db = dictionary.database().map_err(|e| e.to_string())?;
@@ -110,9 +120,16 @@ pub fn crossword_page() -> Html {
                     }
                     Ok(vocabulary)
                 }.await;
+                if !*mounted.borrow() {
+                    return;
+                }
                 match result {
                     Ok(vocabulary) => {
+                        let mounted = mounted.clone();
                         gloo::timers::callback::Timeout::new(20, move || {
+                            if !*mounted.borrow() {
+                                return;
+                            }
                             session.dispatch(CrosswordAction::Start {
                                 vocabulary,
                                 bands: filters.hsk.into_iter().collect(),
@@ -132,6 +149,7 @@ pub fn crossword_page() -> Html {
         let pinyin_input = pinyin.query.clone();
         let workflow = workflow.clone();
         let environment = environment.clone();
+        let mounted = mounted.clone();
         Callback::from(move |_| {
             if workflow.loading {
                 return;
@@ -141,7 +159,11 @@ pub fn crossword_page() -> Html {
             workflow.dispatch(WorkflowAction::Regenerate);
             let workflow = workflow.clone();
             let session = session.clone();
+            let mounted = mounted.clone();
             gloo::timers::callback::Timeout::new(20, move || {
+                if !*mounted.borrow() {
+                    return;
+                }
                 session.dispatch(CrosswordAction::Reset { history });
                 workflow.dispatch(WorkflowAction::Complete);
             })

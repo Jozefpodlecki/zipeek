@@ -4,3 +4,8 @@ pub mod quiz_simulation;
 pub mod sentence_generation;
 
 pub mod exercise_simulation;
+pub mod story_builder;
+
+pub mod reading_comprehension;
+
+pub mod conversation_practice;

@@ -20,6 +20,15 @@ pub(super) fn backup_panel(props: &BackupPanelProps) -> Html {
     let backup_text = use_state(String::new);
     let import_confirmation = use_state(String::new);
     let restore_revision = use_mut_ref(|| 0u64);
+    {
+        let restore_revision = restore_revision.clone();
+        use_effect_with((), move |_| {
+            move || {
+                let mut revision = restore_revision.borrow_mut();
+                *revision = revision.wrapping_add(1);
+            }
+        });
+    }
     let export = {
         let personal_data = personal_data.clone();
         let message = message.clone();

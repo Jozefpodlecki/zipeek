@@ -1,9 +1,8 @@
 use yew::prelude::*;
 
-use crate::reducers::browse::BrowseState;
+use crate::components::providers::browse_controller::BrowseController;
 
 #[hook]
-pub(crate) fn use_browse_state() -> UseReducerHandle<BrowseState> {
-    use_context::<UseReducerHandle<BrowseState>>()
-        .expect("BrowseProvider must wrap Browse components")
+pub(crate) fn use_browse() -> BrowseController {
+    use_context::<BrowseController>().expect("BrowseProvider must wrap Browse components")
 }

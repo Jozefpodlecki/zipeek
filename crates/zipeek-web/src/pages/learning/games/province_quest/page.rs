@@ -23,6 +23,11 @@ use super::{
 #[function_component(ProvinceQuestPage)]
 pub fn province_quest_page() -> Html {
     let state = use_reducer(ProvinceQuestState::default);
+    let mounted = use_mut_ref(|| true);
+    {
+        let mounted = mounted.clone();
+        use_effect_with((), move |_| move || *mounted.borrow_mut() = false);
+    }
     let on_difficulty = {
         let state = state.clone();
         Callback::from(move |value| state.dispatch(ProvinceQuestAction::SetDifficulty(value)))
@@ -33,6 +38,7 @@ pub fn province_quest_page() -> Html {
     };
     let on_start = {
         let state = state.clone();
+        let mounted = mounted.clone();
         Callback::from(move |_: MouseEvent| {
             if matches!(&state.phase, GamePhase::Loading { .. }) {
                 return;
@@ -42,6 +48,7 @@ pub fn province_quest_page() -> Html {
             let support = state.support;
             state.dispatch(ProvinceQuestAction::Start);
             let state = state.clone();
+            let mounted = mounted.clone();
             spawn_local(async move {
                 let result = async {
                     let loaded = load_map(difficulty == Difficulty::Hard)
@@ -62,6 +69,9 @@ pub fn province_quest_page() -> Html {
                     ))
                 }
                 .await;
+                if !*mounted.borrow() {
+                    return;
+                }
                 match result {
                     Ok((dataset, session)) => state.dispatch(ProvinceQuestAction::Loaded {
                         request,

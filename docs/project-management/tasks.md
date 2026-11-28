@@ -1,3 +1,163 @@
+## R706 eighth Yew component refactor acceptance (2026-11-28)
+
+- [x] Move `hooks.rs` to `hooks/mod.rs` without duplicated module roots.
+- [x] Correct Toast Provider E0614 (`u64` dereference).
+- [x] Refactor ten previously untouched components for async cleanup, reset correctness and gallery memoization.
+- [ ] Run Rustfmt, locked web tests, WASM check and strict Clippy; fix any compile failures.
+- [ ] Verify diagnostics, personal-data deletion, Quest navigation, grammar course switching, transcription, translator copy, and history in browser.
+
+## R706 seventh Yew refactor acceptance (2026-11-28)
+
+- [x] Tag Browse meanings/references and Character Hunt candidates with their request identity.
+- [x] Debounce Profile exclusion suggestions and tear down pending callbacks.
+- [x] Consolidate speech provider capability logic and implement reducer-owned toast expiry.
+- [x] Tag Recorded Activity refresh results; adjust readiness/query retry state and reset-runner lifecycle.
+- [x] Add toast reducer regression test.
+- [ ] Run formatter, locked web tests, WASM check, strict Clippy.
+- [ ] Verify affected Browse, Profile, speech, stats, reset, Character Hunt and toast flows in browser.
+
+## R706 Browse controller acceptance (2026-11-28)
+
+- [x] Introduce `BrowseController(UseReducerHandle<BrowseState>)` with typed controller operations.
+- [x] Add `#[hook] use_browse()` and migrate provider and consumers.
+- [x] Make search request construction reducer-owned with typed first-page/retry modes.
+- [x] Make reference navigation update query, filters and request atomically.
+- [x] Add pure reducer regression tests.
+- [ ] Run formatter, locked Rust tests, WASM check and strict Clippy.
+- [ ] Verify Browse debounce, filters, pagination/retry, references and Word Set changes in browser.
+
+## R706 fifth Yew refactor acceptance (2026-11-28)
+
+- [x] Fix Speech Settings E0382 by cloning the `listening` handle for its TTS callback.
+- [x] Invalidate old Cloud Match pool sessions and Recording Controller requests across changing inputs or teardown.
+- [x] Reset Time Weaver dragging/audio feedback on new sessions and clear obsolete Practice Profile state.
+- [x] Make documentation, lesson, and shell state updates equality-aware; make Statistics explicit retry bypass cached ready data.
+- [x] Invalidate async personal-backup restores on unmount and cancel Listening Choice speech on pool/question changes and teardown.
+- [ ] Run locked web tests, strict Clippy, WASM compilation and `cargo fmt --all -- --check` on Windows.
+- [ ] Browser E2E: Cloud Match source change during play, backup picker after unmount, stats retry with cached data, listening audio across Word Set changes, and speech settings TTS/microphone controls.
+
+## R706 fourth Yew component refactor acceptance (2026-11-28)
+
+- [x] Replace independent example-sentence loading/result state with one typed phase and invalidate requests on route parameter change or unmount.
+- [x] Ignore superseded and post-unmount native storage information/reveal callbacks; clear Word Set edit/delete confirmation when the selection changes.
+- [x] Reset Word Set search after saved membership changes and bound stroke navigation to the loaded reference.
+- [x] Cancel stale game speech on tone/market session transitions; clear outdated setup errors.
+- [x] Remove duplicate Statistics source context lookup, guard OPFS refresh while loading, and avoid redundant mini-game vocabulary vector copies and equivalent async state writes.
+- [ ] Run `cargo fmt --all -- --check`, `cargo test --locked -p zipeek-web`, strict Clippy, and WASM compilation.
+- [ ] Browser E2E: navigate during example generation, rapid native storage refresh/unmount, Word Set selection/edit/delete, stroke bounds, tone/market speech transitions, OPFS refresh and game vocabulary reload.
+
+## R706 third Yew component refactor acceptance (2026-11-28)
+
+- [x] Invalidate stale translation grading and grammar examples on changed inputs or unmount.
+- [x] Invalidate Dialogue Quest and Sentence Relay generation after source changes or unmount.
+- [x] Ignore Hanzi Recognition workspace events after teardown; prevent outdated Crossword callbacks and Word Spotlight clipboard notifications.
+- [x] Prevent concurrent SQL query submissions for a running tab, avoid unnecessary Browse filter normalization and redundant selected-character stroke loads.
+- [ ] Run `cargo fmt --all -- --check`, `cargo test --locked -p zipeek-web`, `cargo clippy --locked -p zipeek-web --all-targets -- -D warnings`, and WASM compilation.
+- [ ] Browser E2E: AI request during navigation/prop replacement, SQL run state, crossword navigation during load, recognition teardown and Hanzi writing target stability.
+
+## R706 second Yew component lifecycle acceptance (2026-11-28)
+
+- [x] Guard Icon Pairs HSK loading and Image Vocabulary generation from obsolete async responses.
+- [x] Reset Character Builder state for changed exercise identities and restart Local Quiz incorrect-pair feedback per attempt.
+- [x] Guard Speech Settings and Speaking Recorder callbacks; refresh Practice Setup Word Sets; protect category suggestions and persistence verification on unmount.
+- [x] Invalidate local-session generation results on restoration retry.
+- [ ] Run `cargo fmt --all -- --check`, locked `zipeek-web` tests, strict Clippy, and WASM compilation.
+- [ ] Browser E2E: Icon Pairs HSK switch during load, answer switching, audio permission/cancellation, category search, saved Word Set refresh, session retry, image regenerate and simulator unmount.
+
+## R706 Yew component refactor acceptance (2026-11-28)
+
+- [x] Replace Spot Mistake and Authored Exercise multi-field UI state with pure typed reducers and focused unit tests.
+- [x] Correct saved-session reminder dismissal, stale waveform readings, autoplay cancellation and vocabulary question invalidation.
+- [x] Improve image settings request ownership, live recognition late-event lifecycle, Hanzi writing completion gate, and onboarding error reset.
+- [ ] Run format, locked WASM compilation, strict Clippy, component tests and browser E2E against this WIP checkpoint.
+- [ ] Verify session reminder across route/storage refresh; recording cancellation and autoplay toggle; image preview replacement and cleanup in real Chrome.
+
+## R706 AI transport acceptance and client integration (2026-11-28)
+
+- [x] Make SSE reject successful empty or whitespace-only completions.
+- [x] Suppress WebSocket output after cancellation and distinguish explicit cancellation from internal capacity failures.
+- [x] Add deterministic SSE and socket-level cancellation, restart, backpressure, disconnect regression cases.
+- [ ] Run Rust formatting, locked server/protocol tests and strict Clippy on Windows.
+- [ ] Run GGUF contract scenarios on Windows and test disconnect during real inference.
+- [ ] Approve and implement role-aware WebSocket request framing compatible with Yew chat messages and JSON schemas before changing the browser client.
+- [ ] Verify browser WebSocket origins and lifecycle under both `/` and `/zipeek/`.
+
+## R706 realtime and SSE completion hardening (2026-11-28)
+
+- [x] Reject duplicate completion or late content in SSE and cancel the producer.
+- [x] Reject whitespace-only WebSocket completions and bound worst-case serialized delta size.
+- [x] Own test server shutdown in WebSocket integration tests and add regression coverage.
+- [ ] Run Rust formatting, locked tests, strict Clippy and native GGUF contract regression on Windows.
+- [ ] Verify WebSocket behavior with the eventual Yew client and real slow-consumer/disconnect scenarios.
+
+## R706 reading draft and AI WebSocket acceptance (2026-11-28)
+
+- [x] Enforce exactly two distractors in the protocol, server schema validator and compiled GBNF.
+- [x] Expose an Axum WebSocket endpoint for the typed realtime text protocol with bounded event delivery, origin restrictions, request IDs, cancellation and a single active generation per connection.
+- [x] Add deterministic schema tests and socket-level handshake, origin, streaming, and cancellation tests.
+- [ ] Verify formatting, locked server and protocol unit/integration tests, Clippy, and native GGUF Reading Comprehension acceptance on Windows.
+- [ ] Exercise the realtime endpoint in an actual browser/Tauri client before adopting it in the Yew UI.
+- [ ] Assess graceful shutdown of long-lived WebSocket clients and output backpressure policies with slow network consumers before production enablement.
+
+## R706 typed Reading Comprehension generation (2026-11-28)
+
+- [x] Replace model-generated answer indices with typed correct answer and distractors.
+- [x] Assemble answer positions in Rust and preserve persisted exercise validation.
+- [x] Share reading request construction and typed assembly between Yew and live server test.
+- [ ] Verify locked protocol/server unit tests, WASM compilation and real GGUF narrative acceptance.
+- [ ] Verify Reading Comprehension browser interaction and persistence.
+
+## R706 deterministic Story Builder generation (2026-11-28)
+
+- [x] Define typed model-output sentences and select distinct answer/distractor words from supplied vocabulary in shared protocol code.
+- [x] Construct the three blanks, gap IDs and word bank in Rust; preserve strict persisted exercise validation.
+- [x] Reuse the same Story Builder request builder and assembly in Yew and self-spawning GGUF integration tests.
+- [ ] Verify locked Rust format/tests, web WASM compile, and narrative GGUF live acceptance on Windows.
+- [ ] Verify Story Builder browser UI and persisted saved-session behavior after generation.
+
+## R706 approved AI protocol schema dependency (2026-11-28)
+
+- [x] Add the approved production dependency from `zipeek-ai-server` to `zipeek-ai-protocol`; remove the redundant dev-dependency entry.
+- [x] Eliminate server-local structured JSON schema constructors and reuse protocol-owned schema functions.
+- [ ] Run `cargo check --locked -p zipeek-ai-server`, targeted tests and Clippy in the Windows environment.
+- [ ] Verify GGUF Matching, narrative, translation, and scene contracts after the schema ownership change. Story Builder semantic acceptance is still outstanding.
+
+## R706 AI contract schema ownership cleanup (2026-11-28)
+
+- [ ] Run formatting, locked protocol/server tests and Clippy for the direct protocol-schema mapping and cached structured-output schema.
+- [ ] Finish Windows real-GGUF `matching`, `narrative`, `scene`, and `translation` acceptance on the new generic grammar compiler; verify the Yew/WASM build.
+- [ ] Evaluate semantic output quality separately from syntactically valid JSON.
+
+## R706 typed structured AI contracts (2026-11-28)
+
+- [ ] Run `cargo fmt --all -- --check` and `cargo test --locked -p zipeek-ai-protocol -p zipeek-ai-server` for the new typed schema and grammar compiler.
+- [ ] Run Clippy on `zipeek-ai-server` and `zipeek-ai-protocol` and verify WASM compilation for `zipeek-web`.
+- [ ] Run self-managed GGUF integration for `ZIPEEK_AI_TEST_CASE=matching` and `narrative`; check JSON shape and narrative semantic validators, not just HTTP success.
+- [ ] Re-run the previously passing `scene` and `translation` real-GGUF cases after this grammar compiler change.
+- [ ] Verify Settings, practice flow, progress, error handling, and native Tauri requests in browser E2E where applicable.
+- [ ] Consider explicit per-exercise array-length/schema limits after measuring the model's ability to complete the current contracts.
+
+## R706 extended real-GGUF exercise contract verification (2026-11-28)
+
+- [ ] Run `cargo test --locked -p zipeek-ai-server --test image_scene_contract` for deterministic contract transport tests and `cargo test --locked -p zipeek-ai-protocol` for shared Matching contract checks.
+- [ ] Run opt-in `real_gguf_server_matches_web_exercise_contracts` in each `ZIPEEK_AI_TEST_CASE` mode; scene previously passed in the earlier checkpoint, not this candidate.
+- [ ] Investigate model `<think>` output or malformed unstructured JSON in Sentence Translation, Matching, narrative generation and evaluation if live tests fail; do not weaken their validators to manufacture acceptance.
+- [ ] Address unsupported `sentence_analysis` structured schema separately: the current GGUF server explicitly rejects it, and the web client may use an unstructured fallback.
+- [ ] Complete browser-level Settings translation and AI-generated Practice exercise persistence tests; raw HTTP contract tests do not cover Yew state or storage.
+
+- [ ] Validate concise Sentence Translation system prompt v7 against real GGUF in both directions and compare runtime/output with prior token-limit failure. This does not replace structured decoding.
+
+## R706 Picture Vocabulary structured AI response (2026-11-28)
+
+- [x] Request web-owned `image_scene` schema, constrain local GGUF decoding through a grammar sampler, and retain semantic validation of required vocabulary.
+- [x] Reuse one auto-managed GGUF server process in the streaming and non-streaming live integration test; quiet model debug output in normal test runs.
+- [x] Windows real-GGUF contract test passed with both streaming and non-streaming modes after removing redundant sampler acceptance (user-provided run, 2026-11-28, 1 passed in 23.68 seconds).
+- [ ] Verify the AI inference quality refactor on Windows: locked formatting, AI server tests, live GGUF contract test, WASM check, and desktop picture-vocabulary acceptance.
+
+- [x] Windows real-GGUF scene contract passed on the HTTP module-boundaries checkpoint (user-provided run, 2026-11-28, 1 passed in 23.89 seconds).
+- [ ] Verify remaining HTTP handler extraction checks: formatting, all AI server tests and Clippy.
+- [ ] Verify default 8192-token GGUF context on Windows; the live scene test intentionally overrides the context to 1024 tokens.
+
 ## Desktop development model path (approved 2026-11-27)
 
 - [x] Set the exact approved LM Studio GGUF path in `tasks.desktop-dev.env.ZIPEEK_AI_MODEL_PATH`; parse the Makefile and verify the file exists.
@@ -1435,3 +1595,7 @@ The historical acceptance backlog remains preserved in the [legacy acceptance le
 - [ ] R704: Add exact visible-presentation timestamp instrumentation and authoritative item-level evidence adapters beyond Character Builder.
 
 - [ ] Verify R706 root-script retirement on Windows: `cargo make unpack`, `pack`, `desktop-sidecars`, `docs-validate`, `asset-integrity-tests`, and Rust E2E evidence checks. Check the existing CLI executable and DuckDB runtime prerequisites.
+
+- [ ] Verify native Picture Vocabulary image URLs survive Tauri window refresh and desktop app restart with the image sidecar running; verify regeneration on missing assets and no scoring until a visible image is answered.
+- [ ] Browser-accept the full-screen database boundary with no navigation drawer, session reminder, or app shell until dictionary ready.
+- [ ] Review horizontal Lavender practice dragon artwork, clipping and progress reveal across themes and viewport sizes; verify animation and reduced-motion behavior.

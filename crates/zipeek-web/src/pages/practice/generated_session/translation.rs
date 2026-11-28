@@ -28,7 +28,13 @@ pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
     let evaluation_version = use_mut_ref(|| 0_u64);
     {
         let evaluation_version = evaluation_version.clone();
-        use_effect_with((), move |_| {
+        let selected = selected.clone();
+        let evaluation = evaluation.clone();
+        let evaluating = evaluating.clone();
+        use_effect_with((props.sentence.clone(), props.seed), move |_| {
+            selected.set(Vec::new());
+            evaluation.set(None);
+            evaluating.set(false);
             move || {
                 let mut version = evaluation_version.borrow_mut();
                 *version = version.wrapping_add(1);

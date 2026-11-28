@@ -188,11 +188,14 @@ pub(super) fn sql_terminal() -> Html {
     let on_run = {
         let dictionary = dictionary.clone();
         let workspace = workspace.clone();
-        let selected = selected.map(|tab| (tab.id, tab.statement.clone()));
+        let selected = selected.map(|tab| (tab.id, tab.statement.clone(), matches!(&tab.result, Some(QueryResult::Running))));
         Callback::from(move |_: MouseEvent| {
-            let Some((id, statement)) = selected.clone() else {
+            let Some((id, statement, running)) = selected.clone() else {
                 return;
             };
+            if running {
+                return;
+            }
             workspace.dispatch(WorkspaceAction::Begin(id));
             let validated = bounded_select(&statement).map_err(str::to_owned);
             let database = dictionary.database();
@@ -283,7 +286,7 @@ pub(super) fn sql_terminal() -> Html {
                         })}
                     </div>
                 </details>
-                <button type="button" data-debug-sql-run="" onclick={on_run} aria-label="Execute SQL query" title="Execute SQL query" class="inline-flex size-9 items-center justify-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent">
+                <button type="button" data-debug-sql-run="" disabled={selected.is_some_and(|tab| matches!(&tab.result, Some(QueryResult::Running)))} onclick={on_run} aria-label="Execute SQL query" title="Execute SQL query" class="inline-flex size-9 items-center justify-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent">
                     <Icon data={IconData::LUCIDE_PLAY} width="17" height="17" />
                 </button>
             </div>

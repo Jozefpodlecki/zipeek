@@ -13,10 +13,16 @@ pub(super) struct SessionReminderProps {
     pub route: Option<Route>,
 }
 
+fn reminder_identity(session_id: Option<&str>, has_warning: bool) -> Option<String> {
+    session_id
+        .map(|id| format!("session:{id}"))
+        .or_else(|| has_warning.then(|| "invalid-records".to_owned()))
+}
+
 #[function_component(SessionReminder)]
 pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
     let environment = use_app_environment();
-    let dismissed = use_state(|| false);
+    let dismissed = use_state(|| None::<String>);
     let stored = use_state(|| None::<PracticeSession>);
     let error = use_state(|| None::<String>);
     let inventory_warning = use_state(|| None::<String>);
@@ -44,12 +50,10 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
     {
         let stored = stored.clone();
         let error = error.clone();
-        let dismissed = dismissed.clone();
         let inventory_warning = inventory_warning.clone();
         let invalid_records = invalid_records.clone();
         let storage = environment.local_storage.clone();
         use_effect_with((props.route.clone(), *reload), move |_| {
-            dismissed.set(false);
             match PracticeSessionStore::new(storage).recoverable_sessions() {
                 Ok(inventory) => {
                     let warning = (inventory.invalid_records > 0).then(|| {
@@ -74,11 +78,18 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
         });
     }
 
+    let current_reminder = reminder_identity(
+        (*stored).as_ref().map(|session| session.id.as_str()),
+        (*inventory_warning).is_some(),
+    );
     let in_session = matches!(
         props.route.as_ref(),
         Some(Route::LocalPracticeSession { .. })
     );
-    if in_session || matches!(props.route.as_ref(), Some(Route::PracticeSetup)) || *dismissed {
+    if in_session
+        || matches!(props.route.as_ref(), Some(Route::PracticeSetup))
+        || (current_reminder.is_some() && *dismissed == current_reminder)
+    {
         return Html::default();
     }
     if (*stored).is_none() && (*inventory_warning).is_none() {
@@ -143,7 +154,8 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
 
     let on_dismiss = {
         let dismissed = dismissed.clone();
-        Callback::from(move |_: MouseEvent| dismissed.set(true))
+        let reminder = current_reminder.clone();
+        Callback::from(move |_: MouseEvent| dismissed.set(reminder.clone()))
     };
 
     let icon_button_classes = "flex size-11 items-center justify-center rounded-xl border border-line bg-surface text-ink transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
@@ -256,5 +268,19 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
                 Html::default()
             }}
         </aside>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::reminder_identity;
+
+    #[test]
+    fn dismissed_identity_tracks_the_session_not_reload_count() {
+        let first = reminder_identity(Some("first"), false);
+        assert_eq!(first, reminder_identity(Some("first"), true));
+        assert_ne!(first, reminder_identity(Some("second"), false));
+        assert_ne!(first, reminder_identity(None, true));
+        assert_eq!(reminder_identity(None, false), None);
     }
 }

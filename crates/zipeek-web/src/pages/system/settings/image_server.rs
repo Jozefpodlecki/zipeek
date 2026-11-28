@@ -13,17 +13,33 @@ enum Feedback {
     Failure(String),
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum ImageTask {
+    #[default]
+    Idle,
+    Checking,
+    Generating,
+}
+
 #[function_component(ImageServerSettings)]
 pub fn image_server_settings() -> Html {
     let environment = use_app_environment();
     let is_tauri = environment.is_tauri;
     let storage = environment.local_storage.clone();
     let url = use_state(move || image_generation::read_api_url(&storage));
-    let checking = use_state(|| false);
-    let generating = use_state(|| false);
+    let task = use_state_eq(ImageTask::default);
     let feedback = use_state(|| None::<Feedback>);
     let preview = use_state(|| None::<String>);
     let generation = use_mut_ref(|| 0u64);
+    {
+        let generation = generation.clone();
+        use_effect_with((), move |_| {
+            move || {
+                let mut ticket = generation.borrow_mut();
+                *ticket = ticket.wrapping_add(1);
+            }
+        });
+    }
     use_effect_with((*preview).clone(), |current| {
         let previous = current.clone();
         move || {
@@ -37,8 +53,12 @@ pub fn image_server_settings() -> Html {
         let url = url.clone();
         let feedback = feedback.clone();
         let generation = generation.clone();
+        let task = task.clone();
+        let preview = preview.clone();
         Callback::from(move |event: InputEvent| {
             *generation.borrow_mut() += 1;
+            task.set(ImageTask::Idle);
+            preview.set(None);
             url.set(event.target_unchecked_into::<HtmlInputElement>().value());
             feedback.set(None);
         })
@@ -62,8 +82,12 @@ pub fn image_server_settings() -> Html {
         let url = url.clone();
         let feedback = feedback.clone();
         let generation = generation.clone();
+        let task = task.clone();
+        let preview = preview.clone();
         Callback::from(move |_: MouseEvent| {
             *generation.borrow_mut() += 1;
+            task.set(ImageTask::Idle);
+            preview.set(None);
             match image_generation::reset_api_url(&storage) {
                 Ok(()) => {
                     url.set(image_generation::DEFAULT_URL.to_owned());
@@ -76,11 +100,11 @@ pub fn image_server_settings() -> Html {
     };
     let on_check = {
         let url = url.clone();
-        let checking = checking.clone();
+        let task = task.clone();
         let feedback = feedback.clone();
         let generation = generation.clone();
         Callback::from(move |_: MouseEvent| {
-            if *checking {
+            if *task == ImageTask::Checking {
                 return;
             }
             let ticket = {
@@ -88,10 +112,10 @@ pub fn image_server_settings() -> Html {
                 *current += 1;
                 *current
             };
-            checking.set(true);
+            task.set(ImageTask::Checking);
             feedback.set(None);
             let endpoint = (*url).clone();
-            let checking = checking.clone();
+            let task = task.clone();
             let feedback = feedback.clone();
             let generation = generation.clone();
             spawn_local(async move {
@@ -99,7 +123,7 @@ pub fn image_server_settings() -> Html {
                 if *generation.borrow() != ticket {
                     return;
                 }
-                checking.set(false);
+                task.set(ImageTask::Idle);
                 feedback.set(Some(match result {
                     Ok(message) => Feedback::Healthy(message),
                     Err(error) => Feedback::Failure(error),
@@ -108,13 +132,13 @@ pub fn image_server_settings() -> Html {
         })
     };
     let on_generate = {
-        let generating = generating.clone();
+        let task = task.clone();
         let feedback = feedback.clone();
         let preview = preview.clone();
         let url = url.clone();
         let generation = generation.clone();
         Callback::from(move |_: MouseEvent| {
-            if *generating {
+            if *task == ImageTask::Generating {
                 return;
             }
             let ticket = {
@@ -122,11 +146,11 @@ pub fn image_server_settings() -> Html {
                 *current += 1;
                 *current
             };
-            generating.set(true);
+            task.set(ImageTask::Generating);
             feedback.set(None);
             preview.set(None);
             let endpoint = (*url).clone();
-            let generating = generating.clone();
+            let task = task.clone();
             let feedback = feedback.clone();
             let preview = preview.clone();
             let generation = generation.clone();
@@ -137,9 +161,12 @@ pub fn image_server_settings() -> Html {
                 )
                 .await;
                 if *generation.borrow() != ticket {
+                    if let Ok(url) = result {
+                        image_generation::release_preview(&url);
+                    }
                     return;
                 }
-                generating.set(false);
+                task.set(ImageTask::Idle);
                 match result {
                     Ok(url) => preview.set(Some(url)),
                     Err(error) => feedback.set(Some(Feedback::Failure(error))),
@@ -177,15 +204,15 @@ pub fn image_server_settings() -> Html {
                     <button type="button" data-action="save" onclick={on_save} class={button_class}>{"Save"}</button>
                     <button type="button" data-action="reset" onclick={on_reset} class={button_class}>{"Reset"}</button>
                 }
-                <button type="button" onclick={on_check} disabled={*checking} class={button_class} aria-label="Check image service health">
+                <button type="button" onclick={on_check} disabled={*task == ImageTask::Checking} class={button_class} aria-label="Check image service health">
                     <Icon data={IconData::LUCIDE_REFRESH_CW} width="16px" height="16px"
-                        class={if *checking {"animate-spin motion-reduce:animate-none"} else {""}} />
-                    {if *checking {"Checking"} else {"Check health"}}
+                        class={if *task == ImageTask::Checking {"animate-spin motion-reduce:animate-none"} else {""}} />
+                    {if *task == ImageTask::Checking {"Checking"} else {"Check health"}}
                 </button>
-                <button type="button" onclick={on_generate} disabled={*generating} class={button_class} aria-label="Generate a test image">
-                    <Icon data={if *generating {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_WAND_2}}
-                        width="16px" height="16px" class={if *generating {"animate-spin motion-reduce:animate-none"} else {""}} />
-                    {if *generating {"Generating"} else {"Test generation"}}
+                <button type="button" onclick={on_generate} disabled={*task == ImageTask::Generating} class={button_class} aria-label="Generate a test image">
+                    <Icon data={if *task == ImageTask::Generating {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_WAND_2}}
+                        width="16px" height="16px" class={if *task == ImageTask::Generating {"animate-spin motion-reduce:animate-none"} else {""}} />
+                    {if *task == ImageTask::Generating {"Generating"} else {"Test generation"}}
                 </button>
             </div>
             if let Some(status) = &*feedback {

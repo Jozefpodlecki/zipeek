@@ -86,7 +86,7 @@ pub(super) fn opfs_inspector() -> Html {
         use_effect_with((), move |_| {
             let id = {
                 let mut current = request.borrow_mut();
-                *current += 1;
+                *current = current.wrapping_add(1);
                 *current
             };
             listing.set(Listing::Loading);
@@ -101,7 +101,10 @@ pub(super) fn opfs_inspector() -> Html {
                     });
                 }
             });
-            move || *request.borrow_mut() += 1
+            move || {
+                let mut current = request.borrow_mut();
+                *current = current.wrapping_add(1);
+            }
         });
     }
     let refresh = {
@@ -109,9 +112,12 @@ pub(super) fn opfs_inspector() -> Html {
         let listing = listing.clone();
         let request = request.clone();
         Callback::from(move |_: MouseEvent| {
+            if matches!(&*listing, Listing::Loading) {
+                return;
+            }
             let id = {
                 let mut current = request.borrow_mut();
-                *current += 1;
+                *current = current.wrapping_add(1);
                 *current
             };
             listing.set(Listing::Loading);

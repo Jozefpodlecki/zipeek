@@ -1,0 +1,517 @@
+use std::{convert::Infallible, sync::atomic::{AtomicU64, Ordering}, time::Instant};
+
+static COMPLETION_SEQUENCE: AtomicU64 = AtomicU64::new(1);
+
+use axum::{
+    Json,
+    extract::State,
+    http::StatusCode,
+    response::{
+        IntoResponse, Response,
+        sse::{Event, Sse},
+    },
+};
+use futures_util::stream;
+use serde_json::json;
+use tokio::sync::mpsc;
+use zipeek_ai_core::{GenerationCancellation, GenerationError, GenerationEvent};
+
+use crate::{
+    AiServer,
+    request::{CompletionRequest, rejection, validate_request},
+};
+
+const MAX_OUTPUT_BYTES: usize = 4 * 1024 * 1024;
+const MAX_SSE_CHUNK_BYTES: usize = 64 * 1024;
+const SSE_BUFFER_EVENTS: usize = 32;
+
+struct CancelOnDrop(GenerationCancellation);
+
+impl Drop for CancelOnDrop {
+    fn drop(&mut self) {
+        self.0.cancel();
+    }
+}
+
+fn backend_status(error: &GenerationError) -> StatusCode {
+    match error {
+        GenerationError::InvalidRequest(_) => StatusCode::BAD_REQUEST,
+        GenerationError::ModelUnavailable(_) => StatusCode::NOT_FOUND,
+        GenerationError::Cancelled => StatusCode::SERVICE_UNAVAILABLE,
+        GenerationError::Backend(_) => StatusCode::BAD_GATEWAY,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum StreamLimit {
+    OutputBytes,
+    ChunkBytes,
+    Backpressure,
+}
+
+impl StreamLimit {
+    fn message(self) -> &'static str {
+        match self {
+            Self::OutputBytes => "model output exceeded response limit",
+            Self::ChunkBytes => "model produced an oversized streaming chunk",
+            Self::Backpressure => "client cannot keep up with the model output",
+        }
+    }
+}
+
+struct StreamWriter {
+    sender: mpsc::Sender<Event>,
+    cancellation: GenerationCancellation,
+    bytes: usize,
+    completed: bool,
+    has_content: bool,
+    limit: Option<StreamLimit>,
+    invalid_sequence: Option<&'static str>,
+}
+
+impl StreamWriter {
+    fn new(sender: mpsc::Sender<Event>, cancellation: GenerationCancellation) -> Self {
+        Self {
+            sender,
+            cancellation,
+            bytes: 0,
+            completed: false,
+            has_content: false,
+            limit: None,
+            invalid_sequence: None,
+        }
+    }
+
+    fn push(&mut self, event: GenerationEvent) {
+        if self.cancellation.is_cancelled() {
+            return;
+        }
+        let content = match event {
+            GenerationEvent::Complete if self.completed => {
+                self.invalid_sequence = Some("model emitted multiple completion markers");
+                self.cancellation.cancel();
+                return;
+            }
+            GenerationEvent::Complete => {
+                self.completed = true;
+                return;
+            }
+            GenerationEvent::Content(_) if self.completed => {
+                self.invalid_sequence = Some("model emitted content after completion");
+                self.cancellation.cancel();
+                return;
+            }
+            GenerationEvent::Content(content) => content,
+        };
+        self.has_content |= !content.trim().is_empty();
+        if content.len() > MAX_SSE_CHUNK_BYTES {
+            self.stop(StreamLimit::ChunkBytes);
+            return;
+        }
+        self.bytes = self.bytes.saturating_add(content.len());
+        if self.bytes > MAX_OUTPUT_BYTES {
+            self.stop(StreamLimit::OutputBytes);
+            return;
+        }
+        let payload = json!({"choices":[{"index":0,"delta":{"content":content},"finish_reason":null}]});
+        match self.sender.try_send(Event::default().data(payload.to_string())) {
+            Ok(()) => {}
+            Err(mpsc::error::TrySendError::Full(_)) => self.stop(StreamLimit::Backpressure),
+            Err(mpsc::error::TrySendError::Closed(_)) => self.cancellation.cancel(),
+        }
+    }
+
+    fn stop(&mut self, reason: StreamLimit) {
+        self.limit = Some(reason);
+        self.cancellation.cancel();
+    }
+
+    async fn finish(self, result: Result<(), GenerationError>) {
+        if self.sender.is_closed() {
+            return;
+        }
+        let error = if let Some(message) = self.invalid_sequence {
+            Some(message.to_owned())
+        } else if let Some(limit) = self.limit {
+            Some(limit.message().to_owned())
+        } else if let Err(error) = result {
+            Some(error.to_string())
+        } else if !self.completed {
+            Some("model finished without a completion marker".to_owned())
+        } else if !self.has_content {
+            Some("model returned an empty response".to_owned())
+        } else {
+            None
+        };
+        let payload = if let Some(message) = error {
+            json!({"error":{"message":message}})
+        } else {
+            json!({"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]})
+        };
+        if self
+            .sender
+            .send(Event::default().data(payload.to_string()))
+            .await
+            .is_ok()
+        {
+            let _ = self.sender.send(Event::default().data("[DONE]")).await;
+        }
+    }
+}
+
+struct BufferedCompletion {
+    output: String,
+    complete: bool,
+    failure: Option<&'static str>,
+    cancellation: GenerationCancellation,
+}
+
+impl BufferedCompletion {
+    fn new(cancellation: GenerationCancellation) -> Self {
+        Self {
+            output: String::new(),
+            complete: false,
+            failure: None,
+            cancellation,
+        }
+    }
+
+    fn push(&mut self, event: GenerationEvent) {
+        if self.failure.is_some() || self.cancellation.is_cancelled() {
+            return;
+        }
+        match event {
+            GenerationEvent::Content(_) if self.complete => {
+                self.fail("model emitted content after completion");
+            }
+            GenerationEvent::Content(chunk) => {
+                if chunk.len() > MAX_OUTPUT_BYTES.saturating_sub(self.output.len()) {
+                    self.fail("model output exceeded the response limit");
+                } else {
+                    self.output.push_str(&chunk);
+                }
+            }
+            GenerationEvent::Complete if self.complete => {
+                self.fail("model emitted multiple completion markers");
+            }
+            GenerationEvent::Complete => self.complete = true,
+        }
+    }
+
+    fn fail(&mut self, message: &'static str) {
+        self.failure = Some(message);
+        self.cancellation.cancel();
+    }
+
+    fn into_response(self, result: Result<(), GenerationError>) -> Response {
+        if let Some(message) = self.failure {
+            return rejection(StatusCode::BAD_GATEWAY, message);
+        }
+        if let Err(error) = result {
+            return rejection(backend_status(&error), error.to_string());
+        }
+        if !self.complete {
+            return rejection(
+                StatusCode::BAD_GATEWAY,
+                "model finished without a completion marker",
+            );
+        }
+        if self.output.trim().is_empty() {
+            return rejection(StatusCode::BAD_GATEWAY, "model returned an empty response");
+        }
+        Json(json!({
+            "object": "chat.completion",
+            "choices": [{
+                "index": 0,
+                "message": {"role": "assistant", "content": self.output},
+                "finish_reason": "stop"
+            }]
+        }))
+        .into_response()
+    }
+}
+
+pub(super) async fn completions(
+    State(state): State<AiServer>,
+    Json(raw): Json<CompletionRequest>,
+) -> Response {
+    let (request, streaming) = match validate_request(raw, &state.model) {
+        Ok(request) => request,
+        Err(error) => {
+            let category = if error.contains("response_format") {
+                "schema_validation"
+            } else if error.contains("unsupported structured output") {
+                "unsupported_schema"
+            } else if error.contains("model unavailable") {
+                "model_mismatch"
+            } else if error.contains("context budget") {
+                "context_limit"
+            } else {
+                "invalid_request"
+            };
+            eprintln!("[ai-server] event=rejected category={category}");
+            return rejection(StatusCode::BAD_REQUEST, error);
+        }
+    };
+    let request_id = COMPLETION_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    let started = Instant::now();
+    let format = format!("{:?}", request.format);
+    let budget = request.options.max_output_tokens;
+    let mode = if streaming { "sse" } else { "buffered" };
+    eprintln!(
+        "[ai-server] request={request_id} event=start mode={mode} format={format} output_budget={budget}"
+    );
+    let permit = match state.slots.clone().try_acquire_owned() {
+        Ok(permit) => permit,
+        Err(_) => {
+            eprintln!("[ai-server] request={request_id} event=rejected category=busy");
+            return rejection(StatusCode::TOO_MANY_REQUESTS, "model is busy");
+        }
+    };
+    if !streaming {
+        let cancellation = GenerationCancellation::default();
+        let _cancel_on_drop = CancelOnDrop(cancellation.clone());
+        let mut completion = BufferedCompletion::new(cancellation.clone());
+        let result = state
+            .backend
+            .generate(request, cancellation, &mut |event| completion.push(event))
+            .await;
+        let status = if result.is_err() {
+            "backend_error"
+        } else if completion.failure.is_some() || !completion.complete || completion.output.trim().is_empty() {
+            "incomplete"
+        } else {
+            "complete"
+        };
+        eprintln!(
+            "[ai-server] request={request_id} event=finish status={status} bytes={} duration_ms={}",
+            completion.output.len(), started.elapsed().as_millis()
+        );
+        drop(permit);
+        return completion.into_response(result);
+    }
+
+    let (sender, receiver) = mpsc::channel::<Event>(SSE_BUFFER_EVENTS);
+    let cancellation = GenerationCancellation::default();
+    let worker_cancellation = cancellation.clone();
+    tokio::spawn(async move {
+        let _permit = permit;
+        let mut writer = StreamWriter::new(sender, worker_cancellation.clone());
+        let result = state
+            .backend
+            .generate(request, worker_cancellation, &mut |event| writer.push(event))
+            .await;
+        let status = if result.is_err() {
+            "backend_error"
+        } else if writer.limit.is_some() {
+            "stream_limit"
+        } else if writer.invalid_sequence.is_some() || !writer.completed || !writer.has_content {
+            "incomplete"
+        } else {
+            "complete"
+        };
+        eprintln!(
+            "[ai-server] request={request_id} event=finish status={status} bytes={} duration_ms={}",
+            writer.bytes, started.elapsed().as_millis()
+        );
+        writer.finish(result).await;
+    });
+    let output = stream::unfold(
+        (receiver, CancelOnDrop(cancellation)),
+        |(mut receiver, cancellation)| async move {
+            receiver
+                .recv()
+                .await
+                .map(|event| (Ok::<Event, Infallible>(event), (receiver, cancellation)))
+        },
+    );
+    Sse::new(output).into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn streaming_empty_content_returns_error_not_success() {
+        for chunks in [vec![], vec!["  ", "\n", "\t"]] {
+            let (sender, mut receiver) = mpsc::channel(SSE_BUFFER_EVENTS);
+            let cancellation = GenerationCancellation::default();
+            let mut writer = StreamWriter::new(sender, cancellation);
+            for chunk in chunks {
+                writer.push(GenerationEvent::Content(chunk.to_owned()));
+            }
+            writer.push(GenerationEvent::Complete);
+            writer.finish(Ok(())).await;
+            let mut output = Vec::new();
+            while let Some(event) = receiver.recv().await {
+                output.push(format!("{event:?}"));
+            }
+            let output = output.join("\n");
+            assert!(output.contains("model returned an empty response"), "{output}");
+        }
+    }
+
+    #[tokio::test]
+    async fn streaming_success_needs_nonwhitespace_content_and_completion() {
+        let (sender, mut receiver) = mpsc::channel(SSE_BUFFER_EVENTS);
+        let cancellation = GenerationCancellation::default();
+        let mut writer = StreamWriter::new(sender, cancellation);
+        writer.push(GenerationEvent::Content("你".into()));
+        writer.push(GenerationEvent::Complete);
+        writer.finish(Ok(())).await;
+        let mut output = Vec::new();
+        while let Some(event) = receiver.recv().await {
+            output.push(format!("{event:?}"));
+        }
+        let output = output.join("\n");
+        assert!(output.contains("finish_reason"), "{output}");
+        assert!(output.contains("[DONE]"), "{output}");
+        assert!(!output.contains("model returned an empty response"), "{output}");
+    }
+
+    #[test]
+    fn streaming_rejects_duplicate_completion_and_late_content() {
+        for invalid in [
+            GenerationEvent::Complete,
+            GenerationEvent::Content("late".to_owned()),
+        ] {
+            let (sender, _receiver) = mpsc::channel(SSE_BUFFER_EVENTS);
+            let cancellation = GenerationCancellation::default();
+            let mut writer = StreamWriter::new(sender, cancellation.clone());
+            writer.push(GenerationEvent::Content("first".to_owned()));
+            writer.push(GenerationEvent::Complete);
+            writer.push(invalid);
+            assert!(writer.invalid_sequence.is_some());
+            assert!(cancellation.is_cancelled());
+        }
+    }
+
+    #[test]
+    fn bounded_stream_rejects_overproduction_and_cancels_generation() {
+        let (sender, mut receiver) = mpsc::channel(SSE_BUFFER_EVENTS);
+        let cancellation = GenerationCancellation::default();
+        let mut writer = StreamWriter::new(sender, cancellation.clone());
+        for _ in 0..SSE_BUFFER_EVENTS {
+            writer.push(GenerationEvent::Content("x".to_owned()));
+        }
+        assert!(!cancellation.is_cancelled());
+        writer.push(GenerationEvent::Content("overflow".to_owned()));
+        assert_eq!(writer.limit, Some(StreamLimit::Backpressure));
+        assert!(cancellation.is_cancelled());
+        assert_eq!(receiver.len(), SSE_BUFFER_EVENTS);
+    }
+
+    #[test]
+    fn closed_receiver_cancels_producer() {
+        let (sender, receiver) = mpsc::channel(SSE_BUFFER_EVENTS);
+        drop(receiver);
+        let cancellation = GenerationCancellation::default();
+        let mut writer = StreamWriter::new(sender, cancellation.clone());
+        writer.push(GenerationEvent::Content("hello".to_owned()));
+        assert!(cancellation.is_cancelled());
+    }
+
+    #[test]
+    fn chunk_limit_prevents_large_enqueued_payloads() {
+        let (sender, mut receiver) = mpsc::channel(SSE_BUFFER_EVENTS);
+        let cancellation = GenerationCancellation::default();
+        let mut writer = StreamWriter::new(sender, cancellation.clone());
+        writer.push(GenerationEvent::Content("x".repeat(MAX_SSE_CHUNK_BYTES + 1)));
+        assert_eq!(writer.limit, Some(StreamLimit::ChunkBytes));
+        assert!(receiver.try_recv().is_err());
+        assert!(cancellation.is_cancelled());
+    }
+
+    #[tokio::test]
+    async fn stream_reports_error_without_false_success_marker() {
+        let (sender, mut receiver) = mpsc::channel(SSE_BUFFER_EVENTS);
+        let cancellation = GenerationCancellation::default();
+        let mut writer = StreamWriter::new(sender, cancellation);
+        writer.push(GenerationEvent::Content("partial".to_owned()));
+        writer.finish(Err(GenerationError::Backend("failure".to_owned()))).await;
+        let _chunk = receiver.recv().await.unwrap();
+        let error = receiver.recv().await.unwrap();
+        let serialized = format!("{error:?}");
+        assert!(serialized.contains("failure"));
+        assert!(!serialized.contains("finish_reason"));
+        assert!(format!("{:?}", receiver.recv().await.unwrap()).contains("[DONE]"));
+    }
+
+    #[tokio::test]
+    async fn complete_stream_emits_stop_and_done() {
+        let (sender, mut receiver) = mpsc::channel(SSE_BUFFER_EVENTS);
+        let cancellation = GenerationCancellation::default();
+        let mut writer = StreamWriter::new(sender, cancellation);
+        writer.push(GenerationEvent::Complete);
+        writer.finish(Ok(())).await;
+        assert!(format!("{:?}", receiver.recv().await.unwrap()).contains("finish_reason"));
+        assert!(format!("{:?}", receiver.recv().await.unwrap()).contains("[DONE]"));
+    }
+
+    #[test]
+    fn buffered_completion_requires_backend_completion_marker() {
+        let cancellation = GenerationCancellation::default();
+        let mut completion = BufferedCompletion::new(cancellation);
+        completion.push(GenerationEvent::Content("partial".to_owned()));
+        let response = completion.into_response(Ok(()));
+        assert_eq!(response.status(), StatusCode::BAD_GATEWAY);
+    }
+
+    #[test]
+    fn buffered_completion_rejects_content_after_complete() {
+        let cancellation = GenerationCancellation::default();
+        let mut completion = BufferedCompletion::new(cancellation.clone());
+        completion.push(GenerationEvent::Content("first".to_owned()));
+        completion.push(GenerationEvent::Complete);
+        completion.push(GenerationEvent::Content("late".to_owned()));
+        assert!(cancellation.is_cancelled());
+        assert_eq!(completion.into_response(Ok(())).status(), StatusCode::BAD_GATEWAY);
+    }
+
+    #[test]
+    fn buffered_completion_rejects_repeated_completion() {
+        let cancellation = GenerationCancellation::default();
+        let mut completion = BufferedCompletion::new(cancellation.clone());
+        completion.push(GenerationEvent::Complete);
+        completion.push(GenerationEvent::Complete);
+        assert!(cancellation.is_cancelled());
+        assert_eq!(completion.into_response(Ok(())).status(), StatusCode::BAD_GATEWAY);
+    }
+
+    #[test]
+    fn buffered_completion_enforces_total_byte_limit() {
+        let cancellation = GenerationCancellation::default();
+        let mut completion = BufferedCompletion::new(cancellation.clone());
+        completion.push(GenerationEvent::Content("x".repeat(MAX_OUTPUT_BYTES)));
+        completion.push(GenerationEvent::Content("x".to_owned()));
+        assert!(cancellation.is_cancelled());
+        assert_eq!(completion.into_response(Ok(())).status(), StatusCode::BAD_GATEWAY);
+    }
+
+    #[test]
+    fn buffered_completion_requires_nonempty_output() {
+        let cancellation = GenerationCancellation::default();
+        let mut completion = BufferedCompletion::new(cancellation);
+        completion.push(GenerationEvent::Complete);
+        assert_eq!(completion.into_response(Ok(())).status(), StatusCode::BAD_GATEWAY);
+    }
+
+    #[test]
+    fn buffered_completion_accepts_completed_response() {
+        let cancellation = GenerationCancellation::default();
+        let mut completion = BufferedCompletion::new(cancellation);
+        completion.push(GenerationEvent::Content("text".to_owned()));
+        completion.push(GenerationEvent::Complete);
+        assert_eq!(completion.into_response(Ok(())).status(), StatusCode::OK);
+    }
+
+    #[test]
+    fn dropping_response_guard_cancels_generation() {
+        let cancellation = GenerationCancellation::default();
+        {
+            let _guard = CancelOnDrop(cancellation.clone());
+        }
+        assert!(cancellation.is_cancelled());
+    }
+}

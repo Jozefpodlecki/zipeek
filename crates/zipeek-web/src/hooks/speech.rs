@@ -49,35 +49,34 @@ fn use_local_speech_capabilities() -> UseStateHandle<Option<local_speech::LocalS
 }
 
 #[hook]
-pub fn use_tts_service() -> SpeechProviderHandle {
+fn use_speech_provider(recognition: bool) -> SpeechProviderHandle {
     let environment = use_app_environment();
     let status = use_local_speech_capabilities();
-    let local_selected = local_speech::enabled();
     SpeechProviderHandle {
-        selected: if local_selected {
+        selected: if local_speech::enabled() {
             SpeechProvider::Native
         } else {
             SpeechProvider::Browser
         },
-        native_available: status.as_ref().is_some_and(|state| state.synthesis),
+        native_available: status.as_ref().is_some_and(|capabilities| {
+            if recognition {
+                capabilities.recognition
+            } else {
+                capabilities.synthesis
+            }
+        }),
         desktop: environment.is_tauri,
     }
 }
 
 #[hook]
+pub fn use_tts_service() -> SpeechProviderHandle {
+    use_speech_provider(false)
+}
+
+#[hook]
 pub fn use_stt_service() -> SpeechProviderHandle {
-    let environment = use_app_environment();
-    let status = use_local_speech_capabilities();
-    let local_selected = local_speech::enabled();
-    SpeechProviderHandle {
-        selected: if local_selected {
-            SpeechProvider::Native
-        } else {
-            SpeechProvider::Browser
-        },
-        native_available: status.as_ref().is_some_and(|state| state.recognition),
-        desktop: environment.is_tauri,
-    }
+    use_speech_provider(true)
 }
 
 #[cfg(test)]

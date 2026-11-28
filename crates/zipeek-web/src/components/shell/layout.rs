@@ -1,6 +1,5 @@
 use crate::contexts::SearchContext;
 use gloo::timers::callback::Timeout;
-use wasm_bindgen::JsCast;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -15,6 +14,14 @@ pub struct SearchProps {
 pub fn searchbar(props: &SearchProps) -> Html {
     let value: UseStateHandle<String> = use_state(Default::default);
     let timeout = use_mut_ref(|| Option::<Timeout>::None);
+    {
+        let timeout = timeout.clone();
+        use_effect_with(props.on_change.clone(), move |_| {
+            move || {
+                timeout.borrow_mut().take();
+            }
+        });
+    }
 
     let on_input: Callback<InputEvent> = {
         let on_change = props.on_change.clone();
@@ -23,7 +30,7 @@ pub fn searchbar(props: &SearchProps) -> Html {
 
         Callback::from(move |event: InputEvent| {
             let on_change = on_change.clone();
-            let element: HtmlInputElement = event.target().unwrap().unchecked_into();
+            let element: HtmlInputElement = event.target_unchecked_into();
             let new_value = element.value();
             value_state.set(new_value.clone());
 
@@ -103,8 +110,9 @@ pub fn layout(props: &Props) -> Html {
         let search_context = search_context.clone();
 
         Callback::from(move |value: String| {
-            let search_context = search_context.clone();
-            search_context.unwrap().set(value);
+            if let Some(context) = &search_context {
+                context.set(value);
+            }
         })
     };
 

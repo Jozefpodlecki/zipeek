@@ -26,8 +26,8 @@ pub(super) fn use_image_readiness(
     endpoint: String,
 ) -> (ServiceAvailability, Callback<MouseEvent>) {
     let service = use_image_service();
-    let revision = use_state(|| 0_u64);
-    let snapshot = use_state(|| None::<(ProbeKey, ServiceAvailability)>);
+    let revision = use_state_eq(|| 0_u64);
+    let snapshot = use_state_eq(|| None::<(ProbeKey, ServiceAvailability)>);
     let key = ProbeKey {
         needed,
         endpoint,
@@ -79,6 +79,6 @@ pub(super) fn use_image_readiness(
             .map(|(_, availability)| availability.clone())
             .unwrap_or(ServiceAvailability::Checking)
     };
-    let on_retry = Callback::from(move |_: MouseEvent| revision.set(revision.wrapping_add(1)));
+    let on_retry = Callback::from(move |_: MouseEvent| revision.set((*revision).wrapping_add(1)));
     (availability, on_retry)
 }

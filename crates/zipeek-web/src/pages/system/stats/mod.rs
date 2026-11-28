@@ -28,7 +28,8 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use context::{
-    LoadedSectionContext, StatsDataContext, StatsSourceContext, StatsUiContext, use_stats_ui,
+    LoadedSectionContext, StatsDataContext, StatsSourceContext, StatsUiContext,
+    use_stats_data, use_stats_source, use_stats_ui,
 };
 use data::{DataAction, DemoStatisticsSource, SectionLoad, StatisticsDataState, StatisticsSource};
 use explorer::VocabularyExplorer;
@@ -48,7 +49,7 @@ fn stats_content() -> Html {
     let context = use_stats_ui();
     let state = context.0.clone();
     let timeout = use_mut_ref(|| None::<Timeout>);
-    let data = use_context::<StatsDataContext>().expect("Statistics data provider is required");
+    let data = use_stats_data();
     {
         let timeout = timeout.clone();
         use_effect_with((), move |_| {
@@ -73,12 +74,12 @@ fn stats_content() -> Html {
             }
             PreviewPhase::Loading { .. } => {
                 timeout.borrow_mut().take();
-                data.0.dispatch(DataAction::Reset);
+                data.dispatch(DataAction::Reset);
                 state.dispatch(DashboardAction::ClosePreview);
             }
             PreviewPhase::Open => {
                 timeout.borrow_mut().take();
-                data.0.dispatch(DataAction::Reset);
+                data.dispatch(DataAction::Reset);
                 state.dispatch(DashboardAction::ClosePreview);
             }
         })
@@ -158,12 +159,8 @@ struct StatsSectionProps {
 #[function_component(StatsSection)]
 fn stats_section(props: &StatsSectionProps) -> Html {
     let ui = use_stats_ui().0;
-    let data = use_context::<StatsDataContext>()
-        .expect("Statistics data provider is required")
-        .0;
-    let source = use_context::<StatsSourceContext>()
-        .expect("Statistics source provider is required")
-        .0;
+    let data = use_stats_data();
+    let source = use_stats_source();
     let on_vocabulary = {
         let ui = ui.clone();
         Callback::from(move |_: ()| ui.dispatch(DashboardAction::SelectTab(DashboardTab::Hanzi)))
@@ -174,7 +171,7 @@ fn stats_section(props: &StatsSectionProps) -> Html {
         let data = data.clone();
         let source = source.clone();
         let generation = generation.clone();
-        use_effect_with((props.tab, *retry_epoch), move |(tab, _)| {
+        use_effect_with((props.tab, *retry_epoch), move |(tab, retry)| {
             let tab = *tab;
             let alive = Rc::new(Cell::new(true));
             let active_generation = {
@@ -185,7 +182,7 @@ fn stats_section(props: &StatsSectionProps) -> Html {
             if !matches!(
                 tab,
                 DashboardTab::Hanzi | DashboardTab::Grammar | DashboardTab::History
-            ) && !matches!(data.get(tab), Some(SectionLoad::Ready(_)))
+            ) && (*retry != 0 || !matches!(data.get(tab), Some(SectionLoad::Ready(_))))
             {
                 data.dispatch(DataAction::Start {
                     tab,

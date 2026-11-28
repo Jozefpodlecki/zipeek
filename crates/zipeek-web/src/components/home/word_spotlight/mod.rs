@@ -26,6 +26,14 @@ pub struct WordSpotlightProps {
 #[function_component(WordSpotlight)]
 pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
     let dictionary = use_dictionary();
+    let mounted = use_mut_ref(|| true);
+    {
+        let mounted = mounted.clone();
+        use_effect_with((), move |_| {
+            *mounted.borrow_mut() = true;
+            move || *mounted.borrow_mut() = false
+        });
+    }
     let day = chrono::Utc::now().timestamp().div_euclid(86_400) as u32;
     let refresh = use_state(|| 0_u32);
     let result = use_state(|| {
@@ -95,11 +103,17 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                 let on_copy = {
                     let hanzi = word.simplified.clone();
                     let toast = toast.clone();
+                    let mounted = mounted.clone();
                     Callback::from(move |_| {
                         let hanzi = hanzi.clone();
                         let toast = toast.clone();
+                        let mounted = mounted.clone();
                         wasm_bindgen_futures::spawn_local(async move {
-                            match zipeek_browser::clipboard::copy_hanzi(&hanzi).await {
+                            let copied = zipeek_browser::clipboard::copy_hanzi(&hanzi).await;
+                            if !*mounted.borrow() {
+                                return;
+                            }
+                            match copied {
                                 Ok(()) => {
                                     if let Some(toast) = toast {
                                         toast.success("Hanzi copied to clipboard");

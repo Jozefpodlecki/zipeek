@@ -25,7 +25,11 @@ impl Config {
         }
         let data_dir = std::env::var_os("ZIPEEK_IMAGE_DATA_DIR")
             .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("target/zipeek-images"));
+            .unwrap_or_else(|| {
+                std::env::var_os("LOCALAPPDATA")
+                    .map(|root| PathBuf::from(root).join("Zipeek").join("images"))
+                    .unwrap_or_else(|| PathBuf::from("target/zipeek-images"))
+            });
         let backend = BackendKind::parse(
             &std::env::var("ZIPEEK_IMAGE_BACKEND").unwrap_or_else(|_| "sdxl".into()),
         )?;

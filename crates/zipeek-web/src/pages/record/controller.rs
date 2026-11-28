@@ -131,7 +131,14 @@ pub(super) fn use_record_controller() -> RecordController {
         });
     }
     {
-        use_effect_with((), move |_| move || local_speech::cancel());
+        let generation = generation.clone();
+        use_effect_with((), move |_| {
+            move || {
+                let mut revision = generation.borrow_mut();
+                *revision = revision.wrapping_add(1);
+                local_speech::cancel();
+            }
+        });
     }
     {
         let dictionary = dictionary.clone();

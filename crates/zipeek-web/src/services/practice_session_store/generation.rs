@@ -127,6 +127,22 @@ impl PracticeSession {
         Ok(())
     }
 
+    pub fn regenerate_image(&mut self, step_id: &str) -> Result<(), PracticeSessionError> {
+        let index = self.pending_step_index(step_id)?;
+        let step = &mut self.steps[index];
+        if step.exercise_id != "image-vocabulary"
+            || step.outcome.is_some()
+            || !matches!(&step.readiness, ExerciseReadiness::Ready)
+        {
+            return Err(PracticeSessionError::NotReady);
+        }
+        step.generated_instance = None;
+        step.generation_attempt = 0;
+        step.readiness = ExerciseReadiness::Queued;
+        self.revision += 1;
+        Ok(())
+    }
+
     pub fn retry_generation(&mut self, step_id: &str) -> Result<(), PracticeSessionError> {
         let index = self.pending_step_index(step_id)?;
         let step = &mut self.steps[index];

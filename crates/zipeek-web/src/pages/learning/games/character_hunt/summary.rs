@@ -3,12 +3,11 @@ use yew_router::prelude::Link;
 
 use crate::route::Route;
 
-use super::state::HuntSessionContext;
+use super::state::use_hunt_session;
 
 #[function_component(HuntSummary)]
 pub(super) fn hunt_summary() -> Html {
-    let context = use_context::<HuntSessionContext>()
-        .expect("HuntSummary must be rendered within HuntSession");
+    let context = use_hunt_session();
     let session = &context.0;
     let Some(board) = session.board.as_ref() else {
         return Html::default();

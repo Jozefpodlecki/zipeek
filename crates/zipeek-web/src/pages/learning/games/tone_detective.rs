@@ -13,7 +13,9 @@ pub fn tone_detective_page() -> Html {
     let on_new_game = {
         let game = game.clone();
         let audio_error = audio_error.clone();
+        let speech = environment.speech.clone();
         Callback::from(move |_: MouseEvent| {
+            let _ = speech.cancel();
             game.set(Some(ToneGame::new(
                 chrono::Utc::now().timestamp_millis() as u64
             )));
@@ -22,14 +24,22 @@ pub fn tone_detective_page() -> Html {
     };
     let on_exit = {
         let game = game.clone();
-        Callback::from(move |_: MouseEvent| game.set(None))
+        let audio_error = audio_error.clone();
+        let speech = environment.speech.clone();
+        Callback::from(move |_: MouseEvent| {
+            let _ = speech.cancel();
+            game.set(None);
+            audio_error.set(None);
+        })
     };
     let on_next = {
         let game = game.clone();
         let audio_error = audio_error.clone();
+        let speech = environment.speech.clone();
         Callback::from(move |_: MouseEvent| {
             if let Some(mut round) = (*game).clone() {
                 if round.next() {
+                    let _ = speech.cancel();
                     game.set(Some(round));
                     audio_error.set(None);
                 }

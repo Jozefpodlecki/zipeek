@@ -4,6 +4,7 @@ use yew::prelude::*;
 use yew_router::prelude::use_location;
 
 use crate::{
+    components::providers::browse_controller::BrowseController,
     hooks::use_dictionary,
     reducers::browse::{BrowseAction, BrowseState},
 };
@@ -60,8 +61,8 @@ pub(crate) fn browse_provider(props: &BrowseProviderProps) -> Html {
     }
 
     html! {
-        <ContextProvider<UseReducerHandle<BrowseState>> context={state}>
+        <ContextProvider<BrowseController> context={BrowseController(state)}>
             {props.children.clone()}
-        </ContextProvider<UseReducerHandle<BrowseState>>>
+        </ContextProvider<BrowseController>>
     }
 }

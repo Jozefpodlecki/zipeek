@@ -29,6 +29,7 @@ struct ImageJob {
 pub struct ImagePayload {
     bytes: Vec<u8>,
     mime: &'static str,
+    id: String,
 }
 
 #[command]
@@ -150,7 +151,11 @@ fn download_image(id: &str) -> Result<ImagePayload, String> {
         return Err(format!("Image service returned HTTP {status}"));
     }
     let mime = image_mime(&bytes)?;
-    Ok(ImagePayload { bytes, mime })
+    Ok(ImagePayload {
+        bytes,
+        mime,
+        id: id.to_owned(),
+    })
 }
 
 fn image_mime(bytes: &[u8]) -> Result<&'static str, String> {

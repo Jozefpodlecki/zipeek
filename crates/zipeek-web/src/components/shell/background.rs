@@ -1,10 +1,10 @@
-use crate::appearance::Appearance;
+use crate::hooks::use_appearance;
 use yew::prelude::*;
 
 #[function_component(Background)]
 pub fn background() -> Html {
     let appearance =
-        use_context::<Appearance>().expect("Appearance provider missing from background");
+        use_appearance();
     let source = format!("public/backgrounds/{}", appearance.preset.background());
     html! {
         <img

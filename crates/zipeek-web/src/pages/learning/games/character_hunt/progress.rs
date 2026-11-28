@@ -1,12 +1,11 @@
 use yew::prelude::*;
 
-use super::{state::HuntSessionContext, summary::HuntSummary};
+use super::{state::use_hunt_session, summary::HuntSummary};
 use crate::components::ListenButton;
 
 #[function_component(HuntProgress)]
 pub(super) fn hunt_progress() -> Html {
-    let context = use_context::<HuntSessionContext>()
-        .expect("HuntProgress must be rendered within HuntSession");
+    let context = use_hunt_session();
     let session = &context.0;
     let Some(board) = session.board.as_ref() else {
         return Html::default();

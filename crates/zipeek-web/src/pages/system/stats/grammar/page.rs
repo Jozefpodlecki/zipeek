@@ -5,7 +5,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use super::super::{
-    context::{StatsSourceContext, use_stats_ui},
+    context::{use_stats_source, use_stats_ui},
     controls::{ChoiceOption, ChoiceSelect, SelectionCheckbox},
     data::GrammarRecord,
     query::{GrammarQuery, PageRequest, QueryFuture},
@@ -37,9 +37,7 @@ use super::view::GrammarViewControl;
 #[function_component(GrammarExplorer)]
 pub(crate) fn grammar_explorer() -> Html {
     let dashboard = use_stats_ui().0;
-    let source = use_context::<StatsSourceContext>()
-        .expect("Statistics query source is required")
-        .0;
+    let source = use_stats_source();
     let page = dashboard.grammar_page;
     let page_size = dashboard.grammar_page_size;
     let query = GrammarQuery {
@@ -48,8 +46,10 @@ pub(crate) fn grammar_explorer() -> Html {
         sort: dashboard.grammar_sort,
         page: PageRequest::new(page, page_size).expect("Validated grammar page size"),
     };
+    let query_source = source.clone();
+    let source_for_suggestions = source;
     let loader: Rc<dyn Fn(GrammarQuery) -> QueryFuture<GrammarRecord>> =
-        Rc::new(move |query| source.grammar(query));
+        Rc::new(move |query| query_source.grammar(query));
     let (loaded_page, loading, failure, retry) = use_query_page(query.clone(), loader);
     let records = loaded_page
         .as_ref()
@@ -80,9 +80,7 @@ pub(crate) fn grammar_explorer() -> Html {
             .iter()
             .all(|id| dashboard.selected_patterns.contains(id));
     let retry_request = Callback::from(move |_: MouseEvent| retry.emit(()));
-    let source = use_context::<StatsSourceContext>()
-        .expect("Statistics query source is required")
-        .0;
+    let source = source_for_suggestions;
     let suggestion_query = GrammarQuery {
         search: dashboard.grammar_query.clone(),
         region: dashboard.grammar_region,

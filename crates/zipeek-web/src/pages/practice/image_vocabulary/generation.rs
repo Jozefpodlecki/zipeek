@@ -44,7 +44,11 @@ pub(super) async fn generate(
     let raw = ai::complete_with_updates(
         &config.url,
         &config.model,
-        image_scene::messages(&question),
+        image_scene::messages(&question)
+            .into_iter()
+            .map(serde_json::to_value)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| "Could not serialize image scene messages".to_owned())?,
         |update| match update {
             zipeek_ai_client::StreamUpdate::Content(chunk) => {
                 received += chunk.chars().count();

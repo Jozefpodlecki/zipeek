@@ -82,8 +82,9 @@ pub(super) fn live_panel() -> Html {
                 let event_phase = phase.clone();
                 let event_transcript = transcript.clone();
                 let event_waveform = waveform.clone();
+                let finished = Rc::new(Cell::new(false));
                 let on_event: Rc<dyn Fn(LiveEvent)> = Rc::new(move |event| {
-                    if !*event_mounted.borrow() || *event_generation.borrow() != request {
+                    if finished.get() || !*event_mounted.borrow() || *event_generation.borrow() != request {
                         return;
                     }
                     match event {
@@ -92,18 +93,17 @@ pub(super) fn live_panel() -> Html {
                         LiveEvent::Ready => event_phase.set(LivePhase::Listening),
                         LiveEvent::Partial(text) => event_transcript.set(text),
                         LiveEvent::Final(text) => {
+                            finished.set(true);
                             event_transcript.set(text);
                             event_phase.set(LivePhase::Completed);
                         }
-                        LiveEvent::Error(message) => event_phase.set(LivePhase::Failed(message)),
+                        LiveEvent::Error(message) => {
+                            finished.set(true);
+                            event_phase.set(LivePhase::Failed(message));
+                        }
                         LiveEvent::Closed => {
-                            if matches!(
-                                *event_phase,
-                                LivePhase::Listening | LivePhase::Finishing | LivePhase::Connecting
-                            ) {
-                                event_phase
-                                    .set(LivePhase::Failed("Live session disconnected".into()));
-                            }
+                            finished.set(true);
+                            event_phase.set(LivePhase::Failed("Live session disconnected".into()));
                         }
                     }
                 });
@@ -142,10 +142,14 @@ pub(super) fn live_panel() -> Html {
     let on_cancel = {
         let session = session.clone();
         let generation = generation.clone();
+        let transcript = transcript.clone();
+        let waveform = waveform.clone();
         let phase = phase.clone();
         Callback::from(move |_: MouseEvent| {
             *generation.borrow_mut() += 1;
             session.borrow_mut().take();
+            transcript.set(String::new());
+            waveform.set(Vec::new());
             phase.set(LivePhase::Idle);
         })
     };

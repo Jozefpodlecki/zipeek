@@ -42,7 +42,7 @@ pub fn word_sets_page() -> Html {
     };
     {
         let search = search.clone();
-        use_effect_with(sets.state.target.clone(), move |_| {
+        use_effect_with((sets.state.target.clone(), ids.clone()), move |_| {
             search.set(String::new());
         });
     }

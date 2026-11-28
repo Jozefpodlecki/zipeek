@@ -53,10 +53,10 @@ fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
         });
     }
     let lesson = &PINYIN_LESSONS[index];
-    let answers = use_state(|| [None::<usize>; 2]);
-    let checking = use_state(|| false);
-    let submitted = use_state(|| false);
-    let error = use_state(|| None::<String>);
+    let answers = use_state_eq(|| [None::<usize>; 2]);
+    let checking = use_state_eq(|| false);
+    let submitted = use_state_eq(|| false);
+    let error = use_state_eq(|| None::<String>);
     let completed = progress::load()
         .ok()
         .is_some_and(|saved| saved.pinyin_passed.contains(lesson.slug));

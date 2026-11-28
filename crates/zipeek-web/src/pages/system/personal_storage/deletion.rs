@@ -23,6 +23,11 @@ pub(super) fn deletion_panel(props: &DeletionPanelProps) -> Html {
     let confirmation = use_state(String::new);
     let deleting = use_state(|| false);
     let deletion_running = use_mut_ref(|| false);
+    let mounted = use_mut_ref(|| true);
+    {
+        let mounted = mounted.clone();
+        use_effect_with((), move |_| move || *mounted.borrow_mut() = false);
+    }
     let on_confirm = {
         let confirmation = confirmation.clone();
         Callback::from(move |event: InputEvent| {
@@ -37,7 +42,11 @@ pub(super) fn deletion_panel(props: &DeletionPanelProps) -> Html {
         let message = message.clone();
         let deleting = deleting.clone();
         let deletion_running = deletion_running.clone();
+        let mounted = mounted.clone();
         Callback::from(move |_| {
+            if !*mounted.borrow() {
+                return;
+            }
             if *confirmation != "DELETE" || selected.is_empty() {
                 return;
             }
@@ -56,23 +65,27 @@ pub(super) fn deletion_panel(props: &DeletionPanelProps) -> Html {
             let deleting = deleting.clone();
             let deletion_running = deletion_running.clone();
             let personal_data = personal_data.clone();
+            let mounted = mounted.clone();
             spawn_local(async move {
-                match personal_data.delete_selected(&categories).await {
+                let result = personal_data.delete_selected(&categories).await;
+                *deletion_running.borrow_mut() = false;
+                if !*mounted.borrow() {
+                    return;
+                }
+                match result {
                     Ok(result) => {
                         message.set(result);
                         confirmation.set(String::new());
                         selected.set(Vec::new());
                     }
-                    Err(error) => {
-                        message.set(error.to_string());
-                    }
+                    Err(error) => message.set(error.to_string()),
                 }
-                *deletion_running.borrow_mut() = false;
                 deleting.set(false);
             });
         })
     };
     html! {
+
             <div
                 class="space-y-3 rounded-xl border border-red-500/30 p-4"
             >

@@ -48,6 +48,7 @@ pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
         let dictionary = dictionary.clone();
         let loaded = loaded.clone();
         let character_index = character_index.clone();
+        let completion_gate = completion_gate.clone();
         use_effect_with(
             (props.vocabulary.clone(), props.seed, *retry_epoch),
             move |(query, seed, _)| {
@@ -56,6 +57,7 @@ pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
                 let query = query.clone();
                 let seed = *seed;
                 character_index.set(0);
+                completion_gate.borrow_mut().last_key = None;
                 loaded.set(None);
                 wasm_bindgen_futures::spawn_local(async move {
                     let result = load_words(&dictionary, &query, false).await.map(|words| {

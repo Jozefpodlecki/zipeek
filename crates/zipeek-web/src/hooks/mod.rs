@@ -1,3 +1,4 @@
+mod appearance;
 mod browse;
 mod database;
 mod exclusions;
@@ -6,7 +7,8 @@ mod speech;
 mod theme;
 mod word_sets;
 
-pub(crate) use browse::use_browse_state;
+pub(crate) use appearance::use_appearance;
+pub(crate) use browse::use_browse;
 pub use database::{use_database_commands, use_database_status, use_dictionary};
 pub(crate) use exclusions::{SavedExclusions, use_saved_exclusions};
 pub use service_management::{use_ai_service, use_image_service, use_speech_service};

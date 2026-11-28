@@ -10,6 +10,7 @@ pub(super) struct ExerciseRenderContext<'a> {
     pub step: &'a PracticeStep,
     pub query: &'a HashMap<String, String>,
     pub on_outcome: &'a Callback<ExerciseOutcome>,
+    pub on_retry: &'a Callback<MouseEvent>,
     pub on_hanzi_ready_change: &'a Callback<bool>,
 }
 
@@ -115,11 +116,13 @@ mod tests {
         let step = saved.current_step().expect("active step");
         let query = HashMap::new();
         let ready = Callback::from(|_: bool| {});
+        let on_retry = Callback::from(|_: MouseEvent| {});
         let context = ExerciseRenderContext {
             saved: &saved,
             step,
             query: &query,
             on_outcome: &on_outcome,
+            on_retry: &on_retry,
             on_hanzi_ready_change: &ready,
         };
         context.completed_callback().emit(());
@@ -152,11 +155,13 @@ mod tests {
         .unwrap();
         let query = HashMap::new();
         let ready = Callback::from(|_: bool| {});
+        let on_retry = Callback::from(|_: MouseEvent| {});
         let context = ExerciseRenderContext {
             saved: &saved,
             step: saved.current_step().unwrap(),
             query: &query,
             on_outcome: &on_outcome,
+            on_retry: &on_retry,
             on_hanzi_ready_change: &ready,
         };
         let assessment = ExerciseAssessment {

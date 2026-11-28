@@ -107,10 +107,11 @@ fn generate(controller: TranslationController) -> Callback<MouseEvent> {
                 }
                 let mut characters = 0_usize;
                 let mut last_report = 0_usize;
-                let raw = ai::complete_with_updates(
+                let raw = ai::complete_translation_with_updates(
                     &endpoint,
                     &model,
                     generation_messages_for_vocabulary(&vocabulary, direction),
+                    false,
                     |update| {
                         let reasoning =
                             matches!(&update, zipeek_ai_client::StreamUpdate::Reasoning { .. });
@@ -220,10 +221,11 @@ fn evaluate(controller: TranslationController) -> Callback<MouseEvent> {
             };
             let mut characters = 0_usize;
             let mut last_report = 0_usize;
-            let result = match ai::complete_with_updates(
+            let result = match ai::complete_translation_with_updates(
                 &endpoint,
                 &model,
                 evaluation_messages_for_direction(direction, source, reference, &answer),
+                true,
                 |update| {
                     let reasoning =
                         matches!(&update, zipeek_ai_client::StreamUpdate::Reasoning { .. });

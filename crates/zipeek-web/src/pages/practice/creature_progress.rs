@@ -3,8 +3,8 @@ use gloo::timers::callback::Interval;
 use yew::prelude::*;
 
 use crate::{
-    appearance::{Appearance, Preset},
-    hooks::use_app_environment,
+    appearance::Preset,
+    hooks::{use_app_environment, use_appearance},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -24,8 +24,8 @@ impl CreatureOrientation {
 
 pub(super) fn creature_orientation(preset: Preset) -> CreatureOrientation {
     match preset {
-        Preset::Midnight | Preset::Maple => CreatureOrientation::Horizontal,
-        Preset::Lavender | Preset::Jade | Preset::Sunset | Preset::Ink => {
+        Preset::Midnight | Preset::Maple | Preset::Lavender => CreatureOrientation::Horizontal,
+        Preset::Jade | Preset::Sunset | Preset::Ink => {
             CreatureOrientation::Vertical
         }
     }
@@ -76,8 +76,7 @@ fn completed_percent(completed: usize, total: usize, endless: bool) -> f32 {
 #[function_component(CreatureProgress)]
 pub(super) fn creature_progress(props: &CreatureProgressProps) -> Html {
     let environment = use_app_environment();
-    let appearance = use_context::<Appearance>()
-        .expect("Appearance provider missing from Practice creature progress");
+    let appearance = use_appearance();
     let (creature, artwork) = creature_for(appearance.preset);
     let orientation = creature_orientation(appearance.preset);
     let hosted = environment
@@ -202,9 +201,9 @@ mod tests {
     }
 
     #[test]
-    fn horizontal_creatures_only_for_midnight_and_maple() {
+    fn horizontal_creatures_include_lavender_dragon() {
         for preset in Preset::ALL {
-            let expected = matches!(preset, Preset::Midnight | Preset::Maple);
+            let expected = matches!(preset, Preset::Midnight | Preset::Maple | Preset::Lavender);
             assert_eq!(
                 creature_orientation(preset) == CreatureOrientation::Horizontal,
                 expected

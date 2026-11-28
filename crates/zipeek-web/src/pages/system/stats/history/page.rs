@@ -5,7 +5,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use super::super::{
-    context::{StatsSourceContext, use_stats_ui},
+    context::{use_stats_source, use_stats_ui},
     data::SessionRecord,
     query::{
         ActivityBucket, ActivityQuery, HistoryQuery, PageRequest, QueryFuture, activity_week_dates,
@@ -38,26 +38,23 @@ use super::table_row::HistoryTableRow;
 #[function_component(HistoryExplorer)]
 pub(crate) fn history_explorer() -> Html {
     let dashboard = use_stats_ui().0;
-    let source = use_context::<StatsSourceContext>()
-        .expect("Statistics query source is required")
-        .0;
+    let source = use_stats_source();
     let page = dashboard.history_page;
     let query = HistoryQuery {
         search: dashboard.history_query.clone(),
         category: dashboard.history_category,
         page: PageRequest::new(page, PAGE_SIZE).expect("Validated history page size"),
     };
+    let history_source = source.clone();
     let loader: Rc<dyn Fn(HistoryQuery) -> QueryFuture<SessionRecord>> =
-        Rc::new(move |query| source.history(query));
+        Rc::new(move |query| history_source.history(query));
     let week_dates = activity_week_dates(dashboard.history_week_offset);
     let activity_query = ActivityQuery {
         search: summary_search(&dashboard.history_query),
         category: dashboard.history_category,
         dates: week_dates.clone(),
     };
-    let activity_source = use_context::<StatsSourceContext>()
-        .expect("Statistics query source is required")
-        .0;
+    let activity_source = source;
     let activity_loader: Rc<dyn Fn(ActivityQuery) -> QueryFuture<ActivityBucket>> =
         Rc::new(move |query| activity_source.activity(query));
     let (activity_page, activity_loading, activity_failure, retry_activity) =

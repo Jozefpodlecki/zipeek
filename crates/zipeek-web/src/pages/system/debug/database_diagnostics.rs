@@ -294,6 +294,13 @@ impl Reducible for SimulationState {
 #[function_component(PersistenceSimulator)]
 fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
     let state = use_reducer_eq(SimulationState::default);
+    let mounted = use_mut_ref(|| true);
+    {
+        let mounted = mounted.clone();
+        use_effect_with((), move |_| {
+            move || *mounted.borrow_mut() = false
+        });
+    }
     let in_flight = use_mut_ref(|| false);
     {
         let state = state.clone();
@@ -366,10 +373,12 @@ fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
         let document = props.document.clone();
         let state = state.clone();
         let verification_id = state.verification_id.wrapping_add(1);
+        let mounted = mounted.clone();
         Callback::from(move |_: MouseEvent| {
             state.dispatch(SimulationAction::VerifyStarted);
             let document = document.clone();
             let state = state.clone();
+            let mounted = mounted.clone();
             wasm_bindgen_futures::spawn_local(async move {
                 let result =
                     zipeek_db::wasm::PersonalPersistenceSimulator::verify_latest(&document)
@@ -382,10 +391,12 @@ fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
                             None => "No simulator checkpoint has been saved".to_owned(),
                         })
                         .map_err(|error| error.to_string());
-                state.dispatch(SimulationAction::VerifyFinished {
-                    verification_id,
-                    result,
-                });
+                if *mounted.borrow() {
+                    state.dispatch(SimulationAction::VerifyFinished {
+                        verification_id,
+                        result,
+                    });
+                }
             });
         })
     };

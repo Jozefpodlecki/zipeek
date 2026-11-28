@@ -21,6 +21,7 @@ pub(super) struct ImagePracticeProps {
     pub image_url: String,
     pub scene: String,
     pub on_completed: Callback<()>,
+    pub on_regenerate: Callback<MouseEvent>,
 }
 
 #[function_component(ImagePractice)]
@@ -84,7 +85,15 @@ pub(super) fn image_practice(props: &ImagePracticeProps) -> Html {
             />
             {
                 if *image_status == ImageLoadStatus::Failed {
-                    html! { <p role="alert" class="rounded-lg border border-line bg-surface p-3">{"The illustration did not load. Return to Practice to regenerate it."}</p> }
+                    html! {
+                        <div class="space-y-3 rounded-lg border border-line bg-surface p-3" role="alert">
+                            <p>{"The illustration could not be loaded. Regenerate it without recording an answer."}</p>
+                            <button type="button" class="min-h-11 rounded-lg bg-brand-action px-4 py-2 font-semibold text-white"
+                                onclick={props.on_regenerate.clone()} data-regenerate-image="">
+                                {"Regenerate image"}
+                            </button>
+                        </div>
+                    }
                 } else if *image_status != ImageLoadStatus::Ready {
                     html! { <p role="status">{"Loading illustration…"}</p> }
                 } else {

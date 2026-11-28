@@ -35,3 +35,17 @@ pub(super) fn use_loaded_section() -> Rc<SectionPayload> {
         .expect("Statistics section must be rendered beneath a loaded projection provider")
         .0
 }
+
+#[hook]
+pub(super) fn use_stats_data() -> UseReducerHandle<StatisticsDataState> {
+    use_context::<StatsDataContext>()
+        .expect("Statistics data provider is required")
+        .0
+}
+
+#[hook]
+pub(super) fn use_stats_source() -> Rc<dyn StatisticsSource> {
+    use_context::<StatsSourceContext>()
+        .expect("Statistics source provider is required")
+        .0
+}

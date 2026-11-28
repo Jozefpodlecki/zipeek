@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use super::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
 use super::instruction::InstructionIcon;
 use super::surface::ExerciseSurface;
@@ -27,43 +29,69 @@ pub struct AuthoredExerciseProps {
     pub on_assessed: Option<Callback<ExerciseAssessment>>,
 }
 
+#[derive(Clone, Debug, Default, PartialEq)]
+struct AuthoredAnswer {
+    input: String,
+    checked: bool,
+    composing: bool,
+    played: bool,
+    audio_error: String,
+}
+
+enum AuthoredAction {
+    Reset,
+    Edit(String, bool),
+    Check { requires_playback: bool },
+    PlaybackSucceeded,
+    PlaybackFailed(String),
+}
+
+impl Reducible for AuthoredAnswer {
+    type Action = AuthoredAction;
+
+    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+        let mut next = (*self).clone();
+        match action {
+            AuthoredAction::Reset => next = Self::default(),
+            AuthoredAction::Edit(value, composing) if !next.checked => {
+                next.input = value;
+                next.composing = composing;
+            }
+            AuthoredAction::Check { requires_playback }
+                if !next.checked && !next.composing && !next.input.trim().is_empty()
+                    && (!requires_playback || next.played) => next.checked = true,
+            AuthoredAction::PlaybackSucceeded => {
+                next.played = true;
+                next.audio_error.clear();
+            }
+            AuthoredAction::PlaybackFailed(message) => next.audio_error = message,
+            _ => {}
+        }
+        Rc::new(next)
+    }
+}
+
 #[function_component(AuthoredExercise)]
 pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
     let environment = use_app_environment();
-    let input = use_state(String::new);
-    let checked = use_state(|| false);
-    let composing = use_state(|| false);
-    let played = use_state(|| false);
-    let audio_error = use_state(String::new);
+    let answer = use_reducer(AuthoredAnswer::default);
     {
-        let input = input.clone();
-        let checked = checked.clone();
-        let composing = composing.clone();
-        let played = played.clone();
-        let audio_error = audio_error.clone();
-        use_effect_with((props.mode, props.seed), move |_| {
-            input.set(String::new());
-            checked.set(false);
-            composing.set(false);
-            played.set(false);
-            audio_error.set(String::new());
-        });
+        let answer = answer.clone();
+        use_effect_with((props.mode, props.seed), move |_| answer.dispatch(AuthoredAction::Reset));
     }
     let cloze = &fill_blank::PROMPTS[props.seed as usize % fill_blank::PROMPTS.len()];
     let dictation = &audio_dictation::PROMPTS[props.seed as usize % audio_dictation::PROMPTS.len()];
     let is_dictation = props.mode == AuthoredExerciseMode::AudioDictation;
     let is_correct = if is_dictation {
-        audio_dictation::grade(dictation, &input)
+        audio_dictation::grade(dictation, &answer.input)
     } else {
-        fill_blank::grade(cloze, &input)
+        fill_blank::grade(cloze, &answer.input)
     };
     let on_input = {
-        let input = input.clone();
-        let composing = composing.clone();
+        let answer = answer.clone();
         Callback::from(move |event: InputEvent| {
-            composing.set(event.is_composing());
             let field: web_sys::HtmlInputElement = event.target_unchecked_into();
-            input.set(field.value());
+            answer.dispatch(AuthoredAction::Edit(field.value(), event.is_composing()));
         })
     };
     let on_keydown = Callback::from(move |event: KeyboardEvent| {
@@ -72,33 +100,24 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
         }
     });
     let on_check = {
-        let checked = checked.clone();
-        let composing = composing.clone();
-        let input = input.clone();
-        let played = played.clone();
+        let answer = answer.clone();
         Callback::from(move |event: SubmitEvent| {
             event.prevent_default();
-            if !*checked && !*composing && !input.trim().is_empty() && (!is_dictation || *played) {
-                checked.set(true);
-            }
+            answer.dispatch(AuthoredAction::Check { requires_playback: is_dictation });
         })
     };
     let on_play = {
         let speech = environment.speech.clone();
-        let audio_error = audio_error.clone();
-        let played = played.clone();
+        let answer = answer.clone();
         let transcript = dictation.transcript.to_owned();
-        Callback::from(
-            move |_: MouseEvent| match practice_audio::speak(&speech, &transcript) {
-                Ok(()) => {
-                    played.set(true);
-                    audio_error.set(String::new());
-                }
-                Err(error) => {
-                    audio_error.set(format!("Mandarin audio unavailable: {error:?}"));
-                }
-            },
-        )
+        Callback::from(move |_: MouseEvent| {
+            match practice_audio::speak(&speech, &transcript) {
+                Ok(()) => answer.dispatch(AuthoredAction::PlaybackSucceeded),
+                Err(error) => answer.dispatch(AuthoredAction::PlaybackFailed(format!(
+                    "Mandarin audio unavailable: {error:?}"
+                ))),
+            }
+        })
     };
     let on_continue = {
         let completed = props.on_completed.clone();
@@ -143,8 +162,8 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                             >
                                 {"Play Mandarin audio"}
                             </button>
-                            {if !audio_error.is_empty() {
-                                html! { <p role="alert" class="text-sm text-red-600">{(*audio_error).clone()}</p> }
+                            {if !answer.audio_error.is_empty() {
+                                html! { <p role="alert" class="text-sm text-red-600">{answer.audio_error.clone()}</p> }
                             } else { Html::default() }}
                         </div>
                     }
@@ -169,19 +188,19 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                     lang="zh-CN"
                     autocomplete="off"
                     class="w-full rounded-lg border border-line bg-raised px-4 py-3 text-ink"
-                    value={(*input).clone()}
+                    value={answer.input.clone()}
                     oninput={on_input}
                     onkeydown={on_keydown}
-                    disabled={*checked}
+                    disabled={answer.checked}
                 />
-                {if !*checked {
+                {if !answer.checked {
                     html! {
                         <ExerciseSubmitAction label="Check answer"
-                            disabled={input.trim().is_empty() || *composing || (is_dictation && !*played)} />
+                            disabled={answer.input.trim().is_empty() || answer.composing || (is_dictation && !answer.played)} />
                     }
                 } else { Html::default() }}
             </form>
-            {if *checked {
+            {if answer.checked {
                 html! {
                     <ExerciseReview verdict={if is_correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue}>
                         <p lang="zh-CN">
@@ -197,5 +216,36 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
             } else { Html::default() }}
             </ExerciseSurface>
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dictation_requires_successful_playback_and_finished_composition() {
+        let state = Rc::new(AuthoredAnswer::default())
+            .reduce(AuthoredAction::Edit("你好".to_owned(), true))
+            .reduce(AuthoredAction::Check { requires_playback: true });
+        assert!(!state.checked);
+        let state = state.reduce(AuthoredAction::Edit("你好".to_owned(), false))
+            .reduce(AuthoredAction::Check { requires_playback: true });
+        assert!(!state.checked);
+        let state = state.reduce(AuthoredAction::PlaybackSucceeded)
+            .reduce(AuthoredAction::Check { requires_playback: true });
+        assert!(state.checked);
+        assert_eq!(*state.reduce(AuthoredAction::Reset), AuthoredAnswer::default());
+    }
+
+    #[test]
+    fn playback_failure_does_not_enable_dictation_submit() {
+        let state = Rc::new(AuthoredAnswer::default())
+            .reduce(AuthoredAction::Edit("你好".to_owned(), false))
+            .reduce(AuthoredAction::PlaybackFailed("unavailable".to_owned()))
+            .reduce(AuthoredAction::Check { requires_playback: true });
+        assert!(!state.checked);
+        assert_eq!(state.audio_error, "unavailable");
+        assert!(state.reduce(AuthoredAction::Check { requires_playback: false }).checked);
     }
 }

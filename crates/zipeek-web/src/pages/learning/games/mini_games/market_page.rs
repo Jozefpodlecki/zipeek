@@ -198,11 +198,19 @@ pub fn market_page() -> Html {
 
     let on_difficulty = {
         let difficulty = difficulty.clone();
-        Callback::from(move |selected: MarketDifficulty| difficulty.set(selected))
+        let setup_error = setup_error.clone();
+        Callback::from(move |selected: MarketDifficulty| {
+            difficulty.set(selected);
+            setup_error.set(None);
+        })
     };
     let on_support = {
         let support = support.clone();
-        Callback::from(move |selected: MarketSupport| support.set(selected))
+        let setup_error = setup_error.clone();
+        Callback::from(move |selected: MarketSupport| {
+            support.set(selected);
+            setup_error.set(None);
+        })
     };
     let on_start = {
         let state = state.clone();
@@ -211,8 +219,10 @@ pub fn market_page() -> Html {
         let support = support.clone();
         let setup_error = setup_error.clone();
         let audio_error = audio_error.clone();
+        let speech = environment.speech.clone();
         Callback::from(move |_: MouseEvent| match random_seed() {
             Ok(seed) => {
+                let _ = speech.cancel();
                 state.dispatch(MarketAction::NewGame(*difficulty, *support, seed));
                 audio_error.set(None);
                 setup_error.set(None);
@@ -224,7 +234,9 @@ pub fn market_page() -> Html {
     let on_setup = {
         let playing = playing.clone();
         let audio_error = audio_error.clone();
+        let speech = environment.speech.clone();
         Callback::from(move |_: MouseEvent| {
+            let _ = speech.cancel();
             audio_error.set(None);
             playing.set(false);
         })
@@ -261,9 +273,13 @@ pub fn market_page() -> Html {
         let support = support.clone();
         let setup_error = setup_error.clone();
         let playing = playing.clone();
+        let audio_error = audio_error.clone();
+        let speech = environment.speech.clone();
         Callback::from(move |_: MouseEvent| match random_seed() {
             Ok(seed) => {
+                let _ = speech.cancel();
                 state.dispatch(MarketAction::NewGame(*difficulty, *support, seed));
+                audio_error.set(None);
                 setup_error.set(None);
             }
             Err(error) => {

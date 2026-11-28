@@ -31,7 +31,9 @@ pub fn grammar_assessment_page(props: &GrammarAssessmentProps) -> Html {
 
     {
         let session = session.clone();
+        let storage_error = storage_error.clone();
         use_effect_with(props.course.clone(), move |course| {
+            storage_error.set(None);
             let region = course
                 .strip_prefix("grammar-")
                 .and_then(|id| id.parse::<usize>().ok());
@@ -72,8 +74,10 @@ pub fn grammar_assessment_page(props: &GrammarAssessmentProps) -> Html {
     };
     let restart = {
         let session = session.clone();
+        let storage_error = storage_error.clone();
         let restart_items = items.clone();
         Callback::from(move |_: MouseEvent| {
+            storage_error.set(None);
             session.set(AssessmentSession::for_items(&restart_items))
         })
     };

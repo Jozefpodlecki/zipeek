@@ -36,6 +36,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
     let restore_retry = use_state(|| 0_u32);
     let mounted = use_mut_ref(|| true);
     let active_session_id = use_mut_ref(|| props.id.clone());
+    let generation_epoch = use_mut_ref(|| 0_u64);
     *active_session_id.borrow_mut() = props.id.clone();
     {
         let mounted = mounted.clone();
@@ -60,7 +61,10 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
     let retry_restore = {
         let restore_retry = restore_retry.clone();
         let session = session.clone();
+        let generation_epoch = generation_epoch.clone();
         Callback::from(move |_: MouseEvent| {
+            let mut epoch = generation_epoch.borrow_mut();
+            *epoch = epoch.wrapping_add(1);
             session.dispatch(SessionAction::Replace(None));
             restore_retry.set(restore_retry.wrapping_add(1));
         })
@@ -77,6 +81,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
         let dictionary = dictionary.clone();
         let mounted = mounted.clone();
         let active_session_id = active_session_id.clone();
+        let generation_epoch = generation_epoch.clone();
         use_effect_with(session.snapshot.clone(), move |snapshot| {
             if let Some(Ok(saved)) = snapshot {
                 let already_generating = saved
@@ -105,6 +110,12 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                                     .collect::<HashMap<_, _>>();
                                 let mounted = mounted.clone();
                                 let active_session_id = active_session_id.clone();
+                                let generation_epoch = generation_epoch.clone();
+                                let revision = {
+                                    let mut epoch = generation_epoch.borrow_mut();
+                                    *epoch = epoch.wrapping_add(1);
+                                    *epoch
+                                };
                                 spawn_local(async move {
                                     let translation_ordinal = started
                                         .steps
@@ -136,6 +147,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                                     )
                                     .await;
                                     if !*mounted.borrow()
+                                        || *generation_epoch.borrow() != revision
                                         || active_session_id.borrow().as_str()
                                             != started.id.as_str()
                                     {
@@ -244,11 +256,15 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                     if !persistence::is_current_step(current, &step_id) {
                         return;
                     }
-                    session.dispatch(SessionAction::Replace(Some(persistence::retry_generation(
-                        &PracticeSessionStore::new(storage.clone()),
-                        current,
-                        &step_id,
-                    ))));
+                    let store = PracticeSessionStore::new(storage.clone());
+                    let result = match current.current_step() {
+                        Some(step) if step.exercise_id == "image-vocabulary"
+                            && matches!(&step.readiness, ExerciseReadiness::Ready) => {
+                                persistence::regenerate_image(&store, current, &step_id)
+                            }
+                        _ => persistence::retry_generation(&store, current, &step_id),
+                    };
+                    session.dispatch(SessionAction::Replace(Some(result)));
                 })
             };
             let exercise_content = exercise::render_exercise(

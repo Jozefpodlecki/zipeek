@@ -1,11 +1,10 @@
 use yew::prelude::*;
 
-use crate::appearance::Appearance;
+use crate::hooks::use_appearance;
 
 #[function_component(SessionBackground)]
 pub(super) fn session_background() -> Html {
-    let appearance = use_context::<Appearance>()
-        .expect("Appearance provider missing from practice session background");
+    let appearance = use_appearance();
     let source = format!("public/backgrounds/{}", appearance.preset.background());
 
     html! {

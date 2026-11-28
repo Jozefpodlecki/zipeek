@@ -99,12 +99,13 @@ fn decode_rows(rows: Vec<zipeek_db::contracts::HistoryRow>) -> Result<ActivitySn
 #[function_component(RecordedActivity)]
 pub(super) fn recorded_activity() -> Html {
     let environment = use_app_environment();
-    let state = use_state(|| None::<Result<ActivitySnapshot, String>>);
+    let state = use_state(|| None::<(u32, Result<ActivitySnapshot, String>)>);
     let retry = use_state(|| 0u32);
     {
         let document = environment.document.clone();
         let state = state.clone();
-        use_effect_with(*retry, move |_| {
+        use_effect_with(*retry, move |attempt| {
+            let attempt = *attempt;
             let alive = Rc::new(Cell::new(true));
             let active = alive.clone();
             state.set(None);
@@ -113,7 +114,7 @@ pub(super) fn recorded_activity() -> Html {
                     .await
                     .and_then(decode_rows);
                 if active.get() {
-                    state.set(Some(result));
+                    state.set(Some((attempt, result)));
                 }
             });
             move || alive.set(false)
@@ -123,6 +124,7 @@ pub(super) fn recorded_activity() -> Html {
         let retry = retry.clone();
         Callback::from(move |_: MouseEvent| retry.set(retry.wrapping_add(1)))
     };
+    let current = state.as_ref().filter(|(attempt, _)| *attempt == *retry).map(|(_, result)| result);
     html! {
         <section class="space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-6" data-stats-recorded-activity="">
             <div class="flex items-center justify-between gap-3">
@@ -132,7 +134,7 @@ pub(super) fn recorded_activity() -> Html {
                     <Icon data={IconData::LUCIDE_REFRESH_CW} width="18" height="18" />
                 </button>
             </div>
-            {match &*state {
+            {match current {
                 None => html! { <p role="status" class="text-sm text-muted">{"Loading saved practice activity…"}</p> },
                 Some(Err(error)) => html! { <p role="alert" class="text-sm text-rose-500">{error.to_string()}</p> },
                 Some(Ok(snapshot)) if snapshot.sessions == 0 => html! {

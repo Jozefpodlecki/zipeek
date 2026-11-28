@@ -1707,3 +1707,60 @@ fn construction_evidence_is_validated_without_inventing_mastery_dimension() {
     assessment.item_evidence[0].target.clear();
     assert!(!assessment.valid());
 }
+
+
+#[test]
+fn image_regeneration_requeues_an_unscored_ready_image() {
+    let mut session = PracticeSession::new(
+        "123e4567-e89b-72d3-a456-426614174167".to_owned(),
+        &["image-vocabulary".to_owned()].into_iter().collect(),
+        1,
+        19,
+        BTreeMap::from([("source".to_owned(), "hsk:3:1".to_owned())]),
+    )
+    .unwrap();
+    let step_id = session.current_step().unwrap().id.clone();
+    let attempt = session.start_generation(&step_id).unwrap();
+    let instance = serde_json::json!({
+        "kind": "image_vocabulary",
+        "choices": [
+            {"id": 1, "hanzi": "山", "english": "mountain"},
+            {"id": 2, "hanzi": "水", "english": "water"},
+            {"id": 3, "hanzi": "花", "english": "flower"}
+        ],
+        "correct_ids": [1],
+        "image_url": "http://127.0.0.1:1431/v1/images/123e4567-e89b-72d3-a456-426614174167",
+        "scene": "A mountain in a valley"
+    });
+    session
+        .generation_succeeded(&step_id, attempt, instance.to_string())
+        .unwrap();
+    session.validate().unwrap();
+    assert!(session.regenerate_image(&step_id).is_ok());
+    assert!(matches!(session.current_step().unwrap().readiness, ExerciseReadiness::Queued));
+    assert!(session.current_step().unwrap().generated_instance.is_none());
+    assert_eq!(session.current_step().unwrap().generation_attempt, 0);
+    session.validate().unwrap();
+    assert_eq!(session.pending_generation().count(), 1);
+    assert_eq!(session.regenerate_image(&step_id), Err(PracticeSessionError::NotReady));
+}
+
+#[test]
+fn image_regeneration_rejects_unrelated_ready_exercises() {
+    let mut session = PracticeSession::new(
+        "123e4567-e89b-72d3-a456-426614174168".to_owned(),
+        &["sentence-translation".to_owned()].into_iter().collect(),
+        1,
+        19,
+        BTreeMap::from([("source".to_owned(), "hsk:3:1".to_owned())]),
+    )
+    .unwrap();
+    let step_id = session.current_step().unwrap().id.clone();
+    let attempt = session.start_generation(&step_id).unwrap();
+    session
+        .generation_succeeded(&step_id, attempt, valid_translation_instance())
+        .unwrap();
+    let original = session.clone();
+    assert_eq!(session.regenerate_image(&step_id), Err(PracticeSessionError::NotReady));
+    assert_eq!(session, original);
+}

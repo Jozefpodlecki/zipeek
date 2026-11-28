@@ -4,7 +4,7 @@ The native `zipeek-ai-server` executable now starts a real `llama-cpp-2` GGUF in
 
 ## Model selection
 
-Set `ZIPEEK_AI_MODEL_PATH` to the GGUF file before starting Tauri, or install exactly one `.gguf` file under `models/ai` relative to the process working directory or executable directory. Multiple GGUF candidates require an explicit environment variable to avoid nondeterministic model selection. Startup fails if the file is missing. `ZIPEEK_AI_GPU_LAYERS` selects GPU offload (default 0), and `ZIPEEK_AI_CONTEXT` selects the context window (default 4096, accepted 512–131072).
+Set `ZIPEEK_AI_MODEL_PATH` to the GGUF file before starting Tauri, or install exactly one `.gguf` file under `models/ai` relative to the process working directory or executable directory. Multiple GGUF candidates require an explicit environment variable to avoid nondeterministic model selection. Startup fails if the file is missing. `ZIPEEK_AI_GPU_LAYERS` selects GPU offload (default 0), and `ZIPEEK_AI_CONTEXT` selects the context window (default 8192, accepted 512–131072).
 
 The server advertises model ID `local-gguf` and retains one loaded model for the process lifetime. A per-request llama.cpp context is created on a blocking worker. Requests are serialized by the Axum semaphore, tokens are generated with the checkpoint's own embedded chat template, streaming output is bounded, and cancellation is checked during prompt and generation loops. Sampling uses the requested temperature and a fixed seed for repeatable diagnostics. Request cancellation is cooperative and can only interrupt between native decode calls.
 

@@ -22,6 +22,7 @@ impl GameCardLayout {
     }
 }
 
+#[derive(Clone)]
 struct GameEntry {
     title: &'static str,
     description: &'static str,
@@ -162,7 +163,7 @@ fn game_card_content(props: &GameCardContentProps) -> Html {
 #[function_component(GamesPage)]
 pub fn games_page() -> Html {
     let page = use_state(|| 0_usize);
-    let pages = paginate_games(available_games());
+    let pages = use_memo((), |_| paginate_games(available_games()));
     let page_count = pages.len();
     let page_index = (*page).min(page_count.saturating_sub(1));
     let previous_page = {
@@ -173,7 +174,7 @@ pub fn games_page() -> Html {
         let page = page.clone();
         Callback::from(move |_| page.set((page_index + 1).min(page_count - 1)))
     };
-    let visible_games = pages.into_iter().nth(page_index).unwrap_or_default()
+    let visible_games = pages.get(page_index).cloned().unwrap_or_default()
         .into_iter().map(|game| {
             let featured = game.layout == GameCardLayout::Featured;
             let classes = if featured {

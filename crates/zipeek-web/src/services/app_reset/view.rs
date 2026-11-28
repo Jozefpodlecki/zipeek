@@ -23,7 +23,7 @@ pub fn reset_runner(props: &Props) -> Html {
         let error = error.clone();
         let running = running.clone();
         let pending = pending.clone();
-        use_effect_with(*request, move |_| {
+        use_effect_with((*request, confirmed, native), move |_| {
             let active = Rc::new(Cell::new(true));
             if confirmed && !*pending.borrow() {
                 *pending.borrow_mut() = true;
@@ -57,7 +57,11 @@ pub fn reset_runner(props: &Props) -> Html {
     let back = {
         let window = props.window.clone();
         let error = error.clone();
+        let pending = pending.clone();
         Callback::from(move |_| {
+            if *pending.borrow() {
+                return;
+            }
             if let Err(message) = super::reload_at(&window, "#/settings?section=reset") {
                 error.set(Some(message));
             }

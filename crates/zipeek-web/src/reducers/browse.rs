@@ -1,6 +1,8 @@
 use std::rc::Rc;
 use yew::Reducible;
-use zipeek_core::Word;
+use zipeek_core::{HskLevel, HskSystem, Word};
+
+use crate::services::database::BrowseField;
 
 use crate::services::database::BrowseSearch;
 
@@ -37,7 +39,15 @@ pub(crate) enum BrowseInput {
     WordSet(String),
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SearchMode {
+    FirstPage,
+    CurrentPage,
+}
+
 pub(crate) enum BrowseAction {
+    SubmitSearch(SearchMode),
+    OpenReference(String),
     Input(BrowseInput),
     Search(BrowseSearch),
     ClearFilters,
@@ -76,6 +86,40 @@ impl BrowseState {
             ..Self::default()
         }
     }
+    fn search_request(&self, mode: SearchMode) -> BrowseSearch {
+        BrowseSearch {
+            text: self.query_text.clone(),
+            field: selected_field(&self.field),
+            hsk: selected_hsk(&self.hsk),
+            part_of_speech: if self.pos.is_empty() { vec![] } else { vec![self.pos.clone()] },
+            categories: if self.category.is_empty() { vec![] } else { vec![self.category.clone()] },
+            word_set: None,
+            saved_word_ids: None,
+            offset: match mode {
+                SearchMode::FirstPage => 0,
+                SearchMode::CurrentPage => self.offset,
+            },
+            limit: PAGE_SIZE,
+        }
+    }
+
+}
+
+pub(crate) fn selected_hsk(value: &str) -> Option<HskLevel> {
+    let (system, number) = value.split_once(':')?;
+    let system = HskSystem::from_code(system)?;
+    let number = number.parse::<i32>().ok()?;
+    HskLevel::try_from((system, number)).ok()
+}
+
+fn selected_field(value: &str) -> BrowseField {
+    match value {
+        "hanzi" => BrowseField::Hanzi,
+        "pinyin" => BrowseField::Pinyin,
+        "english" => BrowseField::English,
+        "english_fts" => BrowseField::EnglishFts,
+        _ => BrowseField::All,
+    }
 }
 
 impl Default for BrowseState {
@@ -113,6 +157,32 @@ impl Reducible for BrowseState {
                 BrowseInput::Category(value) => next.category = value,
                 BrowseInput::WordSet(value) => next.word_set = value,
             },
+            BrowseAction::SubmitSearch(mode) => {
+                let request = self.search_request(mode);
+                next.offset = request.offset;
+                next.request = request;
+                next.blocked = None;
+                next.status = SearchState::Loading;
+                next.generation = next.generation.wrapping_add(1);
+            }
+            BrowseAction::OpenReference(target) => {
+                next.query_text = target.clone();
+                next.field = "hanzi".to_owned();
+                next.hsk.clear();
+                next.pos.clear();
+                next.category.clear();
+                next.word_set.clear();
+                next.offset = 0;
+                next.request = BrowseSearch {
+                    text: target,
+                    field: BrowseField::Hanzi,
+                    limit: PAGE_SIZE,
+                    ..Default::default()
+                };
+                next.blocked = None;
+                next.status = SearchState::Loading;
+                next.generation = next.generation.wrapping_add(1);
+            }
             BrowseAction::Search(request) => {
                 next.offset = request.offset;
                 next.request = request;
@@ -271,4 +341,42 @@ mod tests {
         assert_eq!(next.request.offset, 0);
         assert_eq!(next.offset, 0);
     }
+    #[test]
+    fn submit_search_uses_current_filters_and_first_page() {
+        let mut state = BrowseState::default();
+        state.query_text = "最新".into();
+        state.hsk = "2:1".into();
+        state.field = "english".into();
+        state.pos = "noun".into();
+        state.offset = 15;
+        let previous_generation = state.generation;
+        let first = Rc::new(state).reduce(BrowseAction::SubmitSearch(SearchMode::FirstPage));
+        assert_eq!(first.request.text, "最新");
+        assert_eq!(first.request.offset, 0);
+        assert_eq!(first.request.part_of_speech, vec!["noun"]);
+        assert_eq!(first.generation, previous_generation + 1);
+        let retry = first.reduce(BrowseAction::SubmitSearch(SearchMode::CurrentPage));
+        assert_eq!(retry.request.offset, 0);
+    }
+
+    #[test]
+    fn submit_search_retry_preserves_current_page() {
+        let mut state = BrowseState::default();
+        state.offset = 10;
+        let retried = Rc::new(state).reduce(BrowseAction::SubmitSearch(SearchMode::CurrentPage));
+        assert_eq!(retried.offset, 10);
+        assert_eq!(retried.request.offset, 10);
+    }
+
+    #[test]
+    fn reference_navigation_updates_query_and_request_atomically() {
+        let state = Rc::new(BrowseState::default())
+            .reduce(BrowseAction::Input(BrowseInput::Hsk("3:7".into())))
+            .reduce(BrowseAction::OpenReference("你好".into()));
+        assert_eq!(state.query_text, "你好");
+        assert_eq!(state.request.text, "你好");
+        assert_eq!(state.field, "hanzi");
+        assert!(state.hsk.is_empty());
+    }
+
 }

@@ -40,11 +40,19 @@ pub fn listening_choice_page() -> Html {
     {
         let dictionary = dictionary.clone();
         let pool = pool.clone();
+        let question = question.clone();
+        let selected = selected.clone();
+        let error = error.clone();
+        let speech = environment.speech.clone();
         use_effect_with(ids, move |ids| {
             let active = Rc::new(Cell::new(true));
             let still_active = active.clone();
             let ids = ids.clone();
+            let _ = speech.cancel();
             pool.set(None);
+            question.set(None);
+            selected.set(None);
+            error.set(String::new());
             spawn_local(async move {
                 let result = async {
                     let ids = ids
@@ -65,7 +73,10 @@ pub fn listening_choice_page() -> Html {
                     pool.set(Some(result));
                 }
             });
-            move || active.set(false)
+            move || {
+                active.set(false);
+                let _ = speech.cancel();
+            }
         });
     }
     let change_set = {
@@ -84,11 +95,13 @@ pub fn listening_choice_page() -> Html {
         })
     };
     let next_question = {
+        let speech = environment.speech.clone();
         let pool = pool.clone();
         let question = question.clone();
         let selected = selected.clone();
         let error = error.clone();
         Callback::from(move |_| {
+            let _ = speech.cancel();
             let Some(Ok(words)) = &*pool else {
                 error.set("Select a saved Word Set with available vocabulary".into());
                 return;

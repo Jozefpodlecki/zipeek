@@ -15,7 +15,7 @@ where
     T: Clone + PartialEq + 'static,
 {
     let loaded = use_state(|| None::<(Q, QueryLoad<T>)>);
-    let retry = use_state(|| 0_u64);
+    let retry = use_state_eq(|| 0_u64);
     let generation = use_mut_ref(|| 0_u64);
     {
         let loaded = loaded.clone();

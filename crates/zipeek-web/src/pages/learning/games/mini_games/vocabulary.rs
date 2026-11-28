@@ -80,7 +80,7 @@ pub(super) struct LoadedWords {
 pub(super) enum GameVocabulary {
     Starter,
     Loading,
-    Ready(LoadedWords),
+    Ready(Rc<LoadedWords>),
     Error(String),
 }
 
@@ -106,7 +106,7 @@ pub(super) fn use_game_vocabulary() -> (GameVocabulary, Vec<UserWordSet>) {
         .and_then(|location| location.query::<HashMap<String, String>>().ok())
         .unwrap_or_default();
     let source = GameSource::from_query(&query, &available_sets);
-    let loaded = use_state(|| None::<LoadedWords>);
+    let loaded = use_state_eq(|| None::<Rc<LoadedWords>>);
 
     {
         let dictionary = dictionary.clone();
@@ -121,7 +121,7 @@ pub(super) fn use_game_vocabulary() -> (GameVocabulary, Vec<UserWordSet>) {
                     wasm_bindgen_futures::spawn_local(async move {
                         let result = load_words(&dictionary, &source).await;
                         if pending.get() {
-                            loaded.set(Some(LoadedWords { source, result }));
+                            loaded.set(Some(Rc::new(LoadedWords { source, result })));
                         }
                     });
                 }

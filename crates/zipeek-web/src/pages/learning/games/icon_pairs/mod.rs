@@ -38,6 +38,16 @@ pub fn icon_pairs_page() -> Html {
     let board = use_state(|| None::<BoardStatus>);
     let active_pool = use_state(Vec::<IconWord>::new);
     let seed = use_state(|| 17_u64);
+    let request_generation = use_mut_ref(|| 0_u64);
+    {
+        let request_generation = request_generation.clone();
+        use_effect_with((), move |_| {
+            move || {
+                let mut current = request_generation.borrow_mut();
+                *current = current.wrapping_add(1);
+            }
+        });
+    }
 
     let start = {
         let dictionary = dictionary.clone();
@@ -47,7 +57,13 @@ pub fn icon_pairs_page() -> Html {
         let board = board.clone();
         let active_pool = active_pool.clone();
         let seed = seed.clone();
+        let request_generation = request_generation.clone();
         Callback::from(move |_: MouseEvent| {
+            let generation = {
+                let mut current = request_generation.borrow_mut();
+                *current = current.wrapping_add(1);
+                *current
+            };
             let pool = all_words();
             let next_seed = seed.wrapping_add(0x9e37_79b9);
             seed.set(next_seed);
@@ -62,6 +78,7 @@ pub fn icon_pairs_page() -> Html {
             let dictionary = dictionary.clone();
             let standard = *standard;
             let level = *level;
+            let request_generation = request_generation.clone();
             spawn_local(async move {
                 let result = async {
                     let database = dictionary.database().map_err(|error| error.to_string())?;
@@ -76,6 +93,9 @@ pub fn icon_pairs_page() -> Html {
                     Ok::<Vec<IconWord>, String>(filter_attested(pool, &allowed))
                 }
                 .await;
+                if *request_generation.borrow() != generation {
+                    return;
+                }
                 match result {
                     Ok(pool) if pool.iter().map(|word| word.icon_key).collect::<BTreeSet<_>>().len() >= PAIRS_PER_ROUND => {
                         let round = Round::new(pool.clone(), next_seed, 1);
@@ -92,7 +112,12 @@ pub fn icon_pairs_page() -> Html {
     };
     let setup = {
         let board = board.clone();
-        Callback::from(move |_: MouseEvent| board.set(None))
+        let request_generation = request_generation.clone();
+        Callback::from(move |_: MouseEvent| {
+            let mut current = request_generation.borrow_mut();
+            *current = current.wrapping_add(1);
+            board.set(None);
+        })
     };
     let on_next = {
         let board = board.clone();

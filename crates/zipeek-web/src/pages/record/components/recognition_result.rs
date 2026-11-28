@@ -24,6 +24,7 @@ pub(super) fn recognition_result(props: &RecognitionResultProps) -> Html {
         let heard_readings = heard_readings.clone();
         use_effect_with(heard_key, move |heard| {
             let active = Rc::new(Cell::new(true));
+            heard_readings.set(None);
             if let Some(heard) = heard.clone() {
                 let active_request = active.clone();
                 spawn_local(async move {

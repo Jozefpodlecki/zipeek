@@ -8,6 +8,10 @@ pub struct HanziStrokeReferenceProps {
     pub character: String,
 }
 
+fn next_stroke(current: usize, total: usize) -> usize {
+    current.saturating_add(1).min(total.max(1))
+}
+
 #[function_component(HanziStrokeReference)]
 pub fn hanzi_stroke_reference(props: &HanziStrokeReferenceProps) -> Html {
     let reference = use_state(|| None::<Result<GlyphReference, String>>);
@@ -50,7 +54,11 @@ pub fn hanzi_stroke_reference(props: &HanziStrokeReferenceProps) -> Html {
     };
     let next = {
         let visible = visible.clone();
-        Callback::from(move |_| visible.set(*visible + 1))
+        let limit = (*reference)
+            .as_ref()
+            .and_then(|result| result.as_ref().ok())
+            .map_or(1, |reference| reference.strokes.len());
+        Callback::from(move |_| visible.set(next_stroke(*visible, limit)))
     };
 
     let stroke_reference_content = {
@@ -148,5 +156,22 @@ pub fn hanzi_stroke_reference(props: &HanziStrokeReferenceProps) -> Html {
             </div>
             {stroke_reference_content}
         </section>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::next_stroke;
+
+    #[test]
+    fn next_stroke_never_passes_last_stroke() {
+        assert_eq!(next_stroke(1, 3), 2);
+        assert_eq!(next_stroke(3, 3), 3);
+        assert_eq!(next_stroke(usize::MAX, 3), 3);
+    }
+
+    #[test]
+    fn empty_reference_keeps_minimum_visible_stroke() {
+        assert_eq!(next_stroke(1, 0), 1);
     }
 }

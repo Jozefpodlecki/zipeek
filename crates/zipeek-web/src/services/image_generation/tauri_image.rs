@@ -1,4 +1,4 @@
-use js_sys::{Array, Function, Object, Reflect, Uint8Array};
+use js_sys::{Array, Function, Reflect, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue};
 
 use crate::services::tauri::{Command, TauriService, commands, message};
@@ -63,33 +63,27 @@ pub(super) async fn generate(prompt: &str) -> Result<String, String> {
     if bytes.length() == 0 || bytes.length() > 8 * 1024 * 1024 {
         return Err("Invalid native image size".into());
     }
-    let parts = Array::new();
-    parts.push(&bytes);
-    let options = Object::new();
-    Reflect::set(
-        &options,
-        &JsValue::from_str("type"),
-        &JsValue::from_str(&mime),
-    )
-    .map_err(message)?;
-    let blob_type = Reflect::get(&js_sys::global(), &JsValue::from_str("Blob"))
-        .map_err(message)?
-        .dyn_into::<Function>()
-        .map_err(|_| "Blob constructor unavailable".to_owned())?;
-    let args = Array::new();
-    args.push(&parts);
-    args.push(&options);
-    let blob = Reflect::construct(&blob_type, &args).map_err(message)?;
-    let url_type = Reflect::get(&js_sys::global(), &JsValue::from_str("URL")).map_err(message)?;
-    let creator = Reflect::get(&url_type, &JsValue::from_str("createObjectURL"))
-        .map_err(message)?
-        .dyn_into::<Function>()
-        .map_err(|_| "Browser blob URL support unavailable".to_owned())?;
-    creator
-        .call1(&url_type, &blob)
+    let id = Reflect::get(&payload, &JsValue::from_str("id"))
         .map_err(message)?
         .as_string()
-        .ok_or_else(|| "Could not create image URL".into())
+        .ok_or("Image server did not return a persistent identifier")?;
+    stored_image_url(&id)
+
+}
+
+fn stored_image_url(id: &str) -> Result<String, String> {
+    if id.len() != 36
+        || !id.chars().enumerate().all(|(index, ch)| {
+            if [8, 13, 18, 23].contains(&index) {
+                ch == '-'
+            } else {
+                ch.is_ascii_hexdigit()
+            }
+        })
+    {
+        return Err("Image server returned an invalid persistent identifier".to_owned());
+    }
+    Ok(format!("http://127.0.0.1:1431/v1/images/{id}"))
 }
 
 pub(super) fn release_blob_url(url: &str) {

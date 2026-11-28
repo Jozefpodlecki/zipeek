@@ -20,12 +20,12 @@ pub(super) fn use_history_finalization(
         let result = result.clone();
         use_effect_with((session.snapshot.clone(), retry), move |(snapshot, _)| {
             let active = Rc::new(Cell::new(true));
+            result.set(None);
             if let Some(Ok(saved)) = snapshot {
                 if saved.is_completed() {
                     let saved = saved.clone();
                     let result = result.clone();
                     let active_for_result = active.clone();
-                    result.set(None);
                     spawn_local(async move {
                         let outcome =
                             practice_history::finalize_completed(storage, document, saved).await;

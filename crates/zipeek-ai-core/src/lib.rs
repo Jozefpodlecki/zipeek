@@ -42,11 +42,26 @@ impl Default for GenerationOptions {
     }
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum GenerationFormat {
+    #[default]
+    Text,
+    ImageScene,
+    SentencePair,
+    TranslationEvaluation,
+    Matching,
+    StoryBuilder,
+    StorySentences,
+    ReadingComprehension,
+    ConversationPractice,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct GenerationRequest {
     pub model: String,
     pub messages: Vec<ChatMessage>,
     pub options: GenerationOptions,
+    pub format: GenerationFormat,
 }
 
 impl GenerationRequest {
@@ -143,6 +158,7 @@ mod tests {
                 content: "你好".to_owned(),
             }],
             options: GenerationOptions::default(),
+            format: GenerationFormat::Text,
         }
     }
 

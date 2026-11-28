@@ -8763,6 +8763,8 @@ dependencies = [
  "serde_json",
  "tokio",
  "zipeek-ai-core",
+ "zipeek-ai-protocol",
+ "zipeek-exercises",
 ]
 
 [[package]]

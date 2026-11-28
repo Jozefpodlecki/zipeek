@@ -1,6 +1,7 @@
 mod state;
 
 use std::{cell::Cell, rc::Rc};
+use gloo::timers::callback::Timeout;
 
 use crate::{
     hooks::{use_app_environment, use_dictionary},
@@ -51,22 +52,29 @@ pub(super) fn excluded_words() -> Html {
             let live = Rc::new(Cell::new(true));
             let pending = live.clone();
             let query = query.trim().to_owned();
-            if !query.is_empty() {
-                wasm_bindgen_futures::spawn_local(async move {
-                    let result = async {
-                        let database = dictionary.database().map_err(|error| error.to_string())?;
-                        database
-                            .suggest_words(&query, 12)
-                            .await
-                            .map_err(|error| error.to_string())
-                    }
-                    .await;
-                    if pending.get() {
-                        state.dispatch(Action::SuggestionsLoaded { query, result });
-                    }
-                });
+            let timer = if query.is_empty() {
+                None
+            } else {
+                Some(Timeout::new(220, move || {
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let result = async {
+                            let database = dictionary.database().map_err(|error| error.to_string())?;
+                            database
+                                .suggest_words(&query, 12)
+                                .await
+                                .map_err(|error| error.to_string())
+                        }
+                        .await;
+                        if pending.get() {
+                            state.dispatch(Action::SuggestionsLoaded { query, result });
+                        }
+                    });
+                }))
+            };
+            move || {
+                live.set(false);
+                drop(timer);
             }
-            move || live.set(false)
         });
     }
 

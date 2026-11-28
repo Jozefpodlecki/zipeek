@@ -1,4 +1,4 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::JsCast;
@@ -13,6 +13,13 @@ thread_local! {
     static SPEECH_REQUEST_ID: Cell<u64> = const { Cell::new(0) };
     static FALLBACK_NOTIFIED: Cell<bool> = const { Cell::new(false) };
     static UNAVAILABLE_NOTIFIED: Cell<bool> = const { Cell::new(false) };
+    static BROWSER_SESSION: RefCell<Option<BrowserSpeechSession>> = const { RefCell::new(None) };
+}
+
+struct BrowserSpeechSession {
+    _utterance: SpeechSynthesisUtterance,
+    _onstart: Closure<dyn FnMut(web_sys::Event)>,
+    _onerror: Closure<dyn FnMut(web_sys::Event)>,
 }
 
 const FALLBACK_EVENT: &str = "zipeek:speech-browser-fallback";
@@ -32,29 +39,72 @@ fn announce_once(
     });
 }
 
-fn browser_speak(window: &Window, text: &str, language: &str) -> Result<(), JsValue> {
+fn clear_browser_session() {
+    BROWSER_SESSION.with(|session| {
+        if let Some(active) = session.borrow_mut().take() {
+            active._utterance.set_onstart(None);
+            active._utterance.set_onerror(None);
+        }
+    });
+}
+
+fn browser_speak(
+    window: &Window,
+    text: &str,
+    language: &str,
+    request_id: u64,
+    native_fallback: bool,
+) -> Result<(), JsValue> {
     let synthesis = window.speech_synthesis()?;
-    let voices = synthesis.get_voices();
-    let preferred = voices
+    let voices = synthesis
+        .get_voices()
         .iter()
         .filter_map(|voice| voice.dyn_into::<SpeechSynthesisVoice>().ok())
-        .find(|voice| voice.lang().eq_ignore_ascii_case(language));
-    let matching = preferred.or_else(|| {
-        synthesis
-            .get_voices()
-            .iter()
-            .filter_map(|voice| voice.dyn_into::<SpeechSynthesisVoice>().ok())
-            .find(|voice| voice.lang().to_ascii_lowercase().starts_with("zh"))
-    });
-    if language.starts_with("zh") && matching.is_none() {
-        return Err(JsValue::from_str("No Mandarin browser voice is available"));
-    }
+        .collect::<Vec<_>>();
+    let matching = voices
+        .iter()
+        .find(|voice| voice.lang().eq_ignore_ascii_case(language))
+        .or_else(|| {
+            voices.iter().find(|voice| {
+                language.starts_with("zh")
+                    && voice.lang().to_ascii_lowercase().starts_with("zh")
+            })
+        });
     let utterance = SpeechSynthesisUtterance::new_with_text(text)?;
     utterance.set_lang(language);
     if let Some(voice) = matching {
-        utterance.set_voice(Some(&voice));
+        utterance.set_voice(Some(voice));
     }
+
+    let started_window = window.clone();
+    let onstart = Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
+        if native_fallback
+            && SPEECH_REQUEST_ID.with(|current| current.get() == request_id)
+        {
+            announce_once(&started_window, FALLBACK_EVENT, &FALLBACK_NOTIFIED);
+        }
+    });
+    let failed_window = window.clone();
+    let notify_failure = language.starts_with("zh");
+    let onerror = Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
+        if notify_failure
+            && SPEECH_REQUEST_ID.with(|current| current.get() == request_id)
+        {
+            log::warn!("Browser Mandarin speech synthesis failed to play");
+            announce_once(&failed_window, UNAVAILABLE_EVENT, &UNAVAILABLE_NOTIFIED);
+        }
+    });
+    utterance.set_onstart(Some(onstart.as_ref().unchecked_ref()));
+    utterance.set_onerror(Some(onerror.as_ref().unchecked_ref()));
+    clear_browser_session();
     synthesis.cancel();
+    BROWSER_SESSION.with(|session| {
+        *session.borrow_mut() = Some(BrowserSpeechSession {
+            _utterance: utterance.clone(),
+            _onstart: onstart,
+            _onerror: onerror,
+        });
+    });
     synthesis.speak(&utterance);
     Ok(())
 }
@@ -142,7 +192,10 @@ impl SpeechService {
             let retry_native =
                 NATIVE_RETRY_AFTER_MS.with(|retry| js_sys::Date::now() >= retry.get());
             if retry_native {
-                self.window.speech_synthesis()?.cancel();
+                clear_browser_session();
+                if let Ok(synthesis) = self.window.speech_synthesis() {
+                    synthesis.cancel();
+                }
                 let text = text.to_owned();
                 let window = self.window.clone();
                 wasm_bindgen_futures::spawn_local(async move {
@@ -158,10 +211,8 @@ impl SpeechService {
                             log::warn!("Local Mandarin playback failed: {error:?}");
                             NATIVE_RETRY_AFTER_MS
                                 .with(|retry| retry.set(js_sys::Date::now() + 60_000.0));
-                            match browser_speak(&window, &text, "zh-CN") {
-                                Ok(()) => {
-                                    announce_once(&window, FALLBACK_EVENT, &FALLBACK_NOTIFIED)
-                                }
+                            match browser_speak(&window, &text, "zh-CN", request_id, true) {
+                                Ok(()) => {}
                                 Err(browser_error) => {
                                     log::warn!(
                                         "Browser Mandarin fallback unavailable: {browser_error:?}"
@@ -180,10 +231,14 @@ impl SpeechService {
             }
         }
         local_speech::cancel();
-        let result = browser_speak(&self.window, text, language);
-        if result.is_ok() && language == "zh-CN" && local_speech::enabled() {
-            announce_once(&self.window, FALLBACK_EVENT, &FALLBACK_NOTIFIED);
-        } else if result.is_err() && language == "zh-CN" {
+        let result = browser_speak(
+            &self.window,
+            text,
+            language,
+            request_id,
+            language == "zh-CN" && local_speech::enabled(),
+        );
+        if result.is_err() && language == "zh-CN" {
             announce_once(&self.window, UNAVAILABLE_EVENT, &UNAVAILABLE_NOTIFIED);
         }
         result
@@ -196,6 +251,7 @@ impl SpeechService {
         }
         SPEECH_REQUEST_ID.with(|current| current.set(current.get().wrapping_add(1)));
         local_speech::cancel();
+        clear_browser_session();
         self.window.speech_synthesis()?.cancel();
         Ok(())
     }

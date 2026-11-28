@@ -8,7 +8,7 @@ use crate::components::desktop_lifecycle::DesktopLifecycle;
 use crate::{
     AppEnvironment,
     components::{
-        AppShell, DatabaseProvider, PlannedSessionProvider, QuizSessionProvider, ThemeProvider,
+        AppShell, DatabaseBoundary, DatabaseProvider, PlannedSessionProvider, QuizSessionProvider, ThemeProvider,
         ToastProvider,
     },
     contexts::service_management::ServiceProvider,
@@ -51,6 +51,7 @@ pub fn app(props: &AppEnvironment) -> Html {
             <ToastProvider>
             <ServiceProvider>
             <DatabaseProvider>
+                <DatabaseBoundary>
                 <QuizSessionProvider>
                     <PlannedSessionProvider>
                     <HashRouter>
@@ -60,6 +61,7 @@ pub fn app(props: &AppEnvironment) -> Html {
                     </HashRouter>
                     </PlannedSessionProvider>
                     </QuizSessionProvider>
+                </DatabaseBoundary>
             </DatabaseProvider>
             </ServiceProvider>
             </ToastProvider>
