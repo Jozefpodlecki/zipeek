@@ -1,5 +1,6 @@
 mod answer;
 mod hunt;
+mod image;
 mod listening;
 mod matching;
 mod narrative;
@@ -12,7 +13,7 @@ use yew::prelude::*;
 use crate::reducers::practice_setup_flow::{PracticeSetupAction, PracticeSetupFlow};
 
 use self::{
-    answer::AnswerSettings, hunt::HuntSettings, listening::ListeningSettings,
+    answer::AnswerSettings, hunt::HuntSettings, image::ImageSettings, listening::ListeningSettings,
     matching::MatchingSettings, narrative::NarrativeSettingsPanel,
     transformation::TransformationSettings, translation::TranslationSettings,
     writing::WritingSettings,
@@ -35,10 +36,6 @@ pub(crate) fn practice_exercise_settings(props: &PracticeExerciseSettingsProps) 
             "Spot the Mistake",
             "Select the incorrect phrase, then type a replacement. Identification and repair are reviewed separately.",
         )),
-        "image" if flow.draft.has_exercise("image-vocabulary") => Some((
-            "Picture vocabulary",
-            "Generate an image from a saved Word Set and approve it before answering. Requires the configured image server.",
-        )),
         _ => None,
     };
     let on_action = {
@@ -46,6 +43,40 @@ pub(crate) fn practice_exercise_settings(props: &PracticeExerciseSettingsProps) 
         Callback::from(move |action| flow.dispatch(action))
     };
     match flow.active_tab {
+        "test-exercise" if cfg!(debug_assertions) && flow.has_debug_test() => {
+            #[cfg(debug_assertions)]
+            {
+                let value = flow.debug_load_ms;
+                let change = on_action.clone();
+                let on_duration = Callback::from(move |event: Event| {
+                    let input: web_sys::HtmlInputElement = event.target_unchecked_into();
+                    if let Ok(duration) = input.value().parse::<u32>() {
+                        change.emit(PracticeSetupAction::SetDebugLoadMs(duration));
+                    }
+                });
+                html! {
+                    <section role="tabpanel" data-test-exercise-settings="" class="space-y-4 rounded-2xl border border-line bg-surface p-5">
+                        <h3 class="text-lg font-semibold text-ink">{"Test Exercise"}</h3>
+                        <p class="text-sm text-muted">{"Debug-only unscored exercise. Runs inside a normal Practice session and advances automatically."}</p>
+                        <label class="block space-y-2 text-sm font-semibold text-ink" for="test-exercise-duration">
+                            <span>{"Simulated loading duration (milliseconds)"}</span>
+                            <input id="test-exercise-duration" data-test-exercise-duration="" type="number"
+                                min="500" max="60000" step="500" value={value.to_string()}
+                                onchange={on_duration}
+                                class="block w-full max-w-xs rounded-lg border border-line bg-raised px-3 py-2 text-ink" />
+                        </label>
+                        <p class="text-xs text-muted">{"Choose 500 to 60000 milliseconds, then start your Practice session as usual."}</p>
+                    </section>
+                }
+            }
+            #[cfg(not(debug_assertions))]
+            {
+                Html::default()
+            }
+        },
+        "image" if flow.draft.has_exercise("image-vocabulary") => html! {
+            <ImageSettings options={flow.exercise_options.image_vocabulary} on_action={on_action} />
+        },
         "matching" | "multiple-choice" => html! {
             <MatchingSettings draft={flow.draft.clone()} family={flow.active_tab}
                 pair_count={flow.exercise_options.matching_pairs}

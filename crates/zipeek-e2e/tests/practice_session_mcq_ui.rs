@@ -85,9 +85,10 @@ async fn mcq_session_feedback(ctx: ScenarioContext) -> HarnessResult<()> {
         theme_creature_matches,
         "Progress creature must match the active appearance preset"
     );
+    zipeek_e2e::page_objects::session::compact_workspace(driver).await?;
     let orientation_is_correct = driver
         .execute(
-            "const theme = document.documentElement.getAttribute('data-theme-preset'); const isHorizontal = theme === 'midnight' || theme === 'maple'; const rail = document.querySelector('[data-creature-progress]'); const layout = document.querySelector('[data-practice-progress-layout]'); const art = rail?.querySelector('.practice-creature-underlay'); const mask = rail?.querySelector('[data-creature-reveal]'); return !!(theme && art && mask && rail?.dataset.creatureOrientation === (isHorizontal ? 'horizontal' : 'vertical') && layout?.dataset.practiceProgressLayout === (isHorizontal ? 'horizontal' : 'vertical') && (isHorizontal ? art.naturalWidth > art.naturalHeight * 2 : art.naturalHeight > art.naturalWidth * 2) && getComputedStyle(mask).maskImage.includes(isHorizontal ? 'to right' : 'to top') && getComputedStyle(mask).clipPath === 'none');",
+            "const theme = document.documentElement.getAttribute('data-theme-preset'); const isHorizontal = theme === 'midnight' || theme === 'maple' || theme === 'lavender'; const rail = document.querySelector('[data-creature-progress]'); const layout = document.querySelector('[data-practice-progress-layout]'); const art = rail?.querySelector('.practice-creature-underlay'); const mask = rail?.querySelector('[data-creature-reveal]'); return !!(theme && art && mask && rail?.dataset.creatureOrientation === (isHorizontal ? 'horizontal' : 'vertical') && layout?.dataset.practiceProgressLayout === 'top' && (isHorizontal ? art.naturalWidth > art.naturalHeight * 2 : art.naturalHeight > art.naturalWidth * 2) && getComputedStyle(mask).maskImage.includes(isHorizontal ? 'to right' : 'to top') && getComputedStyle(mask).clipPath === 'none');",
             vec![],
         )
         .await?

@@ -131,19 +131,7 @@ pub(super) fn toggle_selection(
     mode: ImageQuestionMode,
     id: i32,
 ) -> BTreeSet<i32> {
-    let mut next = current.clone();
-    match mode {
-        ImageQuestionMode::OneOfThree => {
-            next.clear();
-            next.insert(id);
-        }
-        ImageQuestionMode::SelectAll => {
-            if !next.insert(id) {
-                next.remove(&id);
-            }
-        }
-    }
-    next
+    zipeek_exercises::image_questions::toggle_selection(current, mode, id)
 }
 
 #[cfg(test)]

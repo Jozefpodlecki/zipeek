@@ -3,19 +3,60 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use serde::Serialize;
+
+use crate::protocol::{ImageErrorCode, ImageErrorResponse};
 
 #[derive(Debug)]
-pub struct ApiError(pub StatusCode, pub &'static str);
+pub enum ApiError {
+    InvalidRequest,
+    QueueFull,
+    JobNotFound,
+    ImageNotFound,
+    StorageFailure,
+    InvalidMetadata,
+}
 
-#[derive(Serialize)]
-struct ErrorBody<'a> {
-    error: &'a str,
+impl ApiError {
+    fn details(&self) -> (StatusCode, ImageErrorCode, &'static str) {
+        match self {
+            Self::InvalidRequest => (
+                StatusCode::BAD_REQUEST,
+                ImageErrorCode::InvalidRequest,
+                "invalid prompt or dimensions",
+            ),
+            Self::QueueFull => (
+                StatusCode::TOO_MANY_REQUESTS,
+                ImageErrorCode::QueueFull,
+                "image job queue is full",
+            ),
+            Self::JobNotFound => (
+                StatusCode::NOT_FOUND,
+                ImageErrorCode::JobNotFound,
+                "job not found",
+            ),
+            Self::ImageNotFound => (
+                StatusCode::NOT_FOUND,
+                ImageErrorCode::ImageNotFound,
+                "image not found",
+            ),
+            Self::StorageFailure => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                ImageErrorCode::StorageFailure,
+                "storage read failed",
+            ),
+            Self::InvalidMetadata => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                ImageErrorCode::InvalidMetadata,
+                "invalid image metadata",
+            ),
+        }
+    }
 }
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        (self.0, Json(ErrorBody { error: self.1 })).into_response()
+        let (status, code, error) = self.details();
+        (status, Json(ImageErrorResponse { code, error: error.to_owned() })).into_response()
     }
 }
 

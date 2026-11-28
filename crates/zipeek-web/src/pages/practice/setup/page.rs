@@ -241,6 +241,7 @@ pub fn practice_setup() -> Html {
         (*personal_sets).clone(),
         environment.local_storage.clone(),
         flow.exercise_options,
+        flow.test_duration_ms(),
         can_start,
         needs_tts,
         flow.clone(),

@@ -173,6 +173,19 @@ pub(super) fn exercise_selector(props: &ExerciseSelectorProps) -> Html {
                 class="rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {if cfg!(debug_assertions) {
+                        html! { <ExerciseTile
+                        key="test-exercise"
+                        id="test-exercise"
+                        title="Test Exercise"
+                        description="Debug-only loading and waiting-game exercise inside Practice sessions. Unscored."
+                        icon={IconData::LUCIDE_SETTINGS}
+                        tab="test-exercise"
+                        selected={props.draft.has_exercise("test-exercise")}
+                        services={required_external_services("test-exercise")}
+                        on_toggle={props.on_toggle.clone()}
+                        /> }
+                    } else { Html::default() }}
                     {for EXERCISES.iter()
                         .filter(|exercise| props.advanced || QUICK_EXERCISES.contains(&exercise.id))
                         .map(|exercise| {

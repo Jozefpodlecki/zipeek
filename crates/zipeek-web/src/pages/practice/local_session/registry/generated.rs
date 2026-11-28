@@ -17,7 +17,6 @@ impl ExerciseDefinition for GeneratedDefinition {
 
     fn render(&self, context: &ExerciseRenderContext<'_>) -> Html {
         let step = context.step;
-        let on_finish = context.completed_callback();
         let on_scored = context.binary_score_callback();
         {
             if let Some(raw) = &step.generated_instance {
@@ -26,7 +25,6 @@ impl ExerciseDefinition for GeneratedDefinition {
                     raw={raw.clone()}
                     exercise_id={step.exercise_id.clone()}
                     seed={step.instance_seed}
-                    on_completed={on_finish.clone()}
                     on_scored={on_scored.clone()}
                     on_regenerate={context.on_retry.clone()}
                 /> }

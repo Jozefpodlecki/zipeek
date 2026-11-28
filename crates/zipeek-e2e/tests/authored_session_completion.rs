@@ -267,14 +267,14 @@ async fn complete(ctx: ScenarioContext, exercise: Exercise) -> HarnessResult<()>
         answer(driver, exercise).await?;
     }
     let summary = driver.query_single("[data-practice-local-summary]").await?;
-    zipeek_e2e::e2e_ensure!(summary.text().await?.contains("Excellent work!"));
+    zipeek_e2e::e2e_ensure!(summary.text().await?.contains("Session results"));
     zipeek_e2e::e2e_ensure_eq!(
         driver
             .query_single("[data-practice-completion-count]")
             .await?
             .text()
             .await?,
-        format!("{total} of {total} exercises")
+        total.to_string()
     );
     zipeek_e2e::e2e_ensure_eq!(
         driver
@@ -284,27 +284,23 @@ async fn complete(ctx: ScenarioContext, exercise: Exercise) -> HarnessResult<()>
             .await?,
         total.to_string()
     );
-    zipeek_e2e::e2e_ensure_eq!(
+    zipeek_e2e::e2e_ensure!(
         driver
-            .query_single("[data-practice-skipped]")
+            .find_all_css("[data-practice-skipped]")
             .await?
-            .text()
-            .await?,
-        "0"
+            .is_empty()
     );
-    zipeek_e2e::e2e_ensure_eq!(
+    zipeek_e2e::e2e_ensure!(
         driver
-            .query_single("[aria-label='Exercises completed']")
+            .find_all_css("[data-practice-local-summary] [role='progressbar']")
             .await?
-            .attr("aria-valuenow")
-            .await?
-            .as_deref(),
-        Some("100")
+            .is_empty()
     );
+    driver.query_single("[data-practice-mistakes]").await?;
     ctx.checkpoint(&format!("{}-practice-finished", exercise.id()))
         .await?;
     driver
-        .query_with_text("[data-practice-history-notice]", "Learning history is off")
+        .query_with_text("[data-practice-history-notice]", "History is off")
         .await?;
     driver.refresh().await?;
     driver

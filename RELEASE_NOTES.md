@@ -1,3 +1,60 @@
+## R706 WIP - Picture Vocabulary visual eligibility and multiline scenes (2026-11-28)
+
+- The shared image-question generator now rejects raw dictionary idioms, abstract meanings, ambiguous verbs and internal states. Dictionary-backed inputs require nominal part-of-speech; the session and standalone entry points use the same candidate extractor.
+- Visually confusable meanings and synonyms cannot appear together as correct answers and distractors. Invalid or insufficient visual pools fail before invoking either AI or the image service.
+- The strict AI scene schema is now a bounded `scene_lines` array, with one spatially specific line per depicted concept. The image prompt keeps the scene's multiple lines and stays within the existing image server 500-character limit.
+- Scene validation checks named concrete target coverage, negated targets and accidental distractor mentions. Invalid model output is classified by a typed error and content failures trigger at most three attempts with different deterministic vocabulary selections.
+- The standalone Picture Vocabulary path now uses the same strict schema service as generated Practice sessions rather than an unconstrained completion stream.
+- Browser DevTools logs eligibility counts and contract failure categories without exposing generated text by default. The opt-in JSON diagnostic switch remains available.
+- Added model, protocol, server grammar, and dictionary eligibility regression tests. Rust/WASM and live GGUF/image quality verification remain pending.
+- The image service does not yet perform independent image-content verification; text-contract validation alone cannot guarantee all depicted objects appear in rendered pixels, particularly when eight targets share one image.
+
+## R706 - Debug Test Exercise integrated into Practice sessions (2026-11-28)
+
+- Removed the standalone `/practice/test/:duration_ms` route, its independent Run button, and isolated selection logic.
+- Registered `test-exercise` in the existing debug-only exercise definition catalog, scheduler, and resumable session registry.
+- Test Exercise now uses the normal Practice Setup selection, Configure, Summary, Start, persisted session, and completion lifecycle.
+- Its 500 to 60,000 ms duration is saved as typed `ExerciseConfiguration::TestExercise` and validated on restore.
+- While active, the step renders the existing dictionary-backed waiting Character Hunt and advances through `ExerciseOutcome::Completed` without scoring.
+- Test Exercise can coexist in a playlist with normal exercises. It is excluded from release builds.
+- Tests cover shared-draft selection and scheduling.
+- Windows Rust/WASM compilation and browser acceptance remain outstanding.
+
+## R706 WIP - Practice Setup Test Exercise and waiting-hunt build fix
+
+- Fixed invalid Yew markup in `loading_character_hunt/mod.rs`: the fallback paragraph now lives inside `html!`.
+- Added a debug-only Test Exercise tile to the normal Practice Setup exercise chooser, with a Configure tab for simulated load duration (500 to 60000 ms).
+- The configuration's Run test exercise action opens an isolated preview using the existing dictionary-backed waiting Character Hunt; the preview ends after the requested duration and never creates a saved or scored Practice session.
+- Selection is kept out of the production `PracticeDraft` and is unavailable from release builds. Added reducer tests for debug selection and duration bounds.
+- Kept all existing service implementations and unrelated sources unchanged.
+- Source review and ZIP checks only; Rust and WASM compilation and browser tests were unavailable in this environment.
+
+## 2026-11-28 R706 WIP: Managed native AI, image and speech services
+
+- Aligned native AI, image and speech integration with the existing NativeDatabase pattern. Registered NativeAi, NativeImage and NativeSpeech in setup.rs and injected them into Tauri commands through State rather than implementing transport inside commands.
+- Kept commands/ai.rs, commands/image.rs and commands/speech.rs as thin argument-forwarding adapters; all endpoint validation, HTTP exchange, response parsing, job polling and speech operation selection now live in services modules.
+- Added typed native AI and speech errors. Preserved the existing string-valued Tauri IPC error contract for AI and speech while retaining the preexisting typed image error response. Retained strict endpoint restrictions, request limits and redacted AI rejection diagnostics.
+- Replaced anonymous AI completion payload construction with a typed serializable ChatRequest. Added a typed speech operation selector with explicit request and response content types and bounded inputs.
+- No dependencies, model files, database schemas, persisted data or frontend transport names changed. Regression tests were authored for serialization and speech operation contracts; Rust/Windows compilation and browser acceptance have not been run here.
+
+## 2026-11-28 R706 WIP: Typed native image service and image API errors
+
+- Moved Tauri image orchestration out of `commands/image.rs` into `zipeek-app/src/services/image/`, with separate HTTP client, generation workflow, typed image references and `ImageError` variants. The Tauri command now delegates and returns a validated persistent image ID instead of transferring full generated image bytes to the WebView.
+- Moved the existing shared native HTTP implementation from the commands module into `services/native_http.rs`; AI, speech and image call sites share that existing transport without a new dependency.
+- Introduced `zipeek-image-server::protocol` for typed image generation requests, health and job responses, and stable machine-readable image error codes. Server error responses retain their original `error` message and add `code`; the desktop client maps these codes into serializable typed errors for Tauri IPC.
+- Browser image generation uses a serializable request struct instead of an inline JSON macro and maps server error codes to safe, actionable messages.
+- Existing image generation remains 512 x 512, matching SDXL-supported request sizes. 300 x 300 is a display concern and was not enabled as a server inference size.
+- Image job polling remains on the blocking worker used by the existing Tauri runtime. It does not block the WebView, but the 180-second polling worker should be reviewed if concurrent native image jobs become a requirement.
+- Added regression tests for request/dimension validation, error-code serialization and mapping, Tauri error serialization, native request-path validation, image references and web request shape. These tests were authored but not run in the packaging environment.
+- No dependency or persisted-session data changes. Windows native/WASM compilation, SDXL inference, desktop image refresh, and browser E2E acceptance remain outstanding.
+
+## 2026-11-28 R706: Visible dictionary-backed waiting Character Hunt
+
+- Fixed an empty Character Hunt panel during image-scene generation: the waiting-game reducer previously silently rejected selected vocabulary pools with fewer than two single-character words.
+- Prefer the learner's selected vocabulary when it contains at least two usable characters; otherwise query the installed HSK 2.0 level-one dictionary pool for an independent waiting-game board. Do not hardcode Hanzi, pinyin or meanings and do not alter the scored exercise's vocabulary.
+- Keep the loader visible while loading; display compact feedback if the dictionary cannot provide a board instead of silently omitting it. Emit browser console diagnostics for selected-pool size, fallback selection and dictionary failures.
+- No dependency or persisted-data changes. Rust/WASM compilation and browser acceptance are outstanding.
+
 ## 2026-11-28 R706: AI scene HTTP error diagnosis correction
 
 - Corrected the image-scene UI and browser DevTools classification: an HTTP 400/422 is not necessarily a JSON-schema rejection. The frontend now preserves the real request error, labels known schema failures explicitly, and distinguishes model mismatch from other invalid requests.
@@ -308,3 +365,30 @@ Archive identity: `zipeek-R706-WIP-ai-exercise-contract-coverage-20261128-011927
 - Kept waiting-game interactions independent of practice scoring and canceled obsolete dictionary result updates when selection changes or the waiting component unmounts.
 - Replaced ad hoc scene chat message JSON construction with `SceneMessage` and `SceneRole` serialization. The AI service converts typed messages to JSON at the transport boundary and retains the existing wire shape. Added a protocol serialization regression test.
 - No dependencies or persisted state formats changed. ZIP integrity and archive path collision checks performed; Rust compilation, WASM and browser validation not available in this environment.
+
+## 2026-11-28 R706 WIP: startup boundary, durable image reference and horizontal practice dragon
+
+- Moved the database loading/error boundary above the router and app shell. While the dictionary initializes, the application navigation, header and practice reminder are not mounted.
+- Desktop image generation now returns a verified image-server identifier and persists a stable loopback image URL instead of a document-scoped blob URL. Generated images are stored by the image service under `ZIPEEK_IMAGE_DATA_DIR` or `%LOCALAPPDATA%/Zipeek/images` on Windows. Images require the local image service to be available for display.
+- Added an explicit Regenerate image action when a saved image fails to load. It requeues the current unscored picture question, clears its prior generated result and does not record an answer. Older document-scoped blob URLs cannot be restored after a refresh; the learner must regenerate the affected image.
+- Regenerated the Lavender dragon asset as a transparent horizontal creature and updated its practice progress orientation to match. The other theme assets are unchanged.
+- Added focused state tests for image regeneration. Rust/WASM compilation and actual Windows browser/sidecar acceptance remain outstanding.
+
+## R706 WIP: Configurable Picture Vocabulary grids and composed session UI (2026-11-28)
+
+- Added typed `ImageVocabularyOptions { grid_size, correct_count }` with 2x2, 3x3 and 4x4 validated square grids, up to eight depicted words, and the remaining choices as distractors. Practice Setup exposes grid and correct-answer controls; both values persist in the normal session configuration.
+- Shared the picture-question selection model between the standalone exercise and generated Practice sessions. Single choice replaces the previous answer; multiple choice supports selecting and deselecting up to the required count. The session records an assessed outcome rather than an unscored completion.
+- Refactored the generated picture view into a reducer-driven coordinator, reusable `ImageAnswerGrid`, `ImagePanel`, and typed seeded `ImagePlacement`. Images alternate left/right per exercise seed on desktop and remain image-first on narrow layouts. Removed redundant instruction text and routine generation-details disclosure. Image regeneration remains available on failure or mismatch.
+- Persisted grid dimensions with the generated instance and tightened validation for option cardinality, answer limits, unique IDs, and stored images. Obsolete saved image instances from the earlier single-answer representation are not migrated; the invalid-instance UI now offers regeneration.
+- Added source regression tests for 2x2/3x3/4x4 deterministic generation, choice replacement, selection limits, malformed stored grids, settings transitions, and stable image placement.
+- No new dependencies. Archive integrity and unchanged entry preservation verified. Cargo, Rust/WASM and browser integration were unavailable here and have not been run. Manual acceptance still needed for dictionary pools with 16 eligible visual words and AI scenes with many depicted objects.
+
+## Modular quiz, compact Practice UI and results source snapshot (2026-11-28)
+
+- Archive: `zipeek-source-0.1.0-20261128-180917.zip`, generated by the native source packer with project files at ZIP root. Supersedes `zipeek-source-0.1.0-20261128-180008.zip`. Includes existing staged R706 work and prior UI/summary improvements; not a numbered accepted major release.
+- Replaced the large local_quiz_session.rs with focused orchestration, state, round loading, audio, assessment, Matching, Multiple Choice and tile modules. Existing public component/props/mode exports are preserved through mod.rs. No dependency, scheduling, scoring, schema or stored-data change.
+- Ownership is explicit: local_session runs the saved Practice session; its quiz registry mounts local_quiz_session for one exercise. Their different lifetimes are retained without merging state or persistence.
+- Retains compact animal/workspace spacing, nearby Back, icon-only Play Continue, aligned Matching rows, readable matched tiles without check icons, compact session results and cumulative reported mistakes.
+- Passed for this refactor: 12 native production-source contract tests; locked WASM check; focused rustfmt; whitespace diff check; Matching Chrome root/Pages through all five rounds and desktop/mobile summary checks; Multiple Choice Chrome feedback. MCQ and mobile-summary screenshots inspected.
+- Audio preparation/retry dependencies, stale guards, cancellation and disposal match the prior effect by normalized source comparison. Live audio, Tauri and broader theme/mixed-session/history-recovery acceptance remain open. Existing workspace formatting/Clippy and stale CLI dragon-orientation validation blockers remain outside scope.
+- The complete source snapshot excludes generated dependencies/builds/models/databases under the native pack contract. Restore with an explicit archive path and follow README setup/asset/database preparation on a fresh checkout. Native unpack retains prepared assets. Archive CRC, full source inventory and primary-file contents are verified separately from application acceptance.

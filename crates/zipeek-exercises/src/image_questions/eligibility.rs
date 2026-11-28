@@ -1,37 +1,95 @@
 use std::collections::BTreeSet;
 
+use zipeek_core::{PartOfSpeech, Word};
+
 use super::model::{ImageQuestionError, VisualWord};
 
 fn visual_name(text: &str) -> Option<String> {
-    let primary = text.split([';', '|', '/']).next()?.trim();
-    let primary = primary.strip_prefix("to ").unwrap_or(primary);
-    let name = primary
-        .trim_matches(|character: char| matches!(character, '(' | ')' | '.' | ','))
-        .trim();
-    if name.is_empty()
-        || name.len() > 42
-        || name
-            .chars()
-            .any(|character| character.is_control() || character.is_ascii_digit())
+    let primary = text.split([';', '|']).next()?.trim();
+    if primary.len() > 48
+        || ['(', ')', '/', ':'].iter().any(|character| primary.contains(*character))
+        || primary.chars().any(|character| character.is_control() || character.is_ascii_digit())
     {
         return None;
     }
-    let lowercase = name.to_ascii_lowercase();
-    const NON_VISUAL: [&str; 9] = [
-        "classifier",
-        "particle",
-        "measure word",
-        "surname",
-        "prefix",
-        "suffix",
-        "variant of",
-        "abbreviation",
-        "see also",
-    ];
-    if NON_VISUAL.iter().any(|marker| lowercase.contains(marker)) {
+    let name = primary
+        .strip_prefix("a ")
+        .or_else(|| primary.strip_prefix("an "))
+        .or_else(|| primary.strip_prefix("the "))
+        .unwrap_or(primary)
+        .trim_matches(|character: char| matches!(character, '.' | ',' | ' '));
+    let lower = name.to_ascii_lowercase();
+    if name.is_empty()
+        || name.split_whitespace().count() > 3
+        || !name.chars().all(|character| character.is_ascii_alphabetic() || matches!(character, ' ' | '-'))
+    {
         return None;
     }
-    Some(name.to_owned())
+    const NON_VISUAL: [&str; 36] = [
+        "classifier", "particle", "measure word", "surname", "prefix", "suffix",
+        "variant", "abbreviation", "idiom", "phrase", "expression", "concept",
+        "meaning", "belief", "decision", "determination", "thought", "knowledge",
+        "understanding", "emotion", "feeling", "ability", "level", "rank", "status",
+        "subordinate", "glance", "look", "silence", "nothing", "anything",
+        "something", "person", "people", "thing", "someone",
+    ];
+    if lower.starts_with("to ")
+        || lower.starts_with("not ")
+        || lower.starts_with("be ")
+        || lower.starts_with("being ")
+        || lower.starts_with("without ")
+        || NON_VISUAL.iter().any(|marker| lower.contains(marker))
+    {
+        return None;
+    }
+    Some(lower)
+}
+
+pub fn candidates_from_dictionary(words: &[Word]) -> Vec<VisualWord> {
+    words
+        .iter()
+        .filter(|word| {
+            !word.part_of_speech.iter().any(|kind| {
+                matches!(kind, PartOfSpeech::Idiom | PartOfSpeech::FixedExpression)
+            }) && word.part_of_speech.iter().any(|kind| {
+                matches!(kind, PartOfSpeech::Noun | PartOfSpeech::NounMorpheme)
+            })
+        })
+        .filter_map(|word| {
+            let english = visual_name(word.english.as_deref()?)?;
+            Some(VisualWord {
+                id: word.id.as_i32(),
+                hanzi: word.simplified.clone(),
+                english,
+            })
+        })
+        .collect()
+}
+
+fn concept_family(name: &str) -> &str {
+    match name {
+        "puppy" | "puppies" | "dogs" => "dog",
+        "kitten" | "kittens" | "cats" => "cat",
+        "automobile" | "automobiles" | "cars" | "vehicle" | "vehicles" | "taxi" => "car",
+        "bicycles" | "bike" | "bikes" => "bicycle",
+        "flower" | "flowers" => "flower",
+        "trees" => "tree",
+        "river" | "stream" | "streams" => "river",
+        "desk" | "desks" | "tables" => "table",
+        "house" | "home" | "houses" => "house",
+        "bird" | "birds" => "bird",
+        "mountain" | "mountains" => "mountain",
+        "book" | "books" => "book",
+        _ => name,
+    }
+}
+
+pub(super) fn confusable(a: &str, b: &str) -> bool {
+    let a = concept_family(a);
+    let b = concept_family(b);
+    a == b
+        || a.split_whitespace().all(|word| b.split_whitespace().any(|other| word == other))
+        || b.split_whitespace().all(|word| a.split_whitespace().any(|other| word == other))
 }
 
 pub(super) fn eligible_words(words: &[VisualWord]) -> Result<Vec<VisualWord>, ImageQuestionError> {
@@ -41,24 +99,21 @@ pub(super) fn eligible_words(words: &[VisualWord]) -> Result<Vec<VisualWord>, Im
             return Err(ImageQuestionError::DuplicateWordId);
         }
     }
-
     let mut eligible = words
         .iter()
         .filter_map(|word| {
             if word.id <= 0 || word.hanzi.trim().is_empty() || word.hanzi.chars().count() > 36 {
                 return None;
             }
-            let english = visual_name(&word.english)?;
             Some(VisualWord {
                 id: word.id,
                 hanzi: word.hanzi.trim().to_owned(),
-                english,
+                english: visual_name(&word.english)?,
             })
         })
         .collect::<Vec<_>>();
     eligible.sort_by_key(|word| word.id);
-
-    let mut seen_glosses = BTreeSet::new();
-    eligible.retain(|word| seen_glosses.insert(word.english.to_lowercase()));
+    let mut seen_hanzi = BTreeSet::new();
+    eligible.retain(|word| seen_hanzi.insert(word.hanzi.clone()));
     Ok(eligible)
 }

@@ -6,7 +6,7 @@ use std::{
 
 const MAX_HEADERS: usize = 16 * 1024;
 
-pub(super) fn request(
+pub(crate) fn request(
     address: SocketAddr,
     path: &str,
     method: &str,

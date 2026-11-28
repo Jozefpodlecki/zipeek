@@ -222,6 +222,16 @@ pub const CONVERSATION_PRACTICE: ExerciseDefinition = ExerciseDefinition {
     verdict_authority: VerdictAuthority::Deterministic,
 };
 
+#[cfg(debug_assertions)]
+pub const TEST_EXERCISE: ExerciseDefinition = ExerciseDefinition {
+    id: "test-exercise",
+    version: 1,
+    description: "Debug-only simulated loading and dictionary-backed character hunt inside Practice sessions.",
+    visible_input_contract: "A short loading exercise with a dictionary-backed optional character game.",
+    learner_output_contract: "The exercise completes automatically after its configured duration and is not scored.",
+    verdict_authority: VerdictAuthority::PracticeOnly,
+};
+
 pub const DEFINITIONS: &[ExerciseDefinition] = &[
     TYPE_PINYIN,
     CHARACTER_BUILDER,
@@ -242,8 +252,11 @@ pub const DEFINITIONS: &[ExerciseDefinition] = &[
     SENTENCE_TRANSFORMATION,
     SPOT_MISTAKE,
     WRITE_HANZI,
+    #[cfg(debug_assertions)]
+    TEST_EXERCISE,
 ];
 
+#[cfg(not(debug_assertions))]
 pub const PRACTICE_PLAYLIST_ORDER: [&str; 19] = [
     "matching",
     "multiple-choice",
@@ -264,6 +277,30 @@ pub const PRACTICE_PLAYLIST_ORDER: [&str; 19] = [
     "sentence-transformation",
     "spot-mistake",
     "write-hanzi",
+];
+
+#[cfg(debug_assertions)]
+pub const PRACTICE_PLAYLIST_ORDER: [&str; 20] = [
+    "matching",
+    "multiple-choice",
+    "type-pinyin",
+    "character-builder",
+    "word-mosaics",
+    "character-hunt",
+    "listening-choice",
+    "sentence-translation",
+    "story-builder",
+    "reading-comprehension",
+    "conversation-practice",
+    "speaking",
+    "image-vocabulary",
+    "fill-blank",
+    "audio-dictation",
+    "sentence-builder",
+    "sentence-transformation",
+    "spot-mistake",
+    "write-hanzi",
+    "test-exercise",
 ];
 
 pub fn needs_generated_content(id: &str) -> bool {
@@ -290,7 +327,7 @@ pub fn supports_endless_session_host(id: &str) -> bool {
 }
 
 pub fn supports_resumable_session_host(id: &str) -> bool {
-    matches!(
+    (cfg!(debug_assertions) && id == "test-exercise") || matches!(
         id,
         "type-pinyin"
             | "character-builder"

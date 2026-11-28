@@ -253,3 +253,21 @@ fn translation_session_length_is_the_same_mode_used_by_the_session_host() {
         .reduce(PracticeSetupAction::SetTranslationCount(7));
     assert_eq!(invalid.draft, state.draft);
 }
+
+#[test]
+fn image_grid_configuration_clamps_and_rejects_invalid_counts() {
+    use super::{PracticeSetupAction, PracticeSetupFlow};
+    use std::rc::Rc;
+    use yew::Reducible;
+
+    let flow = Rc::new(PracticeSetupFlow::with_source(None));
+    let flow = flow.reduce(PracticeSetupAction::SetImageGridSize(2));
+    assert_eq!(flow.exercise_options.image_vocabulary.grid_size, 2);
+    assert_eq!(flow.exercise_options.image_vocabulary.correct_count, 3);
+    let flow = flow.reduce(PracticeSetupAction::SetImageCorrectCount(1));
+    assert_eq!(flow.exercise_options.image_vocabulary.correct_count, 1);
+    let flow = flow.reduce(PracticeSetupAction::SetImageCorrectCount(4));
+    assert_eq!(flow.exercise_options.image_vocabulary.correct_count, 1);
+    let flow = flow.reduce(PracticeSetupAction::SetImageGridSize(4));
+    assert_eq!(flow.exercise_options.image_vocabulary.grid_size, 4);
+}

@@ -1,28 +1,39 @@
-# Image service scaffold
+# Local image generation service
 
-The standalone native crate `crates/zipeek-image-server` is **not used by the Yew frontend yet**. It runs an Axum server bound to `127.0.0.1:1431` and uses a deterministic **SVG placeholder** backend, not Candle or a diffusion model. A trait in `src/inference` is the future inference integration point. Generated placeholders are **not valid image questions** and must not be used as learner-facing assessment content.
+The native `zipeek-image-server` executable provides the loopback-only image service on port 1431. The SDXL inference backend must be configured with local model files to generate learner-facing illustrations. The placeholder backend is preview-only and is explicitly rejected by the native generation service. Image bytes and metadata persist in the configured image data directory; job status is process-local.
 
-## Build and launch
-
-On first install, run `cargo check -p zipeek-image-server` **without** `--locked` to update Cargo.lock for the new dependencies. Commit the generated lockfile, then use `--locked` in CI. This release could not regenerate Cargo.lock because no Rust toolchain is available in its packaging environment. Do not run `cargo generate-lockfile` blindly if preserving existing pinned dependency resolutions matters.
+## Build and stage
 
 ```powershell
-cargo check -p zipeek-image-server
-cargo test -p zipeek-image-server
-cargo make image-server
+cargo make desktop-sidecars-rebuild
+cargo make desktop-dev
 ```
 
-### API
+This rebuilds and stages the debug image, AI and speech sidecars, then launches the Tauri app. `desktop-dev` on its own reuses previously staged binaries. For an installer use `cargo make desktop-sidecars-release` or `cargo make desktop-build`.
 
-- `GET http://127.0.0.1:1431/health` returns the backend identifier.
-- `POST /v1/images` with `{ "prompt": "red apple on a table", "width": 512, "height": 512 }` returns HTTP 202 and an in-memory job ID.
-- `GET /v1/jobs/{uuid}` returns `queued`, `running`, `completed` or `failed`, and `image_url` on completion.
-- `GET /v1/images/{uuid}` serves the persisted SVG.
+## API contract
 
-Job statuses are process-local; image bytes and their metadata survive restart in `target/zipeek-images`. A restart does not restore old job statuses. Queue admission is capped at four pending/running tasks, with one active generator. IDs are parsed as UUIDs; request bodies, dimensions and prompt length are bounded. There is no public-bind or authentication support, and no configured cross-origin access.
+- `GET /health` returns `status` and `backend`.
+- `POST /v1/images` accepts `{ "prompt": "red apple on a table", "width": 512, "height": 512 }`. Valid inference dimensions are 256, 512 or 768 per axis. A valid submission returns HTTP 202 and an image job.
+- `GET /v1/jobs/{uuid}` returns a job with `id`, `status`, optional `image_url` and optional `error`. Status values are `queued`, `running`, `completed` or `failed`.
+- `GET /v1/images/{uuid}` serves the persisted image bytes and content type.
+- An API error returns an HTTP error status and `{ "code": "queue_full", "error": "image job queue is full" }`. The `code` is a typed machine-readable category; the `error` field remains for browser clients and diagnostics.
 
-This is an architecture scaffold. Production work must add a real inference implementation, GPU feature-gating, output image validation, review/approval, durable queue state, retention/cleanup, authentication if remote exposure is needed, and image-exercise planning and scoring in `zipeek-exercises`.
+The protocol definitions are owned by `zipeek-image-server/src/protocol.rs` and reused directly in the Tauri native image client through its existing dependency. The browser uses its own small serializable request type because it cannot depend on the CUDA-enabled server crate.
 
-## Source provenance
+## Native boundaries
 
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/build-deployment-services-image-server.md). Dated implementation claims in that snapshot are not current build or browser verification.
+`zipeek-app/src/commands/image.rs` contains only Tauri command adapters. `zipeek-app/src/services/image/` owns health checks, backend selection, job submission, polling, stored-image-reference validation and typed `ImageError`. Shared low-level loopback HTTP is in `zipeek-app/src/services/native_http.rs`. The Tauri command returns the persistent image ID rather than image bytes. The browser reconstructs the restricted loopback image URL for rendering and persisted-session recovery. It must never construct a URL from an unvalidated identifier.
+
+The native polling loop runs in `spawn_blocking`, with a bounded 2-second interval and approximately 180-second limit. This prevents UI-thread blocking but still occupies a worker; true nonblocking polling would require an approved runtime scheduling change. Do not hand-edit generated files or persist browser `blob:` URLs in saved exercises.
+
+## Validation
+
+```powershell
+cargo fmt --all -- --check
+cargo test --locked -p zipeek-image-server -p zipeek-app -p zipeek-web
+cargo check --locked -p zipeek-web --target wasm32-unknown-unknown
+cargo make desktop-sidecars-rebuild
+```
+
+Verify real SDXL output, the placeholder rejection, an unavailable backend, invalid dimensions, queue saturation, and that an image still loads after a desktop refresh. Browser clients must remain compatible with root and `/zipeek/` deployment paths. The above checks have not been executed for this WIP checkpoint.

@@ -8,7 +8,7 @@ use zipeek_exercises::ai_narrative::{
     ConversationPractice, NarrativeSettings, ReadingComprehension, StoryBuilder,
 };
 use zipeek_exercises::{
-    image_questions::{ImageQuestionMode, VisualWord},
+    image_questions::{ImageQuestionMode, candidates_from_dictionary, prepare as prepare_image_question},
     local_quiz::QuizWord,
     translation::TranslationDirection,
 };
@@ -45,6 +45,7 @@ pub(crate) enum GeneratedInstance {
     ImageVocabulary {
         choices: Vec<GeneratedImageChoice>,
         correct_ids: BTreeSet<i32>,
+        grid_size: u8,
         image_url: String,
         scene: String,
     },
@@ -102,6 +103,7 @@ impl GeneratedInstance {
                 Self::ImageVocabulary {
                     choices,
                     correct_ids,
+                    grid_size,
                     image_url,
                     scene,
                 },
@@ -111,10 +113,11 @@ impl GeneratedInstance {
                     .iter()
                     .map(|choice| choice.id)
                     .collect::<BTreeSet<_>>();
-                if !(3..=6).contains(&choices.len())
+                if !matches!(*grid_size, 2..=4) || choices.len() != usize::from(*grid_size).pow(2)
                     || ids.len() != choices.len()
                     || correct_ids.is_empty()
-                    || correct_ids.len() > 2
+                    || correct_ids.len() > 8
+                    || correct_ids.len() >= choices.len()
                     || !correct_ids.is_subset(&ids)
                     || choices.iter().any(|choice| {
                         choice.id <= 0
@@ -198,12 +201,6 @@ fn configured_translation_direction(
 }
 
 
-fn should_retry_image_scene(error: &str) -> bool {
-    error.contains("unfinished reasoning")
-        || error.contains("no final JSON response")
-        || error.contains("did not follow its JSON contract")
-}
-
 pub(crate) async fn prepare(
     exercise_id: &str,
     vocabulary: &HashMap<String, String>,
@@ -212,6 +209,7 @@ pub(crate) async fn prepare(
     translation_ordinal: usize,
     matching_pairs: Option<u8>,
     narrative: NarrativeSettings,
+    image_options: zipeek_exercises::image_questions::ImageVocabularyOptions,
     dictionary: &Dictionary,
     storage: &Storage,
 ) -> Result<String, String> {
@@ -326,48 +324,48 @@ pub(crate) async fn prepare(
         }
         "image-vocabulary" => {
             let words = load_words(dictionary, vocabulary, false).await?;
-            let candidates = words
-                .iter()
-                .filter_map(|word| {
-                    Some(VisualWord {
-                        id: word.id.as_i32(),
-                        hanzi: word.simplified.clone(),
-                        english: word.english.as_ref()?.clone(),
-                    })
-                })
-                .collect::<Vec<_>>();
-            let question = zipeek_exercises::image_questions::prepare(
-                &candidates,
-                ImageQuestionMode::OneOfThree,
-                seed,
-            )
-            .map_err(|error| error.to_string())?;
-            let messages = zipeek_ai_protocol::image_scene::messages(&question);
-            let scene_raw = ai::complete_scene(&config.url, &config.model, messages.clone()).await?;
-            let (scene, prompt) = match zipeek_ai_protocol::image_scene::image_prompt(&question, &scene_raw) {
-                Ok(value) => {
-                    web_sys::console::info_1(&"[ai.scene] validated attempt=1 contract=image_scene".into());
-                    value
-                }
-                Err(error) if should_retry_image_scene(&error) => {
-                    ai::log_scene_validation(1, &scene_raw, &error);
-                    let retry_raw = ai::complete_scene(&config.url, &config.model, messages).await?;
-                    match zipeek_ai_protocol::image_scene::image_prompt(&question, &retry_raw) {
-                        Ok(value) => {
-                            web_sys::console::info_1(&"[ai.scene] validated attempt=2 contract=image_scene".into());
-                            value
-                        }
-                        Err(retry_error) => {
-                            ai::log_scene_validation(2, &retry_raw, &retry_error);
-                            return Err(retry_error);
+            let candidates = candidates_from_dictionary(&words);
+            web_sys::console::info_1(&format!(
+                "[ai.scene] eligible_visual_words={} requested_choices={} depicted_subjects={}",
+                candidates.len(), image_options.choice_count(), image_options.correct_count
+            ).into());
+            let mut generated = None;
+            let mut last_error = None;
+            for attempt in 0..3_u64 {
+                let attempt_seed = seed.wrapping_add(attempt.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+                let question = prepare_image_question(
+                    &candidates,
+                    ImageQuestionMode::Grid(image_options),
+                    attempt_seed,
+                )
+                .map_err(|error| error.to_string())?;
+                let messages = zipeek_ai_protocol::image_scene::messages(&question);
+                let scene_raw = ai::complete_scene(&config.url, &config.model, messages).await?;
+                match zipeek_ai_protocol::image_scene::validate_scene(&question, &scene_raw) {
+                    Ok((scene, prompt)) => {
+                        web_sys::console::info_1(&format!(
+                            "[ai.scene] validated attempt={} contract=scene_lines subjects={}",
+                            attempt + 1, question.correct_ids.len()
+                        ).into());
+                        generated = Some((question, scene, prompt));
+                        break;
+                    }
+                    Err(error) => {
+                        ai::log_scene_validation((attempt + 1) as u8, &scene_raw, error.category());
+                        let can_retry = error.retriable();
+                        last_error = Some(error);
+                        if !can_retry {
+                            break;
                         }
                     }
                 }
-                Err(error) => {
-                    ai::log_scene_validation(1, &scene_raw, &error);
-                    return Err(error);
-                }
-            };
+            }
+            let (question, scene, prompt) = generated.ok_or_else(|| {
+                last_error.map_or_else(
+                    || "AI image scene could not be prepared".to_owned(),
+                    |error| format!("AI scene failed validation after up to three candidate selections: {error}"),
+                )
+            })?;
             let image_server = image_generation::read_api_url(storage);
             let image_url = image_generation::generate(&image_server, &prompt).await?;
             GeneratedInstance::ImageVocabulary {
@@ -381,6 +379,7 @@ pub(crate) async fn prepare(
                     })
                     .collect(),
                 correct_ids: question.correct_ids,
+                grid_size: image_options.grid_size,
                 image_url,
                 scene,
             }
@@ -426,9 +425,11 @@ mod tests {
             "choices": [
                 {"id":1,"hanzi":"猫","english":"cat"},
                 {"id":2,"hanzi":"狗","english":"dog"},
-                {"id":3,"hanzi":"花","english":"flower"}
+                {"id":3,"hanzi":"花","english":"flower"},
+                {"id":4,"hanzi":"树","english":"tree"}
             ],
             "correct_ids": [1],
+            "grid_size": 2,
             "image_url":"javascript:alert(1)",
             "scene":"A cat in a garden"
         });
@@ -453,6 +454,30 @@ mod tests {
         }
     }
     #[test]
+    fn generated_image_grids_require_exact_choice_counts() {
+        for size in [2_u8, 3, 4] {
+            let count = usize::from(size).pow(2);
+            let choices = (1..=count).map(|id| serde_json::json!({
+                "id": id,
+                "hanzi": format!("字{id}"),
+                "english": format!("object {id}"),
+            })).collect::<Vec<_>>();
+            let value = serde_json::json!({
+                "kind": "image_vocabulary",
+                "grid_size": size,
+                "choices": choices,
+                "correct_ids": [1, 2],
+                "image_url": "http://localhost:1431/v1/images/test",
+                "scene": "Two objects on a table",
+            });
+            assert!(GeneratedInstance::decode(&value.to_string(), "image-vocabulary").is_ok());
+            let mut invalid = value;
+            invalid["choices"].as_array_mut().unwrap().pop();
+            assert!(GeneratedInstance::decode(&invalid.to_string(), "image-vocabulary").is_err());
+        }
+    }
+
+    #[test]
     fn generated_instances_limit_size_before_parsing() {
         let oversized = " ".repeat(262_145);
         assert!(GeneratedInstance::decode(&oversized, "image-vocabulary").is_err());
@@ -466,9 +491,11 @@ mod tests {
             "choices": [
                 {"id": 1, "hanzi": "猫", "english": "cat"},
                 {"id": 2, "hanzi": "狗", "english": "dog"},
-                {"id": 3, "hanzi": "花", "english": "flower"}
+                {"id": 3, "hanzi": "花", "english": "flower"},
+                {"id": 4, "hanzi": "树", "english": "tree"}
             ],
             "correct_ids": [1],
+            "grid_size": 2,
             "image_url": "http://localhost:1431/v1/images/test",
             "scene": "A cat in a garden"
         });

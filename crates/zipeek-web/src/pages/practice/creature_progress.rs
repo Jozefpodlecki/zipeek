@@ -25,9 +25,7 @@ impl CreatureOrientation {
 pub(super) fn creature_orientation(preset: Preset) -> CreatureOrientation {
     match preset {
         Preset::Midnight | Preset::Maple | Preset::Lavender => CreatureOrientation::Horizontal,
-        Preset::Jade | Preset::Sunset | Preset::Ink => {
-            CreatureOrientation::Vertical
-        }
+        Preset::Jade | Preset::Sunset | Preset::Ink => CreatureOrientation::Vertical,
     }
 }
 
@@ -138,16 +136,16 @@ pub(super) fn creature_progress(props: &CreatureProgressProps) -> Html {
     let target_style = format!("--creature-target: {:.3}%;", illumination_position(target));
     let rail_classes = match orientation {
         CreatureOrientation::Vertical => {
-            "relative flex h-32 w-full shrink-0 items-center justify-center"
+            "relative flex h-24 w-full shrink-0 items-center justify-center px-14 sm:h-28"
         }
         CreatureOrientation::Horizontal => {
-            "relative flex h-28 w-full shrink-0 items-center justify-center"
+            "relative flex h-20 w-full shrink-0 items-center justify-center px-14 sm:h-24"
         }
     };
     let frame_classes = match orientation {
         CreatureOrientation::Vertical => "practice-creature-frame relative h-full aspect-[1/3]",
         CreatureOrientation::Horizontal => {
-            "practice-creature-frame relative h-full aspect-[3/1] max-w-[28rem] shrink-0"
+            "practice-creature-frame relative h-full aspect-[3/1] max-w-[28rem]"
         }
     };
     html! {

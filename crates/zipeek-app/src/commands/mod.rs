@@ -2,7 +2,6 @@ mod ai;
 mod database;
 mod error;
 mod image;
-mod native_http;
 mod services;
 mod speech;
 

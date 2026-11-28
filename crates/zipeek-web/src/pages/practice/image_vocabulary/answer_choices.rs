@@ -1,6 +1,9 @@
 use std::collections::BTreeSet;
+
 use yew::prelude::*;
-use zipeek_exercises::image_questions::ImageQuestion;
+use zipeek_exercises::image_questions::{ImageQuestion, ImageQuestionMode};
+
+use crate::components::practice::image_answer_grid::ImageAnswerGrid;
 
 #[derive(Properties, PartialEq)]
 pub(super) struct Props {
@@ -12,42 +15,13 @@ pub(super) struct Props {
 
 #[function_component(AnswerChoices)]
 pub(super) fn answer_choices(props: &Props) -> Html {
+    let columns = match props.question.mode {
+        ImageQuestionMode::Grid(options) => options.grid_size,
+        ImageQuestionMode::OneOfThree | ImageQuestionMode::SelectAll => 3,
+    };
     html! {
-        <div
-            data-image-answer-choices="true"
-            role="group"
-            aria-label="Select matching Chinese words"
-            class="grid gap-2 sm:grid-cols-3"
-        >
-            {for props.question.options.iter().map(|word| {
-                let chosen = props.selected.contains(&word.id);
-                let correct = props.question.correct_ids.contains(&word.id);
-                let on_toggle = props.on_toggle.clone(); let id = word.id;
-                let on_choose_answer = Callback::from(move |_| on_toggle.emit(id));
-                let element_classes_1 = classes!(
-                                "min-h-20",
-                                "rounded-xl",
-                                "border-2",
-                                "p-4",
-                                "text-2xl",
-                                "font-semibold",
-                                "disabled:cursor-default",
-                                if props.checked && correct {"border-green-600"} else if chosen {"border-brand-action bg-accent-soft"} else {"border-line"},
-                            );
-                html! {
-                    <button
-                        key={word.id}
-                        data-image-answer-option={word.id.to_string()}
-                        type="button"
-                        disabled={props.checked}
-                        aria-pressed={chosen.to_string()}
-                        class={element_classes_1}
-                        onclick={on_choose_answer}
-                    >
-                        {&word.hanzi}
-                    </button>
-                }
-            })}
-        </div>
+        <ImageAnswerGrid words={props.question.options.clone()} selected={props.selected.clone()}
+            columns={columns} checked={props.checked} disabled={false}
+            on_toggle={props.on_toggle.clone()} />
     }
 }

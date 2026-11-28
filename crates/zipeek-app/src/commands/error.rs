@@ -2,7 +2,12 @@ use serde::Serialize;
 use thiserror::Error;
 
 use crate::database::DatabaseError;
-use crate::services::ServiceError;
+use crate::services::{
+    ServiceError,
+    ai::AiError,
+    image::ImageError,
+    speech::SpeechError,
+};
 
 #[derive(Debug, Error, Serialize)]
 #[serde(untagged)]
@@ -10,12 +15,12 @@ pub enum CommandError {
     #[error(transparent)]
     Service(#[from] ServiceError),
 
-    #[error("{0}")]
-    Image(String),
-    #[error("{0}")]
-    Speech(String),
-    #[error("{0}")]
-    Ai(String),
+    #[error(transparent)]
+    Image(#[from] ImageError),
+    #[error(transparent)]
+    Speech(#[from] SpeechError),
+    #[error(transparent)]
+    Ai(#[from] AiError),
     #[error(transparent)]
     Database(#[from] DatabaseError),
 }
@@ -32,6 +37,14 @@ mod tests {
             serde_json::to_value(error).expect("service error serialization"),
             serde_json::json!({"kind":"executable_missing","details":"missing"})
         );
+    }
+
+    #[test]
+    fn ai_and_speech_errors_preserve_string_ipc_contract() {
+        let ai: CommandError = AiError::OutputLimit.into();
+        let speech: CommandError = SpeechError::Http(503).into();
+        assert_eq!(serde_json::to_value(ai).unwrap(), "AI output limit reached");
+        assert_eq!(serde_json::to_value(speech).unwrap(), "Speech service responded with HTTP 503");
     }
 
     #[test]

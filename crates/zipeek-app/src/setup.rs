@@ -1,7 +1,13 @@
-use tauri::Manager;
+use tauri::{App, Manager};
 
-pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    app.manage(crate::services::NativeServices::new());
-    app.manage(crate::database::NativeDatabase::new(&app.handle()));
+use crate::database::NativeDatabase;
+use crate::services::{NativeServices, ai::NativeAi, image::NativeImage, speech::NativeSpeech};
+
+pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+    app.manage(NativeServices::new());
+    app.manage(NativeDatabase::new(&app.handle()));
+    app.manage(NativeAi::new());
+    app.manage(NativeImage::new());
+    app.manage(NativeSpeech::new());
     Ok(())
 }

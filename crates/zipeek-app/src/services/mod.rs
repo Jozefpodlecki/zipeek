@@ -1,5 +1,9 @@
+pub(crate) mod ai;
 mod error;
 mod health;
+pub(crate) mod image;
+pub(crate) mod native_http;
+pub(crate) mod speech;
 mod process;
 mod registry;
 

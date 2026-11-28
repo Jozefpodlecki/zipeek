@@ -79,7 +79,7 @@ fn request_body(question: &ImageQuestion, streaming: bool) -> String {
         "model": "local-gguf",
         "messages": messages(question),
         "temperature": 0.2,
-        "max_tokens": 256,
+        "max_tokens": 1024,
         "response_format": {
             "type": "json_schema",
             "json_schema": {"name": "image_scene", "strict": true, "schema": json_schema()}
@@ -245,14 +245,14 @@ async fn scripted_text_completion(chunks: &[&str], streaming: bool) -> String {
 
 #[tokio::test]
 async fn spawned_server_returns_scene_accepted_by_web_contract() {
-    let raw = scripted_completion(&[r#"{"sentence":"A cat watches a dog in a garden."}"#], false).await;
+    let raw = scripted_completion(&[r#"{"scene_lines":["A cat rests on a red rug.","A dog stands beside a blue bench."]}"#], false).await;
     assert_web_contract(&question(), &raw);
 }
 
 #[tokio::test]
 async fn spawned_server_streams_fragmented_scene_accepted_by_web_contract() {
     let raw = scripted_completion(
-        &[r#"{"sen"#, r#"tence":"A cat "#, r#"watches a dog in a garden."}"#],
+        &[r#"{"scene_"#, r#"lines":["A cat rests on a rug.","#, r#""A dog stands by a bench."]}"#],
         true,
     )
     .await;
@@ -499,7 +499,7 @@ async fn generated_translation_json(
     };
     let body = serde_json::json!({
         "model": "local-gguf", "messages": messages, "temperature": 0.2,
-        "max_tokens": 256, "stream": streaming,
+        "max_tokens": 1024, "stream": streaming,
         "response_format": {
             "type":"json_schema",
             "json_schema":{"name":name,"strict":true,"schema":schema}

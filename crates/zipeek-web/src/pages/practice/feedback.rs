@@ -1,4 +1,5 @@
 use yew::prelude::*;
+use yew_icons::{Icon, IconData};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum FeedbackVerdict {
@@ -136,6 +137,8 @@ pub(crate) struct ContinueExerciseProps {
     #[prop_or_default]
     pub speaking: bool,
     #[prop_or_default]
+    pub character_hunt: bool,
+    #[prop_or_default]
     pub spot_mistake: bool,
     #[prop_or_default]
     pub sentence_transformation: bool,
@@ -144,10 +147,12 @@ pub(crate) struct ContinueExerciseProps {
 #[function_component(ContinueExercise)]
 pub(crate) fn continue_exercise(props: &ContinueExerciseProps) -> Html {
     html! {
-        <div class="flex flex-wrap items-center gap-3 pt-1" data-practice-actions="">
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-1" data-practice-actions="">
             <button
                 type="button"
-                class="inline-flex min-h-11 items-center rounded-lg bg-brand-action px-5 py-3 font-semibold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                class="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-action text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                title={props.label.clone().unwrap_or_else(|| "Continue session".into())}
+                aria-label={props.label.clone().unwrap_or_else(|| "Continue session".into())}
                 onclick={props.on_continue.clone()}
                 disabled={props.disabled}
                 data-local-quiz-continue={props.local_quiz.then_some("")}
@@ -157,10 +162,11 @@ pub(crate) fn continue_exercise(props: &ContinueExerciseProps) -> Html {
                 data-exercise-continue={props.character_builder.then_some("")}
                 data-listening-continue={props.listening_choice.then_some("")}
                 data-speaking-session-continue={props.speaking.then_some("")}
+                data-hunt-session-continue={props.character_hunt.then_some("")}
                 data-spot-mistake-continue={props.spot_mistake.then_some("")}
                 data-sentence-transformation-continue={props.sentence_transformation.then_some("")}
             >
-                {props.label.clone().unwrap_or_else(|| "Continue session".into())}
+                <Icon data={IconData::LUCIDE_PLAY} width="22" height="22" />
             </button>
         </div>
     }

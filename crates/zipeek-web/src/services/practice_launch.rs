@@ -20,7 +20,10 @@ pub(crate) fn create_session(
     sets: &Result<Vec<UserWordSet>, String>,
     storage: &web_sys::Storage,
     exercise_options: crate::models::PracticeExerciseOptions,
+    debug_load_ms: u32,
 ) -> Result<String, String> {
+    #[cfg(not(debug_assertions))]
+    let _ = debug_load_ms;
     if !draft.supports_local_vocabulary_session() {
         return Err("Select supported exercises and a valid Practice session mode".to_owned());
     }
@@ -69,6 +72,12 @@ pub(crate) fn create_session(
         vocabulary.into_iter().collect(),
     )
     .map_err(|error| format!("Cannot prepare local session: {error:?}"))?;
+    #[cfg(debug_assertions)]
+    if let Some(super::practice_session_store::ExerciseConfiguration::TestExercise { duration_ms }) =
+        session.exercise_configurations.get_mut("test-exercise")
+    {
+        *duration_ms = debug_load_ms;
+    }
     if let Some(super::practice_session_store::ExerciseConfiguration::TypePinyin(options)) =
         session.exercise_configurations.get_mut("type-pinyin")
     {
@@ -83,6 +92,14 @@ pub(crate) fn create_session(
         session.exercise_configurations.get_mut("sentence-builder")
     {
         *options = exercise_options.sentence_builder;
+    }
+    if !exercise_options.image_vocabulary.valid() {
+        return Err("Choose a valid Picture Vocabulary grid and answer count".to_owned());
+    }
+    if let Some(super::practice_session_store::ExerciseConfiguration::ImageVocabulary(options)) =
+        session.exercise_configurations.get_mut("image-vocabulary")
+    {
+        *options = exercise_options.image_vocabulary;
     }
     if let Some(super::practice_session_store::ExerciseConfiguration::ListeningChoice(options)) =
         session.exercise_configurations.get_mut("listening-choice")

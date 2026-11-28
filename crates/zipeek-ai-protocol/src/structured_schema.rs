@@ -61,6 +61,10 @@ impl JsonShape {
         Self::Array(ArrayShape { kind: "array", items: Box::new(items), min_items: None, max_items: None })
     }
 
+    pub fn bounded_array(items: Self, min: usize, max: usize) -> Self {
+        Self::Array(ArrayShape { kind: "array", items: Box::new(items), min_items: Some(min), max_items: Some(max) })
+    }
+
     pub fn fixed_array(items: Self, count: usize) -> Self {
         Self::Array(ArrayShape { kind: "array", items: Box::new(items), min_items: Some(count), max_items: Some(count) })
     }

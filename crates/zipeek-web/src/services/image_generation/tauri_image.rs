@@ -1,4 +1,4 @@
-use js_sys::{Array, Function, Reflect, Uint8Array};
+use js_sys::{Function, Reflect};
 use wasm_bindgen::{JsCast, JsValue};
 
 use crate::services::tauri::{Command, TauriService, commands, message};
@@ -47,28 +47,11 @@ pub(super) async fn health() -> Result<String, String> {
 }
 
 pub(super) async fn generate(prompt: &str) -> Result<String, String> {
-    let payload = invoke::<commands::ImageGenerate>(Some(("prompt", prompt))).await?;
-    let mime = Reflect::get(&payload, &JsValue::from_str("mime"))
-        .map_err(message)?
+    let id = invoke::<commands::ImageGenerate>(Some(("prompt", prompt)))
+        .await?
         .as_string()
-        .ok_or("Invalid image content type")?;
-    if !matches!(mime.as_str(), "image/png" | "image/svg+xml") {
-        return Err("Unsupported image content type".into());
-    }
-    let content = Reflect::get(&payload, &JsValue::from_str("bytes")).map_err(message)?;
-    if !Array::is_array(&content) && !content.is_instance_of::<Uint8Array>() {
-        return Err("Invalid native image byte array".into());
-    }
-    let bytes = Uint8Array::new(&content);
-    if bytes.length() == 0 || bytes.length() > 8 * 1024 * 1024 {
-        return Err("Invalid native image size".into());
-    }
-    let id = Reflect::get(&payload, &JsValue::from_str("id"))
-        .map_err(message)?
-        .as_string()
-        .ok_or("Image server did not return a persistent identifier")?;
+        .ok_or("Image service did not return a stored image identifier")?;
     stored_image_url(&id)
-
 }
 
 fn stored_image_url(id: &str) -> Result<String, String> {
@@ -98,5 +81,19 @@ pub(super) fn release_blob_url(url: &str) {
     };
     if let Ok(revoke) = method.dyn_into::<Function>() {
         let _ = revoke.call1(&url_type, &JsValue::from_str(url));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::stored_image_url;
+
+    #[test]
+    fn accepts_only_persistent_uuid_image_urls() {
+        assert_eq!(
+            stored_image_url("01234567-89ab-cdef-0123-456789abcdef").unwrap(),
+            "http://127.0.0.1:1431/v1/images/01234567-89ab-cdef-0123-456789abcdef"
+        );
+        assert!(stored_image_url("../../../secret").is_err());
     }
 }

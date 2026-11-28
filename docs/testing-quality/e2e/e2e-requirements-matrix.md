@@ -29,3 +29,15 @@ The Docs E2E suite now uses the actual `project-management/tasks.md` heading ins
 ## Artifact integrity tooling
 
 `cargo make e2e-evidence-audit-tests` independently checks the manifests and referenced evidence after a run. `zipeek-cli` evidence tests exercises valid, missing, inconsistent and unsafe artifact cases. This is an offline integrity check, not Chrome acceptance or an assertion that the user interface implements the approved behavior. Rust E2E checkpoint errors are now written into the scenario manifest and Codex feedback, with an optional strict evidence failure gate.
+
+## Compact Practice workspace (2026-11-28)
+
+`practice_session_matching_ui` now checks root and Pages matching with nearby toolbar navigation, compact spacing, shared column rows, selected/matched states, accessible-only progress, icon-only Continue and advancement. Its mobile checkpoint uses the harness viewport API and verifies the actual 390x844 content viewport. `practice_session_mcq_ui` checks the same compact workspace with Multiple Choice feedback. All three focused Chrome scenarios passed; desktop selected/completed and mobile screenshots were manually inspected. This does not establish browser acceptance for every exercise family, theme, reduced-motion or keyboard-only journey.
+
+## Compact summary and reported mistakes (2026-11-28)
+
+The root and Pages `practice_session_matching_ui` scenarios now complete all five exercise slots, accumulate actual incorrect pair attempts and compare their sum to the final Mistakes total. They assert icon-free matched tiles, one completion total, no repeated Practice complete/Session progress copy, and summary/actions fitting 1280x720, 1366x768 and verified 390x844 viewports. Both Chrome runs passed and desktop/mobile screenshots were inspected. `practice_summary_totals` runs the production aggregation and assessment modules natively: seven tests passed, including persisted retries without double counting, missing evidence/skips and large totals. The authored-session browser assertions were updated but that broader suite was not run for this change.
+
+## Modular quiz regression (2026-11-28)
+
+After splitting the quiz into state, round/audio hooks, assessment and typed view modules, all three focused Chrome scenarios passed: Matching root/Pages and Multiple Choice root. Matching still completes five rounds, preserves cumulative mistakes and icon-free matched tiles, and fits summary/actions at verified desktop/mobile viewports. MCQ and mobile-summary screenshots were inspected. `local_quiz_contract` compiles the production state and assessment modules natively; all twelve reducer/format/assessment tests passed. Audio effect comparison confirms preserved source lifecycle logic, while live audio acceptance remains open in TASKS.

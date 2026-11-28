@@ -1,0 +1,229 @@
+use std::{net::SocketAddr, time::Duration};
+
+use serde_json::Value;
+
+use crate::services::native_http;
+
+use super::{error::AiError, model::ChatRequest};
+
+const MAX_AI_BODY: usize = 4 * 1024 * 1024;
+
+fn validated_endpoint(endpoint: &str) -> Result<SocketAddr, AiError> {
+    let authority = endpoint
+        .trim()
+        .strip_prefix("http://")
+        .ok_or_else(|| AiError::InvalidEndpoint("Native AI supports HTTP private-network endpoints only".into()))?;
+    let (host, path) = authority
+        .split_once('/')
+        .ok_or_else(|| AiError::InvalidEndpoint("AI endpoint must end with /v1".into()))?;
+    if !matches!(path, "v1" | "v1/") || host.contains('@') || host.contains('?') {
+        return Err(AiError::InvalidEndpoint("Invalid native AI endpoint".into()));
+    }
+    let address: SocketAddr = host
+        .parse()
+        .map_err(|_| AiError::InvalidEndpoint("Native AI requires an IPv4 address and port".into()))?;
+    match address {
+        SocketAddr::V4(value)
+            if (value.ip().is_loopback() && value.port() == 1430)
+                || ((value.ip().is_private() || value.ip().is_loopback())
+                    && value.port() == 1234) =>
+        {
+            Ok(address)
+        }
+        _ => Err(AiError::InvalidEndpoint("Native AI permits local service :1430 or private-network LM Studio :1234".into())),
+    }
+}
+
+fn classify_ai_http_failure(status: u16, body: &[u8]) -> String {
+    let diagnostic = serde_json::from_slice::<Value>(body)
+        .ok()
+        .and_then(|value| {
+            value
+                .pointer("/error/message")
+                .or_else(|| value.get("error"))
+                .and_then(Value::as_str)
+                .map(|message| {
+                    let message = message.to_ascii_lowercase();
+                    if message.starts_with("model unavailable:") {
+                        "model_mismatch: selected model is not loaded by the AI server; refresh AI model selection"
+                    } else if message.contains("response_format") || message.contains("json_schema") {
+                        "schema_rejected: server does not accept this structured response format"
+                    } else if message.contains("context budget") || message.contains("context length") {
+                        "context_limit: request exceeds the model context budget"
+                    } else if message.contains("unsupported message role") {
+                        "invalid_messages: unsupported chat role"
+                    } else {
+                        "invalid_request: server rejected the request"
+                    }
+                })
+        })
+        .unwrap_or("unknown_rejection: server did not return a recognized error response");
+    format!("AI request rejected (HTTP {status}): {diagnostic}")
+}
+
+pub(super) async fn models(endpoint: String, key: String) -> Result<Vec<String>, AiError> {
+    let address = validated_endpoint(&endpoint)?;
+    if !key.is_empty() && !address.ip().is_loopback() {
+        return Err(AiError::InvalidRequest(
+            "API keys cannot be sent over an unencrypted LAN connection".into(),
+        ));
+    }
+    let bytes = tauri::async_runtime::spawn_blocking(move || {
+        let authorization = if key.is_empty() {
+            None
+        } else {
+            Some(format!("Bearer {key}"))
+        };
+        let headers = authorization
+            .as_ref()
+            .map_or_else(Vec::new, |value| vec![("Authorization", value.as_str())]);
+        let (status, bytes) = native_http::request(
+            address,
+            "/v1/models",
+            "GET",
+            "application/json",
+            &[],
+            &headers,
+            MAX_AI_BODY,
+            Duration::from_secs(20),
+        ).map_err(AiError::Transport)?;
+        if status != 200 {
+            return Err(AiError::Rejected(format!("AI model discovery returned HTTP {status}")));
+        }
+        Ok::<_, AiError>(bytes)
+    })
+    .await
+    .map_err(|_| AiError::TaskFailed("discovery"))??;
+    let response: Value = serde_json::from_slice(&bytes)
+        .map_err(|_| AiError::InvalidResponse("Invalid AI model list".into()))?;
+    let models = response
+        .get("data")
+        .and_then(Value::as_array)
+        .ok_or_else(|| AiError::InvalidResponse("AI model list is missing data".into()))?
+        .iter()
+        .filter_map(|model| model.get("id").and_then(Value::as_str))
+        .filter(|id| !id.is_empty() && id.len() <= 256)
+        .map(str::to_owned)
+        .take(100)
+        .collect();
+    Ok(models)
+}
+
+pub(super) async fn complete(
+    endpoint: String,
+    model: String,
+    messages: Vec<Value>,
+    key: String,
+    schema: Option<Value>,
+    max_tokens: Option<u32>,
+) -> Result<String, AiError> {
+    let address = validated_endpoint(&endpoint)?;
+    if model.trim().is_empty()
+        || model.len() > 256
+        || messages.is_empty()
+        || messages.len() > 40
+        || key.len() > 512
+        || key
+            .chars()
+            .any(|character| character == '\r' || character == '\n')
+        || max_tokens.is_some_and(|tokens| !(64..=16384).contains(&tokens))
+    {
+        return Err(AiError::InvalidRequest("Invalid AI request".into()));
+    }
+    if !key.is_empty() && !address.ip().is_loopback() {
+        return Err(AiError::InvalidRequest(
+            "API keys cannot be sent over an unencrypted LAN connection".into(),
+        ));
+    }
+    let payload = ChatRequest::new(model, messages, schema, max_tokens);
+    let bytes = serde_json::to_vec(&payload)
+        .map_err(|_| AiError::InvalidRequest("Invalid AI request".into()))?;
+    if bytes.len() > 128 * 1024 {
+        return Err(AiError::InvalidRequest("AI request too large".into()));
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let authorization = if key.is_empty() {
+            None
+        } else {
+            Some(format!("Bearer {key}"))
+        };
+        let headers = authorization
+            .as_ref()
+            .map_or_else(Vec::new, |value| vec![("Authorization", value.as_str())]);
+        let (status, response) = native_http::request(
+            address,
+            "/v1/chat/completions",
+            "POST",
+            "application/json",
+            &bytes,
+            &headers,
+            MAX_AI_BODY,
+            Duration::from_secs(180),
+        ).map_err(AiError::Transport)?;
+        if status != 200 {
+            return Err(AiError::Rejected(classify_ai_http_failure(status, &response)));
+        }
+        let value: Value = serde_json::from_slice(&response)
+            .map_err(|_| AiError::InvalidResponse("Invalid AI completion response".into()))?;
+        if value
+            .pointer("/choices/0/finish_reason")
+            .and_then(Value::as_str)
+            == Some("length")
+        {
+            return Err(AiError::OutputLimit);
+        }
+        value
+            .pointer("/choices/0/message/content")
+            .and_then(Value::as_str)
+            .filter(|text| !text.trim().is_empty())
+            .map(str::to_owned)
+            .ok_or_else(|| AiError::InvalidResponse("AI returned no text".into()))
+    })
+    .await
+    .map_err(|_| AiError::TaskFailed("inference"))?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{classify_ai_http_failure, validated_endpoint};
+
+    #[test]
+    fn blocks_untrusted_destination_and_credentials() {
+        assert!(validated_endpoint("http://127.0.0.1:1430/v1").is_ok());
+        assert!(validated_endpoint("http://192.168.1.148:1234/v1/").is_ok());
+        for url in [
+            "https://example.com/v1",
+            "http://8.8.8.8:1234/v1",
+            "http://192.168.1.148:8888/v1",
+            "http://user@192.168.1.148:1234/v1",
+            "http://192.168.1.148:1234/v1/../../secret",
+        ] {
+            assert!(validated_endpoint(url).is_err(), "{url}");
+        }
+    }
+
+    #[test]
+    fn native_http_rejections_preserve_safe_failure_categories() {
+        let model = classify_ai_http_failure(
+            400,
+            br#"{"error":{"message":"model unavailable: private-model-name"}}"#,
+        );
+        assert!(model.contains("model_mismatch"));
+        assert!(!model.contains("private-model-name"));
+        let schema = classify_ai_http_failure(
+            400,
+            br#"{"error":{"message":"response_format does not match the required strict schema"}}"#,
+        );
+        assert!(schema.contains("schema_rejected"));
+        let invalid = classify_ai_http_failure(
+            422,
+            br#"{"error":{"message":"some unknown invalid user content"}}"#,
+        );
+        assert!(invalid.contains("invalid_request"));
+        assert!(!invalid.contains("user content"));
+        let malformed = classify_ai_http_failure(400, b"<html>secret</html>");
+        assert!(malformed.contains("unknown_rejection"));
+        assert!(!malformed.contains("secret"));
+    }
+
+}

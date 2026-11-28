@@ -1,5 +1,7 @@
 use std::collections::BTreeSet;
 
+use serde::{Deserialize, Serialize};
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VisualWord {
     pub id: i32,
@@ -7,10 +9,67 @@ pub struct VisualWord {
     pub english: String,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ImageVocabularyOptions {
+    pub grid_size: u8,
+    pub correct_count: u8,
+}
+
+impl Default for ImageVocabularyOptions {
+    fn default() -> Self {
+        Self {
+            grid_size: 3,
+            correct_count: 4,
+        }
+    }
+}
+
+impl ImageVocabularyOptions {
+    pub fn choice_count(self) -> usize {
+        usize::from(self.grid_size).pow(2)
+    }
+
+    pub fn valid(self) -> bool {
+        matches!(self.grid_size, 2..=4)
+            && self.correct_count >= 1
+            && usize::from(self.correct_count) < self.choice_count()
+            && self.correct_count <= 8
+    }
+
+    pub fn with_grid(self, grid_size: u8) -> Self {
+        if !(2..=4).contains(&grid_size) {
+            return self;
+        }
+        let mut next = Self { grid_size, ..self };
+        next.correct_count = next.correct_count.min((next.choice_count() - 1).min(8) as u8);
+        next
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ImageQuestionMode {
     OneOfThree,
     SelectAll,
+    Grid(ImageVocabularyOptions),
+}
+
+impl ImageQuestionMode {
+    pub fn required_count(self) -> usize {
+        match self {
+            Self::OneOfThree => 1,
+            Self::SelectAll => 2,
+            Self::Grid(options) => usize::from(options.correct_count),
+        }
+    }
+
+    pub fn valid_options_count(self, count: usize) -> bool {
+        match self {
+            Self::OneOfThree => count == 3,
+            Self::SelectAll => (4..=6).contains(&count),
+            Self::Grid(options) => options.valid() && count == options.choice_count(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -32,9 +91,7 @@ pub enum ImageQuestionError {
 impl std::fmt::Display for ImageQuestionError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let text = match self {
-            Self::NotEnoughVisualWords => {
-                "Not enough distinct, visually depictable words in this Word Set"
-            }
+            Self::NotEnoughVisualWords => "Not enough distinct, visually depictable words in this Word Set",
             Self::DuplicateWordId => "The Word Set contains duplicate word identifiers",
             Self::InvalidSelection => "Select valid picture answers before checking",
             Self::InvalidQuestion => "Generated image question is not internally consistent",
@@ -47,17 +104,11 @@ impl std::error::Error for ImageQuestionError {}
 
 impl ImageQuestion {
     pub fn validate(&self) -> Result<(), ImageQuestionError> {
-        let ids = self
-            .options
-            .iter()
-            .map(|word| word.id)
-            .collect::<BTreeSet<_>>();
-        if !(3..=6).contains(&self.options.len())
+        let ids = self.options.iter().map(|word| word.id).collect::<BTreeSet<_>>();
+        if !self.mode.valid_options_count(self.options.len())
             || ids.len() != self.options.len()
-            || self.correct_ids.is_empty()
+            || self.correct_ids.len() != self.mode.required_count()
             || !self.correct_ids.is_subset(&ids)
-            || (self.mode == ImageQuestionMode::OneOfThree && self.correct_ids.len() != 1)
-            || (self.mode == ImageQuestionMode::SelectAll && self.correct_ids.len() != 2)
             || self.options.iter().any(|word| {
                 word.id <= 0
                     || word.hanzi.trim().is_empty()
@@ -75,13 +126,29 @@ impl ImageQuestion {
     pub fn grade(&self, selected: &BTreeSet<i32>) -> Result<bool, ImageQuestionError> {
         self.validate()?;
         if selected.is_empty()
-            || (self.mode == ImageQuestionMode::OneOfThree && selected.len() != 1)
-            || selected
-                .iter()
-                .any(|id| !self.options.iter().any(|option| option.id == *id))
+            || (self.mode != ImageQuestionMode::SelectAll
+                && selected.len() != self.mode.required_count())
+            || selected.iter().any(|id| !self.options.iter().any(|option| option.id == *id))
         {
             return Err(ImageQuestionError::InvalidSelection);
         }
         Ok(*selected == self.correct_ids)
     }
+}
+
+pub fn toggle_selection(
+    selected: &BTreeSet<i32>,
+    mode: ImageQuestionMode,
+    id: i32,
+) -> BTreeSet<i32> {
+    if mode.required_count() == 1 {
+        return BTreeSet::from([id]);
+    }
+    let mut next = selected.clone();
+    if !next.remove(&id)
+        && (mode == ImageQuestionMode::SelectAll || next.len() < mode.required_count())
+    {
+        next.insert(id);
+    }
+    next
 }

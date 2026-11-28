@@ -34,3 +34,21 @@ The approved Statistics 2.0 UI uses a feature reducer and scoped context only fo
 The Record reference and replay panels read `currentTime / duration` from the active local browser audio element to render a progressing PCM waveform and offer accessible seeking; the reference text highlights progressively by character index. This highlight approximates timing and does not represent forced speech alignment. Playback progress is transient component state, not the reducer or persistent learning data.
 
 The `/record` route is composed within `crates/zipeek-web/src/pages/record/`. `mod.rs` mounts the feature controller and typed child views. `state.rs` owns target and workflow transitions, with a `RecordingId` identifying the current captured utterance. `audio.rs` owns the transient microphone WAV and its PCM-derived waveform. `controller.rs` owns local TTS/STT callbacks, cancellation, stale-request invalidation and the audio resource lifecycle. Target selection, reference, microphone, waveform and transcription panels render from typed properties and emit callbacks; they do not independently own speech requests or WAV buffers. The recorded payload is never in a Yew render-state value, and no audio persists beyond the route lifecycle. This is an authored, not yet WASM/browser-verified source boundary.
+
+## Practice host and quiz exercise ownership
+
+`pages/practice/local_session/` hosts a complete saved Practice session. It owns restoration, scheduling and generation readiness, outcome persistence, transitions, aggregate creature progress, history handling, leaving/resuming and final results. Its `registry/quiz.rs` adapter mounts the quiz for the current step and translates its assessment callback into the host's typed outcome contract.
+
+`pages/practice/local_quiz_session/` owns one Matching or Multiple Choice activity within that host. It has no independent session scheduler or persistence service. The similar names describe different lifetimes and do not require merging their reducers or moving session storage into the quiz. Existing imports go through `local_quiz_session/mod.rs`, which re-exports LocalQuizSession, LocalQuizSessionProps and LocalQuizMode.
+
+| Module | Responsibility |
+| --- | --- |
+| `session.rs` | Quiz component, interaction owner, pair callbacks, feedback timeout, assessment dispatch and shared exercise surface |
+| `state.rs` | Quiz mode/format contract, coupled selections/matches/mistakes reducer and reducer tests |
+| `round.rs` | Dictionary or supplied-word preparation, seeded round creation and stale-loading invalidation |
+| `audio.rs` | Scoped audio preparation, progress/failure/retry state, cancellation and owned audio disposal |
+| `assessment.rs` | Completion gating and existing MCQ/Matching assessment construction |
+| `matching.rs`, `multiple_choice.rs` | Typed exercise view components with existing selectors, layout and controls |
+| `tile.rs` | Matching tile appearance and accessible state presentation |
+
+The views receive typed props and callbacks; there is no additional global or session context. The registry remains the boundary between exercise-local work and durable session progression. This extraction preserves the established seeded generation, final verdict/mistake semantics, audio lifecycle and public integration surface.

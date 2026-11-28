@@ -88,7 +88,7 @@ pub(crate) async fn complete_scene<M: serde::Serialize>(
     let native = tauri_ai::enabled();
     let transport = if native { "tauri" } else { "browser_sse" };
     web_sys::console::info_1(&format!(
-        "[ai.scene] start transport={transport} schema=image_scene strict=true output_budget=512"
+        "[ai.scene] start transport={transport} schema=image_scene strict=true output_budget=1024"
     ).into());
     let result = if native {
         tauri_ai::complete(
@@ -97,7 +97,7 @@ pub(crate) async fn complete_scene<M: serde::Serialize>(
             messages,
             &api_key_for_request(),
             Some(serde_json::to_value(&schema).map_err(|_| "Could not serialize scene schema".to_owned())?),
-            Some(512),
+            Some(1024),
         )
         .await
     } else {
@@ -108,7 +108,7 @@ pub(crate) async fn complete_scene<M: serde::Serialize>(
                 messages,
                 &api_key_for_request(),
                 Some(&schema),
-                Some(512),
+                Some(1024),
                 |_| {},
             )
             .await
@@ -168,16 +168,12 @@ fn scene_response_diagnostic(text: &str) -> String {
     }
     match serde_json::from_str::<serde_json::Value>(trimmed) {
         Ok(serde_json::Value::Object(object)) => {
-            let sentence_type = match object.get("sentence") {
-                Some(serde_json::Value::String(_)) => "string",
-                Some(_) => "other",
-                None => "missing",
-            };
+            let line_count = object.get("scene_lines").and_then(serde_json::Value::as_array).map(|lines| lines.len());
             format!(
-                "response_shape=json_object keys={} sentence_type={} unexpected_keys={}",
+                "response_shape=json_object keys={} scene_lines_count={} unexpected_keys={}",
                 object.len(),
-                sentence_type,
-                object.keys().any(|key| key != "sentence"),
+                line_count.map_or_else(|| "missing".to_owned(), |count| count.to_string()),
+                object.keys().any(|key| key != "scene_lines"),
             )
         }
         Ok(_) => "response_shape=json_non_object".to_owned(),
@@ -189,22 +185,7 @@ fn scene_response_diagnostic(text: &str) -> String {
     }
 }
 
-pub(crate) fn log_scene_validation(attempt: u8, raw: &str, error: &str) {
-    let category = if error.contains("unfinished reasoning") {
-        "unfinished_reasoning"
-    } else if error.contains("no final JSON") {
-        "missing_final_json"
-    } else if error.contains("JSON contract") {
-        "invalid_json_contract"
-    } else if error.contains("omitted required vocabulary") {
-        "missing_required_subject"
-    } else if error.contains("too long") {
-        "prompt_length_limit"
-    } else if error.contains("concise sentence") {
-        "invalid_sentence"
-    } else {
-        "validation_failure"
-    };
+pub(crate) fn log_scene_validation(attempt: u8, raw: &str, category: &str) {
     let diagnostic = scene_response_diagnostic(raw);
     web_sys::console::error_1(&format!(
         "[ai.scene] validation_failed attempt={attempt} category={category} {diagnostic} chars={}",
@@ -714,12 +695,12 @@ mod scene_diagnostic_tests {
 
     #[test]
     fn reports_json_contract_shape_without_serializing_values() {
-        let summary = scene_response_diagnostic(r#"{"sentence":"Sensitive scene text"}"#);
+        let summary = scene_response_diagnostic(r#"{"scene_lines":["Sensitive scene text"]}"#);
         assert!(summary.contains("response_shape=json_object"));
-        assert!(summary.contains("sentence_type=string"));
+        assert!(summary.contains("scene_lines_count=1"));
         assert!(!summary.contains("Sensitive"));
         let summary = scene_response_diagnostic(r#"{"unexpected":"Sensitive scene text"}"#);
-        assert!(summary.contains("sentence_type=missing"));
+        assert!(summary.contains("scene_lines_count=missing"));
         assert!(summary.contains("unexpected_keys=true"));
         assert!(!summary.contains("Sensitive"));
     }

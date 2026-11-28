@@ -13,7 +13,8 @@ pub(super) fn select_exercise_stage(flow: &mut PracticeSetupFlow, stage: Exercis
     if flow.step != PracticeStep::Exercises {
         return false;
     }
-    if stage == ExerciseStage::Configure && flow.draft.exercise_ids.is_empty() {
+    if stage == ExerciseStage::Configure && flow.draft.exercise_ids.is_empty()
+ {
         return false;
     }
     flow.exercise_stage = stage;

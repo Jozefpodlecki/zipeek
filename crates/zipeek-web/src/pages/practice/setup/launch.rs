@@ -19,6 +19,7 @@ pub(super) fn start(
     personal_sets: Result<Vec<UserWordSet>, String>,
     storage: web_sys::Storage,
     exercise_options: PracticeExerciseOptions,
+    debug_load_ms: u32,
     can_start: bool,
     needs_tts: bool,
     flow: UseReducerHandle<PracticeSetupFlow>,
@@ -56,6 +57,7 @@ pub(super) fn start(
                     &personal_sets,
                     &storage,
                     exercise_options,
+                    debug_load_ms,
                 ) {
                     Ok(id) => {
                         navigator.push(&Route::LocalPracticeSession { id });

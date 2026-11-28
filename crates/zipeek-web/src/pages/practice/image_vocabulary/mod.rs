@@ -199,6 +199,7 @@ fn mode_button(props: &ModeButtonProps) -> Html {
     let action = match mode {
         ImageQuestionMode::OneOfThree => "one-of-three",
         ImageQuestionMode::SelectAll => "select-all",
+        ImageQuestionMode::Grid(_) => "grid",
     };
     let element_classes_1 = classes!(
         "rounded-lg",
@@ -314,6 +315,7 @@ fn image_question_panel(props: &ImageQuestionPanelProps) -> Html {
     let title = match session.mode {
         ImageQuestionMode::OneOfThree => "Which Hanzi matches the scene?",
         ImageQuestionMode::SelectAll => "Select every Hanzi shown in the scene",
+        ImageQuestionMode::Grid(_) => "Which words are shown?",
     };
     let verdict = if session.checked {
         session

@@ -8,6 +8,7 @@ mod config;
 mod error;
 mod inference;
 mod jobs;
+pub mod protocol;
 mod storage;
 
 use std::{net::SocketAddr, sync::Arc};

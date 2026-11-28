@@ -4,11 +4,15 @@ The authoritative current contract is [Practice outcomes and session lifecycle](
 
 ## Information hierarchy
 
-1. Display a clear completion heading and accessible count of completed exercise slots.
-2. Show a stacked horizontal distribution of Correct, Partially correct and Incorrect outcomes, alongside the three numeric counts as text.
-3. Show type-specific secondary details only when relevant. Matching may show correct pairs and incorrect attempts. Hanzi writing may show assisted strokes. Translation may include evaluator-specific feedback.
-4. Show separately recorded skips without counting them as scored verdicts. A skipped exercise normally receives a replacement, so skips are attempts rather than completed slots.
-5. Show a primary Practice again action that retains the saved session configuration and starts fresh eligible content. Provide a secondary action returning to Practice Setup without erasing preferences.
+1. Use one compact results card with a single Session results heading. Show the completed exercise count once, alongside the total mistakes actually supplied by exercise assessments. Omit repeated congratulatory copy, Practice complete, the Session progress card and the separate completion progress bar.
+2. Show a compact stacked distribution of Correct, Partially correct and Incorrect final outcomes, alongside the three numeric counts. Mistakes are cumulative incorrect attempts and are independent of final verdicts; eventual correct matching does not erase earlier mistakes.
+3. Sum assessment-level mistake counts once. Do not add item-level evidence again. If some completed exercises do not report mistakes, label the known sum Reported mistakes and state the coverage gap. If none report, show Unavailable instead of a false zero. Completion-only results do not imply correctness or mistake evidence.
+4. Show skips only when explicitly recorded and nonzero, separately from scored verdicts. Do not infer skips from missing results. A skipped exercise normally receives a replacement, so skips are attempts rather than completed slots.
+5. Keep the save status, recovery/retry and existing navigation actions directly beneath the results in the same card. Pending, disabled-history and failed-save states remain explicit. The approved navigation target remains a Practice again action that retains session configuration and starts fresh eligible content, plus a secondary return to Practice Setup. Current code instead opens Practice Setup from Practice again and uses Explore vocabulary as its secondary action. This presentation-only change preserves that behavior; reconciling the discrepancy requires a separate behavior change.
+
+Type-specific secondary details, such as assisted writing strokes or evaluator feedback, remain appropriate only where actually reported and useful.
+
+Fit the card, compact creature toolbar and actions within ordinary desktop heights, including 1280x720 and 1366x768. Allow natural scrolling on short/narrow screens and for long error details rather than clipping content or disabling overflow.
 
 ## State and accessibility
 

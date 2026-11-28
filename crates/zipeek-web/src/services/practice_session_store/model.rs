@@ -23,6 +23,7 @@ pub(crate) enum ExerciseReadiness {
 pub(crate) enum ExerciseConfiguration {
     CharacterBuilder(CharacterBuilderOptions),
     SentenceBuilder(SentenceBuilderOptions),
+    ImageVocabulary(zipeek_exercises::image_questions::ImageVocabularyOptions),
     TypePinyin(TypePinyinOptions),
     WriteHanzi(WriteHanziOptions),
     ListeningChoice(ListeningChoiceOptions),
@@ -40,17 +41,24 @@ pub(crate) enum ExerciseConfiguration {
     },
     Narrative(zipeek_exercises::ai_narrative::NarrativeSettings),
     SentenceTransformation(crate::models::SentenceTransformationOptions),
+    #[cfg(debug_assertions)]
+    TestExercise { duration_ms: u32 },
     Standard,
 }
 
 impl ExerciseConfiguration {
     pub fn for_exercise(exercise_id: &str) -> Self {
         match exercise_id {
+            #[cfg(debug_assertions)]
+            "test-exercise" => Self::TestExercise { duration_ms: 5_000 },
             "character-builder" => Self::CharacterBuilder(CharacterBuilderOptions::default()),
             "sentence-builder" => Self::SentenceBuilder(SentenceBuilderOptions::default()),
             "type-pinyin" => Self::TypePinyin(TypePinyinOptions::default()),
             "write-hanzi" => Self::WriteHanzi(WriteHanziOptions::default()),
             "listening-choice" => Self::ListeningChoice(ListeningChoiceOptions::default()),
+            "image-vocabulary" => Self::ImageVocabulary(
+                zipeek_exercises::image_questions::ImageVocabularyOptions::default(),
+            ),
             "matching" => Self::Quiz {
                 formats: vec!["hanzi-eng".to_owned()],
                 reverse_matching: false,

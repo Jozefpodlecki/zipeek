@@ -89,3 +89,9 @@ for that round so the learner can identify problematic vocabulary before retryin
 Keep raw network and acoustic-model diagnostics in development logs rather than
 in visible UI. A synthesis request that exhausts acoustic frames without EOS
 is an inference failure, not a connectivity or vocabulary-selection failure.
+
+## Session presentation (approved 2026-11-28)
+
+Keep matching columns aligned using shared rows that grow for Hanzi, pinyin or longer glosses. Selection uses a restrained theme outline and selection symbol. Matched tiles use neutral surfaces, disabled controls and an accessible matched description, without check icons, bright full-board green fills or fading the text. Wrong attempts retain error feedback with a cross symbol.
+
+Do not show the numeric pair/mistake counter below the board. Announce local progress accessibly and retain the existing scoring. Continue is a right-aligned Play icon with an accessible name and tooltip, enabled only when all pairs are matched. Compact animal progress and Back belong to the shared session toolbar immediately above the exercise.

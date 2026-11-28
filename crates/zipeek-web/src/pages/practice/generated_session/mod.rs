@@ -11,7 +11,6 @@ pub struct GeneratedPracticeProps {
     pub raw: String,
     pub exercise_id: String,
     pub seed: u64,
-    pub on_completed: Callback<()>,
     pub on_scored: Callback<bool>,
     pub on_regenerate: Callback<MouseEvent>,
 }
@@ -20,7 +19,17 @@ pub struct GeneratedPracticeProps {
 pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
     let body = match GeneratedInstance::decode(&props.raw, &props.exercise_id) {
         Err(error) => {
-            html! { <p role="alert">{format!("This generated exercise is invalid: {error}")}</p> }
+            if props.exercise_id == "image-vocabulary" {
+                html! {
+                    <div role="alert" class="mx-auto max-w-xl space-y-3 rounded-2xl border border-line bg-surface p-5">
+                        <p>{format!("The saved picture exercise is invalid: {error}")}</p>
+                        <button type="button" class="min-h-11 rounded-lg bg-brand-action px-4 text-white"
+                            onclick={props.on_regenerate.clone()}>{"Regenerate image"}</button>
+                    </div>
+                }
+            } else {
+                html! { <p role="alert">{format!("This generated exercise is invalid: {error}")}</p> }
+            }
         }
         Ok(GeneratedInstance::StoryBuilder { content }) => html! {
             <narrative::StoryPractice key={props.raw.clone()} content={content} on_scored={props.on_scored.clone()} />
@@ -45,6 +54,7 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
         Ok(GeneratedInstance::ImageVocabulary {
             choices,
             correct_ids,
+            grid_size,
             image_url,
             scene,
         }) => html! {
@@ -52,9 +62,11 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
                 key={props.raw.clone()}
                 choices={choices}
                 correct_ids={correct_ids}
+                grid_size={grid_size}
+                seed={props.seed}
                 image_url={image_url}
                 scene={scene}
-                on_completed={props.on_completed.clone()}
+                on_scored={props.on_scored.clone()}
                 on_regenerate={props.on_regenerate.clone()}
             />
         },

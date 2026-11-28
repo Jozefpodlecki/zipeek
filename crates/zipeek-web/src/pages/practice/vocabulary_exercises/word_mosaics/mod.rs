@@ -2,6 +2,7 @@ use crate::services::practice_session_store::{
     AssessmentCapability, AssessmentEvidence, ExerciseVerdict,
 };
 use yew::prelude::*;
+use yew_icons::{Icon, IconData};
 use zipeek_core::Word;
 
 use super::super::{
@@ -92,13 +93,13 @@ pub(super) fn word_mosaics(props: &WordMosaicsProps) -> Html {
                     let game = game.clone();
                     let tiles = tiles.clone();
                     let on_select = Callback::from(move |_| game.dispatch(MosaicAction::Select { index: tile, tiles: tiles.clone() }));
-                    let element_classes_1 = classes!(
-                                "min-h-28", "rounded-xl", "border", "p-3", "text-center",
-                                "text-xl", "break-words", "bg-raised",
-                                if is_matched { "opacity-20" } else { "opacity-100" },
-                                if is_selected { "border-brand-action" } else { "border-line" },
-                                if !is_matched && !is_selected { "hover:border-brand-action" } else { "" },
-                            );
+                    let tile_classes = classes!(
+                        "relative", "min-h-28", "rounded-xl", "border", "px-7", "py-3",
+                        "text-center", "text-xl", "break-words", "text-ink",
+                        "transition-colors", "motion-reduce:transition-none",
+                        "focus-visible:outline", "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent",
+                        if is_matched { "border-line bg-surface" } else if is_selected { "border-brand-action bg-accent-soft ring-1 ring-brand-action" } else { "border-line bg-raised hover:border-brand-action hover:bg-accent-soft" },
+                    );
                     html! {
                         <button
                             type="button"
@@ -108,9 +109,17 @@ pub(super) fn word_mosaics(props: &WordMosaicsProps) -> Html {
                             disabled={is_matched}
                             aria-pressed={is_selected.to_string()}
                             onclick={on_select}
-                            class={element_classes_1}
+                            class={tile_classes}
                             lang={if english { "en" } else { "zh-Hans" }}
                         >
+                            {if is_matched {
+                                html! { <span class="sr-only">{"Matched"}</span> }
+                            } else if is_selected {
+                                html! { <span class="absolute right-2 top-2 text-brand-action">
+                                    <Icon data={IconData::LUCIDE_CIRCLE_DOT} width="16" height="16" />
+                                    <span class="sr-only">{"Selected"}</span>
+                                </span> }
+                            } else { Html::default() }}
                             {label}
                         </button>
                     }

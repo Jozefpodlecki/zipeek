@@ -166,6 +166,8 @@ impl PracticeDraft {
             ("sentence-transformation", "sentence-transformation"),
             ("spot-mistake", "spot-mistake"),
             ("write-hanzi", "write-hanzi"),
+            #[cfg(debug_assertions)]
+            ("test-exercise", "test-exercise"),
         ] {
             if self.has_exercise(id) {
                 tabs.push(tab);
@@ -214,6 +216,10 @@ impl PracticeDraft {
 
     pub fn validate_for_scored_session(&self) -> Result<(), DraftError> {
         self.validate()?;
+        #[cfg(debug_assertions)]
+        if self.has_exercise("test-exercise") {
+            return Err(DraftError::UnsupportedAssessment("test-exercise".to_owned()));
+        }
         for id in &self.exercise_ids {
             if matches!(
                 id.as_str(),

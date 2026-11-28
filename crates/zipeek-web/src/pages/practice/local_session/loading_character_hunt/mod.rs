@@ -109,13 +109,15 @@ pub(super) fn loading_character_hunt(props: &LoadingCharacterHuntProps) -> Html 
                     />
                 }
             } else {
-                <p class="mt-3 text-center text-xs text-muted" data-character-hunt-loading="" aria-live="polite">
-                    {match &state.load {
-                        HuntLoad::Loading => "Finding characters for the waiting game…",
-                        HuntLoad::Failed => "Character Hunt is unavailable for this vocabulary.",
-                        HuntLoad::Ready(_) => "",
-                    }}
-                </p>
+                html! {
+                    <p class="mt-3 text-center text-xs text-muted" data-character-hunt-loading="" aria-live="polite">
+                        {match &state.load {
+                            HuntLoad::Loading => "Finding characters for the waiting game…",
+                            HuntLoad::Failed => "Character Hunt is unavailable for this vocabulary.",
+                            HuntLoad::Ready(_) => "",
+                        }}
+                    </p>
+                }
             }}
         </section>
     }

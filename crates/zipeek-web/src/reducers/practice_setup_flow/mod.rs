@@ -48,6 +48,8 @@ pub(crate) struct PracticeSetupFlow {
     pub active_tab: &'static str,
     pub start_failed: bool,
     pub exercise_options: PracticeExerciseOptions,
+    #[cfg(debug_assertions)]
+    pub debug_load_ms: u32,
 }
 
 pub(crate) enum PracticeSetupAction {
@@ -62,6 +64,8 @@ pub(crate) enum PracticeSetupAction {
     Back,
     Continue,
     ToggleExercise(&'static str),
+    #[cfg(debug_assertions)]
+    SetDebugLoadMs(u32),
     SelectTab(&'static str),
     SetVocabulary(VocabularySource),
     ToggleHskBand(HskBand),
@@ -69,6 +73,8 @@ pub(crate) enum PracticeSetupAction {
     ToggleFormat(ExerciseVariant),
     SetMatchingColumnOrder(MatchingColumnOrder),
     SetMatchingPairs(u8),
+    SetImageGridSize(u8),
+    SetImageCorrectCount(u8),
     SetPassageSentences(u8),
     SetDialogueTurns(u8),
     SetNarrativeGrammar(u8),
@@ -100,6 +106,21 @@ pub(crate) enum PracticeSetupAction {
 }
 
 impl PracticeSetupFlow {
+    pub(crate) fn has_debug_test(&self) -> bool {
+        cfg!(debug_assertions) && self.draft.has_exercise("test-exercise")
+    }
+
+    pub(crate) fn test_duration_ms(&self) -> u32 {
+        #[cfg(debug_assertions)]
+        {
+            self.debug_load_ms
+        }
+        #[cfg(not(debug_assertions))]
+        {
+            5_000
+        }
+    }
+
     fn preferred_configuration_tab(&self) -> &'static str {
         self.draft
             .configuration_tabs()
@@ -135,6 +156,8 @@ impl PracticeSetupFlow {
             active_tab: "matching",
             start_failed: false,
             exercise_options: PracticeExerciseOptions::default(),
+            #[cfg(debug_assertions)]
+            debug_load_ms: 5_000,
         }
     }
 }
@@ -208,7 +231,7 @@ impl Reducible for PracticeSetupFlow {
             }
             PracticeSetupAction::ToggleExercise(id) => {
                 if zipeek_exercises::definition::definition(id).is_none()
-                    || (!next.advanced && !QUICK_EXERCISES.contains(&id))
+                    || (!next.advanced && !QUICK_EXERCISES.contains(&id) && id != "test-exercise")
                 {
                     return self;
                 }
@@ -232,6 +255,12 @@ impl Reducible for PracticeSetupFlow {
                     return self;
                 }
                 next.active_tab = tab;
+            }
+            #[cfg(debug_assertions)]
+            PracticeSetupAction::SetDebugLoadMs(duration) => {
+                if (500..=60_000).contains(&duration) {
+                    next.debug_load_ms = duration;
+                }
             }
             PracticeSetupAction::SetVocabulary(source) => next.draft.vocabulary = source,
             PracticeSetupAction::ToggleHskBand(band) => {
@@ -278,6 +307,19 @@ impl Reducible for PracticeSetupFlow {
             }
             PracticeSetupAction::SetMatchingShowPinyin(enabled) => {
                 next.exercise_options.matching_show_pinyin = enabled;
+            }
+            PracticeSetupAction::SetImageGridSize(size) => {
+                let candidate = next.exercise_options.image_vocabulary.with_grid(size);
+                if candidate.valid() {
+                    next.exercise_options.image_vocabulary = candidate;
+                }
+            }
+            PracticeSetupAction::SetImageCorrectCount(count) => {
+                let mut candidate = next.exercise_options.image_vocabulary;
+                candidate.correct_count = count;
+                if candidate.valid() {
+                    next.exercise_options.image_vocabulary = candidate;
+                }
             }
             PracticeSetupAction::SetMatchingPairs(count) => {
                 if (2..=7).contains(&count) {
@@ -385,3 +427,37 @@ impl Reducible for PracticeSetupFlow {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(all(test, debug_assertions))]
+mod debug_test_tests {
+    use super::{PracticeSetupAction, PracticeSetupFlow};
+    use yew::Reducible;
+
+    #[test]
+    fn test_exercise_uses_normal_draft_selection() {
+        let mut state = PracticeSetupFlow::with_source(None);
+        state.advanced = true;
+        let state = std::rc::Rc::new(state).reduce(PracticeSetupAction::ToggleExercise("test-exercise"));
+        assert!(state.has_debug_test());
+        assert!(state.draft.has_exercise("test-exercise"));
+        assert_eq!(state.active_tab, "test-exercise");
+        let state = state.reduce(PracticeSetupAction::SetDebugLoadMs(3_500));
+        assert_eq!(state.debug_load_ms, 3_500);
+        let state = state.reduce(PracticeSetupAction::SetDebugLoadMs(0));
+        assert_eq!(state.debug_load_ms, 3_500);
+        let state = state.reduce(PracticeSetupAction::ToggleExercise("test-exercise"));
+        assert!(!state.has_debug_test());
+    }
+
+    #[test]
+    fn test_exercise_can_be_scheduled_with_other_exercises() {
+        let mut state = PracticeSetupFlow::with_source(None);
+        state.advanced = true;
+        let state = std::rc::Rc::new(state)
+            .reduce(PracticeSetupAction::ToggleExercise("test-exercise"));
+        let state = state.reduce(PracticeSetupAction::ToggleExercise("matching"));
+        assert!(state.has_debug_test());
+        assert!(state.draft.has_exercise("matching"));
+        assert!(state.draft.supports_local_vocabulary_session());
+    }
+}

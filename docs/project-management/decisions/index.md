@@ -146,3 +146,15 @@ The user approved icon navigation inside the setup path widget and clearer Pictu
 ## Desktop development model approval (2026-11-27)
 
 The user approved an explicit task-scoped GGUF path for desktop development. See [the model-path decision](process-and-infra.md#desktop-development-gguf-path-2026-11-27).
+
+## Compact Practice workspace approval (2026-11-28)
+
+The user approved compact animal/workspace spacing, nearby Back navigation, icon-only session Continue, removal of visible matching counters and improved selected/matched tiles. See [the workspace decision](web-and-ui.md#compact-practice-workspace-and-matching-states-2026-11-28).
+
+## Compact session results approval (2026-11-28)
+
+The user approved compact results, actual reported mistake totals and removal of matched check icons. See [the summary and matched-icon amendment](web-and-ui.md#compact-session-results-and-matched-icon-removal-2026-11-28).
+
+## Local quiz modularization (2026-11-28)
+
+Approved source modularization retains the saved-session host and single-quiz exercise as distinct owners. See [the ownership record](foundations.md#local-quiz-module-ownership-2026-11-28).

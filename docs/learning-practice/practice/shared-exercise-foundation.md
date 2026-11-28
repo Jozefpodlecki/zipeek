@@ -23,10 +23,10 @@ Use composition and typed props/actions rather than a large conditional componen
 - Show a short, accessible action instruction with a `yew_icons` icon near the input. Retain task-specific Chinese sentences, vocabulary meanings and local progress labels as actual exercise content, not redundant exercise-type titles. The standalone Speaking route may keep its page heading; in-session Speaking uses the shared microphone instruction instead. Resumable Character Hunt uses the shared search instruction.
 - Retain the existing themed `CreatureProgress` animal and animated reveal at the top of the session. The animal remains outside the transitioning exercise subtree and does not get remounted when advancing.
 - Transition the exercise workspace between steps with the already-pinned `animato` crate. Respect `prefers-reduced-motion`, keep progression and persistence immediate, and avoid duplicate action invocation during transition.
-- Center the active exercise workspace in the available region below animal progress, while allowing taller activities to scroll.
+- Keep the active exercise workspace directly below compact animal progress with a consistent small gap. Use natural document scrolling for taller activities instead of centering the workspace in unused viewport height.
 - Display session position, such as `Exercise 2 of 5`, consistently. Distinguish it from exercise-local `3 of 8 pairs matched` or `Stroke 4 of 7`.
 - Display instructions close to the activity; show mistake counts only when meaningful and comprehensible.
-- A single top-right **Leave Practice** control saves progress for resumption. Do not duplicate an Exit practice button in the card. Ending or discarding a session is a separate explicit action.
+- A single **Leave Practice** control at the left of the workspace toolbar beside animal progress saves progress for resumption. Do not duplicate an Exit practice button in the card. Ending or discarding a session is a separate explicit action.
 - Use shared rules for selected, incorrect, partial, correct, assisted, waiting, completed and disabled states. Each state needs text or shape signals in addition to color.
 - Preserve current Zipeek dark-violet visual identity and scenic immersive Practice layout; responsive and reduced-motion modes must remain operable.
 
@@ -93,3 +93,17 @@ This consolidation is presentation-only and does not imply that every activity u
 The session page now supplies one `Callback<ExerciseOutcome>` to the exercise registry. Definition adapters convert existing `Callback<()>` completion and `Callback<bool>` score interfaces into the current persisted `ExerciseOutcome::Completed` or `ExerciseOutcome::Scored { earned, possible }` forms. This removes outcome-shape translation from the session page and makes the registry boundary typed while retaining current gameplay semantics. A focused test checks both conversions.
 
 This does not yet implement the approved three-verdict result model, partial credit, per-attempt evidence, or a unified retry/hint journal. Those contracts require an explicit model and persistence change before rollout to the remaining gameplay components. The creature progress component, its top placement and the `animato` transition are unchanged.
+
+## Compact session controls (approved 2026-11-28)
+
+The session toolbar shares the exercise workspace width. Back is an icon control at its left, beside centered animal progress, rather than fixed to the window corner. Animal artwork retains its aspect ratio, themed reveal and stable mounting across steps. The exercise follows directly below the toolbar; taller content scrolls naturally.
+
+Shared Continue actions use a right-aligned Play icon with an accessible name, tooltip, visible keyboard focus and the exercise's existing completion gating. Check, Reply, Finish and other gameplay actions retain their specific semantics. Hosted Character Hunt uses the same Continue component. Matching retains progress and mistake accounting for accessible announcements and results, with no visible numeric counter below the board.
+
+Matching columns share row geometry while keeping independently shuffled answer order. Selected tiles use a single thin outline, restrained theme fill and a selection symbol. Matching and Word Mosaics matched tiles retain readable text on a neutral surface with disabled semantics and an accessible matched description, without check icons; incorrect attempts use a cross as well as error color. These states never depend on color alone.
+
+Browser acceptance checks toolbar proximity, responsive overflow, matching row geometry, selected/matched semantics, hidden counters, icon-only actions and completion on both root and Pages paths. Shared layout applies across registered exercise types; representative browser runs do not establish full acceptance of every exercise family.
+
+## Local quiz implementation boundary
+
+Matching and Multiple Choice are mounted by `local_session/registry/quiz.rs` through `local_quiz_session/mod.rs`. The former belongs to the saved session host; the latter re-exports the single-exercise quiz component. Quiz interaction, round loading, audio, assessment and typed views are separate modules under `local_quiz_session/`. Session scheduling, persistence, transitions and final results remain under `local_session/`. See [UI ownership](../../architecture/ui-architecture.md#practice-host-and-quiz-exercise-ownership). The refactor does not change exercise outcomes or introduce a second session lifecycle.

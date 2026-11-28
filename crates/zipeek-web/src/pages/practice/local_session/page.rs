@@ -134,6 +134,12 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                                             _ => None,
                                         })
                                         .unwrap_or_default();
+                                    let image_options = started.exercise_configurations.get("image-vocabulary")
+                                        .and_then(|config| match config {
+                                            crate::services::practice_session_store::ExerciseConfiguration::ImageVocabulary(options) => Some(*options),
+                                            _ => None,
+                                        })
+                                        .unwrap_or_default();
                                     let result = practice_generated::prepare(
                                         &exercise_id,
                                         &vocabulary,
@@ -142,6 +148,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                                         translation_ordinal,
                                         matching_pairs,
                                         narrative,
+                                        image_options,
                                         &dictionary,
                                         &storage,
                                     )
@@ -258,10 +265,12 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                     }
                     let store = PracticeSessionStore::new(storage.clone());
                     let result = match current.current_step() {
-                        Some(step) if step.exercise_id == "image-vocabulary"
-                            && matches!(&step.readiness, ExerciseReadiness::Ready) => {
-                                persistence::regenerate_image(&store, current, &step_id)
-                            }
+                        Some(step)
+                            if step.exercise_id == "image-vocabulary"
+                                && matches!(&step.readiness, ExerciseReadiness::Ready) =>
+                        {
+                            persistence::regenerate_image(&store, current, &step_id)
+                        }
                         _ => persistence::retry_generation(&store, current, &step_id),
                     };
                     session.dispatch(SessionAction::Replace(Some(result)));
@@ -320,8 +329,8 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
         }
         _ => None,
     };
-    let layout_classes = "flex min-h-0 w-full flex-1 flex-col items-center gap-3 sm:gap-4";
-    let content_classes = "flex min-h-0 w-full flex-1 flex-col justify-center py-2 sm:py-4";
+    let layout_classes = "flex min-h-0 w-full flex-col items-center gap-3 sm:gap-4";
+    let content_classes = "w-full min-w-0";
     let transition_step = match &session.snapshot {
         Some(Ok(saved)) if !saved.is_completed() => saved
             .current_step()
@@ -332,20 +341,22 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
         None => "restoring".to_owned(),
     };
     html! {
-        <main class="mx-auto flex min-h-dvh w-full max-w-7xl flex-col px-2 pb-6 pt-12 sm:px-5 sm:pb-8 sm:pt-10">
-            <span data-practice-leave="">
-            {if !matches!(&session.snapshot, Some(Ok(saved)) if saved.is_completed()) { html! {
-                <Link<Route> to={Route::PracticeSetup}
-                    classes="fixed right-4 top-4 z-30 inline-flex size-11 items-center justify-center rounded-full border border-line bg-surface/95 text-ink shadow-lg backdrop-blur-md transition-[background-color,border-color,transform] duration-200 hover:-translate-x-0.5 hover:border-brand-action hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none">
-                    <Icon data={IconData::LUCIDE_ARROW_LEFT} width="22" height="22" />
-                    <span class="sr-only">{"Leave session"}</span>
-                </Link<Route>>
-            } } else { Html::default() }}
-            </span>
-            <div class={layout_classes} data-practice-progress-layout="top">
+        <main class="mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-3 py-4 sm:px-5 sm:py-6">
+            <div class="relative mb-3 flex min-h-11 w-full items-center justify-center" data-practice-session-toolbar="">
+                <span class="absolute left-0 top-1/2 z-10 -translate-y-1/2" title="Leave session" data-practice-leave="">
+                {if !matches!(&session.snapshot, Some(Ok(saved)) if saved.is_completed()) { html! {
+                    <Link<Route> to={Route::PracticeSetup}
+                        classes="inline-flex size-11 items-center justify-center rounded-full border border-line bg-surface/95 text-ink shadow-lg backdrop-blur-md transition-[background-color,border-color,transform] duration-200 hover:-translate-x-0.5 hover:border-brand-action hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none">
+                        <Icon data={IconData::LUCIDE_ARROW_LEFT} width="22" height="22" />
+                        <span class="sr-only">{"Leave session"}</span>
+                    </Link<Route>>
+                } } else { Html::default() }}
+                </span>
                 {if let Some((completed, total, endless)) = progress {
                     html! { <CreatureProgress {completed} {total} {endless} /> }
                 } else { Html::default() }}
+            </div>
+            <div class={layout_classes} data-practice-progress-layout="top">
                 <div class={content_classes}>
                     <div class="practice-round mx-auto w-full max-w-4xl" data-practice-exercise-workspace="">
                         <ExerciseTransition step_id={transition_step}>

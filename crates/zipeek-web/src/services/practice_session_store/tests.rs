@@ -1726,9 +1726,16 @@ fn image_regeneration_requeues_an_unscored_ready_image() {
         "choices": [
             {"id": 1, "hanzi": "山", "english": "mountain"},
             {"id": 2, "hanzi": "水", "english": "water"},
-            {"id": 3, "hanzi": "花", "english": "flower"}
+            {"id": 3, "hanzi": "花", "english": "flower"},
+            {"id": 4, "hanzi": "猫", "english": "cat"},
+            {"id": 5, "hanzi": "狗", "english": "dog"},
+            {"id": 6, "hanzi": "树", "english": "tree"},
+            {"id": 7, "hanzi": "鱼", "english": "fish"},
+            {"id": 8, "hanzi": "书", "english": "book"},
+            {"id": 9, "hanzi": "鸟", "english": "bird"}
         ],
-        "correct_ids": [1],
+        "correct_ids": [1, 2, 3, 4],
+        "grid_size": 3,
         "image_url": "http://127.0.0.1:1431/v1/images/123e4567-e89b-72d3-a456-426614174167",
         "scene": "A mountain in a valley"
     });
@@ -1763,4 +1770,28 @@ fn image_regeneration_rejects_unrelated_ready_exercises() {
     let original = session.clone();
     assert_eq!(session.regenerate_image(&step_id), Err(PracticeSessionError::NotReady));
     assert_eq!(session, original);
+}
+
+#[cfg(debug_assertions)]
+#[test]
+fn debug_test_exercise_participates_in_normal_session_without_scoring() {
+    let mut saved = PracticeSession::new(
+        "123e4567-e89b-72d3-a456-426614174199".to_owned(),
+        &["test-exercise".to_owned()].into_iter().collect(),
+        1,
+        77,
+        BTreeMap::from([("source".to_owned(), "hsk:3:1".to_owned())]),
+    )
+    .unwrap();
+    assert!(matches!(
+        saved.exercise_configurations.get("test-exercise"),
+        Some(ExerciseConfiguration::TestExercise { duration_ms: 5_000 })
+    ));
+    assert!(matches!(saved.current_step().unwrap().readiness, ExerciseReadiness::Ready));
+    saved.validate().unwrap();
+    saved.start_current().unwrap();
+    let step_id = saved.current_step().unwrap().id.clone();
+    saved.complete(&step_id, ExerciseOutcome::Completed).unwrap();
+    assert!(saved.is_completed());
+    saved.validate().unwrap();
 }

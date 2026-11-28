@@ -1,4 +1,4 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
 struct JobResponse {
@@ -8,6 +8,13 @@ struct JobResponse {
     error: Option<String>,
 }
 
+#[derive(Serialize)]
+struct ImageGenerationRequest<'a> {
+    prompt: &'a str,
+    width: u32,
+    height: u32,
+}
+
 pub(crate) async fn generate(api_url: &str, prompt: &str) -> Result<String, String> {
     if super::tauri_image::desktop_mode()? {
         return super::tauri_image::generate(prompt).await;
@@ -15,13 +22,13 @@ pub(crate) async fn generate(api_url: &str, prompt: &str) -> Result<String, Stri
     super::require_image_backend(api_url).await?;
     let base = super::validate_api_url(api_url).map_err(str::to_owned)?;
     let response = gloo::net::http::Request::post(&format!("{base}/v1/images"))
-        .json(&serde_json::json!({ "prompt": prompt, "width": 512, "height": 512 }))
+        .json(&ImageGenerationRequest { prompt, width: 512, height: 512 })
         .map_err(|e| e.to_string())?
         .send()
         .await
         .map_err(|e| format!("Image server request failed: {e}"))?;
     if !response.ok() {
-        return Err(format!("Image server returned HTTP {}", response.status()));
+        return Err(service_failure(response).await);
     }
     let submitted: JobResponse = response.json().await.map_err(|e| e.to_string())?;
     if !is_uuid(&submitted.id) {
@@ -45,7 +52,7 @@ pub(crate) async fn generate(api_url: &str, prompt: &str) -> Result<String, Stri
             .await
             .map_err(|e| format!("Could not poll image job: {e}"))?;
         if !response.ok() {
-            return Err(format!("Image job returned HTTP {}", response.status()));
+            return Err(service_failure(response).await);
         }
         let job: JobResponse = response.json().await.map_err(|e| e.to_string())?;
         if job.id != submitted.id {
@@ -88,4 +95,41 @@ fn is_uuid(value: &str) -> bool {
                 c.is_ascii_hexdigit()
             }
         })
+}
+
+#[derive(Deserialize)]
+struct ServiceErrorBody {
+    code: String,
+}
+
+async fn service_failure(response: gloo::net::http::Response) -> String {
+    let status = response.status();
+    match response.json::<ServiceErrorBody>().await {
+        Ok(error) => match error.code.as_str() {
+            "invalid_request" => "Image service rejected the prompt or dimensions".into(),
+            "queue_full" => "Image generation queue is full".into(),
+            "job_not_found" => "Image generation job was not found".into(),
+            "image_not_found" => "Generated image was not found".into(),
+            "storage_failure" => "Image storage is unavailable".into(),
+            _ => format!("Image service returned HTTP {status}"),
+        },
+        Err(_) => format!("Image service returned HTTP {status}"),
+    }
+}
+
+#[cfg(test)]
+mod request_tests {
+    use super::*;
+
+    #[test]
+    fn image_requests_use_named_serializable_fields() {
+        let value = serde_json::to_value(ImageGenerationRequest {
+            prompt: "A tree",
+            width: 512,
+            height: 512,
+        }).unwrap();
+        assert_eq!(value, serde_json::json!({
+            "prompt": "A tree", "width": 512, "height": 512
+        }));
+    }
 }

@@ -42,3 +42,15 @@ pub async fn end(driver: &WebDriver) -> WebDriverResult<()> {
         .await?;
     Ok(())
 }
+
+pub async fn compact_workspace(driver: &WebDriver) -> crate::HarnessResult<()> {
+    let compact = driver.execute_async(
+        "const done = arguments[arguments.length - 1]; const deadline = performance.now() + 2000; function check() { const toolbar = document.querySelector('[data-practice-session-toolbar]'); const progress = toolbar?.querySelector('[data-creature-progress]'); const leave = toolbar?.querySelector('[data-practice-leave] a'); const surface = document.querySelector('[data-practice-exercise-surface]'); let valid = false; if (toolbar && progress && leave && surface) { const t = toolbar.getBoundingClientRect(), p = progress.getBoundingClientRect(), l = leave.getBoundingClientRect(), s = surface.getBoundingClientRect(); valid = s.top >= p.bottom && s.top - p.bottom <= 32 && Math.abs(l.left - s.left) <= 48 && l.right <= p.right && l.bottom <= t.bottom && document.documentElement.scrollWidth <= innerWidth; } if (valid || performance.now() >= deadline) done(valid); else requestAnimationFrame(check); } check();",
+        vec![],
+    ).await?.convert::<bool>()?;
+    crate::e2e_ensure!(
+        compact,
+        "Practice toolbar and exercise must stay close without horizontal overflow"
+    );
+    Ok(())
+}

@@ -56,6 +56,8 @@ pub(crate) fn practice_setup_summary(props: &PracticeSetupSummaryProps) -> Html 
 fn exercise_label(id: &str) -> &str {
     match id {
         "matching" => "Matching",
+        #[cfg(debug_assertions)]
+        "test-exercise" => "Test Exercise",
         "multiple-choice" => "Multiple choice",
         "sentence-translation" => "Sentence translation",
         "story-builder" => "Story Builder",

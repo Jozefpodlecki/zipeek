@@ -127,11 +127,13 @@ mod tests {
 
     #[test]
     fn structured_output_completes_only_exact_field_types() {
-        assert!(structured_json_complete(r#"{"sentence":"A cat sees a dog."}"#, &GenerationFormat::ImageScene));
+        assert!(structured_json_complete(r#"{"scene_lines":["A cat rests on a rug.","A dog stands beside a tree."]}"#, &GenerationFormat::ImageScene));
         assert!(structured_json_complete(r#"{"chinese":"我坐地铁。","english":"I take the subway."}"#, &GenerationFormat::SentencePair));
         assert!(!structured_json_complete(r#"{"chinese":"我坐地铁。"}"#, &GenerationFormat::SentencePair));
         assert!(structured_json_complete(r#"{"accurate":false,"feedback":"Wrong meaning.","suggested_translation":"I go."}"#, &GenerationFormat::TranslationEvaluation));
         assert!(!structured_json_complete(r#"{"accurate":"true","feedback":"ok","suggested_translation":"yes"}"#, &GenerationFormat::TranslationEvaluation));
+        assert!(!structured_json_complete(r#"{"sentence":"A cat sees a dog."}"#, &GenerationFormat::ImageScene));
+        assert!(!structured_json_complete(r#"{"scene_lines":[]}"#, &GenerationFormat::ImageScene));
         assert!(grammar_for(&GenerationFormat::Text).unwrap().is_none());
     }
 

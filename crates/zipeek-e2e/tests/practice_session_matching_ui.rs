@@ -61,10 +61,10 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
         creature_loaded,
         "Theme-specific creature must decode in the browser"
     );
-    let orientation = driver.execute("const theme = document.documentElement.getAttribute('data-theme-preset'); const expected = (theme === 'midnight' || theme === 'maple') ? 'horizontal' : 'vertical'; return document.querySelector('[data-practice-progress-layout]')?.dataset.practiceProgressLayout === expected && document.querySelector('[data-creature-progress]')?.dataset.creatureOrientation === expected;", vec![]).await?.convert::<bool>()?;
+    let orientation = driver.execute("const theme = document.documentElement.getAttribute('data-theme-preset'); const expected = (theme === 'midnight' || theme === 'maple' || theme === 'lavender') ? 'horizontal' : 'vertical'; return document.querySelector('[data-practice-progress-layout]')?.dataset.practiceProgressLayout === 'top' && document.querySelector('[data-creature-progress]')?.dataset.creatureOrientation === expected;", vec![]).await?.convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(
         orientation,
-        "Practice layout must place horizontal creatures below the exercise"
+        "Practice must keep creature progress above the exercise"
     );
     driver.query_single("[data-practice-leave] svg").await?;
     driver
@@ -76,6 +76,10 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
             .await?
             .is_empty()
     );
+    driver
+        .query_first("[data-matching-board] [aria-label='Prompts'] button")
+        .await?;
+    zipeek_e2e::page_objects::session::compact_workspace(driver).await?;
     let quiz = driver.query_single("[data-local-quiz]").await?;
     let first_column = quiz
         .find_all(By::Css("[aria-label='Prompts'] button"))
@@ -89,12 +93,16 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
         .query_single("[data-local-quiz-continue][disabled]")
         .await?;
     driver.query_single("[data-matching-feedback]").await?;
+    let rows_align = driver.execute("const groups = document.querySelectorAll('[data-matching-board] [role=group]'); if (groups.length !== 2) return false; const left = [...groups[0].children]; const right = [...groups[1].children]; return left.every((item, i) => { const a = item.getBoundingClientRect(), b = right[i].getBoundingClientRect(); return Math.abs(a.top-b.top) < 1 && Math.abs(a.height-b.height) < 1; });", vec![]).await?.convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(rows_align, "Matching columns must share row geometry");
     first_column[0].click().await?;
     zipeek_e2e::e2e_ensure_eq!(
         first_column[0].attr("aria-pressed").await?.as_deref(),
         Some("true")
     );
     driver.query_single("[data-matching-selection]").await?;
+    ctx.checkpoint("matching-selected-tile").await?;
+    let mut expected_mistakes = 0_u32;
     let mut successful_pair = false;
     for answer in &second_column {
         answer.click().await?;
@@ -106,10 +114,25 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
             successful_pair = true;
             break;
         }
+        expected_mistakes += 1;
         first_column[0].click().await?;
     }
     zipeek_e2e::e2e_ensure!(successful_pair);
-    zipeek_e2e::e2e_ensure!(quiz.text().await?.contains("1 / 2"));
+    let progress = driver.query_single("[data-matching-progress]").await?;
+    zipeek_e2e::e2e_ensure!(
+        progress
+            .prop("textContent")
+            .await?
+            .unwrap_or_default()
+            .contains("1 of 2 pairs matched")
+    );
+    zipeek_e2e::e2e_ensure!(!quiz.text().await?.contains("mistakes"));
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .find_all_css("[data-matching-matched] svg")
+            .await?
+            .is_empty()
+    );
     driver
         .query_single("[data-local-quiz-continue][disabled]")
         .await?;
@@ -134,7 +157,79 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
     driver
         .query_single("a[href*='/practice']:not([href*='/session/'])")
         .await?;
+    let play = driver.query_single("[data-local-quiz-continue]").await?;
+    zipeek_e2e::e2e_ensure_eq!(play.text().await?, "");
+    zipeek_e2e::e2e_ensure_eq!(
+        play.attr("aria-label").await?.as_deref(),
+        Some("Continue session")
+    );
     ctx.checkpoint("matching-two-pair-session-ui").await?;
+    ctx.viewport().viewport(390, 844, true).await?;
+    zipeek_e2e::page_objects::session::compact_workspace(driver).await?;
+    ctx.checkpoint("matching-mobile-completed").await?;
+    play.click().await?;
+    driver
+        .query_single("[data-practice-exercise-frame][aria-label^='Exercise 2 of']")
+        .await?;
+    for position in 2..=5 {
+        driver
+            .query_single(format!(
+                "[data-practice-exercise-frame][aria-label='Exercise {position} of 5']"
+            ))
+            .await?;
+        driver.query_single("[data-matching-board]").await?;
+        loop {
+            let prompts = driver
+                .find_all_css("[aria-label='Prompts'] button:not([disabled])")
+                .await?;
+            let Some(prompt) = prompts.first() else {
+                break;
+            };
+            let answers = driver
+                .find_all_css("[aria-label='Answers'] button:not([disabled])")
+                .await?;
+            for answer in answers {
+                prompt.click().await?;
+                answer.click().await?;
+                if !prompt.is_enabled().await? {
+                    break;
+                }
+                expected_mistakes += 1;
+            }
+        }
+        driver
+            .click("[data-local-quiz-continue]:not([disabled])")
+            .await?;
+    }
+    let summary = driver.query_single("[data-practice-local-summary]").await?;
+    zipeek_e2e::e2e_ensure_eq!(
+        driver
+            .query_single("[data-practice-completed]")
+            .await?
+            .text()
+            .await?,
+        "5"
+    );
+    zipeek_e2e::e2e_ensure_eq!(
+        driver
+            .query_single("[data-practice-mistakes]")
+            .await?
+            .text()
+            .await?,
+        expected_mistakes.to_string()
+    );
+    zipeek_e2e::e2e_ensure!(!summary.text().await?.contains("Practice complete"));
+    zipeek_e2e::e2e_ensure!(!summary.text().await?.contains("Session progress"));
+    for (width, height) in [(1280, 720), (1366, 768), (390, 844)] {
+        ctx.viewport().viewport(width, height, width < 640).await?;
+        let fits = driver.execute("const summary = document.querySelector('[data-practice-local-summary]'); const actions = summary?.querySelector('nav'); return !!actions && document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight && actions.getBoundingClientRect().bottom <= innerHeight;", vec![]).await?.convert::<bool>()?;
+        zipeek_e2e::e2e_ensure!(
+            fits,
+            "Completed summary and actions must fit the tested viewport"
+        );
+        ctx.checkpoint(&format!("session-results-{width}x{height}"))
+            .await?;
+    }
     Ok(())
 }
 
@@ -144,6 +239,19 @@ async fn matching_session_interactions() -> HarnessResult<()> {
     let result = harness
         .run(
             "matching_two_pair_session",
+            matching_session_is_focused_and_interactive,
+        )
+        .await;
+    let cleanup = harness.finish().await;
+    result.and(cleanup)
+}
+
+#[tokio::test]
+async fn matching_session_interactions_pages() -> HarnessResult<()> {
+    let mut harness = Harness::start(SuiteKind::Pages).await?;
+    let result = harness
+        .run(
+            "matching_two_pair_session_pages",
             matching_session_is_focused_and_interactive,
         )
         .await;

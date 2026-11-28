@@ -25,7 +25,7 @@ pub fn practice_builder(props: &PracticeBuilderProps) -> Html {
     }
 
     if props.section == ExerciseStage::Configure {
-        let tabs = props.draft.configuration_tabs();
+        let mut tabs = props.draft.configuration_tabs();
         return html! {
             <section
                 class="flex flex-col gap-3"
@@ -47,6 +47,7 @@ pub fn practice_builder(props: &PracticeBuilderProps) -> Html {
                             "translation" => "Sentence translation",
                             "speaking" => "Pronunciation",
                             "image" => "Picture vocabulary",
+                            "test-exercise" => "Test Exercise",
                             "hunt" => "Character Hunt",
                             "type-pinyin" => "Type pinyin",
                             "character-builder" => "Character builder",

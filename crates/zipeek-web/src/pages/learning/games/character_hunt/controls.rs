@@ -1,5 +1,6 @@
 use wasm_bindgen::JsCast;
 
+use crate::pages::practice::feedback::ContinueExercise;
 use yew::prelude::*;
 
 use super::{
@@ -47,14 +48,7 @@ pub(super) fn hunt_controls() -> Html {
     let completion_action = {
         if completed && context.1.is_some() {
             html! {
-                <button
-                    type="button"
-                    data-hunt-session-continue=""
-                    class="min-h-12 rounded-xl bg-brand-action px-6 py-2 font-semibold text-white"
-                    onclick={on_host_continue}
-                >
-                    {"Continue"}
-                </button>
+                <ContinueExercise on_continue={on_host_continue} character_hunt=true />
             }
         } else if completed && !last_round {
             html! {

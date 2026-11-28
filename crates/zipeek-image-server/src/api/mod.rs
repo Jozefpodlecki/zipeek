@@ -1,33 +1,19 @@
 use axum::{
     Json, Router,
-    extract::{DefaultBodyLimit, Path, State},
+    extract::{DefaultBodyLimit, Path, State, rejection::JsonRejection},
     http::{HeaderValue, Method, Request, StatusCode, header},
     middleware::{self, Next},
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::{
     error::ApiError,
-    jobs::{ImageJob, JobCoordinator},
+    jobs::JobCoordinator,
+    protocol::{GenerateRequest, ImageHealth, ImageJob},
 };
-
-#[derive(Serialize)]
-struct Health {
-    status: &'static str,
-    backend: &'static str,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct GenerateRequest {
-    prompt: String,
-    width: u32,
-    height: u32,
-}
 
 pub fn router(coordinator: Arc<JobCoordinator>, allowed_origins: Vec<String>) -> Router {
     let allowed_origins = Arc::new(allowed_origins);
@@ -46,33 +32,24 @@ pub fn router(coordinator: Arc<JobCoordinator>, allowed_origins: Vec<String>) ->
         .with_state(coordinator)
 }
 
-async fn health(State(coordinator): State<Arc<JobCoordinator>>) -> Json<Health> {
-    Json(Health {
-        status: "ok",
-        backend: coordinator.backend_name(),
+async fn health(State(coordinator): State<Arc<JobCoordinator>>) -> Json<ImageHealth> {
+    Json(ImageHealth {
+        status: "ok".to_owned(),
+        backend: coordinator.backend_name().to_owned(),
     })
 }
 
 async fn generate(
     State(coordinator): State<Arc<JobCoordinator>>,
-    Json(request): Json<GenerateRequest>,
+    payload: Result<Json<GenerateRequest>, JsonRejection>,
 ) -> Result<(StatusCode, Json<ImageJob>), ApiError> {
-    if request.prompt.trim().is_empty()
-        || request.prompt.chars().count() > 500
-        || !matches!(request.width, 256 | 512 | 768)
-        || !matches!(request.height, 256 | 512 | 768)
-    {
-        return Err(ApiError(
-            StatusCode::BAD_REQUEST,
-            "invalid prompt or dimensions",
-        ));
+    let Json(request) = payload.map_err(|_| ApiError::InvalidRequest)?;
+    if !request.validate() {
+        return Err(ApiError::InvalidRequest);
     }
     let job = coordinator
         .submit(request.prompt, request.width, request.height)
-        .ok_or(ApiError(
-            StatusCode::TOO_MANY_REQUESTS,
-            "image job queue is full",
-        ))?;
+        .ok_or(ApiError::QueueFull)?;
     Ok((StatusCode::ACCEPTED, Json(job)))
 }
 
@@ -83,7 +60,7 @@ async fn job(
     coordinator
         .get_job(id)
         .map(Json)
-        .ok_or(ApiError(StatusCode::NOT_FOUND, "job not found"))
+        .ok_or(ApiError::JobNotFound)
 }
 
 async fn image(
@@ -93,10 +70,10 @@ async fn image(
     let (metadata, bytes) = coordinator
         .get_image(id)
         .await
-        .map_err(|_| ApiError(StatusCode::INTERNAL_SERVER_ERROR, "storage read failed"))?
-        .ok_or(ApiError(StatusCode::NOT_FOUND, "image not found"))?;
+        .map_err(|_| ApiError::StorageFailure)?
+        .ok_or(ApiError::ImageNotFound)?;
     let content_type = HeaderValue::from_str(&metadata.media_type)
-        .map_err(|_| ApiError(StatusCode::INTERNAL_SERVER_ERROR, "invalid image metadata"))?;
+        .map_err(|_| ApiError::InvalidMetadata)?;
     Ok((
         [
             (header::CONTENT_TYPE, content_type),
