@@ -1,17 +1,17 @@
-use js_sys::{Array, Promise};
+use js_sys::Array;
 use serde::{Deserialize, Serialize};
-use wasm_bindgen::{JsCast, JsValue, prelude::*};
-use wasm_bindgen_futures::future_to_promise;
+use wasm_bindgen::JsValue;
 use web_sys::Document;
 
-use super::duckdb_api::{AccessMode, DuckDbModule};
 use super::error::js_error;
-use super::personal_history::{HISTORY_PATH, with_history_lock};
+use super::personal_history::HistoryLock;
 use super::prepared::execute_prepared;
 use super::session::DbSession;
-use super::{Arrow, BaseBundle, DbError};
+use super::personal_storage::{PersonalDatabase, finish_session, run_transaction};
+use super::DbError;
 
-const CREATE_TABLE: &str = "CREATE TABLE IF NOT EXISTS persistence_simulator (run_id VARCHAR PRIMARY KEY, revision INTEGER NOT NULL, payload VARCHAR NOT NULL, updated_at TIMESTAMP DEFAULT current_timestamp)";
+mod queries;
+use queries::*;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SimulationCheckpoint {
@@ -27,11 +27,22 @@ struct StoredCheckpoint {
     payload: String,
 }
 
-pub struct PersonalPersistenceSimulator;
+#[derive(Clone)]
+pub struct PersonalPersistenceSimulator {
+    document: Document,
+    lock: HistoryLock,
+}
 
 impl PersonalPersistenceSimulator {
+    pub fn new(document: Document) -> Self {
+        Self {
+            document,
+            lock: HistoryLock::new(),
+        }
+    }
+
     pub async fn save_and_verify(
-        document: &Document,
+        &self,
         run_id: &str,
         revision: u32,
     ) -> Result<SimulationCheckpoint, DbError> {
@@ -40,43 +51,22 @@ impl PersonalPersistenceSimulator {
                 "Invalid persistence simulation run or revision".into(),
             ));
         }
-        let document = document.clone();
+        let document = self.document.clone();
         let run_id = run_id.to_owned();
-        let callback = Closure::<dyn FnMut() -> Promise>::new(move || {
-            let document = document.clone();
-            let run_id = run_id.clone();
-            future_to_promise(async move {
-                let result = save_locked(&document, &run_id, revision)
-                    .await
-                    .map_err(|error| JsValue::from_str(&error.to_string()))?;
-                serde_wasm_bindgen::to_value(&result)
-                    .map_err(|error| JsValue::from_str(&error.to_string()))
+        self.lock
+            .run("Running persistence simulation", move || async move {
+                save_locked(&document, &run_id, revision).await
             })
-        });
-        let value = with_history_lock(callback.as_ref().unchecked_ref())
             .await
-            .map_err(|error| js_error("Running persistence simulation", error))?;
-        serde_wasm_bindgen::from_value(value).map_err(|error| DbError::Decode(error.to_string()))
     }
 
-    pub async fn verify_latest(
-        document: &Document,
-    ) -> Result<Option<SimulationCheckpoint>, DbError> {
-        let document = document.clone();
-        let callback = Closure::<dyn FnMut() -> Promise>::new(move || {
-            let document = document.clone();
-            future_to_promise(async move {
-                let result = verify_latest_locked(&document)
-                    .await
-                    .map_err(|error| JsValue::from_str(&error.to_string()))?;
-                serde_wasm_bindgen::to_value(&result)
-                    .map_err(|error| JsValue::from_str(&error.to_string()))
+    pub async fn verify_latest(&self) -> Result<Option<SimulationCheckpoint>, DbError> {
+        let document = self.document.clone();
+        self.lock
+            .run("Verifying persisted simulation after reload", move || async move {
+                verify_latest_locked(&document).await
             })
-        });
-        let value = with_history_lock(callback.as_ref().unchecked_ref())
             .await
-            .map_err(|error| js_error("Verifying persisted simulation after reload", error))?;
-        serde_wasm_bindgen::from_value(value).map_err(|error| DbError::Decode(error.to_string()))
     }
 }
 
@@ -92,24 +82,6 @@ fn payload(run_id: &str, revision: u32) -> String {
     format!("simulated-session:{run_id}:revision:{revision}")
 }
 
-async fn open(document: &Document) -> Result<(DbSession, DuckDbModule, BaseBundle), DbError> {
-    let bundle = BaseBundle::browser_default(document)?;
-    let _arrow = Arrow::load(&bundle.module_url("arrow.mjs")?).await?;
-    let module = DuckDbModule::load(&bundle.module_url("duckdb-browser.mjs")?)
-        .await
-        .map_err(|error| js_error("Loading personal DuckDB for persistence simulator", error))?;
-    let session = DbSession::open(
-        &module,
-        &bundle.base.main_module,
-        &bundle.base.main_worker,
-        HISTORY_PATH,
-        AccessMode::ReadWrite,
-        None,
-    )
-    .await?;
-    Ok((session, module, bundle))
-}
-
 async fn read_checkpoint(
     session: &DbSession,
     run_id: &str,
@@ -118,7 +90,7 @@ async fn read_checkpoint(
     params.push(&JsValue::from_str(run_id));
     let value = execute_prepared(
         &session.connection,
-        "SELECT run_id, revision, payload FROM persistence_simulator WHERE run_id = ?",
+        READ_CHECKPOINT,
         &params,
         "Reading simulator checkpoint",
     )
@@ -152,54 +124,31 @@ async fn save_locked(
     run_id: &str,
     revision: u32,
 ) -> Result<SimulationCheckpoint, DbError> {
-    let (session, module, bundle) = open(document).await?;
+    let (database, session) = PersonalDatabase::open(document).await?;
     let written = async {
         session.connection.query(CREATE_TABLE).await
             .map_err(|error| js_error("Creating simulator table", error))?;
-        session.connection.query("BEGIN TRANSACTION").await
-            .map_err(|error| js_error("Beginning simulator transaction", error))?;
-        let attempted = async {
+        run_transaction(&session.connection, "Writing simulator revision", async {
             let params = Array::new();
             params.push(&JsValue::from_str(run_id));
             params.push(&JsValue::from_f64(revision as f64));
             params.push(&JsValue::from_str(&payload(run_id, revision)));
             execute_prepared(
                 &session.connection,
-                "INSERT INTO persistence_simulator (run_id, revision, payload, updated_at) VALUES (?, ?, ?, current_timestamp) ON CONFLICT (run_id) DO UPDATE SET revision = excluded.revision, payload = excluded.payload, updated_at = current_timestamp WHERE persistence_simulator.revision = excluded.revision - 1",
+                UPSERT_CHECKPOINT,
                 &params,
                 "Writing simulator revision",
             ).await?;
             Ok::<(), DbError>(())
-        }.await;
-        if let Err(error) = attempted {
-            let rollback = session.connection.query("ROLLBACK").await;
-            return match rollback {
-                Ok(_) => Err(error),
-                Err(rollback) => Err(DbError::Decode(format!("{error}; rollback failed: {rollback:?}"))),
-            };
-        }
-        session.connection.query("COMMIT").await
-            .map_err(|error| js_error("Committing simulator transaction", error))?;
+        }).await?;
         session.connection.query("CHECKPOINT").await
             .map_err(|error| js_error("Checkpointing simulated session", error))?;
         Ok::<(), DbError>(())
     }.await;
-    let closed = session.close().await;
-    written?;
-    closed?;
-    let reopened = DbSession::open(
-        &module,
-        &bundle.base.main_module,
-        &bundle.base.main_worker,
-        HISTORY_PATH,
-        AccessMode::ReadWrite,
-        None,
-    )
-    .await?;
+    finish_session(session, written).await?;
+    let reopened = database.connect().await?;
     let verified = read_checkpoint(&reopened, run_id).await;
-    let closed = reopened.close().await;
-    let record = verified?;
-    closed?;
+    let record = finish_session(reopened, verified).await?;
     if record.revision != revision {
         return Err(DbError::Decode(
             "Stored revision is not the requested revision".into(),
@@ -211,10 +160,10 @@ async fn save_locked(
 async fn verify_latest_locked(
     document: &Document,
 ) -> Result<Option<SimulationCheckpoint>, DbError> {
-    let (session, _, _) = open(document).await?;
+    let (_, session) = PersonalDatabase::open(document).await?;
     let checked = async {
         let result = session.connection.query(
-            "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main' AND table_name = 'persistence_simulator'"
+            TABLE_EXISTS
         ).await.map_err(|error| js_error("Checking simulator table", error))?;
         let found = js_sys::Array::from(&super::rows::table_rows(&result)
             .map_err(|error| js_error("Reading simulator table list", error))?).length() != 0;
@@ -222,7 +171,7 @@ async fn verify_latest_locked(
             return Ok(None);
         }
         let result = session.connection.query(
-            "SELECT run_id, revision, payload FROM persistence_simulator ORDER BY updated_at DESC, run_id DESC LIMIT 1"
+            READ_LATEST
         ).await.map_err(|error| js_error("Reading latest persisted simulator session", error))?;
         let rows: Vec<StoredCheckpoint> = serde_wasm_bindgen::from_value(
             super::rows::table_rows(&result)
@@ -236,10 +185,7 @@ async fn verify_latest_locked(
         }
         Ok(Some(SimulationCheckpoint {run_id: row.run_id.clone(), revision, verified_after_reopen: true}))
     }.await;
-    let closed = session.close().await;
-    let result = checked?;
-    closed?;
-    Ok(result)
+    finish_session(session, checked).await
 }
 
 #[cfg(test)]

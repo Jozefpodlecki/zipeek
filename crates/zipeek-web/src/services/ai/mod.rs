@@ -80,6 +80,7 @@ pub(crate) async fn complete_exercise_json(
 }
 
 pub(crate) async fn complete_scene<M: serde::Serialize>(
+    capability: &zipeek_services::ai::AiService,
     endpoint: &str,
     model: &str,
     messages: Vec<M>,
@@ -96,24 +97,26 @@ pub(crate) async fn complete_scene<M: serde::Serialize>(
         "image_scene",
         zipeek_ai_protocol::image_scene::json_schema(),
     );
-    let native = native_ai::enabled();
+    let native = capability.enabled();
     let transport = if native { "desktop" } else { "browser_sse" };
     web_sys::console::info_1(&format!(
         "[ai.scene] start transport={transport} schema=image_scene strict=true output_budget=1024"
     ).into());
     let result = if native {
-        native_ai::complete(
-            endpoint,
-            model,
-            messages,
-            &api_key_for_request(),
-            Some(
-                serde_json::to_value(&schema)
-                    .map_err(|_| "Could not serialize scene schema".to_owned())?,
-            ),
-            Some(1024),
-        )
-        .await
+        capability
+            .complete(
+                endpoint,
+                model,
+                messages,
+                &api_key_for_request(),
+                Some(
+                    serde_json::to_value(&schema)
+                        .map_err(|_| "Could not serialize scene schema".to_owned())?,
+                ),
+                Some(1024),
+            )
+            .await
+            .map_err(|error| error.to_string())
     } else {
         let client =
             zipeek_ai_client::AiClient::new(endpoint, model).map_err(|error| error.to_string())?;

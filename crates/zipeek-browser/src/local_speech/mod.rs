@@ -13,7 +13,7 @@ use js_sys::{Array, ArrayBuffer, Function, Promise, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 
-use browser_api::{assign, decode_audio, fetch, invoke, property, wait};
+use browser_api::{assign, decode_audio, fetch, invoke, object_url_response, property};
 use error::SpeechError;
 use media::{AudioDecoder, ObjectUrl, stop_tracks, wav_blob};
 use vad::{SpeechStopDetector, VadConfig};
@@ -221,6 +221,7 @@ pub fn microphone_auto_stop_tick() -> bool {
     let should_stop = LOCAL.with(|cell| {
         let mut state = cell.borrow_mut();
         state
+            .capture
             .vad
             .as_mut()
             .is_some_and(|vad| vad.observe(&samples, now_ms))
@@ -355,7 +356,7 @@ pub struct LocalSpeechCapabilities {
 pub async fn service_capabilities() -> Result<LocalSpeechCapabilities, JsValue> {
     require_enabled()?;
     let response = fetch("/v1/capabilities", "GET", None, None, None).await?;
-    let body = wait(invoke(&response, "text", &[])?)
+    let body = JsFuture::from(response.text()?)
         .await?
         .as_string()
         .unwrap_or_default();
@@ -492,7 +493,7 @@ pub async fn play_with_waveform(
             Some(&abort),
         )
         .await?;
-        let blob: Blob = wait(invoke(&response, "blob", &[])?).await?.dyn_into()?;
+        let blob: Blob = JsFuture::from(response.blob()?).await?.dyn_into()?;
         let size = blob.size();
         if !(44.0..=8_000_000.0).contains(&size) {
             return Err(rejected("Invalid WAV response size"));
@@ -644,7 +645,7 @@ async fn send_audio(
         Some(abort),
     )
     .await?;
-    let transcript = wait(invoke(&response, "text", &[])?)
+    let transcript = JsFuture::from(response.text()?)
         .await?
         .as_string()
         .unwrap_or_default()
@@ -668,13 +669,8 @@ pub async fn transcribe_recording(url: &str) -> Result<String, JsValue> {
     }
     let (generation, abort) = begin(OperationKind::Recording)?;
     let result = async {
-        let response = wait(invoke(
-            &js_sys::global(),
-            "fetch",
-            &[JsValue::from_str(url)],
-        )?)
-        .await?;
-        let data = wait(invoke(&response, "arrayBuffer", &[])?)
+        let response = object_url_response(url).await?;
+        let data = JsFuture::from(response.array_buffer()?)
             .await?
             .dyn_into::<ArrayBuffer>()?;
         if data.byte_length() == 0 || data.byte_length() > 8_000_000 {
@@ -751,7 +747,7 @@ async fn capture(
     let chunks = Rc::new(RefCell::new(Vec::<Blob>::new()));
     let on_data = {
         let chunks = chunks.clone();
-        Closure::<dyn FnMut(web_sys::BlobEvent)>::new(move |event| {
+        Closure::<dyn FnMut(web_sys::BlobEvent)>::new(move |event: web_sys::BlobEvent| {
             if let Some(blob) = event.data() {
                 if blob.size() > 0.0 {
                     chunks.borrow_mut().push(blob);
@@ -951,12 +947,12 @@ async fn prepare_audio_with_limit(
         None,
     )
     .await?;
-    let raw = wait(invoke(&response, "arrayBuffer", &[])?).await?;
-    let length = property(&raw, "byteLength")?.as_f64().unwrap_or(0.0);
-    if !(44.0..=8_000_000.0).contains(&length) {
+    let raw: ArrayBuffer = JsFuture::from(response.array_buffer()?)
+        .await?
+        .dyn_into()?;
+    if !(44..=8_000_000).contains(&raw.byte_length()) {
         return Err(rejected("Invalid matching audio size"));
     }
-    let raw: ArrayBuffer = raw.dyn_into()?;
     let mut decoder = AudioDecoder::new()?;
     let decoded = async {
         let copy = raw.slice(0);
@@ -994,13 +990,8 @@ pub async fn play_prepared_reference(audio: &MatchingAudio) -> Result<(), JsValu
     cancel();
     let (generation, abort) = begin(OperationKind::Playback)?;
     let result = async {
-        let response = wait(invoke(
-            &js_sys::global(),
-            "fetch",
-            &[JsValue::from_str(&audio.url)],
-        )?)
-        .await?;
-        let blob = wait(invoke(&response, "blob", &[])?).await?;
+        let response = object_url_response(&audio.url).await?;
+        let blob: Blob = JsFuture::from(response.blob()?).await?.dyn_into()?;
         playback_blob(blob, generation, &abort).await
     }
     .await;

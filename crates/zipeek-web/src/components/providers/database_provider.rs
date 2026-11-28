@@ -78,12 +78,14 @@ pub fn database_provider(props: &DatabaseProviderProps) -> Html {
         let owner = owner.clone();
         let dispatch = state.dispatcher();
         let document = environment.document.clone();
+        let services = environment.services.clone();
         use_effect_with(state.request, move |request| {
             let request = *request;
             let pending = owner.clone();
             let document = document.clone();
+            let services = services.clone();
             wasm_bindgen_futures::spawn_local(async move {
-                let result = Database::open(&document).await;
+                let result = Database::open(&document, &services).await;
                 if !pending.borrow().gate.accepts(request) {
                     return;
                 }

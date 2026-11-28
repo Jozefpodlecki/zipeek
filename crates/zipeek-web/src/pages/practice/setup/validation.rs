@@ -1,12 +1,10 @@
+use super::ai_readiness::AiReadiness;
 use crate::contexts::service_management::ServiceAvailability;
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::definition::ExternalService;
 use zipeek_exercises::practice_draft::{PracticeDraft, VocabularySource};
 
-use crate::services::{
-    ai,
-    word_sets::{self, UserWordSet},
-};
+use crate::services::word_sets::{self, UserWordSet};
 
 pub(super) fn needs_local_tts(variants: &[ExerciseVariant]) -> bool {
     variants.iter().any(|variant| {
@@ -30,7 +28,7 @@ pub(super) fn evaluate(
     exclusions_ready: bool,
     snapshot_valid: bool,
     session_blocked: bool,
-    ai_model_configured: bool,
+    ai_readiness: &AiReadiness,
 ) -> StartEligibility {
     let dictionary_filters_valid = match &draft.vocabulary {
         VocabularySource::Dictionary(filters) => {
@@ -48,7 +46,7 @@ pub(super) fn evaluate(
             .is_some_and(|ids| ids.len() >= word_sets::MIN_PRACTICE_WORDS),
         VocabularySource::Dictionary(_) => dictionary_filters_valid,
     };
-    let missing_ai_model = !ai_model_configured
+    let missing_ai_model = !matches!(ai_readiness, AiReadiness::Ready)
         && draft
             .exercise_ids
             .iter()
@@ -71,12 +69,14 @@ pub(super) fn evaluate(
             None,
         )
     } else if missing_ai_model {
-        let message = if needs_image {
-            "Picture vocabulary needs a text AI model to compose the scene as well as the image service. Select and save a text model in AI settings."
-        } else {
-            "Configure an AI model in Settings before starting generated exercises."
+        let message = match ai_readiness {
+            AiReadiness::Checking => "Discovering the available local AI model...".to_owned(),
+            AiReadiness::Unavailable(error) => {
+                format!("A text AI model is required for generated exercises. {error}")
+            }
+            AiReadiness::Ready => String::new(),
         };
-        (message.to_owned(), Some(ExternalService::AiText))
+        (message, Some(ExternalService::AiText))
     } else if missing_image {
         let message = match image_readiness {
             ServiceAvailability::Checking => "Checking the image service for Picture vocabulary...".to_owned(),
@@ -102,10 +102,6 @@ pub(super) fn evaluate(
     }
 }
 
-pub(super) fn ai_model_configured() -> bool {
-    !ai::configuration().model.trim().is_empty()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -127,7 +123,7 @@ mod tests {
             true,
             true,
             true,
-            true,
+            &AiReadiness::Ready,
         );
         assert!(!status.can_start);
         assert!(status.message.contains("existing Practice session"));
@@ -145,7 +141,7 @@ mod tests {
             true,
             true,
             false,
-            false,
+            &AiReadiness::Unavailable("No configured model".into()),
         );
         assert!(!status.can_start);
         assert!(status.message.contains("AI model"));
@@ -163,17 +159,25 @@ mod tests {
             true,
             true,
             false,
-            false,
+            &AiReadiness::Unavailable("No configured model".into()),
         );
         assert!(!text.can_start);
         assert_eq!(text.missing_service, Some(ExternalService::AiText));
-        assert!(text.message.contains("compose the scene"));
+        assert!(text.message.contains("text AI model"));
         for readiness in [
             ServiceAvailability::Checking,
             ServiceAvailability::Unavailable,
             ServiceAvailability::Failed("Preview-only backend".into()),
         ] {
-            let image = evaluate(&draft, &readiness, &Ok(Vec::new()), true, true, false, true);
+            let image = evaluate(
+                &draft,
+                &readiness,
+                &Ok(Vec::new()),
+                true,
+                true,
+                false,
+                &AiReadiness::Ready,
+            );
             assert!(!image.can_start);
             assert_eq!(
                 image.missing_service,
@@ -187,7 +191,7 @@ mod tests {
             true,
             true,
             false,
-            true,
+            &AiReadiness::Ready,
         );
         assert!(ready.can_start);
         assert_eq!(ready.missing_service, None);
@@ -203,7 +207,7 @@ mod tests {
             true,
             true,
             false,
-            false,
+            &AiReadiness::Unavailable("No configured model".into()),
         );
         assert!(status.can_start);
         assert_eq!(status.missing_service, None);

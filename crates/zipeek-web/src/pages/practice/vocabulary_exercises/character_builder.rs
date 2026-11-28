@@ -15,6 +15,8 @@ use crate::{
     },
 };
 
+use super::character_bank::CharacterBank;
+
 use super::{
     answer::{AnswerAction, AnswerPhase, AnswerState},
     character::{
@@ -44,7 +46,14 @@ fn selection_is_correct(bank: &[char], selection: &[usize], expected: &str) -> b
 
 #[cfg(test)]
 mod selection_tests {
-    use super::selection_is_correct;
+    use super::{PointerDrag, selection_is_correct};
+
+    #[test]
+    fn pointer_drag_requires_a_deliberate_movement() {
+        let drag = PointerDrag { tile: 0, start_x: 20, start_y: 30, was_placed: false };
+        assert!(!drag.moved_to(25, 35));
+        assert!(drag.moved_to(32, 30));
+    }
 
     #[test]
     fn rejects_incomplete_and_repeated_tiles() {
@@ -55,11 +64,25 @@ mod selection_tests {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct PointerDrag {
+    tile: usize,
+    start_x: i32,
+    start_y: i32,
+    was_placed: bool,
+}
+
+impl PointerDrag {
+    fn moved_to(self, x: i32, y: i32) -> bool {
+        (x - self.start_x).abs() + (y - self.start_y).abs() >= 12
+    }
+}
+
 #[function_component(CharacterBuilder)]
 pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
     let picked = use_state(Vec::<usize>::new);
     let dragged_tile = use_state(|| None::<usize>);
-    let pointer_drag = use_mut_ref(|| None::<(usize, i32, i32, bool)>);
+    let pointer_drag = use_mut_ref(|| None::<PointerDrag>);
     let suppress_click = use_mut_ref(|| 0.0_f64);
     let answer_state = use_reducer(AnswerState::default);
     let bank = builder_bank(&props.word, &props.words, props.seed);
@@ -170,7 +193,7 @@ pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
                     let answer_state = answer_state.clone();
                     let up =
                         gloo::events::EventListener::new(&document, "pointerup", move |event| {
-                            let Some((tile, start_x, start_y, was_placed)) =
+                            let Some(drag) =
                                 pointer_drag_for_up.borrow_mut().take()
                             else {
                                 return;
@@ -178,10 +201,7 @@ pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
                             let Some(event) = event.dyn_ref::<PointerEvent>() else {
                                 return;
                             };
-                            if (event.client_x() - start_x).abs()
-                                + (event.client_y() - start_y).abs()
-                                < 12
-                            {
+                            if !drag.moved_to(event.client_x(), event.client_y()) {
                                 return;
                             }
                             let Some(target) = target_document.element_from_point(
@@ -199,14 +219,14 @@ pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
                                     .and_then(|slot| slot.parse::<usize>().ok())
                                 {
                                     let next =
-                                        place_tile(&picked, tile, available, capacity, position);
+                                        place_tile(&picked, drag.tile, available, capacity, position);
                                     if next != *picked {
                                         answer_state.dispatch(AnswerAction::Edit);
                                         picked.set(next);
                                         *suppress_click.borrow_mut() = js_sys::Date::now() + 350.0;
                                     }
                                 }
-                            } else if was_placed
+                            } else if drag.was_placed
                                 && target
                                     .closest("[data-character-bank]")
                                     .ok()
@@ -214,7 +234,7 @@ pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
                                     .is_some()
                             {
                                 if let Some(index) =
-                                    picked.iter().position(|selected| *selected == tile)
+                                    picked.iter().position(|selected| *selected == drag.tile)
                                 {
                                     answer_state.dispatch(AnswerAction::Edit);
                                     picked.set(remove_tile(&picked, index));
@@ -311,6 +331,38 @@ pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
         })
     };
 
+    let on_add_character = {
+        let picked = picked.clone();
+        let answer_state = answer_state.clone();
+        let suppress_click = suppress_click.clone();
+        let available = bank.len();
+        Callback::from(move |tile: usize| {
+            if js_sys::Date::now() < *suppress_click.borrow() {
+                return;
+            }
+            answer_state.dispatch(AnswerAction::Edit);
+            picked.set(add_tile(&picked, tile, available, capacity));
+        })
+    };
+    let on_start_character_drag = {
+        let dragged_tile = dragged_tile.clone();
+        Callback::from(move |tile: usize| dragged_tile.set(Some(tile)))
+    };
+    let on_end_character_drag = {
+        let dragged_tile = dragged_tile.clone();
+        Callback::from(move |(): ()| dragged_tile.set(None))
+    };
+    let on_start_character_pointer = {
+        let pointer_drag = pointer_drag.clone();
+        Callback::from(move |(tile, x, y): (usize, i32, i32)| {
+            *pointer_drag.borrow_mut() = Some(PointerDrag {
+                tile,
+                start_x: x,
+                start_y: y,
+                was_placed: false,
+            });
+        })
+    };
     let slot_class = if *auto_error {
         "flex min-h-20 min-w-20 flex-col items-center justify-center rounded-xl border-2 border-line bg-accent-soft text-ink"
     } else {
@@ -350,7 +402,12 @@ pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
                     let on_pointer_start = Callback::from(move |event: PointerEvent| {
                         if event.pointer_type() != "mouse" && !disabled {
                             if let Some(tile) = tile_in_slot {
-                                *pointer_drag.borrow_mut() = Some((tile, event.client_x(), event.client_y(), true));
+                                *pointer_drag.borrow_mut() = Some(PointerDrag {
+                                    tile,
+                                    start_x: event.client_x(),
+                                    start_y: event.client_y(),
+                                    was_placed: true,
+                                });
                             }
                         }
                     });
@@ -408,57 +465,19 @@ pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
                     }
                 })}
             </div>
-            <div class="border-t border-line pt-4 flex flex-wrap justify-center gap-3" role="group" aria-label="Available characters" data-character-bank="" ondragover={on_drag_over.clone()} ondrop={on_drop_bank}>
-                {for bank.iter().enumerate().map(|(tile, character)| {
-                    let picked = picked.clone();
-                    let disabled = reviewed || *auto_error || picked.contains(&tile) || picked.len() == capacity;
-                    let reading = reading_for_character(*character, &props.word, &props.words);
-                    let available = bank.len();
-                    let answer_state = answer_state.clone();
-                    let suppress_click = suppress_click.clone();
-                    let on_add = Callback::from(move |_| {
-                        if js_sys::Date::now() < *suppress_click.borrow() { return; }
-                        answer_state.dispatch(AnswerAction::Edit);
-                        picked.set(add_tile(&picked, tile, available, capacity));
-                    });
-                    let pointer_drag = pointer_drag.clone();
-                    let on_pointer_start = Callback::from(move |event: PointerEvent| {
-                        if event.pointer_type() != "mouse" && !disabled {
-                            *pointer_drag.borrow_mut() = Some((tile, event.client_x(), event.client_y(), false));
-                        }
-                    });
-                    let on_drag_start = {
-                        let dragged_tile = dragged_tile.clone();
-                        Callback::from(move |event: DragEvent| {
-                            if let Some(transfer) = event.data_transfer() {
-                                let _ = transfer.set_data("text/plain", &tile.to_string());
-                                transfer.set_effect_allowed("move");
-                            }
-                            dragged_tile.set(Some(tile));
-                        })
-                    };
-                    let on_drag_end = {
-                        let dragged_tile = dragged_tile.clone();
-                        Callback::from(move |_: DragEvent| dragged_tile.set(None))
-                    };
-                    html! {
-                        <button
-                            type="button"
-                            disabled={disabled}
-                            onclick={on_add}
-                            draggable="true"
-                            ondragstart={on_drag_start}
-                            ondragend={on_drag_end}
-                            onpointerdown={on_pointer_start}
-                            class="touch-none min-h-20 min-w-20 flex flex-col items-center justify-center rounded-xl border border-line bg-raised disabled:opacity-30"
-                            lang="zh-Hans"
-                        >
-                            <span class="character-builder-hanzi" lang="zh-Hans">{character}</span>
-                            <span class="character-builder-reading text-muted" lang="zh-Latn" data-character-reading="">{reading}</span>
-                        </button>
-                    }
-                })}
-            </div>
+            <CharacterBank
+                bank={bank.clone()}
+                selected={(*picked).clone()}
+                word={props.word.clone()}
+                words={props.words.clone()}
+                disabled={reviewed || *auto_error}
+                capacity={capacity}
+                on_add={on_add_character}
+                on_drag_start={on_start_character_drag}
+                on_drag_end={on_end_character_drag}
+                on_pointer_start={on_start_character_pointer}
+                on_drop={on_drop_bank}
+            />
             {if props.options.audio == AudioPreference::Manual {
                 html! { <div class="flex justify-center" data-practice-audio=""><ListenButton hanzi={props.word.simplified.clone()} /></div> }
             } else { Html::default() }}

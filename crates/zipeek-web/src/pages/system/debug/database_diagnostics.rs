@@ -8,12 +8,18 @@ use crate::{
     services::database::StorageStatistics,
 };
 
+#[derive(Clone, Default, PartialEq)]
+struct DictionaryMetadata {
+    statistics: Option<Result<StorageStatistics, String>>,
+    storage_tags: Option<Result<String, String>>,
+}
+
 #[function_component(DatabaseDiagnostics)]
 pub(super) fn database_diagnostics() -> Html {
     let dictionary = use_dictionary();
     let environment = use_app_environment();
     let probe = use_state(|| None::<Result<zipeek_db::wasm::ProbeReport, String>>);
-    let actual_tags = use_state(|| None::<Result<String, String>>);
+    let metadata = use_state(DictionaryMetadata::default);
     {
         let probe = probe.clone();
         let document = environment.document.clone();
@@ -35,26 +41,24 @@ pub(super) fn database_diagnostics() -> Html {
         });
     }
     let status = use_database_status();
-    let statistics = use_state(|| None::<Result<StorageStatistics, String>>);
 
     {
-        let statistics = statistics.clone();
-        let actual_tags = actual_tags.clone();
+        let metadata = metadata.clone();
         use_effect_with(status.clone(), move |status| {
             let active = Rc::new(Cell::new(true));
             let pending = active.clone();
             match status {
                 DatabaseStatus::Loading => {
-                    statistics.set(None);
-                    actual_tags.set(None);
+                    metadata.set(DictionaryMetadata::default());
                 }
                 DatabaseStatus::Failed(message) => {
-                    statistics.set(Some(Err(format!("Dictionary unavailable: {message}"))));
-                    actual_tags.set(None);
+                    metadata.set(DictionaryMetadata {
+                        statistics: Some(Err(format!("Dictionary unavailable: {message}"))),
+                        storage_tags: None,
+                    });
                 }
                 DatabaseStatus::Ready(_) => {
-                    statistics.set(None);
-                    actual_tags.set(None);
+                    metadata.set(DictionaryMetadata::default());
                     wasm_bindgen_futures::spawn_local(async move {
                         let (result, tags) = match dictionary.database() {
                             Ok(database) => (
@@ -70,8 +74,7 @@ pub(super) fn database_diagnostics() -> Html {
                             Err(error) => (Err(error.to_string()), Err(error.to_string())),
                         };
                         if pending.get() {
-                            statistics.set(Some(result));
-                            actual_tags.set(Some(tags));
+                            metadata.set(DictionaryMetadata { statistics: Some(result), storage_tags: Some(tags) });
                         }
                     });
                 }
@@ -88,7 +91,7 @@ pub(super) fn database_diagnostics() -> Html {
                 <dt>{"Generator DuckDB engine"}</dt>
                 <dd>{&info.native_engine}</dd>
                 <dt>{"Dictionary storage version"}</dt>
-                <dd>{match &*actual_tags {
+                <dd>{match &metadata.storage_tags {
                     Some(Ok(tags)) => extract_storage_version(tags).unwrap_or("Unknown"),
                     Some(Err(_)) => "Unavailable",
                     None => "Loading...",
@@ -110,7 +113,7 @@ pub(super) fn database_diagnostics() -> Html {
         _ => Html::default(),
     };
 
-    let storage_details = match &*statistics {
+    let storage_details = match &metadata.statistics {
         None => html! { <p role="status">{"Reading database metadata..."}</p> },
         Some(Err(error)) => html! {
             <p role="status" class="break-all">
@@ -137,7 +140,7 @@ pub(super) fn database_diagnostics() -> Html {
             </p>
             {manifest_details}
             {storage_details}
-            {if let Some(Err(error)) = &*actual_tags { html! {
+            {if let Some(Err(error)) = &metadata.storage_tags { html! {
                 <p role="alert" class="mt-2 break-words text-sm text-red-300">{format!("Unable to query actual dictionary storage version: {error}")}</p>
             }} else { Html::default() }}
             {if let Some(Err(error)) = &*probe { html! {
@@ -329,9 +332,8 @@ fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
                     let cycle = completed + 1;
                     wasm_bindgen_futures::spawn_local(async move {
                         let result =
-                            zipeek_db::wasm::PersonalPersistenceSimulator::save_and_verify(
-                                &document, &run_id, cycle,
-                            )
+                            zipeek_db::wasm::PersonalPersistenceSimulator::new(document)
+                                .save_and_verify(&run_id, cycle)
                             .await
                             .map(|checkpoint| checkpoint.revision)
                             .map_err(|error| error.to_string());
@@ -379,7 +381,8 @@ fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
             let mounted = mounted.clone();
             wasm_bindgen_futures::spawn_local(async move {
                 let result =
-                    zipeek_db::wasm::PersonalPersistenceSimulator::verify_latest(&document)
+                    zipeek_db::wasm::PersonalPersistenceSimulator::new(document)
+                        .verify_latest()
                         .await
                         .map(|record| match record {
                             Some(value) => format!(

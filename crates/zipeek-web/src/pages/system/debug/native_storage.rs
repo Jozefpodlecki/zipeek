@@ -2,7 +2,9 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use zipeek_services::database::{self, PersonalStorageInfo};
+use zipeek_services::database::PersonalStorageInfo;
+
+use crate::hooks::use_app_environment;
 
 #[derive(Clone, PartialEq)]
 enum NativeStorageState {
@@ -13,6 +15,7 @@ enum NativeStorageState {
 
 #[function_component(NativeStorageInspector)]
 pub(super) fn native_storage_inspector() -> Html {
+    let native_database = use_app_environment().services.database();
     let state = use_state(|| NativeStorageState::Loading);
     let action_error = use_state(|| None::<String>);
     let request_generation = use_mut_ref(|| 0_u64);
@@ -21,6 +24,7 @@ pub(super) fn native_storage_inspector() -> Html {
         let state = state.clone();
         let generation = request_generation.clone();
         let mounted = mounted.clone();
+        let native_database = native_database.clone();
         use_effect_with((), move |_| {
             *mounted.borrow_mut() = true;
             let id = {
@@ -30,12 +34,13 @@ pub(super) fn native_storage_inspector() -> Html {
             };
             let active = generation.clone();
             let mounted_for_task = mounted.clone();
+            let native_database = native_database.clone();
             spawn_local(async move {
-                let result = database::personal_storage_info().await;
+                let result = native_database.personal_storage_info().await;
                 if *mounted_for_task.borrow() && *active.borrow() == id {
                     state.set(match result {
                         Ok(info) => NativeStorageState::Ready(info),
-                        Err(error) => NativeStorageState::Failed(error),
+                        Err(error) => NativeStorageState::Failed(error.to_string()),
                     });
                 }
             });
@@ -50,6 +55,7 @@ pub(super) fn native_storage_inspector() -> Html {
         let state = state.clone();
         let generation = request_generation.clone();
         let mounted = mounted.clone();
+        let native_database = native_database.clone();
         Callback::from(move |_: MouseEvent| {
             let id = {
                 let mut current = generation.borrow_mut();
@@ -60,12 +66,13 @@ pub(super) fn native_storage_inspector() -> Html {
             let state = state.clone();
             let generation = generation.clone();
             let mounted = mounted.clone();
+            let native_database = native_database.clone();
             spawn_local(async move {
-                let result = database::personal_storage_info().await;
+                let result = native_database.personal_storage_info().await;
                 if *mounted.borrow() && *generation.borrow() == id {
                     state.set(match result {
                         Ok(info) => NativeStorageState::Ready(info),
-                        Err(error) => NativeStorageState::Failed(error),
+                        Err(error) => NativeStorageState::Failed(error.to_string()),
                     });
                 }
             });
@@ -74,14 +81,15 @@ pub(super) fn native_storage_inspector() -> Html {
     let reveal = {
         let action_error = action_error.clone();
         let mounted = mounted.clone();
+        let native_database = native_database.clone();
         Callback::from(move |_: MouseEvent| {
             let action_error = action_error.clone();
             let mounted = mounted.clone();
             action_error.set(None);
             spawn_local(async move {
-                if let Err(error) = database::personal_storage_reveal().await {
+                if let Err(error) = native_database.personal_storage_reveal().await {
                     if *mounted.borrow() {
-                        action_error.set(Some(error));
+                        action_error.set(Some(error.to_string()));
                     }
                 }
             });

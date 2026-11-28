@@ -14,6 +14,7 @@ pub(super) fn use_history_finalization(
     retry: u32,
     storage: Storage,
     document: Document,
+    database: zipeek_services::database::DatabaseService,
 ) -> UseStateHandle<Option<Result<CompletionDisposition, String>>> {
     let result = use_state(|| None::<Result<CompletionDisposition, String>>);
     {
@@ -27,8 +28,10 @@ pub(super) fn use_history_finalization(
                     let result = result.clone();
                     let active_for_result = active.clone();
                     spawn_local(async move {
-                        let outcome =
-                            practice_history::finalize_completed(storage, document, saved).await;
+                        let outcome = practice_history::finalize_completed(
+                            storage, document, database, saved,
+                        )
+                        .await;
                         if active_for_result.get() {
                             result.set(Some(outcome));
                         }

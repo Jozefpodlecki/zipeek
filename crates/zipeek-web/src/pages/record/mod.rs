@@ -2,6 +2,7 @@ mod audio;
 mod components;
 mod controller;
 mod readings;
+mod reference;
 mod state;
 
 use components::RecordView;

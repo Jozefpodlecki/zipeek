@@ -25,6 +25,7 @@ struct ProbeKey {
 pub(super) fn use_image_readiness(
     needed: bool,
     endpoint: String,
+    image: zipeek_services::image::ImageService,
 ) -> (ServiceAvailability, Callback<MouseEvent>) {
     let service = use_image_service();
     let revision = use_state_eq(|| 0_u64);
@@ -39,6 +40,7 @@ pub(super) fn use_image_readiness(
     };
     {
         let snapshot = snapshot.clone();
+        let image = image.clone();
         use_effect_with(key.clone(), move |key| {
             let active = Rc::new(Cell::new(true));
             let (abort, registration) = AbortHandle::new_pair();
@@ -49,7 +51,8 @@ pub(super) fn use_image_readiness(
                     let _ = Abortable::new(
                         async {
                             let result =
-                                with_timeout(image_generation::check_health(&key.endpoint)).await;
+                                with_timeout(image_generation::check_health(&image, &key.endpoint))
+                                    .await;
                             if active.get() {
                                 let availability = match result {
                                     Ok(_) => ServiceAvailability::Available,

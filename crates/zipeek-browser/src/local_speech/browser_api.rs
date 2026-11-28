@@ -51,7 +51,7 @@ pub(super) async fn fetch(
     kind: Option<&str>,
     data: Option<&JsValue>,
     controller: Option<&AbortController>,
-) -> Result<JsValue, JsValue> {
+) -> Result<Response, JsValue> {
     if tauri_available() {
         return native_speech_response(path, method, data).await;
     }
@@ -89,7 +89,14 @@ pub(super) async fn fetch(
             detail.chars().take(300).collect::<String>()
         )));
     }
-    Ok(response.into())
+    Ok(response)
+}
+
+pub(super) async fn object_url_response(url: &str) -> Result<Response, JsValue> {
+    let window = web_sys::window().ok_or_else(|| JsValue::from(SpeechError::BrowserUnavailable))?;
+    JsFuture::from(window.fetch_with_str(url))
+        .await?
+        .dyn_into::<Response>()
 }
 
 pub(super) async fn decode_audio(data: ArrayBuffer) -> Result<Vec<u8>, JsValue> {
@@ -140,7 +147,7 @@ async fn native_speech_response(
     path: &str,
     method: &str,
     data: Option<&JsValue>,
-) -> Result<JsValue, JsValue> {
+) -> Result<Response, JsValue> {
     let operation = match (method, path) {
         ("GET", "/v1/capabilities") => "capabilities",
         ("POST", "/v1/tts") => "tts",
@@ -185,5 +192,5 @@ async fn native_speech_response(
     let options = ResponseInit::new();
     options.set_status(200);
     options.set_headers(headers.as_ref());
-    Response::new_with_opt_u8_array_and_init(Some(&mut body), &options).map(JsValue::from)
+    Response::new_with_opt_u8_array_and_init(Some(&mut body), &options)
 }

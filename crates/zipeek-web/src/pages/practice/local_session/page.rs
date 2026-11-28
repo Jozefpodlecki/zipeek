@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
 
@@ -28,9 +28,44 @@ fn next_retry_revision(current: u32) -> u32 {
     current.wrapping_add(1)
 }
 
+#[derive(Clone, Default, PartialEq, Eq)]
+struct RetryState {
+    history: u32,
+    restore: u32,
+}
+
+enum RetryAction {
+    History,
+    Restore,
+}
+
+impl Reducible for RetryState {
+    type Action = RetryAction;
+
+    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+        let mut next = (*self).clone();
+        match action {
+            RetryAction::History => next.history = next_retry_revision(next.history),
+            RetryAction::Restore => next.restore = next_retry_revision(next.restore),
+        }
+        Rc::new(next)
+    }
+}
+
 #[cfg(test)]
 mod revision_tests {
     use super::next_retry_revision;
+
+    #[test]
+    fn retry_actions_update_only_their_own_revision() {
+        use super::{RetryAction, RetryState};
+        use yew::Reducible;
+        use std::rc::Rc;
+        let next = Rc::new(RetryState::default()).reduce(RetryAction::Restore);
+        assert_eq!((next.restore, next.history), (1, 0));
+        let next = next.reduce(RetryAction::History);
+        assert_eq!((next.restore, next.history), (1, 1));
+    }
 
     #[test]
     fn retry_counter_wraps_without_overflow() {
@@ -45,10 +80,11 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
 
     let dictionary = use_dictionary();
     let storage = environment.local_storage.clone();
+    let image = environment.services.image();
+    let ai_service = environment.services.ai();
     let session = use_reducer_eq(SessionState::default);
     let hanzi_ready_preview = use_state(|| None::<HanziCompletionPreview>);
-    let history_retry = use_state(|| 0_u32);
-    let restore_retry = use_state(|| 0_u32);
+    let retries = use_reducer_eq(RetryState::default);
     let mounted = use_mut_ref(|| true);
     let active_session_id = use_mut_ref(|| props.id.clone());
     let generation_epoch = use_mut_ref(|| 0_u64);
@@ -61,7 +97,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
     {
         let session = session.clone();
         let storage = storage.clone();
-        use_effect_with((props.id.clone(), *restore_retry), move |(id, _)| {
+        use_effect_with((props.id.clone(), retries.restore), move |(id, _)| {
             let result = restore::restore_session(&PracticeSessionStore::new(storage.clone()), id);
             session.dispatch(SessionAction::Replace(Some(result)));
         });
@@ -69,31 +105,34 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
 
     let history_result = history::use_history_finalization(
         session.clone(),
-        *history_retry,
+        retries.history,
         storage.clone(),
         environment.document.clone(),
+        environment.services.database(),
     );
     let retry_restore = {
-        let restore_retry = restore_retry.clone();
+        let retries = retries.clone();
         let session = session.clone();
         let generation_epoch = generation_epoch.clone();
         Callback::from(move |_: MouseEvent| {
             let mut epoch = generation_epoch.borrow_mut();
             *epoch = epoch.wrapping_add(1);
             session.dispatch(SessionAction::Replace(None));
-            restore_retry.set(next_retry_revision(*restore_retry));
+            retries.dispatch(RetryAction::Restore);
         })
     };
     let retry_history = {
-        let history_retry = history_retry.clone();
+        let retries = retries.clone();
         Callback::from(move |_: MouseEvent| {
-            history_retry.set(next_retry_revision(*history_retry));
+            retries.dispatch(RetryAction::History);
         })
     };
     {
         let state = session.clone();
         let storage = storage.clone();
         let dictionary = dictionary.clone();
+        let image = image.clone();
+        let ai_service = ai_service.clone();
         let mounted = mounted.clone();
         let active_session_id = active_session_id.clone();
         let generation_epoch = generation_epoch.clone();
@@ -118,6 +157,8 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                                 let state = state.clone();
                                 let storage = storage.clone();
                                 let dictionary = dictionary.clone();
+                                let image = image.clone();
+                                let ai_service = ai_service.clone();
                                 let vocabulary = started
                                     .vocabulary
                                     .iter()
@@ -166,6 +207,8 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                                         image_options,
                                         &dictionary,
                                         &storage,
+                                        &image,
+                                        &ai_service,
                                     )
                                     .await;
                                     if !*mounted.borrow()

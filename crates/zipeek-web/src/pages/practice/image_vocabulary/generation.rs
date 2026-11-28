@@ -16,6 +16,8 @@ pub(super) async fn generate(
     words: &[Word],
     mode: ImageQuestionMode,
     api_url: &str,
+    image: &zipeek_services::image::ImageService,
+    ai_service: &zipeek_services::ai::AiService,
     mut progress: impl FnMut(&'static str, usize),
 ) -> Result<GeneratedQuestion, String> {
     progress("Preparing eligible HSK vocabulary", 0);
@@ -32,12 +34,17 @@ pub(super) async fn generate(
         );
     }
     progress("Composing a scene with AI", 0);
-    let raw =
-        ai::complete_scene(&config.url, &config.model, image_scene::messages(&question)).await?;
+    let raw = ai::complete_scene(
+        ai_service,
+        &config.url,
+        &config.model,
+        image_scene::messages(&question),
+    )
+    .await?;
     let (sentence, prompt) =
         image_scene::validate_scene(&question, &raw).map_err(|error| error.to_string())?;
     progress("Generating image from the scene", 0);
-    let image_url = image_generation::generate(api_url, &prompt).await?;
+    let image_url = image_generation::generate(image, api_url, &prompt).await?;
     Ok(GeneratedQuestion {
         question,
         sentence,

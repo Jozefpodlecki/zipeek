@@ -3,133 +3,98 @@ use serde_json::Value;
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
 
 use crate::{
-    AppServices, ServiceFactory,
+    AppServices, ServiceError,
     tauri::{Command, commands},
 };
 
 pub use crate::tauri::commands::PersonalStorageInfo;
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct DatabaseService(pub(crate) AppServices);
 
 impl DatabaseService {
-    pub async fn open(&self) -> Result<DatabaseInfo, String> {
+    pub async fn open(&self) -> Result<DatabaseInfo, ServiceError> {
         self.0
-            .native()
-            .map_err(|error| error.to_string())?
+            .native()?
             .execute::<commands::DatabaseOpen>(&())
             .await
-            .map_err(|error| error.to_string())
+            .map_err(ServiceError::from)
     }
 
     pub async fn query<T: DeserializeOwned>(
         &self,
         sql: &str,
         parameters: Vec<Value>,
-    ) -> Result<T, String> {
+    ) -> Result<T, ServiceError> {
         let arguments = commands::DatabaseQuery {
             sql: sql.to_owned(),
             parameters,
         };
         self.0
-            .native()
-            .map_err(|error| error.to_string())?
+            .native()?
             .invoke(
                 <commands::DatabaseQueryCommand as Command>::NAME,
                 &arguments,
             )
             .await
-            .map_err(|error| error.to_string())
+            .map_err(ServiceError::from)
     }
 
-    pub async fn commit_history(&self, session_id: &str, evidence: &str) -> Result<(), String> {
+    pub async fn commit_history(
+        &self,
+        session_id: &str,
+        evidence: &str,
+    ) -> Result<(), ServiceError> {
         let arguments = commands::HistoryCommit {
             session_id: session_id.to_owned(),
             evidence: evidence.to_owned(),
         };
         self.0
-            .native()
-            .map_err(|error| error.to_string())?
+            .native()?
             .execute::<commands::HistoryCommitCommand>(&arguments)
             .await
-            .map_err(|error| error.to_string())
+            .map_err(ServiceError::from)
     }
 
-    pub async fn history_rows(&self) -> Result<Vec<HistoryRow>, String> {
+    pub async fn history_rows(&self) -> Result<Vec<HistoryRow>, ServiceError> {
         self.0
-            .native()
-            .map_err(|error| error.to_string())?
+            .native()?
             .execute::<commands::HistoryRows>(&())
             .await
-            .map_err(|error| error.to_string())
+            .map_err(ServiceError::from)
     }
 
-    pub async fn erase_history(&self) -> Result<(), String> {
+    pub async fn erase_history(&self) -> Result<(), ServiceError> {
         self.0
-            .native()
-            .map_err(|error| error.to_string())?
+            .native()?
             .execute::<commands::HistoryErase>(&())
             .await
-            .map_err(|error| error.to_string())
+            .map_err(ServiceError::from)
     }
 
-    pub async fn reset_personal_data(&self) -> Result<(), String> {
+    pub async fn reset_personal_data(&self) -> Result<(), ServiceError> {
         self.0
-            .native()
-            .map_err(|error| error.to_string())?
+            .native()?
             .execute::<commands::ResetPersonalData>(&commands::ResetConfirmation {
                 confirmed: true,
             })
             .await
-            .map_err(|error| error.to_string())
+            .map_err(ServiceError::from)
     }
 
-    pub async fn personal_storage_info(&self) -> Result<PersonalStorageInfo, String> {
+    pub async fn personal_storage_info(&self) -> Result<PersonalStorageInfo, ServiceError> {
         self.0
-            .native()
-            .map_err(|error| error.to_string())?
+            .native()?
             .execute::<commands::PersonalStorageInformation>(&())
             .await
-            .map_err(|error| error.to_string())
+            .map_err(ServiceError::from)
     }
 
-    pub async fn personal_storage_reveal(&self) -> Result<(), String> {
+    pub async fn personal_storage_reveal(&self) -> Result<(), ServiceError> {
         self.0
-            .native()
-            .map_err(|error| error.to_string())?
+            .native()?
             .execute::<commands::PersonalStorageReveal>(&())
             .await
-            .map_err(|error| error.to_string())
+            .map_err(ServiceError::from)
     }
-}
-
-pub async fn open() -> Result<DatabaseInfo, String> {
-    shared()?.open().await
-}
-pub async fn query<T: DeserializeOwned>(sql: &str, parameters: Vec<Value>) -> Result<T, String> {
-    shared()?.query(sql, parameters).await
-}
-pub async fn commit_history(session_id: &str, evidence: &str) -> Result<(), String> {
-    shared()?.commit_history(session_id, evidence).await
-}
-pub async fn history_rows() -> Result<Vec<HistoryRow>, String> {
-    shared()?.history_rows().await
-}
-pub async fn erase_history() -> Result<(), String> {
-    shared()?.erase_history().await
-}
-pub async fn reset_personal_data() -> Result<(), String> {
-    shared()?.reset_personal_data().await
-}
-pub async fn personal_storage_info() -> Result<PersonalStorageInfo, String> {
-    shared()?.personal_storage_info().await
-}
-pub async fn personal_storage_reveal() -> Result<(), String> {
-    shared()?.personal_storage_reveal().await
-}
-
-fn shared() -> Result<DatabaseService, String> {
-    Ok(ServiceFactory::shared()
-        .map_err(|e| e.to_string())?
-        .database())
 }

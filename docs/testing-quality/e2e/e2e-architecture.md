@@ -9,6 +9,13 @@
 - Continue executing subsequent scenarios after an individual failure, then report aggregate suite failure.
 - Keep existing `HarnessError`, `HarnessResult`, `Harness`, `ScenarioContext`, and Thirtyfour 0.38.1 with `cdp-events`.
 
+
+## AI test dependency injection
+
+The E2E harness owns an isolated loopback AI fixture HTTP server and selects deterministic success, failure, malformed, delayed, and streaming scenarios through its private `/__e2e/reset` control endpoint. Browser tests point the existing AI provider settings at the fixture URL. Server-contract tests can instead construct `AiServer` with `zipeek-e2e::fixture_backend::FixtureBackend`, which implements the production `zipeek-ai-core::GenerationBackend` trait entirely within the E2E crate. `zipeek-ai-server` no longer provides a public test backend or a Cargo feature for fixtures.
+
+Do not inject `window.ai_service` into production pages. That would add another global runtime dependency, bypass the real transport and CORS boundary, and risk leaking a test-only hook into a hosted build. For fast UI-only tests, add narrow test adapters at the existing application capability boundary, not an untyped browser global. Keep E2E scenario control on loopback and never expose fixture controls on the real AI server.
+
 ## Runtime flow
 
 1. Start the test suite's HTTP and fixture servers and create `target/e2e/<suite>-<pid>-<timestamp>`.

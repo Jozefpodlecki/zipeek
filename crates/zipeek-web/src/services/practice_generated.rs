@@ -217,6 +217,8 @@ pub(crate) async fn prepare(
     image_options: zipeek_exercises::image_questions::ImageVocabularyOptions,
     dictionary: &Dictionary,
     storage: &Storage,
+    image: &zipeek_services::image::ImageService,
+    ai_service: &zipeek_services::ai::AiService,
 ) -> Result<String, String> {
     let config = ai::configuration();
     if config.model.trim().is_empty() {
@@ -375,7 +377,8 @@ pub(crate) async fn prepare(
                 )
                 .map_err(|error| error.to_string())?;
                 let messages = zipeek_ai_protocol::image_scene::messages(&question);
-                let scene_raw = ai::complete_scene(&config.url, &config.model, messages).await?;
+                let scene_raw =
+                    ai::complete_scene(ai_service, &config.url, &config.model, messages).await?;
                 match zipeek_ai_protocol::image_scene::validate_scene(&question, &scene_raw) {
                     Ok((scene, prompt)) => {
                         web_sys::console::info_1(
@@ -406,7 +409,7 @@ pub(crate) async fn prepare(
                 )
             })?;
             let image_server = image_generation::read_api_url(storage);
-            let image_url = image_generation::generate(&image_server, &prompt).await?;
+            let image_url = image_generation::generate(image, &image_server, &prompt).await?;
             GeneratedInstance::ImageVocabulary {
                 choices: question
                     .options

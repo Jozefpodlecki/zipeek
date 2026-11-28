@@ -23,6 +23,7 @@ pub(super) fn personal_learning_history_panel() -> Html {
     };
     let on_erase = {
         let document = environment.document.clone();
+        let database = environment.services.database();
         let storage = environment.local_storage.clone();
         let confirmation = confirmation.clone();
         let running = running.clone();
@@ -36,6 +37,7 @@ pub(super) fn personal_learning_history_panel() -> Html {
             *in_flight.borrow_mut() = true;
             running.set(true);
             let document = document.clone();
+            let database = database.clone();
             let storage = storage.clone();
             let confirmation = confirmation.clone();
             let running = running.clone();
@@ -44,7 +46,7 @@ pub(super) fn personal_learning_history_panel() -> Html {
             let mounted = mounted.clone();
             spawn_local(async move {
                 let result = async {
-                    crate::services::learning_history::erase(&document).await?;
+                    crate::services::learning_history::erase(&database, &document).await?;
                     crate::services::practice_observations::erase(&storage)
                 }
                 .await;

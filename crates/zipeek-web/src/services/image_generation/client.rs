@@ -15,11 +15,18 @@ struct ImageGenerationRequest<'a> {
     height: u32,
 }
 
-pub(crate) async fn generate(api_url: &str, prompt: &str) -> Result<String, String> {
-    if super::native_image::desktop_mode()? {
-        return super::native_image::generate(prompt).await;
+pub(crate) async fn generate(
+    image: &zipeek_services::image::ImageService,
+    api_url: &str,
+    prompt: &str,
+) -> Result<String, String> {
+    if image.desktop_mode() {
+        return image
+            .generate(prompt)
+            .await
+            .map_err(|error| error.to_string());
     }
-    super::require_image_backend(api_url).await?;
+    super::require_image_backend(image, api_url).await?;
     let base = super::validate_api_url(api_url).map_err(str::to_owned)?;
     let response = gloo::net::http::Request::post(&format!("{base}/v1/images"))
         .json(&ImageGenerationRequest {

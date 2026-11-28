@@ -14,6 +14,7 @@ use crate::{
 mod answer;
 mod character;
 mod character_builder;
+mod character_bank;
 mod mosaic;
 mod progress;
 mod type_pinyin;

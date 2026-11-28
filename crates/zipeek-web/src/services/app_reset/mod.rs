@@ -83,7 +83,12 @@ async fn reset_data(window: &Window, native: bool) -> Result<(), String> {
     let directory = browser::private_directory(&window.navigator()).await?;
     browser::clear_private_data(&directory).await?;
     if native {
-        zipeek_services::database::reset_personal_data().await?;
+        zipeek_services::ServiceFactory::create(window)
+            .map_err(|error| error.to_string())?
+            .database()
+            .reset_personal_data()
+            .await
+            .map_err(|error| error.to_string())?;
     }
     browser::clear_storage(&local)?;
     browser::clear_storage(&session)?;

@@ -26,3 +26,7 @@ See [database schema](../../dictionary-data/schema/schema.md), [E2E](../../archi
 ## Source provenance
 
 A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/architecture-modules-browser-db.md). Dated implementation claims in that snapshot are not current build or browser verification.
+
+## Personal Practice learning-history boundary (R706 WIP)
+
+`PersonalLearningHistory::new(document)` owns the browser document and provides instance operations. `HistoryRows` is a validated collection of persisted history evidence. The `HistoryLock` adapter executes the DuckDB future inside an exclusive Web Locks callback and holds the operation result in Rust rather than encoding domain state through JavaScript tuples. SQL resides in `personal_history/queries.rs`. Each DuckDB session's connection is borrowed while active; no parallel connection is implied by cloning JavaScript handles. Recognition history and persistence simulation now share this typed lock path through constructor-owned `Document` dependencies. Typed errors and results remain in Rust rather than being round-tripped through JavaScript serialization.

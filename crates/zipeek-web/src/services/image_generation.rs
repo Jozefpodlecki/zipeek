@@ -1,4 +1,5 @@
 use web_sys::Storage;
+use zipeek_services::image::ImageService;
 
 use crate::preferences::PreferencesStore;
 pub(crate) const DEFAULT_URL: &str = "http://127.0.0.1:1431";
@@ -66,9 +67,12 @@ pub(crate) fn describe_backend(backend: &str) -> Result<String, String> {
     }
 }
 
-pub(crate) async fn require_image_backend(api_url: &str) -> Result<String, String> {
-    let backend = if native_image::desktop_mode()? {
-        native_image::health().await?
+pub(crate) async fn require_image_backend(
+    image: &ImageService,
+    api_url: &str,
+) -> Result<String, String> {
+    let backend = if image.desktop_mode() {
+        image.health().await.map_err(|error| error.to_string())?
     } else {
         let base = validate_api_url(api_url).map_err(str::to_owned)?;
         let response = gloo::net::http::Request::get(&format!("{base}/health"))
@@ -93,8 +97,8 @@ pub(crate) async fn require_image_backend(api_url: &str) -> Result<String, Strin
     describe_backend(&backend)
 }
 
-pub(crate) async fn check_health(api_url: &str) -> Result<String, String> {
-    require_image_backend(api_url).await
+pub(crate) async fn check_health(image: &ImageService, api_url: &str) -> Result<String, String> {
+    require_image_backend(image, api_url).await
 }
 
 #[cfg(test)]

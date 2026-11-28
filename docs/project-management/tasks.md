@@ -1,3 +1,30 @@
+## R706 first-batch Yew composition acceptance (2026-11-28)
+
+- [x] Extract Practice Setup speech readiness and retry lifecycle into a focused hook.
+- [x] Extract CharacterBuilder's available-tile bank into a component with typed callbacks and replace anonymous pointer-drag state with a named type.
+- [x] Extract SpeechSettings provider/recording/playback operation controller from view markup.
+- [x] Extract Record reference audio/readings preparation lifecycle into a focused hook.
+- [ ] Run `cargo fmt --all -- --check`, `cargo test --locked -p zipeek-web` and `cargo check --locked -p zipeek-web --target wasm32-unknown-unknown`.
+- [ ] Browser-test speech readiness/retry, CharacterBuilder click/touch/drag/keyboard and auto-check, Speech Settings provider switches/cancellation, and Record reference replay/target switching/unmount.
+- [ ] Consider a subsequent reducer consolidation for CharacterBuilder selection/review and SpeechSettings operation phases after live tests.
+
+## R706 typed browser speech compilation and response-boundary verification (2026-11-28)
+
+- [x] Address the four user-reported Rust errors in `local_speech/live.rs` and `local_speech/mod.rs`.
+- [x] Remove response-body reflection and use `web_sys::Response` consistently for native IPC and browser HTTP speech paths.
+- [x] Keep the existing microphone, VAD, audio formats, service endpoints and cancellation contracts unchanged.
+- [ ] Run `cargo fmt --all -- --check` and `cargo check --locked -p zipeek-web --target wasm32-unknown-unknown` on Windows.
+- [ ] Run `cargo test --locked -p zipeek-browser` and relevant wasm32 Clippy checks, then manually test TTS playback, STT capture, matching audio, and cancellation in Tauri and hosted modes.
+- [ ] Continue separate AI service capability injection after the browser speech build blocker is cleared.
+
+## R706 AI-server module and E2E fixture ownership (2026-11-28)
+
+- [x] Extract `AiServer` and `RunningAiServer` into `zipeek-ai-server/src/server.rs`, keeping public re-exports in `lib.rs`.
+- [x] Remove the public `fixture-backend` feature and move fixture ownership to E2E and private unit tests.
+- [x] Preserve the existing isolated loopback E2E HTTP fixture, avoiding a `window.ai_service` production global.
+- [x] Update the E2E path dependency and lockfile package entry for `zipeek-ai-core`.
+- [ ] Run locked AI-server and E2E tests plus native build, Clippy and actual browser fixture scenarios on the Rust/Windows toolchain.
+
 ## R706 ten-component Yew refactor acceptance (2026-11-28)
 
 - [x] Extract Matching waveform presentation and protect one-word answer ordering.
@@ -80,3 +107,32 @@
 - [ ] Run `cargo fmt --all -- --check` and `cargo test --locked -p zipeek-services`.
 - [ ] Run `cargo check --locked -p zipeek-web --target wasm32-unknown-unknown` and `cargo clippy --locked -p zipeek-web --target wasm32-unknown-unknown -- -D warnings`.
 - [ ] Verify hosted database/speech/AI/image behavior and desktop native database, Settings process start/stop, service recovery, image, AI and shutdown event delivery in actual Windows Tauri.
+
+## R706 service capability injection follow-up (2026-11-28)
+
+- [x] Retain `AppServices` in the application environment after factory initialization.
+- [x] Inject process and lifecycle capabilities into their Yew controllers instead of globally looking them up.
+- [x] Use typed service errors internally for process/image adapters and typed image IPC command output.
+- [ ] Run locked WASM and services tests, format and Clippy on Windows.
+- [ ] Exercise native service start/stop/recovery, app shutdown and hosted/browser monitoring.
+- [ ] Migrate remaining database, AI, image and personal-data calls away from `ServiceFactory::shared()` as a separately verified slice.
+
+## R706 service capability injection: dictionary and AI error boundary (2026-11-28)
+
+- [x] Retain injected native database capability inside the dictionary handle for follow-up queries.
+- [x] Inject `DatabaseService` into the native storage inspector.
+- [x] Return typed service errors from AI and database capability methods; retain transitional string wrappers for existing callers.
+- [x] Inject the selected database capability into saved history, completion, deletion, and diagnostics; select the reset database capability explicitly from its standalone window.
+- [x] Inject the selected image capability into Settings, readiness probing, standalone Picture Vocabulary and generated Practice images. Remove unused global process, lifecycle, database and image wrappers.
+- [ ] Migrate AI completion, schema requests and model discovery away from the remaining global factory calls.
+- [ ] Run `cargo fmt --all -- --check`, `cargo test --locked -p zipeek-services`, `cargo check --locked -p zipeek-web --target wasm32-unknown-unknown`, and Clippy.
+- [ ] Verify desktop native dictionary opening/querying, storage inspector and AI error presentation, and hosted DuckDB behavior.
+
+- [ ] Verify automatic Picture Vocabulary local AI discovery on Windows with AI and image services started before and after entering Practice Setup; confirm the selected model persists, custom LM Studio configuration remains untouched, and image placeholder mode remains blocked.
+- [ ] Migrate remaining AI completion and model-discovery consumers off the global factory to injected capabilities, then remove legacy `zipeek-services::ai` global wrappers.
+
+## R706 typed browser personal storage verification
+
+- [x] Move recognition evidence and persistence simulator into the typed shared Web Locks runner.
+- [x] Inject `Document` through constructors and update persistence diagnostics.
+- [ ] Run locked WASM compilation and database tests, then verify recognition evidence readback, duplicate/conflict handling, simulator reload and Web Locks contention in the browser.

@@ -1,7 +1,7 @@
 mod catalogue;
 mod round;
 
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::Icon;
@@ -10,10 +10,46 @@ use self::catalogue::{IconWord, all_words, catalogue, icon_count};
 use self::round::{PAIRS_PER_ROUND, Round, Tile};
 use crate::hooks::use_dictionary;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Source {
     Curated,
     Hsk,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+struct IconSetup {
+    source: Source,
+    standard: u8,
+    level: u8,
+}
+
+impl Default for IconSetup {
+    fn default() -> Self {
+        Self { source: Source::Curated, standard: 3, level: 1 }
+    }
+}
+
+enum IconSetupAction {
+    Source(Source),
+    Standard(u8),
+    Level(u8),
+}
+
+impl Reducible for IconSetup {
+    type Action = IconSetupAction;
+
+    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+        let mut next = (*self).clone();
+        match action {
+            IconSetupAction::Source(source) => next.source = source,
+            IconSetupAction::Standard(standard) => {
+                next.standard = standard;
+                next.level = 1;
+            }
+            IconSetupAction::Level(level) => next.level = level,
+        }
+        Rc::new(next)
+    }
 }
 
 #[derive(Clone)]
@@ -32,9 +68,7 @@ fn filter_attested(pool: Vec<IconWord>, hsk_words: &BTreeSet<String>) -> Vec<Ico
 #[function_component(IconPairsPage)]
 pub fn icon_pairs_page() -> Html {
     let dictionary = use_dictionary();
-    let source = use_state(|| Source::Curated);
-    let standard = use_state(|| 3_u8);
-    let level = use_state(|| 1_u8);
+    let settings = use_reducer_eq(IconSetup::default);
     let board = use_state(|| None::<BoardStatus>);
     let active_pool = use_state(Vec::<IconWord>::new);
     let seed = use_state(|| 17_u64);
@@ -51,9 +85,7 @@ pub fn icon_pairs_page() -> Html {
 
     let start = {
         let dictionary = dictionary.clone();
-        let source = source.clone();
-        let standard = standard.clone();
-        let level = level.clone();
+        let settings = settings.clone();
         let board = board.clone();
         let active_pool = active_pool.clone();
         let seed = seed.clone();
@@ -67,7 +99,7 @@ pub fn icon_pairs_page() -> Html {
             let pool = all_words();
             let next_seed = seed.wrapping_add(0x9e37_79b9);
             seed.set(next_seed);
-            if *source == Source::Curated {
+            if settings.source == Source::Curated {
                 active_pool.set(pool.clone());
                 board.set(Some(BoardStatus::Ready(Round::new(pool, next_seed, 1))));
                 return;
@@ -76,8 +108,8 @@ pub fn icon_pairs_page() -> Html {
             let board = board.clone();
             let active_pool = active_pool.clone();
             let dictionary = dictionary.clone();
-            let standard = *standard;
-            let level = *level;
+            let standard = settings.standard;
+            let level = settings.level;
             let request_generation = request_generation.clone();
             spawn_local(async move {
                 let result = async {
@@ -155,32 +187,31 @@ pub fn icon_pairs_page() -> Html {
                         </div>
                         <div class="flex flex-wrap gap-2" role="group" aria-label="Vocabulary source">
                             {for [(Source::Curated, "All mapped words"), (Source::Hsk, "HSK vocabulary")].into_iter().map(|(value, label)| {
-                                let selected = *source == value;
-                                let source = source.clone();
-                                let onclick = Callback::from(move |_: MouseEvent| source.set(value));
+                                let selected = settings.source == value;
+                                let settings = settings.clone();
+                                let onclick = Callback::from(move |_: MouseEvent| settings.dispatch(IconSetupAction::Source(value)));
                                 html! { <button type="button" aria-pressed={selected.to_string()} {onclick}
                                     class={format!("rounded-lg border px-4 py-2 text-sm font-semibold {}", if selected {"border-accent bg-brand-action text-white"} else {"border-line hover:bg-raised"})}>{label}</button> }
                             })}
                         </div>
-                        if *source == Source::Hsk {
+                        if settings.source == Source::Hsk {
                             <div class="space-y-3">
                                 <p class="text-sm font-semibold">{"HSK standard"}</p>
                                 <div class="flex gap-2" role="group" aria-label="HSK standard">
                                     {for [2_u8, 3_u8].into_iter().map(|value| {
-                                        let chosen = *standard == value;
-                                        let standard = standard.clone();
-                                        let level = level.clone();
-                                        let onclick = Callback::from(move |_: MouseEvent| { standard.set(value); level.set(1); });
+                                        let chosen = settings.standard == value;
+                                        let settings = settings.clone();
+                                        let onclick = Callback::from(move |_: MouseEvent| settings.dispatch(IconSetupAction::Standard(value)));
                                         html! { <button type="button" {onclick} aria-pressed={chosen.to_string()}
                                             class={format!("rounded-lg border px-4 py-2 text-sm {}", if chosen {"border-accent bg-brand-action text-white"} else {"border-line"})}>{format!("HSK {value}.0")}</button> }
                                     })}
                                 </div>
                                 <p class="text-sm font-semibold">{"Level"}</p>
                                 <div class="flex flex-wrap gap-2" role="group" aria-label="HSK level">
-                                    {for (1..=if *standard == 2 {6} else {7}).map(|value| {
-                                        let chosen = *level == value;
-                                        let level = level.clone();
-                                        let onclick = Callback::from(move |_: MouseEvent| level.set(value));
+                                    {for (1..=if settings.standard == 2 {6} else {7}).map(|value| {
+                                        let chosen = settings.level == value;
+                                        let settings = settings.clone();
+                                        let onclick = Callback::from(move |_: MouseEvent| settings.dispatch(IconSetupAction::Level(value)));
                                         html! { <button type="button" {onclick} aria-pressed={chosen.to_string()}
                                             class={format!("min-w-11 rounded-lg border px-3 py-2 text-sm {}", if chosen {"border-accent bg-brand-action text-white"} else {"border-line"})}>{if value == 7 {"7–9".to_owned()} else {value.to_string()}}</button> }
                                     })}
@@ -245,6 +276,23 @@ pub fn icon_pairs_page() -> Html {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn standard_change_resets_level_in_one_transition() {
+        let state = Rc::new(IconSetup::default())
+            .reduce(IconSetupAction::Level(5))
+            .reduce(IconSetupAction::Standard(2));
+        assert_eq!((state.standard, state.level), (2, 1));
+    }
+
+    #[test]
+    fn switching_source_keeps_hsk_selection() {
+        let state = Rc::new(IconSetup::default())
+            .reduce(IconSetupAction::Standard(2))
+            .reduce(IconSetupAction::Level(4))
+            .reduce(IconSetupAction::Source(Source::Hsk));
+        assert_eq!((state.standard, state.level, state.source), (2, 4, Source::Hsk));
+    }
+
     #[test]
     fn hsk_filter_uses_dictionary_attestation() {
         let words = all_words();

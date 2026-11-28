@@ -6,9 +6,6 @@ rust-version.workspace = true
 repository.workspace = true
 license.workspace = true
 
-[features]
-fixture-backend = []
-
 [dependencies]
 axum = { workspace = true, features = ["json", "ws"] }
 tokio = { workspace = true }

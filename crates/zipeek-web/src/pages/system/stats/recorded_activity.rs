@@ -103,6 +103,7 @@ pub(super) fn recorded_activity() -> Html {
     let retry = use_state(|| 0u32);
     {
         let document = environment.document.clone();
+        let database = environment.services.database();
         let state = state.clone();
         use_effect_with(*retry, move |attempt| {
             let attempt = *attempt;
@@ -110,7 +111,7 @@ pub(super) fn recorded_activity() -> Html {
             let active = alive.clone();
             state.set(None);
             spawn_local(async move {
-                let result = learning_history::recorded_rows(&document)
+                let result = learning_history::recorded_rows(&database, &document)
                     .await
                     .and_then(decode_rows);
                 if active.get() {

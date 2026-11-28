@@ -25,6 +25,7 @@ enum ImageTask {
 pub fn image_server_settings() -> Html {
     let environment = use_app_environment();
     let is_desktop = environment.is_desktop;
+    let image = environment.services.image();
     let storage = environment.local_storage.clone();
     let url = use_state(move || image_generation::read_api_url(&storage));
     let task = use_state_eq(ImageTask::default);
@@ -99,6 +100,7 @@ pub fn image_server_settings() -> Html {
         })
     };
     let on_check = {
+        let image = image.clone();
         let url = url.clone();
         let task = task.clone();
         let feedback = feedback.clone();
@@ -118,8 +120,9 @@ pub fn image_server_settings() -> Html {
             let task = task.clone();
             let feedback = feedback.clone();
             let generation = generation.clone();
+            let image = image.clone();
             spawn_local(async move {
-                let result = image_generation::check_health(&endpoint).await;
+                let result = image_generation::check_health(&image, &endpoint).await;
                 if *generation.borrow() != ticket {
                     return;
                 }
@@ -132,6 +135,7 @@ pub fn image_server_settings() -> Html {
         })
     };
     let on_generate = {
+        let image = image.clone();
         let task = task.clone();
         let feedback = feedback.clone();
         let preview = preview.clone();
@@ -154,8 +158,10 @@ pub fn image_server_settings() -> Html {
             let feedback = feedback.clone();
             let preview = preview.clone();
             let generation = generation.clone();
+            let image = image.clone();
             spawn_local(async move {
                 let result = image_generation::generate(
+                    &image,
                     &endpoint,
                     "A simple Chinese landscape painting of a mountain and river",
                 )

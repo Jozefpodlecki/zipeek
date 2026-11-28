@@ -88,9 +88,15 @@ pub fn error_message(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
-pub async fn probe_personal_duckdb(document: &Document) -> Result<String, String> {
+pub async fn probe_personal_duckdb(
+    database: &zipeek_services::database::DatabaseService,
+    document: &Document,
+) -> Result<String, String> {
     if super::database::backend::selected()? == super::database::backend::DatabaseBackend::Native {
-        let rows = zipeek_services::database::history_rows().await?;
+        let rows = database
+            .history_rows()
+            .await
+            .map_err(|error| error.to_string())?;
         return Ok(format!(
             "Native DuckDB learning-history access succeeded ({} sessions)",
             rows.len()

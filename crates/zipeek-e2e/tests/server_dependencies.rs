@@ -4,7 +4,8 @@ use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::TcpStream,
 };
-use zipeek_ai_server::{AiServer, fixture_backend::FixtureBackend};
+use zipeek_ai_server::AiServer;
+use zipeek_e2e::fixture_backend::FixtureBackend;
 use zipeek_image_server::{ImageServer, ImageServerOptions};
 use zipeek_static_server::{ServerConfig, StaticServer};
 

@@ -10,25 +10,34 @@ pub struct WritingWorkspaceProps {
     pub on_character: Callback<usize>,
 }
 
+#[derive(Clone, PartialEq, Eq)]
+struct WritingTarget {
+    hanzi: String,
+    pronunciation: String,
+    meaning: String,
+}
+
+fn selected_writing_target(word: Option<&Word>, character_index: usize) -> Option<WritingTarget> {
+    word.and_then(|word| {
+        let characters = hanzi_characters(&word.simplified);
+        characters.get(character_index).map(|hanzi| {
+            let pronunciation = if characters.len() == 1 {
+                word.pinyin.clone()
+            } else {
+                format!("Word reading: {}", word.pinyin)
+            };
+            WritingTarget {
+                hanzi: hanzi.to_string(),
+                pronunciation,
+                meaning: word.english.clone().unwrap_or_default().replace('|', " · "),
+            }
+        })
+    })
+}
+
 #[function_component(WritingWorkspace)]
 pub fn writing_workspace(props: &WritingWorkspaceProps) -> Html {
-    let selected_character = props.word.as_ref().and_then(|word| {
-        hanzi_characters(&word.simplified)
-            .get(props.character_index)
-            .copied()
-            .map(|hanzi| {
-                let pronunciation = if hanzi_characters(&word.simplified).len() == 1 {
-                    word.pinyin.clone()
-                } else {
-                    format!("Word reading: {}", word.pinyin)
-                };
-                (
-                    hanzi.to_string(),
-                    pronunciation,
-                    word.english.clone().unwrap_or_default().replace('|', " · "),
-                )
-            })
-    });
+    let selected_character = selected_writing_target(props.word.as_ref(), props.character_index);
     let writing_workspace_content = {
         if let Some(word) = &props.word {
             let empty_word_notice = {
@@ -116,7 +125,7 @@ pub fn writing_workspace(props: &WritingWorkspaceProps) -> Html {
                     {if let Some(character) = selected_character {html! {
                         <HanziWriting
                             key={format!("{}:{}",word.id.as_i32(),props.character_index)}
-                            selected={Some(character)}
+                            selected={Some((character.hanzi, character.pronunciation, character.meaning))}
                         />} } else {Html::default()}}
                 </div>
             }

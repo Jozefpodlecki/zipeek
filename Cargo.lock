@@ -8881,6 +8881,7 @@ dependencies = [
  "serde_json",
  "thirtyfour",
  "tokio",
+ "zipeek-ai-core",
  "zipeek-ai-server",
  "zipeek-image-server",
  "zipeek-pedagogy",

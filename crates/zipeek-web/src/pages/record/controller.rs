@@ -1,4 +1,4 @@
-use gloo::timers::callback::{Interval, Timeout};
+use gloo::timers::callback::Interval;
 use std::rc::Rc;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::spawn_local;
@@ -7,7 +7,7 @@ use yew::prelude::*;
 use zipeek_browser::local_speech::{self, AutoStopMode};
 
 use super::audio::AudioResources;
-use super::readings::{self, ReadingGlyph};
+use super::readings::ReadingGlyph;
 use super::state::{Playback, RecordAction, RecordState, RecordingId, RecordingStage, TargetMode};
 use crate::hooks::use_dictionary;
 
@@ -28,7 +28,7 @@ fn public_error(error: JsValue) -> String {
     }
 }
 
-fn ensure_local_speech() -> Result<(), String> {
+pub(super) fn ensure_local_speech() -> Result<(), String> {
     if !local_speech::allowed() {
         return Err("Local speech requires the localhost:1420 development app.".into());
     }
@@ -140,103 +140,10 @@ pub(super) fn use_record_controller() -> RecordController {
             }
         });
     }
-    {
-        let dictionary = dictionary.clone();
-        let audio = audio.clone();
-        let reference_waveform = reference_waveform.clone();
-        let reference_status = reference_status.clone();
-        let reading_glyphs = reading_glyphs.clone();
-        let key = state.target().map(str::to_owned);
-        let retry = *retry_epoch;
-        let mode = state.mode;
-        let word_numeric = if state.mode == TargetMode::Hsk {
-            state
-                .selected
-                .as_ref()
-                .and_then(|word| word.pinyin_numeric.clone())
-        } else {
-            None
-        };
-        use_effect_with(
-            (key, word_numeric, retry, mode),
-            move |(key, word_numeric, _retry, mode)| {
-                audio.borrow_mut().clear_reference();
-                reference_waveform.set(Vec::new());
-                reading_glyphs.set(Vec::new());
-                reference_status.set(if key.is_some() {
-                    ReferenceStatus::Loading
-                } else {
-                    ReferenceStatus::Idle
-                });
-                let pending = Rc::new(std::cell::Cell::new(true));
-                let current = pending.clone();
-                let timer = key.as_ref().map(|text| {
-                    let text = text.clone();
-                    let word_numeric = word_numeric.clone();
-                    let dictionary = dictionary.clone();
-                    let audio = audio.clone();
-                    let reference_waveform = reference_waveform.clone();
-                    let reference_status = reference_status.clone();
-                    let reading_glyphs = reading_glyphs.clone();
-                    let pending = pending.clone();
-                    Timeout::new(if *mode == TargetMode::Hsk { 0 } else { 600 }, move || {
-                        let reading_text = text.clone();
-                        let reading_pending = pending.clone();
-                        spawn_local(async move {
-                            let resolved = async {
-                                let db = dictionary.database().ok()?;
-                                let candidates =
-                                    db.text_reading_candidates(&reading_text).await.ok()?;
-                                let mut resolved = readings::resolve(&reading_text, &candidates);
-                                if let Some(numeric) = word_numeric.as_deref() {
-                                    if let Some(syllables) =
-                                        readings::aligned_syllables(&reading_text, numeric)
-                                    {
-                                        for (glyph, pinyin) in resolved.iter_mut().zip(syllables) {
-                                            glyph.pinyin = Some(pinyin);
-                                        }
-                                    }
-                                }
-                                Some(resolved)
-                            }
-                            .await;
-                            if reading_pending.get() {
-                                if let Some(readings) = resolved {
-                                    reading_glyphs.set(readings);
-                                }
-                            }
-                        });
-                        spawn_local(async move {
-                            if ensure_local_speech().is_err() {
-                                if pending.get() {
-                                    reference_status.set(ReferenceStatus::Failed);
-                                }
-                                return;
-                            }
-                            let result = local_speech::prepare_record_reference_audio(&text).await;
-                            match result {
-                                Ok(prepared) if pending.get() => {
-                                    reference_waveform.set(prepared.peaks.clone());
-                                    audio.borrow_mut().store_reference(prepared);
-                                    reference_status.set(ReferenceStatus::Ready);
-                                }
-                                Ok(prepared) => local_speech::dispose_matching_audio(&prepared),
-                                Err(error) if pending.get() => {
-                                    web_sys::console::error_1(&error);
-                                    reference_status.set(ReferenceStatus::Failed);
-                                }
-                                Err(_) => {}
-                            }
-                        });
-                    })
-                });
-                move || {
-                    current.set(false);
-                    drop(timer);
-                }
-            },
-        );
-    }
+    let reference = super::reference::use_record_reference(state.clone(), *retry_epoch, audio.clone());
+    let reference_waveform = reference.waveform;
+    let reference_status = reference.status;
+    let reading_glyphs = reference.glyphs;
     let on_mode = {
         let state = state.clone();
         let generation = generation.clone();

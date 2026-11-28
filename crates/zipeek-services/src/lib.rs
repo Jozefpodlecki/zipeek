@@ -1,4 +1,4 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, fmt, rc::Rc};
 use web_sys::Window;
 
 pub mod ai;
@@ -16,6 +16,10 @@ pub enum ServiceError {
     Unavailable,
     #[error("Desktop service operation failed: {0}")]
     Native(#[from] TauriError),
+    #[error("Desktop service returned an invalid {0} response")]
+    InvalidResponse(&'static str),
+    #[error("Image server returned an invalid persistent identifier")]
+    InvalidImageId,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,6 +32,26 @@ pub enum RuntimeKind {
 pub struct AppServices {
     runtime: RuntimeKind,
     native: Option<Rc<tauri::TauriClient>>,
+}
+
+impl PartialEq for AppServices {
+    fn eq(&self, other: &Self) -> bool {
+        self.runtime == other.runtime
+            && match (&self.native, &other.native) {
+                (Some(left), Some(right)) => Rc::ptr_eq(left, right),
+                (None, None) => true,
+                _ => false,
+            }
+    }
+}
+
+impl fmt::Debug for AppServices {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("AppServices")
+            .field("runtime", &self.runtime)
+            .finish_non_exhaustive()
+    }
 }
 
 pub struct ServiceFactory;
@@ -105,5 +129,35 @@ mod tests {
     #[test]
     fn runtime_kinds_are_distinct() {
         assert_ne!(RuntimeKind::Browser, RuntimeKind::Desktop);
+    }
+
+    #[test]
+    fn browser_capabilities_are_unavailable_without_native_bridge() {
+        let services = AppServices {
+            runtime: RuntimeKind::Browser,
+            native: None,
+        };
+        assert_eq!(services, services.clone());
+        assert!(matches!(
+            services.native(),
+            Err(TauriError::BridgeUnavailable)
+        ));
+        assert_eq!(services.runtime(), RuntimeKind::Browser);
+        assert_eq!(services.database(), services.clone().database());
+        assert!(!services.ai().enabled());
+        assert!(!services.image().desktop_mode());
+    }
+
+    #[test]
+    fn service_errors_preserve_domain_identity() {
+        assert!(matches!(
+            ServiceError::InvalidImageId,
+            ServiceError::InvalidImageId
+        ));
+        assert!(
+            ServiceError::InvalidResponse("image generation")
+                .to_string()
+                .contains("image generation")
+        );
     }
 }

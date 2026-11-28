@@ -97,13 +97,14 @@ pub(crate) enum CompletionDisposition {
 pub(crate) async fn finalize_completed(
     storage: Storage,
     document: Document,
+    database: zipeek_services::database::DatabaseService,
     session: PracticeSession,
 ) -> Result<CompletionDisposition, String> {
     let evidence = encode_evidence(&session)
         .map_err(|error| format!("Invalid completed session: {error:?}"))?;
     let preference = recording_preference(&storage)?;
     if preference == RecordingPreference::Enabled {
-        super::learning_history::commit(&document, &session.id, &evidence)
+        super::learning_history::commit(&database, &document, &session.id, &evidence)
             .await
             .map_err(|error| format!("Learning history was not committed: {error}"))?;
     }

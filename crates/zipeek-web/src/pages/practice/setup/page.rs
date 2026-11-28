@@ -1,8 +1,6 @@
 use super::route_source;
-use std::{cell::Cell, collections::HashMap, rc::Rc};
+use std::collections::HashMap;
 
-use wasm_bindgen_futures::spawn_local;
-use zipeek_browser::local_speech;
 
 use yew::prelude::*;
 use yew_router::prelude::{use_location, use_navigator};
@@ -16,6 +14,7 @@ use crate::{
         PracticeVocabularyPanel,
     },
     contexts::service_management::ServiceAvailability,
+    hooks::use_ai_service,
     hooks::{SavedExclusions, use_app_environment, use_saved_exclusions},
     preferences::PreferencesStore,
     reducers::{
@@ -151,46 +150,21 @@ pub fn practice_setup() -> Html {
     let (image_readiness, on_retry_image) = super::image_readiness::use_image_readiness(
         draft.has_exercise("image-vocabulary"),
         image_generation::read_api_url(&environment.local_storage),
+        environment.services.image(),
+    );
+    let ai_handle = use_ai_service();
+    let ai_readiness = super::ai_readiness::use_ai_readiness(
+        draft
+            .exercise_ids
+            .iter()
+            .any(|id| zipeek_exercises::definition::needs_generated_content(id)),
+        ai_handle,
+        environment.services.ai(),
     );
     let needs_tts = super::validation::needs_local_tts(&selected_variants);
-    let speech_status = use_state(|| None::<Result<(), String>>);
-    let speech_revision = use_state(|| 0_u64);
-    let local_enabled = local_speech::enabled();
-    {
-        let speech_status = speech_status.clone();
-        use_effect_with(
-            (needs_tts, local_enabled, *speech_revision),
-            move |(requires_tts, enabled, _revision)| {
-                let live = Rc::new(Cell::new(true));
-                if !requires_tts {
-                    speech_status.set(Some(Ok(())));
-                } else if !enabled {
-                    speech_status.set(Some(Err(
-                        "Enable Local Mandarin speech in Settings to use audio matching."
-                            .to_owned(),
-                    )));
-                } else {
-                    speech_status.set(None);
-                    let live_task = live.clone();
-                    spawn_local(async move {
-                        let status = match local_speech::service_capabilities().await {
-                            Ok(value) if value.synthesis => Ok(()),
-                            Ok(_) => Err("Local speech is running, but neural TTS is unavailable."
-                                .to_owned()),
-                            Err(_) => {
-                                Err("Cannot reach the local speech server at 127.0.0.1:8799."
-                                    .to_owned())
-                            }
-                        };
-                        if live_task.get() {
-                            speech_status.set(Some(status));
-                        }
-                    });
-                }
-                move || live.set(false)
-            },
-        );
-    }
+    let speech_readiness = super::speech_readiness::use_speech_readiness(needs_tts);
+    let speech_status = &speech_readiness.status;
+    let local_enabled = speech_readiness.local_enabled;
     let personal_reference = match &draft.vocabulary {
         VocabularySource::PersonalSet { reference } => reference.as_str(),
         VocabularySource::Dictionary(_) => "",
@@ -216,14 +190,14 @@ pub fn practice_setup() -> Html {
         matches!(saved.status, SavedExclusions::Ready(_)),
         snapshot_error.is_none(),
         session_creation_blocked,
-        super::validation::ai_model_configured(),
+        &ai_readiness,
     );
-    let speech_ready = !needs_tts || matches!(&*speech_status, Some(Ok(())));
+    let speech_ready = !needs_tts || matches!(&**speech_status, Some(Ok(())));
     let can_start = eligibility.can_start && speech_ready;
     let start_gate_message = if !eligibility.can_start {
         eligibility.message.to_owned()
     } else if needs_tts {
-        match &*speech_status {
+        match &**speech_status {
             None => "Checking local speech readiness...".to_owned(),
             Some(Err(error)) => error.clone(),
             Some(Ok(())) => String::new(),
@@ -231,12 +205,7 @@ pub fn practice_setup() -> Html {
     } else {
         String::new()
     };
-    let on_retry_speech = {
-        let revision = speech_revision.clone();
-        Callback::from(move |_: MouseEvent| {
-            revision.set((*revision).wrapping_add(1));
-        })
-    };
+    let on_retry_speech = speech_readiness.on_retry.clone();
     let on_start_any = super::launch::start(
         navigator.clone(),
         (*draft).clone(),
@@ -427,7 +396,7 @@ pub fn practice_setup() -> Html {
             } else {
                 <div class="min-h-0">
                     {active_panel}
-                    if flow.step == PracticeStep::Summary && needs_tts && local_enabled && matches!(&*speech_status, Some(Err(_))) {
+                    if flow.step == PracticeStep::Summary && needs_tts && local_enabled && matches!(&**speech_status, Some(Err(_))) {
                         <button type="button" data-speech-setup-retry=""
                             class="mt-3 min-h-11 rounded-lg border border-line bg-surface px-4 font-semibold text-ink hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                             onclick={on_retry_speech}>

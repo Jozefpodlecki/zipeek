@@ -1,5 +1,5 @@
 use crate::{
-    AppServices, ServiceError, ServiceFactory,
+    AppServices, ServiceError,
     tauri::{EventSubscription, TauriEvents, commands},
 };
 use wasm_bindgen::JsValue;
@@ -33,8 +33,4 @@ impl LifecycleService {
             .execute::<commands::ShutdownForceExit>(&())
             .await?)
     }
-}
-
-pub fn shared() -> Result<LifecycleService, ServiceError> {
-    Ok(ServiceFactory::shared()?.lifecycle())
 }

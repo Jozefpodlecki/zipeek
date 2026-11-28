@@ -1,26 +1,40 @@
 use super::database::backend::{self, DatabaseBackend};
 use web_sys::Document;
 use zipeek_db::{PracticeOutcomeSummary, wasm::PersonalLearningHistory};
-use zipeek_services::database;
+use zipeek_services::database::DatabaseService;
 
-pub async fn commit(document: &Document, session_id: &str, evidence: &str) -> Result<(), String> {
+pub async fn commit(
+    database: &DatabaseService,
+    document: &Document,
+    session_id: &str,
+    evidence: &str,
+) -> Result<(), String> {
     if backend::selected()? == DatabaseBackend::Native {
-        database::commit_history(session_id, evidence).await
+        database
+            .commit_history(session_id, evidence)
+            .await
+            .map_err(|error| error.to_string())
     } else {
-        PersonalLearningHistory::commit(document, session_id, evidence)
+        PersonalLearningHistory::new(document.clone()).commit(session_id, evidence)
             .await
             .map_err(|error| error.to_string())
     }
 }
 
 pub async fn recorded_rows(
+    database: &DatabaseService,
     document: &Document,
 ) -> Result<Vec<zipeek_db::contracts::HistoryRow>, String> {
     let rows = if backend::selected()? == DatabaseBackend::Native {
-        database::history_rows().await?
-    } else {
-        PersonalLearningHistory::recorded_rows(document)
+        database
+            .history_rows()
             .await
+            .map_err(|error| error.to_string())?
+    } else {
+        PersonalLearningHistory::new(document.clone())
+            .recorded_rows()
+            .await
+            .map(|rows| rows.into_vec())
             .map_err(|error| error.to_string())?
     };
     if rows.len() > 100_000 {
@@ -34,9 +48,15 @@ pub async fn recorded_rows(
     Ok(rows)
 }
 
-pub async fn summary(document: &Document) -> Result<PracticeOutcomeSummary, String> {
+pub async fn summary(
+    database: &DatabaseService,
+    document: &Document,
+) -> Result<PracticeOutcomeSummary, String> {
     if backend::selected()? == DatabaseBackend::Native {
-        let rows = database::history_rows().await?;
+        let rows = database
+            .history_rows()
+            .await
+            .map_err(|error| error.to_string())?;
         if rows.len() > 100_000 {
             return Err("Too many native Practice sessions for summary".into());
         }
@@ -46,27 +66,34 @@ pub async fn summary(document: &Document) -> Result<PracticeOutcomeSummary, Stri
         )
         .map_err(|error| error.to_string())
     } else {
-        PersonalLearningHistory::recorded_outcome_summary(document)
+        PersonalLearningHistory::new(document.clone()).recorded_outcome_summary()
             .await
             .map_err(|error| error.to_string())
     }
 }
 
-pub async fn count(document: &Document) -> Result<u64, String> {
+pub async fn count(database: &DatabaseService, document: &Document) -> Result<u64, String> {
     if backend::selected()? == DatabaseBackend::Native {
-        Ok(database::history_rows().await?.len() as u64)
+        Ok(database
+            .history_rows()
+            .await
+            .map_err(|error| error.to_string())?
+            .len() as u64)
     } else {
-        PersonalLearningHistory::recorded_session_count(document)
+        PersonalLearningHistory::new(document.clone()).recorded_session_count()
             .await
             .map_err(|error| error.to_string())
     }
 }
 
-pub async fn erase(document: &Document) -> Result<(), String> {
+pub async fn erase(database: &DatabaseService, document: &Document) -> Result<(), String> {
     if backend::selected()? == DatabaseBackend::Native {
-        database::erase_history().await
+        database
+            .erase_history()
+            .await
+            .map_err(|error| error.to_string())
     } else {
-        PersonalLearningHistory::erase(document)
+        PersonalLearningHistory::new(document.clone()).erase()
             .await
             .map_err(|error| error.to_string())
     }

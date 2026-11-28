@@ -1,74 +1,37 @@
-use wasm_bindgen::JsValue;
 use web_sys::Url;
 
-use crate::{
-    AppServices, RuntimeKind, ServiceFactory,
-    tauri::{Command, commands},
-};
+use crate::{AppServices, RuntimeKind, ServiceError, tauri::commands};
 
 #[derive(Clone)]
 pub struct ImageService(pub(crate) AppServices);
-
-pub fn desktop_mode() -> Result<bool, String> {
-    Ok(ServiceFactory::shared()
-        .map_err(|e| e.to_string())?
-        .image()
-        .desktop_mode())
-}
 
 impl ImageService {
     pub fn desktop_mode(&self) -> bool {
         self.0.runtime() == RuntimeKind::Desktop
     }
 
-    async fn invoke<C: Command>(&self, property: Option<(&str, &str)>) -> Result<JsValue, String> {
-        let args = match property {
-            Some(("prompt", value)) => serde_json::json!({ "prompt": value }),
-            None => serde_json::json!({}),
-            _ => return Err("Unsupported native image argument".into()),
-        };
-        self.0
-            .native()
-            .map_err(|error| error.to_string())?
-            .invoke_raw(C::NAME, &args)
-            .await
-            .map_err(|error| error.to_string())
+    pub async fn health(&self) -> Result<String, ServiceError> {
+        Ok(self
+            .0
+            .native()?
+            .execute::<commands::ImageHealth>(&serde_json::json!({}))
+            .await?)
     }
 
-    pub async fn health(&self) -> Result<String, String> {
-        self.invoke::<commands::ImageHealth>(None)
-            .await?
-            .as_string()
-            .ok_or_else(|| "Invalid image health response".to_owned())
-    }
-
-    pub async fn generate(&self, prompt: &str) -> Result<String, String> {
-        let id = self
-            .invoke::<commands::ImageGenerate>(Some(("prompt", prompt)))
-            .await?
-            .as_string()
-            .ok_or("Image service did not return a stored image identifier")?;
-        stored_image_url(&id)
+    pub async fn generate(&self, prompt: &str) -> Result<String, ServiceError> {
+        let response = self
+            .0
+            .native()?
+            .execute::<commands::ImageGenerate>(&serde_json::json!({ "prompt": prompt }))
+            .await?;
+        let identifier = response
+            .as_str()
+            .ok_or(ServiceError::InvalidResponse("image generation"))?;
+        stored_image_url(identifier)
     }
 }
 
-pub async fn health() -> Result<String, String> {
-    ServiceFactory::shared()
-        .map_err(|e| e.to_string())?
-        .image()
-        .health()
-        .await
-}
-
-pub async fn generate(prompt: &str) -> Result<String, String> {
-    ServiceFactory::shared()
-        .map_err(|e| e.to_string())?
-        .image()
-        .generate(prompt)
-        .await
-}
-
-fn stored_image_url(id: &str) -> Result<String, String> {
+fn stored_image_url(id: &str) -> Result<String, ServiceError> {
     if id.len() != 36
         || !id.chars().enumerate().all(|(index, ch)| {
             if [8, 13, 18, 23].contains(&index) {
@@ -78,7 +41,7 @@ fn stored_image_url(id: &str) -> Result<String, String> {
             }
         })
     {
-        return Err("Image server returned an invalid persistent identifier".to_owned());
+        return Err(ServiceError::InvalidImageId);
     }
     Ok(format!("http://127.0.0.1:1431/v1/images/{id}"))
 }

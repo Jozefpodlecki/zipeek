@@ -24,6 +24,8 @@ pub fn image_vocabulary_page() -> Html {
     let dictionary = use_dictionary();
     let environment = use_app_environment();
     let image_server = image_generation::read_api_url(&environment.local_storage);
+    let image = environment.services.image();
+    let ai_service = environment.services.ai();
     let params = use_location()
         .and_then(|location| location.query::<HashMap<String, String>>().ok())
         .unwrap_or_default();
@@ -35,6 +37,8 @@ pub fn image_vocabulary_page() -> Html {
     {
         let dictionary = dictionary.clone();
         let image_server = image_server.clone();
+        let image = image.clone();
+        let ai_service = ai_service.clone();
         let session = session.clone();
         let active = active.clone();
         use_effect_with(
@@ -58,15 +62,24 @@ pub fn image_vocabulary_page() -> Html {
                         if !pending.get() || *generation_active.borrow() != ticket {
                             return Err("Generation superseded".to_owned());
                         }
-                        generation::generate(&words, mode, &image_server, |name, received| {
-                            if pending.get() && *generation_active.borrow() == ticket {
-                                generation_session.dispatch(Action::Progress(if received == 0 {
-                                    name.to_owned()
-                                } else {
-                                    format!("{name} · {received} characters received")
-                                }));
-                            }
-                        })
+                        generation::generate(
+                            &words,
+                            mode,
+                            &image_server,
+                            &image,
+                            &ai_service,
+                            |name, received| {
+                                if pending.get() && *generation_active.borrow() == ticket {
+                                    generation_session.dispatch(Action::Progress(
+                                        if received == 0 {
+                                            name.to_owned()
+                                        } else {
+                                            format!("{name} · {received} characters received")
+                                        },
+                                    ));
+                                }
+                            },
+                        )
                         .await
                     }
                     .await;

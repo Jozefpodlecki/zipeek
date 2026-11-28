@@ -273,7 +273,7 @@ impl LiveConnection {
                         let sink = context.create_gain()?;
                         sink.gain().set_value(0.0);
                         invoke(&source, "connect", &[worklet.clone()])?;
-                        invoke(&worklet, "connect", &[sink.clone()])?;
+                        invoke(&worklet, "connect", &[sink.clone().into()])?;
                         invoke(&sink, "connect", &[property(&context, "destination")?])?;
                         let port = property(&worklet, "port")?;
                         let streaming = Rc::new(Cell::new(false));

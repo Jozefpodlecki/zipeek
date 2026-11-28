@@ -1,3 +1,4 @@
+use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
@@ -19,14 +20,45 @@ fn reminder_identity(session_id: Option<&str>, has_warning: bool) -> Option<Stri
         .or_else(|| has_warning.then(|| "invalid-records".to_owned()))
 }
 
+#[derive(Clone, Default, PartialEq)]
+struct ReminderInventory {
+    stored: Option<PracticeSession>,
+    warning: Option<String>,
+    invalid_records: usize,
+}
+
+enum InventoryAction {
+    Recovered { stored: Option<PracticeSession>, invalid_records: usize },
+    Failed(String),
+}
+
+impl Reducible for ReminderInventory {
+    type Action = InventoryAction;
+
+    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+        match action {
+            InventoryAction::Recovered { stored, invalid_records } => Rc::new(Self {
+                stored,
+                warning: (invalid_records > 0).then(|| format!(
+                    "{invalid_records} saved practice record(s) could not be restored. The records were not deleted."
+                )),
+                invalid_records,
+            }),
+            InventoryAction::Failed(error) => Rc::new(Self {
+                stored: None,
+                warning: Some(format!("Could not check saved practice: {error}")),
+                invalid_records: 0,
+            }),
+        }
+    }
+}
+
 #[function_component(SessionReminder)]
 pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
     let environment = use_app_environment();
     let dismissed = use_state(|| None::<String>);
-    let stored = use_state(|| None::<PracticeSession>);
+    let inventory = use_reducer_eq(ReminderInventory::default);
     let error = use_state(|| None::<String>);
-    let inventory_warning = use_state(|| None::<String>);
-    let invalid_records = use_state(|| 0_usize);
     let reload = use_state(|| 0_u32);
     {
         let window = environment.window.clone();
@@ -48,40 +80,31 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
     }
 
     {
-        let stored = stored.clone();
+        let inventory = inventory.clone();
         let error = error.clone();
-        let inventory_warning = inventory_warning.clone();
-        let invalid_records = invalid_records.clone();
         let storage = environment.local_storage.clone();
         use_effect_with(
             (props.route.clone(), *reload),
             move |_| match PracticeSessionStore::new(storage).recoverable_sessions() {
-                Ok(inventory) => {
-                    let warning = (inventory.invalid_records > 0).then(|| {
-                        format!(
-                            "{} saved practice record(s) could not be restored. The records were not deleted.",
-                            inventory.invalid_records,
-                        )
+                Ok(result) => {
+                    inventory.dispatch(InventoryAction::Recovered {
+                        stored: result.sessions.into_iter().next(),
+                        invalid_records: result.invalid_records,
                     });
-                    invalid_records.set(inventory.invalid_records);
-                    stored.set(inventory.sessions.into_iter().next());
-                    inventory_warning.set(warning);
                     error.set(None);
                 }
                 Err(failure) => {
-                    stored.set(None);
-                    invalid_records.set(0);
-                    inventory_warning
-                        .set(Some(format!("Could not check saved practice: {failure:?}")));
+                    inventory.dispatch(InventoryAction::Failed(format!("{failure:?}")));
                     error.set(None);
                 }
+
             },
         );
     }
 
     let current_reminder = reminder_identity(
-        (*stored).as_ref().map(|session| session.id.as_str()),
-        (*inventory_warning).is_some(),
+        inventory.stored.as_ref().map(|session| session.id.as_str()),
+        inventory.warning.is_some(),
     );
     let in_session = matches!(
         props.route.as_ref(),
@@ -93,26 +116,26 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
     {
         return Html::default();
     }
-    if (*stored).is_none() && (*inventory_warning).is_none() {
+    if inventory.stored.is_none() && inventory.warning.is_none() {
         return Html::default();
     }
 
-    let completed = (*stored)
+    let completed = inventory.stored
         .as_ref()
         .is_some_and(PracticeSession::is_completed);
-    let resume = (*stored)
+    let resume = inventory.stored
         .as_ref()
         .map(|session| Route::LocalPracticeSession {
             id: session.id.clone(),
         });
 
     let on_remove_session = {
-        let stored = stored.clone();
+        let inventory = inventory.clone();
         let error = error.clone();
         let reload = reload.clone();
         let storage = environment.local_storage.clone();
         Callback::from(move |_: MouseEvent| {
-            let Some(id) = (*stored).as_ref().map(|session| session.id.clone()) else {
+            let Some(id) = inventory.stored.as_ref().map(|session| session.id.clone()) else {
                 return;
             };
             match PracticeSessionStore::new(storage.clone()).discard(&id) {
@@ -170,7 +193,7 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
             <div class="flex items-start justify-between gap-3">
                 <div class="space-y-1">
                     <h2 class="text-lg font-bold">{if completed { "Practice results awaiting recovery" } else { "Practice session in progress" }}</h2>
-                    {if let Some(session) = &*stored {
+                    {if let Some(session) = &inventory.stored {
                         html! { <p class="text-sm text-muted">
                             {if completed {
                                 "Your completed session is still stored. Recover the results or remove the saved session.".to_owned()
@@ -193,7 +216,7 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
                 </button>
             </div>
 
-            {if let Some(message) = &*inventory_warning {
+            {if let Some(message) = &inventory.warning {
                 html! { <p role="alert" class="mt-3 text-sm" data-practice-recovery-warning="">{message}</p> }
             } else {
                 Html::default()
@@ -216,7 +239,7 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
                     }}
                 </div>
                 <div class="flex items-center gap-2">
-                    {if *invalid_records > 0 {
+                    {if inventory.invalid_records > 0 {
                         html! {
                             <>
                                 <button
@@ -244,7 +267,7 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
                     } else {
                         Html::default()
                     }}
-                    {if (*stored).is_some() {
+                    {if inventory.stored.is_some() {
                         html! {
                             <button
                                 type="button"
@@ -275,6 +298,19 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
 #[cfg(test)]
 mod tests {
     use super::reminder_identity;
+
+    #[test]
+    fn failed_inventory_discards_stale_recoverable_session() {
+        use super::{InventoryAction, ReminderInventory};
+        use std::rc::Rc;
+        use yew::Reducible;
+        let next = Rc::new(ReminderInventory::default()).reduce(
+            InventoryAction::Failed("unavailable".into())
+        );
+        assert!(next.stored.is_none());
+        assert_eq!(next.invalid_records, 0);
+        assert!(next.warning.is_some());
+    }
 
     #[test]
     fn dismissed_identity_tracks_the_session_not_reload_count() {

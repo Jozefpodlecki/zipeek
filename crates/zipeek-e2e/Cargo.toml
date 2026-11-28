@@ -18,6 +18,7 @@ futures-util = { workspace = true }
 
 zipeek-image-server = { path = "../zipeek-image-server" }
 zipeek-static-server = { path = "../zipeek-static-server" }
-zipeek-ai-server = { path = "../zipeek-ai-server", features = ["fixture-backend"] }
+zipeek-ai-server = { path = "../zipeek-ai-server" }
+zipeek-ai-core = { path = "../zipeek-ai-core" }
 zipeek-tts-stt = { path = "../zipeek-tts-stt" }
 zipeek-pedagogy = { path = "../zipeek-pedagogy" }

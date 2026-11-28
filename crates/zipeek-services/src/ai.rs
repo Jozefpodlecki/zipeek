@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use crate::{AppServices, RuntimeKind, ServiceFactory, tauri::commands};
+use crate::{AppServices, RuntimeKind, ServiceError, ServiceFactory, tauri::commands};
 
 #[derive(Clone)]
 pub struct AiService(pub(crate) AppServices);
@@ -18,25 +18,23 @@ impl AiService {
         key: &str,
         schema: Option<Value>,
         max_tokens: Option<u32>,
-    ) -> Result<String, String> {
+    ) -> Result<String, ServiceError> {
         self.0
-            .native()
-            .map_err(|error| error.to_string())?
+            .native()?
             .execute::<commands::AiComplete>(&json!({
                 "endpoint": endpoint, "model": model, "messages": messages, "key": key,
                 "schema": schema, "maxTokens": max_tokens,
             }))
             .await
-            .map_err(|error| error.to_string())
+            .map_err(ServiceError::from)
     }
 
-    pub async fn models(&self, endpoint: &str, key: &str) -> Result<Vec<String>, String> {
+    pub async fn models(&self, endpoint: &str, key: &str) -> Result<Vec<String>, ServiceError> {
         self.0
-            .native()
-            .map_err(|error| error.to_string())?
+            .native()?
             .execute::<commands::AiModels>(&json!({"endpoint": endpoint, "key": key}))
             .await
-            .map_err(|error| error.to_string())
+            .map_err(ServiceError::from)
     }
 }
 
@@ -56,6 +54,7 @@ pub async fn complete(
         .ai()
         .complete(endpoint, model, messages, key, schema, max_tokens)
         .await
+        .map_err(|error| error.to_string())
 }
 pub async fn models(endpoint: &str, key: &str) -> Result<Vec<String>, String> {
     ServiceFactory::shared()
@@ -63,4 +62,5 @@ pub async fn models(endpoint: &str, key: &str) -> Result<Vec<String>, String> {
         .ai()
         .models(endpoint, key)
         .await
+        .map_err(|error| error.to_string())
 }

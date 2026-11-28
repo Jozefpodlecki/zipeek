@@ -1,7 +1,7 @@
 use serde::{Deserialize, de::DeserializeOwned};
 use web_sys::Document;
 use zipeek_db::wasm::{BaseBundle, DuckDb};
-use zipeek_services::database;
+use zipeek_services::{AppServices, database::DatabaseService};
 
 use super::DbError;
 
@@ -38,24 +38,23 @@ pub struct Database {
 #[derive(Clone, PartialEq)]
 enum DatabaseHandle {
     Browser(DuckDb),
-    Native,
+    Native(DatabaseService),
 }
 
 impl Database {
-    pub async fn open(document: &Document) -> Result<Self, DbError> {
+    pub async fn open(document: &Document, services: &AppServices) -> Result<Self, DbError> {
         if backend::selected().map_err(|message| DbError::Operation {
             operation: "Selecting dictionary backend",
             message,
         })? == DatabaseBackend::Native
         {
-            let info = database::open()
-                .await
-                .map_err(|message| DbError::Operation {
-                    operation: "Opening native Tauri dictionary",
-                    message,
-                })?;
+            let native = services.database();
+            let info = native.open().await.map_err(|message| DbError::Operation {
+                operation: "Opening native Tauri dictionary",
+                message: message.to_string(),
+            })?;
             let database = Self {
-                handle: DatabaseHandle::Native,
+                handle: DatabaseHandle::Native(native),
                 info: DatabaseInfo {
                     engine: info.engine,
                     native_engine: info.native_engine,
@@ -140,12 +139,13 @@ impl Database {
             DatabaseHandle::Browser(handle) => {
                 handle.query(sql, parameters).await.map_err(adapt_error)
             }
-            DatabaseHandle::Native => {
-                database::query(sql, parameters)
+            DatabaseHandle::Native(native) => {
+                native
+                    .query(sql, parameters)
                     .await
                     .map_err(|message| DbError::Operation {
                         operation: "Native DuckDB IPC query",
-                        message,
+                        message: message.to_string(),
                     })
             }
         }

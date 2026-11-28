@@ -67,3 +67,11 @@ On 2026-11-27 the user approved a machine-specific `ZIPEEK_AI_MODEL_PATH` entry 
 The new `crates/zipeek-services` workspace member contains native command models, the low-level `TauriClient`, native event registration and five application capability wrappers. `ServiceFactory::create(&Window)` performs runtime detection, while `initialize` and `shared` cache the selected adapter for the WASM thread. Only the factory inspects the Tauri bridge. `zipeek-web` uses a desktop capability flag and calls typed application-facing operations, instead of importing the native command layer. Browser speech remains in `zipeek-browser` and browser database access remains in its existing browser implementation.
 
 This is a source candidate, pending locked WASM compilation and Windows desktop/hosted runtime acceptance. Native capability functions retain current IPC response/error message contracts and no stored data formats change. The factory does not transfer native process ownership; that remains in the Tauri-side native services registry.
+
+## R706 capability injection continuation (2026-11-28)
+
+`AppEnvironment` now retains the factory-created `AppServices` value so Yew providers do not rediscover global process or lifecycle capabilities. `ServiceProvider` passes a `ProcessService` handle into monitoring and start/stop callbacks, and `DesktopLifecycle` obtains its `LifecycleService` from the application environment. The app lifetime owns these handles; asynchronous tasks keep owned clones and retain their existing cancellation guards.
+
+Process and image adapter methods now return the crate's typed `ServiceError` instead of allocating string errors at the IPC boundary. The image path uses typed command execution and explicitly rejects malformed persistent-image identifiers or invalid response shapes. Existing free-function call sites still convert errors to user-facing strings at the frontend boundary; remaining database, AI, image and personal-data callers should be migrated to explicit capability injection in a subsequent coherent stage rather than in unrelated components. No native IPC command names, service endpoints, persistence formats or dependency versions changed.
+
+This work has not been verified by a Rust/WASM build or actual desktop shutdown run in the packaging environment.

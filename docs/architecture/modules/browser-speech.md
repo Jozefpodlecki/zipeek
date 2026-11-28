@@ -1,3 +1,7 @@
+## Typed transport follow-up (2026-11-28)
+
+The internal speech transport now returns a typed `web_sys::Response` for both the browser HTTP request and the Tauri IPC response adapter. Speech consumers use typed `Response::text`, `Response::blob`, and `Response::array_buffer` instead of reflective property/method dispatch. Fetching local object URLs uses typed `Window::fetch_with_str`. Dynamic JavaScript invocation remains where the Tauri bridge, high-resolution clock, and custom AudioWorklet boundary need it. The change addresses four user-reported compiler errors but requires a fresh wasm32 build and live speech-path verification before acceptance.
+
 # Browser speech integration (R706 WIP)
 
 The `zipeek-browser::local_speech` API is the browser speech boundary used by Yew. Local speech remains opt-in, limited to trusted origins, and uses the existing local HTTP endpoint or Tauri IPC bridge. No personal recording data is sent to another origin by this refactor.

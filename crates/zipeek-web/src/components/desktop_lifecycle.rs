@@ -9,7 +9,8 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 
-use zipeek_services::lifecycle::{self, ShutdownPhase};
+use crate::hooks::use_app_environment;
+use zipeek_services::lifecycle::ShutdownPhase;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct ShutdownState(ShutdownPhase);
@@ -30,19 +31,18 @@ pub(crate) struct Props {
 #[function_component(DesktopLifecycle)]
 pub(crate) fn desktop_lifecycle(props: &Props) -> Html {
     let phase = use_reducer(|| ShutdownState(ShutdownPhase::default()));
+    let service = use_app_environment().services.lifecycle();
     let panel = use_node_ref();
 
     {
         let phase = phase.clone();
+        let service = service.clone();
         use_effect_with((), move |_| {
             let cancelled = Rc::new(Cell::new(false));
             let subscription = Rc::new(RefCell::new(None));
             let task_cancelled = cancelled.clone();
             let task_subscription = subscription.clone();
             spawn_local(async move {
-                let Ok(service) = lifecycle::shared() else {
-                    return;
-                };
                 let result = async {
                     let event_phase = phase.clone();
                     let event_cancelled = task_cancelled.clone();
@@ -97,8 +97,9 @@ pub(crate) fn desktop_lifecycle(props: &Props) -> Html {
     }
 
     let on_close_now = Callback::from(move |_| {
-        spawn_local(async {
-            let result = async { lifecycle::shared()?.force_exit().await }.await;
+        let service = service.clone();
+        spawn_local(async move {
+            let result = service.force_exit().await;
             if let Err(error) = result {
                 log::error!("Unable to close Zipeek: {error}");
             }

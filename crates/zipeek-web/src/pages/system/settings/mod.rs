@@ -10,5 +10,6 @@ mod practice;
 mod reset;
 mod services;
 mod speech;
+mod speech_controller;
 
 pub use page::SettingsPage;

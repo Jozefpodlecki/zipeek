@@ -25,6 +25,7 @@ pub struct AppEnvironment {
     pub navigator: Navigator,
     pub(crate) speech: SpeechService,
     pub is_desktop: bool,
+    pub services: zipeek_services::AppServices,
 }
 
 #[derive(Debug, Error)]
@@ -107,7 +108,9 @@ impl AppEnvironment {
 
         let speech = SpeechService::new(window.clone(), mode);
 
-        let is_desktop = Self::detect_desktop(&window)?;
+        let services = zipeek_services::ServiceFactory::initialize(&window)
+            .map_err(|error| AppEnvironmentError::CheckFailed(error.to_string()))?;
+        let is_desktop = services.runtime() == zipeek_services::RuntimeKind::Desktop;
         let desktop_assets = document
             .query_selector("meta[name=zipeek-platform][content=desktop]")
             .ok()
@@ -138,6 +141,7 @@ impl AppEnvironment {
             navigator,
             speech,
             is_desktop,
+            services,
         })
     }
 

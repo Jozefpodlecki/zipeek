@@ -1,23 +1,18 @@
-use js_sys::{Array, Promise};
+use js_sys::Array;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use wasm_bindgen::{JsCast, JsValue, prelude::*};
-use wasm_bindgen_futures::future_to_promise;
+use wasm_bindgen::JsValue;
 use web_sys::Document;
 
-use super::duckdb_api::{AccessMode, DuckDbModule};
 use super::error::js_error;
-use super::personal_history::with_history_lock;
+use super::personal_history::HistoryLock;
 use super::rows::table_rows;
-use super::session::DbSession;
-use super::{Arrow, BaseBundle, DbError};
+use super::personal_storage::{PersonalDatabase, finish_session, run_transaction};
+use super::DbError;
 
-const HISTORY_PATH: &str = "opfs://zipeek-personal-learning-v1.duckdb";
 const MAX_BATCH_EVENTS: usize = 256;
 const MAX_EVENT_BYTES: usize = 16 * 1024;
 const MAX_READ_EVENTS: usize = 2_000_000;
-const TABLE_NAME: &str = "recognition_evidence";
-const CREATE_TABLE: &str = "CREATE TABLE IF NOT EXISTS recognition_evidence (attempt_id VARCHAR PRIMARY KEY, evidence_json VARCHAR NOT NULL)";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RecognitionRecord {
@@ -30,84 +25,54 @@ struct TableName {
     table_name: String,
 }
 
-pub struct PersonalRecognitionHistory;
+#[derive(Clone)]
+pub struct PersonalRecognitionHistory {
+    document: Document,
+    lock: HistoryLock,
+}
 
 impl PersonalRecognitionHistory {
-    pub async fn append_verified(
-        document: &Document,
-        entries: &[RecognitionRecord],
-    ) -> Result<(), DbError> {
+    pub fn new(document: Document) -> Self {
+        Self {
+            document,
+            lock: HistoryLock::new(),
+        }
+    }
+
+    pub async fn append_verified(&self, entries: &[RecognitionRecord]) -> Result<(), DbError> {
         validate_batch(entries)?;
         if entries.is_empty() {
             return Ok(());
         }
-        let document = document.clone();
+        let document = self.document.clone();
         let entries = entries.to_vec();
-        let callback = Closure::<dyn FnMut() -> Promise>::new(move || {
-            let document = document.clone();
-            let entries = entries.clone();
-            future_to_promise(async move {
-                append_locked(&document, &entries)
-                    .await
-                    .map(|()| JsValue::UNDEFINED)
-                    .map_err(|error| JsValue::from_str(&error.to_string()))
+        self.lock
+            .run("Committing recognition evidence", move || async move {
+                append_locked(&document, &entries).await
             })
-        });
-        with_history_lock(callback.as_ref().unchecked_ref())
             .await
-            .map(|_| ())
-            .map_err(|error| js_error("Committing recognition evidence", error))
     }
 
-    pub async fn read_all(document: &Document) -> Result<Vec<RecognitionRecord>, DbError> {
-        let document = document.clone();
-        let callback = Closure::<dyn FnMut() -> Promise>::new(move || {
-            let document = document.clone();
-            future_to_promise(async move {
-                let rows = read_locked(&document)
-                    .await
-                    .map_err(|error| JsValue::from_str(&error.to_string()))?;
-                serde_wasm_bindgen::to_value(&rows)
-                    .map_err(|error| JsValue::from_str(&error.to_string()))
+    pub async fn read_all(&self) -> Result<Vec<RecognitionRecord>, DbError> {
+        let document = self.document.clone();
+        self.lock
+            .run("Reading recognition evidence", move || async move {
+                read_locked(&document).await
             })
-        });
-        let result = with_history_lock(callback.as_ref().unchecked_ref())
             .await
-            .map_err(|error| js_error("Reading recognition evidence", error))?;
-        serde_wasm_bindgen::from_value(result).map_err(|error| DbError::Decode(error.to_string()))
     }
 }
 
+mod queries;
 mod validation;
+use queries::*;
 use validation::{single_hanzi, valid_attempt_id, validate_batch};
-
-async fn open_session(
-    document: &Document,
-) -> Result<(DbSession, DuckDbModule, BaseBundle), DbError> {
-    let bundle = BaseBundle::browser_default(document)?;
-    let arrow_url = bundle.module_url("arrow.mjs")?;
-    let _arrow = Arrow::load(&arrow_url).await?;
-    let module_url = bundle.module_url("duckdb-browser.mjs")?;
-    let module = DuckDbModule::load(&module_url)
-        .await
-        .map_err(|error| js_error("Loading personal recognition DuckDB module", error))?;
-    let session = DbSession::open(
-        &module,
-        &bundle.base.main_module,
-        &bundle.base.main_worker,
-        HISTORY_PATH,
-        AccessMode::ReadWrite,
-        None,
-    )
-    .await?;
-    Ok((session, module, bundle))
-}
 
 async fn recognition_rows(
     connection: &super::duckdb_api::DuckDbConnection,
 ) -> Result<Vec<RecognitionRecord>, DbError> {
     let metadata = connection
-        .query("SELECT table_name FROM information_schema.tables WHERE table_schema = 'main' AND table_name = 'recognition_evidence'")
+        .query(TABLE_EXISTS)
         .await
         .map_err(|error| js_error("Checking recognition evidence table", error))?;
     let tables: Vec<TableName> = serde_wasm_bindgen::from_value(
@@ -119,7 +84,7 @@ async fn recognition_rows(
         return Ok(Vec::new());
     }
     let data = connection
-        .query("SELECT attempt_id, evidence_json FROM recognition_evidence ORDER BY attempt_id LIMIT 2000001")
+        .query(READ_ROWS)
         .await
         .map_err(|error| js_error("Reading recognition evidence rows", error))?;
     let rows: Vec<RecognitionRecord> = serde_wasm_bindgen::from_value(
@@ -135,60 +100,37 @@ async fn recognition_rows(
 }
 
 async fn read_locked(document: &Document) -> Result<Vec<RecognitionRecord>, DbError> {
-    let (session, _, _) = open_session(document).await?;
+    let (_, session) = PersonalDatabase::open(document).await?;
     let result = recognition_rows(&session.connection).await;
-    let closed = session.close().await;
-    let rows = result?;
-    closed?;
-    Ok(rows)
+    finish_session(session, result).await
 }
 
 async fn append_locked(document: &Document, entries: &[RecognitionRecord]) -> Result<(), DbError> {
-    let (session, module, bundle) = open_session(document).await?;
+    let (database, session) = PersonalDatabase::open(document).await?;
     let written = async {
         session.connection.query(CREATE_TABLE).await
             .map_err(|error| js_error("Creating recognition evidence table", error))?;
-        session.connection.query("BEGIN TRANSACTION").await
-            .map_err(|error| js_error("Beginning recognition evidence transaction", error))?;
-        let inserted = async {
+        run_transaction(&session.connection, "Committing recognition evidence", async {
             for entry in entries {
                 let params = Array::new();
                 params.push(&JsValue::from_str(&entry.attempt_id));
                 params.push(&JsValue::from_str(&entry.evidence_json));
                 super::prepared::execute_prepared(
                     &session.connection,
-                    "INSERT INTO recognition_evidence (attempt_id, evidence_json) VALUES (?, ?) ON CONFLICT DO NOTHING",
+                    INSERT_EVIDENCE,
                     &params,
                     "Inserting recognition evidence",
                 ).await?;
             }
             Ok::<(), DbError>(())
-        }.await;
-        if let Err(error) = inserted {
-            if let Err(rollback) = session.connection.query("ROLLBACK").await {
-                return Err(DbError::Decode(format!("{error}; rollback failed: {rollback:?}")));
-            }
-            return Err(error);
-        }
-        session.connection.query("COMMIT").await
-            .map_err(|error| js_error("Committing recognition evidence transaction", error))?;
+        }).await?;
         session.connection.query("CHECKPOINT").await
             .map_err(|error| js_error("Checkpointing recognition evidence", error))?;
         Ok::<(), DbError>(())
     }.await;
-    let closed = session.close().await;
-    written?;
-    closed?;
+    finish_session(session, written).await?;
 
-    let reopened = DbSession::open(
-        &module,
-        &bundle.base.main_module,
-        &bundle.base.main_worker,
-        HISTORY_PATH,
-        AccessMode::ReadWrite,
-        None,
-    )
-    .await?;
+    let reopened = database.connect().await?;
     let verified = async {
         let mut stored = Vec::with_capacity(entries.len());
         for entry in entries {
@@ -196,7 +138,7 @@ async fn append_locked(document: &Document, entries: &[RecognitionRecord]) -> Re
             params.push(&JsValue::from_str(&entry.attempt_id));
             let result = super::prepared::execute_prepared(
                 &reopened.connection,
-                "SELECT attempt_id, evidence_json FROM recognition_evidence WHERE attempt_id = ?",
+                VERIFY_EVIDENCE,
                 &params,
                 "Verifying recognition evidence",
             )
@@ -208,9 +150,7 @@ async fn append_locked(document: &Document, entries: &[RecognitionRecord]) -> Re
         verify_readback(entries, &stored)
     }
     .await;
-    let closed = reopened.close().await;
-    verified?;
-    closed
+    finish_session(reopened, verified).await
 }
 
 fn verify_readback(

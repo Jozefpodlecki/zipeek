@@ -8,7 +8,7 @@ use yew::prelude::*;
 
 use crate::{hooks::use_app_environment, services::image_generation};
 
-use zipeek_services::process::{self, ServiceStatus};
+use zipeek_services::process::{ProcessService, ServiceStatus};
 
 mod probe;
 pub(crate) use probe::with_timeout;
@@ -226,6 +226,7 @@ fn use_service_handle(
     managed: bool,
     endpoint: String,
     config_epoch: u64,
+    process: ProcessService,
 ) -> ServiceHandle {
     let state = use_reducer(MonitorState::default);
     let refresh = {
@@ -235,6 +236,7 @@ fn use_service_handle(
 
     {
         let state = state.clone();
+        let process = process.clone();
         use_effect_with(
             (managed, endpoint, config_epoch, state.refresh_epoch),
             move |(managed, endpoint, _, _)| {
@@ -246,6 +248,7 @@ fn use_service_handle(
                 let failures = Rc::new(Cell::new(0_u32));
                 let managed = *managed;
                 let endpoint = endpoint.clone();
+                let process = process.clone();
                 state.dispatch(MonitorAction::Checking);
                 let poll = {
                     let active = active.clone();
@@ -268,6 +271,7 @@ fn use_service_handle(
                         let next_poll_tick = next_poll_tick.clone();
                         let failures = failures.clone();
                         let endpoint = endpoint.clone();
+                        let process = process.clone();
                         let state = state.clone();
                         let (abort, registration) = AbortHandle::new_pair();
                         *pending.borrow_mut() = Some(abort);
@@ -275,8 +279,13 @@ fn use_service_handle(
                             let _ = Abortable::new(
                                 async {
                                     if managed {
-                                        let result =
-                                            probe::with_timeout(process::status(name)).await;
+                                        let result = probe::with_timeout(async {
+                                            process
+                                                .status(name)
+                                                .await
+                                                .map_err(|error| error.to_string())
+                                        })
+                                        .await;
                                         if active.get() {
                                             let succeeded = result.is_ok();
                                             state.dispatch(MonitorAction::NativeStatus(result));
@@ -327,6 +336,7 @@ fn use_service_handle(
 
     let action = |start: bool| {
         let state = state.clone();
+        let process = process.clone();
         Callback::from(move |(): ()| {
             if !managed || state.busy {
                 return;
@@ -339,10 +349,11 @@ fn use_service_handle(
             let state = state.clone();
             spawn_local(async move {
                 let result = if start {
-                    process::start(name).await
+                    process.start(name).await
                 } else {
-                    process::stop(name).await
-                };
+                    process.stop(name).await
+                }
+                .map_err(|error| error.to_string());
                 state.dispatch(MonitorAction::FinishManagement(result));
             });
         })
@@ -378,23 +389,27 @@ pub fn service_provider(props: &ServiceProviderProps) -> Html {
         });
     }
     let preferences = crate::preferences::PreferencesStore::new(&environment.local_storage).read();
+    let process = environment.services.process();
     let ai = use_service_handle(
         "ai",
         environment.is_desktop,
         preferences.ai_url,
         *config_epoch,
+        process.clone(),
     );
     let image = use_service_handle(
         "image",
         environment.is_desktop,
         image_generation::read_api_url(&environment.local_storage),
         *config_epoch,
+        process.clone(),
     );
     let speech = use_service_handle(
         "speech",
         environment.is_desktop,
         "http://127.0.0.1:8799".to_owned(),
         *config_epoch,
+        process,
     );
     let context = ServiceContext { ai, image, speech };
 
