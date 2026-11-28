@@ -25,14 +25,17 @@ pub(super) fn hash_file(path: &Path) -> Result<(usize, String), ArtifactError> {
     let mut buffer = [0_u8; 64 * 1024];
     let mut length = 0_usize;
     loop {
-        let read = reader.read(&mut buffer)
+        let read = reader
+            .read(&mut buffer)
             .map_err(|source| io("read for checksum", path, source))?;
         if read == 0 {
             break;
         }
-        length = length.checked_add(read).ok_or_else(|| ArtifactError::InvalidPath {
-            path: path.to_owned(),
-        })?;
+        length = length
+            .checked_add(read)
+            .ok_or_else(|| ArtifactError::InvalidPath {
+                path: path.to_owned(),
+            })?;
         digest.update(&buffer[..read]);
     }
     Ok((length, hex::encode(digest.finalize())))
@@ -55,7 +58,11 @@ pub(super) struct StagedArtifact {
 impl StagedArtifact {
     pub(super) fn create(output: &Path) -> Result<Self, ArtifactError> {
         let (stage, output) = staging(output)?;
-        Ok(Self { stage, output, published: false })
+        Ok(Self {
+            stage,
+            output,
+            published: false,
+        })
     }
 
     pub(super) fn path(&self) -> &Path {

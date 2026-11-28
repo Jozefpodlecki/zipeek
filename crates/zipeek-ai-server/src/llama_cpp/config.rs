@@ -64,4 +64,3 @@ fn find_model_in_directory() -> Result<PathBuf, String> {
     }
     Ok(model)
 }
-

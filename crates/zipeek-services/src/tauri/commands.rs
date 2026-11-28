@@ -4,14 +4,14 @@ use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
 
 #[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "lowercase")]
-pub(crate) enum ShutdownPhase {
+pub enum ShutdownPhase {
     #[default]
     Idle,
     Closing,
     Failed,
 }
 
-pub(crate) trait Command {
+pub trait Command {
     type Args: Serialize;
     type Output: DeserializeOwned;
     const NAME: &'static str;
@@ -19,31 +19,31 @@ pub(crate) trait Command {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct DatabaseQuery {
+pub struct DatabaseQuery {
     pub sql: String,
     pub parameters: Vec<Value>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct HistoryCommit {
+pub struct HistoryCommit {
     pub session_id: String,
     pub evidence: String,
 }
 
 #[derive(Serialize)]
-pub(crate) struct Service {
+pub struct Service {
     pub service: String,
 }
 
 #[derive(Serialize)]
-pub(crate) struct ResetConfirmation {
+pub struct ResetConfirmation {
     pub confirmed: bool,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct PersonalStorageInfo {
+pub struct PersonalStorageInfo {
     pub path: String,
     pub exists: bool,
     pub size_bytes: Option<u64>,
@@ -51,7 +51,7 @@ pub(crate) struct PersonalStorageInfo {
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct ServiceStatus {
+pub struct ServiceStatus {
     pub service: String,
     pub label: String,
     pub phase: String,
@@ -64,7 +64,7 @@ pub(crate) struct ServiceStatus {
 
 macro_rules! command {
     ($name:ident, $literal:literal, $args:ty, $response:ty) => {
-        pub(crate) struct $name;
+        pub struct $name;
         impl Command for $name {
             type Args = $args;
             type Output = $response;

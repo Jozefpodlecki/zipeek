@@ -156,4 +156,3 @@ WHERE database_name = current_database()
   AND table_name = 'words'
 ORDER BY index_name
 "#;
-

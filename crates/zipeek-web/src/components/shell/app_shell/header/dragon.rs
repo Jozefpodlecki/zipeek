@@ -77,9 +77,9 @@ pub(super) fn header_dragon(props: &HeaderDragonProps) -> Html {
             class="relative flex min-w-0 flex-1 self-center justify-center">
             <button type="button" onclick={toggle} aria-expanded={open.to_string()}
                 aria-label="Dragon learning progress status" aria-controls="dragon-progress-status"
-                class="flex h-10 min-w-0 max-w-full items-center justify-center rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-accent">
+                class="flex h-10 w-full max-w-lg min-w-0 items-center justify-center rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-accent">
                 <img src={source} alt="" aria-hidden="true" draggable="false"
-                    class="h-8 w-56 max-w-full object-contain object-center opacity-55 saturate-50" />
+                    class="h-10 w-full object-fill object-center opacity-75 saturate-75" />
             </button>
             <div id="dragon-progress-status" role="status" aria-hidden={(!*open).to_string()}
                 class={classes!(

@@ -91,7 +91,7 @@ If the web build cannot find WASM or vendor files, check `rustup target add wasm
 
 ## License
 
-The application is MIT licensed ([LICENSE](LICENSE)). The dictionary and third-party assets retain their own source attribution and notices; see the generated artifact bundle and [source provenance](docs/dictionary-data/schema/sources.md).
+Original Zipeek application code is licensed under [PolyForm Noncommercial 1.0.0](LICENSE). Noncommercial uses permitted by that license may use, change and distribute the code with the required notices. Uses outside those permissions need a separate written agreement; see [commercial licensing](COMMERCIAL-LICENSING.md). The standard license requires preservation of the author notice, not visible in-app attribution. Previously distributed MIT-licensed versions retain their original grants. Dictionary data, fonts, artwork and all other third-party materials retain their own licensing and attribution obligations; see [Credits](docs/product-ux/credits.md) and [source provenance](docs/dictionary-data/schema/sources.md).
 
 ### R285 E2E evidence hygiene (WIP)
 

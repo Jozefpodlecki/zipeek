@@ -13,7 +13,7 @@ use self::coordinator::TabCoordinator;
 pub(super) fn other_tab_indicator() -> Html {
     let environment = use_app_environment();
     let other_open = use_state(|| false);
-    let browser_mode = !environment.is_tauri;
+    let browser_mode = !environment.is_desktop;
 
     {
         let other_open = other_open.clone();

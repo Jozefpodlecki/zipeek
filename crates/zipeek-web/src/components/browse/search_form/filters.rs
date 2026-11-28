@@ -1,6 +1,5 @@
 use crate::{
-    components::providers::browse_controller::BrowseController,
-    reducers::browse::BrowseInput,
+    components::providers::browse_controller::BrowseController, reducers::browse::BrowseInput,
 };
 use zipeek_core::HskSystem;
 

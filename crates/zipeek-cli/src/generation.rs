@@ -80,7 +80,11 @@ pub fn generate(root: &Path, selected_classification_cache: bool) -> Result<()> 
     let output = generated.join(format!("candidate-{timestamp}"));
     let binary = std::env::current_exe()?;
     let mut command = Command::new(&binary);
-    command.arg("db-gen").arg("generate").arg("--output").arg(&output);
+    command
+        .arg("db-gen")
+        .arg("generate")
+        .arg("--output")
+        .arg(&output);
     if selected_classification_cache {
         let selection: Value = serde_json::from_reader(fs::File::open(
             workflow.join("selected-classification.json"),

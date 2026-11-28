@@ -84,7 +84,10 @@ pub(super) fn live_panel() -> Html {
                 let event_waveform = waveform.clone();
                 let finished = Rc::new(Cell::new(false));
                 let on_event: Rc<dyn Fn(LiveEvent)> = Rc::new(move |event| {
-                    if finished.get() || !*event_mounted.borrow() || *event_generation.borrow() != request {
+                    if finished.get()
+                        || !*event_mounted.borrow()
+                        || *event_generation.borrow() != request
+                    {
                         return;
                     }
                     match event {

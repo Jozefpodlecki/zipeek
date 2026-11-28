@@ -37,6 +37,24 @@ pub(super) struct CharacterBuilderProps {
     pub children: Children,
 }
 
+fn selection_is_correct(bank: &[char], selection: &[usize], expected: &str) -> bool {
+    selection.len() == expected.chars().count()
+        && assembled_answer(bank, selection).is_some_and(|answer| answer == expected)
+}
+
+#[cfg(test)]
+mod selection_tests {
+    use super::selection_is_correct;
+
+    #[test]
+    fn rejects_incomplete_and_repeated_tiles() {
+        let bank = ['你', '好', '学'];
+        assert!(selection_is_correct(&bank, &[0, 1], "你好"));
+        assert!(!selection_is_correct(&bank, &[0], "你好"));
+        assert!(!selection_is_correct(&bank, &[0, 0], "你好"));
+    }
+}
+
 #[function_component(CharacterBuilder)]
 pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
     let picked = use_state(Vec::<usize>::new);
@@ -46,7 +64,7 @@ pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
     let answer_state = use_reducer(AnswerState::default);
     let bank = builder_bank(&props.word, &props.words, props.seed);
     let assembled = assembled_answer(&bank, &picked).unwrap_or_default();
-    let correct = assembled == props.word.simplified;
+    let correct = selection_is_correct(&bank, &picked, &props.word.simplified);
     let reviewed = matches!(answer_state.phase, AnswerPhase::Reviewed { .. });
     {
         let on_review_change = props.on_review_change.clone();
@@ -102,8 +120,7 @@ pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
                     && selection.len() == capacity
                     && matches!(answer_state.phase, AnswerPhase::Editing)
                 {
-                    let correct =
-                        assembled_answer(&bank, selection).is_some_and(|value| value == expected);
+                    let correct = selection_is_correct(&bank, selection, &expected);
                     answer_state.dispatch(AnswerAction::Submit { correct, retry });
                     if !correct && retry {
                         error.set(true);

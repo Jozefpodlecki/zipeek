@@ -42,7 +42,9 @@ pub(crate) enum ExerciseConfiguration {
     Narrative(zipeek_exercises::ai_narrative::NarrativeSettings),
     SentenceTransformation(crate::models::SentenceTransformationOptions),
     #[cfg(debug_assertions)]
-    TestExercise { duration_ms: u32 },
+    TestExercise {
+        duration_ms: u32,
+    },
     Standard,
 }
 

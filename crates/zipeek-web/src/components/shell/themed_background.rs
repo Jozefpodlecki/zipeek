@@ -12,8 +12,7 @@ pub struct ThemedBackgroundProps {
 
 #[function_component(ThemedBackground)]
 pub fn themed_background(props: &ThemedBackgroundProps) -> Html {
-    let appearance =
-        use_appearance();
+    let appearance = use_appearance();
     let theme = resolve_theme(&ThemeRequest {
         categories: props.categories.clone(),
         seed: props.seed,

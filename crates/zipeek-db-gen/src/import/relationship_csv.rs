@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use zipeek_db::native::{Parameters, Connection};
+use zipeek_db::native::{Connection, Parameters};
 
 use super::ImportError;
 
@@ -133,7 +133,7 @@ mod tests {
         time::{SystemTime, UNIX_EPOCH},
     };
 
-    use zipeek_db::native::{Parameters, Connection};
+    use zipeek_db::native::{Connection, Parameters};
 
     use crate::{database::GeneratorDatabase, schema::create_schema};
 
@@ -174,11 +174,36 @@ mod tests {
         imported?;
         let count = |query: &'static str| crate::search::count(connection, query);
         assert_eq!(count("SELECT count(*) FROM word_relations")?, 4);
-        assert_eq!(count("SELECT count(*) FROM word_relations WHERE source_spelling = '行' AND source_resolution = 'ambiguous' AND source_word_id IS NULL")?, 2);
-        assert_eq!(count("SELECT count(*) FROM word_relations WHERE source_spelling = '行' AND target_spelling = '银行' AND target_word_id = 3")?, 1);
-        assert_eq!(count("SELECT count(*) FROM word_relations WHERE target_spelling = '未收录' AND target_resolution = 'missing' AND target_word_id IS NULL")?, 2);
-        assert_eq!(count("SELECT count(*) FROM word_relations WHERE source_spelling = '银行' AND source_resolution = 'resolved' AND source_word_id = 3 AND target_spelling = '猫' AND target_resolution = 'resolved' AND target_word_id = 4")?, 1);
-        assert_eq!(count("SELECT count(*) FROM word_relations WHERE source_resolution = 'resolved' AND target_resolution = 'resolved'")?, 1);
+        assert_eq!(
+            count(
+                "SELECT count(*) FROM word_relations WHERE source_spelling = '行' AND source_resolution = 'ambiguous' AND source_word_id IS NULL"
+            )?,
+            2
+        );
+        assert_eq!(
+            count(
+                "SELECT count(*) FROM word_relations WHERE source_spelling = '行' AND target_spelling = '银行' AND target_word_id = 3"
+            )?,
+            1
+        );
+        assert_eq!(
+            count(
+                "SELECT count(*) FROM word_relations WHERE target_spelling = '未收录' AND target_resolution = 'missing' AND target_word_id IS NULL"
+            )?,
+            2
+        );
+        assert_eq!(
+            count(
+                "SELECT count(*) FROM word_relations WHERE source_spelling = '银行' AND source_resolution = 'resolved' AND source_word_id = 3 AND target_spelling = '猫' AND target_resolution = 'resolved' AND target_word_id = 4"
+            )?,
+            1
+        );
+        assert_eq!(
+            count(
+                "SELECT count(*) FROM word_relations WHERE source_resolution = 'resolved' AND target_resolution = 'resolved'"
+            )?,
+            1
+        );
         Ok(())
     }
 

@@ -1,3 +1,40 @@
+## R706 WIP: Ten Yew component refactors (2026-11-28)
+
+- Refactored Matching into a focused waveform renderer and guarded answer rotation for one-word rounds. Preserved theme colours and playback-position semantics.
+- Centralized CharacterBuilder's selected-tile correctness invariant and added duplicate/incomplete-selection regression tests.
+- Normalized microphone metering in SpeechSettings and tested amplitude bounds.
+- Extracted the PracticeSetup initial-draft/preferences construction into one function.
+- Centralized LocalPracticeSessionPage retry revision advancement and tested wrapping behavior.
+- Consolidated BrowseSearchForm arrow-key wraparound with tests for empty result sets.
+- Isolated GrammarExplorer suggestion visibility policy with loading and short-query tests.
+- Removed duplicated TimeWeaverPage start/reset transitions through one session-start operation.
+- Unified MarketSetup selected/unselected option styling, and extracted MarketBargainPage's bounded progress calculation with tests.
+- Scope: ten named Yew components in nine Rust files; no new dependencies, data migrations, saved-data modifications, or asset modifications.
+- Validation in this environment: source-level checks and ZIP verification only. Cargo, rustfmt, wasm32 compilation, Clippy and browser acceptance not available; this is an unverified WIP source candidate.
+
+## R706 WIP: Matching Yew classes compilation repair (2026-11-28)
+
+- Fixed three `classes!` uses in the matching exercise that passed whitespace-separated Tailwind classes as a single literal. Yew requires separate class arguments.
+- Kept matched-tile behavior, waveform colouring and playback-driven progress unchanged.
+- No dependencies, scoring, data formats or assets changed.
+- Compiler failure was user-reported. Static inspection confirms the three invalid calls were corrected; Rust/WASM compilation and browser verification were not available in the packaging environment.
+
+## R706 WIP: Practice layout and header screenshot polish (2026-11-28)
+
+- Hide successful persistence confirmation on Practice results; leave pending/off/error and retry visible.
+- Center the active Practice workspace vertically after its toolbar, allowing overflow to scroll.
+- Give local quiz cards subtle theme-surface translucency without changing other exercise surfaces.
+- Expand the unassessed header dragon across the desktop center slot.
+- No persistence, scoring, dependencies or asset bytes were changed.
+- Static checks only. Rust formatting, compilation and browser acceptance were not run. Confirm dragon shape at desktop and mobile widths, plus short-height layout.
+
+## 2026-11-28 WIP: Matching tile and audio waveform presentation
+
+- Matched tiles now settle to a muted neutral state instead of resembling active selections; answer and prompt positions remain fixed.
+- Audio matching waveforms use the theme action colour and progress through the stored sample peaks as actual HTML audio playback advances. Replaying resets the fill; only the currently playing prompt advances.
+- No dependencies, application data formats, scoring rules or third-party asset licences changed.
+- Source review only in this environment; Rust toolchain, WASM compilation, browser interaction and audio service integration tests remain unverified.
+
 ## R706 WIP - Picture Vocabulary visual eligibility and multiline scenes (2026-11-28)
 
 - The shared image-question generator now rejects raw dictionary idioms, abstract meanings, ambiguous verbs and internal states. Dictionary-backed inputs require nominal part-of-speech; the session and standalone entry points use the same candidate extractor.
@@ -392,3 +429,28 @@ Archive identity: `zipeek-R706-WIP-ai-exercise-contract-coverage-20261128-011927
 - Passed for this refactor: 12 native production-source contract tests; locked WASM check; focused rustfmt; whitespace diff check; Matching Chrome root/Pages through all five rounds and desktop/mobile summary checks; Multiple Choice Chrome feedback. MCQ and mobile-summary screenshots inspected.
 - Audio preparation/retry dependencies, stale guards, cancellation and disposal match the prior effect by normalized source comparison. Live audio, Tauri and broader theme/mixed-session/history-recovery acceptance remain open. Existing workspace formatting/Clippy and stale CLI dragon-orientation validation blockers remain outside scope.
 - The complete source snapshot excludes generated dependencies/builds/models/databases under the native pack contract. Restore with an explicit archive path and follow README setup/asset/database preparation on a fresh checkout. Native unpack retains prepared assets. Archive CRC, full source inventory and primary-file contents are verified separately from application acceptance.
+
+## R706 WIP - Native sidecar recovery and architecture audit (2026-11-28)
+
+- Native Services reuses healthy already-listening endpoints without spawning duplicate AI, image or speech backends.
+- Windows-managed sidecars persist non-secret process identity and can be adopted following unexpected Tauri termination if PID, creation time, executable, and original owner-instance checks succeed.
+- Recovered sidecars report a separate `reconnected` phase and expose Stop; external processes are not terminated.
+- Updated the managed-services architecture, tracked acceptance tasks and recorded a source-grounded architectural improvement inventory.
+- Acceptance outstanding: Rust formatting, native/Windows and WASM checks, crashed-app recovery, multi-instance safety, endpoint identity hardening and Windows UI checks. No new dependencies.
+
+## R706 WIP - Typed browser speech and lifecycle refactor (2026-11-28)
+
+- Replaced reflection-based standard browser construction with typed `web-sys` recording, playback, WAV `Blob`, AudioContext, HTTP and WebSocket APIs, retaining dynamic calls only at the Tauri bridge and custom AudioWorklet edge.
+- Introduced opaque speech generations, explicit operation kinds, separate capture and playback state, a custom speech error enum, scoped object URLs, and audio decoding context ownership/cleanup.
+- Preserved the existing Yew-facing speech API and local speech service/permission contracts. No new crates, dependency versions or persisted-data formats.
+- Added pure-state and error-message tests, updated engineering architecture notes, and documented the Windows/hosted acceptance matrix.
+- Status: source candidate only. Rust formatting, locked tests, WASM build, Clippy and real browser validation were not available in the packaging environment.
+
+## R706 WIP - Application service factory and native infrastructure extraction (2026-11-28)
+
+- Created the approved `zipeek-services` crate and updated workspace membership, the frontend path dependency and the workspace lockfile. No new third-party dependency versions.
+- Moved Tauri IPC invocation, typed command contracts, error decoding and lifecycle event subscription into `zipeek-services`.
+- Added `ServiceFactory`, `AppServices`, `RuntimeKind` and domain capability wrappers for process control, database, AI, image and shutdown.
+- Replaced Yew platform-specific imports and changed the app environment flag from `is_tauri` to `is_desktop`; browser adapters remain independent.
+- Kept the existing Tauri command names, browser selection, native process recovery and database storage behavior.
+- Validation: static boundary and ZIP inventory checks only. Rust/WASM compilation, Clippy, runtime events and Windows acceptance were not available in the packaging environment.

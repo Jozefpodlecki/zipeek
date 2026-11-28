@@ -56,7 +56,14 @@ impl ApiError {
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, code, error) = self.details();
-        (status, Json(ImageErrorResponse { code, error: error.to_owned() })).into_response()
+        (
+            status,
+            Json(ImageErrorResponse {
+                code,
+                error: error.to_owned(),
+            }),
+        )
+            .into_response()
     }
 }
 

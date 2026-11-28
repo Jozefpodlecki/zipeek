@@ -1,7 +1,11 @@
 use std::{thread, time::Duration};
 use zipeek_image_server::protocol::JobStatus;
 
-use super::{client::ImageClient, error::ImageError, model::{StoredImage, generation_request}};
+use super::{
+    client::ImageClient,
+    error::ImageError,
+    model::{StoredImage, generation_request},
+};
 
 const POLL_INTERVAL: Duration = Duration::from_secs(2);
 const MAX_POLLS: usize = 90;
@@ -57,7 +61,10 @@ mod tests {
     #[test]
     fn preview_backend_is_never_treated_as_generation() {
         assert!(require_inference_backend("sdxl").is_ok());
-        assert!(matches!(require_inference_backend("placeholder"), Err(ImageError::PreviewOnly)));
+        assert!(matches!(
+            require_inference_backend("placeholder"),
+            Err(ImageError::PreviewOnly)
+        ));
         assert!(require_inference_backend("other").is_err());
     }
 }

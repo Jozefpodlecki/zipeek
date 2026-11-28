@@ -8,7 +8,7 @@ pub(crate) fn ai_translation_settings() -> Html {
     let controller = use_ai_settings_controller();
     let environment = use_app_environment();
     let state = &controller.state;
-    let local = state.provider() == AiProvider::Local && environment.is_tauri;
+    let local = state.provider() == AiProvider::Local && environment.is_desktop;
     let provider_card = "flex min-h-24 flex-col items-start gap-2 rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
     let field = "min-h-11 w-full rounded-lg border border-line bg-raised px-3 text-sm font-normal text-ink focus-visible:outline-2 focus-visible:outline-accent";
     let action = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm font-medium transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50";
@@ -24,7 +24,7 @@ pub(crate) fn ai_translation_settings() -> Html {
                 </div>
             </div>
             <div class="mt-6 grid gap-3 sm:grid-cols-2" role="group" aria-label="AI provider">
-                if environment.is_tauri {
+                if environment.is_desktop {
                     <button type="button" onclick={controller.on_local.clone()} data-ai-provider="local"
                         aria-pressed={local.to_string()}
                         class={classes!(provider_card, if local {"border-brand-action bg-brand-action/10 text-ink"} else {"border-line bg-raised/50 text-ink hover:border-brand-action/50 hover:bg-raised"})}>

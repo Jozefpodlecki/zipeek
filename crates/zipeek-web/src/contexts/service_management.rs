@@ -6,13 +6,9 @@ use gloo::{events::EventListener, timers::callback::Interval};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::{
-    hooks::use_app_environment,
-    services::{
-        image_generation,
-        tauri_service::{self, ServiceStatus},
-    },
-};
+use crate::{hooks::use_app_environment, services::image_generation};
+
+use zipeek_services::process::{self, ServiceStatus};
 
 mod probe;
 pub(crate) use probe::with_timeout;
@@ -113,10 +109,9 @@ impl ServiceHandle {
     pub fn can_stop(&self) -> bool {
         self.managed
             && !self.busy
-            && self
-                .status
-                .as_ref()
-                .is_some_and(|status| status.owned && status.phase == "running")
+            && self.status.as_ref().is_some_and(|status| {
+                status.owned && matches!(status.phase.as_str(), "running" | "reconnected")
+            })
     }
 }
 
@@ -281,7 +276,7 @@ fn use_service_handle(
                                 async {
                                     if managed {
                                         let result =
-                                            probe::with_timeout(tauri_service::status(name)).await;
+                                            probe::with_timeout(process::status(name)).await;
                                         if active.get() {
                                             let succeeded = result.is_ok();
                                             state.dispatch(MonitorAction::NativeStatus(result));
@@ -344,9 +339,9 @@ fn use_service_handle(
             let state = state.clone();
             spawn_local(async move {
                 let result = if start {
-                    tauri_service::start(name).await
+                    process::start(name).await
                 } else {
-                    tauri_service::stop(name).await
+                    process::stop(name).await
                 };
                 state.dispatch(MonitorAction::FinishManagement(result));
             });
@@ -385,19 +380,19 @@ pub fn service_provider(props: &ServiceProviderProps) -> Html {
     let preferences = crate::preferences::PreferencesStore::new(&environment.local_storage).read();
     let ai = use_service_handle(
         "ai",
-        environment.is_tauri,
+        environment.is_desktop,
         preferences.ai_url,
         *config_epoch,
     );
     let image = use_service_handle(
         "image",
-        environment.is_tauri,
+        environment.is_desktop,
         image_generation::read_api_url(&environment.local_storage),
         *config_epoch,
     );
     let speech = use_service_handle(
         "speech",
-        environment.is_tauri,
+        environment.is_desktop,
         "http://127.0.0.1:8799".to_owned(),
         *config_epoch,
     );

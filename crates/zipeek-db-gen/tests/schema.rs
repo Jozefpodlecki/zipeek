@@ -1,4 +1,4 @@
-use zipeek_db::native::{Parameters, Connection};
+use zipeek_db::native::{Connection, Parameters};
 use zipeek_db_gen::{database::GeneratorDatabase, schema::create_schema};
 
 fn scalar(connection: &Connection, query: &str) -> Result<String, Box<dyn std::error::Error>> {

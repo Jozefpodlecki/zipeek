@@ -31,6 +31,8 @@ pub(crate) struct ExerciseSurfaceProps {
     #[prop_or_default]
     pub size: ExerciseSurfaceSize,
     #[prop_or_default]
+    pub translucent: bool,
+    #[prop_or_default]
     pub children: Children,
 }
 
@@ -40,7 +42,8 @@ pub(crate) fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
         <section
             class={classes!(
                 "mx-auto", "w-full", "min-w-0", "space-y-4", "rounded-2xl", "border",
-                "border-line", "bg-surface", "p-4", "shadow-sm", "sm:p-6",
+                "border-line", "p-4", "shadow-sm", "sm:p-6",
+                if props.translucent { "bg-surface/90 backdrop-blur-sm" } else { "bg-surface" },
                 props.size.width_class(),
             )}
             data-practice-exercise-surface=""

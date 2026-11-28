@@ -69,7 +69,12 @@ mod tests {
         assert_eq!(tts.path(), "/v1/tts");
         assert_eq!(tts.max_input_bytes(), 4096);
         assert_eq!(tts.response_content_type(), "audio/wav");
-        assert_eq!(SpeechOperation::parse("stt").unwrap().request_content_type(), "audio/wav");
+        assert_eq!(
+            SpeechOperation::parse("stt")
+                .unwrap()
+                .request_content_type(),
+            "audio/wav"
+        );
         assert!(SpeechOperation::parse("untrusted").is_err());
     }
 }

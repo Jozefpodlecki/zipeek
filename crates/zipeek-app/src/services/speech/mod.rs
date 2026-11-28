@@ -13,7 +13,11 @@ impl NativeSpeech {
         Self
     }
 
-    pub async fn request(&self, operation: String, bytes: Vec<u8>) -> Result<SpeechReply, SpeechError> {
+    pub async fn request(
+        &self,
+        operation: String,
+        bytes: Vec<u8>,
+    ) -> Result<SpeechReply, SpeechError> {
         client::request(operation, bytes).await
     }
 }

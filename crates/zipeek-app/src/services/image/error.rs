@@ -13,7 +13,9 @@ pub enum ImageError {
     NotReady,
     #[error("Image service rejected the image prompt or dimensions")]
     InvalidRequest,
-    #[error("Image service is in preview-only mode. Start the SDXL backend with model files before generating images.")]
+    #[error(
+        "Image service is in preview-only mode. Start the SDXL backend with model files before generating images."
+    )]
     PreviewOnly,
     #[error("Unsupported image generation backend: {0}")]
     UnsupportedBackend(String),
@@ -57,8 +59,13 @@ mod tests {
     #[test]
     fn maps_structured_http_errors_without_leaking_server_content() {
         let body = br#"{"code":"queue_full","error":"image job queue is full"}"#;
-        assert!(matches!(ImageError::from_http(429, body), ImageError::QueueFull));
-        assert!(matches!(ImageError::from_http(500, b"private response"), ImageError::Http(ref code) if code == "Image service returned HTTP 500"));
+        assert!(matches!(
+            ImageError::from_http(429, body),
+            ImageError::QueueFull
+        ));
+        assert!(
+            matches!(ImageError::from_http(500, b"private response"), ImageError::Http(ref code) if code == "Image service returned HTTP 500")
+        );
     }
 
     #[test]

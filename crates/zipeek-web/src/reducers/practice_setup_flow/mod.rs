@@ -437,7 +437,8 @@ mod debug_test_tests {
     fn test_exercise_uses_normal_draft_selection() {
         let mut state = PracticeSetupFlow::with_source(None);
         state.advanced = true;
-        let state = std::rc::Rc::new(state).reduce(PracticeSetupAction::ToggleExercise("test-exercise"));
+        let state =
+            std::rc::Rc::new(state).reduce(PracticeSetupAction::ToggleExercise("test-exercise"));
         assert!(state.has_debug_test());
         assert!(state.draft.has_exercise("test-exercise"));
         assert_eq!(state.active_tab, "test-exercise");
@@ -453,8 +454,8 @@ mod debug_test_tests {
     fn test_exercise_can_be_scheduled_with_other_exercises() {
         let mut state = PracticeSetupFlow::with_source(None);
         state.advanced = true;
-        let state = std::rc::Rc::new(state)
-            .reduce(PracticeSetupAction::ToggleExercise("test-exercise"));
+        let state =
+            std::rc::Rc::new(state).reduce(PracticeSetupAction::ToggleExercise("test-exercise"));
         let state = state.reduce(PracticeSetupAction::ToggleExercise("matching"));
         assert!(state.has_debug_test());
         assert!(state.draft.has_exercise("matching"));

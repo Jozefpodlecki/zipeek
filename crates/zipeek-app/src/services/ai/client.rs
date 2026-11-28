@@ -9,19 +9,20 @@ use super::{error::AiError, model::ChatRequest};
 const MAX_AI_BODY: usize = 4 * 1024 * 1024;
 
 fn validated_endpoint(endpoint: &str) -> Result<SocketAddr, AiError> {
-    let authority = endpoint
-        .trim()
-        .strip_prefix("http://")
-        .ok_or_else(|| AiError::InvalidEndpoint("Native AI supports HTTP private-network endpoints only".into()))?;
+    let authority = endpoint.trim().strip_prefix("http://").ok_or_else(|| {
+        AiError::InvalidEndpoint("Native AI supports HTTP private-network endpoints only".into())
+    })?;
     let (host, path) = authority
         .split_once('/')
         .ok_or_else(|| AiError::InvalidEndpoint("AI endpoint must end with /v1".into()))?;
     if !matches!(path, "v1" | "v1/") || host.contains('@') || host.contains('?') {
-        return Err(AiError::InvalidEndpoint("Invalid native AI endpoint".into()));
+        return Err(AiError::InvalidEndpoint(
+            "Invalid native AI endpoint".into(),
+        ));
     }
-    let address: SocketAddr = host
-        .parse()
-        .map_err(|_| AiError::InvalidEndpoint("Native AI requires an IPv4 address and port".into()))?;
+    let address: SocketAddr = host.parse().map_err(|_| {
+        AiError::InvalidEndpoint("Native AI requires an IPv4 address and port".into())
+    })?;
     match address {
         SocketAddr::V4(value)
             if (value.ip().is_loopback() && value.port() == 1430)
@@ -30,7 +31,9 @@ fn validated_endpoint(endpoint: &str) -> Result<SocketAddr, AiError> {
         {
             Ok(address)
         }
-        _ => Err(AiError::InvalidEndpoint("Native AI permits local service :1430 or private-network LM Studio :1234".into())),
+        _ => Err(AiError::InvalidEndpoint(
+            "Native AI permits local service :1430 or private-network LM Studio :1234".into(),
+        )),
     }
 }
 
@@ -86,9 +89,12 @@ pub(super) async fn models(endpoint: String, key: String) -> Result<Vec<String>,
             &headers,
             MAX_AI_BODY,
             Duration::from_secs(20),
-        ).map_err(AiError::Transport)?;
+        )
+        .map_err(AiError::Transport)?;
         if status != 200 {
-            return Err(AiError::Rejected(format!("AI model discovery returned HTTP {status}")));
+            return Err(AiError::Rejected(format!(
+                "AI model discovery returned HTTP {status}"
+            )));
         }
         Ok::<_, AiError>(bytes)
     })
@@ -159,9 +165,12 @@ pub(super) async fn complete(
             &headers,
             MAX_AI_BODY,
             Duration::from_secs(180),
-        ).map_err(AiError::Transport)?;
+        )
+        .map_err(AiError::Transport)?;
         if status != 200 {
-            return Err(AiError::Rejected(classify_ai_http_failure(status, &response)));
+            return Err(AiError::Rejected(classify_ai_http_failure(
+                status, &response,
+            )));
         }
         let value: Value = serde_json::from_slice(&response)
             .map_err(|_| AiError::InvalidResponse("Invalid AI completion response".into()))?;
@@ -225,5 +234,4 @@ mod tests {
         assert!(malformed.contains("unknown_rejection"));
         assert!(!malformed.contains("secret"));
     }
-
 }

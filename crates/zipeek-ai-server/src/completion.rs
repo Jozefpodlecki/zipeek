@@ -1,4 +1,8 @@
-use std::{convert::Infallible, sync::atomic::{AtomicU64, Ordering}, time::Instant};
+use std::{
+    convert::Infallible,
+    sync::atomic::{AtomicU64, Ordering},
+    time::Instant,
+};
 
 static COMPLETION_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 
@@ -113,8 +117,12 @@ impl StreamWriter {
             self.stop(StreamLimit::OutputBytes);
             return;
         }
-        let payload = json!({"choices":[{"index":0,"delta":{"content":content},"finish_reason":null}]});
-        match self.sender.try_send(Event::default().data(payload.to_string())) {
+        let payload =
+            json!({"choices":[{"index":0,"delta":{"content":content},"finish_reason":null}]});
+        match self
+            .sender
+            .try_send(Event::default().data(payload.to_string()))
+        {
             Ok(()) => {}
             Err(mpsc::error::TrySendError::Full(_)) => self.stop(StreamLimit::Backpressure),
             Err(mpsc::error::TrySendError::Closed(_)) => self.cancellation.cancel(),
@@ -278,14 +286,18 @@ pub(super) async fn completions(
             .await;
         let status = if result.is_err() {
             "backend_error"
-        } else if completion.failure.is_some() || !completion.complete || completion.output.trim().is_empty() {
+        } else if completion.failure.is_some()
+            || !completion.complete
+            || completion.output.trim().is_empty()
+        {
             "incomplete"
         } else {
             "complete"
         };
         eprintln!(
             "[ai-server] request={request_id} event=finish status={status} bytes={} duration_ms={}",
-            completion.output.len(), started.elapsed().as_millis()
+            completion.output.len(),
+            started.elapsed().as_millis()
         );
         drop(permit);
         return completion.into_response(result);
@@ -299,7 +311,9 @@ pub(super) async fn completions(
         let mut writer = StreamWriter::new(sender, worker_cancellation.clone());
         let result = state
             .backend
-            .generate(request, worker_cancellation, &mut |event| writer.push(event))
+            .generate(request, worker_cancellation, &mut |event| {
+                writer.push(event)
+            })
             .await;
         let status = if result.is_err() {
             "backend_error"
@@ -312,7 +326,8 @@ pub(super) async fn completions(
         };
         eprintln!(
             "[ai-server] request={request_id} event=finish status={status} bytes={} duration_ms={}",
-            writer.bytes, started.elapsed().as_millis()
+            writer.bytes,
+            started.elapsed().as_millis()
         );
         writer.finish(result).await;
     });
@@ -348,7 +363,10 @@ mod tests {
                 output.push(format!("{event:?}"));
             }
             let output = output.join("\n");
-            assert!(output.contains("model returned an empty response"), "{output}");
+            assert!(
+                output.contains("model returned an empty response"),
+                "{output}"
+            );
         }
     }
 
@@ -367,7 +385,10 @@ mod tests {
         let output = output.join("\n");
         assert!(output.contains("finish_reason"), "{output}");
         assert!(output.contains("[DONE]"), "{output}");
-        assert!(!output.contains("model returned an empty response"), "{output}");
+        assert!(
+            !output.contains("model returned an empty response"),
+            "{output}"
+        );
     }
 
     #[test]
@@ -417,7 +438,9 @@ mod tests {
         let (sender, mut receiver) = mpsc::channel(SSE_BUFFER_EVENTS);
         let cancellation = GenerationCancellation::default();
         let mut writer = StreamWriter::new(sender, cancellation.clone());
-        writer.push(GenerationEvent::Content("x".repeat(MAX_SSE_CHUNK_BYTES + 1)));
+        writer.push(GenerationEvent::Content(
+            "x".repeat(MAX_SSE_CHUNK_BYTES + 1),
+        ));
         assert_eq!(writer.limit, Some(StreamLimit::ChunkBytes));
         assert!(receiver.try_recv().is_err());
         assert!(cancellation.is_cancelled());
@@ -429,7 +452,9 @@ mod tests {
         let cancellation = GenerationCancellation::default();
         let mut writer = StreamWriter::new(sender, cancellation);
         writer.push(GenerationEvent::Content("partial".to_owned()));
-        writer.finish(Err(GenerationError::Backend("failure".to_owned()))).await;
+        writer
+            .finish(Err(GenerationError::Backend("failure".to_owned())))
+            .await;
         let _chunk = receiver.recv().await.unwrap();
         let error = receiver.recv().await.unwrap();
         let serialized = format!("{error:?}");
@@ -466,7 +491,10 @@ mod tests {
         completion.push(GenerationEvent::Complete);
         completion.push(GenerationEvent::Content("late".to_owned()));
         assert!(cancellation.is_cancelled());
-        assert_eq!(completion.into_response(Ok(())).status(), StatusCode::BAD_GATEWAY);
+        assert_eq!(
+            completion.into_response(Ok(())).status(),
+            StatusCode::BAD_GATEWAY
+        );
     }
 
     #[test]
@@ -476,7 +504,10 @@ mod tests {
         completion.push(GenerationEvent::Complete);
         completion.push(GenerationEvent::Complete);
         assert!(cancellation.is_cancelled());
-        assert_eq!(completion.into_response(Ok(())).status(), StatusCode::BAD_GATEWAY);
+        assert_eq!(
+            completion.into_response(Ok(())).status(),
+            StatusCode::BAD_GATEWAY
+        );
     }
 
     #[test]
@@ -486,7 +517,10 @@ mod tests {
         completion.push(GenerationEvent::Content("x".repeat(MAX_OUTPUT_BYTES)));
         completion.push(GenerationEvent::Content("x".to_owned()));
         assert!(cancellation.is_cancelled());
-        assert_eq!(completion.into_response(Ok(())).status(), StatusCode::BAD_GATEWAY);
+        assert_eq!(
+            completion.into_response(Ok(())).status(),
+            StatusCode::BAD_GATEWAY
+        );
     }
 
     #[test]
@@ -494,7 +528,10 @@ mod tests {
         let cancellation = GenerationCancellation::default();
         let mut completion = BufferedCompletion::new(cancellation);
         completion.push(GenerationEvent::Complete);
-        assert_eq!(completion.into_response(Ok(())).status(), StatusCode::BAD_GATEWAY);
+        assert_eq!(
+            completion.into_response(Ok(())).status(),
+            StatusCode::BAD_GATEWAY
+        );
     }
 
     #[test]

@@ -51,7 +51,7 @@ pub(crate) fn reset_api_url(storage: &Storage) -> Result<(), String> {
 mod client;
 pub(crate) use client::generate;
 
-mod tauri_image;
+mod native_image;
 #[derive(serde::Deserialize)]
 struct ImageHealth {
     status: String,
@@ -67,8 +67,8 @@ pub(crate) fn describe_backend(backend: &str) -> Result<String, String> {
 }
 
 pub(crate) async fn require_image_backend(api_url: &str) -> Result<String, String> {
-    let backend = if tauri_image::desktop_mode()? {
-        tauri_image::health().await?
+    let backend = if native_image::desktop_mode()? {
+        native_image::health().await?
     } else {
         let base = validate_api_url(api_url).map_err(str::to_owned)?;
         let response = gloo::net::http::Request::get(&format!("{base}/health"))
@@ -114,5 +114,5 @@ mod backend_tests {
 }
 
 pub(crate) fn release_preview(url: &str) {
-    tauri_image::release_blob_url(url);
+    native_image::release_blob_url(url);
 }

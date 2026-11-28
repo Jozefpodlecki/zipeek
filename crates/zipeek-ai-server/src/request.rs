@@ -1,7 +1,13 @@
-use axum::{Json, http::StatusCode, response::{IntoResponse, Response}};
+use axum::{
+    Json,
+    http::StatusCode,
+    response::{IntoResponse, Response},
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use zipeek_ai_core::{ChatMessage, ChatRole, GenerationFormat, GenerationOptions, GenerationRequest};
+use zipeek_ai_core::{
+    ChatMessage, ChatRole, GenerationFormat, GenerationOptions, GenerationRequest,
+};
 
 #[derive(Deserialize)]
 pub(super) struct CompletionRequest {
@@ -67,9 +73,12 @@ pub(super) fn validate_request(
     }
     let format = match raw.response_format.as_ref() {
         None => GenerationFormat::Text,
-        Some(value) if value.get("type").and_then(Value::as_str) == Some("text") => GenerationFormat::Text,
+        Some(value) if value.get("type").and_then(Value::as_str) == Some("text") => {
+            GenerationFormat::Text
+        }
         Some(value) => {
-            let name = value.get("json_schema")
+            let name = value
+                .get("json_schema")
                 .and_then(|schema| schema.get("name"))
                 .and_then(Value::as_str)
                 .unwrap_or_default();
@@ -112,7 +121,6 @@ pub(super) fn validate_request(
     request.validate().map_err(|error| error.to_string())?;
     Ok((request, raw.stream))
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -167,16 +175,24 @@ mod tests {
     #[test]
     fn translation_schemas_have_distinct_generation_formats() {
         for (name, schema, format) in [
-            ("sentence_pair", json!({
-                "type":"object", "additionalProperties":false,
-                "required":["chinese","english"],
-                "properties":{"chinese":{"type":"string"},"english":{"type":"string"}}
-            }), GenerationFormat::SentencePair),
-            ("translation_evaluation", json!({
-                "type":"object", "additionalProperties":false,
-                "required":["accurate","feedback","suggested_translation"],
-                "properties":{"accurate":{"type":"boolean"},"feedback":{"type":"string"},"suggested_translation":{"type":"string"}}
-            }), GenerationFormat::TranslationEvaluation),
+            (
+                "sentence_pair",
+                json!({
+                    "type":"object", "additionalProperties":false,
+                    "required":["chinese","english"],
+                    "properties":{"chinese":{"type":"string"},"english":{"type":"string"}}
+                }),
+                GenerationFormat::SentencePair,
+            ),
+            (
+                "translation_evaluation",
+                json!({
+                    "type":"object", "additionalProperties":false,
+                    "required":["accurate","feedback","suggested_translation"],
+                    "properties":{"accurate":{"type":"boolean"},"feedback":{"type":"string"},"suggested_translation":{"type":"string"}}
+                }),
+                GenerationFormat::TranslationEvaluation,
+            ),
         ] {
             let mut raw = completion("loaded");
             raw.response_format = Some(json!({"type":"json_schema","json_schema":{
@@ -192,8 +208,14 @@ mod tests {
             ("matching", GenerationFormat::Matching),
             ("story_builder", GenerationFormat::StoryBuilder),
             ("story_sentences", GenerationFormat::StorySentences),
-            ("reading_comprehension", GenerationFormat::ReadingComprehension),
-            ("conversation_practice", GenerationFormat::ConversationPractice),
+            (
+                "reading_comprehension",
+                GenerationFormat::ReadingComprehension,
+            ),
+            (
+                "conversation_practice",
+                GenerationFormat::ConversationPractice,
+            ),
         ] {
             let schema = crate::contract_schema::schema_for(&format).unwrap();
             let mut request = completion("loaded");
@@ -202,7 +224,10 @@ mod tests {
                     "name":name, "strict":true, "schema":schema
                 }
             }));
-            assert_eq!(validate_request(request, "loaded").unwrap().0.format, format);
+            assert_eq!(
+                validate_request(request, "loaded").unwrap().0.format,
+                format
+            );
             let mut extra = completion("loaded");
             extra.response_format = Some(json!({
                 "type":"json_schema", "json_schema": {
@@ -231,4 +256,3 @@ mod tests {
         assert_eq!(request.messages[0].role, ChatRole::User);
     }
 }
-

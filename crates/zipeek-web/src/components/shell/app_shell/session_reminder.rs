@@ -53,8 +53,9 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
         let inventory_warning = inventory_warning.clone();
         let invalid_records = invalid_records.clone();
         let storage = environment.local_storage.clone();
-        use_effect_with((props.route.clone(), *reload), move |_| {
-            match PracticeSessionStore::new(storage).recoverable_sessions() {
+        use_effect_with(
+            (props.route.clone(), *reload),
+            move |_| match PracticeSessionStore::new(storage).recoverable_sessions() {
                 Ok(inventory) => {
                     let warning = (inventory.invalid_records > 0).then(|| {
                         format!(
@@ -74,8 +75,8 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
                         .set(Some(format!("Could not check saved practice: {failure:?}")));
                     error.set(None);
                 }
-            }
-        });
+            },
+        );
     }
 
     let current_reminder = reminder_identity(

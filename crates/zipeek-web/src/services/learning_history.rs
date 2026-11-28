@@ -1,11 +1,11 @@
 use super::database::backend::{self, DatabaseBackend};
-use crate::services::tauri_database;
 use web_sys::Document;
 use zipeek_db::{PracticeOutcomeSummary, wasm::PersonalLearningHistory};
+use zipeek_services::database;
 
 pub async fn commit(document: &Document, session_id: &str, evidence: &str) -> Result<(), String> {
     if backend::selected()? == DatabaseBackend::Native {
-        tauri_database::commit_history(session_id, evidence).await
+        database::commit_history(session_id, evidence).await
     } else {
         PersonalLearningHistory::commit(document, session_id, evidence)
             .await
@@ -17,7 +17,7 @@ pub async fn recorded_rows(
     document: &Document,
 ) -> Result<Vec<zipeek_db::contracts::HistoryRow>, String> {
     let rows = if backend::selected()? == DatabaseBackend::Native {
-        tauri_database::history_rows().await?
+        database::history_rows().await?
     } else {
         PersonalLearningHistory::recorded_rows(document)
             .await
@@ -36,7 +36,7 @@ pub async fn recorded_rows(
 
 pub async fn summary(document: &Document) -> Result<PracticeOutcomeSummary, String> {
     if backend::selected()? == DatabaseBackend::Native {
-        let rows = tauri_database::history_rows().await?;
+        let rows = database::history_rows().await?;
         if rows.len() > 100_000 {
             return Err("Too many native Practice sessions for summary".into());
         }
@@ -54,7 +54,7 @@ pub async fn summary(document: &Document) -> Result<PracticeOutcomeSummary, Stri
 
 pub async fn count(document: &Document) -> Result<u64, String> {
     if backend::selected()? == DatabaseBackend::Native {
-        Ok(tauri_database::history_rows().await?.len() as u64)
+        Ok(database::history_rows().await?.len() as u64)
     } else {
         PersonalLearningHistory::recorded_session_count(document)
             .await
@@ -64,7 +64,7 @@ pub async fn count(document: &Document) -> Result<u64, String> {
 
 pub async fn erase(document: &Document) -> Result<(), String> {
     if backend::selected()? == DatabaseBackend::Native {
-        tauri_database::erase_history().await
+        database::erase_history().await
     } else {
         PersonalLearningHistory::erase(document)
             .await

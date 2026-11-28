@@ -1,7 +1,8 @@
 use super::{
     NativeServices, ServiceError,
     health::{HEALTH_TIMEOUT, health_ready},
-    registry::{ManagedProcess, ServiceKey},
+    ownership,
+    registry::{ManagedChild, ManagedProcess, ServiceKey},
 };
 use std::{
     env,
@@ -86,7 +87,20 @@ impl NativeServices {
                     path.display()
                 ))
             })?;
-        registry.processes.insert(kind, ManagedProcess { child });
+        if let Err(error) = ownership::remember(kind, child.id(), &path) {
+            let mut child = child;
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(ServiceError::ProcessFailure(format!(
+                "Cannot register managed process ownership: {error}"
+            )));
+        }
+        registry.processes.insert(
+            kind,
+            ManagedProcess {
+                child: ManagedChild::Spawned(child),
+            },
+        );
         drop(registry);
 
         let start = Instant::now();
@@ -104,6 +118,7 @@ impl NativeServices {
                     .map_err(|error| ServiceError::ProcessFailure(error.to_string()))?
                 {
                     registry.processes.remove(&kind);
+                    ownership::forget(kind);
                     return Err(ServiceError::ProcessFailure(format!(
                         "{} exited before readiness: {exit}{}",
                         kind.binary(),
@@ -152,6 +167,7 @@ impl NativeServices {
                 ServiceError::ProcessFailure(format!("Unable to reap owned process: {error}"))
             })?;
             registry.processes.remove(&kind);
+            ownership::forget(kind);
         }
         Ok(())
     }
@@ -180,9 +196,13 @@ impl NativeServices {
                 failures.push(error.to_string());
             }
         }
-        registry
-            .processes
-            .retain(|_, process| !matches!(process.child.try_wait(), Ok(Some(_))));
+        registry.processes.retain(|kind, process| {
+            let finished = matches!(process.child.try_wait(), Ok(Some(_)));
+            if finished {
+                ownership::forget(*kind);
+            }
+            !finished
+        });
         registry.launching.clear();
         registry.stopping.clear();
         if failures.is_empty() {

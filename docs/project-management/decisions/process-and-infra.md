@@ -259,3 +259,11 @@ Approved by the user: keep the desktop window visible while stopping Zipeek-owne
 ## Desktop development GGUF path (2026-11-27)
 
 The user approved setting `ZIPEEK_AI_MODEL_PATH` on every `desktop-dev` task invocation to the exact absolute LM Studio GGUF path supplied in the conversation. The owning value lives in Makefile.toml under `tasks.desktop-dev.env`; the selected model is Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf. Scope is the development launch and its inherited child-process environment, with no model copy, dependency change or installed application policy change. See [native services](../../architecture/modules/tauri-managed-services.md#approved-desktop-development-model-path).
+
+## Application licensing decision (2026-11-28)
+
+Approved: replace the MIT terms for original Zipeek application code with the unmodified standard PolyForm Noncommercial 1.0.0 terms; supply a `Required Notice:` for Jozef Podlecki and the repository URL, and document an inquiry process for separate written commercial licensing. The noncommercial license's educational, charitable and governmental permissions remain intact. Retain all independent third-party licenses and attribution. Existing MIT grants cannot be revoked retroactively. This decision is documentation and licensing metadata only; it does not approve UI, data or dependency changes. Verify contributor ownership and asset provenance before redistribution.
+
+## Application service factory and native adapter crate (2026-11-28)
+
+Approved `crates/zipeek-services` as a dedicated workspace crate rather than extending `zipeek-browser`. Application-facing capability wrappers and a single factory-selected runtime keep Tauri-specific IPC behind an infrastructure boundary, while browser-specific platform APIs stay in `zipeek-browser` or their existing browser services. The extraction deliberately preserves native command names, third-party dependency versions and storage contracts. Validation on Windows remains mandatory.

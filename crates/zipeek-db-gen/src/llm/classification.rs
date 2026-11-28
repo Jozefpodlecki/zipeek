@@ -1,9 +1,9 @@
 use std::{collections::BTreeSet, fs, path::Path};
 
-use zipeek_db::native::{Parameters, Connection};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
+use zipeek_db::native::{Connection, Parameters};
 
 use crate::{database::DatabaseSession, import::SourceSense};
 use zipeek_ai_protocol::prompts::classification::{CATEGORIES, ClassificationInput, POS};
@@ -24,7 +24,9 @@ pub enum ClassificationError {
     Invalid(String),
     #[error("classification database write: {0}")]
     Database(#[from] zipeek_db::native::Error),
-    #[error("classification cache application failed ({original}); rollback also failed: {rollback}")]
+    #[error(
+        "classification cache application failed ({original}); rollback also failed: {rollback}"
+    )]
     Rollback {
         original: Box<ClassificationError>,
         rollback: zipeek_db::native::Error,
@@ -511,10 +513,9 @@ pub fn apply_cache(
     match result {
         Ok(()) => match transaction.commit() {
             Ok(()) => Ok(records.len()),
-            Err(source) => rollback_classification(
-                &mut transaction,
-                ClassificationError::Database(source),
-            ),
+            Err(source) => {
+                rollback_classification(&mut transaction, ClassificationError::Database(source))
+            }
         },
         Err(error) => rollback_classification(&mut transaction, error),
     }

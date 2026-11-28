@@ -4,7 +4,10 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlCanvasElement;
 use yew::prelude::*;
 
-use crate::{hooks::{use_app_environment, use_appearance}, services::charts};
+use crate::{
+    hooks::{use_app_environment, use_appearance},
+    services::charts,
+};
 
 use super::activity::WEEKS;
 

@@ -51,7 +51,9 @@ mod tests {
     fn errors_preserve_failing_statement() -> Result<(), Box<dyn std::error::Error>> {
         let database = GeneratorDatabase::open()?;
         let session = DatabaseSession::from_database(&database);
-        let error = session.execute("SELECT * FROM nonexistent_test_table").unwrap_err();
+        let error = session
+            .execute("SELECT * FROM nonexistent_test_table")
+            .unwrap_err();
         assert!(error.to_string().contains("nonexistent_test_table"));
         Ok(())
     }

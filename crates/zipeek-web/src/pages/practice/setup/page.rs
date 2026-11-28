@@ -25,6 +25,19 @@ use crate::{
     services::{image_generation, practice_session_store::PracticeSessionStore, word_sets},
 };
 
+fn initial_practice_flow(source: String, storage: &web_sys::Storage) -> PracticeSetupFlow {
+    let mut flow = PracticeSetupFlow::with_source(Some(source));
+    if let VocabularySource::Dictionary(filters) = &mut flow.draft.vocabulary {
+        let choice = PreferencesStore::new(storage)
+            .read()
+            .hsk_defaults
+            .normalized();
+        flow.hsk_standard = choice.standard;
+        filters.hsk = choice.selected_bands();
+    }
+    flow
+}
+
 #[function_component(PracticeSetup)]
 pub fn practice_setup() -> Html {
     let state = use_reducer_eq(SetupState::default);
@@ -72,18 +85,7 @@ pub fn practice_setup() -> Html {
     );
     let flow = {
         let storage = environment.local_storage.clone();
-        use_reducer(move || {
-            let mut initial = PracticeSetupFlow::with_source(Some(preselected_source));
-            if let VocabularySource::Dictionary(filters) = &mut initial.draft.vocabulary {
-                let choice = PreferencesStore::new(&storage)
-                    .read()
-                    .hsk_defaults
-                    .normalized();
-                initial.hsk_standard = choice.standard;
-                filters.hsk = choice.selected_bands();
-            }
-            initial
-        })
+        use_reducer(move || initial_practice_flow(preselected_source, &storage))
     };
     let profiles =
         super::profiles::use_profile_controls(environment.local_storage.clone(), flow.clone());

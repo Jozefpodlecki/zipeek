@@ -18,7 +18,9 @@ pub(super) struct WaveformProps {
 }
 
 fn progress_bucket(value: f64) -> Option<f64> {
-    value.is_finite().then(|| (value.clamp(0.0, 1.0) * 100.0).round() / 100.0)
+    value
+        .is_finite()
+        .then(|| (value.clamp(0.0, 1.0) * 100.0).round() / 100.0)
 }
 
 #[hook]

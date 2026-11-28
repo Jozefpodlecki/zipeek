@@ -48,7 +48,10 @@ mod tests {
         let request = generation_request("A landscape scene").unwrap();
         assert_eq!(request.width, 512);
         assert_eq!(request.height, 512);
-        assert_eq!(serde_json::to_value(request).unwrap()["prompt"], "A landscape scene");
+        assert_eq!(
+            serde_json::to_value(request).unwrap()["prompt"],
+            "A landscape scene"
+        );
         assert!(generation_request("   ").is_err());
     }
 }

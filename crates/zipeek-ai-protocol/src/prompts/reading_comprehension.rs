@@ -78,7 +78,9 @@ impl ReadingPlan {
             correct_index: self.choice_rotation as u8,
             explanation: draft.explanation,
         };
-        reading.validate(self.sentence_count).map_err(str::to_owned)?;
+        reading
+            .validate(self.sentence_count)
+            .map_err(str::to_owned)?;
         Ok(reading)
     }
 }
@@ -126,7 +128,12 @@ mod tests {
         let raw = serde_json::to_string(&draft()).unwrap();
         let parsed: ReadingDraft = serde_json::from_str(&raw).unwrap();
         assert_eq!(parsed, draft());
-        assert!(serde_json::from_str::<ReadingDraft>(&raw.replace("\"question\":", "\"extra\":0,\"question\":")).is_err());
+        assert!(
+            serde_json::from_str::<ReadingDraft>(
+                &raw.replace("\"question\":", "\"extra\":0,\"question\":")
+            )
+            .is_err()
+        );
         let schema = crate::structured_schema::reading_draft();
         assert!(schema["properties"].get("correct_answer").is_some());
         assert!(schema["properties"].get("correct_index").is_none());
@@ -134,9 +141,16 @@ mod tests {
 
     #[test]
     fn messages_share_the_exact_web_and_test_request_contract() {
-        let messages = ReadingPlan::new(5, &["朋友".into()], 0).unwrap().messages("basic grammar");
+        let messages = ReadingPlan::new(5, &["朋友".into()], 0)
+            .unwrap()
+            .messages("basic grammar");
         assert_eq!(messages.len(), 2);
         assert!(messages[1]["content"].as_str().unwrap().contains("朋友"));
-        assert!(messages[1]["content"].as_str().unwrap().contains("exactly 5"));
+        assert!(
+            messages[1]["content"]
+                .as_str()
+                .unwrap()
+                .contains("exactly 5")
+        );
     }
 }

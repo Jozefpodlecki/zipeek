@@ -1,4 +1,4 @@
-use super::{ServiceError, health::health_ready};
+use super::{ServiceError, health::health_ready, ownership};
 use serde::Serialize;
 use std::{
     collections::{HashMap, HashSet},
@@ -102,6 +102,7 @@ pub enum ServicePhase {
     Stopping,
     Failed,
     External,
+    Reconnected,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -118,7 +119,44 @@ pub struct ServiceStatus {
 }
 
 pub(super) struct ManagedProcess {
-    pub(super) child: Child,
+    pub(super) child: ManagedChild,
+}
+
+pub(super) enum ManagedChild {
+    Spawned(Child),
+    #[cfg(windows)]
+    Recovered(super::ownership::RecoveredProcess),
+}
+
+impl ManagedChild {
+    pub(super) fn id(&self) -> u32 {
+        match self {
+            Self::Spawned(child) => child.id(),
+            #[cfg(windows)]
+            Self::Recovered(child) => child.id(),
+        }
+    }
+    pub(super) fn try_wait(&mut self) -> std::io::Result<Option<std::process::ExitStatus>> {
+        match self {
+            Self::Spawned(child) => child.try_wait(),
+            #[cfg(windows)]
+            Self::Recovered(child) => child.try_wait(),
+        }
+    }
+    pub(super) fn kill(&mut self) -> std::io::Result<()> {
+        match self {
+            Self::Spawned(child) => child.kill(),
+            #[cfg(windows)]
+            Self::Recovered(child) => child.kill(),
+        }
+    }
+    pub(super) fn wait(&mut self) -> std::io::Result<std::process::ExitStatus> {
+        match self {
+            Self::Spawned(child) => child.wait(),
+            #[cfg(windows)]
+            Self::Recovered(child) => child.wait(),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -170,6 +208,7 @@ impl NativeServices {
                     .and_then(|process| process.child.try_wait().ok().flatten());
                 if let Some(exit) = exited {
                     registry.processes.remove(&kind);
+                    ownership::forget(kind);
                     if !registry.stopping.contains(&kind) {
                         registry
                             .failures
@@ -182,6 +221,18 @@ impl NativeServices {
 
     pub(super) fn start_blocking(&self, service: &str) -> Result<ServiceStatus, ServiceError> {
         let kind = ServiceKey::parse(service)?;
+        if self.0.closing.load(Ordering::Acquire) {
+            return Err(ServiceError::StateTransition("Zipeek is closing".into()));
+        }
+        let existing = self.status_blocking(service)?;
+        if existing.healthy
+            && matches!(
+                existing.phase,
+                ServicePhase::External | ServicePhase::Reconnected | ServicePhase::Running
+            )
+        {
+            return Ok(existing);
+        }
         {
             let mut registry = self.lock()?;
             if self.0.closing.load(Ordering::Acquire) {
@@ -204,6 +255,7 @@ impl NativeServices {
                     return self.status_blocking(service);
                 }
                 registry.processes.remove(&kind);
+                ownership::forget(kind);
             }
             registry.failures.remove(&kind);
             registry.launching.insert(kind);
@@ -222,6 +274,7 @@ impl NativeServices {
 
     pub(super) fn stop_blocking(&self, service: &str) -> Result<ServiceStatus, ServiceError> {
         let kind = ServiceKey::parse(service)?;
+        let _ = self.status_blocking(service)?;
         {
             let mut registry = self.lock()?;
             if registry.launching.contains(&kind) || registry.stopping.contains(&kind) {
@@ -255,7 +308,18 @@ impl NativeServices {
     pub(super) fn status_blocking(&self, service: &str) -> Result<ServiceStatus, ServiceError> {
         let kind = ServiceKey::parse(service)?;
         let healthy = health_ready(kind);
+        let candidate = Self::binary_path(kind)
+            .ok()
+            .and_then(|path| ownership::recover(kind, &path));
         let mut registry = self.lock()?;
+        #[cfg(windows)]
+        if let Some(process) = candidate {
+            registry.processes.entry(kind).or_insert(ManagedProcess {
+                child: ManagedChild::Recovered(process),
+            });
+        }
+        #[cfg(not(windows))]
+        let _ = candidate;
         registry.health.insert(kind, healthy);
         let mut exit = None;
         let pid = if let Some(process) = registry.processes.get_mut(&kind) {
@@ -275,6 +339,7 @@ impl NativeServices {
         };
         if let Some(exit) = exit {
             registry.processes.remove(&kind);
+            ownership::forget(kind);
             if !registry.stopping.contains(&kind) {
                 registry
                     .failures
@@ -286,7 +351,15 @@ impl NativeServices {
         } else if registry.launching.contains(&kind) {
             ServicePhase::Starting
         } else if pid.is_some() && healthy {
-            ServicePhase::Running
+            if registry
+                .processes
+                .get(&kind)
+                .is_some_and(|p| matches!(&p.child, ManagedChild::Spawned(_)))
+            {
+                ServicePhase::Running
+            } else {
+                ServicePhase::Reconnected
+            }
         } else if pid.is_some() {
             ServicePhase::Starting
         } else if healthy {
@@ -298,6 +371,7 @@ impl NativeServices {
         };
         let message = match phase {
             ServicePhase::Running => "Running and healthy".into(),
+            ServicePhase::Reconnected => "Reconnected to a previously managed process".into(),
             ServicePhase::Starting => "Starting; waiting for the health endpoint".into(),
             ServicePhase::Stopping => "Stopping service".into(),
             ServicePhase::External => {
@@ -322,7 +396,8 @@ impl NativeServices {
 impl Drop for ServicesInner {
     fn drop(&mut self) {
         if let Ok(mut registry) = self.registry.lock() {
-            for (_, mut process) in registry.processes.drain() {
+            for (kind, mut process) in registry.processes.drain() {
+                ownership::forget(kind);
                 let _ = process.child.kill();
                 let _ = process.child.wait();
             }

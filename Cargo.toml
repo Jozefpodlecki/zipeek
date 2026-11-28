@@ -12,6 +12,7 @@ members = [
     "crates/zipeek-browser",
     "crates/zipeek-themes",
     "crates/zipeek-web",
+    "crates/zipeek-services",
     "crates/zipeek-db",
     "crates/zipeek-app",
     "crates/zipeek-e2e",
@@ -52,7 +53,7 @@ version = "0.1.0"
 repository = "https://github.com/Jozefpodlecki/zipeek"
 description = ""
 edition = "2024"
-license = "MIT"
+license = "PolyForm-Noncommercial-1.0.0"
 rust-version = "1.97.1"
 
 [workspace.dependencies]

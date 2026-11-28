@@ -42,38 +42,68 @@ pub struct ScalarShape {
 
 impl JsonShape {
     pub fn string() -> Self {
-        Self::Scalar(ScalarShape { kind: "string", choices: Vec::new() })
+        Self::Scalar(ScalarShape {
+            kind: "string",
+            choices: Vec::new(),
+        })
     }
 
     pub fn boolean() -> Self {
-        Self::Scalar(ScalarShape { kind: "boolean", choices: Vec::new() })
+        Self::Scalar(ScalarShape {
+            kind: "boolean",
+            choices: Vec::new(),
+        })
     }
 
     pub fn integer() -> Self {
-        Self::Scalar(ScalarShape { kind: "integer", choices: Vec::new() })
+        Self::Scalar(ScalarShape {
+            kind: "integer",
+            choices: Vec::new(),
+        })
     }
 
     pub fn choice(values: &[&'static str]) -> Self {
-        Self::Scalar(ScalarShape { kind: "string", choices: values.to_vec() })
+        Self::Scalar(ScalarShape {
+            kind: "string",
+            choices: values.to_vec(),
+        })
     }
 
     pub fn array(items: Self) -> Self {
-        Self::Array(ArrayShape { kind: "array", items: Box::new(items), min_items: None, max_items: None })
+        Self::Array(ArrayShape {
+            kind: "array",
+            items: Box::new(items),
+            min_items: None,
+            max_items: None,
+        })
     }
 
     pub fn bounded_array(items: Self, min: usize, max: usize) -> Self {
-        Self::Array(ArrayShape { kind: "array", items: Box::new(items), min_items: Some(min), max_items: Some(max) })
+        Self::Array(ArrayShape {
+            kind: "array",
+            items: Box::new(items),
+            min_items: Some(min),
+            max_items: Some(max),
+        })
     }
 
     pub fn fixed_array(items: Self, count: usize) -> Self {
-        Self::Array(ArrayShape { kind: "array", items: Box::new(items), min_items: Some(count), max_items: Some(count) })
+        Self::Array(ArrayShape {
+            kind: "array",
+            items: Box::new(items),
+            min_items: Some(count),
+            max_items: Some(count),
+        })
     }
 
     pub fn object(properties: impl IntoIterator<Item = (&'static str, Self)>) -> Self {
         let properties: BTreeMap<_, _> = properties.into_iter().collect();
         let required = properties.keys().copied().collect();
         Self::Object(ObjectShape {
-            kind: "object", additional_properties: false, required, properties,
+            kind: "object",
+            additional_properties: false,
+            required,
+            properties,
         })
     }
 
@@ -86,7 +116,8 @@ pub fn sentence_pair() -> Value {
     JsonShape::object([
         ("chinese", JsonShape::string()),
         ("english", JsonShape::string()),
-    ]).as_value()
+    ])
+    .as_value()
 }
 
 pub fn translation_evaluation() -> Value {
@@ -94,15 +125,20 @@ pub fn translation_evaluation() -> Value {
         ("accurate", JsonShape::boolean()),
         ("feedback", JsonShape::string()),
         ("suggested_translation", JsonShape::string()),
-    ]).as_value()
+    ])
+    .as_value()
 }
 
 pub fn matching() -> Value {
-    JsonShape::object([("words", JsonShape::array(JsonShape::object([
-        ("hanzi", JsonShape::string()),
-        ("pinyin", JsonShape::string()),
-        ("meaning", JsonShape::string()),
-    ])))]).as_value()
+    JsonShape::object([(
+        "words",
+        JsonShape::array(JsonShape::object([
+            ("hanzi", JsonShape::string()),
+            ("pinyin", JsonShape::string()),
+            ("meaning", JsonShape::string()),
+        ])),
+    )])
+    .as_value()
 }
 
 pub fn story_sentences() -> Value {
@@ -112,57 +148,83 @@ pub fn story_sentences() -> Value {
 pub fn story_builder() -> Value {
     JsonShape::object([
         ("sentences", JsonShape::array(JsonShape::string())),
-        ("gaps", JsonShape::array(JsonShape::object([
-            ("id", JsonShape::integer()),
-            ("sentence_index", JsonShape::integer()),
-            ("answer", JsonShape::string()),
-        ]))),
+        (
+            "gaps",
+            JsonShape::array(JsonShape::object([
+                ("id", JsonShape::integer()),
+                ("sentence_index", JsonShape::integer()),
+                ("answer", JsonShape::string()),
+            ])),
+        ),
         ("word_bank", JsonShape::array(JsonShape::string())),
-    ]).as_value()
+    ])
+    .as_value()
 }
 
 pub fn reading_draft() -> Value {
     JsonShape::object([
         ("sentences", JsonShape::array(JsonShape::string())),
-        ("question_type", JsonShape::choice(&["main_idea", "character_action", "circumstances"])),
+        (
+            "question_type",
+            JsonShape::choice(&["main_idea", "character_action", "circumstances"]),
+        ),
         ("question", JsonShape::string()),
         ("correct_answer", JsonShape::string()),
-        ("distractors", JsonShape::fixed_array(JsonShape::string(), 2)),
+        (
+            "distractors",
+            JsonShape::fixed_array(JsonShape::string(), 2),
+        ),
         ("explanation", JsonShape::string()),
-    ]).as_value()
+    ])
+    .as_value()
 }
 
 pub fn reading_comprehension() -> Value {
     JsonShape::object([
         ("sentences", JsonShape::array(JsonShape::string())),
-        ("question_type", JsonShape::choice(&["main_idea", "character_action", "circumstances"])),
+        (
+            "question_type",
+            JsonShape::choice(&["main_idea", "character_action", "circumstances"]),
+        ),
         ("question", JsonShape::string()),
         ("choices", JsonShape::array(JsonShape::string())),
         ("correct_index", JsonShape::integer()),
         ("explanation", JsonShape::string()),
-    ]).as_value()
+    ])
+    .as_value()
 }
 
 pub fn conversation_draft() -> Value {
     JsonShape::object([
         ("scenario", JsonShape::string()),
-        ("turns", JsonShape::array(JsonShape::object([
-            ("speaker_text", JsonShape::string()),
-            ("correct_response", JsonShape::string()),
-            ("distractors", JsonShape::fixed_array(JsonShape::string(), 2)),
-        ]))),
-    ]).as_value()
+        (
+            "turns",
+            JsonShape::array(JsonShape::object([
+                ("speaker_text", JsonShape::string()),
+                ("correct_response", JsonShape::string()),
+                (
+                    "distractors",
+                    JsonShape::fixed_array(JsonShape::string(), 2),
+                ),
+            ])),
+        ),
+    ])
+    .as_value()
 }
 
 pub fn conversation_practice() -> Value {
     JsonShape::object([
         ("scenario", JsonShape::string()),
-        ("turns", JsonShape::array(JsonShape::object([
-            ("speaker_text", JsonShape::string()),
-            ("choices", JsonShape::array(JsonShape::string())),
-            ("correct_index", JsonShape::integer()),
-        ]))),
-    ]).as_value()
+        (
+            "turns",
+            JsonShape::array(JsonShape::object([
+                ("speaker_text", JsonShape::string()),
+                ("choices", JsonShape::array(JsonShape::string())),
+                ("correct_index", JsonShape::integer()),
+            ])),
+        ),
+    ])
+    .as_value()
 }
 
 #[cfg(test)]
@@ -175,17 +237,36 @@ mod tests {
         let conversation = conversation_draft();
         assert_eq!(reading["properties"]["distractors"]["minItems"], 2);
         assert_eq!(reading["properties"]["distractors"]["maxItems"], 2);
-        assert_eq!(conversation["properties"]["turns"]["items"]["properties"]["distractors"]["minItems"], 2);
-        assert_eq!(conversation["properties"]["turns"]["items"]["properties"]["distractors"]["maxItems"], 2);
+        assert_eq!(
+            conversation["properties"]["turns"]["items"]["properties"]["distractors"]["minItems"],
+            2
+        );
+        assert_eq!(
+            conversation["properties"]["turns"]["items"]["properties"]["distractors"]["maxItems"],
+            2
+        );
     }
 
     #[test]
     fn strict_schemas_use_typed_shapes() {
-        for value in [sentence_pair(), translation_evaluation(), matching(), story_builder(), story_sentences(), reading_draft(), reading_comprehension(), conversation_practice(), conversation_draft()] {
+        for value in [
+            sentence_pair(),
+            translation_evaluation(),
+            matching(),
+            story_builder(),
+            story_sentences(),
+            reading_draft(),
+            reading_comprehension(),
+            conversation_practice(),
+            conversation_draft(),
+        ] {
             assert_eq!(value["type"], "object");
             assert_eq!(value["additionalProperties"], false);
             let properties = value["properties"].as_object().unwrap();
-            assert_eq!(properties.len(), value["required"].as_array().unwrap().len());
+            assert_eq!(
+                properties.len(),
+                value["required"].as_array().unwrap().len()
+            );
         }
     }
 }

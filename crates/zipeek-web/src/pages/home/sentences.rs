@@ -29,17 +29,20 @@ pub fn sentences_page() -> Html {
     {
         let request_generation = request_generation.clone();
         let generation_state = generation_state.clone();
-        use_effect_with((hanzi.clone(), pinyin.clone(), meaning.clone()), move |_| {
-            {
-                let mut generation = request_generation.borrow_mut();
-                *generation = generation.wrapping_add(1);
-            }
-            generation_state.set(SentenceGeneration::Idle);
-            move || {
-                let mut generation = request_generation.borrow_mut();
-                *generation = generation.wrapping_add(1);
-            }
-        });
+        use_effect_with(
+            (hanzi.clone(), pinyin.clone(), meaning.clone()),
+            move |_| {
+                {
+                    let mut generation = request_generation.borrow_mut();
+                    *generation = generation.wrapping_add(1);
+                }
+                generation_state.set(SentenceGeneration::Idle);
+                move || {
+                    let mut generation = request_generation.borrow_mut();
+                    *generation = generation.wrapping_add(1);
+                }
+            },
+        );
     }
     let on_generate = {
         let generation_state = generation_state.clone();

@@ -40,8 +40,8 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
     let starting = service.operation == Some(ServiceOperation::Starting);
     let stopping = service.operation == Some(ServiceOperation::Stopping);
     let phase = service.status.as_ref().map(|status| status.phase.as_str());
-    let running =
-        phase == Some("running") && service.status.as_ref().is_some_and(|status| status.healthy);
+    let running = matches!(phase, Some("running" | "reconnected"))
+        && service.status.as_ref().is_some_and(|status| status.healthy);
     let external = phase == Some("external");
     let failed =
         matches!(&service.availability, ServiceAvailability::Failed(_)) || phase == Some("failed");
@@ -50,7 +50,15 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
     } else if stopping || phase == Some("stopping") {
         ("Stopping", "text-amber-500", IconData::LUCIDE_REFRESH_CW)
     } else if running {
-        ("Healthy", "text-emerald-500", IconData::LUCIDE_CHECK)
+        (
+            if phase == Some("reconnected") {
+                "Reconnected"
+            } else {
+                "Healthy"
+            },
+            "text-emerald-500",
+            IconData::LUCIDE_CHECK,
+        )
     } else if external {
         (
             "External",

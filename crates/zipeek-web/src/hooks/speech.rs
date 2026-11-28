@@ -65,7 +65,7 @@ fn use_speech_provider(recognition: bool) -> SpeechProviderHandle {
                 capabilities.synthesis
             }
         }),
-        desktop: environment.is_tauri,
+        desktop: environment.is_desktop,
     }
 }
 

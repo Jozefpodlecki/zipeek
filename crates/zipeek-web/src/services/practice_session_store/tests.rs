@@ -1708,7 +1708,6 @@ fn construction_evidence_is_validated_without_inventing_mastery_dimension() {
     assert!(!assessment.valid());
 }
 
-
 #[test]
 fn image_regeneration_requeues_an_unscored_ready_image() {
     let mut session = PracticeSession::new(
@@ -1744,12 +1743,18 @@ fn image_regeneration_requeues_an_unscored_ready_image() {
         .unwrap();
     session.validate().unwrap();
     assert!(session.regenerate_image(&step_id).is_ok());
-    assert!(matches!(session.current_step().unwrap().readiness, ExerciseReadiness::Queued));
+    assert!(matches!(
+        session.current_step().unwrap().readiness,
+        ExerciseReadiness::Queued
+    ));
     assert!(session.current_step().unwrap().generated_instance.is_none());
     assert_eq!(session.current_step().unwrap().generation_attempt, 0);
     session.validate().unwrap();
     assert_eq!(session.pending_generation().count(), 1);
-    assert_eq!(session.regenerate_image(&step_id), Err(PracticeSessionError::NotReady));
+    assert_eq!(
+        session.regenerate_image(&step_id),
+        Err(PracticeSessionError::NotReady)
+    );
 }
 
 #[test]
@@ -1768,7 +1773,10 @@ fn image_regeneration_rejects_unrelated_ready_exercises() {
         .generation_succeeded(&step_id, attempt, valid_translation_instance())
         .unwrap();
     let original = session.clone();
-    assert_eq!(session.regenerate_image(&step_id), Err(PracticeSessionError::NotReady));
+    assert_eq!(
+        session.regenerate_image(&step_id),
+        Err(PracticeSessionError::NotReady)
+    );
     assert_eq!(session, original);
 }
 
@@ -1787,11 +1795,16 @@ fn debug_test_exercise_participates_in_normal_session_without_scoring() {
         saved.exercise_configurations.get("test-exercise"),
         Some(ExerciseConfiguration::TestExercise { duration_ms: 5_000 })
     ));
-    assert!(matches!(saved.current_step().unwrap().readiness, ExerciseReadiness::Ready));
+    assert!(matches!(
+        saved.current_step().unwrap().readiness,
+        ExerciseReadiness::Ready
+    ));
     saved.validate().unwrap();
     saved.start_current().unwrap();
     let step_id = saved.current_step().unwrap().id.clone();
-    saved.complete(&step_id, ExerciseOutcome::Completed).unwrap();
+    saved
+        .complete(&step_id, ExerciseOutcome::Completed)
+        .unwrap();
     assert!(saved.is_completed());
     saved.validate().unwrap();
 }

@@ -12,7 +12,7 @@ pub(super) fn desktop_services_settings() -> Html {
     let image = use_image_service();
     let speech = use_speech_service();
 
-    if !environment.is_tauri {
+    if !environment.is_desktop {
         return Html::default();
     }
 

@@ -1,8 +1,8 @@
+use serde::de::DeserializeOwned;
 use std::{
     net::{Ipv4Addr, SocketAddr, SocketAddrV4},
     time::Duration,
 };
-use serde::de::DeserializeOwned;
 use zipeek_image_server::protocol::{GenerateRequest, ImageHealth, ImageJob};
 
 use super::error::ImageError;
@@ -27,7 +27,12 @@ impl ImageClient {
         let payload = serde_json::to_vec(request)
             .map_err(|_| ImageError::InvalidResponse("request encoding".into()))?;
         let job: ImageJob = self.request("POST", "/v1/images", &payload, 202)?;
-        if !matches!(job.status, zipeek_image_server::protocol::JobStatus::Queued | zipeek_image_server::protocol::JobStatus::Running | zipeek_image_server::protocol::JobStatus::Completed) {
+        if !matches!(
+            job.status,
+            zipeek_image_server::protocol::JobStatus::Queued
+                | zipeek_image_server::protocol::JobStatus::Running
+                | zipeek_image_server::protocol::JobStatus::Completed
+        ) {
             return Err(ImageError::InvalidResponse("submitted job status".into()));
         }
         Ok(job)
@@ -37,7 +42,9 @@ impl ImageClient {
         let path = format!("/v1/jobs/{}", submitted.id);
         let job: ImageJob = self.request("GET", &path, &[], 200)?;
         if job.id != submitted.id {
-            return Err(ImageError::InvalidResponse("job identifier mismatch".into()));
+            return Err(ImageError::InvalidResponse(
+                "job identifier mismatch".into(),
+            ));
         }
         Ok(job)
     }
@@ -52,7 +59,9 @@ impl ImageClient {
         if !matches!((method, path), ("GET", "/health") | ("POST", "/v1/images"))
             && !(method == "GET" && valid_job_path(path))
         {
-            return Err(ImageError::InvalidResponse("unsupported image request path".into()));
+            return Err(ImageError::InvalidResponse(
+                "unsupported image request path".into(),
+            ));
         }
         let (status, bytes) = native_http::request(
             ADDRESS,
@@ -79,7 +88,11 @@ fn valid_job_path(path: &str) -> bool {
     };
     id.len() == 36
         && id.chars().enumerate().all(|(index, ch)| {
-            if [8, 13, 18, 23].contains(&index) { ch == '-' } else { ch.is_ascii_hexdigit() }
+            if [8, 13, 18, 23].contains(&index) {
+                ch == '-'
+            } else {
+                ch.is_ascii_hexdigit()
+            }
         })
 }
 
@@ -89,8 +102,12 @@ mod tests {
 
     #[test]
     fn native_client_rejects_untrusted_paths() {
-        assert!(valid_job_path("/v1/jobs/01234567-89ab-cdef-0123-456789abcdef"));
+        assert!(valid_job_path(
+            "/v1/jobs/01234567-89ab-cdef-0123-456789abcdef"
+        ));
         assert!(!valid_job_path("/v1/jobs/../../etc/passwd"));
-        assert!(!valid_job_path("/v1/images/01234567-89ab-cdef-0123-456789abcdef"));
+        assert!(!valid_job_path(
+            "/v1/images/01234567-89ab-cdef-0123-456789abcdef"
+        ));
     }
 }

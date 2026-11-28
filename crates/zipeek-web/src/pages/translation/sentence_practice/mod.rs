@@ -10,7 +10,10 @@ use yew_router::prelude::use_location;
 use zipeek_ai_protocol::starter_set;
 use zipeek_exercises::translation::DirectionSelection;
 
-use crate::{components::practice::session::quiz_session_provider::use_quiz_session, hooks::use_app_environment};
+use crate::{
+    components::practice::session::quiz_session_provider::use_quiz_session,
+    hooks::use_app_environment,
+};
 
 use state::{TranslationController, TranslationRuntime, TranslationSession};
 

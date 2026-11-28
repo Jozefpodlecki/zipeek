@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
-use zipeek_exercises::ai_narrative::{StoryBuilder, StoryGap, MAX_PASSAGE_SENTENCES, MIN_PASSAGE_SENTENCES};
+use zipeek_exercises::ai_narrative::{
+    MAX_PASSAGE_SENTENCES, MIN_PASSAGE_SENTENCES, StoryBuilder, StoryGap,
+};
 
 const GAP_COUNT: usize = 3;
 const WORD_BANK_COUNT: usize = 5;
@@ -27,8 +29,12 @@ impl StoryPlan {
             if word.is_empty()
                 || word.chars().count() > 16
                 || word.contains("____")
-                || word.chars().any(|character| character.is_control() || character.is_whitespace())
-                || selected.iter().any(|existing| existing.contains(word) || word.contains(existing))
+                || word
+                    .chars()
+                    .any(|character| character.is_control() || character.is_whitespace())
+                || selected
+                    .iter()
+                    .any(|existing| existing.contains(word) || word.contains(existing))
             {
                 continue;
             }
@@ -38,9 +44,15 @@ impl StoryPlan {
             }
         }
         if selected.len() < WORD_BANK_COUNT {
-            return Err("Story Builder needs at least five distinct, non-overlapping vocabulary words".to_owned());
+            return Err(
+                "Story Builder needs at least five distinct, non-overlapping vocabulary words"
+                    .to_owned(),
+            );
         }
-        Ok(Self { sentence_count, word_bank: selected })
+        Ok(Self {
+            sentence_count,
+            word_bank: selected,
+        })
     }
 
     pub fn instructions(&self) -> String {
@@ -77,14 +89,21 @@ impl StoryPlan {
         if generated.sentences.len() != usize::from(self.sentence_count) {
             return Err("Story Builder generated the wrong number of sentences".to_owned());
         }
-        if generated.sentences.iter().any(|sentence| sentence.contains("____")) {
+        if generated
+            .sentences
+            .iter()
+            .any(|sentence| sentence.contains("____"))
+        {
             return Err("Story Builder generated unexpected placeholders".to_owned());
         }
         let mut sentences = generated.sentences;
         let mut gaps = Vec::with_capacity(GAP_COUNT);
         for (index, answer) in self.word_bank.iter().take(GAP_COUNT).enumerate() {
             if sentences[index].matches(answer).count() != 1 {
-                return Err(format!("Story Builder sentence {} must use its assigned vocabulary exactly once", index + 1));
+                return Err(format!(
+                    "Story Builder sentence {} must use its assigned vocabulary exactly once",
+                    index + 1
+                ));
             }
             sentences[index] = sentences[index].replacen(answer, "____", 1);
             gaps.push(StoryGap {
@@ -93,8 +112,14 @@ impl StoryPlan {
                 answer: answer.clone(),
             });
         }
-        let content = StoryBuilder { sentences, gaps, word_bank: self.word_bank.clone() };
-        content.validate(self.sentence_count).map_err(str::to_owned)?;
+        let content = StoryBuilder {
+            sentences,
+            gaps,
+            word_bank: self.word_bank.clone(),
+        };
+        content
+            .validate(self.sentence_count)
+            .map_err(str::to_owned)?;
         Ok(content)
     }
 
@@ -108,17 +133,23 @@ mod tests {
     use super::*;
 
     fn plan() -> StoryPlan {
-        StoryPlan::new(5, &["朋友", "今天", "学习", "昨天", "明天"].map(str::to_owned)).unwrap()
+        StoryPlan::new(
+            5,
+            &["朋友", "今天", "学习", "昨天", "明天"].map(str::to_owned),
+        )
+        .unwrap()
     }
 
     fn generated() -> StorySentences {
-        StorySentences { sentences: vec![
-            "我和朋友一起去公园。".into(),
-            "今天我们去图书馆。".into(),
-            "我喜欢学习中文。".into(),
-            "公园里有很多树。".into(),
-            "我们玩得很开心。".into(),
-        ] }
+        StorySentences {
+            sentences: vec![
+                "我和朋友一起去公园。".into(),
+                "今天我们去图书馆。".into(),
+                "我喜欢学习中文。".into(),
+                "公园里有很多树。".into(),
+                "我们玩得很开心。".into(),
+            ],
+        }
     }
 
     #[test]
@@ -129,7 +160,10 @@ mod tests {
         assert_eq!(story.sentences[0], "我和____一起去公园。");
         assert_eq!(story.sentences[1], "____我们去图书馆。");
         assert_eq!(story.sentences[2], "我喜欢____中文。");
-        assert_eq!(story.word_bank, vec!["朋友", "今天", "学习", "昨天", "明天"]);
+        assert_eq!(
+            story.word_bank,
+            vec!["朋友", "今天", "学习", "昨天", "明天"]
+        );
         story.validate(5).unwrap();
     }
 
@@ -152,8 +186,15 @@ mod tests {
 
     #[test]
     fn rejects_overlapping_vocabulary_and_insufficient_pool() {
-        let selected = StoryPlan::new(5, &["学", "学习", "朋友", "今天", "明天", "昨天"].map(str::to_owned)).unwrap();
-        assert_eq!(selected.word_bank(), &["学", "朋友", "今天", "明天", "昨天"]);
+        let selected = StoryPlan::new(
+            5,
+            &["学", "学习", "朋友", "今天", "明天", "昨天"].map(str::to_owned),
+        )
+        .unwrap();
+        assert_eq!(
+            selected.word_bank(),
+            &["学", "朋友", "今天", "明天", "昨天"]
+        );
         assert!(StoryPlan::new(5, &["朋友", "朋友", "今天"].map(str::to_owned)).is_err());
     }
 
@@ -163,7 +204,10 @@ mod tests {
         let parsed: StorySentences = serde_json::from_str(&raw).unwrap();
         assert_eq!(parsed, generated());
         assert!(serde_json::from_str::<StorySentences>(r#"{"sentences":[],"gaps":[]}"#).is_err());
-        assert_eq!(crate::structured_schema::story_sentences()["required"], serde_json::json!(["sentences"]));
+        assert_eq!(
+            crate::structured_schema::story_sentences()["required"],
+            serde_json::json!(["sentences"])
+        );
     }
 
     #[test]

@@ -3,13 +3,20 @@ use std::{
     rc::Rc,
 };
 
-use js_sys::{Array, Float32Array, Function, Object, Promise, Uint8Array};
+use js_sys::{Array, Float32Array, Function, Promise, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
+use wasm_bindgen_futures::JsFuture;
+use web_sys::{
+    AudioContext, BinaryType, Blob, BlobPropertyBag, MediaStream, MediaStreamConstraints, Url,
+    WebSocket,
+};
 
 use super::{
     allowed,
     browser_api::{assign, invoke, new_object, property, wait},
     enabled,
+    error::SpeechError,
+    media::{ObjectUrl, stop_tracks},
 };
 
 const SERVICE_URL: &str = "ws://127.0.0.1:8799/v1/stt/live";
@@ -108,30 +115,18 @@ impl Packetizer {
     }
 }
 
-fn send(socket: &JsValue, bytes: &[u8]) -> Result<(), JsValue> {
-    invoke(socket, "send", &[Uint8Array::from(bytes).into()]).map(|_| ())
+fn send(socket: &WebSocket, bytes: &[u8]) -> Result<(), JsValue> {
+    socket.send_with_u8_array(bytes)
 }
 
-fn drain(socket: &JsValue, packetizer: &mut Packetizer, finish: bool) -> Result<(), JsValue> {
+fn drain(socket: &WebSocket, packetizer: &mut Packetizer, finish: bool) -> Result<(), JsValue> {
     while let Some(packet) = packetizer.take_packet(finish) {
-        if property(socket, "bufferedAmount")?
-            .as_f64()
-            .unwrap_or(f64::INFINITY)
-            > MAX_BUFFERED_BYTES
-        {
+        if f64::from(socket.buffered_amount()) > MAX_BUFFERED_BYTES {
             return Err(JsValue::from_str("Live audio transport is congested"));
         }
         send(socket, &packet)?;
     }
     Ok(())
-}
-
-fn stop_tracks(stream: &JsValue) {
-    if let Ok(tracks) = invoke(stream, "getTracks", &[]) {
-        for track in Array::from(&tracks).iter() {
-            let _ = invoke(&track, "stop", &[]);
-        }
-    }
 }
 
 fn message(data: &JsValue) -> Result<LiveEvent, JsValue> {
@@ -168,9 +163,9 @@ fn message(data: &JsValue) -> Result<LiveEvent, JsValue> {
 }
 
 pub struct LiveConnection {
-    socket: JsValue,
-    stream: JsValue,
-    context: JsValue,
+    socket: WebSocket,
+    stream: MediaStream,
+    context: AudioContext,
     source: JsValue,
     worklet: JsValue,
     sink: JsValue,
@@ -189,8 +184,8 @@ impl LiveConnection {
         if !allowed() || !enabled() {
             return Err(JsValue::from_str("Local speech is not enabled"));
         }
-        let socket = new_object("WebSocket", &[JsValue::from_str(SERVICE_URL)])?;
-        assign(&socket, "binaryType", &JsValue::from_str("arraybuffer"))?;
+        let socket = WebSocket::new(SERVICE_URL)?;
+        socket.set_binary_type(BinaryType::Arraybuffer);
         let on_open = Rc::new(RefCell::new(None::<Function>));
         let opened = Promise::new(&mut {
             let on_open = on_open.clone();
@@ -225,50 +220,58 @@ impl LiveConnection {
         assign(&socket, "onclose", &JsValue::NULL)?;
         drop(open_handler);
         drop(fail_handler);
-        if property(&socket, "readyState")?.as_f64() != Some(1.0) {
-            let _ = invoke(&socket, "close", &[]);
+        if socket.ready_state() != WebSocket::OPEN {
+            let _ = socket.close();
             return Err(JsValue::from_str(
                 "Could not connect to local speech service",
             ));
         }
 
         let create = async {
-            let navigator = property(&js_sys::global(), "navigator")?;
-            let devices = property(&navigator, "mediaDevices")?;
-            let constraints = Object::new();
-            assign(&constraints, "audio", &JsValue::TRUE)?;
-            assign(&constraints, "video", &JsValue::FALSE)?;
-            let stream = wait(invoke(&devices, "getUserMedia", &[constraints.into()])?).await?;
+            let navigator = web_sys::window()
+                .ok_or_else(|| JsValue::from(SpeechError::BrowserUnavailable))?
+                .navigator();
+            let devices = navigator.media_devices()?;
+            let constraints = MediaStreamConstraints::new();
+            constraints.set_audio_bool(true);
+            constraints.set_video_bool(false);
+            let stream = JsFuture::from(
+                devices
+                    .get_user_media_with_constraints(&constraints)
+                    .map_err(|error| JsValue::from(SpeechError::from_browser_error(&error)))?,
+            )
+            .await
+            .map_err(|error| JsValue::from(SpeechError::from_browser_error(&error)))?
+            .dyn_into::<MediaStream>()?;
             let setup = async {
-                let context = new_object("AudioContext", &[])?;
+                let context = AudioContext::new()?;
                 let context_setup = async {
-                    let sample_rate = property(&context, "sampleRate")?.as_f64().unwrap_or(0.0);
+                    let sample_rate = f64::from(context.sample_rate());
                     let packetizer = Rc::new(RefCell::new(Packetizer::new(sample_rate)?));
                     let parts = Array::new();
                     parts.push(&JsValue::from_str(WORKLET));
-                    let options = Object::new();
-                    assign(&options, "type", &JsValue::from_str("text/javascript"))?;
-                    let blob = new_object("Blob", &[parts.into(), options.into()])?;
-                    let url_api = property(&js_sys::global(), "URL")?;
-                    let module_url = invoke(&url_api, "createObjectURL", &[blob])?
-                        .as_string()
-                        .ok_or_else(|| JsValue::from_str("Could not create audio worklet"))?;
+                    let options = BlobPropertyBag::new();
+                    options.set_type("text/javascript");
+                    let blob = Blob::new_with_str_sequence_and_options(&parts, &options)?;
+                    let module_url = ObjectUrl::from_blob(&blob)?;
                     let setup_module = async {
                         let audio_worklet = property(&context, "audioWorklet")?;
                         wait(invoke(
                             &audio_worklet,
                             "addModule",
-                            &[JsValue::from_str(&module_url)],
+                            &[JsValue::from_str(module_url.as_str())],
                         )?)
                         .await?;
                         let worklet = new_object(
                             "AudioWorkletNode",
-                            &[context.clone(), JsValue::from_str("zipeek-live-capture")],
+                            &[
+                                context.clone().into(),
+                                JsValue::from_str("zipeek-live-capture"),
+                            ],
                         )?;
-                        let source =
-                            invoke(&context, "createMediaStreamSource", &[stream.clone()])?;
-                        let sink = invoke(&context, "createGain", &[])?;
-                        assign(&property(&sink, "gain")?, "value", &JsValue::from_f64(0.0))?;
+                        let source = context.create_media_stream_source(&stream)?;
+                        let sink = context.create_gain()?;
+                        sink.gain().set_value(0.0);
                         invoke(&source, "connect", &[worklet.clone()])?;
                         invoke(&worklet, "connect", &[sink.clone()])?;
                         invoke(&sink, "connect", &[property(&context, "destination")?])?;
@@ -294,7 +297,7 @@ impl LiveConnection {
                                         send(&socket, &[2])?;
                                         streaming.set(false);
                                         stop_tracks(&stream_for_stop);
-                                        let _ = invoke(&context_for_stop, "close", &[]);
+                                        let _ = context_for_stop.close();
                                         return Ok::<_, JsValue>(());
                                     }
                                     let mut audio = packetizer.borrow_mut();
@@ -321,7 +324,7 @@ impl LiveConnection {
                                 if result.is_err() {
                                     streaming.set(false);
                                     stop_tracks(&stream_for_stop);
-                                    let _ = invoke(&context_for_stop, "close", &[]);
+                                    let _ = context_for_stop.close();
                                     on_event(LiveEvent::Error(
                                         "Audio streaming interrupted; try again".into(),
                                     ));
@@ -348,7 +351,7 @@ impl LiveConnection {
                                         final_seen.set(true);
                                         streaming.set(false);
                                         stop_tracks(&stream_for_final);
-                                        let _ = invoke(&context_for_final, "close", &[]);
+                                        let _ = context_for_final.close();
                                         on_event(LiveEvent::Final(text));
                                     }
                                     Ok(event) => on_event(event),
@@ -368,7 +371,7 @@ impl LiveConnection {
                             Closure::<dyn FnMut(JsValue)>::new(move |_| {
                                 streaming.set(false);
                                 stop_tracks(&stream_for_close);
-                                let _ = invoke(&context_for_close, "close", &[]);
+                                let _ = context_for_close.close();
                                 if !final_seen.get() {
                                     on_event(LiveEvent::Closed);
                                 }
@@ -387,10 +390,10 @@ impl LiveConnection {
                             socket: socket.clone(),
                             stream: stream.clone(),
                             context: context.clone(),
-                            source,
+                            source: source.into(),
                             worklet,
-                            sink,
-                            module_url: module_url.clone(),
+                            sink: sink.into(),
+                            module_url: module_url.into_string(),
                             packetizer,
                             streaming,
                             finishing,
@@ -401,18 +404,11 @@ impl LiveConnection {
                         })
                     }
                     .await;
-                    if setup_module.is_err() {
-                        let _ = invoke(
-                            &url_api,
-                            "revokeObjectURL",
-                            &[JsValue::from_str(&module_url)],
-                        );
-                    }
                     setup_module
                 }
                 .await;
                 if context_setup.is_err() {
-                    let _ = invoke(&context, "close", &[]);
+                    let _ = context.close();
                 }
                 context_setup
             }
@@ -424,7 +420,7 @@ impl LiveConnection {
         }
         .await;
         if create.is_err() {
-            let _ = invoke(&socket, "close", &[]);
+            let _ = socket.close();
         }
         create
     }
@@ -452,15 +448,9 @@ impl Drop for LiveConnection {
         let _ = invoke(&self.worklet, "disconnect", &[]);
         let _ = invoke(&self.sink, "disconnect", &[]);
         stop_tracks(&self.stream);
-        let _ = invoke(&self.context, "close", &[]);
-        let _ = invoke(&self.socket, "close", &[]);
-        if let Ok(api) = property(&js_sys::global(), "URL") {
-            let _ = invoke(
-                &api,
-                "revokeObjectURL",
-                &[JsValue::from_str(&self.module_url)],
-            );
-        }
+        let _ = self.context.close();
+        let _ = self.socket.close();
+        let _ = Url::revoke_object_url(&self.module_url);
         let _ = (
             &self.on_audio,
             &self.on_message,

@@ -351,10 +351,9 @@ fn inspect(input: &Path) -> Result<(Vec<Region>, Vec<Region>, Audit)> {
         .collect();
     let ids: HashSet<_> = active.iter().map(|record| record.id.as_str()).collect();
     let (geometry, unknown) = geometries(&input.join("ok_geo.csv"), &ids)?;
-    let capital_catalog: Vec<CatalogRecord> = serde_json::from_str(include_str!(
-        "provinces.catalog.json"
-    ))
-    .map_err(|error| error.to_string())?;
+    let capital_catalog: Vec<CatalogRecord> =
+        serde_json::from_str(include_str!("provinces.catalog.json"))
+            .map_err(|error| error.to_string())?;
     let capitals: HashMap<_, _> = capital_catalog
         .iter()
         .map(|item| (item.id.as_str(), item))

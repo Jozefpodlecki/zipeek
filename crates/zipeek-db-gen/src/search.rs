@@ -1,4 +1,4 @@
-use zipeek_db::native::{Parameters, Connection};
+use zipeek_db::native::{Connection, Parameters};
 
 use crate::artifact::ArtifactError;
 
@@ -38,10 +38,12 @@ ORDER BY id
 "#;
 
 fn execute(connection: &Connection, statement: &'static str) -> Result<(), ArtifactError> {
-    connection.execute(statement, Parameters::None).map_err(|source| ArtifactError::Query {
-        query: statement.to_owned(),
-        source,
-    })?;
+    connection
+        .execute(statement, Parameters::None)
+        .map_err(|source| ArtifactError::Query {
+            query: statement.to_owned(),
+            source,
+        })?;
     Ok(())
 }
 
@@ -52,14 +54,27 @@ pub(crate) fn populate(connection: &Connection) -> Result<(), ArtifactError> {
 }
 
 pub(crate) fn count(connection: &Connection, query: &'static str) -> Result<i64, ArtifactError> {
-    let failure = |source| ArtifactError::Query { query: query.to_owned(), source };
+    let failure = |source| ArtifactError::Query {
+        query: query.to_owned(),
+        source,
+    };
     let mut result = connection.query(query, Parameters::None).map_err(failure)?;
-    let chunk = result.next_chunk().map_err(failure)?
-        .ok_or(ArtifactError::LogicalMismatch { stage: "dictionary search count" })?;
+    let chunk = result
+        .next_chunk()
+        .map_err(failure)?
+        .ok_or(ArtifactError::LogicalMismatch {
+            stage: "dictionary search count",
+        })?;
     let vector = chunk.get_vector_at::<i64>(0).map_err(failure)?;
     let reader = vector.reader().map_err(failure)?;
-    reader.iter().next().flatten().copied()
-        .ok_or(ArtifactError::LogicalMismatch { stage: "dictionary search count" })
+    reader
+        .iter()
+        .next()
+        .flatten()
+        .copied()
+        .ok_or(ArtifactError::LogicalMismatch {
+            stage: "dictionary search count",
+        })
 }
 
 pub(crate) fn verify(connection: &Connection) -> Result<(), ArtifactError> {
@@ -71,7 +86,9 @@ pub(crate) fn verify(connection: &Connection) -> Result<(), ArtifactError> {
         "SELECT count(*) FROM word_search_keys AS k LEFT JOIN words AS w ON w.id = k.word_id WHERE w.id IS NULL",
     ] {
         if count(connection, query)? != 0 {
-            return Err(ArtifactError::LogicalMismatch { stage: "dictionary search index coverage" });
+            return Err(ArtifactError::LogicalMismatch {
+                stage: "dictionary search index coverage",
+            });
         }
     }
     Ok(())
@@ -83,7 +100,8 @@ mod tests {
     use crate::{database::GeneratorDatabase, schema::create_schema};
 
     #[test]
-    fn populated_keys_normalize_pinyin_and_keep_original_word_ids() -> Result<(), Box<dyn std::error::Error>> {
+    fn populated_keys_normalize_pinyin_and_keep_original_word_ids()
+    -> Result<(), Box<dyn std::error::Error>> {
         let database = GeneratorDatabase::open()?;
         let connection = database.connection();
         create_schema(connection)?;
@@ -93,9 +111,27 @@ mod tests {
         )?;
         connection.execute("INSERT INTO words (id, simplified, pinyin, pinyin_numeric) VALUES (6, '女', 'nǚ', 'nü3')", Parameters::None)?;
         populate(connection)?;
-        assert_eq!(count(connection, "SELECT count(*) FROM word_search_keys WHERE word_id = 6 AND pinyin_plain = 'nv' AND pinyin_numeric = 'nv3'")?, 1);
-        assert_eq!(count(connection, "SELECT count(*) FROM word_search_keys WHERE word_id = 5 AND pinyin_plain = 'shangdian' AND pinyin_numeric = 'shang1dian4'")?, 1);
-        assert_eq!(count(connection, "SELECT count(*) FROM word_search_documents WHERE word_id = 5 AND english_text = 'shop'")?, 1);
+        assert_eq!(
+            count(
+                connection,
+                "SELECT count(*) FROM word_search_keys WHERE word_id = 6 AND pinyin_plain = 'nv' AND pinyin_numeric = 'nv3'"
+            )?,
+            1
+        );
+        assert_eq!(
+            count(
+                connection,
+                "SELECT count(*) FROM word_search_keys WHERE word_id = 5 AND pinyin_plain = 'shangdian' AND pinyin_numeric = 'shang1dian4'"
+            )?,
+            1
+        );
+        assert_eq!(
+            count(
+                connection,
+                "SELECT count(*) FROM word_search_documents WHERE word_id = 5 AND english_text = 'shop'"
+            )?,
+            1
+        );
         Ok(())
     }
 
@@ -104,11 +140,20 @@ mod tests {
         let database = GeneratorDatabase::open()?;
         let connection = database.connection();
         create_schema(connection)?;
-        connection.execute("INSERT INTO words (id, simplified, pinyin) VALUES (7, '商店', 'shāngdiàn')", Parameters::None)?;
+        connection.execute(
+            "INSERT INTO words (id, simplified, pinyin) VALUES (7, '商店', 'shāngdiàn')",
+            Parameters::None,
+        )?;
         connection.execute("INSERT INTO word_senses (word_id, sense_order, gloss, source, source_ref, source_gloss_order) VALUES (7, 1, 'shop', 'hsk-primary', 1, 1)", Parameters::None)?;
         connection.execute("INSERT INTO sense_display (word_id, sense_order, definition, derivation, sense_kind) VALUES (7, 1, 'retail store', 'source_verbatim', 'lexical')", Parameters::None)?;
         populate(connection)?;
-        assert_eq!(count(connection, "SELECT count(*) FROM word_search_documents WHERE word_id = 7 AND english_text = 'retail store'")?, 1);
+        assert_eq!(
+            count(
+                connection,
+                "SELECT count(*) FROM word_search_documents WHERE word_id = 7 AND english_text = 'retail store'"
+            )?,
+            1
+        );
         Ok(())
     }
 }

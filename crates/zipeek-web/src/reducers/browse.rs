@@ -91,8 +91,16 @@ impl BrowseState {
             text: self.query_text.clone(),
             field: selected_field(&self.field),
             hsk: selected_hsk(&self.hsk),
-            part_of_speech: if self.pos.is_empty() { vec![] } else { vec![self.pos.clone()] },
-            categories: if self.category.is_empty() { vec![] } else { vec![self.category.clone()] },
+            part_of_speech: if self.pos.is_empty() {
+                vec![]
+            } else {
+                vec![self.pos.clone()]
+            },
+            categories: if self.category.is_empty() {
+                vec![]
+            } else {
+                vec![self.category.clone()]
+            },
             word_set: None,
             saved_word_ids: None,
             offset: match mode {
@@ -102,7 +110,6 @@ impl BrowseState {
             limit: PAGE_SIZE,
         }
     }
-
 }
 
 pub(crate) fn selected_hsk(value: &str) -> Option<HskLevel> {
@@ -378,5 +385,4 @@ mod tests {
         assert_eq!(state.field, "hanzi");
         assert!(state.hsk.is_empty());
     }
-
 }

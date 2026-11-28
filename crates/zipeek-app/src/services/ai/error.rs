@@ -32,6 +32,9 @@ mod tests {
     #[test]
     fn ipc_error_remains_a_safe_message() {
         let error = AiError::OutputLimit;
-        assert_eq!(serde_json::to_value(error).unwrap(), "AI output limit reached");
+        assert_eq!(
+            serde_json::to_value(error).unwrap(),
+            "AI output limit reached"
+        );
     }
 }

@@ -3,9 +3,9 @@ use std::{
     process::ExitCode,
 };
 
-use clap::Subcommand;
 #[cfg(test)]
 use clap::Parser;
+use clap::Subcommand;
 
 use zipeek_db_gen::{import_primary, prepare};
 
@@ -108,8 +108,8 @@ fn default_output() -> PathBuf {
 }
 
 pub fn run_cli(command: Command) -> ExitCode {
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../zipeek-db-gen/data/MANIFEST.toml");
+    let manifest =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../zipeek-db-gen/data/MANIFEST.toml");
     match command {
         Command::Generate {
             output,
@@ -261,7 +261,8 @@ fn smoke_sample(
     words: &[zipeek_core::Word],
     senses: &[zipeek_db_gen::import::SourceSense],
     size: usize,
-) -> Result<Vec<(zipeek_core::Word, zipeek_db_gen::import::SourceSense)>, Box<dyn std::error::Error>> {
+) -> Result<Vec<(zipeek_core::Word, zipeek_db_gen::import::SourceSense)>, Box<dyn std::error::Error>>
+{
     use std::collections::BTreeMap;
     if size == 0 || size > 100 || senses.len() < size {
         return Err("AI smoke batch size must be 1..=100 and fit the imported senses".into());
@@ -452,9 +453,13 @@ mod tests {
 
     #[test]
     fn explicit_output_and_default_directory_are_unambiguous() {
-        let explicit =
-            Cli::try_parse_from(["zipeek-cli db-gen", "generate", "--output", "target/review bundle"])
-                .unwrap();
+        let explicit = Cli::try_parse_from([
+            "zipeek-cli db-gen",
+            "generate",
+            "--output",
+            "target/review bundle",
+        ])
+        .unwrap();
         let Command::Generate { output, .. } = explicit.command else {
             panic!("Expected generate")
         };

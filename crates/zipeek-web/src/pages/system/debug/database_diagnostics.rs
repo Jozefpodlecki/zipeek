@@ -17,10 +17,10 @@ pub(super) fn database_diagnostics() -> Html {
     {
         let probe = probe.clone();
         let document = environment.document.clone();
-        let is_tauri = environment.is_tauri;
+        let is_desktop = environment.is_desktop;
         use_effect_with((), move |_| {
             let active = Rc::new(Cell::new(true));
-            if !is_tauri {
+            if !is_desktop {
                 let pending = active.clone();
                 wasm_bindgen_futures::spawn_local(async move {
                     let result = zipeek_db::wasm::PersonalDbProbe::run(&document)
@@ -83,7 +83,7 @@ pub(super) fn database_diagnostics() -> Html {
     let manifest_details = match &status {
         DatabaseStatus::Ready(info) => html! {
             <dl class="mt-3 grid grid-cols-2 gap-2 text-sm">
-                <dt>{if environment.is_tauri { "Native DuckDB engine" } else { "Browser DuckDB engine" }}</dt>
+                <dt>{if environment.is_desktop { "Native DuckDB engine" } else { "Browser DuckDB engine" }}</dt>
                 <dd>{&info.engine}</dd>
                 <dt>{"Generator DuckDB engine"}</dt>
                 <dd>{&info.native_engine}</dd>
@@ -93,8 +93,8 @@ pub(super) fn database_diagnostics() -> Html {
                     Some(Err(_)) => "Unavailable",
                     None => "Loading...",
                 }}</dd>
-                <dt>{if environment.is_tauri { "Native storage version" } else { "WASM supported storage version" }}</dt>
-                <dd role="status">{if environment.is_tauri {
+                <dt>{if environment.is_desktop { "Native storage version" } else { "WASM supported storage version" }}</dt>
+                <dd role="status">{if environment.is_desktop {
                     info.storage_compatibility.as_str()
                 } else {
                     match &*probe {
@@ -133,7 +133,7 @@ pub(super) fn database_diagnostics() -> Html {
         <section class="rounded-xl border border-line bg-raised p-4" data-duckdb-diagnostics="">
             <h3 class="font-semibold">{"Loaded dictionary storage"}</h3>
             <p class="mt-1 text-xs text-muted">
-                {if environment.is_tauri { "Live native DuckDB metadata from the desktop dictionary." } else { "Live storage metadata from the loaded dictionary and the browser DuckDB runtime." }}
+                {if environment.is_desktop { "Live native DuckDB metadata from the desktop dictionary." } else { "Live storage metadata from the loaded dictionary and the browser DuckDB runtime." }}
             </p>
             {manifest_details}
             {storage_details}
@@ -143,7 +143,7 @@ pub(super) fn database_diagnostics() -> Html {
             {if let Some(Err(error)) = &*probe { html! {
                 <p role="alert" class="mt-2 break-words text-sm text-red-300">{format!("WASM storage check failed: {error}")}</p>
             }} else { Html::default() }}
-            <PersistenceSimulator document={environment.document.clone()} disabled={environment.is_tauri} />
+            <PersistenceSimulator document={environment.document.clone()} disabled={environment.is_desktop} />
         </section>
     }
 }
@@ -297,9 +297,7 @@ fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
     let mounted = use_mut_ref(|| true);
     {
         let mounted = mounted.clone();
-        use_effect_with((), move |_| {
-            move || *mounted.borrow_mut() = false
-        });
+        use_effect_with((), move |_| move || *mounted.borrow_mut() = false);
     }
     let in_flight = use_mut_ref(|| false);
     {

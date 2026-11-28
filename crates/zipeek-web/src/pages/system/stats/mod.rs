@@ -28,8 +28,8 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use context::{
-    LoadedSectionContext, StatsDataContext, StatsSourceContext, StatsUiContext,
-    use_stats_data, use_stats_source, use_stats_ui,
+    LoadedSectionContext, StatsDataContext, StatsSourceContext, StatsUiContext, use_stats_data,
+    use_stats_source, use_stats_ui,
 };
 use data::{DataAction, DemoStatisticsSource, SectionLoad, StatisticsDataState, StatisticsSource};
 use explorer::VocabularyExplorer;

@@ -1,16 +1,16 @@
-mod tauri_ai;
+mod native_ai;
 
 async fn native_or_web_complete<M: serde::Serialize>(
     endpoint: &str,
     model: &str,
     messages: Vec<M>,
 ) -> Result<String, String> {
-    if tauri_ai::enabled() {
+    if native_ai::enabled() {
         let values =
             serde_json::to_value(&messages).map_err(|_| "Invalid native AI messages".to_owned())?;
         let values: Vec<serde_json::Value> =
             serde_json::from_value(values).map_err(|_| "Invalid native AI messages".to_owned())?;
-        return tauri_ai::complete(endpoint, model, values, &api_key_for_request(), None, None)
+        return native_ai::complete(endpoint, model, values, &api_key_for_request(), None, None)
             .await;
     }
     let client =
@@ -47,18 +47,29 @@ pub(crate) async fn complete_exercise_json(
         return Err("AI generation requires a selected model and messages".to_owned());
     }
     let schema = zipeek_ai_client::ResponseFormat::strict_schema(name, schema_value);
-    let result = if tauri_ai::enabled() {
-        tauri_ai::complete(
-            endpoint, model, messages.clone(), &api_key_for_request(),
-            serde_json::to_value(&schema).ok(), Some(max_output_tokens),
-        ).await
+    let result = if native_ai::enabled() {
+        native_ai::complete(
+            endpoint,
+            model,
+            messages.clone(),
+            &api_key_for_request(),
+            serde_json::to_value(&schema).ok(),
+            Some(max_output_tokens),
+        )
+        .await
     } else {
-        let client = zipeek_ai_client::AiClient::new(endpoint, model)
-            .map_err(|error| error.to_string())?;
-        client.complete_with_budget(
-            messages.clone(), &api_key_for_request(), Some(&schema),
-            Some(max_output_tokens), |_| {},
-        ).await.map_err(|error| error.to_string())
+        let client =
+            zipeek_ai_client::AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
+        client
+            .complete_with_budget(
+                messages.clone(),
+                &api_key_for_request(),
+                Some(&schema),
+                Some(max_output_tokens),
+                |_| {},
+            )
+            .await
+            .map_err(|error| error.to_string())
     };
     match result {
         Err(error) if structured_request_rejected(&error) => {
@@ -85,24 +96,27 @@ pub(crate) async fn complete_scene<M: serde::Serialize>(
         "image_scene",
         zipeek_ai_protocol::image_scene::json_schema(),
     );
-    let native = tauri_ai::enabled();
-    let transport = if native { "tauri" } else { "browser_sse" };
+    let native = native_ai::enabled();
+    let transport = if native { "desktop" } else { "browser_sse" };
     web_sys::console::info_1(&format!(
         "[ai.scene] start transport={transport} schema=image_scene strict=true output_budget=1024"
     ).into());
     let result = if native {
-        tauri_ai::complete(
+        native_ai::complete(
             endpoint,
             model,
             messages,
             &api_key_for_request(),
-            Some(serde_json::to_value(&schema).map_err(|_| "Could not serialize scene schema".to_owned())?),
+            Some(
+                serde_json::to_value(&schema)
+                    .map_err(|_| "Could not serialize scene schema".to_owned())?,
+            ),
             Some(1024),
         )
         .await
     } else {
-        let client = zipeek_ai_client::AiClient::new(endpoint, model)
-            .map_err(|error| error.to_string())?;
+        let client =
+            zipeek_ai_client::AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
         client
             .complete_with_budget(
                 messages,
@@ -117,10 +131,13 @@ pub(crate) async fn complete_scene<M: serde::Serialize>(
     match &result {
         Ok(text) => {
             let diagnostic = scene_response_diagnostic(text);
-            web_sys::console::info_1(&format!(
-                "[ai.scene] completed transport={transport} {diagnostic} chars={}",
-                text.chars().count()
-            ).into());
+            web_sys::console::info_1(
+                &format!(
+                    "[ai.scene] completed transport={transport} {diagnostic} chars={}",
+                    text.chars().count()
+                )
+                .into(),
+            );
         }
         Err(error) => {
             let category = if scene_schema_rejected(error) {
@@ -136,9 +153,9 @@ pub(crate) async fn complete_scene<M: serde::Serialize>(
             } else {
                 "provider_error"
             };
-            web_sys::console::warn_1(&format!(
-                "[ai.scene] failed transport={transport} category={category}"
-            ).into());
+            web_sys::console::warn_1(
+                &format!("[ai.scene] failed transport={transport} category={category}").into(),
+            );
         }
     }
     match result {
@@ -161,14 +178,19 @@ fn scene_response_diagnostic(text: &str) -> String {
         return format!(
             "response_shape=reasoning_prefix closed_think={} final_json_present={}",
             trimmed.contains("</think>"),
-            trimmed.split_once("</think>").is_some_and(|(_, final_text)| {
-                serde_json::from_str::<serde_json::Value>(final_text.trim()).is_ok()
-            }),
+            trimmed
+                .split_once("</think>")
+                .is_some_and(|(_, final_text)| {
+                    serde_json::from_str::<serde_json::Value>(final_text.trim()).is_ok()
+                }),
         );
     }
     match serde_json::from_str::<serde_json::Value>(trimmed) {
         Ok(serde_json::Value::Object(object)) => {
-            let line_count = object.get("scene_lines").and_then(serde_json::Value::as_array).map(|lines| lines.len());
+            let line_count = object
+                .get("scene_lines")
+                .and_then(serde_json::Value::as_array)
+                .map(|lines| lines.len());
             format!(
                 "response_shape=json_object keys={} scene_lines_count={} unexpected_keys={}",
                 object.len(),
@@ -194,7 +216,9 @@ pub(crate) fn log_scene_validation(attempt: u8, raw: &str, category: &str) {
     if scene_json_debug_enabled() {
         match serde_json::from_str::<serde_json::Value>(raw.trim()) {
             Ok(value @ serde_json::Value::Object(_)) if raw.len() <= 2048 => {
-                web_sys::console::warn_1(&"[ai.scene] debug JSON follows (may contain selected vocabulary)".into());
+                web_sys::console::warn_1(
+                    &"[ai.scene] debug JSON follows (may contain selected vocabulary)".into(),
+                );
                 web_sys::console::log_1(&serde_wasm_bindgen::to_value(&value).unwrap_or_default());
             }
             _ => {
@@ -216,8 +240,8 @@ pub(crate) async fn complete_recognition(
     model: &str,
     messages: Vec<serde_json::Value>,
 ) -> Result<String, String> {
-    if tauri_ai::enabled() {
-        return tauri_ai::complete(
+    if native_ai::enabled() {
+        return native_ai::complete(
             endpoint,
             model,
             messages,
@@ -269,7 +293,7 @@ pub(crate) async fn translate(source: &str, direction: &str) -> Result<String, S
         .map_err(|error| error.to_string())?;
     let direction = zipeek_ai_client::TranslationDirection::try_from(direction)
         .map_err(|error| error.to_string())?;
-    if tauri_ai::enabled() {
+    if native_ai::enabled() {
         let source =
             zipeek_ai_client::validate_source(source).map_err(|error| error.to_string())?;
         return native_or_web_complete(
@@ -286,7 +310,7 @@ pub(crate) async fn translate(source: &str, direction: &str) -> Result<String, S
 }
 
 pub(crate) async fn test_connection(url: &str, model: &str) -> Result<String, String> {
-    if tauri_ai::enabled() {
+    if native_ai::enabled() {
         let text = native_or_web_complete(
             url,
             model,
@@ -325,7 +349,7 @@ pub(crate) async fn complete_with_updates<F>(
 where
     F: FnMut(zipeek_ai_client::StreamUpdate),
 {
-    if tauri_ai::enabled() {
+    if native_ai::enabled() {
         let text = native_or_web_complete(endpoint, model, messages).await?;
         let mut on_update = on_update;
         on_update(zipeek_ai_client::StreamUpdate::Content(text.clone()));
@@ -350,15 +374,25 @@ where
     F: FnMut(zipeek_ai_client::StreamUpdate),
 {
     let (name, schema_value) = if evaluation {
-        ("translation_evaluation", zipeek_ai_protocol::evaluation_json_schema())
+        (
+            "translation_evaluation",
+            zipeek_ai_protocol::evaluation_json_schema(),
+        )
     } else {
-        ("sentence_pair", zipeek_ai_protocol::sentence_pair_json_schema())
+        (
+            "sentence_pair",
+            zipeek_ai_protocol::sentence_pair_json_schema(),
+        )
     };
     let schema = zipeek_ai_client::ResponseFormat::strict_schema(name, schema_value);
-    let result = if tauri_ai::enabled() {
-        tauri_ai::complete(
-            endpoint, model, messages.clone(), &api_key_for_request(),
-            serde_json::to_value(&schema).ok(), Some(256),
+    let result = if native_ai::enabled() {
+        native_ai::complete(
+            endpoint,
+            model,
+            messages.clone(),
+            &api_key_for_request(),
+            serde_json::to_value(&schema).ok(),
+            Some(256),
         )
         .await
         .map(|text| {
@@ -366,12 +400,18 @@ where
             text
         })
     } else {
-        let client = zipeek_ai_client::AiClient::new(endpoint, model)
-            .map_err(|error| error.to_string())?;
-        client.complete_with_budget(
-            messages.clone(), &api_key_for_request(), Some(&schema), Some(256),
-            |update| on_update(update),
-        ).await.map_err(|error| error.to_string())
+        let client =
+            zipeek_ai_client::AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
+        client
+            .complete_with_budget(
+                messages.clone(),
+                &api_key_for_request(),
+                Some(&schema),
+                Some(256),
+                |update| on_update(update),
+            )
+            .await
+            .map_err(|error| error.to_string())
     };
     match result {
         Err(error) if structured_request_rejected(&error) => {
@@ -390,7 +430,7 @@ pub(crate) async fn complete_with_progress<F>(
 where
     F: FnMut(&str),
 {
-    if tauri_ai::enabled() {
+    if native_ai::enabled() {
         let text = native_or_web_complete(endpoint, model, messages).await?;
         let mut on_delta = on_delta;
         on_delta(&text);
@@ -420,7 +460,7 @@ where
     let mut chars = 0_usize;
     let mut previous = 0_usize;
     let mut reasoning_report = 0_usize;
-    if tauri_ai::enabled() {
+    if native_ai::enabled() {
         let text = native_or_web_complete(&configured.url, &configured.model, messages).await?;
         on_progress("Generating plain translation", text.chars().count());
         return Ok(text);
@@ -477,9 +517,9 @@ where
         "sentence_analysis",
         zipeek_ai_protocol::sentence_analysis::json_schema(),
     );
-    let native_result = if tauri_ai::enabled() {
+    let native_result = if native_ai::enabled() {
         Some(
-            tauri_ai::complete(
+            native_ai::complete(
                 &configured.url,
                 &configured.model,
                 messages.clone(),
@@ -660,7 +700,7 @@ pub(crate) async fn test_connection_details(
     url: &str,
     model: &str,
 ) -> Result<AiConnectionTrace, String> {
-    if tauri_ai::enabled() {
+    if native_ai::enabled() {
         let messages = vec![serde_json::json!({"role":"user","content":"Say hello briefly."})];
         let reply = native_or_web_complete(url, model, messages.clone()).await?;
         return Ok(AiConnectionTrace {
@@ -686,9 +726,15 @@ mod scene_diagnostic_tests {
 
     #[test]
     fn scene_http_400_does_not_imply_schema_rejection() {
-        assert!(!super::scene_schema_rejected("AI request rejected (HTTP 400): model_mismatch"));
-        assert!(!super::scene_schema_rejected("AI request rejected (HTTP 422): invalid_request"));
-        assert!(super::scene_schema_rejected("AI request rejected (HTTP 400): schema_rejected"));
+        assert!(!super::scene_schema_rejected(
+            "AI request rejected (HTTP 400): model_mismatch"
+        ));
+        assert!(!super::scene_schema_rejected(
+            "AI request rejected (HTTP 422): invalid_request"
+        ));
+        assert!(super::scene_schema_rejected(
+            "AI request rejected (HTTP 400): schema_rejected"
+        ));
     }
 
     use super::scene_response_diagnostic;
@@ -729,11 +775,10 @@ mod structured_fallback_tests {
 }
 
 pub(crate) async fn discover_models(url: &str) -> Result<Vec<String>, String> {
-    if tauri_ai::enabled() {
-        return tauri_ai::models(url, &api_key_for_request()).await;
+    if native_ai::enabled() {
+        return native_ai::models(url, &api_key_for_request()).await;
     }
     zipeek_ai_client::discover_models(url, &api_key_for_request())
         .await
         .map_err(|error| error.to_string())
-
 }

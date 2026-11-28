@@ -27,3 +27,7 @@ These are acknowledgements of inspiration only, not claims that Zipeek uses thei
 ## Maintenance and release requirements
 
 Before a public distribution, compare actual bundled datasets and artwork with the attribution manifest. Include required full license texts, source details and any attribution of modified material in the appropriate shipped notices. Keep the in-app footer's Credits link discoverable and keep mandatory license access independent of an optional web connection. Track unresolved provenance questions as engineering tasks rather than inventing a license.
+
+## Zipeek application code license
+
+Original application code is offered under [PolyForm Noncommercial 1.0.0](../../LICENSE). The mandatory `Required Notice:` identifies Jozef Podlecki as copyright holder and must accompany redistributions under that license. Separate permission for uses outside its permitted purposes is described in [commercial licensing](../../COMMERCIAL-LICENSING.md). This does not alter any third-party terms or settle unresolved asset provenance.

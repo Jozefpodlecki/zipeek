@@ -5,8 +5,8 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
-use zipeek_db::native::Parameters;
 use sha2::{Digest, Sha256};
+use zipeek_db::native::Parameters;
 use zipeek_db_gen::{
     artifact::{ArtifactError, ArtifactReport, generate, verify_database},
     database,
@@ -69,8 +69,18 @@ fn independent_exports_have_identical_logical_content_schema_ids_and_diagnostics
     let first = generate(&manifest(), &fixture.directory("first"))?;
     let second = generate(&manifest(), &fixture.directory("second"))?;
     assert_eq!(first.rows, 9);
-    assert_eq!(verify_database(&fixture.directory("first/hanzi.duckdb"))?.search_documents.len(), first.rows);
-    assert_eq!(verify_database(&fixture.directory("first/hanzi.duckdb"))?.search_keys.len(), first.rows);
+    assert_eq!(
+        verify_database(&fixture.directory("first/hanzi.duckdb"))?
+            .search_documents
+            .len(),
+        first.rows
+    );
+    assert_eq!(
+        verify_database(&fixture.directory("first/hanzi.duckdb"))?
+            .search_keys
+            .len(),
+        first.rows
+    );
     assert_eq!(first.identity_candidates, first.rows);
     assert!(first.character_occurrences >= first.rows);
     assert!(first.character_reading_count > 0);

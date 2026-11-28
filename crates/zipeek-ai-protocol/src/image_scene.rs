@@ -56,10 +56,14 @@ impl SceneValidationError {
 impl std::fmt::Display for SceneValidationError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.write_str(match self {
-            Self::UnfinishedReasoning => "AI scene returned unfinished reasoning without a final JSON response",
+            Self::UnfinishedReasoning => {
+                "AI scene returned unfinished reasoning without a final JSON response"
+            }
             Self::EmptyResponse => "AI scene returned no final JSON response",
             Self::InvalidJson => "AI scene did not follow its JSON contract",
-            Self::InvalidLines => "AI scene must contain one concise, concrete description line per depicted subject",
+            Self::InvalidLines => {
+                "AI scene must contain one concise, concrete description line per depicted subject"
+            }
             Self::MissingSubject => "AI scene omitted a required visual subject",
             Self::DistractorPresent => "AI scene accidentally depicted a distractor",
             Self::NegatedSubject => "AI scene negated a required visual subject",
@@ -167,7 +171,8 @@ pub fn validate_scene(
             line.trim().is_empty()
                 || line.chars().count() > 120
                 || line.chars().any(char::is_control)
-                || line.contains('<') || line.contains('>')
+                || line.contains('<')
+                || line.contains('>')
         })
     {
         return Err(SceneValidationError::InvalidLines);
@@ -181,7 +186,9 @@ pub fn validate_scene(
         if !contains_concept(line, subject) {
             return Err(SceneValidationError::MissingSubject);
         }
-        for prefix in ["no ", "without ", "missing ", "absent ", "not a ", "not an "] {
+        for prefix in [
+            "no ", "without ", "missing ", "absent ", "not a ", "not an ",
+        ] {
             if contains_concept(line, &format!("{prefix}{subject}")) {
                 return Err(SceneValidationError::NegatedSubject);
             }
@@ -214,15 +221,29 @@ pub fn image_prompt(question: &ImageQuestion, raw: &str) -> Result<(String, Stri
 mod tests {
     use super::*;
     use std::collections::BTreeSet;
-    use zipeek_exercises::image_questions::{ImageQuestionMode, ImageVocabularyOptions, VisualWord};
+    use zipeek_exercises::image_questions::{
+        ImageQuestionMode, ImageVocabularyOptions, VisualWord,
+    };
 
     fn question() -> ImageQuestion {
         ImageQuestion {
             mode: ImageQuestionMode::SelectAll,
             options: vec![
-                VisualWord { id: 1, hanzi: "猫".into(), english: "cat".into() },
-                VisualWord { id: 2, hanzi: "狗".into(), english: "dog".into() },
-                VisualWord { id: 3, hanzi: "车".into(), english: "car".into() },
+                VisualWord {
+                    id: 1,
+                    hanzi: "猫".into(),
+                    english: "cat".into(),
+                },
+                VisualWord {
+                    id: 2,
+                    hanzi: "狗".into(),
+                    english: "dog".into(),
+                },
+                VisualWord {
+                    id: 3,
+                    hanzi: "车".into(),
+                    english: "car".into(),
+                },
             ],
             correct_ids: BTreeSet::from([1, 2]),
             prompt: String::new(),
@@ -241,7 +262,12 @@ mod tests {
         let messages = serde_json::to_value(messages(&question())).unwrap();
         assert_eq!(messages[0]["role"], "system");
         assert_eq!(messages[1]["role"], "user");
-        assert!(messages[1]["content"].as_str().unwrap().contains("cat; dog"));
+        assert!(
+            messages[1]["content"]
+                .as_str()
+                .unwrap()
+                .contains("cat; dog")
+        );
     }
 
     #[test]
@@ -255,30 +281,79 @@ mod tests {
 
     #[test]
     fn rejects_incomplete_reasoning_invalid_json_or_missing_subjects() {
-        assert_eq!(validate_scene(&question(), "<think>private").unwrap_err(), SceneValidationError::UnfinishedReasoning);
-        assert_eq!(validate_scene(&question(), r#"{"sentence":"a cat and dog"}"#).unwrap_err(), SceneValidationError::InvalidJson);
-        assert_eq!(validate_scene(&question(), r#"{"scene_lines":["A cat sits.","A bench stands."]}"#).unwrap_err(), SceneValidationError::MissingSubject);
-        assert_eq!(validate_scene(&question(), r#"{"scene_lines":["A cat sits.","A dog stands.","A tree grows."]}"#).unwrap_err(), SceneValidationError::InvalidLines);
+        assert_eq!(
+            validate_scene(&question(), "<think>private").unwrap_err(),
+            SceneValidationError::UnfinishedReasoning
+        );
+        assert_eq!(
+            validate_scene(&question(), r#"{"sentence":"a cat and dog"}"#).unwrap_err(),
+            SceneValidationError::InvalidJson
+        );
+        assert_eq!(
+            validate_scene(
+                &question(),
+                r#"{"scene_lines":["A cat sits.","A bench stands."]}"#
+            )
+            .unwrap_err(),
+            SceneValidationError::MissingSubject
+        );
+        assert_eq!(
+            validate_scene(
+                &question(),
+                r#"{"scene_lines":["A cat sits.","A dog stands.","A tree grows."]}"#
+            )
+            .unwrap_err(),
+            SceneValidationError::InvalidLines
+        );
     }
 
     #[test]
     fn rejects_distractors_negation_and_word_fragments() {
-        assert_eq!(validate_scene(&question(), r#"{"scene_lines":["A cat sits in a garden.","A dog stands next to a car."]}"#).unwrap_err(), SceneValidationError::DistractorPresent);
-        assert_eq!(validate_scene(&question(), r#"{"scene_lines":["No cat is visible.","A dog stands nearby."]}"#).unwrap_err(), SceneValidationError::NegatedSubject);
-        assert_eq!(validate_scene(&question(), r#"{"scene_lines":["A category is shown.","A dog stands nearby."]}"#).unwrap_err(), SceneValidationError::MissingSubject);
+        assert_eq!(
+            validate_scene(
+                &question(),
+                r#"{"scene_lines":["A cat sits in a garden.","A dog stands next to a car."]}"#
+            )
+            .unwrap_err(),
+            SceneValidationError::DistractorPresent
+        );
+        assert_eq!(
+            validate_scene(
+                &question(),
+                r#"{"scene_lines":["No cat is visible.","A dog stands nearby."]}"#
+            )
+            .unwrap_err(),
+            SceneValidationError::NegatedSubject
+        );
+        assert_eq!(
+            validate_scene(
+                &question(),
+                r#"{"scene_lines":["A category is shown.","A dog stands nearby."]}"#
+            )
+            .unwrap_err(),
+            SceneValidationError::MissingSubject
+        );
     }
 
     #[test]
     fn large_grid_supports_eight_compact_spatial_lines() {
         let mut question = question();
-        question.mode = ImageQuestionMode::Grid(ImageVocabularyOptions { grid_size: 4, correct_count: 8 });
-        question.options = (0..16).map(|id| VisualWord {
-            id: id + 1,
-            hanzi: format!("字{id}"),
-            english: format!("item{}", (b'a' + id as u8) as char),
-        }).collect();
+        question.mode = ImageQuestionMode::Grid(ImageVocabularyOptions {
+            grid_size: 4,
+            correct_count: 8,
+        });
+        question.options = (0..16)
+            .map(|id| VisualWord {
+                id: id + 1,
+                hanzi: format!("字{id}"),
+                english: format!("item{}", (b'a' + id as u8) as char),
+            })
+            .collect();
         question.correct_ids = (1..=8).collect();
-        let lines = question.options[..8].iter().map(|word| format!("A {} sits at the edge of a sunny park.", word.english)).collect::<Vec<_>>();
+        let lines = question.options[..8]
+            .iter()
+            .map(|word| format!("A {} sits at the edge of a sunny park.", word.english))
+            .collect::<Vec<_>>();
         let raw = serde_json::json!({"scene_lines":lines}).to_string();
         let (scene, prompt) = validate_scene(&question, &raw).unwrap();
         assert_eq!(scene.lines().count(), 8);
@@ -292,6 +367,9 @@ mod tests {
             format!("A dog watches {}", "leaves ".repeat(30)),
         ];
         let raw = serde_json::json!({"scene_lines": lines}).to_string();
-        assert_eq!(validate_scene(&question(), &raw).unwrap_err(), SceneValidationError::InvalidLines);
+        assert_eq!(
+            validate_scene(&question(), &raw).unwrap_err(),
+            SceneValidationError::InvalidLines
+        );
     }
 }

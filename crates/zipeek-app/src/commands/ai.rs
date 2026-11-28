@@ -23,5 +23,7 @@ pub async fn ai_complete(
     max_tokens: Option<u32>,
     service: State<'_, NativeAi>,
 ) -> Result<String, CommandError> {
-    Ok(service.complete(endpoint, model, messages, key, schema, max_tokens).await?)
+    Ok(service
+        .complete(endpoint, model, messages, key, schema, max_tokens)
+        .await?)
 }

@@ -1,5 +1,8 @@
 use axum::{
-    extract::{State, ws::{Message, WebSocket, WebSocketUpgrade}},
+    extract::{
+        State,
+        ws::{Message, WebSocket, WebSocketUpgrade},
+    },
     response::Response,
 };
 use futures_util::{SinkExt, StreamExt};
@@ -9,7 +12,7 @@ use zipeek_ai_core::{
     ChatMessage, ChatRole, GenerationCancellation, GenerationError, GenerationEvent,
     GenerationFormat, GenerationOptions, GenerationRequest,
 };
-use zipeek_ai_protocol::realtime::{ClientFrame, ServerFrame, MAX_REALTIME_FRAME_BYTES};
+use zipeek_ai_protocol::realtime::{ClientFrame, MAX_REALTIME_FRAME_BYTES, ServerFrame};
 
 use crate::AiServer;
 
@@ -36,15 +39,24 @@ impl Drop for CancelOnDrop {
 }
 
 enum WorkerEvent {
-    Content { id: String, text: String },
-    Finished { id: String, result: Result<(), GenerationError>, completed: bool, has_content: bool },
+    Content {
+        id: String,
+        text: String,
+    },
+    Finished {
+        id: String,
+        result: Result<(), GenerationError>,
+        completed: bool,
+        has_content: bool,
+    },
 }
 
 pub(super) async fn upgrade(
     State(state): State<AiServer>,
     websocket: WebSocketUpgrade,
 ) -> Response {
-    websocket.max_message_size(MAX_REALTIME_FRAME_BYTES)
+    websocket
+        .max_message_size(MAX_REALTIME_FRAME_BYTES)
         .max_frame_size(MAX_REALTIME_FRAME_BYTES)
         .on_upgrade(move |socket| session(socket, state))
 }

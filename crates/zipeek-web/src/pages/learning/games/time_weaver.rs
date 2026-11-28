@@ -28,6 +28,20 @@ fn random_session(question_count: usize) -> TimeWeaver {
     TimeWeaver::with_seed_and_count(u64::from_le_bytes(bytes), question_count)
 }
 
+fn start_session(
+    game: &UseStateHandle<TimeWeaver>,
+    dragging: &UseStateHandle<Option<DragSource>>,
+    audio_error: &UseStateHandle<bool>,
+    started: &UseStateHandle<bool>,
+    question_count: usize,
+    begin: bool,
+) {
+    game.set(random_session(question_count));
+    dragging.set(None);
+    audio_error.set(false);
+    started.set(begin);
+}
+
 #[function_component(TimeWeaverPage)]
 pub fn time_weaver_page() -> Html {
     let environment = use_app_environment();
@@ -46,10 +60,14 @@ pub fn time_weaver_page() -> Html {
         let audio_error = audio_error.clone();
         let options = options.clone();
         Callback::from(move |_: MouseEvent| {
-            game.set(random_session(options.question_count));
-            dragging.set(None);
-            audio_error.set(false);
-            started.set(false);
+            start_session(
+                &game,
+                &dragging,
+                &audio_error,
+                &started,
+                options.question_count,
+                false,
+            );
         })
     };
 
@@ -61,10 +79,14 @@ pub fn time_weaver_page() -> Html {
             let audio_error = audio_error.clone();
             let options = options.clone();
             Callback::from(move |_: MouseEvent| {
-                game.set(random_session(options.question_count));
-                dragging.set(None);
-                audio_error.set(false);
-                started.set(true);
+                start_session(
+                    &game,
+                    &dragging,
+                    &audio_error,
+                    &started,
+                    options.question_count,
+                    true,
+                );
             })
         };
         let on_pinyin = {

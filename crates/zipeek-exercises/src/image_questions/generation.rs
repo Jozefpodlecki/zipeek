@@ -33,7 +33,10 @@ pub fn prepare(
     };
     let mut options: Vec<VisualWord> = Vec::with_capacity(count);
     for candidate in eligible {
-        if !options.iter().any(|existing| confusable(&existing.english, &candidate.english)) {
+        if !options
+            .iter()
+            .any(|existing| confusable(&existing.english, &candidate.english))
+        {
             options.push(candidate);
             if options.len() == count {
                 break;

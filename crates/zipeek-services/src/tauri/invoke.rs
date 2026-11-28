@@ -1,5 +1,3 @@
-use std::{cell::RefCell, rc::Rc};
-
 use js_sys::{Function, Promise, Reflect};
 use serde::{Serialize, de::DeserializeOwned};
 use wasm_bindgen::{JsCast, JsValue};
@@ -8,18 +6,14 @@ use web_sys::Window;
 
 use super::{TauriError, commands::Command, error::message};
 
-thread_local! {
-    static SHARED: RefCell<Option<Rc<TauriService>>> = const { RefCell::new(None) };
-}
-
-pub(crate) struct TauriService {
+pub struct TauriClient {
     runtime: JsValue,
     core: JsValue,
     invoke: Function,
 }
 
-impl TauriService {
-    pub(crate) fn new(window: &Window) -> Result<Self, TauriError> {
+impl TauriClient {
+    pub fn new(window: &Window) -> Result<Self, TauriError> {
         let runtime = Reflect::get(window.as_ref(), &JsValue::from_str("__TAURI__"))
             .map_err(|error| TauriError::JavaScript(message(error)))?;
         if !runtime.is_object() || runtime.is_null() {
@@ -41,23 +35,11 @@ impl TauriService {
         })
     }
 
-    pub(crate) fn shared() -> Result<Rc<Self>, TauriError> {
-        SHARED.with(|slot| {
-            if let Some(service) = slot.borrow().as_ref() {
-                return Ok(service.clone());
-            }
-            let window = web_sys::window().ok_or(TauriError::BridgeUnavailable)?;
-            let service = Rc::new(Self::new(&window)?);
-            *slot.borrow_mut() = Some(service.clone());
-            Ok(service)
-        })
-    }
-
-    pub(crate) fn available(window: &Window) -> bool {
+    pub fn available(window: &Window) -> bool {
         Self::new(window).is_ok()
     }
 
-    pub(crate) fn is_tauri(&self) -> Result<bool, TauriError> {
+    pub fn is_tauri(&self) -> Result<bool, TauriError> {
         let check = Reflect::get(&self.core, &JsValue::from_str("isTauri"))
             .map_err(|error| TauriError::JavaScript(message(error)))?
             .dyn_into::<Function>()
@@ -69,11 +51,11 @@ impl TauriService {
             .ok_or(TauriError::InvalidResponse("core.isTauri"))
     }
 
-    pub(crate) fn runtime(&self) -> &JsValue {
+    pub fn runtime(&self) -> &JsValue {
         &self.runtime
     }
 
-    pub(crate) async fn invoke_raw<A: Serialize + ?Sized>(
+    pub async fn invoke_raw<A: Serialize + ?Sized>(
         &self,
         command: &'static str,
         args: &A,
@@ -97,7 +79,7 @@ impl TauriService {
             })
     }
 
-    pub(crate) async fn invoke<A: Serialize + ?Sized, T: DeserializeOwned>(
+    pub async fn invoke<A: Serialize + ?Sized, T: DeserializeOwned>(
         &self,
         command: &'static str,
         args: &A,
@@ -106,10 +88,7 @@ impl TauriService {
         serde_wasm_bindgen::from_value(value).map_err(|error| TauriError::Decode(error.to_string()))
     }
 
-    pub(crate) async fn execute<C: Command>(
-        &self,
-        args: &C::Args,
-    ) -> Result<C::Output, TauriError> {
+    pub async fn execute<C: Command>(&self, args: &C::Args) -> Result<C::Output, TauriError> {
         self.invoke(C::NAME, args).await
     }
 }

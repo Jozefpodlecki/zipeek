@@ -1,8 +1,8 @@
 use yew::prelude::*;
 
 use crate::{
-    hooks::use_app_environment,
     components::providers::browse_controller::BrowseController,
+    hooks::use_app_environment,
     reducers::{
         browse::{BrowseAction, BrowseInput},
         word_sets::{WordSetsAction, WordSetsFeedback, WordSetsState},

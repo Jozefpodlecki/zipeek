@@ -1,8 +1,4 @@
-use std::{
-    collections::BTreeSet,
-    fs,
-    path::Path,
-};
+use std::{collections::BTreeSet, fs, path::Path};
 
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -89,7 +85,8 @@ impl ArtifactReport {
             ("INPUTS.toml", prepared.inputs().manifest_bytes()),
             (
                 "ATTRIBUTION.md",
-                include_bytes!("../../../../docs/dictionary-data/schema/artifact-attribution.md").as_slice(),
+                include_bytes!("../../../../docs/dictionary-data/schema/artifact-attribution.md")
+                    .as_slice(),
             ),
         ] {
             files::write(&directory.join(name), bytes)?;

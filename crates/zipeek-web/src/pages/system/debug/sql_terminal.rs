@@ -188,7 +188,13 @@ pub(super) fn sql_terminal() -> Html {
     let on_run = {
         let dictionary = dictionary.clone();
         let workspace = workspace.clone();
-        let selected = selected.map(|tab| (tab.id, tab.statement.clone(), matches!(&tab.result, Some(QueryResult::Running))));
+        let selected = selected.map(|tab| {
+            (
+                tab.id,
+                tab.statement.clone(),
+                matches!(&tab.result, Some(QueryResult::Running)),
+            )
+        });
         Callback::from(move |_: MouseEvent| {
             let Some((id, statement, running)) = selected.clone() else {
                 return;

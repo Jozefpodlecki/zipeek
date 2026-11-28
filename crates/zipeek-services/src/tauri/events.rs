@@ -3,21 +3,21 @@ use serde::Serialize;
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 
-use super::{TauriError, TauriService, error::message};
+use super::{TauriClient, TauriError, error::message};
 
-pub(crate) struct TauriEvents {
+pub struct TauriEvents {
     object: JsValue,
     emit: Function,
     listen: Function,
 }
 
-pub(crate) struct EventSubscription {
+pub struct EventSubscription {
     unlisten: Function,
     listener: Closure<dyn FnMut(JsValue)>,
 }
 
 impl EventSubscription {
-    pub(crate) fn unsubscribe(self) {
+    pub fn unsubscribe(self) {
         drop(self);
     }
 }
@@ -29,7 +29,7 @@ impl Drop for EventSubscription {
 }
 
 impl TauriEvents {
-    pub(crate) fn new(service: &TauriService) -> Result<Self, TauriError> {
+    pub fn new(service: &TauriClient) -> Result<Self, TauriError> {
         let object = Reflect::get(service.runtime(), &JsValue::from_str("event"))
             .map_err(|error| TauriError::JavaScript(message(error)))?;
         if !object.is_object() || object.is_null() {
@@ -51,7 +51,7 @@ impl TauriEvents {
             .map_err(|_| TauriError::ApiUnavailable(name))
     }
 
-    pub(crate) async fn emit<A: Serialize + ?Sized>(
+    pub async fn emit<A: Serialize + ?Sized>(
         &self,
         name: &str,
         payload: &A,
@@ -70,11 +70,7 @@ impl TauriEvents {
         Ok(())
     }
 
-    pub(crate) async fn listen<F>(
-        &self,
-        name: &str,
-        handler: F,
-    ) -> Result<EventSubscription, TauriError>
+    pub async fn listen<F>(&self, name: &str, handler: F) -> Result<EventSubscription, TauriError>
     where
         F: FnMut(JsValue) + 'static,
     {

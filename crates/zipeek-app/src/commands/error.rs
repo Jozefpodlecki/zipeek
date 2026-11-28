@@ -2,12 +2,7 @@ use serde::Serialize;
 use thiserror::Error;
 
 use crate::database::DatabaseError;
-use crate::services::{
-    ServiceError,
-    ai::AiError,
-    image::ImageError,
-    speech::SpeechError,
-};
+use crate::services::{ServiceError, ai::AiError, image::ImageError, speech::SpeechError};
 
 #[derive(Debug, Error, Serialize)]
 #[serde(untagged)]
@@ -44,7 +39,10 @@ mod tests {
         let ai: CommandError = AiError::OutputLimit.into();
         let speech: CommandError = SpeechError::Http(503).into();
         assert_eq!(serde_json::to_value(ai).unwrap(), "AI output limit reached");
-        assert_eq!(serde_json::to_value(speech).unwrap(), "Speech service responded with HTTP 503");
+        assert_eq!(
+            serde_json::to_value(speech).unwrap(),
+            "Speech service responded with HTTP 503"
+        );
     }
 
     #[test]

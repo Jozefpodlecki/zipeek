@@ -39,7 +39,10 @@ pub(super) fn browse_meaning_panel(props: &BrowseMeaningPanelProps) -> Html {
             move || alive.set(false)
         });
     }
-    let current = result.as_ref().filter(|(id, _)| *id == props.word_id).map(|(_, value)| value);
+    let current = result
+        .as_ref()
+        .filter(|(id, _)| *id == props.word_id)
+        .map(|(_, value)| value);
     let on_select = {
         let selected = selected.clone();
         Callback::from(move |index| selected.set(index))

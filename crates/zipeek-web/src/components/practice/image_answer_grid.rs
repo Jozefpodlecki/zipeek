@@ -16,7 +16,9 @@ pub(crate) struct ImageAnswerGridProps {
 #[function_component(ImageAnswerGrid)]
 pub(crate) fn image_answer_grid(props: &ImageAnswerGridProps) -> Html {
     let grid_classes = classes!(
-        "grid", "gap-2", "w-full",
+        "grid",
+        "gap-2",
+        "w-full",
         match props.columns {
             2 => "grid-cols-2",
             3 => "grid-cols-3",

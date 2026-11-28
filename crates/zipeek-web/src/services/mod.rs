@@ -32,11 +32,7 @@ pub(crate) mod practice_generated;
 
 pub(crate) mod speech;
 
-pub(crate) mod tauri;
-pub(crate) mod tauri_service;
-
 pub(crate) mod learning_history;
-pub(crate) mod tauri_database;
 
 pub(crate) mod browser_stt;
 

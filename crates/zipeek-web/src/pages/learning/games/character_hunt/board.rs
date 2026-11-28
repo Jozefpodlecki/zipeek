@@ -5,8 +5,7 @@ use super::{state::use_hunt_session, tile::HuntTile};
 
 #[function_component(HuntBoard)]
 pub(super) fn hunt_board() -> Html {
-    let context =
-        use_hunt_session();
+    let context = use_hunt_session();
     let session = &context.0;
     let Some(board) = session.board.as_ref() else {
         return Html::default();

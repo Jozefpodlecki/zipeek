@@ -1,5 +1,5 @@
-use zipeek_db::native::{Parameters, QueryParameter, Connection};
 use zipeek_core::{PartOfSpeech, Word};
+use zipeek_db::native::{Connection, Parameters, QueryParameter};
 
 use crate::database::DatabaseSession;
 
@@ -62,7 +62,10 @@ pub fn insert_full_dictionary(
             Ok(()) => Ok(()),
             Err(source) => rollback(
                 &mut transaction,
-                ImportError::Insert { word_id: None, source },
+                ImportError::Insert {
+                    word_id: None,
+                    source,
+                },
             ),
         },
         Err(error) => rollback(&mut transaction, error),
@@ -394,7 +397,10 @@ fn insert_senses(connection: &Connection, senses: &[SourceSense]) -> Result<(), 
     Ok(())
 }
 
-fn rollback(transaction: &mut crate::database::Transaction<'_>, original: ImportError) -> Result<(), ImportError> {
+fn rollback(
+    transaction: &mut crate::database::Transaction<'_>,
+    original: ImportError,
+) -> Result<(), ImportError> {
     match transaction.rollback() {
         Ok(()) => Err(original),
         Err(rollback) => Err(ImportError::Rollback {

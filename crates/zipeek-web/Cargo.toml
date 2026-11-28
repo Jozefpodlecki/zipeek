@@ -40,6 +40,7 @@ zipeek-themes = { path = "../zipeek-themes" }
 zipeek-db = { path = "../zipeek-db", features = ["wasm"] }
 zipeek-ui = { path = "../zipeek-ui" }
 zipeek-browser = { path = "../zipeek-browser" }
+zipeek-services = { path = "../zipeek-services" }
 
 [dependencies.web-sys]
 workspace = true

@@ -127,9 +127,13 @@ fn produce(
             false,
         )
     };
-    let mut sampler = if let Some(grammar_text) = grammar_for(&request.format).map_err(GenerationError::Backend)? {
-        let grammar = LlamaSampler::grammar(&engine.model, &grammar_text, "root")
-            .map_err(|error| GenerationError::Backend(format!("structured output grammar unavailable: {error}")))?;
+    let mut sampler = if let Some(grammar_text) =
+        grammar_for(&request.format).map_err(GenerationError::Backend)?
+    {
+        let grammar =
+            LlamaSampler::grammar(&engine.model, &grammar_text, "root").map_err(|error| {
+                GenerationError::Backend(format!("structured output grammar unavailable: {error}"))
+            })?;
         LlamaSampler::chain([grammar, distribution], false)
     } else {
         distribution
@@ -155,7 +159,9 @@ fn produce(
                 completed_structured = structured.append(&text);
             }
             if !text.is_empty()
-                && sender.blocking_send(GenerationEvent::Content(text)).is_err()
+                && sender
+                    .blocking_send(GenerationEvent::Content(text))
+                    .is_err()
             {
                 return Err(GenerationError::Cancelled);
             }
@@ -222,4 +228,3 @@ impl GenerationBackend for LocalLlama {
         })
     }
 }
-

@@ -124,7 +124,10 @@ pub(super) fn recorded_activity() -> Html {
         let retry = retry.clone();
         Callback::from(move |_: MouseEvent| retry.set(retry.wrapping_add(1)))
     };
-    let current = state.as_ref().filter(|(attempt, _)| *attempt == *retry).map(|(_, result)| result);
+    let current = state
+        .as_ref()
+        .filter(|(attempt, _)| *attempt == *retry)
+        .map(|(_, result)| result);
     html! {
         <section class="space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-6" data-stats-recorded-activity="">
             <div class="flex items-center justify-between gap-3">

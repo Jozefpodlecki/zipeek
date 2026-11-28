@@ -1,5 +1,5 @@
-use zipeek_db::native::{Parameters, Connection};
 use zipeek_core::{Hsk2Level, Hsk3Level, HskLevel, HskSystem, PartOfSpeech};
+use zipeek_db::native::{Connection, Parameters};
 use zipeek_db_gen::{
     GeneratorError,
     database::GeneratorDatabase,

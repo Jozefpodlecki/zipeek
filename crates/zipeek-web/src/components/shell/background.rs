@@ -3,8 +3,7 @@ use yew::prelude::*;
 
 #[function_component(Background)]
 pub fn background() -> Html {
-    let appearance =
-        use_appearance();
+    let appearance = use_appearance();
     let source = format!("public/backgrounds/{}", appearance.preset.background());
     html! {
         <img

@@ -65,6 +65,7 @@ pub(super) fn render(
                     <p class="text-xs text-muted">{"Skipped: "}<span data-practice-skipped="">{totals.skipped}</span></p>
                 }
             </section>
+            if !matches!(history_result, Some(Ok(CompletionDisposition::Recorded))) {
             <aside
                 class="flex w-full items-start gap-2 px-1 text-left text-xs leading-5 text-muted"
                 role="status"
@@ -79,9 +80,7 @@ pub(super) fn render(
                             None => html! {
                                 <p>{"Saving results. Your session remains available until saving finishes."}</p>
                             },
-                            Some(Ok(CompletionDisposition::Recorded)) => html! {
-                                <p>{"Results saved to your personal database."}</p>
-                            },
+                            Some(Ok(CompletionDisposition::Recorded)) => Html::default(),
                             Some(Ok(CompletionDisposition::NotRecorded)) => html! {
                                 <p>{"History is off. Results were not saved."}</p>
                             },
@@ -102,6 +101,7 @@ pub(super) fn render(
                     }
                 </div>
             </aside>
+            }
             <nav class="flex w-full flex-col gap-3 sm:flex-row" aria-label="After practice">
                 <Link<Route>
                     to={Route::PracticeSetup}

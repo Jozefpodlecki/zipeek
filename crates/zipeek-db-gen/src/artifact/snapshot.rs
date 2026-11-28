@@ -1,5 +1,5 @@
-use zipeek_db::native::{Parameters, Connection};
 use serde::{Deserialize, Serialize};
+use zipeek_db::native::{Connection, Parameters};
 
 use super::{ArtifactError, queries};
 
@@ -41,8 +41,16 @@ pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, Artifac
         dictionary_versions: query_strings(connection, queries::DICTIONARY_VERSIONS, true)?,
         vocabulary_identities: query_strings(connection, queries::VOCABULARY_IDENTITIES, true)?,
         characters: query_strings(connection, queries::CHARACTERS, true)?,
-        pinyin_syllable_candidates: query_strings(connection, queries::PINYIN_SYLLABLE_CANDIDATES, true)?,
-        character_gloss_candidates: query_strings(connection, queries::CHARACTER_GLOSS_CANDIDATES, true)?,
+        pinyin_syllable_candidates: query_strings(
+            connection,
+            queries::PINYIN_SYLLABLE_CANDIDATES,
+            true,
+        )?,
+        character_gloss_candidates: query_strings(
+            connection,
+            queries::CHARACTER_GLOSS_CANDIDATES,
+            true,
+        )?,
         character_readings: query_strings(connection, queries::CHARACTER_READINGS, true)?,
         word_relations: query_strings(connection, queries::WORD_RELATIONS, true)?,
         word_characters: query_strings(connection, queries::WORD_CHARACTERS, true)?,

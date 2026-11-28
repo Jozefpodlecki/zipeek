@@ -24,12 +24,22 @@ impl GrammarBuilder {
         let expression = match schema.get("type").and_then(Value::as_str) {
             Some("string") => {
                 if let Some(choices) = schema.get("enum").and_then(Value::as_array) {
-                    if choices.is_empty() { return Err("empty schema enum".into()); }
-                    choices.iter().map(|value| {
-                        value.as_str().map(|s| grammar_literal(&serde_json::to_string(s).unwrap()))
-                            .ok_or_else(|| "non-string enum value".to_owned())
-                    }).collect::<Result<Vec<_>, _>>()?.join(" | ")
-                } else { "string".into() }
+                    if choices.is_empty() {
+                        return Err("empty schema enum".into());
+                    }
+                    choices
+                        .iter()
+                        .map(|value| {
+                            value
+                                .as_str()
+                                .map(|s| grammar_literal(&serde_json::to_string(s).unwrap()))
+                                .ok_or_else(|| "non-string enum value".to_owned())
+                        })
+                        .collect::<Result<Vec<_>, _>>()?
+                        .join(" | ")
+                } else {
+                    "string".into()
+                }
             }
             Some("boolean") => "boolean".into(),
             Some("integer") => "integer".into(),
@@ -38,11 +48,16 @@ impl GrammarBuilder {
                 let minimum = schema.get("minItems").and_then(Value::as_u64).unwrap_or(0);
                 let maximum = schema.get("maxItems").and_then(Value::as_u64);
                 match maximum {
-                    Some(max) if max < minimum || max > 64 => return Err("unsupported array bounds".into()),
+                    Some(max) if max < minimum || max > 64 => {
+                        return Err("unsupported array bounds".into());
+                    }
                     Some(max) => {
                         let alternatives = (minimum..=max)
                             .map(|count| {
-                                (0..count).map(|_| item.clone()).collect::<Vec<_>>().join(" ws \",\" ws ")
+                                (0..count)
+                                    .map(|_| item.clone())
+                                    .collect::<Vec<_>>()
+                                    .join(" ws \",\" ws ")
                             })
                             .collect::<Vec<_>>();
                         if alternatives.len() == 1 && minimum == 0 {
@@ -54,18 +69,27 @@ impl GrammarBuilder {
                             format!("\"[\" ws ({}) ws \"]\"", alternatives.join(" | "))
                         }
                     }
-                    None if minimum == 0 => format!("\"[\" ws ({item} (ws \",\" ws {item})*)? ws \"]\""),
-                    None if minimum == 1 => format!("\"[\" ws {item} (ws \",\" ws {item})* ws \"]\""),
+                    None if minimum == 0 => {
+                        format!("\"[\" ws ({item} (ws \",\" ws {item})*)? ws \"]\"")
+                    }
+                    None if minimum == 1 => {
+                        format!("\"[\" ws {item} (ws \",\" ws {item})* ws \"]\"")
+                    }
                     None => return Err("unsupported unbounded minimum array length".into()),
                 }
             }
             Some("object") => {
-                let properties = schema.get("properties").and_then(Value::as_object)
+                let properties = schema
+                    .get("properties")
+                    .and_then(Value::as_object)
                     .ok_or("object properties missing")?;
                 let mut fields = Vec::new();
                 for (key, value) in properties {
                     let child = self.rule(value)?;
-                    fields.push(format!("{} ws \":\" ws {child}", grammar_literal(&serde_json::to_string(key).unwrap())));
+                    fields.push(format!(
+                        "{} ws \":\" ws {child}",
+                        grammar_literal(&serde_json::to_string(key).unwrap())
+                    ));
                 }
                 format!("\"{{\" ws {} ws \"}}\"", fields.join(" ws \",\" ws "))
             }
@@ -81,14 +105,23 @@ fn grammar_literal(json_text: &str) -> String {
 }
 
 pub(super) fn grammar_for(format: &GenerationFormat) -> Result<Option<String>, String> {
-    let Some(schema) = schema_for(format) else { return Ok(None); };
-    let mut builder = GrammarBuilder { rules: Vec::new(), next_id: 0 };
+    let Some(schema) = schema_for(format) else {
+        return Ok(None);
+    };
+    let mut builder = GrammarBuilder {
+        rules: Vec::new(),
+        next_id: 0,
+    };
     let root = builder.rule(&schema)?;
-    Ok(Some(format!("root ::= {root}\n{}\n{GRAMMAR_PRIMITIVES}", builder.rules.join("\n"))))
+    Ok(Some(format!(
+        "root ::= {root}\n{}\n{GRAMMAR_PRIMITIVES}",
+        builder.rules.join("\n")
+    )))
 }
 
 pub(super) fn structured_json_complete(text: &str, format: &GenerationFormat) -> bool {
-    let (Ok(value), Some(schema)) = (serde_json::from_str::<Value>(text), schema_for(format)) else {
+    let (Ok(value), Some(schema)) = (serde_json::from_str::<Value>(text), schema_for(format))
+    else {
         return false;
     };
     matches_schema(&value, &schema)
@@ -115,8 +148,7 @@ impl StructuredOutput {
         let Some(schema) = &self.schema else {
             return false;
         };
-        serde_json::from_str::<Value>(&self.text)
-            .is_ok_and(|value| matches_schema(&value, schema))
+        serde_json::from_str::<Value>(&self.text).is_ok_and(|value| matches_schema(&value, schema))
     }
 }
 
@@ -127,27 +159,65 @@ mod tests {
 
     #[test]
     fn structured_output_completes_only_exact_field_types() {
-        assert!(structured_json_complete(r#"{"scene_lines":["A cat rests on a rug.","A dog stands beside a tree."]}"#, &GenerationFormat::ImageScene));
-        assert!(structured_json_complete(r#"{"chinese":"我坐地铁。","english":"I take the subway."}"#, &GenerationFormat::SentencePair));
-        assert!(!structured_json_complete(r#"{"chinese":"我坐地铁。"}"#, &GenerationFormat::SentencePair));
-        assert!(structured_json_complete(r#"{"accurate":false,"feedback":"Wrong meaning.","suggested_translation":"I go."}"#, &GenerationFormat::TranslationEvaluation));
-        assert!(!structured_json_complete(r#"{"accurate":"true","feedback":"ok","suggested_translation":"yes"}"#, &GenerationFormat::TranslationEvaluation));
-        assert!(!structured_json_complete(r#"{"sentence":"A cat sees a dog."}"#, &GenerationFormat::ImageScene));
-        assert!(!structured_json_complete(r#"{"scene_lines":[]}"#, &GenerationFormat::ImageScene));
+        assert!(structured_json_complete(
+            r#"{"scene_lines":["A cat rests on a rug.","A dog stands beside a tree."]}"#,
+            &GenerationFormat::ImageScene
+        ));
+        assert!(structured_json_complete(
+            r#"{"chinese":"我坐地铁。","english":"I take the subway."}"#,
+            &GenerationFormat::SentencePair
+        ));
+        assert!(!structured_json_complete(
+            r#"{"chinese":"我坐地铁。"}"#,
+            &GenerationFormat::SentencePair
+        ));
+        assert!(structured_json_complete(
+            r#"{"accurate":false,"feedback":"Wrong meaning.","suggested_translation":"I go."}"#,
+            &GenerationFormat::TranslationEvaluation
+        ));
+        assert!(!structured_json_complete(
+            r#"{"accurate":"true","feedback":"ok","suggested_translation":"yes"}"#,
+            &GenerationFormat::TranslationEvaluation
+        ));
+        assert!(!structured_json_complete(
+            r#"{"sentence":"A cat sees a dog."}"#,
+            &GenerationFormat::ImageScene
+        ));
+        assert!(!structured_json_complete(
+            r#"{"scene_lines":[]}"#,
+            &GenerationFormat::ImageScene
+        ));
         assert!(grammar_for(&GenerationFormat::Text).unwrap().is_none());
     }
 
     #[test]
     fn grammar_covers_nested_array_objects_and_enum_strings() {
-        for format in [GenerationFormat::ImageScene, GenerationFormat::SentencePair, GenerationFormat::TranslationEvaluation,
-            GenerationFormat::Matching, GenerationFormat::StoryBuilder, GenerationFormat::StorySentences, GenerationFormat::ReadingComprehension, GenerationFormat::ConversationPractice] {
+        for format in [
+            GenerationFormat::ImageScene,
+            GenerationFormat::SentencePair,
+            GenerationFormat::TranslationEvaluation,
+            GenerationFormat::Matching,
+            GenerationFormat::StoryBuilder,
+            GenerationFormat::StorySentences,
+            GenerationFormat::ReadingComprehension,
+            GenerationFormat::ConversationPractice,
+        ] {
             let grammar = grammar_for(&format).unwrap().unwrap();
             assert!(grammar.contains("root ::= schema-0"));
             assert!(grammar.contains("char ::="));
         }
-        assert!(structured_json_complete(r#"{"words":[{"hanzi":"猫","pinyin":"māo","meaning":"cat"}]}"#, &GenerationFormat::Matching));
-        assert!(!structured_json_complete(r#"{"words":[{"hanzi":"猫","pinyin":2,"meaning":"cat"}]}"#, &GenerationFormat::Matching));
-        assert!(structured_json_complete(r#"{"scenario":"shop","turns":[{"speaker_text":"你好","choices":["甲","乙","丙"],"correct_index":0}]}"#, &GenerationFormat::ConversationPractice));
+        assert!(structured_json_complete(
+            r#"{"words":[{"hanzi":"猫","pinyin":"māo","meaning":"cat"}]}"#,
+            &GenerationFormat::Matching
+        ));
+        assert!(!structured_json_complete(
+            r#"{"words":[{"hanzi":"猫","pinyin":2,"meaning":"cat"}]}"#,
+            &GenerationFormat::Matching
+        ));
+        assert!(structured_json_complete(
+            r#"{"scenario":"shop","turns":[{"speaker_text":"你好","choices":["甲","乙","丙"],"correct_index":0}]}"#,
+            &GenerationFormat::ConversationPractice
+        ));
     }
 
     #[test]
@@ -183,7 +253,9 @@ mod tests {
 
     #[test]
     fn fixed_distractor_grammar_has_no_optional_third_item() {
-        let grammar = grammar_for(&GenerationFormat::ReadingComprehension).unwrap().unwrap();
+        let grammar = grammar_for(&GenerationFormat::ReadingComprehension)
+            .unwrap()
+            .unwrap();
         assert!(grammar.contains(r#"ws "," ws schema-"#), "{grammar}");
         assert!(!grammar.contains("schema_"));
         let mut output = StructuredOutput::new(GenerationFormat::ReadingComprehension);

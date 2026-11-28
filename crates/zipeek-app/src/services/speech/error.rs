@@ -30,6 +30,9 @@ mod tests {
     #[test]
     fn ipc_error_remains_a_message() {
         let error = SpeechError::Http(503);
-        assert_eq!(serde_json::to_value(error).unwrap(), "Speech service responded with HTTP 503");
+        assert_eq!(
+            serde_json::to_value(error).unwrap(),
+            "Speech service responded with HTTP 503"
+        );
     }
 }

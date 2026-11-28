@@ -246,7 +246,10 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
             if crate::db_gen::run_cli(command) == std::process::ExitCode::SUCCESS {
                 Ok(())
             } else {
-                Err(CliError::command("db-gen", std::io::Error::other("generator command failed").into()))
+                Err(CliError::command(
+                    "db-gen",
+                    std::io::Error::other("generator command failed").into(),
+                ))
             }
         }
         Command::DbBrowseCheck => database::browse_check(&root)

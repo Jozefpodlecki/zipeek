@@ -47,4 +47,3 @@ fn verify_loaded(connection: &Connection) -> Result<(), ArtifactError> {
     }
     Ok(())
 }
-

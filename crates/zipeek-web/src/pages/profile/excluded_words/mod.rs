@@ -1,7 +1,7 @@
 mod state;
 
-use std::{cell::Cell, rc::Rc};
 use gloo::timers::callback::Timeout;
+use std::{cell::Cell, rc::Rc};
 
 use crate::{
     hooks::{use_app_environment, use_dictionary},
@@ -58,7 +58,8 @@ pub(super) fn excluded_words() -> Html {
                 Some(Timeout::new(220, move || {
                     wasm_bindgen_futures::spawn_local(async move {
                         let result = async {
-                            let database = dictionary.database().map_err(|error| error.to_string())?;
+                            let database =
+                                dictionary.database().map_err(|error| error.to_string())?;
                             database
                                 .suggest_words(&query, 12)
                                 .await

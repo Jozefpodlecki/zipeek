@@ -34,6 +34,23 @@ use super::detail::GrammarDetail;
 use super::items::{GrammarCard, GrammarTableRow};
 use super::view::GrammarViewControl;
 
+fn suggestion_visible(open: bool, query: &str, loading: bool, count: usize) -> bool {
+    open && query.trim().chars().count() >= 2 && !loading && count > 0
+}
+
+#[cfg(test)]
+mod suggestion_tests {
+    use super::suggestion_visible;
+
+    #[test]
+    fn only_shows_ready_suggestions_for_meaningful_queries() {
+        assert!(suggestion_visible(true, " 了 ", false, 1));
+        assert!(!suggestion_visible(true, "了", false, 1));
+        assert!(!suggestion_visible(true, "已经", true, 1));
+        assert!(!suggestion_visible(false, "已经", false, 1));
+    }
+}
+
 #[function_component(GrammarExplorer)]
 pub(crate) fn grammar_explorer() -> Html {
     let dashboard = use_stats_ui().0;
@@ -105,10 +122,12 @@ pub(crate) fn grammar_explorer() -> Html {
         .collect();
     let active_suggestion_index =
         (*suggestion_index).min(suggested_patterns.len().saturating_sub(1));
-    let show_suggestions = *suggestion_open
-        && dashboard.grammar_query.trim().chars().count() >= 2
-        && !suggestions_loading
-        && !suggested_patterns.is_empty();
+    let show_suggestions = suggestion_visible(
+        *suggestion_open,
+        &dashboard.grammar_query,
+        suggestions_loading,
+        suggested_patterns.len(),
+    );
     let bulk_selection = use_bulk_selection(query.clone());
     let selection_loading = bulk_selection.loading.clone();
     let selection_error = bulk_selection.error.clone();

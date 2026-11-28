@@ -1,1 +1,3 @@
-pub use zipeek_db::native::{DbError, DatabaseSession, GeneratorDatabase, StatementError, Transaction};
+pub use zipeek_db::native::{
+    DatabaseSession, DbError, GeneratorDatabase, StatementError, Transaction,
+};

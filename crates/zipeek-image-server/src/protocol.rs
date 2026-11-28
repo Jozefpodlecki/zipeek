@@ -54,9 +54,27 @@ mod tests {
             height: 512,
         };
         assert!(request.validate());
-        assert!(!GenerateRequest { width: 300, ..request.clone() }.validate());
-        assert!(!GenerateRequest { prompt: " ".into(), ..request.clone() }.validate());
-        assert!(!GenerateRequest { prompt: "a".repeat(501), ..request }.validate());
+        assert!(
+            !GenerateRequest {
+                width: 300,
+                ..request.clone()
+            }
+            .validate()
+        );
+        assert!(
+            !GenerateRequest {
+                prompt: " ".into(),
+                ..request.clone()
+            }
+            .validate()
+        );
+        assert!(
+            !GenerateRequest {
+                prompt: "a".repeat(501),
+                ..request
+            }
+            .validate()
+        );
     }
 
     #[test]
@@ -68,6 +86,11 @@ mod tests {
         let value = serde_json::to_value(&error).unwrap();
         assert_eq!(value["code"], "queue_full");
         assert_eq!(value["error"], "image job queue is full");
-        assert_eq!(serde_json::from_value::<ImageErrorResponse>(value).unwrap().code, ImageErrorCode::QueueFull);
+        assert_eq!(
+            serde_json::from_value::<ImageErrorResponse>(value)
+                .unwrap()
+                .code,
+            ImageErrorCode::QueueFull
+        );
     }
 }

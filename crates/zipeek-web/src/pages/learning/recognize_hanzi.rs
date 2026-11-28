@@ -71,12 +71,11 @@ pub fn recognize_hanzi_page() -> Html {
             let _ = nodes.and_then(|(canvas, file)| {
                 let state_events = state.clone();
                 let active_events = active.clone();
-                let on_event: RecognitionWorkspaceCallback =
-                    std::rc::Rc::new(move |event| {
-                        if !*active_events.borrow() {
-                            return;
-                        }
-                        match event {
+                let on_event: RecognitionWorkspaceCallback = std::rc::Rc::new(move |event| {
+                    if !*active_events.borrow() {
+                        return;
+                    }
+                    match event {
                         RecognitionWorkspaceEvent::InputChanged(input) => {
                             state_events.dispatch(RecognitionAction::InputChanged {
                                 input: InputKind::from_browser(input.kind),
@@ -89,7 +88,7 @@ pub fn recognize_hanzi_page() -> Html {
                                 .dispatch(RecognitionAction::InputFailed(error.to_string()));
                         }
                     }
-                    });
+                });
                 let mounted =
                     match RecognitionWorkspace::mount(&canvas, &file, &window, &document, on_event)
                     {

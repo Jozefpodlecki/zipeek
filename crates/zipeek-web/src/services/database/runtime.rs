@@ -1,7 +1,7 @@
-use crate::services::tauri_database;
 use serde::{Deserialize, de::DeserializeOwned};
 use web_sys::Document;
 use zipeek_db::wasm::{BaseBundle, DuckDb};
+use zipeek_services::database;
 
 use super::DbError;
 
@@ -48,7 +48,7 @@ impl Database {
             message,
         })? == DatabaseBackend::Native
         {
-            let info = tauri_database::open()
+            let info = database::open()
                 .await
                 .map_err(|message| DbError::Operation {
                     operation: "Opening native Tauri dictionary",
@@ -141,7 +141,7 @@ impl Database {
                 handle.query(sql, parameters).await.map_err(adapt_error)
             }
             DatabaseHandle::Native => {
-                tauri_database::query(sql, parameters)
+                database::query(sql, parameters)
                     .await
                     .map_err(|message| DbError::Operation {
                         operation: "Native DuckDB IPC query",

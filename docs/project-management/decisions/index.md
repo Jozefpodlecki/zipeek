@@ -12,6 +12,10 @@ The [Tauri frontend/database separation decision](process-and-infra.md#tauri-fro
 
 The [confirmed Settings reset](process-and-infra.md#confirmed-settings-reset-2026-11-26) records the user-approved permanent deletion and fresh-onboarding behavior, including retained dictionary/model/exported files.
 
+The [2026-11-28 application licensing decision](process-and-infra.md#application-licensing-decision-2026-11-28) adopts PolyForm Noncommercial 1.0.0 for original code while preserving independent third-party terms.
+
+The [2026-11-28 service factory decision](process-and-infra.md#application-service-factory-and-native-adapter-crate-2026-11-28) approves `zipeek-services` as the native adapter and capability boundary.
+
 This file is the index. Each earlier decision is elaborated in one of the group files:
 
 | Group file | Decisions |

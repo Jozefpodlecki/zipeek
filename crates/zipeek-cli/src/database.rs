@@ -235,7 +235,9 @@ fn validate(
 pub fn browse_check(root: &Path) -> Result<()> {
     let installed = root.join("crates/zipeek-web/static");
     let (report, _, _, _) = validate(root, &installed, false)?;
-    let tables = report["tables"].as_array().ok_or("Missing dictionary tables")?;
+    let tables = report["tables"]
+        .as_array()
+        .ok_or("Missing dictionary tables")?;
     for name in ["word_search_documents", "word_search_keys"] {
         if !tables.iter().any(|table| table.as_str() == Some(name)) {
             return Err(format!("Installed dictionary is missing search table {name}").into());

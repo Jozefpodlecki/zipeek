@@ -10,6 +10,29 @@ use zipeek_core::{Hsk2Level, Hsk3Level, HskLevel};
 
 use crate::reducers::browse::{BrowseInput, SearchMode};
 
+fn next_highlight(current: usize, count: usize, down: bool) -> usize {
+    if count == 0 {
+        return 0;
+    }
+    if down {
+        (current + 1) % count
+    } else {
+        (current + count - 1) % count
+    }
+}
+
+#[cfg(test)]
+mod navigation_tests {
+    use super::next_highlight;
+
+    #[test]
+    fn highlight_wraps_and_handles_empty_options() {
+        assert_eq!(next_highlight(2, 3, true), 0);
+        assert_eq!(next_highlight(0, 3, false), 2);
+        assert_eq!(next_highlight(0, 0, true), 0);
+    }
+}
+
 #[function_component(BrowseSearchForm)]
 pub(crate) fn browse_search_form() -> Html {
     let state = use_browse();
@@ -52,14 +75,13 @@ pub(crate) fn browse_search_form() -> Html {
             "ArrowDown" => {
                 event.prevent_default();
                 if !filter_options.is_empty() {
-                    highlighted.set((*highlighted + 1) % filter_options.len());
+                    highlighted.set(next_highlight(*highlighted, filter_options.len(), true));
                 }
             }
             "ArrowUp" => {
                 event.prevent_default();
                 if !filter_options.is_empty() {
-                    highlighted
-                        .set((*highlighted + filter_options.len() - 1) % filter_options.len());
+                    highlighted.set(next_highlight(*highlighted, filter_options.len(), false));
                 }
             }
             "Enter" => {

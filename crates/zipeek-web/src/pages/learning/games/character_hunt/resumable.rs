@@ -7,7 +7,11 @@ use crate::{
 use yew::prelude::*;
 use zipeek_exercises::character_hunt::Candidate;
 
-use super::{config::{HuntConfig, VocabularySource}, session::HuntSession, vocabulary::load_candidates};
+use super::{
+    config::{HuntConfig, VocabularySource},
+    session::HuntSession,
+    vocabulary::load_candidates,
+};
 
 #[derive(Properties, PartialEq)]
 pub struct ResumableCharacterHuntProps {
@@ -42,7 +46,10 @@ pub fn resumable_character_hunt(props: &ResumableCharacterHuntProps) -> Html {
         });
     }
 
-    let current = candidates.as_ref().filter(|(key, _)| key == &source).map(|(_, value)| value);
+    let current = candidates
+        .as_ref()
+        .filter(|(key, _)| key == &source)
+        .map(|(_, value)| value);
     let content = match current {
         None => html! {
             <p role="status">{"Loading Character Hunt vocabulary…"}</p>

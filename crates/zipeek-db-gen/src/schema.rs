@@ -1,5 +1,5 @@
 use crate::database::DbError;
-use zipeek_db::native::{Parameters, Connection};
+use zipeek_db::native::{Connection, Parameters};
 
 pub const SCHEMA_SQL: &str = include_str!("schema.sql");
 

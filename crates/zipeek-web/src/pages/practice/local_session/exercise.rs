@@ -47,11 +47,17 @@ fn render_generation_error(
     message: &str,
     on_retry: Callback<MouseEvent>,
 ) -> Html {
-    let explanation = if message.contains("model_mismatch") || message.contains("model unavailable") {
+    let explanation = if message.contains("model_mismatch") || message.contains("model unavailable")
+    {
         "The selected AI model does not match the model loaded by the server. Refresh your AI model selection. No score was recorded."
-    } else if message.contains("schema_rejected") || message.contains("strict image-scene JSON schema") {
+    } else if message.contains("schema_rejected")
+        || message.contains("strict image-scene JSON schema")
+    {
         "The AI provider rejected the scene's structured-output request before an image could be generated. No score was recorded."
-    } else if message.contains("AI request rejected") || message.contains("HTTP 400") || message.contains("HTTP 422") {
+    } else if message.contains("AI request rejected")
+        || message.contains("HTTP 400")
+        || message.contains("HTTP 422")
+    {
         "The AI provider rejected the generation request. No score was recorded."
     } else {
         "The generated exercise could not be validated or completed. No score was recorded."
@@ -115,4 +121,3 @@ fn render_generation_status(step: &PracticeStep, vocabulary: &HashMap<String, St
         }
     }
 }
-

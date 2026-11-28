@@ -42,7 +42,9 @@ impl ImageVocabularyOptions {
             return self;
         }
         let mut next = Self { grid_size, ..self };
-        next.correct_count = next.correct_count.min((next.choice_count() - 1).min(8) as u8);
+        next.correct_count = next
+            .correct_count
+            .min((next.choice_count() - 1).min(8) as u8);
         next
     }
 }
@@ -91,7 +93,9 @@ pub enum ImageQuestionError {
 impl std::fmt::Display for ImageQuestionError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let text = match self {
-            Self::NotEnoughVisualWords => "Not enough distinct, visually depictable words in this Word Set",
+            Self::NotEnoughVisualWords => {
+                "Not enough distinct, visually depictable words in this Word Set"
+            }
             Self::DuplicateWordId => "The Word Set contains duplicate word identifiers",
             Self::InvalidSelection => "Select valid picture answers before checking",
             Self::InvalidQuestion => "Generated image question is not internally consistent",
@@ -104,7 +108,11 @@ impl std::error::Error for ImageQuestionError {}
 
 impl ImageQuestion {
     pub fn validate(&self) -> Result<(), ImageQuestionError> {
-        let ids = self.options.iter().map(|word| word.id).collect::<BTreeSet<_>>();
+        let ids = self
+            .options
+            .iter()
+            .map(|word| word.id)
+            .collect::<BTreeSet<_>>();
         if !self.mode.valid_options_count(self.options.len())
             || ids.len() != self.options.len()
             || self.correct_ids.len() != self.mode.required_count()
@@ -128,7 +136,9 @@ impl ImageQuestion {
         if selected.is_empty()
             || (self.mode != ImageQuestionMode::SelectAll
                 && selected.len() != self.mode.required_count())
-            || selected.iter().any(|id| !self.options.iter().any(|option| option.id == *id))
+            || selected
+                .iter()
+                .any(|id| !self.options.iter().any(|option| option.id == *id))
         {
             return Err(ImageQuestionError::InvalidSelection);
         }

@@ -135,7 +135,11 @@ fn generated_prompt_only_names_correct_visual_subjects() {
             assert!(question.prompt.contains(&option.english));
         }
     }
-    assert!(question.prompt.starts_with("Depict these concrete subjects clearly"));
+    assert!(
+        question
+            .prompt
+            .starts_with("Depict these concrete subjects clearly")
+    );
 }
 
 #[test]
@@ -192,11 +196,13 @@ fn ineligible_overlong_hanzi_cannot_enter_image_question() {
 #[test]
 fn configured_grid_sizes_and_answer_counts_are_deterministic() {
     use super::ImageVocabularyOptions;
-    let pool = (1..=24).map(|id| VisualWord {
-        id,
-        hanzi: format!("字{id}"),
-        english: format!("object {}", char::from(b'a' + (id - 1) as u8)),
-    }).collect::<Vec<_>>();
+    let pool = (1..=24)
+        .map(|id| VisualWord {
+            id,
+            hanzi: format!("字{id}"),
+            english: format!("object {}", char::from(b'a' + (id - 1) as u8)),
+        })
+        .collect::<Vec<_>>();
     for (size, targets) in [(2, 1), (3, 4), (4, 8)] {
         let mode = ImageQuestionMode::Grid(ImageVocabularyOptions {
             grid_size: size,
@@ -215,13 +221,25 @@ fn configured_grid_sizes_and_answer_counts_are_deterministic() {
 fn configured_grids_reject_invalid_dimensions_and_counts() {
     use super::ImageVocabularyOptions;
     for (size, targets) in [(1, 1), (2, 0), (2, 4), (3, 9), (4, 9), (5, 1)] {
-        let options = ImageVocabularyOptions { grid_size: size, correct_count: targets };
+        let options = ImageVocabularyOptions {
+            grid_size: size,
+            correct_count: targets,
+        };
         assert!(!options.valid());
     }
-    let mode = ImageQuestionMode::Grid(ImageVocabularyOptions { grid_size: 2, correct_count: 1 });
+    let mode = ImageQuestionMode::Grid(ImageVocabularyOptions {
+        grid_size: 2,
+        correct_count: 1,
+    });
     let current = BTreeSet::from([1]);
-    assert_eq!(super::toggle_selection(&current, mode, 2), BTreeSet::from([2]));
-    let mode = ImageQuestionMode::Grid(ImageVocabularyOptions { grid_size: 3, correct_count: 2 });
+    assert_eq!(
+        super::toggle_selection(&current, mode, 2),
+        BTreeSet::from([2])
+    );
+    let mode = ImageQuestionMode::Grid(ImageVocabularyOptions {
+        grid_size: 3,
+        correct_count: 2,
+    });
     let current = BTreeSet::from([1, 2]);
     assert_eq!(super::toggle_selection(&current, mode, 3), current);
 }
@@ -240,11 +258,23 @@ fn nonvisual_idioms_and_abstract_concepts_are_not_picture_answers() {
 #[test]
 fn confusable_targets_and_distractors_are_not_selected_together() {
     let mut pool = words();
-    pool.push(VisualWord { id: 99, hanzi: "小狗".into(), english: "puppy".into() });
-    pool.push(VisualWord { id: 100, hanzi: "小猫".into(), english: "kitten".into() });
+    pool.push(VisualWord {
+        id: 99,
+        hanzi: "小狗".into(),
+        english: "puppy".into(),
+    });
+    pool.push(VisualWord {
+        id: 100,
+        hanzi: "小猫".into(),
+        english: "kitten".into(),
+    });
     for seed in 0..32 {
         let question = prepare(&pool, ImageQuestionMode::SelectAll, seed).unwrap();
-        let meanings = question.options.iter().map(|word| word.english.as_str()).collect::<Vec<_>>();
+        let meanings = question
+            .options
+            .iter()
+            .map(|word| word.english.as_str())
+            .collect::<Vec<_>>();
         assert!(!(meanings.contains(&"dog") && meanings.contains(&"puppy")));
         assert!(!(meanings.contains(&"cat") && meanings.contains(&"kitten")));
     }
@@ -268,10 +298,20 @@ fn dictionary_visual_candidates_require_concrete_nouns() {
     let words = vec![
         make(1, "apple", PartOfSpeech::Noun),
         make(2, "to look", PartOfSpeech::Verb),
-        make(3, "not knowing anything at all (idiom)", PartOfSpeech::Idiom),
+        make(
+            3,
+            "not knowing anything at all (idiom)",
+            PartOfSpeech::Idiom,
+        ),
         make(4, "subordinate", PartOfSpeech::Noun),
         make(5, "camera", PartOfSpeech::Noun),
     ];
     let candidates = super::candidates_from_dictionary(&words);
-    assert_eq!(candidates.iter().map(|word| word.english.as_str()).collect::<Vec<_>>(), vec!["apple", "camera"]);
+    assert_eq!(
+        candidates
+            .iter()
+            .map(|word| word.english.as_str())
+            .collect::<Vec<_>>(),
+        vec!["apple", "camera"]
+    );
 }

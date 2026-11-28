@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use super::{AiServer, fixture_backend::FixtureBackend};
 use zipeek_ai_core::{
-    GenerationBackend, GenerationCancellation, GenerationError, GenerationEvent,
-    GenerationFuture, GenerationRequest,
+    GenerationBackend, GenerationCancellation, GenerationError, GenerationEvent, GenerationFuture,
+    GenerationRequest,
 };
 
 struct SceneBackend {
@@ -157,7 +157,10 @@ async fn nonstreaming_rejects_backend_without_completion_marker() {
     )
     .await;
     assert!(response.starts_with("HTTP/1.1 502"), "{response}");
-    assert!(response.contains("without a completion marker"), "{response}");
+    assert!(
+        response.contains("without a completion marker"),
+        "{response}"
+    );
     assert!(!response.contains("finish_reason"), "{response}");
 }
 
@@ -264,7 +267,11 @@ async fn scene_json_completion_preserves_a_valid_model_json_object() {
 
 #[tokio::test]
 async fn scene_sse_stream_assembles_fragmented_json_without_changing_content() {
-    let chunks = [r#"{"sen"#, r#"tence":"A cat "#, r#"watches a dog by a tree."}"#];
+    let chunks = [
+        r#"{"sen"#,
+        r#"tence":"A cat "#,
+        r#"watches a dog by a tree."}"#,
+    ];
     let response = send_with_backend(
         "POST",
         "/v1/chat/completions",
@@ -334,7 +341,9 @@ async fn websocket_client_with_backend(
         .run("127.0.0.1:0".parse().unwrap())
         .await
         .unwrap();
-    let mut connection = tokio::net::TcpStream::connect(server.address()).await.unwrap();
+    let mut connection = tokio::net::TcpStream::connect(server.address())
+        .await
+        .unwrap();
     let request = format!(
         "GET /v1/realtime HTTP/1.1\r\nHost: localhost\r\nOrigin: {origin}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
     );
@@ -342,8 +351,13 @@ async fn websocket_client_with_backend(
     let mut headers = Vec::new();
     loop {
         let mut byte = [0u8; 1];
-        tokio::time::timeout(std::time::Duration::from_secs(5), connection.read_exact(&mut byte))
-            .await.unwrap().unwrap();
+        tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            connection.read_exact(&mut byte),
+        )
+        .await
+        .unwrap()
+        .unwrap();
         headers.push(byte[0]);
         if headers.ends_with(b"\r\n\r\n") {
             break;
@@ -365,7 +379,11 @@ async fn send_ws_text(connection: &mut tokio::net::TcpStream, text: &str) {
     }
     let mask = [1u8, 2, 3, 4];
     frame.extend_from_slice(&mask);
-    frame.extend(body.iter().enumerate().map(|(index, byte)| *byte ^ mask[index % 4]));
+    frame.extend(
+        body.iter()
+            .enumerate()
+            .map(|(index, byte)| *byte ^ mask[index % 4]),
+    );
     connection.write_all(&frame).await.unwrap();
 }
 
@@ -375,17 +393,25 @@ async fn recv_ws_text(connection: &mut tokio::net::TcpStream) -> String {
             let mut header = [0u8; 2];
             connection.read_exact(&mut header).await.unwrap();
             let len = match header[1] & 0x7f {
-                126 => { let mut len = [0u8; 2]; connection.read_exact(&mut len).await.unwrap(); u16::from_be_bytes(len) as usize }
+                126 => {
+                    let mut len = [0u8; 2];
+                    connection.read_exact(&mut len).await.unwrap();
+                    u16::from_be_bytes(len) as usize
+                }
                 127 => panic!("test does not support 64-bit frames"),
                 value => value as usize,
             };
             assert_eq!(header[1] & 0x80, 0);
             let mut body = vec![0u8; len];
             connection.read_exact(&mut body).await.unwrap();
-            if header[0] & 0x0f == 1 { return String::from_utf8(body).unwrap(); }
+            if header[0] & 0x0f == 1 {
+                return String::from_utf8(body).unwrap();
+            }
             assert_eq!(header[0] & 0x0f, 0x8);
         }
-    }).await.unwrap()
+    })
+    .await
+    .unwrap()
 }
 
 #[tokio::test]
@@ -395,14 +421,39 @@ async fn websocket_upgrades_and_delivers_typed_completion() {
     assert!(status.starts_with("HTTP/1.1 101"), "{status}");
     send_ws_text(&mut stream, r#"{"type":"ping","request_id":"check"}"#).await;
     let pong: ServerFrame = serde_json::from_str(&recv_ws_text(&mut stream).await).unwrap();
-    assert_eq!(pong, ServerFrame::Pong { request_id: "check".into() });
-    send_ws_text(&mut stream, r#"{"type":"start","request_id":"r1","prompt":"hello"}"#).await;
+    assert_eq!(
+        pong,
+        ServerFrame::Pong {
+            request_id: "check".into()
+        }
+    );
+    send_ws_text(
+        &mut stream,
+        r#"{"type":"start","request_id":"r1","prompt":"hello"}"#,
+    )
+    .await;
     let started: ServerFrame = serde_json::from_str(&recv_ws_text(&mut stream).await).unwrap();
-    assert_eq!(started, ServerFrame::Started { request_id: "r1".into() });
+    assert_eq!(
+        started,
+        ServerFrame::Started {
+            request_id: "r1".into()
+        }
+    );
     let delta: ServerFrame = serde_json::from_str(&recv_ws_text(&mut stream).await).unwrap();
-    assert_eq!(delta, ServerFrame::Delta { request_id: "r1".into(), text: "你好".into() });
+    assert_eq!(
+        delta,
+        ServerFrame::Delta {
+            request_id: "r1".into(),
+            text: "你好".into()
+        }
+    );
     let completed: ServerFrame = serde_json::from_str(&recv_ws_text(&mut stream).await).unwrap();
-    assert_eq!(completed, ServerFrame::Completed { request_id: "r1".into() });
+    assert_eq!(
+        completed,
+        ServerFrame::Completed {
+            request_id: "r1".into()
+        }
+    );
 }
 
 #[tokio::test]
@@ -410,7 +461,6 @@ async fn websocket_rejects_untrusted_origin_before_upgrade() {
     let (_stream, status, _server) = websocket_client("https://untrusted.example").await;
     assert!(status.starts_with("HTTP/1.1 403"), "{status}");
 }
-
 
 struct WaitForCancellationBackend;
 
@@ -437,23 +487,40 @@ impl GenerationBackend for WaitForCancellationBackend {
 async fn websocket_cancellation_terminates_active_generation() {
     use zipeek_ai_protocol::realtime::ServerFrame;
     let (mut stream, status, _server) = websocket_client_with_backend(
-        "http://localhost:1420", Arc::new(WaitForCancellationBackend),
-    ).await;
+        "http://localhost:1420",
+        Arc::new(WaitForCancellationBackend),
+    )
+    .await;
     assert!(status.starts_with("HTTP/1.1 101"), "{status}");
-    send_ws_text(&mut stream, r#"{"type":"start","request_id":"first","prompt":"hello"}"#).await;
+    send_ws_text(
+        &mut stream,
+        r#"{"type":"start","request_id":"first","prompt":"hello"}"#,
+    )
+    .await;
     assert_eq!(
         serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
-        ServerFrame::Started { request_id: "first".into() }
+        ServerFrame::Started {
+            request_id: "first".into()
+        }
     );
-    send_ws_text(&mut stream, r#"{"type":"start","request_id":"second","prompt":"hello"}"#).await;
+    send_ws_text(
+        &mut stream,
+        r#"{"type":"start","request_id":"second","prompt":"hello"}"#,
+    )
+    .await;
     assert_eq!(
         serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
-        ServerFrame::Failed { request_id: "second".into(), message: "connection already has an active request".into() }
+        ServerFrame::Failed {
+            request_id: "second".into(),
+            message: "connection already has an active request".into()
+        }
     );
     send_ws_text(&mut stream, r#"{"type":"cancel","request_id":"first"}"#).await;
     assert_eq!(
         serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
-        ServerFrame::Cancelled { request_id: "first".into() }
+        ServerFrame::Cancelled {
+            request_id: "first".into()
+        }
     );
 }
 
@@ -461,13 +528,15 @@ async fn websocket_cancellation_terminates_active_generation() {
 async fn websocket_rejects_empty_successful_generation() {
     use zipeek_ai_protocol::realtime::ServerFrame;
 
-    let (mut stream, status, _server) = websocket_client_with_backend(
-        "http://localhost:1420",
-        Arc::new(EmptyCompletionBackend),
+    let (mut stream, status, _server) =
+        websocket_client_with_backend("http://localhost:1420", Arc::new(EmptyCompletionBackend))
+            .await;
+    assert!(status.starts_with("HTTP/1.1 101"), "{status}");
+    send_ws_text(
+        &mut stream,
+        r#"{"type":"start","request_id":"empty","prompt":"hello"}"#,
     )
     .await;
-    assert!(status.starts_with("HTTP/1.1 101"), "{status}");
-    send_ws_text(&mut stream, r#"{"type":"start","request_id":"empty","prompt":"hello"}"#).await;
     assert_eq!(
         serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
         ServerFrame::Started {
@@ -489,7 +558,6 @@ async fn websocket_rejects_empty_successful_generation() {
         }
     );
 }
-
 
 struct DeltaThenWaitBackend;
 
@@ -517,14 +585,20 @@ impl GenerationBackend for DeltaThenWaitBackend {
 #[tokio::test]
 async fn websocket_cancellation_discards_pending_deltas_and_terminates() {
     use zipeek_ai_protocol::realtime::ServerFrame;
-    let (mut stream, status, _server) = websocket_client_with_backend(
-        "http://localhost:1420", Arc::new(DeltaThenWaitBackend),
-    ).await;
+    let (mut stream, status, _server) =
+        websocket_client_with_backend("http://localhost:1420", Arc::new(DeltaThenWaitBackend))
+            .await;
     assert!(status.starts_with("HTTP/1.1 101"), "{status}");
-    send_ws_text(&mut stream, r#"{"type":"start","request_id":"r","prompt":"hello"}"#).await;
+    send_ws_text(
+        &mut stream,
+        r#"{"type":"start","request_id":"r","prompt":"hello"}"#,
+    )
+    .await;
     assert_eq!(
         serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
-        ServerFrame::Started { request_id: "r".into() }
+        ServerFrame::Started {
+            request_id: "r".into()
+        }
     );
     send_ws_text(&mut stream, r#"{"type":"cancel","request_id":"r"}"#).await;
     let mut terminal = false;
@@ -544,37 +618,64 @@ async fn websocket_cancellation_discards_pending_deltas_and_terminates() {
 
 #[tokio::test]
 async fn sse_empty_generation_emits_error_instead_of_stop() {
-    let request = r#"{"model":"fixture","messages":[{"role":"user","content":"hello"}],"stream":true}"#;
+    let request =
+        r#"{"model":"fixture","messages":[{"role":"user","content":"hello"}],"stream":true}"#;
     let response = send_with_backend(
-        "POST", "/v1/chat/completions", request, None,
+        "POST",
+        "/v1/chat/completions",
+        request,
+        None,
         Arc::new(EmptyCompletionBackend),
-    ).await;
+    )
+    .await;
     assert!(response.starts_with("HTTP/1.1 200"), "{response}");
-    assert!(response.contains("model returned an empty response"), "{response}");
-    assert!(!response.contains("\"finish_reason\":\"stop\""), "{response}");
+    assert!(
+        response.contains("model returned an empty response"),
+        "{response}"
+    );
+    assert!(
+        !response.contains("\"finish_reason\":\"stop\""),
+        "{response}"
+    );
 }
 
 #[tokio::test]
 async fn websocket_can_start_another_request_after_cancellation() {
     use zipeek_ai_protocol::realtime::ServerFrame;
     let (mut stream, status, _server) = websocket_client_with_backend(
-        "http://localhost:1420", Arc::new(WaitForCancellationBackend),
-    ).await;
+        "http://localhost:1420",
+        Arc::new(WaitForCancellationBackend),
+    )
+    .await;
     assert!(status.starts_with("HTTP/1.1 101"), "{status}");
     for request_id in ["first", "second"] {
-        send_ws_text(&mut stream, &serde_json::json!({
-            "type": "start", "request_id": request_id, "prompt": "hello"
-        }).to_string()).await;
+        send_ws_text(
+            &mut stream,
+            &serde_json::json!({
+                "type": "start", "request_id": request_id, "prompt": "hello"
+            })
+            .to_string(),
+        )
+        .await;
         assert_eq!(
             serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
-            ServerFrame::Started { request_id: request_id.into() }
+            ServerFrame::Started {
+                request_id: request_id.into()
+            }
         );
-        send_ws_text(&mut stream, &serde_json::json!({
-            "type": "cancel", "request_id": request_id
-        }).to_string()).await;
+        send_ws_text(
+            &mut stream,
+            &serde_json::json!({
+                "type": "cancel", "request_id": request_id
+            })
+            .to_string(),
+        )
+        .await;
         assert_eq!(
             serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
-            ServerFrame::Cancelled { request_id: request_id.into() }
+            ServerFrame::Cancelled {
+                request_id: request_id.into()
+            }
         );
     }
 }
@@ -605,20 +706,28 @@ impl GenerationBackend for OverflowBackend {
 #[tokio::test]
 async fn websocket_backpressure_is_failure_not_user_cancellation() {
     use zipeek_ai_protocol::realtime::ServerFrame;
-    let (mut stream, status, _server) = websocket_client_with_backend(
-        "http://localhost:1420", Arc::new(OverflowBackend),
-    ).await;
+    let (mut stream, status, _server) =
+        websocket_client_with_backend("http://localhost:1420", Arc::new(OverflowBackend)).await;
     assert!(status.starts_with("HTTP/1.1 101"), "{status}");
-    send_ws_text(&mut stream, r#"{"type":"start","request_id":"overflow","prompt":"hello"}"#).await;
+    send_ws_text(
+        &mut stream,
+        r#"{"type":"start","request_id":"overflow","prompt":"hello"}"#,
+    )
+    .await;
     assert_eq!(
         serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
-        ServerFrame::Started { request_id: "overflow".into() }
+        ServerFrame::Started {
+            request_id: "overflow".into()
+        }
     );
     let mut failure = None;
     for _ in 0..40 {
         match serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap() {
             ServerFrame::Delta { request_id, .. } => assert_eq!(request_id, "overflow"),
-            ServerFrame::Failed { request_id, message } => {
+            ServerFrame::Failed {
+                request_id,
+                message,
+            } => {
                 assert_eq!(request_id, "overflow");
                 failure = Some(message);
                 break;
@@ -627,7 +736,9 @@ async fn websocket_backpressure_is_failure_not_user_cancellation() {
         }
     }
     assert!(
-        failure.as_deref().is_some_and(|message| message.contains("consumer capacity")),
+        failure
+            .as_deref()
+            .is_some_and(|message| message.contains("consumer capacity")),
         "expected explicit backpressure failure, got {failure:?}"
     );
 }
@@ -662,17 +773,26 @@ async fn websocket_disconnect_cancels_generation_worker() {
     let (mut stream, status, _server) = websocket_client_with_backend(
         "http://localhost:1420",
         Arc::new(CancellationObservedBackend(cancelled.clone())),
-    ).await;
+    )
+    .await;
     assert!(status.starts_with("HTTP/1.1 101"), "{status}");
-    send_ws_text(&mut stream, r#"{"type":"start","request_id":"gone","prompt":"hello"}"#).await;
+    send_ws_text(
+        &mut stream,
+        r#"{"type":"start","request_id":"gone","prompt":"hello"}"#,
+    )
+    .await;
     assert_eq!(
         serde_json::from_str::<ServerFrame>(&recv_ws_text(&mut stream).await).unwrap(),
-        ServerFrame::Started { request_id: "gone".into() }
+        ServerFrame::Started {
+            request_id: "gone".into()
+        }
     );
     drop(stream);
     tokio::time::timeout(std::time::Duration::from_secs(3), async {
         while !cancelled.load(Ordering::SeqCst) {
             tokio::time::sleep(std::time::Duration::from_millis(10)).await;
         }
-    }).await.expect("disconnect should cancel the active generation");
+    })
+    .await
+    .expect("disconnect should cancel the active generation");
 }

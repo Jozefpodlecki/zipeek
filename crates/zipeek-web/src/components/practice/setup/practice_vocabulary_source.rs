@@ -12,8 +12,8 @@ use crate::{
     hooks::use_dictionary,
     services::word_sets::{self, UserWordSet},
 };
-use wasm_bindgen_futures::spawn_local;
 use std::{cell::Cell, rc::Rc};
+use wasm_bindgen_futures::spawn_local;
 
 #[derive(Properties, PartialEq)]
 pub struct PracticeVocabularySourceProps {

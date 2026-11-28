@@ -18,10 +18,7 @@ pub struct SpeechReply {
     pub content_type: &'static str,
 }
 
-pub(super) async fn request(
-    operation: String,
-    bytes: Vec<u8>,
-) -> Result<SpeechReply, SpeechError> {
+pub(super) async fn request(operation: String, bytes: Vec<u8>) -> Result<SpeechReply, SpeechError> {
     let operation = SpeechOperation::parse(&operation)?;
     if bytes.len() > operation.max_input_bytes() {
         return Err(SpeechError::PayloadTooLarge);
@@ -36,7 +33,8 @@ pub(super) async fn request(
             &[],
             MAX_RESPONSE,
             Duration::from_secs(120),
-        ).map_err(SpeechError::Transport)?;
+        )
+        .map_err(SpeechError::Transport)?;
         if status != 200 {
             return Err(SpeechError::Http(status));
         }

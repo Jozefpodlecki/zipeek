@@ -44,10 +44,15 @@ pub(super) fn matches_schema(value: &Value, schema: &Value) -> bool {
         Some("integer") => value.as_i64().is_some_and(|v| v >= 0),
         Some("array") => value.as_array().is_some_and(|values| {
             let minimum = schema.get("minItems").and_then(Value::as_u64).unwrap_or(0);
-            let maximum = schema.get("maxItems").and_then(Value::as_u64).unwrap_or(u64::MAX);
-            (values.len() as u64) >= minimum && (values.len() as u64) <= maximum && schema
-                .get("items")
-                .is_some_and(|item| values.iter().all(|value| matches_schema(value, item)))
+            let maximum = schema
+                .get("maxItems")
+                .and_then(Value::as_u64)
+                .unwrap_or(u64::MAX);
+            (values.len() as u64) >= minimum
+                && (values.len() as u64) <= maximum
+                && schema
+                    .get("items")
+                    .is_some_and(|item| values.iter().all(|value| matches_schema(value, item)))
         }),
         Some("object") => {
             let Some(fields) = schema.get("properties").and_then(Value::as_object) else {
@@ -77,10 +82,19 @@ mod tests {
         for (format, expected) in [
             (GenerationFormat::ImageScene, image_scene::json_schema()),
             (GenerationFormat::SentencePair, sentence_pair_json_schema()),
-            (GenerationFormat::TranslationEvaluation, evaluation_json_schema()),
+            (
+                GenerationFormat::TranslationEvaluation,
+                evaluation_json_schema(),
+            ),
             (GenerationFormat::Matching, structured_schema::matching()),
-            (GenerationFormat::StoryBuilder, structured_schema::story_builder()),
-            (GenerationFormat::StorySentences, structured_schema::story_sentences()),
+            (
+                GenerationFormat::StoryBuilder,
+                structured_schema::story_builder(),
+            ),
+            (
+                GenerationFormat::StorySentences,
+                structured_schema::story_sentences(),
+            ),
             (
                 GenerationFormat::ReadingComprehension,
                 structured_schema::reading_draft(),
@@ -129,5 +143,4 @@ mod tests {
         wrong["question_type"] = json!("invalid");
         assert!(!matches_schema(&wrong, &schema));
     }
-
 }

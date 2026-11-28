@@ -4,7 +4,7 @@ use thiserror::Error;
 use wasm_bindgen::JsValue;
 
 #[derive(Debug, Error)]
-pub(crate) enum TauriError {
+pub enum TauriError {
     #[error("Tauri bridge unavailable")]
     BridgeUnavailable,
     #[error("Tauri API unavailable: {0}")]
@@ -30,7 +30,7 @@ struct IpcError {
     details: Option<String>,
 }
 
-pub(crate) fn message(value: JsValue) -> String {
+pub fn message(value: JsValue) -> String {
     if let Ok(error) = serde_wasm_bindgen::from_value::<IpcError>(value.clone()) {
         return error
             .details

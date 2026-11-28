@@ -18,7 +18,6 @@ pub(super) fn matching_tile_classes(matched: bool, incorrect: bool, selected: bo
         "text-center",
         "font-medium",
         "break-words",
-        "text-ink",
         "transition-colors",
         "duration-150",
         "motion-reduce:transition-none",
@@ -27,13 +26,13 @@ pub(super) fn matching_tile_classes(matched: bool, incorrect: bool, selected: bo
         "focus-visible:outline-offset-2",
         "focus-visible:outline-accent",
         if matched {
-            "border-line bg-surface"
+            "border-line/50 bg-raised/30 text-muted cursor-default"
         } else if incorrect {
-            "border-rose-500 bg-rose-500/10 motion-safe:animate-match-shake"
+            "border-rose-500 bg-rose-500/10 text-ink motion-safe:animate-match-shake"
         } else if selected {
-            "border-brand-action bg-accent-soft ring-1 ring-brand-action"
+            "border-brand-action bg-accent-soft text-ink ring-1 ring-brand-action"
         } else {
-            "border-line bg-raised hover:border-brand-action hover:bg-accent-soft"
+            "border-line bg-raised text-ink hover:border-brand-action hover:bg-accent-soft"
         }
     )
 }

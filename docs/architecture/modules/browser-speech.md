@@ -1,0 +1,19 @@
+# Browser speech integration (R706 WIP)
+
+The `zipeek-browser::local_speech` API is the browser speech boundary used by Yew. Local speech remains opt-in, limited to trusted origins, and uses the existing local HTTP endpoint or Tauri IPC bridge. No personal recording data is sent to another origin by this refactor.
+
+## Typed state and ownership
+
+`LocalState` tracks an opaque `SpeechGeneration`, an `OperationKind`, an abort controller, and separate playback and capture state. The generation token prevents stale asynchronous responses from operating on the current session. Cancellation invalidates the generation, aborts requests, pauses playback, stops microphone tracks and releases temporary URLs and audio contexts.
+
+`media::ObjectUrl` owns a generated object URL until transferred into state or the prepared-audio handle. Dropping an uncommitted URL revokes it. `media::AudioDecoder` wraps a typed `AudioContext`; explicit close awaits the browser promise and its drop fallback initiates closure if an async operation is dropped. Audio clips are validated before encoding as mono PCM16.
+
+`SpeechError` names common browser failure categories (permission, device, unsupported API, recording, decoding, playback, transport, invalid audio and cancellation). Public Yew callers keep their existing `Result<_, JsValue>` surface and receive user-readable errors through the browser boundary; an API-breaking change to expose typed errors outside `zipeek-browser` requires separate review.
+
+## Browser API policy
+
+Use typed pinned `web-sys` APIs for `Blob`, `MediaRecorder`, `AudioContext`, `AudioBuffer`, microphone streams, `RequestInit`, `Response`, `WebSocket`, playback elements, `Url` and abort signals. Keep reflective JavaScript interop confined to the Tauri-injected command bridge and dynamically registered `AudioWorkletNode`/port lifecycle, where the custom processor boundary benefits from explicit isolation. Do not add generic constructor reflection for an API that has enabled `web-sys` bindings.
+
+## Acceptance pending
+
+This is a source-level WIP and is not accepted until the WASM target builds and browser behavior is exercised. Run `cargo fmt --all -- --check`, `cargo test --locked -p zipeek-browser`, `cargo check --locked -p zipeek-browser --target wasm32-unknown-unknown`, and `cargo clippy --locked -p zipeek-browser --all-targets --target wasm32-unknown-unknown -- -D warnings`. Check both hosted and Tauri speech paths, mic permission rejection, unavailable device, rapid capture cancel/restart, TTS replay and stale response, waveform progress, WAV export, live WebSocket streaming and worklet teardown, navigating away during capture, and audio URL/resource disposal. None of these runtime checks ran in the package environment.

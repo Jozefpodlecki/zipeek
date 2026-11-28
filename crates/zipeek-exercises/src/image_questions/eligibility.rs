@@ -7,8 +7,12 @@ use super::model::{ImageQuestionError, VisualWord};
 fn visual_name(text: &str) -> Option<String> {
     let primary = text.split([';', '|']).next()?.trim();
     if primary.len() > 48
-        || ['(', ')', '/', ':'].iter().any(|character| primary.contains(*character))
-        || primary.chars().any(|character| character.is_control() || character.is_ascii_digit())
+        || ['(', ')', '/', ':']
+            .iter()
+            .any(|character| primary.contains(*character))
+        || primary
+            .chars()
+            .any(|character| character.is_control() || character.is_ascii_digit())
     {
         return None;
     }
@@ -21,17 +25,49 @@ fn visual_name(text: &str) -> Option<String> {
     let lower = name.to_ascii_lowercase();
     if name.is_empty()
         || name.split_whitespace().count() > 3
-        || !name.chars().all(|character| character.is_ascii_alphabetic() || matches!(character, ' ' | '-'))
+        || !name
+            .chars()
+            .all(|character| character.is_ascii_alphabetic() || matches!(character, ' ' | '-'))
     {
         return None;
     }
     const NON_VISUAL: [&str; 36] = [
-        "classifier", "particle", "measure word", "surname", "prefix", "suffix",
-        "variant", "abbreviation", "idiom", "phrase", "expression", "concept",
-        "meaning", "belief", "decision", "determination", "thought", "knowledge",
-        "understanding", "emotion", "feeling", "ability", "level", "rank", "status",
-        "subordinate", "glance", "look", "silence", "nothing", "anything",
-        "something", "person", "people", "thing", "someone",
+        "classifier",
+        "particle",
+        "measure word",
+        "surname",
+        "prefix",
+        "suffix",
+        "variant",
+        "abbreviation",
+        "idiom",
+        "phrase",
+        "expression",
+        "concept",
+        "meaning",
+        "belief",
+        "decision",
+        "determination",
+        "thought",
+        "knowledge",
+        "understanding",
+        "emotion",
+        "feeling",
+        "ability",
+        "level",
+        "rank",
+        "status",
+        "subordinate",
+        "glance",
+        "look",
+        "silence",
+        "nothing",
+        "anything",
+        "something",
+        "person",
+        "people",
+        "thing",
+        "someone",
     ];
     if lower.starts_with("to ")
         || lower.starts_with("not ")
@@ -49,11 +85,14 @@ pub fn candidates_from_dictionary(words: &[Word]) -> Vec<VisualWord> {
     words
         .iter()
         .filter(|word| {
-            !word.part_of_speech.iter().any(|kind| {
-                matches!(kind, PartOfSpeech::Idiom | PartOfSpeech::FixedExpression)
-            }) && word.part_of_speech.iter().any(|kind| {
-                matches!(kind, PartOfSpeech::Noun | PartOfSpeech::NounMorpheme)
-            })
+            !word
+                .part_of_speech
+                .iter()
+                .any(|kind| matches!(kind, PartOfSpeech::Idiom | PartOfSpeech::FixedExpression))
+                && word
+                    .part_of_speech
+                    .iter()
+                    .any(|kind| matches!(kind, PartOfSpeech::Noun | PartOfSpeech::NounMorpheme))
         })
         .filter_map(|word| {
             let english = visual_name(word.english.as_deref()?)?;
@@ -88,8 +127,10 @@ pub(super) fn confusable(a: &str, b: &str) -> bool {
     let a = concept_family(a);
     let b = concept_family(b);
     a == b
-        || a.split_whitespace().all(|word| b.split_whitespace().any(|other| word == other))
-        || b.split_whitespace().all(|word| a.split_whitespace().any(|other| word == other))
+        || a.split_whitespace()
+            .all(|word| b.split_whitespace().any(|other| word == other))
+        || b.split_whitespace()
+            .all(|word| a.split_whitespace().any(|other| word == other))
 }
 
 pub(super) fn eligible_words(words: &[VisualWord]) -> Result<Vec<VisualWord>, ImageQuestionError> {

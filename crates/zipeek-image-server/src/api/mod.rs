@@ -72,8 +72,8 @@ async fn image(
         .await
         .map_err(|_| ApiError::StorageFailure)?
         .ok_or(ApiError::ImageNotFound)?;
-    let content_type = HeaderValue::from_str(&metadata.media_type)
-        .map_err(|_| ApiError::InvalidMetadata)?;
+    let content_type =
+        HeaderValue::from_str(&metadata.media_type).map_err(|_| ApiError::InvalidMetadata)?;
     Ok((
         [
             (header::CONTENT_TYPE, content_type),

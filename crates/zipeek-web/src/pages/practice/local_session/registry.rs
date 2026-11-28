@@ -41,8 +41,6 @@ pub(super) trait ExerciseDefinition: Sync {
 }
 
 mod authored;
-#[cfg(debug_assertions)]
-mod test_exercise;
 mod character_hunt;
 mod generated;
 mod listening_choice;
@@ -51,12 +49,12 @@ mod sentence_builder;
 mod sentence_transformation;
 mod speaking;
 mod spot_mistake;
+#[cfg(debug_assertions)]
+mod test_exercise;
 mod vocabulary;
 mod write_hanzi;
 
 use authored::AuthoredDefinition;
-#[cfg(debug_assertions)]
-use test_exercise::TestExerciseDefinition;
 use character_hunt::CharacterHuntDefinition;
 use generated::GeneratedDefinition;
 use listening_choice::ListeningChoiceDefinition;
@@ -65,6 +63,8 @@ use sentence_builder::SentenceBuilderDefinition;
 use sentence_transformation::SentenceTransformationDefinition;
 use speaking::SpeakingDefinition;
 use spot_mistake::SpotMistakeDefinition;
+#[cfg(debug_assertions)]
+use test_exercise::TestExerciseDefinition;
 use vocabulary::VocabularyDefinition;
 use write_hanzi::WriteHanziDefinition;
 

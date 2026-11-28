@@ -61,14 +61,22 @@ pub(super) fn image_practice(props: &ImagePracticeProps) -> Html {
     };
     let placement = ImagePlacement::from_seed(props.seed);
     let image_classes = classes!(
-        "order-first", "min-w-0", "flex", "items-start", "justify-center",
+        "order-first",
+        "min-w-0",
+        "flex",
+        "items-start",
+        "justify-center",
         placement.image_order(),
     );
-    let words = props.choices.iter().map(|choice| VisualWord {
-        id: choice.id,
-        hanzi: choice.hanzi.clone(),
-        english: choice.english.clone(),
-    }).collect::<Vec<_>>();
+    let words = props
+        .choices
+        .iter()
+        .map(|choice| VisualWord {
+            id: choice.id,
+            hanzi: choice.hanzi.clone(),
+            english: choice.english.clone(),
+        })
+        .collect::<Vec<_>>();
     let instruction = if props.correct_ids.len() == 1 {
         "Which word is shown?"
     } else {

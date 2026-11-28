@@ -24,7 +24,7 @@ pub struct AppEnvironment {
     pub version: Rc<str>,
     pub navigator: Navigator,
     pub(crate) speech: SpeechService,
-    pub is_tauri: bool,
+    pub is_desktop: bool,
 }
 
 #[derive(Debug, Error)]
@@ -107,18 +107,18 @@ impl AppEnvironment {
 
         let speech = SpeechService::new(window.clone(), mode);
 
-        let is_tauri = Self::detect_tauri(&window)?;
+        let is_desktop = Self::detect_desktop(&window)?;
         let desktop_assets = document
             .query_selector("meta[name=zipeek-platform][content=desktop]")
             .ok()
             .flatten()
             .is_some();
-        if desktop_assets && !is_tauri {
+        if desktop_assets && !is_desktop {
             return Err(AppEnvironmentError::DatabaseBackend(
                 "Desktop assets require native Tauri IPC".into(),
             ));
         }
-        let backend = if is_tauri {
+        let backend = if is_desktop {
             crate::services::database::backend::DatabaseBackend::Native
         } else {
             crate::services::database::backend::DatabaseBackend::Browser
@@ -137,20 +137,13 @@ impl AppEnvironment {
             version: Rc::from(env!("CARGO_PKG_VERSION")),
             navigator,
             speech,
-            is_tauri,
+            is_desktop,
         })
     }
 
-    pub(crate) fn detect_tauri(window: &Window) -> Result<bool, AppEnvironmentError> {
-        use crate::services::tauri::{TauriError, TauriService};
-
-        let service = match TauriService::new(window) {
-            Ok(service) => service,
-            Err(TauriError::BridgeUnavailable | TauriError::ApiUnavailable(_)) => return Ok(false),
-            Err(error) => return Err(AppEnvironmentError::CheckFailed(error.to_string())),
-        };
-        service
-            .is_tauri()
+    pub(crate) fn detect_desktop(window: &Window) -> Result<bool, AppEnvironmentError> {
+        zipeek_services::ServiceFactory::initialize(window)
+            .map(|services| services.runtime() == zipeek_services::RuntimeKind::Desktop)
             .map_err(|error| AppEnvironmentError::CheckFailed(error.to_string()))
     }
 

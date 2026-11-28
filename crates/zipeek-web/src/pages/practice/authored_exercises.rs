@@ -58,8 +58,13 @@ impl Reducible for AuthoredAnswer {
                 next.composing = composing;
             }
             AuthoredAction::Check { requires_playback }
-                if !next.checked && !next.composing && !next.input.trim().is_empty()
-                    && (!requires_playback || next.played) => next.checked = true,
+                if !next.checked
+                    && !next.composing
+                    && !next.input.trim().is_empty()
+                    && (!requires_playback || next.played) =>
+            {
+                next.checked = true
+            }
             AuthoredAction::PlaybackSucceeded => {
                 next.played = true;
                 next.audio_error.clear();
@@ -77,7 +82,9 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
     let answer = use_reducer(AuthoredAnswer::default);
     {
         let answer = answer.clone();
-        use_effect_with((props.mode, props.seed), move |_| answer.dispatch(AuthoredAction::Reset));
+        use_effect_with((props.mode, props.seed), move |_| {
+            answer.dispatch(AuthoredAction::Reset)
+        });
     }
     let cloze = &fill_blank::PROMPTS[props.seed as usize % fill_blank::PROMPTS.len()];
     let dictation = &audio_dictation::PROMPTS[props.seed as usize % audio_dictation::PROMPTS.len()];
@@ -103,21 +110,23 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
         let answer = answer.clone();
         Callback::from(move |event: SubmitEvent| {
             event.prevent_default();
-            answer.dispatch(AuthoredAction::Check { requires_playback: is_dictation });
+            answer.dispatch(AuthoredAction::Check {
+                requires_playback: is_dictation,
+            });
         })
     };
     let on_play = {
         let speech = environment.speech.clone();
         let answer = answer.clone();
         let transcript = dictation.transcript.to_owned();
-        Callback::from(move |_: MouseEvent| {
-            match practice_audio::speak(&speech, &transcript) {
+        Callback::from(
+            move |_: MouseEvent| match practice_audio::speak(&speech, &transcript) {
                 Ok(()) => answer.dispatch(AuthoredAction::PlaybackSucceeded),
                 Err(error) => answer.dispatch(AuthoredAction::PlaybackFailed(format!(
                     "Mandarin audio unavailable: {error:?}"
                 ))),
-            }
-        })
+            },
+        )
     };
     let on_continue = {
         let completed = props.on_completed.clone();
@@ -227,15 +236,26 @@ mod tests {
     fn dictation_requires_successful_playback_and_finished_composition() {
         let state = Rc::new(AuthoredAnswer::default())
             .reduce(AuthoredAction::Edit("你好".to_owned(), true))
-            .reduce(AuthoredAction::Check { requires_playback: true });
+            .reduce(AuthoredAction::Check {
+                requires_playback: true,
+            });
         assert!(!state.checked);
-        let state = state.reduce(AuthoredAction::Edit("你好".to_owned(), false))
-            .reduce(AuthoredAction::Check { requires_playback: true });
+        let state = state
+            .reduce(AuthoredAction::Edit("你好".to_owned(), false))
+            .reduce(AuthoredAction::Check {
+                requires_playback: true,
+            });
         assert!(!state.checked);
-        let state = state.reduce(AuthoredAction::PlaybackSucceeded)
-            .reduce(AuthoredAction::Check { requires_playback: true });
+        let state = state
+            .reduce(AuthoredAction::PlaybackSucceeded)
+            .reduce(AuthoredAction::Check {
+                requires_playback: true,
+            });
         assert!(state.checked);
-        assert_eq!(*state.reduce(AuthoredAction::Reset), AuthoredAnswer::default());
+        assert_eq!(
+            *state.reduce(AuthoredAction::Reset),
+            AuthoredAnswer::default()
+        );
     }
 
     #[test]
@@ -243,9 +263,17 @@ mod tests {
         let state = Rc::new(AuthoredAnswer::default())
             .reduce(AuthoredAction::Edit("你好".to_owned(), false))
             .reduce(AuthoredAction::PlaybackFailed("unavailable".to_owned()))
-            .reduce(AuthoredAction::Check { requires_playback: true });
+            .reduce(AuthoredAction::Check {
+                requires_playback: true,
+            });
         assert!(!state.checked);
         assert_eq!(state.audio_error, "unavailable");
-        assert!(state.reduce(AuthoredAction::Check { requires_playback: false }).checked);
+        assert!(
+            state
+                .reduce(AuthoredAction::Check {
+                    requires_playback: false
+                })
+                .checked
+        );
     }
 }

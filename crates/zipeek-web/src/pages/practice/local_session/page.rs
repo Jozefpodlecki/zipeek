@@ -24,6 +24,21 @@ use super::{
     transition::ExerciseTransition,
 };
 
+fn next_retry_revision(current: u32) -> u32 {
+    current.wrapping_add(1)
+}
+
+#[cfg(test)]
+mod revision_tests {
+    use super::next_retry_revision;
+
+    #[test]
+    fn retry_counter_wraps_without_overflow() {
+        assert_eq!(next_retry_revision(0), 1);
+        assert_eq!(next_retry_revision(u32::MAX), 0);
+    }
+}
+
 #[function_component(LocalPracticeSessionPage)]
 pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     let environment = use_app_environment();
@@ -66,13 +81,13 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
             let mut epoch = generation_epoch.borrow_mut();
             *epoch = epoch.wrapping_add(1);
             session.dispatch(SessionAction::Replace(None));
-            restore_retry.set(restore_retry.wrapping_add(1));
+            restore_retry.set(next_retry_revision(*restore_retry));
         })
     };
     let retry_history = {
         let history_retry = history_retry.clone();
         Callback::from(move |_: MouseEvent| {
-            history_retry.set(history_retry.wrapping_add(1));
+            history_retry.set(next_retry_revision(*history_retry));
         })
     };
     {
@@ -329,7 +344,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
         }
         _ => None,
     };
-    let layout_classes = "flex min-h-0 w-full flex-col items-center gap-3 sm:gap-4";
+    let layout_classes = "flex w-full flex-1 flex-col items-center justify-center gap-3 sm:gap-4";
     let content_classes = "w-full min-w-0";
     let transition_step = match &session.snapshot {
         Some(Ok(saved)) if !saved.is_completed() => saved

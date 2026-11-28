@@ -32,7 +32,6 @@ impl ToastBus {
     }
 }
 
-
 #[derive(Clone, PartialEq, Default)]
 struct ToastState {
     sequence: u64,
@@ -57,7 +56,11 @@ impl Reducible for ToastState {
             }
             ToastAction::Dismiss => next.current = None,
             ToastAction::Expire(id) => {
-                if next.current.as_ref().is_some_and(|(current, _)| *current == id) {
+                if next
+                    .current
+                    .as_ref()
+                    .is_some_and(|(current, _)| *current == id)
+                {
                     next.current = None;
                 }
             }
@@ -189,7 +192,13 @@ mod tests {
             kind: ToastKind::Error,
         }));
         let state = state.reduce(ToastAction::Expire(1));
-        assert_eq!(state.current.as_ref().map(|(_, message)| message.text.as_str()), Some("second"));
+        assert_eq!(
+            state
+                .current
+                .as_ref()
+                .map(|(_, message)| message.text.as_str()),
+            Some("second")
+        );
         let state = state.reduce(ToastAction::Expire(2));
         assert!(state.current.is_none());
     }

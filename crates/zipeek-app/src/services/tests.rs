@@ -1,7 +1,7 @@
 use super::{
     NativeServices, ServiceError,
     health::{HEALTH_TIMEOUT, health_ready_at},
-    registry::{ManagedProcess, SERVICE_DEFINITIONS, ServiceKey},
+    registry::{ManagedChild, ManagedProcess, SERVICE_DEFINITIONS, ServiceKey},
 };
 use std::{
     io::{Read, Write},
@@ -129,7 +129,9 @@ fn shutdown_reaps_only_owned_children() {
     let services = NativeServices::default();
     services.lock().expect("registry").processes.insert(
         ServiceKey::parse("image").unwrap(),
-        ManagedProcess { child },
+        ManagedProcess {
+            child: ManagedChild::Spawned(child),
+        },
     );
     services.shutdown().expect("shutdown owned children");
     assert!(services.lock().expect("registry").processes.is_empty());
@@ -168,4 +170,26 @@ fn valid_health_response_is_readiness() {
         address
     ));
     worker.join().expect("join worker");
+}
+
+#[test]
+fn healthy_external_service_is_reused_without_claiming_ownership() {
+    let address = ServiceKey::parse("image").unwrap().address();
+    let Ok(listener) = TcpListener::bind(address) else {
+        return;
+    };
+    let worker = thread::spawn(move || {
+        let (mut stream, _) = listener.accept().expect("health probe");
+        let mut request = [0; 256];
+        let _ = stream.read(&mut request);
+        stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 15\r\nConnection: close\r\n\r\n{\"status\":\"ok\"}").expect("response");
+    });
+    let services = NativeServices::default();
+    let status = services
+        .start_blocking("image")
+        .expect("healthy external is reusable");
+    assert_eq!(status.phase, super::registry::ServicePhase::External);
+    assert!(status.healthy);
+    assert!(!status.owned);
+    worker.join().expect("health probe worker");
 }

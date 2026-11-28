@@ -10,19 +10,22 @@ use std::{
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use zipeek_ai_core::{
-    GenerationBackend, GenerationCancellation, GenerationError, GenerationEvent,
-    GenerationFuture, GenerationRequest,
+    GenerationBackend, GenerationCancellation, GenerationError, GenerationEvent, GenerationFuture,
+    GenerationRequest,
 };
 use zipeek_ai_protocol::image_scene::{image_prompt, json_schema, messages};
 use zipeek_ai_protocol::matching::parse_generated_matching;
+use zipeek_ai_protocol::prompts::conversation_practice::{ConversationDraft, ConversationPlan};
+use zipeek_ai_protocol::prompts::reading_comprehension::{ReadingDraft, ReadingPlan};
 use zipeek_ai_protocol::prompts::story_builder::{StoryPlan, StorySentences};
-use zipeek_ai_protocol::prompts::reading_comprehension::{ReadingPlan, ReadingDraft};
-use zipeek_ai_protocol::prompts::conversation_practice::{ConversationPlan, ConversationDraft};
-use zipeek_ai_protocol::{evaluation_messages_for_direction, generation_messages_for_direction, parse_evaluation, parse_sentence_for_direction, starter_set};
-use zipeek_exercises::translation::TranslationDirection;
-use zipeek_exercises::ai_narrative::{StoryBuilder, ReadingComprehension, ConversationPractice};
+use zipeek_ai_protocol::{
+    evaluation_messages_for_direction, generation_messages_for_direction, parse_evaluation,
+    parse_sentence_for_direction, starter_set,
+};
 use zipeek_ai_server::AiServer;
+use zipeek_exercises::ai_narrative::{ConversationPractice, ReadingComprehension, StoryBuilder};
 use zipeek_exercises::image_questions::{ImageQuestion, ImageQuestionMode, VisualWord};
+use zipeek_exercises::translation::TranslationDirection;
 
 struct ScriptedBackend {
     chunks: Vec<String>,
@@ -179,8 +182,8 @@ async fn completion(address: SocketAddr, body: &str, streaming: bool) -> Result<
             done = true;
             continue;
         }
-        let event: serde_json::Value = serde_json::from_str(event)
-            .map_err(|error| format!("invalid SSE event: {error}"))?;
+        let event: serde_json::Value =
+            serde_json::from_str(event).map_err(|error| format!("invalid SSE event: {error}"))?;
         if let Some(error) = event.get("error") {
             return Err(format!("server error event: {error}"));
         }
@@ -245,14 +248,22 @@ async fn scripted_text_completion(chunks: &[&str], streaming: bool) -> String {
 
 #[tokio::test]
 async fn spawned_server_returns_scene_accepted_by_web_contract() {
-    let raw = scripted_completion(&[r#"{"scene_lines":["A cat rests on a red rug.","A dog stands beside a blue bench."]}"#], false).await;
+    let raw = scripted_completion(
+        &[r#"{"scene_lines":["A cat rests on a red rug.","A dog stands beside a blue bench."]}"#],
+        false,
+    )
+    .await;
     assert_web_contract(&question(), &raw);
 }
 
 #[tokio::test]
 async fn spawned_server_streams_fragmented_scene_accepted_by_web_contract() {
     let raw = scripted_completion(
-        &[r#"{"scene_"#, r#"lines":["A cat rests on a rug.","#, r#""A dog stands by a bench."]}"#],
+        &[
+            r#"{"scene_"#,
+            r#"lines":["A cat rests on a rug.","#,
+            r#""A dog stands by a bench."]}"#,
+        ],
         true,
     )
     .await;
@@ -272,7 +283,10 @@ async fn spawned_server_rejects_empty_model_output_with_http_error() {
         .await
         .unwrap_err();
     assert!(result.contains("502"), "{result}");
-    assert!(result.contains("model returned an empty response"), "{result}");
+    assert!(
+        result.contains("model returned an empty response"),
+        "{result}"
+    );
     running.stop().await.unwrap();
 }
 
@@ -289,7 +303,6 @@ async fn spawned_server_preserves_invalid_model_output_for_contract_rejection() 
         assert!(image_prompt(&question(), &raw).is_err(), "{raw:?}");
     }
 }
-
 
 #[tokio::test]
 async fn spawned_server_transports_valid_translation_and_feedback_contracts() {
@@ -437,7 +450,10 @@ async fn spawn_real_server_with_context(context: u32) -> (ServerProcess, SocketA
 async fn real_gguf_server_matches_web_exercise_contracts() {
     let selected = std::env::var("ZIPEEK_AI_TEST_CASE").unwrap_or_else(|_| "all".to_owned());
     assert!(
-        matches!(selected.as_str(), "all" | "scene" | "translation" | "analysis" | "narrative" | "matching"),
+        matches!(
+            selected.as_str(),
+            "all" | "scene" | "translation" | "analysis" | "narrative" | "matching"
+        ),
         "ZIPEEK_AI_TEST_CASE must be all, scene, translation, analysis, narrative, or matching"
     );
     let context = match selected.as_str() {
@@ -493,9 +509,15 @@ async fn generated_translation_json(
     streaming: bool,
 ) -> String {
     let (name, schema) = if evaluation {
-        ("translation_evaluation", zipeek_ai_protocol::evaluation_json_schema())
+        (
+            "translation_evaluation",
+            zipeek_ai_protocol::evaluation_json_schema(),
+        )
     } else {
-        ("sentence_pair", zipeek_ai_protocol::sentence_pair_json_schema())
+        (
+            "sentence_pair",
+            zipeek_ai_protocol::sentence_pair_json_schema(),
+        )
     };
     let body = serde_json::json!({
         "model": "local-gguf", "messages": messages, "temperature": 0.2,
@@ -504,7 +526,8 @@ async fn generated_translation_json(
             "type":"json_schema",
             "json_schema":{"name":name,"strict":true,"schema":schema}
         }
-    }).to_string();
+    })
+    .to_string();
     completion(address, &body, streaming)
         .await
         .unwrap_or_else(|error| panic!("{label}: {}", server.failure_details(&error)))
@@ -517,8 +540,11 @@ async fn check_translation_and_evaluation(server: &mut ServerProcess, address: S
         TranslationDirection::EnglishToChinese,
     ] {
         let raw = generated_translation_json(
-            server, address, "sentence-translation",
-            generation_messages_for_direction(set, direction), false,
+            server,
+            address,
+            "sentence-translation",
+            generation_messages_for_direction(set, direction),
+            false,
             direction == TranslationDirection::ChineseToEnglish,
         )
         .await;
@@ -541,8 +567,11 @@ async fn check_translation_and_evaluation(server: &mut ServerProcess, address: S
             ),
         };
         let feedback = generated_translation_json(
-            server, address, "translation-evaluation",
-            evaluation_messages_for_direction(direction, source, reference, answer), true,
+            server,
+            address,
+            "translation-evaluation",
+            evaluation_messages_for_direction(direction, source, reference, answer),
+            true,
             direction == TranslationDirection::EnglishToChinese,
         )
         .await;
@@ -570,11 +599,16 @@ async fn check_sentence_analysis_schema_support(server: &mut ServerProcess, addr
                 "schema": zipeek_ai_protocol::sentence_analysis::json_schema()
             }
         }
-    }).to_string();
+    })
+    .to_string();
     let result = completion(address, &body, false)
         .await
         .expect_err("sentence-analysis schema should be rejected until supported");
-    assert!(result.contains("400"), "{}", server.failure_details(&result));
+    assert!(
+        result.contains("400"),
+        "{}",
+        server.failure_details(&result)
+    );
     assert!(result.contains("unsupported response_format"), "{result}");
 }
 
@@ -595,34 +629,55 @@ async fn generated_exercise_json(
                 "name":name, "strict":true, "schema":schema
             }
         }
-    }).to_string();
-    completion(address, &body, false).await.unwrap_or_else(|error| {
-        panic!("{label}: {}", server.failure_details(&error))
     })
+    .to_string();
+    completion(address, &body, false)
+        .await
+        .unwrap_or_else(|error| panic!("{label}: {}", server.failure_details(&error)))
 }
 
 async fn check_narrative_contracts(server: &mut ServerProcess, address: SocketAddr) {
-    for exercise in ["story-builder", "reading-comprehension", "conversation-practice"] {
+    for exercise in [
+        "story-builder",
+        "reading-comprehension",
+        "conversation-practice",
+    ] {
         let messages = if exercise == "reading-comprehension" {
             ReadingPlan::new(5, &["朋友", "今天", "学习"].map(str::to_owned), 1)
                 .expect("test reading plan")
                 .messages("natural HSK-level grammar")
         } else if exercise == "story-builder" {
-            StoryPlan::new(5, &["朋友", "今天", "学习", "昨天", "明天"].map(str::to_owned))
-                .expect("test vocabulary")
-                .messages("natural HSK-level grammar")
+            StoryPlan::new(
+                5,
+                &["朋友", "今天", "学习", "昨天", "明天"].map(str::to_owned),
+            )
+            .expect("test vocabulary")
+            .messages("natural HSK-level grammar")
         } else {
             ConversationPlan::new(5, &["朋友".into(), "今天".into(), "学习".into()], 1)
                 .expect("test conversation plan")
                 .messages("natural HSK-level grammar")
         };
         let (name, schema) = match exercise {
-            "story-builder" => ("story_sentences", zipeek_ai_protocol::structured_schema::story_sentences()),
-            "reading-comprehension" => ("reading_comprehension", zipeek_ai_protocol::structured_schema::reading_draft()),
-            _ => ("conversation_practice", zipeek_ai_protocol::structured_schema::conversation_draft()),
+            "story-builder" => (
+                "story_sentences",
+                zipeek_ai_protocol::structured_schema::story_sentences(),
+            ),
+            "reading-comprehension" => (
+                "reading_comprehension",
+                zipeek_ai_protocol::structured_schema::reading_draft(),
+            ),
+            _ => (
+                "conversation_practice",
+                zipeek_ai_protocol::structured_schema::conversation_draft(),
+            ),
         };
-        let raw = generated_exercise_json(server, address, exercise, messages, name, schema, 2048).await;
-        assert!(raw.len() <= 262_144, "{exercise} response exceeds web size limit");
+        let raw =
+            generated_exercise_json(server, address, exercise, messages, name, schema, 2048).await;
+        assert!(
+            raw.len() <= 262_144,
+            "{exercise} response exceeds web size limit"
+        );
         match exercise {
             "story-builder" => {
                 let generated: StorySentences = require_contract(
@@ -633,7 +688,8 @@ async fn check_narrative_contracts(server: &mut ServerProcess, address: SocketAd
                 let plan = StoryPlan::new(
                     5,
                     &["朋友", "今天", "学习", "昨天", "明天"].map(str::to_owned),
-                ).expect("test vocabulary");
+                )
+                .expect("test vocabulary");
                 let story: StoryBuilder = require_contract(exercise, &raw, plan.build(generated));
                 require_contract(exercise, &raw, story.validate(5).map_err(str::to_owned));
             }
@@ -645,7 +701,8 @@ async fn check_narrative_contracts(server: &mut ServerProcess, address: SocketAd
                 );
                 let plan = ReadingPlan::new(5, &["朋友", "今天", "学习"].map(str::to_owned), 1)
                     .expect("test reading plan");
-                let reading: ReadingComprehension = require_contract(exercise, &raw, plan.build(draft));
+                let reading: ReadingComprehension =
+                    require_contract(exercise, &raw, plan.build(draft));
                 require_contract(exercise, &raw, reading.validate(5).map_err(str::to_owned));
             }
             "conversation-practice" => {
@@ -654,9 +711,11 @@ async fn check_narrative_contracts(server: &mut ServerProcess, address: SocketAd
                     &raw,
                     serde_json::from_str(&raw).map_err(|error| error.to_string()),
                 );
-                let plan = ConversationPlan::new(5, &["朋友".into(), "今天".into(), "学习".into()], 1)
-                    .expect("test conversation plan");
-                let dialogue: ConversationPractice = require_contract(exercise, &raw, plan.build(draft));
+                let plan =
+                    ConversationPlan::new(5, &["朋友".into(), "今天".into(), "学习".into()], 1)
+                        .expect("test conversation plan");
+                let dialogue: ConversationPractice =
+                    require_contract(exercise, &raw, plan.build(draft));
                 require_contract(exercise, &raw, dialogue.validate(5).map_err(str::to_owned));
             }
             _ => unreachable!(),
@@ -664,16 +723,21 @@ async fn check_narrative_contracts(server: &mut ServerProcess, address: SocketAd
     }
 }
 
-
 async fn check_matching_contract(server: &mut ServerProcess, address: SocketAddr) {
     let messages = vec![
         serde_json::json!({"role":"system","content":"Generate accurate educational Mandarin vocabulary. Return only a JSON object with a words array, no Markdown. Each item must have exactly hanzi, pinyin with tone marks, and a concise English meaning. All meanings and words must be unique. Never include IDs or additional fields."}),
         serde_json::json!({"role":"user","content":"Create exactly 2 distinct beginner Mandarin vocabulary pairs, each 1 to 6 Chinese characters. The JSON format is an object with one words array and each word contains exactly hanzi, pinyin and meaning fields. No extra text."}),
     ];
     let raw = generated_exercise_json(
-        server, address, "matching", messages, "matching",
-        zipeek_ai_protocol::structured_schema::matching(), 768,
-    ).await;
+        server,
+        address,
+        "matching",
+        messages,
+        "matching",
+        zipeek_ai_protocol::structured_schema::matching(),
+        768,
+    )
+    .await;
     let words = require_contract("matching", &raw, parse_generated_matching(&raw, 2));
     assert_eq!(words.len(), 2);
 }

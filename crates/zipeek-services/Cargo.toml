@@ -1,0 +1,18 @@
+[package]
+name = "zipeek-services"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+serde-wasm-bindgen = { workspace = true }
+js-sys = { workspace = true }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+thiserror = { workspace = true }
+zipeek-db = { path = "../zipeek-db", features = ["wasm"] }
+web-sys = { workspace = true, features = ["Window", "Document", "Element", "Url"] }

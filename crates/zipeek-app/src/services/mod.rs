@@ -3,9 +3,10 @@ mod error;
 mod health;
 pub(crate) mod image;
 pub(crate) mod native_http;
-pub(crate) mod speech;
+mod ownership;
 mod process;
 mod registry;
+pub(crate) mod speech;
 
 #[cfg(test)]
 mod tests;

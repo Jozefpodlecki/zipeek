@@ -218,7 +218,9 @@ impl PracticeDraft {
         self.validate()?;
         #[cfg(debug_assertions)]
         if self.has_exercise("test-exercise") {
-            return Err(DraftError::UnsupportedAssessment("test-exercise".to_owned()));
+            return Err(DraftError::UnsupportedAssessment(
+                "test-exercise".to_owned(),
+            ));
         }
         for id in &self.exercise_ids {
             if matches!(

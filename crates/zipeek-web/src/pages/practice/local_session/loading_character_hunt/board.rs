@@ -66,9 +66,18 @@ fn hunt_tile(props: &HuntTileProps) -> Html {
         Callback::from(move |_: MouseEvent| on_select.emit(index))
     };
     let class_name = classes!(
-        "flex", "min-h-11", "items-center", "justify-center", "rounded-xl",
-        "border", "text-lg", "font-semibold", "transition-colors", "sm:min-h-12",
-        "focus-visible:outline-2", "focus-visible:outline-offset-2",
+        "flex",
+        "min-h-11",
+        "items-center",
+        "justify-center",
+        "rounded-xl",
+        "border",
+        "text-lg",
+        "font-semibold",
+        "transition-colors",
+        "sm:min-h-12",
+        "focus-visible:outline-2",
+        "focus-visible:outline-offset-2",
         "focus-visible:outline-accent",
         if props.incorrect {
             "border-red-400 bg-red-500/15 text-ink"

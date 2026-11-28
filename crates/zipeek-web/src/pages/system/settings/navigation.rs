@@ -1,9 +1,9 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-pub(super) fn is_valid_section(section: &str, is_tauri: bool) -> bool {
+pub(super) fn is_valid_section(section: &str, is_desktop: bool) -> bool {
     if section == "services" {
-        return is_tauri;
+        return is_desktop;
     }
     matches!(
         section,
@@ -18,7 +18,7 @@ pub(super) fn is_valid_section(section: &str, is_tauri: bool) -> bool {
     )
 }
 
-pub(super) fn view(active_tab: &str, select_tab: Callback<String>, is_tauri: bool) -> Html {
+pub(super) fn view(active_tab: &str, select_tab: Callback<String>, is_desktop: bool) -> Html {
     let tabs = [
         ("appearance", "Appearance", IconData::LUCIDE_SUN),
         (
@@ -40,7 +40,7 @@ pub(super) fn view(active_tab: &str, select_tab: Callback<String>, is_tauri: boo
             data-settings-tabs=""
             class="flex flex-wrap content-start gap-1 rounded-2xl border border-line bg-surface p-3 lg:flex-col"
         >
-            {for tabs.into_iter().filter(|(name, _, _)| is_tauri || *name != "services").map(|(name, label, icon)| {
+            {for tabs.into_iter().filter(|(name, _, _)| is_desktop || *name != "services").map(|(name, label, icon)| {
                 let select_tab = select_tab.clone();
                 let on_select_tab = Callback::from(move |_| select_tab.emit(name.to_owned()));
                 let element_classes_1 = classes!(

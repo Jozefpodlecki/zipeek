@@ -8,11 +8,9 @@ use wasm_bindgen_futures::future_to_promise;
 use web_sys::Window;
 use yew::Renderer;
 
-use crate::{
-    AppEnvironment,
-    services::{tauri::message, tauri_database},
-};
+use crate::AppEnvironment;
 use policy::{CONFIRMATION_KEY, RESET_HASH};
+use zipeek_services::message;
 
 pub async fn acquire_app_storage_session() -> Result<(), String> {
     unsafe { browser::acquire_storage_session().await }
@@ -45,7 +43,7 @@ pub fn mount_if_requested() -> Result<bool, String> {
     let root = document
         .get_element_by_id("root")
         .ok_or("Application root unavailable")?;
-    let native = AppEnvironment::detect_tauri(&window).map_err(|error| error.to_string())?;
+    let native = AppEnvironment::detect_desktop(&window).map_err(|error| error.to_string())?;
     if !native
         && document
             .query_selector("meta[name=zipeek-platform][content=desktop]")
@@ -85,7 +83,7 @@ async fn reset_data(window: &Window, native: bool) -> Result<(), String> {
     let directory = browser::private_directory(&window.navigator()).await?;
     browser::clear_private_data(&directory).await?;
     if native {
-        tauri_database::reset_personal_data().await?;
+        zipeek_services::database::reset_personal_data().await?;
     }
     browser::clear_storage(&local)?;
     browser::clear_storage(&session)?;

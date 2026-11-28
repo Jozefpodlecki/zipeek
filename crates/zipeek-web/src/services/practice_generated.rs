@@ -2,13 +2,18 @@ use std::collections::{BTreeSet, HashMap};
 
 use serde::{Deserialize, Serialize};
 use web_sys::Storage;
-use zipeek_ai_protocol::{Sentence, SentenceVocabulary, matching::{parse_generated_matching, validate_matching_words}};
+use zipeek_ai_protocol::{
+    Sentence, SentenceVocabulary,
+    matching::{parse_generated_matching, validate_matching_words},
+};
 use zipeek_core::Word;
 use zipeek_exercises::ai_narrative::{
     ConversationPractice, NarrativeSettings, ReadingComprehension, StoryBuilder,
 };
 use zipeek_exercises::{
-    image_questions::{ImageQuestionMode, candidates_from_dictionary, prepare as prepare_image_question},
+    image_questions::{
+        ImageQuestionMode, candidates_from_dictionary, prepare as prepare_image_question,
+    },
     local_quiz::QuizWord,
     translation::TranslationDirection,
 };
@@ -113,7 +118,8 @@ impl GeneratedInstance {
                     .iter()
                     .map(|choice| choice.id)
                     .collect::<BTreeSet<_>>();
-                if !matches!(*grid_size, 2..=4) || choices.len() != usize::from(*grid_size).pow(2)
+                if !matches!(*grid_size, 2..=4)
+                    || choices.len() != usize::from(*grid_size).pow(2)
                     || ids.len() != choices.len()
                     || correct_ids.is_empty()
                     || correct_ids.len() > 8
@@ -200,7 +206,6 @@ fn configured_translation_direction(
     }
 }
 
-
 pub(crate) async fn prepare(
     exercise_id: &str,
     vocabulary: &HashMap<String, String>,
@@ -249,21 +254,32 @@ pub(crate) async fn prepare(
             .map(|item| item.target_structure)
             .unwrap_or("natural HSK-level grammar");
             let story_plan = if exercise_id == "story-builder" {
-                Some(zipeek_ai_protocol::prompts::story_builder::StoryPlan::new(count, &vocabulary_words)?)
+                Some(zipeek_ai_protocol::prompts::story_builder::StoryPlan::new(
+                    count,
+                    &vocabulary_words,
+                )?)
             } else {
                 None
             };
             let reading_plan = if exercise_id == "reading-comprehension" {
-                Some(zipeek_ai_protocol::prompts::reading_comprehension::ReadingPlan::new(
-                    count, &vocabulary_words, seed,
-                )?)
+                Some(
+                    zipeek_ai_protocol::prompts::reading_comprehension::ReadingPlan::new(
+                        count,
+                        &vocabulary_words,
+                        seed,
+                    )?,
+                )
             } else {
                 None
             };
             let conversation_plan = if exercise_id == "conversation-practice" {
-                Some(zipeek_ai_protocol::prompts::conversation_practice::ConversationPlan::new(
-                    count, &vocabulary_words, seed,
-                )?)
+                Some(
+                    zipeek_ai_protocol::prompts::conversation_practice::ConversationPlan::new(
+                        count,
+                        &vocabulary_words,
+                        seed,
+                    )?,
+                )
             } else {
                 None
             };
@@ -272,24 +288,38 @@ pub(crate) async fn prepare(
             } else if let Some(plan) = &reading_plan {
                 plan.messages(grammar_focus)
             } else {
-                conversation_plan.as_ref().expect("conversation plan").messages(grammar_focus)
+                conversation_plan
+                    .as_ref()
+                    .expect("conversation plan")
+                    .messages(grammar_focus)
             };
-            let raw = ai::complete_exercise_json(&config.url, &config.model, messages, match exercise_id {
-                "story-builder" => "story_sentences",
-                "reading-comprehension" => "reading_comprehension",
-                _ => "conversation_practice",
-            }, match exercise_id {
-                "story-builder" => zipeek_ai_protocol::structured_schema::story_sentences(),
-                "reading-comprehension" => zipeek_ai_protocol::structured_schema::reading_draft(),
-                _ => zipeek_ai_protocol::structured_schema::conversation_draft(),
-            }, 2048).await?;
+            let raw = ai::complete_exercise_json(
+                &config.url,
+                &config.model,
+                messages,
+                match exercise_id {
+                    "story-builder" => "story_sentences",
+                    "reading-comprehension" => "reading_comprehension",
+                    _ => "conversation_practice",
+                },
+                match exercise_id {
+                    "story-builder" => zipeek_ai_protocol::structured_schema::story_sentences(),
+                    "reading-comprehension" => {
+                        zipeek_ai_protocol::structured_schema::reading_draft()
+                    }
+                    _ => zipeek_ai_protocol::structured_schema::conversation_draft(),
+                },
+                2048,
+            )
+            .await?;
             if raw.len() > 262_144 {
                 return Err("AI passage exceeds the allowed response size".to_owned());
             }
             match exercise_id {
                 "story-builder" => {
                     let sentences: zipeek_ai_protocol::prompts::story_builder::StorySentences =
-                        serde_json::from_str(&raw).map_err(|_| "Invalid AI story sentences JSON")?;
+                        serde_json::from_str(&raw)
+                            .map_err(|_| "Invalid AI story sentences JSON")?;
                     let content = story_plan.expect("story plan").build(sentences)?;
                     GeneratedInstance::StoryBuilder { content }
                 }
@@ -325,10 +355,15 @@ pub(crate) async fn prepare(
         "image-vocabulary" => {
             let words = load_words(dictionary, vocabulary, false).await?;
             let candidates = candidates_from_dictionary(&words);
-            web_sys::console::info_1(&format!(
-                "[ai.scene] eligible_visual_words={} requested_choices={} depicted_subjects={}",
-                candidates.len(), image_options.choice_count(), image_options.correct_count
-            ).into());
+            web_sys::console::info_1(
+                &format!(
+                    "[ai.scene] eligible_visual_words={} requested_choices={} depicted_subjects={}",
+                    candidates.len(),
+                    image_options.choice_count(),
+                    image_options.correct_count
+                )
+                .into(),
+            );
             let mut generated = None;
             let mut last_error = None;
             for attempt in 0..3_u64 {
@@ -343,10 +378,14 @@ pub(crate) async fn prepare(
                 let scene_raw = ai::complete_scene(&config.url, &config.model, messages).await?;
                 match zipeek_ai_protocol::image_scene::validate_scene(&question, &scene_raw) {
                     Ok((scene, prompt)) => {
-                        web_sys::console::info_1(&format!(
-                            "[ai.scene] validated attempt={} contract=scene_lines subjects={}",
-                            attempt + 1, question.correct_ids.len()
-                        ).into());
+                        web_sys::console::info_1(
+                            &format!(
+                                "[ai.scene] validated attempt={} contract=scene_lines subjects={}",
+                                attempt + 1,
+                                question.correct_ids.len()
+                            )
+                            .into(),
+                        );
                         generated = Some((question, scene, prompt));
                         break;
                     }
@@ -457,11 +496,15 @@ mod tests {
     fn generated_image_grids_require_exact_choice_counts() {
         for size in [2_u8, 3, 4] {
             let count = usize::from(size).pow(2);
-            let choices = (1..=count).map(|id| serde_json::json!({
-                "id": id,
-                "hanzi": format!("字{id}"),
-                "english": format!("object {id}"),
-            })).collect::<Vec<_>>();
+            let choices = (1..=count)
+                .map(|id| {
+                    serde_json::json!({
+                        "id": id,
+                        "hanzi": format!("字{id}"),
+                        "english": format!("object {id}"),
+                    })
+                })
+                .collect::<Vec<_>>();
             let value = serde_json::json!({
                 "kind": "image_vocabulary",
                 "grid_size": size,

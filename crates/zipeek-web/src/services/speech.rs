@@ -66,8 +66,7 @@ fn browser_speak(
         .find(|voice| voice.lang().eq_ignore_ascii_case(language))
         .or_else(|| {
             voices.iter().find(|voice| {
-                language.starts_with("zh")
-                    && voice.lang().to_ascii_lowercase().starts_with("zh")
+                language.starts_with("zh") && voice.lang().to_ascii_lowercase().starts_with("zh")
             })
         });
     let utterance = SpeechSynthesisUtterance::new_with_text(text)?;
@@ -78,18 +77,14 @@ fn browser_speak(
 
     let started_window = window.clone();
     let onstart = Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
-        if native_fallback
-            && SPEECH_REQUEST_ID.with(|current| current.get() == request_id)
-        {
+        if native_fallback && SPEECH_REQUEST_ID.with(|current| current.get() == request_id) {
             announce_once(&started_window, FALLBACK_EVENT, &FALLBACK_NOTIFIED);
         }
     });
     let failed_window = window.clone();
     let notify_failure = language.starts_with("zh");
     let onerror = Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
-        if notify_failure
-            && SPEECH_REQUEST_ID.with(|current| current.get() == request_id)
-        {
+        if notify_failure && SPEECH_REQUEST_ID.with(|current| current.get() == request_id) {
             log::warn!("Browser Mandarin speech synthesis failed to play");
             announce_once(&failed_window, UNAVAILABLE_EVENT, &UNAVAILABLE_NOTIFIED);
         }

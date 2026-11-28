@@ -36,7 +36,11 @@ impl ConversationPlan {
             .take(18)
             .cloned()
             .collect();
-        Ok(Self { turn_count, vocabulary, seed })
+        Ok(Self {
+            turn_count,
+            vocabulary,
+            seed,
+        })
     }
 
     pub fn messages(&self, grammar_focus: &str) -> Vec<serde_json::Value> {
@@ -59,16 +63,32 @@ impl ConversationPlan {
         if draft.turns.len() != usize::from(self.turn_count) {
             return Err("Conversation Practice generated the wrong turn count".to_owned());
         }
-        let turns = draft.turns.into_iter().enumerate().map(|(index, turn)| {
-            let rotation = ((self.seed.wrapping_add(index as u64)) % 3) as usize;
-            let answers = [turn.correct_response, turn.distractors[0].clone(), turn.distractors[1].clone()];
-            let mut choices = [String::new(), String::new(), String::new()];
-            for (position, answer) in answers.into_iter().enumerate() {
-                choices[(position + rotation) % 3] = answer;
-            }
-            DialogueTurn { speaker_text: turn.speaker_text, choices, correct_index: rotation as u8 }
-        }).collect();
-        let exercise = ConversationPractice { scenario: draft.scenario, turns };
+        let turns = draft
+            .turns
+            .into_iter()
+            .enumerate()
+            .map(|(index, turn)| {
+                let rotation = ((self.seed.wrapping_add(index as u64)) % 3) as usize;
+                let answers = [
+                    turn.correct_response,
+                    turn.distractors[0].clone(),
+                    turn.distractors[1].clone(),
+                ];
+                let mut choices = [String::new(), String::new(), String::new()];
+                for (position, answer) in answers.into_iter().enumerate() {
+                    choices[(position + rotation) % 3] = answer;
+                }
+                DialogueTurn {
+                    speaker_text: turn.speaker_text,
+                    choices,
+                    correct_index: rotation as u8,
+                }
+            })
+            .collect();
+        let exercise = ConversationPractice {
+            scenario: draft.scenario,
+            turns,
+        };
         exercise.validate(self.turn_count).map_err(str::to_owned)?;
         Ok(exercise)
     }
@@ -81,11 +101,13 @@ mod tests {
     fn draft() -> ConversationDraft {
         ConversationDraft {
             scenario: "在餐馆点餐".into(),
-            turns: (0..5).map(|_| ConversationTurnDraft {
-                speaker_text: "你想喝什么？".into(),
-                correct_response: "我想喝茶。".into(),
-                distractors: ["我不认识你。".into(), "今天是星期三。".into()],
-            }).collect(),
+            turns: (0..5)
+                .map(|_| ConversationTurnDraft {
+                    speaker_text: "你想喝什么？".into(),
+                    correct_response: "我想喝茶。".into(),
+                    distractors: ["我不认识你。".into(), "今天是星期三。".into()],
+                })
+                .collect(),
         }
     }
 
@@ -117,15 +139,31 @@ mod tests {
         let serialized = serde_json::to_string(&draft()).unwrap();
         let restored: ConversationDraft = serde_json::from_str(&serialized).unwrap();
         assert_eq!(restored, draft());
-        assert!(serde_json::from_str::<ConversationDraft>(&serialized.replace("\"scenario\":", "\"extra\":0,\"scenario\":")).is_err());
+        assert!(
+            serde_json::from_str::<ConversationDraft>(
+                &serialized.replace("\"scenario\":", "\"extra\":0,\"scenario\":")
+            )
+            .is_err()
+        );
         let schema = crate::structured_schema::conversation_draft();
-        assert!(schema["properties"]["turns"]["items"]["properties"].get("correct_index").is_none());
+        assert!(
+            schema["properties"]["turns"]["items"]["properties"]
+                .get("correct_index")
+                .is_none()
+        );
     }
 
     #[test]
     fn prompt_includes_turn_count_and_vocabulary() {
-        let messages = ConversationPlan::new(5, &["朋友".into()], 0).unwrap().messages("simple grammar");
+        let messages = ConversationPlan::new(5, &["朋友".into()], 0)
+            .unwrap()
+            .messages("simple grammar");
         assert!(messages[1]["content"].as_str().unwrap().contains("朋友"));
-        assert!(messages[1]["content"].as_str().unwrap().contains("exactly 5"));
+        assert!(
+            messages[1]["content"]
+                .as_str()
+                .unwrap()
+                .contains("exactly 5")
+        );
     }
 }

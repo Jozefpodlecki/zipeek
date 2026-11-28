@@ -9,16 +9,16 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 
-use crate::services::tauri::{
-    TauriEvents, TauriService,
-    commands::{ShutdownForceExit, ShutdownPhase, ShutdownStatus},
-};
+use zipeek_services::lifecycle::{self, ShutdownPhase};
 
-impl Reducible for ShutdownPhase {
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct ShutdownState(ShutdownPhase);
+
+impl Reducible for ShutdownState {
     type Action = Self;
 
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
-        Rc::new((*self).max(action))
+        Rc::new(Self(self.0.max(action.0)))
     }
 }
 
@@ -29,7 +29,7 @@ pub(crate) struct Props {
 
 #[function_component(DesktopLifecycle)]
 pub(crate) fn desktop_lifecycle(props: &Props) -> Html {
-    let phase = use_reducer(ShutdownPhase::default);
+    let phase = use_reducer(|| ShutdownState(ShutdownPhase::default()));
     let panel = use_node_ref();
 
     {
@@ -40,15 +40,14 @@ pub(crate) fn desktop_lifecycle(props: &Props) -> Html {
             let task_cancelled = cancelled.clone();
             let task_subscription = subscription.clone();
             spawn_local(async move {
-                let Ok(service) = TauriService::shared() else {
+                let Ok(service) = lifecycle::shared() else {
                     return;
                 };
                 let result = async {
-                    let events = TauriEvents::new(&service)?;
                     let event_phase = phase.clone();
                     let event_cancelled = task_cancelled.clone();
-                    let listener = events
-                        .listen("zipeek-shutdown", move |event| {
+                    let listener = service
+                        .subscribe(move |event| {
                             if event_cancelled.get() {
                                 return;
                             }
@@ -59,18 +58,18 @@ pub(crate) fn desktop_lifecycle(props: &Props) -> Html {
                                         .map_err(|error| error.to_string())
                                 },
                             ) {
-                                Ok(next) => event_phase.dispatch(next),
+                                Ok(next) => event_phase.dispatch(ShutdownState(next)),
                                 Err(error) => log::error!("Invalid shutdown event: {error}"),
                             }
                         })
                         .await?;
                     if task_cancelled.get() {
-                        return Ok::<(), crate::services::tauri::TauriError>(());
+                        return Ok::<(), zipeek_services::ServiceError>(());
                     }
                     *task_subscription.borrow_mut() = Some(listener);
-                    let current = service.execute::<ShutdownStatus>(&()).await?;
+                    let current = service.status().await?;
                     if !task_cancelled.get() {
-                        phase.dispatch(current);
+                        phase.dispatch(ShutdownState(current));
                     }
                     Ok(())
                 }
@@ -89,7 +88,7 @@ pub(crate) fn desktop_lifecycle(props: &Props) -> Html {
     {
         let panel = panel.clone();
         use_effect_with(*phase, move |phase| {
-            if *phase != ShutdownPhase::Idle
+            if phase.0 != ShutdownPhase::Idle
                 && let Some(element) = panel.cast::<HtmlElement>()
             {
                 let _ = element.focus();
@@ -99,23 +98,18 @@ pub(crate) fn desktop_lifecycle(props: &Props) -> Html {
 
     let on_close_now = Callback::from(move |_| {
         spawn_local(async {
-            let result = async {
-                TauriService::shared()?
-                    .execute::<ShutdownForceExit>(&())
-                    .await
-            }
-            .await;
+            let result = async { lifecycle::shared()?.force_exit().await }.await;
             if let Err(error) = result {
                 log::error!("Unable to close Zipeek: {error}");
             }
         });
     });
 
-    if *phase == ShutdownPhase::Idle {
+    if phase.0 == ShutdownPhase::Idle {
         return html! { <>{for props.children.iter()}</> };
     }
 
-    let failed = *phase == ShutdownPhase::Failed;
+    let failed = phase.0 == ShutdownPhase::Failed;
     html! {
         <div class="fixed inset-0 z-[200] grid min-h-dvh place-items-center bg-canvas p-6 text-ink" data-testid="desktop-shutdown">
             <div ref={panel} tabindex="-1" class="loading-panel focus:outline-none" role="status" aria-live="polite" aria-atomic="true">

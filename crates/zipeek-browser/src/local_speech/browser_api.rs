@@ -1,6 +1,11 @@
+use super::{error::SpeechError, media::AudioDecoder};
 use js_sys::{Array, ArrayBuffer, Function, Object, Promise, Reflect, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
+use web_sys::{
+    AbortController, Headers, RequestCache, RequestCredentials, RequestInit, RequestMode, Response,
+    ResponseInit,
+};
 
 pub(super) fn property(target: &JsValue, name: &str) -> Result<JsValue, JsValue> {
     Reflect::get(target, &JsValue::from_str(name))
@@ -45,39 +50,37 @@ pub(super) async fn fetch(
     method: &str,
     kind: Option<&str>,
     data: Option<&JsValue>,
-    controller: Option<&JsValue>,
+    controller: Option<&AbortController>,
 ) -> Result<JsValue, JsValue> {
     if tauri_available() {
         return native_speech_response(path, method, data).await;
     }
-    let options = Object::new();
-    assign(&options, "method", &JsValue::from_str(method))?;
-    assign(&options, "mode", &JsValue::from_str("cors"))?;
-    assign(&options, "cache", &JsValue::from_str("no-store"))?;
-    assign(&options, "credentials", &JsValue::from_str("omit"))?;
+    let options = RequestInit::new();
+    options.set_method(method);
+    options.set_mode(RequestMode::Cors);
+    options.set_cache(RequestCache::NoStore);
+    options.set_credentials(RequestCredentials::Omit);
     if let Some(data) = data {
-        assign(&options, "body", data)?;
+        options.set_body(data);
     }
     if let Some(kind) = kind {
-        let headers = Object::new();
-        assign(&headers, "Content-Type", &JsValue::from_str(kind))?;
-        assign(&options, "headers", &headers)?;
+        let headers = Headers::new()?;
+        headers.set("Content-Type", kind)?;
+        options.set_headers(headers.as_ref());
     }
     if let Some(controller) = controller {
-        assign(&options, "signal", &property(controller, "signal")?)?;
+        options.set_signal(Some(&controller.signal()));
     }
-    let response = wait(invoke(
-        &js_sys::global(),
-        "fetch",
-        &[
-            JsValue::from_str(&format!("http://127.0.0.1:8799{path}")),
-            options.into(),
-        ],
-    )?)
-    .await?;
-    if !property(&response, "ok")?.as_bool().unwrap_or(false) {
-        let status = property(&response, "status")?.as_f64().unwrap_or(0.0) as u16;
-        let detail = wait(invoke(&response, "text", &[])?)
+    let window = web_sys::window().ok_or_else(|| JsValue::from(SpeechError::BrowserUnavailable))?;
+    let response = JsFuture::from(
+        window.fetch_with_str_and_init(&format!("http://127.0.0.1:8799{path}"), &options),
+    )
+    .await
+    .map_err(|error| JsValue::from(SpeechError::from_browser_error(&error)))?
+    .dyn_into::<Response>()?;
+    if !response.ok() {
+        let status = response.status();
+        let detail = JsFuture::from(response.text()?)
             .await?
             .as_string()
             .unwrap_or_default();
@@ -86,21 +89,20 @@ pub(super) async fn fetch(
             detail.chars().take(300).collect::<String>()
         )));
     }
-    Ok(response)
+    Ok(response.into())
 }
 
 pub(super) async fn decode_audio(data: ArrayBuffer) -> Result<Vec<u8>, JsValue> {
-    let context = new_object("AudioContext", &[])?;
+    let mut decoder = AudioDecoder::new()?;
     let result = async {
-        let buffer = wait(invoke(&context, "decodeAudioData", &[data.into()])?).await?;
-        let sample_rate = property(&buffer, "sampleRate")?.as_f64().unwrap_or(0.0) as u32;
-        let duration = property(&buffer, "duration")?
-            .as_f64()
-            .unwrap_or(f64::INFINITY);
-        let length = property(&buffer, "length")?.as_f64().unwrap_or(0.0) as usize;
-        let channels = property(&buffer, "numberOfChannels")?
-            .as_f64()
-            .unwrap_or(0.0) as usize;
+        let buffer = decoder
+            .decode(&data)
+            .await
+            .map_err(|_| JsValue::from(SpeechError::DecodeFailed))?;
+        let sample_rate = buffer.sample_rate() as u32;
+        let duration = buffer.duration();
+        let length = buffer.length() as usize;
+        let channels = buffer.number_of_channels() as usize;
         if duration <= 0.0
             || duration > 30.0
             || !(1..=2).contains(&channels)
@@ -108,31 +110,23 @@ pub(super) async fn decode_audio(data: ArrayBuffer) -> Result<Vec<u8>, JsValue> 
             || length == 0
             || length > sample_rate as usize * 30
         {
-            return Err(JsValue::from_str(
-                "Recording has invalid duration or audio channels",
-            ));
+            return Err(SpeechError::InvalidAudio.into());
         }
         let mut mono = vec![0.0_f32; length];
         for channel in 0..channels {
-            let data = invoke(
-                &buffer,
-                "getChannelData",
-                &[JsValue::from_f64(channel as f64)],
-            )?;
-            let samples = js_sys::Float32Array::new(&data);
-            if samples.length() as usize != length {
-                return Err(JsValue::from_str("Malformed decoded microphone samples"));
+            let samples = buffer.get_channel_data(channel as u32)?;
+            if samples.len() != length {
+                return Err(SpeechError::InvalidAudio.into());
             }
             for (index, sample) in mono.iter_mut().enumerate() {
-                *sample += samples.get_index(index as u32) / channels as f32;
+                *sample += samples[index] / channels as f32;
             }
         }
-        crate::speech_wav::encode_mono_pcm16(&mono, sample_rate).map_err(JsValue::from_str)
+        crate::speech_wav::encode_mono_pcm16(&mono, sample_rate)
+            .map_err(|_| JsValue::from(SpeechError::InvalidAudio))
     }
     .await;
-    if let Ok(promise) = invoke(&context, "close", &[]) {
-        let _ = wait(promise).await;
-    }
+    decoder.close().await;
     result
 }
 
@@ -182,11 +176,14 @@ async fn native_speech_response(
     )?)
     .await?;
     let response_bytes = property(&reply, "bytes")?;
-    let body = Uint8Array::new(&response_bytes);
-    let headers = Object::new();
-    assign(&headers, "Content-Type", &property(&reply, "content_type")?)?;
-    let options = Object::new();
-    assign(&options, "status", &JsValue::from_f64(200.0))?;
-    assign(&options, "headers", &headers.into())?;
-    new_object("Response", &[body.into(), options.into()])
+    let mut body = Uint8Array::new(&response_bytes).to_vec();
+    let headers = Headers::new()?;
+    let content_type = property(&reply, "content_type")?
+        .as_string()
+        .ok_or_else(|| JsValue::from(SpeechError::TransportFailed))?;
+    headers.set("Content-Type", &content_type)?;
+    let options = ResponseInit::new();
+    options.set_status(200);
+    options.set_headers(headers.as_ref());
+    Response::new_with_opt_u8_array_and_init(Some(&mut body), &options).map(JsValue::from)
 }

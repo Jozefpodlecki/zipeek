@@ -1,8 +1,6 @@
 use crate::hooks::use_browse;
 use crate::hooks::use_dictionary;
-use crate::{
-    services::database::BrowseRelation,
-};
+use crate::services::database::BrowseRelation;
 use yew::prelude::*;
 
 fn relation_label(relation_type: &str) -> &str {
@@ -45,7 +43,10 @@ pub(super) fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
             move || active.set(false)
         });
     }
-    let current = result.as_ref().filter(|(id, _)| *id == props.word_id).map(|(_, value)| value);
+    let current = result
+        .as_ref()
+        .filter(|(id, _)| *id == props.word_id)
+        .map(|(_, value)| value);
     match current {
         Some(Ok(relations)) if !relations.is_empty() => html! {
             <div

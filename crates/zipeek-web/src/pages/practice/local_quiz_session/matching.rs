@@ -4,6 +4,7 @@ use super::{
     tile::{matching_tile_classes, matching_tile_indicator},
 };
 use crate::pages::practice::feedback::ContinueExercise;
+use gloo::timers::callback::Interval;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -23,6 +24,54 @@ pub(super) struct MatchingProps {
     pub on_continue: Callback<MouseEvent>,
 }
 
+fn waveform_bar(peak: f32, index: usize, count: usize, progress: f64) -> (f32, bool) {
+    let height = 3.0 + peak.clamp(0.0, 1.0) * 23.0;
+    let played = count > 0 && (index as f64 + 0.5) / count as f64 <= progress;
+    (height, played)
+}
+
+#[derive(Properties, PartialEq)]
+struct MatchingWaveformProps {
+    peaks: Vec<f32>,
+    progress: f64,
+    duration_seconds: f64,
+}
+
+#[function_component(MatchingWaveform)]
+fn matching_waveform(props: &MatchingWaveformProps) -> Html {
+    html! {
+        <span class="flex w-full items-center justify-center gap-3" aria-hidden="true" data-audio-playback-progress={format!("{:.2}", props.progress)}>
+            <Icon data={IconData::LUCIDE_PLAY} width="18" height="18" />
+            <span class="flex h-9 min-w-0 flex-1 items-center justify-center gap-[2px] overflow-hidden">
+                {for props.peaks.iter().enumerate().map(|(index, peak)| {
+                    let (height, played) = waveform_bar(*peak, index, props.peaks.len(), props.progress);
+                    html! {
+                        <span key={index}
+                            class={classes!("w-[3px]", "shrink", "min-w-0", "rounded-full", "transition-colors", "duration-75", "motion-reduce:transition-none", if played { "bg-brand-action" } else { "bg-brand-action/30" })}
+                            style={format!("height: {height:.1}px")}
+                        />
+                    }
+                })}
+            </span>
+            <span class="shrink-0 text-xs tabular-nums text-muted">{format!("{:.1}s", props.duration_seconds)}</span>
+        </span>
+    }
+}
+
+#[cfg(test)]
+mod waveform_tests {
+    use super::waveform_bar;
+
+    #[test]
+    fn waveform_progress_tracks_each_segment() {
+        assert_eq!(waveform_bar(0.5, 0, 4, 0.0), (14.5, false));
+        assert_eq!(waveform_bar(0.5, 0, 4, 0.25), (14.5, true));
+        assert!(!waveform_bar(0.5, 3, 4, 0.25).1);
+        assert!(waveform_bar(0.5, 3, 4, 1.0).1);
+        assert!(!waveform_bar(0.5, 0, 0, 1.0).1);
+    }
+}
+
 #[function_component(Matching)]
 pub(super) fn matching(props: &MatchingProps) -> Html {
     let question = &props.question;
@@ -33,12 +82,33 @@ pub(super) fn matching(props: &MatchingProps) -> Html {
     let audio_retry = props.audio.retry.clone();
     let on_pick_pair = props.on_pick_pair.clone();
     let on_continue = props.on_continue.clone();
+    let active_audio = use_state(|| None::<i32>);
+    let playback_progress = use_state_eq(|| 0.0_f64);
+    {
+        let playback_progress = playback_progress.clone();
+        use_effect_with(*active_audio, move |active| {
+            let interval = active.map(|_| {
+                let playback_progress = playback_progress.clone();
+                Interval::new(60, move || {
+                    if let Some(fraction) = local_speech::playback_progress() {
+                        let fraction = (fraction.clamp(0.0, 1.0) * 100.0).round() / 100.0;
+                        playback_progress.set(fraction);
+                    }
+                })
+            });
+            move || drop(interval)
+        });
+    }
     let audio_mode = matches!(props.quiz_format.as_str(), "audio-hanzi" | "audio-meaning");
     let audio_hanzi = props.quiz_format == "audio-hanzi";
     let reverse = props.reverse_matching && !audio_mode;
     let all_matched = interaction.matched.len() == question.words.len();
     let answer_order = if audio_mode {
-        let offset = 1 + (props.seed as usize % (question.words.len() - 1));
+        let offset = if question.words.len() > 1 {
+            1 + (props.seed as usize % (question.words.len() - 1))
+        } else {
+            0
+        };
         question
             .words
             .iter()
@@ -117,6 +187,8 @@ pub(super) fn matching(props: &MatchingProps) -> Html {
                             let id = word.id;
                             let is_selected = interaction.selected == Some(id);
                             let interaction_for_click = interaction.clone();
+                            let active_audio_for_click = active_audio.clone();
+                            let progress_for_click = playback_progress.clone();
 
                             let disabled = interaction.matched.contains(&id);
                             let was_wrong = interaction.last_incorrect.is_some_and(|(left, _)| left == id);
@@ -132,6 +204,8 @@ pub(super) fn matching(props: &MatchingProps) -> Html {
                             let on_pick = Callback::from(move |_: MouseEvent| {
                                 interaction_for_click.dispatch(QuizInteractionAction::PickPrompt(id));
                                 if let Some(audio) = playable.clone() {
+                                    progress_for_click.set(0.0);
+                                    active_audio_for_click.set(Some(id));
                                     spawn_local(async move {
                                         if let Err(error) = local_speech::play_matching_audio(&audio).await {
                                             log::warn!("Matching audio playback failed: {error:?}");
@@ -156,19 +230,13 @@ pub(super) fn matching(props: &MatchingProps) -> Html {
                                         let index = question.words.iter().position(|item| item.id == id).unwrap_or(0);
                                         let audio = prepared_audio.as_ref().and_then(|value| value.as_ref().ok()).and_then(|items| items.get(index)).cloned();
                                         if let Some(audio) = audio {
-                                            let peaks = audio.peaks.clone();
-                                            html! { <span class="flex items-center justify-center gap-3" aria-hidden="true">
-                                                <Icon data={IconData::LUCIDE_PLAY} width="20" height="20" />
-                                                <span class="flex h-9 flex-1 items-center justify-center gap-[2px]">
-                                                    {for peaks.iter().map(|peak| html! { <span class="w-[3px] rounded-full bg-sky-300" style={format!("height: {}%", (*peak * 85.0).max(12.0))}></span> })}
-                                                </span>
-                                                <span class="text-xs text-muted">{format!("{:.1}s", audio.duration_seconds)}</span>
-                                            </span> }
+                                            let progress = if *active_audio == Some(id) { *playback_progress } else { 0.0 };
+                                            html! { <MatchingWaveform peaks={audio.peaks.clone()} progress={progress} duration_seconds={audio.duration_seconds} /> }
                                         } else { Html::default() }
                                     } else {
                                         let text = if reverse { question.option_for(word) } else { question.prompt_for(word) };
                                         html! {<>
-                                            <span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi {"font-[family-name:var(--hanzi-font)] text-2xl sm:text-3xl font-semibold tracking-wide"} else {"text-base"})}>{text}</span>
+                                            <span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "text-2xl", "sm:text-3xl", "font-semibold", "tracking-wide") } else { classes!("text-base") })}>{text}</span>
                                             {if is_hanzi && props.show_pinyin { html! {<span class="mt-1 block text-center text-sm text-muted">{&word.pinyin}</span>} } else { Html::default() }}
                                         </>}
                                     }}
@@ -201,7 +269,7 @@ pub(super) fn matching(props: &MatchingProps) -> Html {
                                     data-matching-matched={disabled.then_some("")}
                                     disabled={disabled}
                                     onclick={on_pick}
-                                >{matching_tile_indicator(disabled, false, was_wrong)}<span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi {"font-[family-name:var(--hanzi-font)] text-2xl sm:text-3xl font-semibold tracking-wide"} else {"text-base"})}>{label}</span>
+                                >{matching_tile_indicator(disabled, false, was_wrong)}<span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "text-2xl", "sm:text-3xl", "font-semibold", "tracking-wide") } else { classes!("text-base") })}>{label}</span>
                                     {if is_hanzi && props.show_pinyin { html! {<span class="mt-1 block text-center text-sm text-muted">{&word.pinyin}</span>} } else { Html::default() }}</button>
                             }
                         })}

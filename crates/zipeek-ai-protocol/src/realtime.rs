@@ -26,15 +26,27 @@ impl ClientFrame {
         if raw.len() > MAX_REALTIME_FRAME_BYTES {
             return Err("Realtime request frame exceeds size limit");
         }
-        let frame: Self = serde_json::from_str(raw).map_err(|_| "Invalid realtime request frame")?;
+        let frame: Self =
+            serde_json::from_str(raw).map_err(|_| "Invalid realtime request frame")?;
         let id = match &frame {
-            Self::Start { request_id, .. } | Self::Cancel { request_id } | Self::Ping { request_id } => request_id,
+            Self::Start { request_id, .. }
+            | Self::Cancel { request_id }
+            | Self::Ping { request_id } => request_id,
         };
-        if id.is_empty() || id.len() > 64 || !id.is_ascii() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+        if id.is_empty()
+            || id.len() > 64
+            || !id.is_ascii()
+            || !id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        {
             return Err("Invalid realtime request identifier");
         }
         if let Self::Start { prompt, .. } = &frame {
-            if prompt.trim().is_empty() || prompt.len() > 8192 || prompt.chars().any(char::is_control) {
+            if prompt.trim().is_empty()
+                || prompt.len() > 8192
+                || prompt.chars().any(char::is_control)
+            {
                 return Err("Invalid realtime prompt");
             }
         }
@@ -48,7 +60,12 @@ mod tests {
 
     #[test]
     fn strict_client_frames_reject_extra_fields_and_bad_ids() {
-        assert_eq!(ClientFrame::parse(r#"{"type":"ping","request_id":"req_1"}"#), Ok(ClientFrame::Ping { request_id: "req_1".into() }));
+        assert_eq!(
+            ClientFrame::parse(r#"{"type":"ping","request_id":"req_1"}"#),
+            Ok(ClientFrame::Ping {
+                request_id: "req_1".into()
+            })
+        );
         assert!(ClientFrame::parse(r#"{"type":"ping","request_id":"../x"}"#).is_err());
         assert!(ClientFrame::parse(r#"{"type":"ping","request_id":"ok","extra":1}"#).is_err());
         assert!(ClientFrame::parse(r#"{"type":"start","request_id":"r","prompt":""}"#).is_err());
@@ -56,8 +73,14 @@ mod tests {
 
     #[test]
     fn server_frames_round_trip_with_request_ids() {
-        let response = ServerFrame::Delta { request_id: "r1".into(), text: "你好".into() };
+        let response = ServerFrame::Delta {
+            request_id: "r1".into(),
+            text: "你好".into(),
+        };
         let encoded = serde_json::to_string(&response).unwrap();
-        assert_eq!(serde_json::from_str::<ServerFrame>(&encoded).unwrap(), response);
+        assert_eq!(
+            serde_json::from_str::<ServerFrame>(&encoded).unwrap(),
+            response
+        );
     }
 }

@@ -327,28 +327,29 @@ pub fn supports_endless_session_host(id: &str) -> bool {
 }
 
 pub fn supports_resumable_session_host(id: &str) -> bool {
-    (cfg!(debug_assertions) && id == "test-exercise") || matches!(
-        id,
-        "type-pinyin"
-            | "character-builder"
-            | "word-mosaics"
-            | "fill-blank"
-            | "audio-dictation"
-            | "sentence-builder"
-            | "sentence-transformation"
-            | "spot-mistake"
-            | "write-hanzi"
-            | "speaking"
-            | "listening-choice"
-            | "matching"
-            | "multiple-choice"
-            | "character-hunt"
-            | "sentence-translation"
-            | "image-vocabulary"
-            | "story-builder"
-            | "reading-comprehension"
-            | "conversation-practice"
-    )
+    (cfg!(debug_assertions) && id == "test-exercise")
+        || matches!(
+            id,
+            "type-pinyin"
+                | "character-builder"
+                | "word-mosaics"
+                | "fill-blank"
+                | "audio-dictation"
+                | "sentence-builder"
+                | "sentence-transformation"
+                | "spot-mistake"
+                | "write-hanzi"
+                | "speaking"
+                | "listening-choice"
+                | "matching"
+                | "multiple-choice"
+                | "character-hunt"
+                | "sentence-translation"
+                | "image-vocabulary"
+                | "story-builder"
+                | "reading-comprehension"
+                | "conversation-practice"
+        )
 }
 
 pub fn definition(id: &str) -> Option<&'static ExerciseDefinition> {

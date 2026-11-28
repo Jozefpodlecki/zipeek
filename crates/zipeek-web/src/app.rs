@@ -8,8 +8,8 @@ use crate::components::desktop_lifecycle::DesktopLifecycle;
 use crate::{
     AppEnvironment,
     components::{
-        AppShell, DatabaseBoundary, DatabaseProvider, PlannedSessionProvider, QuizSessionProvider, ThemeProvider,
-        ToastProvider,
+        AppShell, DatabaseBoundary, DatabaseProvider, PlannedSessionProvider, QuizSessionProvider,
+        ThemeProvider, ToastProvider,
     },
     contexts::service_management::ServiceProvider,
     route::*,

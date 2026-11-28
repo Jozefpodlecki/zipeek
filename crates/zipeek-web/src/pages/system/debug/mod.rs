@@ -37,7 +37,7 @@ pub fn debug_page() -> Html {
     }
     let tab = use_state(|| DebugTab::Overview);
     let environment = use_app_environment();
-    let desktop = environment.is_tauri;
+    let desktop = environment.is_desktop;
     let config = ai::configuration();
     let storage = &environment.local_storage;
     let preferences = PreferencesStore::new(storage).read();

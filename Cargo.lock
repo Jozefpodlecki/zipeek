@@ -8942,6 +8942,21 @@ name = "zipeek-pedagogy"
 version = "0.1.0"
 
 [[package]]
+name = "zipeek-services"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "serde",
+ "serde-wasm-bindgen",
+ "serde_json",
+ "thiserror 2.0.21",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "zipeek-db",
+]
+
+[[package]]
 name = "zipeek-static-server"
 version = "0.1.0"
 dependencies = [
@@ -9018,6 +9033,7 @@ dependencies = [
  "zipeek-exercises",
  "zipeek-hanzi-writing",
  "zipeek-pedagogy",
+ "zipeek-services",
  "zipeek-themes",
  "zipeek-ui",
 ]

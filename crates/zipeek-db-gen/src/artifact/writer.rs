@@ -13,8 +13,7 @@ use crate::{
 
 use super::{
     ArtifactError, ArtifactReport, LogicalSnapshot, files, read_snapshot,
-    report::ArtifactReportOptions,
-    sql::sql_path,
+    report::ArtifactReportOptions, sql::sql_path,
 };
 
 pub fn generate(manifest: &Path, output: &Path) -> Result<ArtifactReport, ArtifactError> {
@@ -57,12 +56,10 @@ fn build(
     let file = directory.join("hanzi.duckdb");
     let connection = prepared.database().connection();
     let session = DatabaseSession::new(connection);
-    session.execute(
-        &format!(
-            "ATTACH {} AS artifact (STORAGE_VERSION 'v2.0.0', BLOCK_SIZE 262144)",
-            sql_path(&file)?
-        ),
-    )?;
+    session.execute(&format!(
+        "ATTACH {} AS artifact (STORAGE_VERSION 'v2.0.0', BLOCK_SIZE 262144)",
+        sql_path(&file)?
+    ))?;
     session.execute("USE artifact")?;
     create_schema(connection)?;
     tracing::info!("Bulk copying dictionary tables to artifact");

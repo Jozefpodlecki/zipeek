@@ -95,3 +95,16 @@ is an inference failure, not a connectivity or vocabulary-selection failure.
 Keep matching columns aligned using shared rows that grow for Hanzi, pinyin or longer glosses. Selection uses a restrained theme outline and selection symbol. Matched tiles use neutral surfaces, disabled controls and an accessible matched description, without check icons, bright full-board green fills or fading the text. Wrong attempts retain error feedback with a cross symbol.
 
 Do not show the numeric pair/mistake counter below the board. Announce local progress accessibly and retain the existing scoring. Continue is a right-aligned Play icon with an accessible name and tooltip, enabled only when all pairs are matched. Compact animal progress and Back belong to the shared session toolbar immediately above the exercise.
+
+### Audio matching playback presentation (approved 2026-11-28)
+
+Use the matching theme action colour for waveform bars rather than a fixed sky-blue accent.
+On playback, fill completed segments based on the actual audio element's currentTime/duration,
+reset from the beginning on replay, and leave upcoming segments subdued. Keep the waveforms
+within their existing tile footprint, and keep matching buttons accessible and disabled after a match.
+Matched prompt and answer tiles use a noticeably subdued neutral surface and muted but readable
+text, without a selected outline, check icon, or position changes.
+
+### Viewport placement (2026-11-28)
+
+Center the practice workspace vertically within the remaining viewport after the Back and creature-progress toolbar whenever space allows. Allow the document to grow and scroll naturally for tall exercises and small windows. The local quiz card may use a subtly translucent violet surface while preserving legibility and theme contrast.

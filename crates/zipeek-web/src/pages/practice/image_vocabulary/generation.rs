@@ -1,5 +1,7 @@
 use zipeek_core::Word;
-use zipeek_exercises::image_questions::{ImageQuestion, ImageQuestionMode, candidates_from_dictionary, prepare};
+use zipeek_exercises::image_questions::{
+    ImageQuestion, ImageQuestionMode, candidates_from_dictionary, prepare,
+};
 
 use crate::services::{ai, image_generation};
 use zipeek_ai_protocol::image_scene;
@@ -30,13 +32,10 @@ pub(super) async fn generate(
         );
     }
     progress("Composing a scene with AI", 0);
-    let raw = ai::complete_scene(
-        &config.url,
-        &config.model,
-        image_scene::messages(&question),
-    ).await?;
-    let (sentence, prompt) = image_scene::validate_scene(&question, &raw)
-        .map_err(|error| error.to_string())?;
+    let raw =
+        ai::complete_scene(&config.url, &config.model, image_scene::messages(&question)).await?;
+    let (sentence, prompt) =
+        image_scene::validate_scene(&question, &raw).map_err(|error| error.to_string())?;
     progress("Generating image from the scene", 0);
     let image_url = image_generation::generate(api_url, &prompt).await?;
     Ok(GeneratedQuestion {

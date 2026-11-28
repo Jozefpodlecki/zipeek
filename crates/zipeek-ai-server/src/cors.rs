@@ -1,5 +1,10 @@
-use axum::{extract::{Request, State}, http::{HeaderValue, Method, StatusCode, header}, middleware::Next, response::{IntoResponse, Response}};
 use crate::{AiServer, request::rejection};
+use axum::{
+    extract::{Request, State},
+    http::{HeaderValue, Method, StatusCode, header},
+    middleware::Next,
+    response::{IntoResponse, Response},
+};
 
 pub(super) fn valid_origin(origin: &str) -> bool {
     let Some((scheme, authority)) = origin.split_once("://") else {
@@ -48,7 +53,6 @@ pub(super) async fn cors(State(server): State<AiServer>, request: Request, next:
     response
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -66,5 +70,4 @@ mod tests {
         assert!(valid_origin("https://example.org"));
         assert!(valid_origin("http://127.0.0.1:1420"));
     }
-
 }

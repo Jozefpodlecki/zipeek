@@ -117,8 +117,7 @@ impl QuizSessionContext {
 
 #[hook]
 pub(crate) fn use_quiz_session() -> QuizSessionContext {
-    use_context::<QuizSessionContext>()
-        .expect("QuizSessionProvider must wrap translation")
+    use_context::<QuizSessionContext>().expect("QuizSessionProvider must wrap translation")
 }
 
 #[derive(Properties, PartialEq)]

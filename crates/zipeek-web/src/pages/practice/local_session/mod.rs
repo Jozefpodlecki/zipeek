@@ -10,11 +10,11 @@ mod registry;
 mod restore;
 mod state;
 mod summary;
+#[cfg(debug_assertions)]
+mod test_exercise;
 #[cfg(test)]
 mod tests;
 mod transition;
-#[cfg(debug_assertions)]
-mod test_exercise;
 
 use yew::prelude::*;
 

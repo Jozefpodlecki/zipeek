@@ -37,12 +37,12 @@ impl Reducible for ImageAnswerState {
                 next.selected.clear();
                 next.checked = false;
             }
-            ImageAction::Select { id, mode }
-                if next.load == ImageLoad::Ready && !next.checked => {
+            ImageAction::Select { id, mode } if next.load == ImageLoad::Ready && !next.checked => {
                 next.selected = toggle_selection(&next.selected, mode, id);
             }
             ImageAction::Check { required }
-                if next.load == ImageLoad::Ready && next.selected.len() == required => {
+                if next.load == ImageLoad::Ready && next.selected.len() == required =>
+            {
                 next.checked = true;
             }
             _ => return self,
@@ -58,14 +58,27 @@ mod tests {
 
     #[test]
     fn selection_replaces_single_answer_and_limits_multiple_answers() {
-        let single = ImageQuestionMode::Grid(ImageVocabularyOptions { grid_size: 2, correct_count: 1 });
+        let single = ImageQuestionMode::Grid(ImageVocabularyOptions {
+            grid_size: 2,
+            correct_count: 1,
+        });
         let state = Rc::new(ImageAnswerState::default())
             .reduce(ImageAction::Loaded)
-            .reduce(ImageAction::Select { id: 1, mode: single })
-            .reduce(ImageAction::Select { id: 2, mode: single });
+            .reduce(ImageAction::Select {
+                id: 1,
+                mode: single,
+            })
+            .reduce(ImageAction::Select {
+                id: 2,
+                mode: single,
+            });
         assert_eq!(state.selected, BTreeSet::from([2]));
-        let multi = ImageQuestionMode::Grid(ImageVocabularyOptions { grid_size: 3, correct_count: 2 });
-        let state = state.reduce(ImageAction::Select { id: 1, mode: multi })
+        let multi = ImageQuestionMode::Grid(ImageVocabularyOptions {
+            grid_size: 3,
+            correct_count: 2,
+        });
+        let state = state
+            .reduce(ImageAction::Select { id: 1, mode: multi })
             .reduce(ImageAction::Select { id: 3, mode: multi });
         assert_eq!(state.selected.len(), 2);
         let state = state.reduce(ImageAction::Check { required: 2 });

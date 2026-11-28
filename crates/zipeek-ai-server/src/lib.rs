@@ -1,3 +1,8 @@
+#![allow(dead_code)]
+#![allow(unused)]
+#![allow(private_interfaces)]
+#![allow(unused_imports)]
+
 use std::{net::SocketAddr, sync::Arc};
 
 pub mod llama_cpp;
@@ -8,15 +13,20 @@ pub mod fixture_backend;
 mod completion;
 mod contract_schema;
 mod cors;
-mod request;
 mod realtime;
+mod request;
 
-use axum::{Json, Router, extract::State, middleware, routing::{get, post}};
+use axum::{
+    Json, Router,
+    extract::State,
+    middleware,
+    routing::{get, post},
+};
+use completion::completions;
+use cors::{cors, valid_origin};
 use serde_json::{Value, json};
 use tokio::sync::Semaphore;
 use zipeek_ai_core::GenerationBackend;
-use completion::completions;
-use cors::{cors, valid_origin};
 
 #[derive(Clone)]
 pub struct AiServer {

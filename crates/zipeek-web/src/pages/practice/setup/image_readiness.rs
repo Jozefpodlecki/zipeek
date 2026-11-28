@@ -7,8 +7,9 @@ use yew::prelude::*;
 use crate::{
     contexts::service_management::{ServiceAvailability, with_timeout},
     hooks::use_image_service,
-    services::{image_generation, tauri_service::ServiceStatus},
+    services::image_generation,
 };
+use zipeek_services::process::ServiceStatus;
 
 #[derive(Clone, PartialEq)]
 struct ProbeKey {

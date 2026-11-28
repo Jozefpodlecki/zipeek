@@ -36,8 +36,14 @@ impl PracticeSession {
                         && !self.steps.iter().any(|step| step.exercise_id == *id))
                         || match (id.as_str(), configuration) {
                             #[cfg(debug_assertions)]
-                            ("test-exercise", ExerciseConfiguration::TestExercise { duration_ms }) => !(500..=60_000).contains(duration_ms),
-                            ("image-vocabulary", ExerciseConfiguration::ImageVocabulary(options)) => !options.valid(),
+                            (
+                                "test-exercise",
+                                ExerciseConfiguration::TestExercise { duration_ms },
+                            ) => !(500..=60_000).contains(duration_ms),
+                            (
+                                "image-vocabulary",
+                                ExerciseConfiguration::ImageVocabulary(options),
+                            ) => !options.valid(),
                             ("listening-choice", ExerciseConfiguration::ListeningChoice(_))
                             | ("write-hanzi", ExerciseConfiguration::WriteHanzi(_))
                             | ("type-pinyin", ExerciseConfiguration::TypePinyin(_))

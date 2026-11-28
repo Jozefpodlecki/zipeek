@@ -1,5 +1,7 @@
 mod browser_api;
+mod error;
 pub mod live;
+mod media;
 mod vad;
 
 use std::{
@@ -7,29 +9,62 @@ use std::{
     rc::Rc,
 };
 
-use js_sys::{Array, ArrayBuffer, Float32Array, Function, Promise, Uint8Array};
+use js_sys::{Array, ArrayBuffer, Function, Promise, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 
-use browser_api::{assign, decode_audio, fetch, invoke, new_object, property, wait};
+use browser_api::{assign, decode_audio, fetch, invoke, property, wait};
+use error::SpeechError;
+use media::{AudioDecoder, ObjectUrl, stop_tracks, wav_blob};
 use vad::{SpeechStopDetector, VadConfig};
+use web_sys::{
+    AbortController, AnalyserNode, AudioContext, Blob, HtmlAudioElement, MediaRecorder,
+    MediaStream, MediaStreamAudioSourceNode, MediaStreamConstraints, Url,
+};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct SpeechGeneration(u64);
+
+impl SpeechGeneration {
+    fn next(self) -> Self {
+        Self(self.0.wrapping_add(1))
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum OperationKind {
+    #[default]
+    Idle,
+    Playback,
+    Recording,
+}
+
+#[derive(Default)]
+struct PlaybackState {
+    audio: Option<HtmlAudioElement>,
+    audio_url: Option<String>,
+}
+
+#[derive(Default)]
+struct CaptureState {
+    microphone: Option<MediaStream>,
+    audio_context: Option<AudioContext>,
+    analyser: Option<AnalyserNode>,
+    audio_source: Option<MediaStreamAudioSourceNode>,
+    recording_stop: Option<Function>,
+    finishing: bool,
+    vad: Option<SpeechStopDetector>,
+}
 
 #[derive(Default)]
 struct LocalState {
     enabled: bool,
     trusted_origin: bool,
-    generation: u64,
-    recording: bool,
-    abort: Option<JsValue>,
-    audio: Option<JsValue>,
-    audio_url: Option<String>,
-    microphone: Option<JsValue>,
-    audio_context: Option<JsValue>,
-    analyser: Option<JsValue>,
-    audio_source: Option<JsValue>,
-    recording_stop: Option<Function>,
-    capture_finishing: bool,
-    vad: Option<SpeechStopDetector>,
+    generation: SpeechGeneration,
+    operation: OperationKind,
+    abort: Option<AbortController>,
+    playback: PlaybackState,
+    capture: CaptureState,
 }
 
 thread_local! {
@@ -79,54 +114,44 @@ fn require_enabled() -> Result<(), JsValue> {
     }
 }
 
-fn stop_tracks(stream: &JsValue) {
-    if let Ok(tracks) = invoke(stream, "getTracks", &[]) {
-        for track in Array::from(&tracks).iter() {
-            let _ = invoke(&track, "stop", &[]);
-        }
-    }
-}
-
 fn revoke(url: &str) {
-    if let Ok(api) = property(&js_sys::global(), "URL") {
-        let _ = invoke(&api, "revokeObjectURL", &[JsValue::from_str(url)]);
-    }
+    let _ = Url::revoke_object_url(url);
 }
 
 pub fn cancel() {
     let (abort, audio, url, microphone, context, stop) = LOCAL.with(|cell| {
         let mut state = cell.borrow_mut();
-        state.generation = state.generation.wrapping_add(1);
-        state.recording = false;
-        state.capture_finishing = false;
-        state.vad = None;
+        state.generation = state.generation.next();
+        state.operation = OperationKind::Idle;
+        state.capture.finishing = false;
+        state.capture.vad = None;
         (
             state.abort.take(),
-            state.audio.take(),
-            state.audio_url.take(),
-            state.microphone.take(),
-            state.audio_context.take(),
-            state.recording_stop.take(),
+            state.playback.audio.take(),
+            state.playback.audio_url.take(),
+            state.capture.microphone.take(),
+            state.capture.audio_context.take(),
+            state.capture.recording_stop.take(),
         )
     });
     LOCAL.with(|cell| {
         let mut state = cell.borrow_mut();
-        state.analyser = None;
-        state.audio_source = None;
+        state.capture.analyser = None;
+        state.capture.audio_source = None;
     });
     if let Some(stop) = stop {
         let _ = stop.call0(&JsValue::NULL);
     }
     if let Some(context) = context {
-        let _ = invoke(&context, "close", &[]);
+        let _ = context.close();
     }
     if let Some(abort) = abort {
-        let _ = invoke(&abort, "abort", &[]);
+        abort.abort();
     }
     if let Some(audio) = audio {
-        let _ = invoke(&audio, "pause", &[]);
-        let _ = invoke(&audio, "removeAttribute", &[JsValue::from_str("src")]);
-        let _ = invoke(&audio, "load", &[]);
+        let _ = audio.pause();
+        let _ = audio.remove_attribute("src");
+        audio.load();
     }
     if let Some(url) = url {
         revoke(&url);
@@ -137,7 +162,7 @@ pub fn cancel() {
 }
 
 pub fn finish_microphone_recording() -> bool {
-    let resolver = LOCAL.with(|cell| cell.borrow_mut().recording_stop.take());
+    let resolver = LOCAL.with(|cell| cell.borrow_mut().capture.recording_stop.take());
     if let Some(resolver) = resolver {
         let _ = resolver.call0(&JsValue::NULL);
         true
@@ -147,9 +172,9 @@ pub fn finish_microphone_recording() -> bool {
 }
 
 pub fn playback_progress() -> Option<f64> {
-    let audio = LOCAL.with(|cell| cell.borrow().audio.clone())?;
-    let duration = property(&audio, "duration").ok()?.as_f64()?;
-    let current = property(&audio, "currentTime").ok()?.as_f64()?;
+    let audio = LOCAL.with(|cell| cell.borrow().playback.audio.clone())?;
+    let duration = audio.duration();
+    let current = audio.current_time();
     if !duration.is_finite() || duration <= 0.0 || !current.is_finite() {
         return None;
     }
@@ -160,51 +185,34 @@ pub fn seek_playback(fraction: f64) -> bool {
     if !fraction.is_finite() {
         return false;
     }
-    let Some(audio) = LOCAL.with(|cell| cell.borrow().audio.clone()) else {
+    let Some(audio) = LOCAL.with(|cell| cell.borrow().playback.audio.clone()) else {
         return false;
     };
-    let Some(duration) = property(&audio, "duration")
-        .ok()
-        .and_then(|value| value.as_f64())
-    else {
-        return false;
-    };
+    let duration = audio.duration();
     if !duration.is_finite() || duration <= 0.0 {
         return false;
     }
-    assign(
-        &audio,
-        "currentTime",
-        &JsValue::from_f64(fraction.clamp(0.0, 1.0) * duration),
-    )
-    .is_ok()
+    audio.set_current_time(fraction.clamp(0.0, 1.0) * duration);
+    true
 }
 
 pub fn microphone_auto_stop_tick() -> bool {
     let analyser = LOCAL.with(|cell| {
         let state = cell.borrow();
-        if !state.recording
-            || state.recording_stop.is_none()
-            || state.capture_finishing
-            || state.vad.is_none()
+        if state.operation != OperationKind::Recording
+            || state.capture.recording_stop.is_none()
+            || state.capture.finishing
+            || state.capture.vad.is_none()
         {
             return None;
         }
-        state.analyser.clone()
+        state.capture.analyser.clone()
     });
     let Some(analyser) = analyser else {
         return false;
     };
-    let samples = Float32Array::new_with_length(512);
-    if invoke(
-        &analyser,
-        "getFloatTimeDomainData",
-        &[samples.clone().into()],
-    )
-    .is_err()
-    {
-        return false;
-    }
+    let mut samples = vec![0.0_f32; 512];
+    analyser.get_float_time_domain_data(&mut samples);
     let now_ms = property(&js_sys::global(), "performance")
         .ok()
         .and_then(|clock| invoke(&clock, "now", &[]).ok())
@@ -215,7 +223,7 @@ pub fn microphone_auto_stop_tick() -> bool {
         state
             .vad
             .as_mut()
-            .is_some_and(|vad| vad.observe(&samples.to_vec(), now_ms))
+            .is_some_and(|vad| vad.observe(&samples, now_ms))
     });
     should_stop && finish_microphone_recording()
 }
@@ -241,28 +249,22 @@ impl AutoStopMode {
 }
 
 pub fn microphone_processing() -> bool {
-    LOCAL.with(|cell| cell.borrow().capture_finishing)
+    LOCAL.with(|cell| cell.borrow().capture.finishing)
 }
 
 pub fn microphone_level() -> Option<f32> {
-    let analyser = LOCAL.with(|cell| cell.borrow().analyser.clone())?;
-    let data = Float32Array::new_with_length(256);
-    invoke(&analyser, "getFloatTimeDomainData", &[data.clone().into()]).ok()?;
-    let samples = data.to_vec();
+    let analyser = LOCAL.with(|cell| cell.borrow().capture.analyser.clone())?;
+    let mut samples = vec![0.0_f32; 256];
+    analyser.get_float_time_domain_data(&mut samples);
     let rms = (samples.iter().map(|v| v * v).sum::<f32>() / samples.len() as f32).sqrt();
     Some((rms * 5.0).clamp(0.0, 1.0))
 }
 
 pub fn microphone_waveform() -> Option<Vec<f32>> {
-    let analyser = LOCAL.with(|cell| cell.borrow().analyser.clone())?;
-    let samples = Float32Array::new_with_length(512);
-    invoke(
-        &analyser,
-        "getFloatTimeDomainData",
-        &[samples.clone().into()],
-    )
-    .ok()?;
-    Some(microphone_rms_peaks(&samples.to_vec(), 32))
+    let analyser = LOCAL.with(|cell| cell.borrow().capture.analyser.clone())?;
+    let mut samples = vec![0.0_f32; 512];
+    analyser.get_float_time_domain_data(&mut samples);
+    Some(microphone_rms_peaks(&samples, 32))
 }
 
 pub fn recorded_wav_waveform(wav: &[u8]) -> Vec<f32> {
@@ -288,21 +290,21 @@ pub fn recorded_wav_waveform(wav: &[u8]) -> Vec<f32> {
     waveform_peaks(&pcm, 32)
 }
 
-fn release_audio_meter(generation: u64) {
+fn release_audio_meter(generation: SpeechGeneration) {
     let context = LOCAL.with(|cell| {
         let mut state = cell.borrow_mut();
         if state.generation != generation {
             return None;
         }
-        state.recording_stop = None;
-        state.vad = None;
-        state.capture_finishing = true;
-        state.analyser = None;
-        state.audio_source = None;
-        state.audio_context.take()
+        state.capture.recording_stop = None;
+        state.capture.vad = None;
+        state.capture.finishing = true;
+        state.capture.analyser = None;
+        state.capture.audio_source = None;
+        state.capture.audio_context.take()
     });
     if let Some(context) = context {
-        let _ = invoke(&context, "close", &[]);
+        let _ = context.close();
     }
 }
 
@@ -317,26 +319,28 @@ pub fn select(local: bool) -> Result<(), JsValue> {
     Ok(())
 }
 
-fn active(generation: u64) -> bool {
+fn active(generation: SpeechGeneration) -> bool {
     enabled() && LOCAL.with(|state| state.borrow().generation == generation)
 }
 
-fn begin(recording: bool) -> Result<(u64, JsValue), JsValue> {
+fn begin(operation: OperationKind) -> Result<(SpeechGeneration, AbortController), JsValue> {
     require_enabled()?;
-    if recording && LOCAL.with(|state| state.borrow().recording) {
+    if operation == OperationKind::Recording
+        && LOCAL.with(|state| state.borrow().operation == OperationKind::Recording)
+    {
         return Err(rejected("A local transcription is already running"));
     }
-    if recording {
+    if operation == OperationKind::Recording {
         cancel();
     }
-    let abort = new_object("AbortController", &[])?;
+    let abort = AbortController::new()?;
     let generation = LOCAL.with(|state| {
         let mut state = state.borrow_mut();
-        state.generation = state.generation.wrapping_add(1);
+        state.generation = state.generation.next();
         state.abort = Some(abort.clone());
-        state.recording = recording;
-        state.capture_finishing = false;
-        state.vad = None;
+        state.operation = operation;
+        state.capture.finishing = false;
+        state.capture.vad = None;
         state.generation
     });
     Ok((generation, abort))
@@ -378,15 +382,15 @@ pub async fn capabilities() -> Result<String, JsValue> {
     ))
 }
 
-async fn playback_blob(blob: JsValue, generation: u64, abort: &JsValue) -> Result<(), JsValue> {
-    let api = property(&js_sys::global(), "URL")?;
-    let url = invoke(&api, "createObjectURL", &[blob])?
-        .as_string()
-        .ok_or_else(|| rejected("Could not create local audio URL"))?;
-    let audio = match new_object("Audio", &[JsValue::from_str(&url)]) {
+async fn playback_blob(
+    blob: Blob,
+    generation: SpeechGeneration,
+    abort: &AbortController,
+) -> Result<(), JsValue> {
+    let url = ObjectUrl::from_blob(&blob)?;
+    let audio = match HtmlAudioElement::new_with_src(url.as_str()) {
         Ok(audio) => audio,
         Err(error) => {
-            revoke(&url);
             return Err(error);
         }
     };
@@ -395,13 +399,12 @@ async fn playback_blob(blob: JsValue, generation: u64, abort: &JsValue) -> Resul
         if state.generation != generation {
             return false;
         }
-        state.audio = Some(audio.clone());
-        state.audio_url = Some(url.clone());
+        state.playback.audio = Some(audio.clone());
+        state.playback.audio_url = Some(url.into_string());
         true
     });
     if !owned {
-        revoke(&url);
-        return Err(rejected("Playback cancelled"));
+        return Err(SpeechError::Cancelled.into());
     }
     let resolver = Rc::new(RefCell::new(None::<Function>));
     let finished = Promise::new(&mut {
@@ -439,13 +442,13 @@ async fn playback_blob(blob: JsValue, generation: u64, abort: &JsValue) -> Resul
     };
     assign(&audio, "onended", on_end.as_ref())?;
     assign(&audio, "onerror", on_error.as_ref())?;
-    let signal = property(abort, "signal")?;
+    let signal = abort.signal();
     invoke(
         &signal,
         "addEventListener",
         &[JsValue::from_str("abort"), on_abort.as_ref().clone()],
     )?;
-    let started = wait(invoke(&audio, "play", &[])?).await;
+    let started = JsFuture::from(audio.play()?).await;
     if started.is_ok() {
         let _ = JsFuture::from(finished).await;
     }
@@ -458,10 +461,10 @@ async fn playback_blob(blob: JsValue, generation: u64, abort: &JsValue) -> Resul
     );
     started?;
     if !active(generation) {
-        return Err(rejected("Playback cancelled"));
+        return Err(SpeechError::Cancelled.into());
     }
     if failed.get() {
-        return Err(rejected("Browser could not play the WAV audio"));
+        return Err(SpeechError::PlaybackFailed.into());
     }
     Ok(())
 }
@@ -479,7 +482,7 @@ pub async fn play_with_waveform(
         return Err(rejected("Enter a short Mandarin phrase"));
     }
     cancel();
-    let (generation, abort) = begin(false)?;
+    let (generation, abort) = begin(OperationKind::Playback)?;
     let result = async {
         let response = fetch(
             "/v1/tts",
@@ -489,25 +492,24 @@ pub async fn play_with_waveform(
             Some(&abort),
         )
         .await?;
-        let blob = wait(invoke(&response, "blob", &[])?).await?;
-        let size = property(&blob, "size")?.as_f64().unwrap_or(0.0);
+        let blob: Blob = wait(invoke(&response, "blob", &[])?).await?.dyn_into()?;
+        let size = blob.size();
         if !(44.0..=8_000_000.0).contains(&size) {
             return Err(rejected("Invalid WAV response size"));
         }
         if !active(generation) {
-            return Err(rejected("Playback cancelled"));
+            return Err(SpeechError::Cancelled.into());
         }
-        if let Ok(buffer) = invoke(&blob, "arrayBuffer", &[]) {
-            if let Ok(buffer) = wait(buffer).await {
-                if let Ok(context) = new_object("AudioContext", &[]) {
+        if let Ok(buffer) = JsFuture::from(blob.array_buffer()).await {
+            if let Ok(buffer) = buffer.dyn_into::<ArrayBuffer>() {
+                if let Ok(mut decoder) = AudioDecoder::new() {
                     let peaks = async {
-                        let decoded = wait(invoke(&context, "decodeAudioData", &[buffer])?).await?;
-                        let channel =
-                            invoke(&decoded, "getChannelData", &[JsValue::from_f64(0.0)])?;
-                        Ok::<_, JsValue>(waveform_peaks(&Float32Array::new(&channel).to_vec(), 32))
+                        let decoded = decoder.decode(&buffer).await?;
+                        let channel = decoded.get_channel_data(0)?;
+                        Ok::<_, JsValue>(waveform_peaks(&channel.to_vec(), 32))
                     }
                     .await;
-                    let _ = invoke(&context, "close", &[]);
+                    decoder.close().await;
                     if active(generation) {
                         if let Ok(peaks) = peaks {
                             on_waveform(peaks);
@@ -535,15 +537,8 @@ pub fn download_recorded_wav(wav: &[u8]) -> Result<(), JsValue> {
     {
         return Err(rejected("No valid locally recorded WAV to download"));
     }
-    let parts = Array::new();
-    parts.push(&Uint8Array::from(wav).into());
-    let options = js_sys::Object::new();
-    assign(&options, "type", &JsValue::from_str("audio/wav"))?;
-    let blob = new_object("Blob", &[parts.into(), options.into()])?;
-    let url_api = property(&js_sys::global(), "URL")?;
-    let url = invoke(&url_api, "createObjectURL", &[blob])?
-        .as_string()
-        .ok_or_else(|| rejected("Could not create WAV download URL"))?;
+    let blob = wav_blob(wav)?;
+    let url = Url::create_object_url_with_blob(&blob)?;
     let result = (|| {
         let document = property(&js_sys::global(), "document")?;
         let anchor = invoke(&document, "createElement", &[JsValue::from_str("a")])?;
@@ -584,13 +579,9 @@ pub async fn play_recorded_wav(wav: &[u8]) -> Result<(), JsValue> {
         return Err(rejected("Invalid recorded WAV size"));
     }
     cancel();
-    let (generation, abort) = begin(false)?;
+    let (generation, abort) = begin(OperationKind::Playback)?;
     let result = async {
-        let parts = Array::new();
-        parts.push(&Uint8Array::from(wav).into());
-        let options = js_sys::Object::new();
-        assign(&options, "type", &JsValue::from_str("audio/wav"))?;
-        let blob = new_object("Blob", &[parts.into(), options.into()])?;
+        let blob = wav_blob(wav)?;
         playback_blob(blob, generation, &abort).await
     }
     .await;
@@ -606,7 +597,7 @@ pub struct RecordedTranscription {
 }
 
 pub async fn transcribe_microphone_with_audio() -> Result<RecordedTranscription, JsValue> {
-    let (generation, abort) = begin(true)?;
+    let (generation, abort) = begin(OperationKind::Recording)?;
     let result = async {
         let wav = capture(generation, 5_000, None).await?;
         let transcript = send_audio(&wav, generation, &abort).await;
@@ -622,7 +613,7 @@ pub async fn transcribe_microphone_with_audio() -> Result<RecordedTranscription,
 pub async fn transcribe_microphone_with_auto_stop(
     mode: AutoStopMode,
 ) -> Result<RecordedTranscription, JsValue> {
-    let (generation, abort) = begin(true)?;
+    let (generation, abort) = begin(OperationKind::Recording)?;
     let (maximum_ms, detector) = mode.settings();
     let result = async {
         let wav = capture(generation, maximum_ms, Some(detector)).await?;
@@ -636,9 +627,13 @@ pub async fn transcribe_microphone_with_auto_stop(
     result
 }
 
-async fn send_audio(wav: &[u8], generation: u64, abort: &JsValue) -> Result<String, JsValue> {
+async fn send_audio(
+    wav: &[u8],
+    generation: SpeechGeneration,
+    abort: &AbortController,
+) -> Result<String, JsValue> {
     if !active(generation) {
-        return Err(rejected("Transcription cancelled"));
+        return Err(SpeechError::Cancelled.into());
     }
     let bytes = Uint8Array::from(wav);
     let response = fetch(
@@ -656,7 +651,7 @@ async fn send_audio(wav: &[u8], generation: u64, abort: &JsValue) -> Result<Stri
         .trim()
         .to_owned();
     if !active(generation) {
-        return Err(rejected("Transcription cancelled"));
+        return Err(SpeechError::Cancelled.into());
     }
     if transcript.is_empty() {
         return Err(rejected("No Mandarin speech detected"));
@@ -671,7 +666,7 @@ pub async fn transcribe_recording(url: &str) -> Result<String, JsValue> {
             "Only an in-memory browser recording may be transcribed",
         ));
     }
-    let (generation, abort) = begin(true)?;
+    let (generation, abort) = begin(OperationKind::Recording)?;
     let result = async {
         let response = wait(invoke(
             &js_sys::global(),
@@ -700,78 +695,78 @@ pub async fn transcribe_microphone() -> Result<String, JsValue> {
 }
 
 async fn capture(
-    generation: u64,
+    generation: SpeechGeneration,
     maximum_ms: i32,
     vad_config: Option<VadConfig>,
 ) -> Result<Vec<u8>, JsValue> {
-    let navigator = property(&js_sys::global(), "navigator")?;
-    let devices = property(&navigator, "mediaDevices")?;
-    if devices.is_null() || devices.is_undefined() {
-        return Err(rejected(
-            "Microphone recording is not supported by this browser",
-        ));
-    }
-    let constraints = js_sys::Object::new();
-    assign(&constraints, "audio", &JsValue::TRUE)?;
-    assign(&constraints, "video", &JsValue::FALSE)?;
-    let stream = wait(invoke(&devices, "getUserMedia", &[constraints.into()])?).await?;
+    let navigator = web_sys::window()
+        .ok_or_else(|| rejected("Browser window unavailable"))?
+        .navigator();
+    let devices = navigator.media_devices()?;
+    let constraints = MediaStreamConstraints::new();
+    constraints.set_audio_bool(true);
+    constraints.set_video_bool(false);
+    let stream = JsFuture::from(
+        devices
+            .get_user_media_with_constraints(&constraints)
+            .map_err(|error| JsValue::from(SpeechError::from_browser_error(&error)))?,
+    )
+    .await
+    .map_err(|error| JsValue::from(SpeechError::from_browser_error(&error)))?
+    .dyn_into::<MediaStream>()?;
     LOCAL.with(|cell| {
         let mut state = cell.borrow_mut();
         if state.generation == generation {
-            state.microphone = Some(stream.clone());
+            state.capture.microphone = Some(stream.clone());
         }
     });
     if !active(generation) {
         stop_tracks(&stream);
-        return Err(rejected("Recording cancelled"));
+        return Err(SpeechError::Cancelled.into());
     }
-    if let Ok(context) = new_object("AudioContext", &[]) {
+    if let Ok(context) = AudioContext::new() {
         if let (Ok(source), Ok(analyser)) = (
-            invoke(&context, "createMediaStreamSource", &[stream.clone()]),
-            invoke(&context, "createAnalyser", &[]),
+            context.create_media_stream_source(&stream),
+            context.create_analyser(),
         ) {
-            let _ = assign(&analyser, "fftSize", &JsValue::from_f64(512.0));
-            if invoke(&source, "connect", &[analyser.clone()]).is_ok() {
+            analyser.set_fft_size(512);
+            if source.connect_with_audio_node(&analyser).is_ok() {
                 LOCAL.with(|cell| {
                     let mut state = cell.borrow_mut();
                     if state.generation == generation {
-                        state.audio_context = Some(context.clone());
-                        state.audio_source = Some(source);
-                        state.analyser = Some(analyser);
-                        state.vad = vad_config.map(SpeechStopDetector::new);
+                        state.capture.audio_context = Some(context.clone());
+                        state.capture.audio_source = Some(source);
+                        state.capture.analyser = Some(analyser);
+                        state.capture.vad = vad_config.map(SpeechStopDetector::new);
                     }
                 });
             }
         }
-        if !LOCAL.with(|cell| cell.borrow().audio_context.is_some()) {
-            let _ = invoke(&context, "close", &[]);
+        if !LOCAL.with(|cell| cell.borrow().capture.audio_context.is_some()) {
+            let _ = context.close();
         }
     }
-    let recorder = new_object("MediaRecorder", &[stream.clone()])?;
-    let chunks = Rc::new(RefCell::new(Vec::<JsValue>::new()));
+    let recorder = MediaRecorder::new_with_media_stream(&stream)
+        .map_err(|error| JsValue::from(SpeechError::from_browser_error(&error)))?;
+    let chunks = Rc::new(RefCell::new(Vec::<Blob>::new()));
     let on_data = {
         let chunks = chunks.clone();
-        Closure::<dyn FnMut(JsValue)>::new(move |event| {
-            if let Ok(blob) = property(&event, "data") {
-                if property(&blob, "size")
-                    .ok()
-                    .and_then(|value| value.as_f64())
-                    .unwrap_or(0.0)
-                    > 0.0
-                {
+        Closure::<dyn FnMut(web_sys::BlobEvent)>::new(move |event| {
+            if let Some(blob) = event.data() {
+                if blob.size() > 0.0 {
                     chunks.borrow_mut().push(blob);
                 }
             }
         })
     };
     assign(&recorder, "ondataavailable", on_data.as_ref())?;
-    invoke(&recorder, "start", &[])?;
+    recorder.start()?;
     let window = web_sys::window().ok_or_else(|| rejected("Browser window unavailable"))?;
     let timer = Promise::new(&mut |resolve, _reject| {
         LOCAL.with(|cell| {
             let mut state = cell.borrow_mut();
             if state.generation == generation {
-                state.recording_stop = Some(resolve.clone());
+                state.capture.recording_stop = Some(resolve.clone());
             }
         });
         let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, maximum_ms);
@@ -779,13 +774,18 @@ async fn capture(
     let _ = JsFuture::from(timer).await;
     let no_speech = LOCAL.with(|cell| {
         let state = cell.borrow();
-        state.generation == generation && state.vad.as_ref().is_some_and(|vad| !vad.heard_speech())
+        state.generation == generation
+            && state
+                .capture
+                .vad
+                .as_ref()
+                .is_some_and(|vad| !vad.heard_speech())
     });
     release_audio_meter(generation);
     if !active(generation) {
-        let _ = invoke(&recorder, "stop", &[]);
+        let _ = recorder.stop();
         let _ = assign(&recorder, "ondataavailable", &JsValue::NULL);
-        return Err(rejected("Recording cancelled"));
+        return Err(SpeechError::Cancelled.into());
     }
     let resolver = Rc::new(RefCell::new(None::<Function>));
     let stopped = Promise::new(&mut {
@@ -800,7 +800,7 @@ async fn capture(
         }
     });
     assign(&recorder, "onstop", on_stop.as_ref())?;
-    let stop_result = invoke(&recorder, "stop", &[]);
+    let stop_result = recorder.stop();
     if stop_result.is_ok() {
         let _ = JsFuture::from(stopped).await;
     }
@@ -811,25 +811,25 @@ async fn capture(
     LOCAL.with(|cell| {
         let mut state = cell.borrow_mut();
         if state.generation == generation {
-            state.microphone = None;
+            state.capture.microphone = None;
         }
     });
     if !active(generation) {
-        return Err(rejected("Recording cancelled"));
+        return Err(SpeechError::Cancelled.into());
     }
     if no_speech {
         return Err(rejected("No speech detected"));
     }
     let parts = Array::new();
     for chunk in chunks.borrow().iter() {
-        parts.push(chunk);
+        parts.push(chunk.as_ref());
     }
-    let blob = new_object("Blob", &[parts.into()])?;
-    let data = wait(invoke(&blob, "arrayBuffer", &[])?)
+    let blob = Blob::new_with_blob_sequence(&parts)?;
+    let data = JsFuture::from(blob.array_buffer())
         .await?
         .dyn_into::<ArrayBuffer>()?;
     if data.byte_length() == 0 || data.byte_length() > 8_000_000 {
-        return Err(rejected("Invalid recorded microphone audio size"));
+        return Err(SpeechError::InvalidAudio.into());
     }
     decode_audio(data).await
 }
@@ -837,6 +837,19 @@ async fn capture(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn generation_is_an_opaque_monotonic_token() {
+        assert_eq!(SpeechGeneration(0).next(), SpeechGeneration(1));
+        assert_eq!(SpeechGeneration(u64::MAX).next(), SpeechGeneration(0));
+        assert_ne!(SpeechGeneration(1), SpeechGeneration(2));
+    }
+
+    #[test]
+    fn operation_modes_are_distinct() {
+        assert_ne!(OperationKind::Recording, OperationKind::Playback);
+        assert_eq!(OperationKind::default(), OperationKind::Idle);
+    }
 
     #[test]
     fn origin_must_match_an_explicit_development_origin() {
@@ -943,50 +956,43 @@ async fn prepare_audio_with_limit(
     if !(44.0..=8_000_000.0).contains(&length) {
         return Err(rejected("Invalid matching audio size"));
     }
-    let context = new_object("AudioContext", &[])?;
+    let raw: ArrayBuffer = raw.dyn_into()?;
+    let mut decoder = AudioDecoder::new()?;
     let decoded = async {
-        let copy = invoke(&raw, "slice", &[JsValue::from_f64(0.0)])?;
-        let audio = wait(invoke(&context, "decodeAudioData", &[copy])?).await?;
-        let duration = property(&audio, "duration")?.as_f64().unwrap_or(0.0);
-        let channels = property(&audio, "numberOfChannels")?
-            .as_f64()
-            .unwrap_or(0.0);
-        let samples = property(&audio, "length")?.as_f64().unwrap_or(0.0) as usize;
+        let copy = raw.slice(0);
+        let audio = decoder.decode(&copy).await?;
+        let duration = audio.duration();
+        let channels = f64::from(audio.number_of_channels());
+        let samples = audio.length() as usize;
         if !(0.05..=max_duration).contains(&duration)
             || !(1.0..=2.0).contains(&channels)
             || samples == 0
         {
             return Err(rejected("Invalid decoded matching audio"));
         }
-        let channel = invoke(&audio, "getChannelData", &[JsValue::from_f64(0.0)])?;
-        let pcm = js_sys::Float32Array::new(&channel).to_vec();
+        let pcm = audio.get_channel_data(0)?;
         let peaks = waveform_peaks(&pcm, 32);
         let parts = Array::new();
         parts.push(&raw);
-        let options = js_sys::Object::new();
-        assign(&options, "type", &JsValue::from_str("audio/wav"))?;
-        let blob = new_object("Blob", &[parts.into(), options.into()])?;
-        let api = property(&js_sys::global(), "URL")?;
-        let url = invoke(&api, "createObjectURL", &[blob])?
-            .as_string()
-            .ok_or_else(|| rejected("Cannot prepare audio playback URL"))?;
+        let options = web_sys::BlobPropertyBag::new();
+        options.set_type("audio/wav");
+        let blob = Blob::new_with_u8_array_sequence_and_options(&parts, &options)?;
+        let url = ObjectUrl::from_blob(&blob)?;
         Ok(MatchingAudio {
-            url,
+            url: url.into_string(),
             peaks,
             duration_seconds: duration,
         })
     }
     .await;
-    if let Ok(closing) = invoke(&context, "close", &[]) {
-        let _ = wait(closing).await;
-    }
+    decoder.close().await;
     decoded
 }
 
 pub async fn play_prepared_reference(audio: &MatchingAudio) -> Result<(), JsValue> {
     require_enabled()?;
     cancel();
-    let (generation, abort) = begin(false)?;
+    let (generation, abort) = begin(OperationKind::Playback)?;
     let result = async {
         let response = wait(invoke(
             &js_sys::global(),
@@ -1011,9 +1017,9 @@ pub fn dispose_matching_audio(audio: &MatchingAudio) {
 pub async fn play_matching_audio(audio: &MatchingAudio) -> Result<(), JsValue> {
     require_enabled()?;
     cancel();
-    let element = new_object("Audio", &[JsValue::from_str(&audio.url)])?;
-    LOCAL.with(|cell| cell.borrow_mut().audio = Some(element.clone()));
-    wait(invoke(&element, "play", &[])?).await?;
+    let element = web_sys::HtmlAudioElement::new_with_src(&audio.url)?;
+    LOCAL.with(|cell| cell.borrow_mut().playback.audio = Some(element.clone()));
+    JsFuture::from(element.play()?).await?;
     Ok(())
 }
 

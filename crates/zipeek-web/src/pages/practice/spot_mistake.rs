@@ -42,9 +42,13 @@ impl Reducible for SpotAnswer {
                 next.replacement = value;
                 next.composing = composing;
             }
-            SpotAction::Check if next.selected.is_some()
-                && !next.replacement.trim().is_empty()
-                && !next.composing => next.checked = true,
+            SpotAction::Check
+                if next.selected.is_some()
+                    && !next.replacement.trim().is_empty()
+                    && !next.composing =>
+            {
+                next.checked = true
+            }
             _ => {}
         }
         Rc::new(next)
@@ -164,10 +168,13 @@ mod tests {
             .reduce(SpotAction::Select(1))
             .reduce(SpotAction::Edit("朋友".to_owned(), true));
         assert!(!state.clone().reduce(SpotAction::Check).checked);
-        let state = state.reduce(SpotAction::Edit("朋友".to_owned(), false))
+        let state = state
+            .reduce(SpotAction::Edit("朋友".to_owned(), false))
             .reduce(SpotAction::Check);
         assert!(state.checked);
-        let unchanged = state.clone().reduce(SpotAction::Select(2))
+        let unchanged = state
+            .clone()
+            .reduce(SpotAction::Select(2))
             .reduce(SpotAction::Edit("wrong".to_owned(), false));
         assert_eq!(state.selected, unchanged.selected);
         assert_eq!(state.replacement, unchanged.replacement);

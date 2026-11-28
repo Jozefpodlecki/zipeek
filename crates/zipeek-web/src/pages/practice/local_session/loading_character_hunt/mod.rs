@@ -8,7 +8,10 @@ use yew::prelude::*;
 
 use crate::{hooks::use_dictionary, pages::practice::vocabulary_exercises::load_words};
 
-use self::{board::HuntBoard, state::{HuntAction, HuntLoad, HuntState, targets_from_words}};
+use self::{
+    board::HuntBoard,
+    state::{HuntAction, HuntLoad, HuntState, targets_from_words},
+};
 
 #[derive(Properties, PartialEq)]
 pub(super) struct LoadingCharacterHuntProps {
@@ -67,7 +70,10 @@ pub(super) fn loading_character_hunt(props: &LoadingCharacterHuntProps) -> Html 
                 if pending.get() {
                     if let Err(error) = &result {
                         web_sys::console::warn_1(
-                            &format!("[practice.waiting_hunt] dictionary_load_failed reason={error}").into(),
+                            &format!(
+                                "[practice.waiting_hunt] dictionary_load_failed reason={error}"
+                            )
+                            .into(),
                         );
                     }
                     state.dispatch(HuntAction::Loaded { vocabulary, result });

@@ -30,7 +30,10 @@ pub(super) fn targets_from_words(words: Vec<Word>) -> Vec<HuntTarget> {
     let mut result = Vec::new();
     for word in words {
         if let Some(target) = HuntTarget::from_word(word) {
-            if !result.iter().any(|existing: &HuntTarget| existing.hanzi == target.hanzi) {
+            if !result
+                .iter()
+                .any(|existing: &HuntTarget| existing.hanzi == target.hanzi)
+            {
                 result.push(target);
             }
         }

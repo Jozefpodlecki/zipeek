@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
-use zipeek_db::native::{Parameters, QueryParameter, Connection};
 use sha2::{Digest, Sha256};
 use zipeek_core::Word;
+use zipeek_db::native::{Connection, Parameters, QueryParameter};
 
 use super::storage::{BULK_ROWS, bulk_sql, report_progress};
 use super::{CharacterReading, ImportError, SourceSense};

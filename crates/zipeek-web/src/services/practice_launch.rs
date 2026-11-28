@@ -73,8 +73,9 @@ pub(crate) fn create_session(
     )
     .map_err(|error| format!("Cannot prepare local session: {error:?}"))?;
     #[cfg(debug_assertions)]
-    if let Some(super::practice_session_store::ExerciseConfiguration::TestExercise { duration_ms }) =
-        session.exercise_configurations.get_mut("test-exercise")
+    if let Some(super::practice_session_store::ExerciseConfiguration::TestExercise {
+        duration_ms,
+    }) = session.exercise_configurations.get_mut("test-exercise")
     {
         *duration_ms = debug_load_ms;
     }

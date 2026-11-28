@@ -37,6 +37,18 @@ struct MarketSetupProps {
     error: Option<String>,
 }
 
+fn setup_option_classes(selected: bool, tall: bool) -> String {
+    let height = if tall { "min-h-24" } else { "min-h-20" };
+    let selection = if selected {
+        "border-accent bg-raised"
+    } else {
+        "border-line hover:border-accent"
+    };
+    format!(
+        "{height} rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent {selection}"
+    )
+}
+
 #[function_component(MarketSetup)]
 fn market_setup(props: &MarketSetupProps) -> Html {
     html! {
@@ -55,10 +67,7 @@ fn market_setup(props: &MarketSetupProps) -> Html {
                     {for [MarketDifficulty::Easy, MarketDifficulty::Medium, MarketDifficulty::Hard].into_iter().map(|difficulty| {
                         let selected = props.difficulty == difficulty;
                         let onclick = props.on_difficulty.reform(move |_: MouseEvent| difficulty);
-                        let button_classes = format!(
-                            "min-h-20 rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent {}",
-                            if selected { "border-accent bg-raised" } else { "border-line hover:border-accent" },
-                        );
+                        let button_classes = setup_option_classes(selected, false);
                         let (title, example) = match difficulty {
                             MarketDifficulty::Easy => ("Easy", "¥25.00"),
                             MarketDifficulty::Medium => ("Medium", "¥0.50 / ¥25.30"),
@@ -92,10 +101,7 @@ fn market_setup(props: &MarketSetupProps) -> Html {
                             MarketSupport::Reading => ("reading", "Hanzi visible; reveal Pinyin"),
                             MarketSupport::Listening => ("listening", "Audio first; reveal text if needed"),
                         };
-                        let support_classes = format!(
-                            "min-h-24 rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent {}",
-                            if selected { "border-accent bg-raised" } else { "border-line hover:border-accent" },
-                        );
+                        let support_classes = setup_option_classes(selected, true);
                         html! {
                             <button
                                 type="button"
@@ -183,6 +189,33 @@ fn market_price_prompt(props: &MarketPricePromptProps) -> Html {
                 }
             </div>
         </section>
+    }
+}
+
+fn market_progress(completed: usize, total: usize) -> usize {
+    if total == 0 {
+        0
+    } else {
+        completed.min(total) * 100 / total
+    }
+}
+
+#[cfg(test)]
+mod market_ui_tests {
+    use super::{market_progress, setup_option_classes};
+
+    #[test]
+    fn setup_classes_distinguish_selection_and_height() {
+        assert!(setup_option_classes(true, false).contains("min-h-20"));
+        assert!(setup_option_classes(true, true).contains("border-accent bg-raised"));
+        assert!(setup_option_classes(false, true).contains("hover:border-accent"));
+    }
+
+    #[test]
+    fn progress_handles_empty_and_overcomplete_rounds() {
+        assert_eq!(market_progress(3, 0), 0);
+        assert_eq!(market_progress(2, 4), 50);
+        assert_eq!(market_progress(5, 4), 100);
     }
 }
 
@@ -290,11 +323,7 @@ pub fn market_page() -> Html {
     };
     let completed = state.0.step.min(state.0.questions.len());
     let total = state.0.questions.len();
-    let progress_percent = if total == 0 {
-        0
-    } else {
-        completed * 100 / total
-    };
+    let progress_percent = market_progress(completed, total);
 
     html! {
         <main class="mx-auto w-full max-w-3xl px-4 py-8">

@@ -128,6 +128,7 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
         <div data-local-quiz="" class="w-full">
             <ExerciseSurface
                 size={ExerciseSurfaceSize::Wide}
+                translucent={true}
                 icon={if props.mode == LocalQuizMode::Matching {
                     if matches!(props.quiz_format.as_str(), "audio-hanzi" | "audio-meaning") { InstructionIcon::Listen } else { InstructionIcon::Match }
                 } else { InstructionIcon::Choose }}

@@ -23,7 +23,8 @@ fn generator_cli_rejects_unrecognized_flags() -> Result<(), Box<dyn std::error::
 #[test]
 fn generator_cli_rejects_existing_output() -> Result<(), Box<dyn std::error::Error>> {
     let output = std::env::temp_dir().join(format!(
-        "zipeek-cli-existing-artifact-{}", std::process::id()
+        "zipeek-cli-existing-artifact-{}",
+        std::process::id()
     ));
     std::fs::create_dir_all(&output)?;
     let result = Command::new(env!("CARGO_BIN_EXE_zipeek-cli"))

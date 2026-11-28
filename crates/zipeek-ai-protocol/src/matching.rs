@@ -70,4 +70,3 @@ pub fn parse_generated_matching(raw: &str, count: usize) -> Result<Vec<QuizWord>
     validate_matching_words(&words)?;
     Ok(words)
 }
-

@@ -24,7 +24,7 @@ enum ImageTask {
 #[function_component(ImageServerSettings)]
 pub fn image_server_settings() -> Html {
     let environment = use_app_environment();
-    let is_tauri = environment.is_tauri;
+    let is_desktop = environment.is_desktop;
     let storage = environment.local_storage.clone();
     let url = use_state(move || image_generation::read_api_url(&storage));
     let task = use_state_eq(ImageTask::default);
@@ -182,7 +182,7 @@ pub fn image_server_settings() -> Html {
                 <Icon data={IconData::LUCIDE_IMAGE} width="22px" height="22px" />
                 <h2 class="text-xl font-semibold">{"Image generation"}</h2>
             </div>
-            if is_tauri {
+            if is_desktop {
                 <div class="mt-5 flex items-center justify-between gap-3 rounded-xl border border-line bg-raised/50 p-4">
                     <div class="min-w-0">
                         <p class="font-medium">{"Zipeek image service"}</p>
@@ -200,7 +200,7 @@ pub fn image_server_settings() -> Html {
                 </label>
             }
             <div class="mt-5 flex flex-wrap items-center gap-2">
-                if !is_tauri {
+                if !is_desktop {
                     <button type="button" data-action="save" onclick={on_save} class={button_class}>{"Save"}</button>
                     <button type="button" data-action="reset" onclick={on_reset} class={button_class}>{"Reset"}</button>
                 }

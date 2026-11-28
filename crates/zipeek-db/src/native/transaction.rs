@@ -57,10 +57,16 @@ mod tests {
     use crate::native::GeneratorDatabase;
 
     fn count(connection: &Connection) -> Result<i64, Box<dyn std::error::Error>> {
-        let mut result = connection.query("SELECT count(*) FROM transaction_test", Parameters::None)?;
+        let mut result =
+            connection.query("SELECT count(*) FROM transaction_test", Parameters::None)?;
         let chunk = result.next_chunk()?.ok_or("missing count")?;
         let vector = chunk.get_vector_at::<i64>(0)?.reader()?;
-        let count = vector.iter().next().flatten().copied().ok_or("null count")?;
+        let count = vector
+            .iter()
+            .next()
+            .flatten()
+            .copied()
+            .ok_or("null count")?;
         Ok(count)
     }
 
@@ -68,7 +74,10 @@ mod tests {
     fn dropping_uncommitted_transaction_rolls_back() -> Result<(), Box<dyn std::error::Error>> {
         let database = GeneratorDatabase::open()?;
         let connection = database.connection();
-        connection.execute("CREATE TABLE transaction_test (id INTEGER)", Parameters::None)?;
+        connection.execute(
+            "CREATE TABLE transaction_test (id INTEGER)",
+            Parameters::None,
+        )?;
         {
             let transaction = DatabaseSession::new(connection).transaction()?;
             transaction.execute("INSERT INTO transaction_test VALUES (1)")?;
@@ -81,11 +90,18 @@ mod tests {
     fn failed_statement_does_not_commit_earlier_writes() -> Result<(), Box<dyn std::error::Error>> {
         let database = GeneratorDatabase::open()?;
         let connection = database.connection();
-        connection.execute("CREATE TABLE transaction_test (id INTEGER)", Parameters::None)?;
+        connection.execute(
+            "CREATE TABLE transaction_test (id INTEGER)",
+            Parameters::None,
+        )?;
         {
             let transaction = DatabaseSession::new(connection).transaction()?;
             transaction.execute("INSERT INTO transaction_test VALUES (1)")?;
-            assert!(transaction.execute("INSERT INTO missing_table VALUES (1)").is_err());
+            assert!(
+                transaction
+                    .execute("INSERT INTO missing_table VALUES (1)")
+                    .is_err()
+            );
         }
         assert_eq!(count(connection)?, 0);
         Ok(())
@@ -95,7 +111,10 @@ mod tests {
     fn committed_transaction_persists_changes() -> Result<(), Box<dyn std::error::Error>> {
         let database = GeneratorDatabase::open()?;
         let connection = database.connection();
-        connection.execute("CREATE TABLE transaction_test (id INTEGER)", Parameters::None)?;
+        connection.execute(
+            "CREATE TABLE transaction_test (id INTEGER)",
+            Parameters::None,
+        )?;
         let mut transaction = DatabaseSession::new(connection).transaction()?;
         transaction.execute("INSERT INTO transaction_test VALUES (1)")?;
         transaction.commit()?;
