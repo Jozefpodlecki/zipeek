@@ -36,8 +36,8 @@ pub struct PersonalPersistenceSimulator {
 impl PersonalPersistenceSimulator {
     pub fn new(document: Document) -> Self {
         Self {
+            lock: HistoryLock::new(document.clone()),
             document,
-            lock: HistoryLock::new(),
         }
     }
 

@@ -143,7 +143,7 @@ impl WorkerRuntime {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pedagogy_worker::{error::WorkerErrorCode, wire::PhaseDto};
+    use crate::{error::WorkerErrorCode, wire::PhaseDto};
 
     fn health_request(id: &str) -> String {
         format!(r#"{{"version":1,"correlation_id":"{id}","command":{{"kind":"get_health"}}}}"#)

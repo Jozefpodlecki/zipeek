@@ -2,7 +2,6 @@ use super::super::curriculum::{authored_grammar_region, authored_grammar_slug};
 use super::super::curriculum_registry::{registry_course, registry_entry};
 use super::super::grammar_expansion::expanded_course;
 use super::super::grammar_plan::planned_title;
-use super::super::progress;
 use crate::route::Route;
 use yew::prelude::*;
 use yew_router::prelude::*;
@@ -14,11 +13,14 @@ pub struct CourseDetailsProps {
 
 #[function_component(CourseDetails)]
 pub fn course_details(props: &CourseDetailsProps) -> Html {
+    let course_progress_store = super::super::progress::CourseProgressStore::new(
+        crate::hooks::use_app_environment().local_storage,
+    );
     let authored = authored_grammar_region(props.selected);
     let expanded = expanded_course(props.selected);
     let display_course = authored.map(|(course, _)| course).or(expanded);
     let registered = registry_entry(props.selected);
-    let saved = progress::load().ok();
+    let saved = course_progress_store.load().ok();
     html! {
         <aside data-course-details="" class="min-w-0 rounded-xl border border-line bg-surface p-4 shadow-sm lg:h-full lg:overflow-y-auto" aria-live="polite">
                 <div class="space-y-2">

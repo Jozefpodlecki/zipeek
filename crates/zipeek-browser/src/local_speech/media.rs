@@ -1,7 +1,33 @@
 use js_sys::{Array, ArrayBuffer, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
-use web_sys::{AudioBuffer, AudioContext, Blob, BlobPropertyBag, MediaStream, Url};
+use web_sys::{AudioBuffer, AudioContext, Blob, BlobPropertyBag, MediaStream, Url, Window};
+
+pub(super) struct RecordingDeadline {
+    window: Window,
+    timer: i32,
+}
+
+impl RecordingDeadline {
+    pub fn new(
+        window: &Window,
+        resolve: &js_sys::Function,
+        maximum_ms: i32,
+    ) -> Result<Self, JsValue> {
+        let timer =
+            window.set_timeout_with_callback_and_timeout_and_arguments_0(resolve, maximum_ms)?;
+        Ok(Self {
+            window: window.clone(),
+            timer,
+        })
+    }
+}
+
+impl Drop for RecordingDeadline {
+    fn drop(&mut self) {
+        self.window.clear_timeout_with_handle(self.timer);
+    }
+}
 
 pub(super) fn stop_tracks(stream: &MediaStream) {
     for track in stream.get_tracks().iter() {

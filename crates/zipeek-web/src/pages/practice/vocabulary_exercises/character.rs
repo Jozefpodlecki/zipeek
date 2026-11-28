@@ -107,4 +107,5 @@ pub(super) fn remove_tile(selected: &[usize], slot: usize) -> Vec<usize> {
 }
 
 #[cfg(test)]
+#[path = "character/tests.rs"]
 mod tests;

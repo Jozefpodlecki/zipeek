@@ -28,7 +28,10 @@ struct ReminderInventory {
 }
 
 enum InventoryAction {
-    Recovered { stored: Option<PracticeSession>, invalid_records: usize },
+    Recovered {
+        stored: Option<PracticeSession>,
+        invalid_records: usize,
+    },
     Failed(String),
 }
 
@@ -59,21 +62,18 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
     let dismissed = use_state(|| None::<String>);
     let inventory = use_reducer_eq(ReminderInventory::default);
     let error = use_state(|| None::<String>);
-    let reload = use_state(|| 0_u32);
+    let reload = use_reducer_eq(crate::services::notifications::Revision::default);
     {
         let window = environment.window.clone();
+        let notifications = environment.notifications.sessions.clone();
         let revision = reload.clone();
         use_effect_with((), move |_| {
             let on_change = {
                 let revision = revision.clone();
-                gloo::events::EventListener::new(
-                    &window,
-                    crate::services::practice_session_store::SESSION_CHANGE_EVENT,
-                    move |_| revision.set((*revision).wrapping_add(1)),
-                )
+                notifications.subscribe(move || revision.dispatch(()))
             };
             let on_storage = gloo::events::EventListener::new(&window, "storage", move |_| {
-                revision.set((*revision).wrapping_add(1));
+                revision.dispatch(());
             });
             move || drop((on_change, on_storage))
         });
@@ -83,9 +83,12 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
         let inventory = inventory.clone();
         let error = error.clone();
         let storage = environment.local_storage.clone();
+        let notifications = environment.notifications.sessions.clone();
         use_effect_with(
-            (props.route.clone(), *reload),
-            move |_| match PracticeSessionStore::new(storage).recoverable_sessions() {
+            (props.route.clone(), reload.0),
+            move |_| match PracticeSessionStore::new(storage, notifications.clone())
+                .recoverable_sessions()
+            {
                 Ok(result) => {
                     inventory.dispatch(InventoryAction::Recovered {
                         stored: result.sessions.into_iter().next(),
@@ -97,7 +100,6 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
                     inventory.dispatch(InventoryAction::Failed(format!("{failure:?}")));
                     error.set(None);
                 }
-
             },
         );
     }
@@ -120,10 +122,12 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
         return Html::default();
     }
 
-    let completed = inventory.stored
+    let completed = inventory
+        .stored
         .as_ref()
         .is_some_and(PracticeSession::is_completed);
-    let resume = inventory.stored
+    let resume = inventory
+        .stored
         .as_ref()
         .map(|session| Route::LocalPracticeSession {
             id: session.id.clone(),
@@ -134,14 +138,15 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
         let error = error.clone();
         let reload = reload.clone();
         let storage = environment.local_storage.clone();
+        let notifications = environment.notifications.sessions.clone();
         Callback::from(move |_: MouseEvent| {
             let Some(id) = inventory.stored.as_ref().map(|session| session.id.clone()) else {
                 return;
             };
-            match PracticeSessionStore::new(storage.clone()).discard(&id) {
+            match PracticeSessionStore::new(storage.clone(), notifications.clone()).discard(&id) {
                 Ok(()) => {
                     error.set(None);
-                    reload.set((*reload).wrapping_add(1));
+                    reload.dispatch(());
                 }
                 Err(failure) => {
                     error.set(Some(format!(
@@ -156,11 +161,14 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
         let error = error.clone();
         let reload = reload.clone();
         let storage = environment.local_storage.clone();
+        let notifications = environment.notifications.sessions.clone();
         Callback::from(move |_: MouseEvent| {
-            match PracticeSessionStore::new(storage.clone()).clear_invalid_sessions() {
+            match PracticeSessionStore::new(storage.clone(), notifications.clone())
+                .clear_invalid_sessions()
+            {
                 Ok(_) => {
                     error.set(None);
-                    reload.set((*reload).wrapping_add(1));
+                    reload.dispatch(());
                 }
                 Err(failure) => {
                     error.set(Some(format!(
@@ -173,7 +181,7 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
 
     let on_reload = {
         let reload = reload.clone();
-        Callback::from(move |_: MouseEvent| reload.set((*reload).wrapping_add(1)))
+        Callback::from(move |_: MouseEvent| reload.dispatch(()))
     };
 
     let on_dismiss = {
@@ -304,9 +312,8 @@ mod tests {
         use super::{InventoryAction, ReminderInventory};
         use std::rc::Rc;
         use yew::Reducible;
-        let next = Rc::new(ReminderInventory::default()).reduce(
-            InventoryAction::Failed("unavailable".into())
-        );
+        let next = Rc::new(ReminderInventory::default())
+            .reduce(InventoryAction::Failed("unavailable".into()));
         assert!(next.stored.is_none());
         assert_eq!(next.invalid_records, 0);
         assert!(next.warning.is_some());

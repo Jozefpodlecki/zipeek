@@ -18,159 +18,9 @@ use zipeek_exercises::{
     translation::TranslationDirection,
 };
 
-use super::{ai, image_generation};
+use crate::services::image_generation;
+use super::{GeneratedImageChoice, GeneratedInstance};
 use crate::{contexts::database::Dictionary, pages::practice::vocabulary_exercises::load_words};
-
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct GeneratedImageChoice {
-    pub id: i32,
-    pub hanzi: String,
-    pub english: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-pub(crate) enum GeneratedInstance {
-    Matching {
-        words: Vec<QuizWord>,
-    },
-    StoryBuilder {
-        content: StoryBuilder,
-    },
-    ReadingComprehension {
-        content: ReadingComprehension,
-    },
-    ConversationPractice {
-        content: ConversationPractice,
-    },
-    SentenceTranslation {
-        sentence: Sentence,
-    },
-    ImageVocabulary {
-        choices: Vec<GeneratedImageChoice>,
-        correct_ids: BTreeSet<i32>,
-        grid_size: u8,
-        image_url: String,
-        scene: String,
-    },
-}
-
-impl GeneratedInstance {
-    pub fn decode(raw: &str, exercise_id: &str) -> Result<Self, String> {
-        if raw.len() > 262_144 {
-            return Err("Generated exercise exceeds the storage limit".to_owned());
-        }
-        let instance: Self = serde_json::from_str(raw)
-            .map_err(|_| "Generated exercise has an invalid structure".to_owned())?;
-        match (&instance, exercise_id) {
-            (Self::StoryBuilder { content }, "story-builder") => {
-                content
-                    .validate(content.sentences.len() as u8)
-                    .map_err(str::to_owned)?;
-            }
-            (Self::ReadingComprehension { content }, "reading-comprehension") => {
-                content
-                    .validate(content.sentences.len() as u8)
-                    .map_err(str::to_owned)?;
-            }
-            (Self::ConversationPractice { content }, "conversation-practice") => {
-                content
-                    .validate(content.turns.len() as u8)
-                    .map_err(str::to_owned)?;
-            }
-            (Self::Matching { words }, "matching") => {
-                validate_matching_words(words)?;
-            }
-            (Self::SentenceTranslation { sentence }, "sentence-translation") => {
-                let vocabulary = SentenceVocabulary::new(
-                    "Saved exercise".to_owned(),
-                    sentence.target_words.clone(),
-                )?;
-                let direction = TranslationDirection::from_code(&sentence.direction)
-                    .ok_or("Generated sentence has an invalid direction")?;
-                let pair = serde_json::json!({
-                    "chinese": sentence.chinese.clone(),
-                    "english": sentence.english.clone(),
-                });
-                let expected = zipeek_ai_protocol::parse_sentence_for_vocabulary(
-                    &pair.to_string(),
-                    &vocabulary,
-                    direction,
-                )?;
-                if *sentence != expected {
-                    return Err(
-                        "Saved translation tiles differ from the validated sentence".to_owned()
-                    );
-                }
-            }
-            (
-                Self::ImageVocabulary {
-                    choices,
-                    correct_ids,
-                    grid_size,
-                    image_url,
-                    scene,
-                },
-                "image-vocabulary",
-            ) => {
-                let ids = choices
-                    .iter()
-                    .map(|choice| choice.id)
-                    .collect::<BTreeSet<_>>();
-                if !matches!(*grid_size, 2..=4)
-                    || choices.len() != usize::from(*grid_size).pow(2)
-                    || ids.len() != choices.len()
-                    || correct_ids.is_empty()
-                    || correct_ids.len() > 8
-                    || correct_ids.len() >= choices.len()
-                    || !correct_ids.is_subset(&ids)
-                    || choices.iter().any(|choice| {
-                        choice.id <= 0
-                            || choice.hanzi.trim().is_empty()
-                            || choice.hanzi.chars().count() > 36
-                            || choice.english.trim().is_empty()
-                            || choice.english.chars().count() > 160
-                    })
-                    || scene.trim().is_empty()
-                    || scene.chars().count() > 400
-                    || scene.contains('\0')
-                    || choices
-                        .iter()
-                        .any(|choice| choice.hanzi.contains('\0') || choice.english.contains('\0'))
-                    || image_url.len() > 2048
-                    || !(image_url.starts_with("http://")
-                        || image_url.starts_with("https://")
-                        || (image_url.starts_with("blob:")
-                            && (image_url.starts_with("blob:http://tauri.localhost/")
-                                || image_url.starts_with("blob:http://localhost:1421/")
-                                || image_url.starts_with("blob:tauri://localhost/"))))
-                    || image_url.chars().any(char::is_whitespace)
-                    || image_url.contains('@')
-                    || image_url.contains('#')
-                    || image_url.contains('\\')
-                    || (!image_url.starts_with("blob:")
-                        && image_url.split_once("://").is_some_and(|(_, rest)| {
-                            let authority = rest.split('/').next().unwrap_or_default();
-                            authority.is_empty() || authority.starts_with(':')
-                        }))
-                    || (!image_url.starts_with("blob:")
-                        && image_url
-                            .split_once("://")
-                            .is_none_or(|(_, authority_and_path)| {
-                                authority_and_path.is_empty()
-                                    || authority_and_path.starts_with('/')
-                                    || authority_and_path.starts_with('?')
-                            }))
-                {
-                    return Err("Generated picture contains invalid question data".to_owned());
-                }
-            }
-            _ => return Err("Generated content belongs to another exercise type".to_owned()),
-        }
-        Ok(instance)
-    }
-}
 
 fn sentence_vocabulary(words: &[Word], seed: u64) -> Result<SentenceVocabulary, String> {
     let mut usable = words
@@ -206,21 +56,28 @@ fn configured_translation_direction(
     }
 }
 
-pub(crate) async fn prepare(
-    exercise_id: &str,
-    vocabulary: &HashMap<String, String>,
-    seed: u64,
-    translation_direction: &str,
-    translation_ordinal: usize,
-    matching_pairs: Option<u8>,
-    narrative: NarrativeSettings,
-    image_options: zipeek_exercises::image_questions::ImageVocabularyOptions,
-    dictionary: &Dictionary,
-    storage: &Storage,
-    image: &zipeek_services::image::ImageService,
-    ai_service: &zipeek_services::ai::AiService,
-) -> Result<String, String> {
-    let config = ai::configuration();
+pub(crate) struct GenerationRequest<'a> {
+    pub exercise_id: &'a str,
+    pub vocabulary: &'a HashMap<String, String>,
+    pub seed: u64,
+    pub translation_direction: &'a str,
+    pub translation_ordinal: usize,
+    pub matching_pairs: Option<u8>,
+    pub narrative: NarrativeSettings,
+    pub image_options: zipeek_exercises::image_questions::ImageVocabularyOptions,
+}
+
+pub(crate) struct GenerationServices<'a> {
+    pub dictionary: &'a Dictionary,
+    pub storage: &'a Storage,
+    pub image: &'a zipeek_services::image::ImageService,
+    pub ai_client: &'a crate::services::ai::AiRuntime,
+}
+
+pub(crate) async fn prepare(request: GenerationRequest<'_>, services: GenerationServices<'_>) -> Result<String, String> {
+    let GenerationRequest { exercise_id, vocabulary, seed, translation_direction, translation_ordinal, matching_pairs, narrative, image_options } = request;
+    let GenerationServices { dictionary, storage, image, ai_client } = services;
+    let config = ai_client.configuration();
     if config.model.trim().is_empty() {
         return Err("Select an AI model in Settings before preparing this exercise".to_owned());
     }
@@ -230,7 +87,7 @@ pub(crate) async fn prepare(
             if !(2..=7).contains(&count) {
                 return Err("Matching requires 2 to 7 pairs".to_owned());
             }
-            let raw = ai::complete_exercise_json(&config.url, &config.model, vec![
+            let raw = ai_client.complete_exercise_json(&config.url, &config.model, vec![
                 serde_json::json!({"role":"system", "content":"Generate accurate educational Mandarin vocabulary. Return only a JSON object with a words array, no Markdown. Each item must have exactly hanzi, pinyin with tone marks, and a concise English meaning. All meanings and words must be unique. Never include IDs or additional fields."}),
                 serde_json::json!({"role":"user", "content": format!("Create exactly {count} distinct beginner Mandarin vocabulary pairs, each 1 to 6 Chinese characters. The JSON format is an object with one words array and each word contains exactly hanzi, pinyin and meaning fields. No extra text.")}),
             ], "matching", zipeek_ai_protocol::structured_schema::matching(), 768).await?;
@@ -295,25 +152,26 @@ pub(crate) async fn prepare(
                     .expect("conversation plan")
                     .messages(grammar_focus)
             };
-            let raw = ai::complete_exercise_json(
-                &config.url,
-                &config.model,
-                messages,
-                match exercise_id {
-                    "story-builder" => "story_sentences",
-                    "reading-comprehension" => "reading_comprehension",
-                    _ => "conversation_practice",
-                },
-                match exercise_id {
-                    "story-builder" => zipeek_ai_protocol::structured_schema::story_sentences(),
-                    "reading-comprehension" => {
-                        zipeek_ai_protocol::structured_schema::reading_draft()
-                    }
-                    _ => zipeek_ai_protocol::structured_schema::conversation_draft(),
-                },
-                2048,
-            )
-            .await?;
+            let raw = ai_client
+                .complete_exercise_json(
+                    &config.url,
+                    &config.model,
+                    messages,
+                    match exercise_id {
+                        "story-builder" => "story_sentences",
+                        "reading-comprehension" => "reading_comprehension",
+                        _ => "conversation_practice",
+                    },
+                    match exercise_id {
+                        "story-builder" => zipeek_ai_protocol::structured_schema::story_sentences(),
+                        "reading-comprehension" => {
+                            zipeek_ai_protocol::structured_schema::reading_draft()
+                        }
+                        _ => zipeek_ai_protocol::structured_schema::conversation_draft(),
+                    },
+                    2048,
+                )
+                .await?;
             if raw.len() > 262_144 {
                 return Err("AI passage exceeds the allowed response size".to_owned());
             }
@@ -344,12 +202,13 @@ pub(crate) async fn prepare(
             let set = sentence_vocabulary(&words, seed)?;
             let direction =
                 configured_translation_direction(translation_direction, translation_ordinal)?;
-            let raw = ai::complete(
-                &config.url,
-                &config.model,
-                zipeek_ai_protocol::generation_messages_for_vocabulary(&set, direction),
-            )
-            .await?;
+            let raw = ai_client
+                .complete(
+                    &config.url,
+                    &config.model,
+                    zipeek_ai_protocol::generation_messages_for_vocabulary(&set, direction),
+                )
+                .await?;
             let sentence =
                 zipeek_ai_protocol::parse_sentence_for_vocabulary(&raw, &set, direction)?;
             GeneratedInstance::SentenceTranslation { sentence }
@@ -377,8 +236,9 @@ pub(crate) async fn prepare(
                 )
                 .map_err(|error| error.to_string())?;
                 let messages = zipeek_ai_protocol::image_scene::messages(&question);
-                let scene_raw =
-                    ai::complete_scene(ai_service, &config.url, &config.model, messages).await?;
+                let scene_raw = ai_client
+                    .complete_scene(&config.url, &config.model, messages)
+                    .await?;
                 match zipeek_ai_protocol::image_scene::validate_scene(&question, &scene_raw) {
                     Ok((scene, prompt)) => {
                         web_sys::console::info_1(
@@ -393,7 +253,11 @@ pub(crate) async fn prepare(
                         break;
                     }
                     Err(error) => {
-                        ai::log_scene_validation((attempt + 1) as u8, &scene_raw, error.category());
+                        ai_client.log_scene_validation(
+                            (attempt + 1) as u8,
+                            &scene_raw,
+                            error.category(),
+                        );
                         let can_retry = error.retriable();
                         last_error = Some(error);
                         if !can_retry {
@@ -432,6 +296,7 @@ pub(crate) async fn prepare(
     GeneratedInstance::decode(&raw, exercise_id)?;
     Ok(raw)
 }
+
 
 #[cfg(test)]
 mod tests {

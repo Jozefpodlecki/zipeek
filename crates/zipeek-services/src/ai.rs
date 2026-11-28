@@ -1,8 +1,8 @@
 use serde_json::{Value, json};
 
-use crate::{AppServices, RuntimeKind, ServiceError, ServiceFactory, tauri::commands};
+use crate::{AppServices, RuntimeKind, ServiceError, tauri::commands};
 
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct AiService(pub(crate) AppServices);
 
 impl AiService {
@@ -36,31 +36,4 @@ impl AiService {
             .await
             .map_err(ServiceError::from)
     }
-}
-
-pub fn enabled() -> bool {
-    ServiceFactory::shared().is_ok_and(|services| services.ai().enabled())
-}
-pub async fn complete(
-    endpoint: &str,
-    model: &str,
-    messages: Vec<Value>,
-    key: &str,
-    schema: Option<Value>,
-    max_tokens: Option<u32>,
-) -> Result<String, String> {
-    ServiceFactory::shared()
-        .map_err(|e| e.to_string())?
-        .ai()
-        .complete(endpoint, model, messages, key, schema, max_tokens)
-        .await
-        .map_err(|error| error.to_string())
-}
-pub async fn models(endpoint: &str, key: &str) -> Result<Vec<String>, String> {
-    ServiceFactory::shared()
-        .map_err(|e| e.to_string())?
-        .ai()
-        .models(endpoint, key)
-        .await
-        .map_err(|error| error.to_string())
 }

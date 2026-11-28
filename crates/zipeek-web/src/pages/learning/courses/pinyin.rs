@@ -16,11 +16,14 @@ const REGIONS: [&str; 6] = [
 
 #[function_component(PinyinCoursePage)]
 pub fn pinyin_course_page() -> Html {
+    let course_progress_store = super::progress::CourseProgressStore::new(
+        crate::hooks::use_app_environment().local_storage,
+    );
     let selected = use_state(|| 0usize);
     let module_start = *selected * 2;
     let lessons = &PINYIN_LESSONS[module_start..module_start + 2];
     let lesson = &lessons[0];
-    let saved = progress::load();
+    let saved = course_progress_store.load();
     let completed = |slug: &str| {
         saved
             .as_ref()
@@ -47,7 +50,8 @@ pub fn pinyin_course_page() -> Html {
                                 let choose = Callback::from(move |_: ()| select.set(index));
                                 let onclick = {
                                     let choose = choose.clone();
-                                    Callback::from(move |_: MouseEvent| choose.emit(()))
+                                    let course_progress_store = course_progress_store.clone();
+        Callback::from(move |_: MouseEvent| choose.emit(()))
                                 };
                                 let onkeydown = Callback::from(move |event: KeyboardEvent| {
                                     if event.key() == "Enter" || event.key() == " " {

@@ -21,6 +21,7 @@ pub(super) struct TranslationPracticeProps {
 
 #[function_component(TranslationPractice)]
 pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
+    let ai_client = crate::hooks::use_app_environment().ai;
     let selected = use_state(Vec::<usize>::new);
     let evaluation = use_state(|| None::<Result<Evaluation, String>>);
     let evaluating = use_state(|| false);
@@ -82,6 +83,7 @@ pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
     let direction = TranslationDirection::from_code(&sentence.direction)
         .expect("validated generated translation must have a direction");
     let check = {
+        let ai_client = ai_client.clone();
         let evaluating = evaluating.clone();
         let evaluation = evaluation.clone();
         let evaluation_version = evaluation_version.clone();
@@ -91,7 +93,7 @@ pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
             if *evaluating {
                 return;
             }
-            let config = ai::configuration();
+            let config = ai_client.configuration();
             if config.model.trim().is_empty() {
                 evaluation.set(Some(Err(
                     "Configure an AI model in Settings to check this translation".to_owned(),
@@ -111,19 +113,21 @@ pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
             let evaluation_version = evaluation_version.clone();
             evaluating.set(true);
             evaluation.set(None);
+            let ai_client = ai_client.clone();
             spawn_local(async move {
-                let result = ai::complete(
-                    &config.url,
-                    &config.model,
-                    evaluation_messages_for_direction(
-                        direction,
-                        &source,
-                        &target,
-                        &selected_answer,
-                    ),
-                )
-                .await
-                .and_then(|raw| parse_evaluation(&raw));
+                let result = ai_client
+                    .complete(
+                        &config.url,
+                        &config.model,
+                        evaluation_messages_for_direction(
+                            direction,
+                            &source,
+                            &target,
+                            &selected_answer,
+                        ),
+                    )
+                    .await
+                    .and_then(|raw| parse_evaluation(&raw));
                 if *evaluation_version.borrow() != request_id {
                     return;
                 }

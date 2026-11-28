@@ -65,13 +65,14 @@ pub fn image_server_settings() -> Html {
         })
     };
     let on_save = {
+        let notifications = environment.notifications.configuration.clone();
         let storage = environment.local_storage.clone();
         let url = url.clone();
         let feedback = feedback.clone();
         Callback::from(
             move |_: MouseEvent| match image_generation::save_api_url(&storage, &url) {
                 Ok(()) => {
-                    crate::contexts::service_management::notify_configuration_changed();
+                    notifications.publish();
                     feedback.set(Some(Feedback::Saved));
                 }
                 Err(error) => feedback.set(Some(Feedback::Failure(error))),
@@ -79,6 +80,7 @@ pub fn image_server_settings() -> Html {
         )
     };
     let on_reset = {
+        let notifications = environment.notifications.configuration.clone();
         let storage = environment.local_storage.clone();
         let url = url.clone();
         let feedback = feedback.clone();
@@ -93,7 +95,7 @@ pub fn image_server_settings() -> Html {
                 Ok(()) => {
                     url.set(image_generation::DEFAULT_URL.to_owned());
                     feedback.set(Some(Feedback::Reset));
-                    crate::contexts::service_management::notify_configuration_changed();
+                    notifications.publish();
                 }
                 Err(error) => feedback.set(Some(Feedback::Failure(error))),
             }

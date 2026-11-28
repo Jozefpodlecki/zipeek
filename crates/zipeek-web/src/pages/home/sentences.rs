@@ -15,6 +15,7 @@ enum SentenceGeneration {
 
 #[function_component(SentencesPage)]
 pub fn sentences_page() -> Html {
+    let ai_client = crate::hooks::use_app_environment().ai;
     let location = use_location();
     let params = location
         .and_then(|location| location.query::<HashMap<String, String>>().ok())
@@ -23,7 +24,7 @@ pub fn sentences_page() -> Html {
     let pinyin = params.get("pinyin").cloned().unwrap_or_default();
     let meaning = params.get("meaning").cloned().unwrap_or_default();
     let valid_word = !hanzi.is_empty() && hanzi.chars().count() <= 32;
-    let configured = !ai::configuration().model.trim().is_empty();
+    let configured = !ai_client.configuration().model.trim().is_empty();
     let generation_state = use_state_eq(|| SentenceGeneration::Idle);
     let request_generation = use_mut_ref(|| 0_u64);
     {
@@ -45,6 +46,7 @@ pub fn sentences_page() -> Html {
         );
     }
     let on_generate = {
+        let ai_client = ai_client.clone();
         let generation_state = generation_state.clone();
         let request_generation = request_generation.clone();
         let hanzi = hanzi.clone();
@@ -65,8 +67,9 @@ pub fn sentences_page() -> Html {
             let hanzi = hanzi.clone();
             let pinyin = pinyin.clone();
             let meaning = meaning.clone();
+            let ai_client = ai_client.clone();
             spawn_local(async move {
-                let response = ai::example_sentence(&hanzi, &pinyin, &meaning).await;
+                let response = ai_client.example_sentence(&hanzi, &pinyin, &meaning).await;
                 if *generation.borrow() == request_id {
                     generation_state.set(SentenceGeneration::Ready(response));
                 }

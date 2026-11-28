@@ -9,10 +9,10 @@ use crate::{
 
 pub fn setup(environment: &AppEnvironment) {
     match environment.window.location().origin() {
-        Ok(origin) => zipeek_browser::local_speech::configure_origin(&origin),
+        Ok(origin) => zipeek_browser::local_speech::configure_origin(&environment.window, &origin),
         Err(error) => {
             log::warn!("Could not determine local speech origin: {error:?}");
-            zipeek_browser::local_speech::configure_origin("");
+            zipeek_browser::local_speech::configure_origin(&environment.window, "");
         }
     }
 
@@ -47,12 +47,12 @@ pub fn setup(environment: &AppEnvironment) {
     update_background(document, preset);
 }
 
-pub fn show_fatal_error(message: &str) {
+pub fn show_fatal_error(document: Option<&Document>, message: &str) {
     web_sys::console::error_1(&message.into());
-    let Some(document) = web_sys::window().and_then(|window| window.document()) else {
+    let Some(document) = document else {
         return;
     };
-    display_fatal_error(&document);
+    display_fatal_error(document);
 }
 
 fn display_fatal_error(document: &Document) {

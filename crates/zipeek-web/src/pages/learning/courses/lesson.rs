@@ -1,6 +1,5 @@
 use super::catalog::PINYIN_LESSONS;
 use super::pinyin_practice::{PINYIN_CHECKS, grade};
-use super::progress;
 use crate::components::ListenButton;
 use crate::hooks::use_app_environment;
 use crate::route::Route;
@@ -44,6 +43,10 @@ struct PinyinLessonContentProps {
 
 #[function_component(PinyinLessonContent)]
 fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
+    let course_progress_store = super::progress::CourseProgressStore::new(
+        crate::hooks::use_app_environment().local_storage,
+    );
+
     let environment = use_app_environment();
     let index = props.index;
     {
@@ -57,17 +60,20 @@ fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
     let checking = use_state_eq(|| false);
     let submitted = use_state_eq(|| false);
     let error = use_state_eq(|| None::<String>);
-    let completed = progress::load()
+    let completed = course_progress_store
+        .load()
         .ok()
         .is_some_and(|saved| saved.pinyin_passed.contains(lesson.slug));
     let begin_check = {
         let checking = checking.clone();
+        let course_progress_store = course_progress_store.clone();
         Callback::from(move |_: MouseEvent| checking.set(true))
     };
     let reset_check = {
         let answers = answers.clone();
         let submitted = submitted.clone();
         let error = error.clone();
+        let course_progress_store = course_progress_store.clone();
         Callback::from(move |_: MouseEvent| {
             answers.set([None; 2]);
             submitted.set(false);
@@ -80,10 +86,12 @@ fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
         let error = error.clone();
         let slug = lesson.slug.to_owned();
         let answers = answers.clone();
+        let course_progress_store = course_progress_store.clone();
         Callback::from(move |_: MouseEvent| {
             if let Some(score) = grade(index, &answers) {
                 if score == 2 {
-                    if let Err(message) = progress::update(|saved| saved.mark_pinyin_passed(&slug))
+                    if let Err(message) =
+                        course_progress_store.update(|saved| saved.mark_pinyin_passed(&slug))
                     {
                         error.set(Some(message));
                     } else {

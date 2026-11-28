@@ -28,6 +28,7 @@ enum DebugTab {
 
 #[function_component(DebugPage)]
 pub fn debug_page() -> Html {
+    let ai_client = crate::hooks::use_app_environment().ai;
     if !cfg!(debug_assertions) {
         return html! {
             <Redirect<Route>
@@ -38,7 +39,7 @@ pub fn debug_page() -> Html {
     let tab = use_state(|| DebugTab::Overview);
     let environment = use_app_environment();
     let desktop = environment.is_desktop;
-    let config = ai::configuration();
+    let config = ai_client.configuration();
     let storage = &environment.local_storage;
     let preferences = PreferencesStore::new(storage).read();
     let preset = Preset::parse(&preferences.preset).unwrap_or(Preset::Lavender);

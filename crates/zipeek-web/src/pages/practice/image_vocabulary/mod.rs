@@ -25,7 +25,7 @@ pub fn image_vocabulary_page() -> Html {
     let environment = use_app_environment();
     let image_server = image_generation::read_api_url(&environment.local_storage);
     let image = environment.services.image();
-    let ai_service = environment.services.ai();
+    let ai_service = environment.ai.clone();
     let params = use_location()
         .and_then(|location| location.query::<HashMap<String, String>>().ok())
         .unwrap_or_default();

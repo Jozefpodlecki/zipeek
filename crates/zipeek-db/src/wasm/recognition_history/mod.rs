@@ -34,8 +34,8 @@ pub struct PersonalRecognitionHistory {
 impl PersonalRecognitionHistory {
     pub fn new(document: Document) -> Self {
         Self {
+            lock: HistoryLock::new(document.clone()),
             document,
-            lock: HistoryLock::new(),
         }
     }
 

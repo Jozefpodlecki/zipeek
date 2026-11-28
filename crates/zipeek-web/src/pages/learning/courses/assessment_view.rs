@@ -2,7 +2,6 @@ use super::assessment::items_for_region;
 use super::assessment_session::AssessmentSession;
 use super::construction_assessment_view::ConstructionAssessment;
 use super::curriculum::authored_grammar_region;
-use super::progress;
 use crate::route::Route;
 use yew::prelude::*;
 use yew_router::prelude::*;
@@ -14,6 +13,10 @@ pub struct GrammarAssessmentProps {
 
 #[function_component(GrammarAssessmentPage)]
 pub fn grammar_assessment_page(props: &GrammarAssessmentProps) -> Html {
+    let course_progress_store = super::progress::CourseProgressStore::new(
+        crate::hooks::use_app_environment().local_storage,
+    );
+    let document = crate::hooks::use_app_environment().document;
     let region = props
         .course
         .strip_prefix("grammar-")
@@ -24,7 +27,8 @@ pub fn grammar_assessment_page(props: &GrammarAssessmentProps) -> Html {
 
     let initial_items = items.clone();
     let storage_error = use_state(|| None::<String>);
-    let previous_record = progress::load()
+    let previous_record = course_progress_store
+        .load()
         .ok()
         .and_then(|saved| saved.grammar_assessments.get(&props.course).cloned());
     let session = use_state(move || AssessmentSession::for_items(&initial_items));
@@ -52,20 +56,22 @@ pub fn grammar_assessment_page(props: &GrammarAssessmentProps) -> Html {
         let storage_error = storage_error.clone();
         let current_items = items.clone();
         let course_id = props.course.clone();
+        let course_progress_store = course_progress_store.clone();
         Callback::from(move |event: SubmitEvent| {
             event.prevent_default();
             let mut updated = (*session).clone();
             if updated.submit().is_ok() {
                 if let Some(report) = updated.review(&current_items) {
                     storage_error.set(
-                        progress::update(|saved| {
-                            saved.record_grammar_assessment(
-                                &course_id,
-                                report.correct,
-                                report.total,
-                            )
-                        })
-                        .err(),
+                        course_progress_store
+                            .update(|saved| {
+                                saved.record_grammar_assessment(
+                                    &course_id,
+                                    report.correct,
+                                    report.total,
+                                )
+                            })
+                            .err(),
                     );
                 }
                 session.set(updated);
@@ -141,14 +147,12 @@ pub fn grammar_assessment_page(props: &GrammarAssessmentProps) -> Html {
                                 <ul class="space-y-1">
                                     {for report.points.iter().map(|point| {
                                         let item_id = point.item_id;
-                                        let on_jump = Callback::from(move |_: MouseEvent| {
-                                            if let Some(element) = web_sys::window()
-                                                .and_then(|window| window.document())
-                                                .and_then(|document| document.get_element_by_id(&format!("assessment-question-{item_id}")))
+                                        let on_jump = { let document = document.clone(); Callback::from(move |_: MouseEvent| {
+                                            if let Some(element) = document.get_element_by_id(&format!("assessment-question-{item_id}"))
                                             {
                                                 element.scroll_into_view();
                                             }
-                                        });
+                                        }) };
                                         html! {
                                             <li key={point.item_id} class="flex flex-wrap items-center justify-between gap-2 text-sm">
                                                 <button type="button" onclick={on_jump} class="rounded text-accent underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" aria-label={format!("Go to grammar point {} question; {}", point.point_id, if point.correct { "correct" } else { "review needed" })}>

@@ -3,6 +3,7 @@ pub(crate) mod app_reset;
 pub mod database;
 pub(crate) mod exclusions;
 pub(crate) mod exercise_types;
+pub(crate) mod notifications;
 pub(crate) mod practice_filter_source;
 pub mod practice_loader;
 pub mod practice_url;

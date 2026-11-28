@@ -108,38 +108,47 @@ impl CourseProgress {
     }
 }
 
-pub fn load() -> Result<CourseProgress, String> {
-    let Some(storage) = web_sys::window().and_then(|window| window.local_storage().ok().flatten())
-    else {
-        return Err("Browser storage is unavailable".to_owned());
-    };
-    let Some(value) = storage
-        .get_item(STORAGE_KEY)
-        .map_err(|_| "Cannot read course progress")?
-    else {
-        return Ok(CourseProgress::default());
-    };
-    let progress: CourseProgress =
-        serde_json::from_str(&value).map_err(|_| "Saved course progress is invalid")?;
-    if !progress.validated() {
-        return Err("Saved course progress contains invalid identifiers or scores".to_owned());
-    }
-    Ok(progress)
+#[derive(Clone)]
+pub struct CourseProgressStore {
+    storage: web_sys::Storage,
 }
 
-pub fn update(
-    change: impl FnOnce(&mut CourseProgress) -> Result<(), String>,
-) -> Result<(), String> {
-    let mut progress = load()?;
-    change(&mut progress)?;
-    let serialized =
-        serde_json::to_string(&progress).map_err(|_| "Cannot encode course progress")?;
-    let storage = web_sys::window()
-        .and_then(|window| window.local_storage().ok().flatten())
-        .ok_or("Browser storage is unavailable")?;
-    storage
-        .set_item(STORAGE_KEY, &serialized)
-        .map_err(|_| "Cannot save course progress".to_owned())
+impl CourseProgressStore {
+    pub fn new(storage: web_sys::Storage) -> Self {
+        Self { storage }
+    }
+
+    pub fn load(&self) -> Result<CourseProgress, String> {
+        let Some(value) = self
+            .storage
+            .get_item(STORAGE_KEY)
+            .map_err(|_| "Cannot read course progress")?
+        else {
+            return Ok(CourseProgress::default());
+        };
+        let progress: CourseProgress =
+            serde_json::from_str(&value).map_err(|_| "Saved course progress is invalid")?;
+        if !progress.validated() {
+            return Err("Saved course progress contains invalid identifiers or scores".to_owned());
+        }
+        Ok(progress)
+    }
+
+    pub fn update(
+        &self,
+        change: impl FnOnce(&mut CourseProgress) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let mut progress = self.load()?;
+        change(&mut progress)?;
+        if !progress.validated() {
+            return Err("Course progress contains invalid identifiers or scores".to_owned());
+        }
+        let serialized =
+            serde_json::to_string(&progress).map_err(|_| "Cannot encode course progress")?;
+        self.storage
+            .set_item(STORAGE_KEY, &serialized)
+            .map_err(|_| "Cannot save course progress".to_owned())
+    }
 }
 
 #[cfg(test)]

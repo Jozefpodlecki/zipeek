@@ -16,9 +16,11 @@ fn personal_set_ids<'a>(
 }
 
 pub(crate) fn create_session(
+    ai_client: &super::ai::AiRuntime,
     draft: &zipeek_exercises::practice_draft::PracticeDraft,
     sets: &Result<Vec<UserWordSet>, String>,
     storage: &web_sys::Storage,
+    notifications: &super::notifications::Notifications,
     exercise_options: crate::models::PracticeExerciseOptions,
     debug_load_ms: u32,
 ) -> Result<String, String> {
@@ -31,7 +33,7 @@ pub(crate) fn create_session(
         .exercise_ids
         .iter()
         .any(|id| zipeek_exercises::definition::needs_generated_content(id))
-        && super::ai::configuration().model.trim().is_empty()
+        && ai_client.configuration().model.trim().is_empty()
     {
         return Err(
             "Configure an AI model in Settings before starting generated exercises".to_owned(),
@@ -39,7 +41,7 @@ pub(crate) fn create_session(
     }
     if draft.has_exercise("matching")
         && exercise_options.matching_ai_generated
-        && super::ai::configuration().model.trim().is_empty()
+        && ai_client.configuration().model.trim().is_empty()
     {
         return Err(
             "Configure an AI model in Settings before generating Matching questions".to_owned(),
@@ -195,9 +197,12 @@ pub(crate) fn create_session(
     session
         .validate()
         .map_err(|error| format!("Invalid prepared session: {error:?}"))?;
-    super::practice_session_store::PracticeSessionStore::new(storage.clone())
-        .create(&session)
-        .map_err(|error| format!("Cannot save local session: {error:?}"))?;
+    super::practice_session_store::PracticeSessionStore::new(
+        storage.clone(),
+        notifications.clone(),
+    )
+    .create(&session)
+    .map_err(|error| format!("Cannot save local session: {error:?}"))?;
     Ok(session_id)
 }
 

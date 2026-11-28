@@ -113,6 +113,7 @@ pub fn dialogue_page() -> Html {
         });
     }
     let on_start = {
+        let ai_client = crate::hooks::use_app_environment().ai;
         let request = request.clone();
         let view = view.clone();
         let words = words.clone();
@@ -125,8 +126,9 @@ pub fn dialogue_page() -> Html {
             let view = view.clone();
             let request = request.clone();
             let source = source.clone();
+            let ai_client = ai_client.clone();
             spawn_local(async move {
-                let result = ai_content::generate_dialogues(&source, &words)
+                let result = ai_content::generate_dialogues(&ai_client, &source, &words)
                     .await
                     .and_then(|rounds: Vec<DialogueRound>| {
                         DialogueState::new(rounds).map_err(str::to_owned)

@@ -13,7 +13,7 @@ use js_sys::{Array, ArrayBuffer, Function, Promise, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 
-use browser_api::{assign, decode_audio, fetch, invoke, object_url_response, property};
+use browser_api::{assign, decode_audio, invoke, property};
 use error::SpeechError;
 use media::{AudioDecoder, ObjectUrl, stop_tracks, wav_blob};
 use vad::{SpeechStopDetector, VadConfig};
@@ -58,6 +58,7 @@ struct CaptureState {
 
 #[derive(Default)]
 struct LocalState {
+    environment: Option<SpeechEnvironment>,
     enabled: bool,
     trusted_origin: bool,
     generation: SpeechGeneration,
@@ -82,13 +83,31 @@ fn valid_origin(origin: &str) -> bool {
     )
 }
 
-pub fn configure_origin(origin: &str) {
+#[derive(Clone)]
+struct SpeechEnvironment {
+    window: web_sys::Window,
+    navigator: web_sys::Navigator,
+    http: browser_api::SpeechHttp,
+}
+
+fn speech_environment() -> Result<SpeechEnvironment, JsValue> {
+    LOCAL
+        .with(|state| state.borrow().environment.clone())
+        .ok_or_else(|| SpeechError::BrowserUnavailable.into())
+}
+
+pub fn configure_origin(window: &web_sys::Window, origin: &str) {
     let trusted = valid_origin(origin) || browser_api::tauri_available();
     if !trusted {
         cancel();
     }
     LOCAL.with(|state| {
         let mut state = state.borrow_mut();
+        state.environment = Some(SpeechEnvironment {
+            window: window.clone(),
+            navigator: window.navigator(),
+            http: browser_api::SpeechHttp::new(window.clone()),
+        });
         state.trusted_origin = trusted;
         if !trusted {
             state.enabled = false;
@@ -355,7 +374,10 @@ pub struct LocalSpeechCapabilities {
 
 pub async fn service_capabilities() -> Result<LocalSpeechCapabilities, JsValue> {
     require_enabled()?;
-    let response = fetch("/v1/capabilities", "GET", None, None, None).await?;
+    let response = speech_environment()?
+        .http
+        .fetch("/v1/capabilities", "GET", None, None, None)
+        .await?;
     let body = JsFuture::from(response.text()?)
         .await?
         .as_string()
@@ -485,14 +507,16 @@ pub async fn play_with_waveform(
     cancel();
     let (generation, abort) = begin(OperationKind::Playback)?;
     let result = async {
-        let response = fetch(
-            "/v1/tts",
-            "POST",
-            Some("text/plain; charset=utf-8"),
-            Some(&JsValue::from_str(text)),
-            Some(&abort),
-        )
-        .await?;
+        let response = speech_environment()?
+            .http
+            .fetch(
+                "/v1/tts",
+                "POST",
+                Some("text/plain; charset=utf-8"),
+                Some(&JsValue::from_str(text)),
+                Some(&abort),
+            )
+            .await?;
         let blob: Blob = JsFuture::from(response.blob()?).await?.dyn_into()?;
         let size = blob.size();
         if !(44.0..=8_000_000.0).contains(&size) {
@@ -637,14 +661,16 @@ async fn send_audio(
         return Err(SpeechError::Cancelled.into());
     }
     let bytes = Uint8Array::from(wav);
-    let response = fetch(
-        "/v1/stt",
-        "POST",
-        Some("audio/wav"),
-        Some(&bytes.into()),
-        Some(abort),
-    )
-    .await?;
+    let response = speech_environment()?
+        .http
+        .fetch(
+            "/v1/stt",
+            "POST",
+            Some("audio/wav"),
+            Some(&bytes.into()),
+            Some(abort),
+        )
+        .await?;
     let transcript = JsFuture::from(response.text()?)
         .await?
         .as_string()
@@ -669,7 +695,7 @@ pub async fn transcribe_recording(url: &str) -> Result<String, JsValue> {
     }
     let (generation, abort) = begin(OperationKind::Recording)?;
     let result = async {
-        let response = object_url_response(url).await?;
+        let response = speech_environment()?.http.object_url_response(url).await?;
         let data = JsFuture::from(response.array_buffer()?)
             .await?
             .dyn_into::<ArrayBuffer>()?;
@@ -695,9 +721,8 @@ async fn capture(
     maximum_ms: i32,
     vad_config: Option<VadConfig>,
 ) -> Result<Vec<u8>, JsValue> {
-    let navigator = web_sys::window()
-        .ok_or_else(|| rejected("Browser window unavailable"))?
-        .navigator();
+    let environment = speech_environment()?;
+    let navigator = environment.navigator;
     let devices = navigator.media_devices()?;
     let constraints = MediaStreamConstraints::new();
     constraints.set_audio_bool(true);
@@ -757,17 +782,29 @@ async fn capture(
     };
     assign(&recorder, "ondataavailable", on_data.as_ref())?;
     recorder.start()?;
-    let window = web_sys::window().ok_or_else(|| rejected("Browser window unavailable"))?;
-    let timer = Promise::new(&mut |resolve, _reject| {
+    let window = environment.window;
+    let mut deadline = None;
+    let timer = Promise::new(&mut |resolve, reject| {
         LOCAL.with(|cell| {
             let mut state = cell.borrow_mut();
             if state.generation == generation {
                 state.capture.recording_stop = Some(resolve.clone());
             }
         });
-        let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, maximum_ms);
+        match media::RecordingDeadline::new(&window, &resolve, maximum_ms) {
+            Ok(timer) => deadline = Some(timer),
+            Err(error) => {
+                let _ = reject.call1(&JsValue::UNDEFINED, &error);
+            }
+        }
     });
-    let _ = JsFuture::from(timer).await;
+    let deadline_result = JsFuture::from(timer).await;
+    drop(deadline);
+    if let Err(error) = deadline_result {
+        let _ = recorder.stop();
+        let _ = assign(&recorder, "ondataavailable", &JsValue::NULL);
+        return Err(error);
+    }
     let no_speech = LOCAL.with(|cell| {
         let state = cell.borrow();
         state.generation == generation
@@ -939,17 +976,17 @@ async fn prepare_audio_with_limit(
     if text.trim().is_empty() || text.len() > limit || text.chars().any(char::is_control) {
         return Err(rejected("Invalid matching audio text"));
     }
-    let response = fetch(
-        "/v1/tts",
-        "POST",
-        Some("text/plain; charset=utf-8"),
-        Some(&JsValue::from_str(text)),
-        None,
-    )
-    .await?;
-    let raw: ArrayBuffer = JsFuture::from(response.array_buffer()?)
-        .await?
-        .dyn_into()?;
+    let response = speech_environment()?
+        .http
+        .fetch(
+            "/v1/tts",
+            "POST",
+            Some("text/plain; charset=utf-8"),
+            Some(&JsValue::from_str(text)),
+            None,
+        )
+        .await?;
+    let raw: ArrayBuffer = JsFuture::from(response.array_buffer()?).await?.dyn_into()?;
     if !(44..=8_000_000).contains(&raw.byte_length()) {
         return Err(rejected("Invalid matching audio size"));
     }
@@ -990,7 +1027,10 @@ pub async fn play_prepared_reference(audio: &MatchingAudio) -> Result<(), JsValu
     cancel();
     let (generation, abort) = begin(OperationKind::Playback)?;
     let result = async {
-        let response = object_url_response(&audio.url).await?;
+        let response = speech_environment()?
+            .http
+            .object_url_response(&audio.url)
+            .await?;
         let blob: Blob = JsFuture::from(response.blob()?).await?.dyn_into()?;
         playback_blob(blob, generation, &abort).await
     }

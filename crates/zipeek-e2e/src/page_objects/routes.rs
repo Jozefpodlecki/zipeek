@@ -20,7 +20,7 @@ pub const ROUTES: &[RouteCase] = &[
     },
     RouteCase {
         path: "/practice",
-        marker: "[data-practice-setup]",
+        marker: "[data-component='practice-setup-page']",
     },
     RouteCase {
         path: "/practice/session/missing-session",

@@ -1,4 +1,4 @@
-use std::{cell::RefCell, fmt, rc::Rc};
+use std::{fmt, rc::Rc};
 use web_sys::Window;
 
 pub mod ai;
@@ -56,10 +56,6 @@ impl fmt::Debug for AppServices {
 
 pub struct ServiceFactory;
 
-thread_local! {
-    static SHARED: RefCell<Option<AppServices>> = const { RefCell::new(None) };
-}
-
 impl ServiceFactory {
     pub fn create(window: &Window) -> Result<AppServices, TauriError> {
         let native = match tauri::TauriClient::new(window) {
@@ -74,27 +70,6 @@ impl ServiceFactory {
                 RuntimeKind::Browser
             },
             native,
-        })
-    }
-
-    pub fn initialize(window: &Window) -> Result<AppServices, TauriError> {
-        SHARED.with(|slot| {
-            if let Some(existing) = slot.borrow().as_ref() {
-                return Ok(existing.clone());
-            }
-            let services = Self::create(window)?;
-            *slot.borrow_mut() = Some(services.clone());
-            Ok(services)
-        })
-    }
-
-    pub fn shared() -> Result<AppServices, TauriError> {
-        SHARED.with(|slot| {
-            if let Some(services) = slot.borrow().as_ref() {
-                return Ok(services.clone());
-            }
-            let window = web_sys::window().ok_or(TauriError::BridgeUnavailable)?;
-            Self::initialize(&window)
         })
     }
 }

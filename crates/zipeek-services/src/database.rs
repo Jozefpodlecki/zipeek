@@ -9,7 +9,7 @@ use crate::{
 
 pub use crate::tauri::commands::PersonalStorageInfo;
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct DatabaseService(pub(crate) AppServices);
 
 impl DatabaseService {

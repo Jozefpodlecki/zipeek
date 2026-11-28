@@ -1,22 +1,30 @@
-use std::{cell::RefCell, future::Future, rc::Rc};
 use js_sys::{Object, Promise, Reflect};
+use std::{cell::RefCell, future::{Future, poll_fn}, rc::Rc, task::{Poll, Waker}};
 use wasm_bindgen::{JsCast, JsValue, prelude::*};
-use wasm_bindgen_futures::future_to_promise;
+use wasm_bindgen_futures::{future_to_promise, spawn_local};
+use web_sys::Document;
 
-use super::super::error::js_error;
 use super::super::DbError;
+use super::super::error::js_error;
 
 const HISTORY_LOCK: &str = "zipeek-personal-learning-v1";
 
-#[derive(Clone, Default)]
-pub(super) struct HistoryLock;
+#[derive(Clone)]
+pub(in crate::wasm) struct HistoryLock {
+    document: Document,
+}
+
+struct Completion<T> {
+    result: Option<Result<T, DbError>>,
+    waker: Option<Waker>,
+}
 
 impl HistoryLock {
-    pub(super) fn new() -> Self {
-        Self
+    pub(in crate::wasm) fn new(document: Document) -> Self {
+        Self { document }
     }
 
-    pub(super) async fn run<T, F, Fut>(
+    pub(in crate::wasm) async fn run<T, F, Fut>(
         &self,
         operation_name: &'static str,
         operation: F,
@@ -40,23 +48,47 @@ impl HistoryLock {
                 Ok(JsValue::UNDEFINED)
             })
         });
-        with_history_lock(callback.as_ref().unchecked_ref())
-            .await
-            .map_err(|error| js_error(operation_name, error))?;
-        let result = completed.borrow_mut().take();
-        result.ok_or_else(|| DbError::Decode(
-            "History operation completed without a Rust result".into(),
-        ))?
+        let completion = Rc::new(RefCell::new(Completion { result: None, waker: None }));
+        let finished = completion.clone();
+        let document = self.document.clone();
+        spawn_local(async move {
+            let locked = with_history_lock(&document, callback.as_ref().unchecked_ref())
+                .await
+                .map_err(|error| js_error(operation_name, error));
+            let result = locked.and_then(|_| completed.borrow_mut().take().ok_or_else(|| DbError::Decode(
+                "History operation completed without a Rust result".into(),
+            ))?);
+            let waker = {
+                let mut finished = finished.borrow_mut();
+                finished.result = Some(result);
+                finished.waker.take()
+            };
+            if let Some(waker) = waker {
+                waker.wake();
+            }
+        });
+        poll_fn(move |context| {
+            let mut completion = completion.borrow_mut();
+            if let Some(result) = completion.result.take() {
+                Poll::Ready(result)
+            } else {
+                completion.waker = Some(context.waker().clone());
+                Poll::Pending
+            }
+        }).await
     }
-
 }
 
-pub(super) async fn with_history_lock(callback: &js_sys::Function) -> Result<JsValue, JsValue> {
+pub(in crate::wasm) async fn with_history_lock(
+    document: &Document,
+    callback: &js_sys::Function,
+) -> Result<JsValue, JsValue> {
     use super::super::browser_api::{args, call, method, property};
 
-    let global = js_sys::global();
-    let secure = property(&global, "isSecureContext")?.as_bool() == Some(true);
-    let navigator = property(&global, "navigator")?;
+    let window = document.default_view().ok_or_else(|| JsValue::from_str("History document has no window"))?;
+    let global = window.as_ref();
+    let secure = property(global, "isSecureContext")?.as_bool() == Some(true);
+    let navigator = property(global, "navigator")?;
     let storage = property(&navigator, "storage")?;
     if !secure || method(&storage, "getDirectory").is_err() {
         return Err(JsValue::from_str(
@@ -101,4 +133,3 @@ pub(super) async fn with_history_lock(callback: &js_sys::Function) -> Result<JsV
     .map_err(|_| JsValue::from_str("Web Locks request did not return a promise"))?;
     wasm_bindgen_futures::JsFuture::from(requested).await
 }
-

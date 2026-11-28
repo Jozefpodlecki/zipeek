@@ -5,11 +5,11 @@ use gloo::timers::callback::Interval;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
+use crate::services::ai::AiRuntime;
 use crate::{
     contexts::service_management::{ServiceAvailability, ServiceHandle, with_timeout},
     services::ai,
 };
-use zipeek_services::ai::AiService;
 
 const MANAGED_AI_URL: &str = "http://127.0.0.1:1430/v1/";
 const DEFAULT_EXTERNAL_URL: &str = "http://127.0.0.1:1234/v1/";
@@ -47,9 +47,10 @@ fn discovered_model(models: Vec<String>) -> Option<String> {
 pub(super) fn use_ai_readiness(
     needed: bool,
     handle: ServiceHandle,
-    capability: AiService,
+    ai_client: AiRuntime,
 ) -> AiReadiness {
-    let config = ai::configuration();
+    let environment = crate::hooks::use_app_environment();
+    let config = ai_client.configuration();
     let revision = use_state_eq(|| 0_u64);
     {
         let revision = revision.clone();
@@ -79,23 +80,24 @@ pub(super) fn use_ai_readiness(
     let result = use_state_eq(|| None::<(DiscoveryKey, AiReadiness)>);
     {
         let result = result.clone();
-        let capability = capability.clone();
+        let ai_client = ai_client.clone();
         use_effect_with(key.clone(), move |key| {
             let active = Rc::new(Cell::new(true));
             let (abort, registration) = AbortHandle::new_pair();
             if key.needed
                 && key.model.trim().is_empty()
-                && capability.enabled()
+                && ai_client.enabled()
                 && auto_configurable(&key.endpoint, &key.model)
                 && key.availability == ServiceAvailability::Available
             {
                 let key = key.clone();
                 let active = active.clone();
+                let notifications = environment.notifications.configuration.clone();
                 spawn_local(async move {
                     let outcome = Abortable::new(
                         async {
                             let found = with_timeout(async {
-                                capability
+                                ai_client
                                     .models(MANAGED_AI_URL, "")
                                     .await
                                     .map_err(|error| error.to_string())
@@ -104,12 +106,12 @@ pub(super) fn use_ai_readiness(
                             match found {
                                 Ok(models) => match discovered_model(models) {
                                     Some(model) => {
-                                        let current = ai::configuration();
+                                        let current = ai_client.configuration();
                                         if auto_configurable(&current.url, &current.model)
                                         {
-                                            match ai::save_configuration(MANAGED_AI_URL, &model, "") {
+                                            match ai_client.save_configuration(MANAGED_AI_URL, &model, "") {
                                                 Ok(()) => {
-                                                    crate::contexts::service_management::notify_configuration_changed();
+                                                    notifications.publish();
                                                     AiReadiness::Ready
                                                 },
                                                 Err(error) => AiReadiness::Unavailable(error),
@@ -151,7 +153,7 @@ pub(super) fn use_ai_readiness(
     }
     if !needed || !key.model.trim().is_empty() {
         AiReadiness::Ready
-    } else if !capability.enabled() || !auto_configurable(&key.endpoint, &key.model) {
+    } else if !ai_client.enabled() || !auto_configurable(&key.endpoint, &key.model) {
         AiReadiness::Unavailable(
             "Choose a text AI model in Settings for the configured endpoint".to_owned(),
         )

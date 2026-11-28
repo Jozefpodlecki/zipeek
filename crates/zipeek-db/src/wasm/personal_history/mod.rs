@@ -70,7 +70,7 @@ pub struct PersonalLearningHistory {
 
 impl PersonalLearningHistory {
     pub fn new(document: Document) -> Self {
-        Self { document, lock: HistoryLock::new() }
+        Self { lock: HistoryLock::new(document.clone()), document }
     }
 
     pub async fn recorded_outcome_summary(&self) -> Result<PracticeOutcomeSummary, DbError> {

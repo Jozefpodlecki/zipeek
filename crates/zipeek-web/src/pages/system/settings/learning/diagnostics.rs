@@ -1,3 +1,4 @@
+use futures::future::{AbortHandle, Abortable};
 use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -25,11 +26,20 @@ pub(super) fn learning_diagnostics() -> Html {
     let status = use_state(|| WorkerCheck::NotChecked);
     let mounted = use_mut_ref(|| true);
     let in_flight = use_mut_ref(|| false);
+    let pending = use_mut_ref(|| None::<AbortHandle>);
     {
         let mounted = mounted.clone();
-        use_effect_with((), move |_| move || *mounted.borrow_mut() = false);
+        let pending = pending.clone();
+        use_effect_with((), move |_| move || {
+            *mounted.borrow_mut() = false;
+            if let Some(pending) = pending.borrow_mut().take() {
+                pending.abort();
+            }
+        });
     }
     let on_check = {
+        let pending = pending.clone();
+        let environment = crate::hooks::use_app_environment();
         let status = status.clone();
         let mounted = mounted.clone();
         let in_flight = in_flight.clone();
@@ -42,8 +52,14 @@ pub(super) fn learning_diagnostics() -> Html {
             let status = status.clone();
             let mounted = mounted.clone();
             let in_flight = in_flight.clone();
+            let environment = environment.clone();
+            let (abort, registration) = AbortHandle::new_pair();
+            *pending.borrow_mut() = Some(abort);
+            let pending = pending.clone();
             spawn_local(async move {
-                let outcome = inspect_worker().await;
+                let outcome = Abortable::new(inspect_worker(&environment.window, &environment.document), registration).await;
+                pending.borrow_mut().take();
+                let Ok(outcome) = outcome else { return };
                 *in_flight.borrow_mut() = false;
                 if *mounted.borrow() {
                     match outcome {

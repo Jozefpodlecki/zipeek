@@ -53,12 +53,13 @@ mod translation_error_tests {
 
 #[function_component(SentenceTranslatorPage)]
 pub fn sentence_translator_page() -> Html {
+    let ai_client = crate::hooks::use_app_environment().ai;
     let environment = use_app_environment();
     let dictionary = use_dictionary();
     let state = use_reducer(TranslatorState::default);
     let generation = use_mut_ref(|| 0_u64);
     let copy_generation = use_mut_ref(|| 0_u64);
-    let configured = ai::configuration();
+    let configured = ai_client.configuration();
 
     let on_source = {
         let state = state.clone();
@@ -81,6 +82,7 @@ pub fn sentence_translator_page() -> Html {
     };
 
     let on_translate = {
+        let ai_client = ai_client.clone();
         let dictionary = dictionary.clone();
         let state = state.clone();
         let generation = generation.clone();
@@ -100,20 +102,22 @@ pub fn sentence_translator_page() -> Html {
             let state = state.clone();
             let generation = generation.clone();
             let dictionary = dictionary.clone();
+            let ai_client = ai_client.clone();
             spawn_local(async move {
-                let response = ai::translate_and_analyze_with_progress(
-                    &input,
-                    &direction,
-                    |phase, received_chars| {
-                        if *generation.borrow() == ticket {
-                            state.dispatch(TranslatorAction::Progress {
-                                phase: phase.to_owned(),
-                                received_chars,
-                            });
-                        }
-                    },
-                )
-                .await;
+                let response = ai_client
+                    .translate_and_analyze_with_progress(
+                        &input,
+                        &direction,
+                        |phase, received_chars| {
+                            if *generation.borrow() == ticket {
+                                state.dispatch(TranslatorAction::Progress {
+                                    phase: phase.to_owned(),
+                                    received_chars,
+                                });
+                            }
+                        },
+                    )
+                    .await;
                 if *generation.borrow() != ticket {
                     return;
                 }
@@ -192,6 +196,7 @@ pub fn sentence_translator_page() -> Html {
             let generation = generation.clone();
             let copy_generation = copy_generation.clone();
             state.dispatch(TranslatorAction::CopyStatus("Copying…".to_owned()));
+            let ai_client = ai_client.clone();
             spawn_local(async move {
                 let message = wasm_bindgen_futures::JsFuture::from(clipboard.write_text(&text))
                     .await

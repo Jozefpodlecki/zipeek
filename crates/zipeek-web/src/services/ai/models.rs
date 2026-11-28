@@ -1,0 +1,27 @@
+#[derive(Clone)]
+pub(crate) struct AiConfiguration {
+    pub url: String,
+    pub model: String,
+    pub key_present: bool,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct TranslationOutcome {
+    pub text: String,
+    pub analysis: Option<zipeek_ai_protocol::sentence_analysis::SentenceAnalysis>,
+    pub warning: Option<String>,
+}
+
+#[derive(Clone, serde::Deserialize)]
+pub(crate) struct AiConnectionTrace {
+    pub model: String,
+    pub messages: Vec<AiTraceMessage>,
+    pub reply: String,
+    pub truncated: bool,
+}
+
+#[derive(Clone, serde::Deserialize)]
+pub(crate) struct AiTraceMessage {
+    pub role: String,
+    pub content: String,
+}

@@ -42,11 +42,12 @@ pub fn app_shell(props: &AppShellProps) -> Html {
     {
         let storage = environment.local_storage.clone();
         let window = environment.window.clone();
+        let notifications = environment.notifications.recording.clone();
         let state = recording_enabled.clone();
         use_effect_with((), move |_| {
             let state_changed = state.clone();
             let storage_changed = storage.clone();
-            let own_change = EventListener::new(&window, "zipeek-recording-change", move |_| {
+            let own_change = notifications.subscribe(move || {
                 state_changed.set(matches!(
                     recording_preference(&storage_changed),
                     Ok(RecordingPreference::Enabled)

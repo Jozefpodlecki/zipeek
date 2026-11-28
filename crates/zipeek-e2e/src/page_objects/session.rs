@@ -32,11 +32,8 @@ pub async fn resume(driver: &WebDriver) -> WebDriverResult<()> {
 }
 
 pub async fn end(driver: &WebDriver) -> WebDriverResult<()> {
-    let panel = reminder(driver).await?;
-    panel
-        .query(By::XPath(".//button[normalize-space()='End session']"))
-        .desc("Session - end")
-        .single()
+    driver
+        .query_named("[data-practice-session-blocked] button[aria-label='Delete saved session'], [data-unfinished-session] [data-practice-recovery-discard]", "Session - delete saved session")
         .await?
         .click()
         .await?;

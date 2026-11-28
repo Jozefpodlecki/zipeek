@@ -5,9 +5,7 @@ use crate::{
     appearance::Preset,
     hooks::{use_app_environment, use_appearance},
     preferences::PreferencesStore,
-    services::practice_history::{
-        RecordingPreference, notify_recording_preference_changed, recording_preference,
-    },
+    services::practice_history::{RecordingPreference, recording_preference},
 };
 
 #[derive(Properties, PartialEq)]
@@ -53,6 +51,7 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
     };
 
     let on_save = {
+        let notifications = environment.notifications.recording.clone();
         let storage = environment.local_storage.clone();
         let selected = selected.clone();
         let preview_preset = appearance.preview_preset.clone();
@@ -69,7 +68,7 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
             });
             match result {
                 Ok(()) => {
-                    notify_recording_preference_changed();
+                    notifications.publish();
                     *committed.borrow_mut() = true;
                     preview_preset.emit(chosen);
                     on_enter.emit(event);

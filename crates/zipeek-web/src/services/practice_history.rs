@@ -22,19 +22,15 @@ pub(crate) fn recording_preference(storage: &Storage) -> Result<RecordingPrefere
     })
 }
 
-pub(crate) fn notify_recording_preference_changed() {
-    if let Some(window) = web_sys::window()
-        && let Ok(event) = web_sys::Event::new("zipeek-recording-change")
-    {
-        let _ = window.dispatch_event(&event);
-    }
-}
-
-pub(crate) fn set_recording_preference(storage: &Storage, enabled: bool) -> Result<(), String> {
+pub(crate) fn set_recording_preference(
+    storage: &Storage,
+    notifications: &super::notifications::Notifications,
+    enabled: bool,
+) -> Result<(), String> {
     PreferencesStore::new(storage).update(|preferences| {
         preferences.learning_history_enabled = enabled;
     })?;
-    notify_recording_preference_changed();
+    notifications.publish();
     Ok(())
 }
 
@@ -99,6 +95,7 @@ pub(crate) async fn finalize_completed(
     document: Document,
     database: zipeek_services::database::DatabaseService,
     session: PracticeSession,
+    notifications: super::notifications::Notifications,
 ) -> Result<CompletionDisposition, String> {
     let evidence = encode_evidence(&session)
         .map_err(|error| format!("Invalid completed session: {error:?}"))?;
@@ -108,7 +105,7 @@ pub(crate) async fn finalize_completed(
             .await
             .map_err(|error| format!("Learning history was not committed: {error}"))?;
     }
-    PracticeSessionStore::new(storage)
+    PracticeSessionStore::new(storage, notifications)
         .remove_completed(&session)
         .map_err(|error| {
             format!(

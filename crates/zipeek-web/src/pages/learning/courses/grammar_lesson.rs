@@ -4,7 +4,6 @@ use super::grammar_ai_example::GrammarAiExample;
 use super::grammar_lesson_scaffold::GrammarLessonScaffold;
 use super::guided_bank::GuidedCourse;
 use super::guided_bank_view::GuidedGrammarBank;
-use super::progress;
 use crate::components::ListenButton;
 use crate::hooks::use_app_environment;
 use crate::route::Route;
@@ -19,6 +18,9 @@ pub struct GrammarLessonProps {
 
 #[function_component(GrammarLesson)]
 fn grammar_lesson(props: &GrammarLessonProps) -> Html {
+    let course_progress_store = super::progress::CourseProgressStore::new(
+        crate::hooks::use_app_environment().local_storage,
+    );
     let environment = use_app_environment();
     let course_order = props.course.region();
     let (course, checks) = authored_grammar_region(course_order).expect("authored grammar course");
@@ -29,7 +31,8 @@ fn grammar_lesson(props: &GrammarLessonProps) -> Html {
     let bank_step = check_start + checks.len();
     let assessment_step = bank_step + 1;
     let total_steps = assessment_step + 1;
-    let starting_step = progress::load()
+    let starting_step = course_progress_store
+        .load()
         .ok()
         .and_then(|saved| saved.grammar_steps.get(course.id).copied())
         .unwrap_or(0)
@@ -47,11 +50,13 @@ fn grammar_lesson(props: &GrammarLessonProps) -> Html {
         let step = step.clone();
         let save_error = save_error.clone();
         let course_id = course.id.to_owned();
+        let course_progress_store = course_progress_store.clone();
         Callback::from(move |_: MouseEvent| {
             let value = (*step + 1).min(assessment_step);
             step.set(value);
             save_error.set(
-                progress::update(|saved| saved.mark_grammar_step(&course_id, value, total_steps))
+                course_progress_store
+                    .update(|saved| saved.mark_grammar_step(&course_id, value, total_steps))
                     .err(),
             );
         })
@@ -60,11 +65,13 @@ fn grammar_lesson(props: &GrammarLessonProps) -> Html {
         let step = step.clone();
         let save_error = save_error.clone();
         let course_id = course.id.to_owned();
+        let course_progress_store = course_progress_store.clone();
         Callback::from(move |_: MouseEvent| {
             let value = step.saturating_sub(1);
             step.set(value);
             save_error.set(
-                progress::update(|saved| saved.mark_grammar_step(&course_id, value, total_steps))
+                course_progress_store
+                    .update(|saved| saved.mark_grammar_step(&course_id, value, total_steps))
                     .err(),
             );
         })
@@ -85,14 +92,14 @@ fn grammar_lesson(props: &GrammarLessonProps) -> Html {
         let step = step.clone();
         let save_error = save_error.clone();
         let course_id = course.id.to_owned();
+        let course_progress_store = course_progress_store.clone();
         Callback::from(move |_: MouseEvent| {
             answers.set(vec![None; checks.len()]);
             step.set(check_start);
             save_error.set(
-                progress::update(|saved| {
-                    saved.mark_grammar_step(&course_id, check_start, total_steps)
-                })
-                .err(),
+                course_progress_store
+                    .update(|saved| saved.mark_grammar_step(&course_id, check_start, total_steps))
+                    .err(),
             );
         })
     };

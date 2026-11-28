@@ -228,9 +228,7 @@ impl LiveConnection {
         }
 
         let create = async {
-            let navigator = web_sys::window()
-                .ok_or_else(|| JsValue::from(SpeechError::BrowserUnavailable))?
-                .navigator();
+            let navigator = super::speech_environment()?.navigator;
             let devices = navigator.media_devices()?;
             let constraints = MediaStreamConstraints::new();
             constraints.set_audio_bool(true);

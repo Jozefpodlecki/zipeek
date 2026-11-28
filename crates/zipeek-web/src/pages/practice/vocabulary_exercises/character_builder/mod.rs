@@ -1,0 +1,122 @@
+use yew::prelude::*;
+use zipeek_core::Word;
+
+use crate::{
+    components::ListenButton,
+    models::{AudioPreference, CharacterBuilderOptions},
+    pages::practice::{
+        feedback::{ExercisePrimaryAction, ExerciseReview, FeedbackVerdict},
+        surface::ExerciseSurface,
+    },
+};
+
+mod character_bank;
+mod controller;
+mod drag;
+mod reducer;
+mod selected_characters;
+mod state;
+mod validation;
+
+use character_bank::CharacterBank;
+use controller::use_builder;
+use state::BuilderPhase;
+
+use super::{progress::VocabularyRoundResult, vocabulary::concise_prompt_meaning};
+
+#[derive(Properties, PartialEq)]
+pub(super) struct CharacterBuilderProps {
+    pub word: Word,
+    pub words: Vec<Word>,
+    pub seed: u64,
+    pub options: CharacterBuilderOptions,
+    pub on_completed: Callback<VocabularyRoundResult>,
+    #[prop_or_default]
+    pub on_review_change: Callback<bool>,
+    #[prop_or_default]
+    pub children: Children,
+}
+
+#[function_component(CharacterBuilder)]
+pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
+    let controller::BuilderController {
+        state,
+        bank,
+        dragged_tile,
+        pointer_drag,
+        suppress_click,
+        on_check,
+        on_drop_tile,
+        on_drop_bank,
+        on_drag_over,
+        on_continue,
+        on_add_character,
+        on_start_character_drag,
+        on_end_character_drag,
+        on_start_character_pointer,
+    } = use_builder(props);
+    let capacity = props.word.simplified.chars().count();
+    let reviewed = state.reviewed();
+    let auto_error = state.phase == BuilderPhase::RetryDelay;
+    let leaving = matches!(state.phase, BuilderPhase::Leaving { .. });
+    let element_classes_1 = classes!(
+        "practice-round",
+        "text-center",
+        if leaving {
+            "practice-round-leaving"
+        } else {
+            ""
+        }
+    );
+    html! {
+        <div class={element_classes_1} data-exercise="character-builder" data-auto-check={props.options.automatic_check.to_string()}>
+            <ExerciseSurface icon={crate::pages::practice::instruction::InstructionIcon::Arrange} instruction="">
+            <h2 class="text-3xl font-bold">{concise_prompt_meaning(&props.word).unwrap_or_default()}</h2>
+            <selected_characters::SelectedCharacters
+                state={state.clone()} bank={bank.clone()} word={props.word.clone()} words={props.words.clone()}
+                dragged_tile={dragged_tile} pointer_drag={pointer_drag} suppress_click={suppress_click}
+                on_drop={on_drop_tile}
+            />
+            <CharacterBank
+                bank={bank.clone()}
+                selected={state.selection.clone()}
+                word={props.word.clone()}
+                words={props.words.clone()}
+                disabled={reviewed || auto_error}
+                capacity={capacity}
+                on_add={on_add_character}
+                on_drag_start={on_start_character_drag}
+                on_drag_end={on_end_character_drag}
+                on_pointer_start={on_start_character_pointer}
+                on_drop={on_drop_bank}
+            />
+            {if props.options.audio == AudioPreference::Manual {
+                html! { <div class="flex justify-center" data-practice-audio=""><ListenButton hanzi={props.word.simplified.clone()} /></div> }
+            } else { Html::default() }}
+            <div class="w-full" data-practice-answer-feedback="">
+                {if auto_error {
+                    html! { <span role="status" class="text-sm font-semibold text-ink">{"Not quite, try another arrangement"}</span> }
+                } else if let BuilderPhase::Reviewed { correct } | BuilderPhase::Leaving { correct } = state.phase {
+                    html! {
+                        <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue} disabled={leaving} character_builder=true>
+                            {if correct { Html::default() } else { html! { <p>{format!("Correct answer: {}", props.word.simplified)}</p> } }}
+                        </ExerciseReview>
+                    }
+                } else if state.retry_notice && !props.options.automatic_check {
+                    html! { <p role="status" data-practice-retry-notice="">{"Try again"}</p> }
+                } else {
+                    Html::default()
+                }}
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+            {for props.children.iter()}
+            {if reviewed {
+                Html::default()
+            } else if !props.options.automatic_check {
+                html! { <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={state.selection.len() != capacity} vocabulary=true /> }
+            } else { Html::default() }}
+            </div>
+            </ExerciseSurface>
+        </div>
+    }
+}

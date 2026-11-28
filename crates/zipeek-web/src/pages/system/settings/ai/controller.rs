@@ -52,15 +52,18 @@ pub(super) struct AiSettingsController {
 
 #[hook]
 pub(super) fn use_ai_settings_controller() -> AiSettingsController {
-    let state = use_reducer(|| AiSettingsState::new(ai::configuration()));
+    let ai_client = crate::hooks::use_app_environment().ai;
+    let initial = ai_client.configuration();
+    let state = use_reducer(move || AiSettingsState::new(initial));
     let request_gate = use_mut_ref(RequestGate::default);
 
     let on_local = {
+        let ai_client = ai_client.clone();
         let state = state.clone();
         let gate = request_gate.clone();
         Callback::from(move |_: MouseEvent| {
             gate.borrow_mut().cancel();
-            ai::clear_key();
+            ai_client.clear_key();
             state.dispatch(AiSettingsAction::ProviderChanged(AiProvider::Local));
         })
     };
@@ -105,6 +108,7 @@ pub(super) fn use_ai_settings_controller() -> AiSettingsController {
         })
     };
     let on_discover = {
+        let ai_client = ai_client.clone();
         let state = state.clone();
         let gate = request_gate.clone();
         Callback::from(move |_: MouseEvent| {
@@ -115,8 +119,9 @@ pub(super) fn use_ai_settings_controller() -> AiSettingsController {
             state.dispatch(AiSettingsAction::DiscoverModels { ticket });
             let state = state.clone();
             let gate = gate.clone();
+            let ai_client = ai_client.clone();
             spawn_local(async move {
-                let result = ai::discover_models(&url).await;
+                let result = ai_client.discover_models(&url).await;
                 if !gate.borrow_mut().finish(ticket) {
                     return;
                 }
@@ -142,16 +147,20 @@ pub(super) fn use_ai_settings_controller() -> AiSettingsController {
         })
     };
     let on_save = {
+        let ai_client = ai_client.clone();
+        let notifications = crate::hooks::use_app_environment()
+            .notifications
+            .configuration;
         let state = state.clone();
         let gate = request_gate.clone();
         Callback::from(move |_: MouseEvent| {
             gate.borrow_mut().cancel();
             if state.provider() == AiProvider::Local {
-                ai::clear_key();
+                ai_client.clear_key();
             }
-            match ai::save_configuration(&state.url, &state.model, &state.key) {
+            match ai_client.save_configuration(&state.url, &state.model, &state.key) {
                 Ok(()) => {
-                    crate::contexts::service_management::notify_configuration_changed();
+                    notifications.publish();
                     state.dispatch(AiSettingsAction::Saved {
                         has_key: state.provider() != AiProvider::Local
                             && (state.has_key || !state.key.is_empty()),
@@ -162,15 +171,17 @@ pub(super) fn use_ai_settings_controller() -> AiSettingsController {
         })
     };
     let on_clear_key = {
+        let ai_client = ai_client.clone();
         let state = state.clone();
         let gate = request_gate.clone();
         Callback::from(move |_: MouseEvent| {
             gate.borrow_mut().cancel();
-            ai::clear_key();
+            ai_client.clear_key();
             state.dispatch(AiSettingsAction::KeyCleared);
         })
     };
     let on_test = {
+        let ai_client = ai_client.clone();
         let state = state.clone();
         let gate = request_gate.clone();
         Callback::from(move |_: MouseEvent| {
@@ -185,8 +196,9 @@ pub(super) fn use_ai_settings_controller() -> AiSettingsController {
             state.dispatch(AiSettingsAction::BeginTest { ticket });
             let state = state.clone();
             let gate = gate.clone();
+            let ai_client = ai_client.clone();
             spawn_local(async move {
-                let response = ai::test_connection_details(&url, &model).await;
+                let response = ai_client.test_connection_details(&url, &model).await;
                 if !gate.borrow_mut().finish(ticket) {
                     return;
                 }

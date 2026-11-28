@@ -57,6 +57,7 @@ pub(super) fn native_storage_inspector() -> Html {
         let mounted = mounted.clone();
         let native_database = native_database.clone();
         Callback::from(move |_: MouseEvent| {
+            let native_database = native_database.clone();
             let id = {
                 let mut current = generation.borrow_mut();
                 *current = current.wrapping_add(1);
@@ -83,6 +84,7 @@ pub(super) fn native_storage_inspector() -> Html {
         let mounted = mounted.clone();
         let native_database = native_database.clone();
         Callback::from(move |_: MouseEvent| {
+            let native_database = native_database.clone();
             let action_error = action_error.clone();
             let mounted = mounted.clone();
             action_error.set(None);

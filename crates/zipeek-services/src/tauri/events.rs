@@ -1,19 +1,29 @@
 use js_sys::{Function, Promise, Reflect};
-use serde::Serialize;
+use std::{
+    cell::RefCell,
+    future::poll_fn,
+    rc::Rc,
+    task::{Poll, Waker},
+};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
-use wasm_bindgen_futures::JsFuture;
+use wasm_bindgen_futures::{JsFuture, spawn_local};
 
 use super::{TauriClient, TauriError, error::message};
 
 pub struct TauriEvents {
     object: JsValue,
-    emit: Function,
     listen: Function,
 }
 
 pub struct EventSubscription {
     unlisten: Function,
-    listener: Closure<dyn FnMut(JsValue)>,
+    _listener: Closure<dyn FnMut(JsValue)>,
+}
+
+#[derive(Default)]
+struct PendingRegistration {
+    result: Option<Result<EventSubscription, TauriError>>,
+    waker: Option<Waker>,
 }
 
 impl EventSubscription {
@@ -35,13 +45,8 @@ impl TauriEvents {
         if !object.is_object() || object.is_null() {
             return Err(TauriError::ApiUnavailable("event"));
         }
-        let emit = Self::function(&object, "emit")?;
         let listen = Self::function(&object, "listen")?;
-        Ok(Self {
-            object,
-            emit,
-            listen,
-        })
+        Ok(Self { object, listen })
     }
 
     fn function(object: &JsValue, name: &'static str) -> Result<Function, TauriError> {
@@ -49,25 +54,6 @@ impl TauriEvents {
             .map_err(|error| TauriError::JavaScript(message(error)))?
             .dyn_into::<Function>()
             .map_err(|_| TauriError::ApiUnavailable(name))
-    }
-
-    pub async fn emit<A: Serialize + ?Sized>(
-        &self,
-        name: &str,
-        payload: &A,
-    ) -> Result<(), TauriError> {
-        let payload = serde_wasm_bindgen::to_value(payload)
-            .map_err(|error| TauriError::Encode(error.to_string()))?;
-        let pending = self
-            .emit
-            .call2(&self.object, &JsValue::from_str(name), &payload)
-            .map_err(|error| TauriError::JavaScript(message(error)))?
-            .dyn_into::<Promise>()
-            .map_err(|_| TauriError::InvalidResponse("event.emit"))?;
-        JsFuture::from(pending)
-            .await
-            .map_err(|error| TauriError::JavaScript(message(error)))?;
-        Ok(())
     }
 
     pub async fn listen<F>(&self, name: &str, handler: F) -> Result<EventSubscription, TauriError>
@@ -81,11 +67,39 @@ impl TauriEvents {
             .map_err(|error| TauriError::JavaScript(message(error)))?
             .dyn_into::<Promise>()
             .map_err(|_| TauriError::InvalidResponse("event.listen"))?;
-        let unlisten = JsFuture::from(pending)
-            .await
-            .map_err(|error| TauriError::JavaScript(message(error)))?
-            .dyn_into::<Function>()
-            .map_err(|_| TauriError::InvalidResponse("event.listen"))?;
-        Ok(EventSubscription { unlisten, listener })
+        let registration = Rc::new(RefCell::new(PendingRegistration::default()));
+        let completion = registration.clone();
+        spawn_local(async move {
+            let result = JsFuture::from(pending)
+                .await
+                .map_err(|error| TauriError::JavaScript(message(error)))
+                .and_then(|value| {
+                    value
+                        .dyn_into::<Function>()
+                        .map_err(|_| TauriError::InvalidResponse("event.listen"))
+                })
+                .map(|unlisten| EventSubscription {
+                    unlisten,
+                    _listener: listener,
+                });
+            let waker = {
+                let mut completion = completion.borrow_mut();
+                completion.result = Some(result);
+                completion.waker.take()
+            };
+            if let Some(waker) = waker {
+                waker.wake();
+            }
+        });
+        poll_fn(move |context| {
+            let mut registration = registration.borrow_mut();
+            if let Some(result) = registration.result.take() {
+                Poll::Ready(result)
+            } else {
+                registration.waker = Some(context.waker().clone());
+                Poll::Pending
+            }
+        })
+        .await
     }
 }

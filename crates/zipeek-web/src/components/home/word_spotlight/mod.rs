@@ -25,7 +25,9 @@ pub struct WordSpotlightProps {
 
 #[function_component(WordSpotlight)]
 pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
+    let ai_client = crate::hooks::use_app_environment().ai;
     let dictionary = use_dictionary();
+    let environment = crate::hooks::use_app_environment();
     let mounted = use_mut_ref(|| true);
     {
         let mounted = mounted.clone();
@@ -101,15 +103,18 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                 );
                 let writing_link = format!("#/write-hanzi?word_id={}", word.id.as_i32());
                 let on_copy = {
+                    let clipboard = environment.navigator.clipboard();
                     let hanzi = word.simplified.clone();
                     let toast = toast.clone();
                     let mounted = mounted.clone();
                     Callback::from(move |_| {
+                        let clipboard = clipboard.clone();
                         let hanzi = hanzi.clone();
                         let toast = toast.clone();
                         let mounted = mounted.clone();
                         wasm_bindgen_futures::spawn_local(async move {
-                            let copied = zipeek_browser::clipboard::copy_hanzi(&hanzi).await;
+                            let copied =
+                                zipeek_browser::clipboard::copy_hanzi(&clipboard, &hanzi).await;
                             if !*mounted.borrow() {
                                 return;
                             }
@@ -135,7 +140,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                         meaning_index.set(index);
                     })
                 };
-                let ai_configured = !ai::configuration().model.trim().is_empty();
+                let ai_configured = !ai_client.configuration().model.trim().is_empty();
                 let sentences_link = format!(
                     "#/sentences?word={}&pinyin={}&meaning={}",
                     js_sys::encode_uri_component(&word.simplified),

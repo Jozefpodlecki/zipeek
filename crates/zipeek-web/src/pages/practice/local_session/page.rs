@@ -59,8 +59,8 @@ mod revision_tests {
     #[test]
     fn retry_actions_update_only_their_own_revision() {
         use super::{RetryAction, RetryState};
-        use yew::Reducible;
         use std::rc::Rc;
+        use yew::Reducible;
         let next = Rc::new(RetryState::default()).reduce(RetryAction::Restore);
         assert_eq!((next.restore, next.history), (1, 0));
         let next = next.reduce(RetryAction::History);
@@ -80,8 +80,9 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
 
     let dictionary = use_dictionary();
     let storage = environment.local_storage.clone();
+    let notifications = environment.notifications.sessions.clone();
     let image = environment.services.image();
-    let ai_service = environment.services.ai();
+    let ai_service = environment.ai.clone();
     let session = use_reducer_eq(SessionState::default);
     let hanzi_ready_preview = use_state(|| None::<HanziCompletionPreview>);
     let retries = use_reducer_eq(RetryState::default);
@@ -97,8 +98,12 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
     {
         let session = session.clone();
         let storage = storage.clone();
+        let notifications = notifications.clone();
         use_effect_with((props.id.clone(), retries.restore), move |(id, _)| {
-            let result = restore::restore_session(&PracticeSessionStore::new(storage.clone()), id);
+            let result = restore::restore_session(
+                &PracticeSessionStore::new(storage.clone(), notifications.clone()),
+                id,
+            );
             session.dispatch(SessionAction::Replace(Some(result)));
         });
     }
@@ -109,6 +114,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
         storage.clone(),
         environment.document.clone(),
         environment.services.database(),
+        notifications.clone(),
     );
     let retry_restore = {
         let retries = retries.clone();
@@ -130,6 +136,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
     {
         let state = session.clone();
         let storage = storage.clone();
+        let notifications = notifications.clone();
         let dictionary = dictionary.clone();
         let image = image.clone();
         let ai_service = ai_service.clone();
@@ -149,13 +156,15 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                         let exercise_id = next.exercise_id.clone();
                         let seed = next.instance_seed;
                         if let Ok(attempt) = started.start_generation(&step_id) {
-                            let store = PracticeSessionStore::new(storage.clone());
+                            let store =
+                                PracticeSessionStore::new(storage.clone(), notifications.clone());
                             if let Err(error) = store.save(&started) {
                                 state.dispatch(SessionAction::Replace(Some(Err(error))));
                             } else {
                                 state.dispatch(SessionAction::Replace(Some(Ok(started.clone()))));
                                 let state = state.clone();
                                 let storage = storage.clone();
+                                let notifications = notifications.clone();
                                 let dictionary = dictionary.clone();
                                 let image = image.clone();
                                 let ai_service = ai_service.clone();
@@ -197,18 +206,22 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                                         })
                                         .unwrap_or_default();
                                     let result = practice_generated::prepare(
-                                        &exercise_id,
-                                        &vocabulary,
-                                        seed,
-                                        started.translation_direction(),
-                                        translation_ordinal,
-                                        matching_pairs,
-                                        narrative,
-                                        image_options,
-                                        &dictionary,
-                                        &storage,
-                                        &image,
-                                        &ai_service,
+                                        practice_generated::GenerationRequest {
+                                            exercise_id: &exercise_id,
+                                            vocabulary: &vocabulary,
+                                            seed,
+                                            translation_direction: started.translation_direction(),
+                                            translation_ordinal,
+                                            matching_pairs,
+                                            narrative,
+                                            image_options,
+                                        },
+                                        practice_generated::GenerationServices {
+                                            dictionary: &dictionary,
+                                            storage: &storage,
+                                            image: &image,
+                                            ai_client: &ai_service,
+                                        },
                                     )
                                     .await;
                                     if !*mounted.borrow()
@@ -218,7 +231,8 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                                     {
                                         return;
                                     }
-                                    let store = PracticeSessionStore::new(storage);
+                                    let store =
+                                        PracticeSessionStore::new(storage, notifications.clone());
                                     if let Some(result) = generation::reconcile_generation(
                                         &store,
                                         &started.id,
@@ -239,13 +253,14 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
 
     let on_finish_endless = {
         let storage = storage.clone();
+        let notifications = notifications.clone();
         let session = session.clone();
         Callback::from(move |_: MouseEvent| {
             let Some(Ok(current)) = &session.snapshot else {
                 return;
             };
             session.dispatch(SessionAction::Replace(Some(persistence::finish_endless(
-                &PracticeSessionStore::new(storage.clone()),
+                &PracticeSessionStore::new(storage.clone(), notifications.clone()),
                 current,
             ))));
         })
@@ -294,6 +309,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
             let on_advance = {
                 let session = session.clone();
                 let storage = storage.clone();
+                let notifications = notifications.clone();
                 let step_id = step.id.clone();
                 Callback::from(move |outcome: ExerciseOutcome| {
                     let Some(Ok(current)) = &session.snapshot else {
@@ -303,7 +319,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                         return;
                     }
                     session.dispatch(SessionAction::Replace(Some(persistence::complete_step(
-                        &PracticeSessionStore::new(storage.clone()),
+                        &PracticeSessionStore::new(storage.clone(), notifications.clone()),
                         current,
                         &step_id,
                         outcome,
@@ -313,6 +329,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
             let on_retry = {
                 let session = session.clone();
                 let storage = storage.clone();
+                let notifications = notifications.clone();
                 let step_id = step.id.clone();
                 Callback::from(move |_: MouseEvent| {
                     let Some(Ok(current)) = &session.snapshot else {
@@ -321,7 +338,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                     if !persistence::is_current_step(current, &step_id) {
                         return;
                     }
-                    let store = PracticeSessionStore::new(storage.clone());
+                    let store = PracticeSessionStore::new(storage.clone(), notifications.clone());
                     let result = match current.current_step() {
                         Some(step)
                             if step.exercise_id == "image-vocabulary"

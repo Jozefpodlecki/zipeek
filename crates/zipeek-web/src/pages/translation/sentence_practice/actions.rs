@@ -72,7 +72,7 @@ fn generate(controller: TranslationController) -> Callback<MouseEvent> {
             );
             return;
         }
-        let configured = ai::configuration();
+        let configured = controller.ai.configuration();
         if configured.model.trim().is_empty() {
             fail(
                 &controller,
@@ -94,6 +94,7 @@ fn generate(controller: TranslationController) -> Callback<MouseEvent> {
         let request_id = controller.next_request_id();
 
         let task = controller.clone();
+        let ai_client = controller.ai.clone();
         spawn_local(async move {
             let result = async {
                 let vocabulary =
@@ -107,34 +108,35 @@ fn generate(controller: TranslationController) -> Callback<MouseEvent> {
                 }
                 let mut characters = 0_usize;
                 let mut last_report = 0_usize;
-                let raw = ai::complete_translation_with_updates(
-                    &endpoint,
-                    &model,
-                    generation_messages_for_vocabulary(&vocabulary, direction),
-                    false,
-                    |update| {
-                        let reasoning =
-                            matches!(&update, zipeek_ai_client::StreamUpdate::Reasoning { .. });
-                        characters = match update {
-                            zipeek_ai_client::StreamUpdate::Content(delta) => {
-                                characters.saturating_add(delta.chars().count())
+                let raw = ai_client
+                    .complete_translation_with_updates(
+                        &endpoint,
+                        &model,
+                        generation_messages_for_vocabulary(&vocabulary, direction),
+                        false,
+                        |update| {
+                            let reasoning =
+                                matches!(&update, zipeek_ai_client::StreamUpdate::Reasoning { .. });
+                            characters = match update {
+                                zipeek_ai_client::StreamUpdate::Content(delta) => {
+                                    characters.saturating_add(delta.chars().count())
+                                }
+                                zipeek_ai_client::StreamUpdate::Reasoning { received_chars } => {
+                                    characters.max(received_chars)
+                                }
+                            };
+                            if characters.saturating_sub(last_report) >= 128 {
+                                last_report = characters;
+                                if task.request_is_current(request_id) {
+                                    task.session.dispatch(SessionAction::Progress {
+                                        received_chars: characters,
+                                        reasoning,
+                                    });
+                                }
                             }
-                            zipeek_ai_client::StreamUpdate::Reasoning { received_chars } => {
-                                characters.max(received_chars)
-                            }
-                        };
-                        if characters.saturating_sub(last_report) >= 128 {
-                            last_report = characters;
-                            if task.request_is_current(request_id) {
-                                task.session.dispatch(SessionAction::Progress {
-                                    received_chars: characters,
-                                    reasoning,
-                                });
-                            }
-                        }
-                    },
-                )
-                .await?;
+                        },
+                    )
+                    .await?;
                 parse_sentence_for_vocabulary(&raw, &vocabulary, direction)
             }
             .await;
@@ -201,7 +203,7 @@ fn evaluate(controller: TranslationController) -> Callback<MouseEvent> {
         };
 
         let sentence = sentence.clone();
-        let configured = ai::configuration();
+        let configured = controller.ai.configuration();
         let endpoint = configured.url;
         let model = configured.model;
         controller
@@ -210,6 +212,7 @@ fn evaluate(controller: TranslationController) -> Callback<MouseEvent> {
         let request_id = controller.next_request_id();
 
         let task = controller.clone();
+        let ai_client = controller.ai.clone();
         spawn_local(async move {
             let (source, reference) = match direction {
                 TranslationDirection::ChineseToEnglish => {
@@ -221,34 +224,35 @@ fn evaluate(controller: TranslationController) -> Callback<MouseEvent> {
             };
             let mut characters = 0_usize;
             let mut last_report = 0_usize;
-            let result = match ai::complete_translation_with_updates(
-                &endpoint,
-                &model,
-                evaluation_messages_for_direction(direction, source, reference, &answer),
-                true,
-                |update| {
-                    let reasoning =
-                        matches!(&update, zipeek_ai_client::StreamUpdate::Reasoning { .. });
-                    characters = match update {
-                        zipeek_ai_client::StreamUpdate::Content(delta) => {
-                            characters.saturating_add(delta.chars().count())
+            let result = match ai_client
+                .complete_translation_with_updates(
+                    &endpoint,
+                    &model,
+                    evaluation_messages_for_direction(direction, source, reference, &answer),
+                    true,
+                    |update| {
+                        let reasoning =
+                            matches!(&update, zipeek_ai_client::StreamUpdate::Reasoning { .. });
+                        characters = match update {
+                            zipeek_ai_client::StreamUpdate::Content(delta) => {
+                                characters.saturating_add(delta.chars().count())
+                            }
+                            zipeek_ai_client::StreamUpdate::Reasoning { received_chars } => {
+                                characters.max(received_chars)
+                            }
+                        };
+                        if characters.saturating_sub(last_report) >= 128 {
+                            last_report = characters;
+                            if task.request_is_current(request_id) {
+                                task.session.dispatch(SessionAction::Progress {
+                                    received_chars: characters,
+                                    reasoning,
+                                });
+                            }
                         }
-                        zipeek_ai_client::StreamUpdate::Reasoning { received_chars } => {
-                            characters.max(received_chars)
-                        }
-                    };
-                    if characters.saturating_sub(last_report) >= 128 {
-                        last_report = characters;
-                        if task.request_is_current(request_id) {
-                            task.session.dispatch(SessionAction::Progress {
-                                received_chars: characters,
-                                reasoning,
-                            });
-                        }
-                    }
-                },
-            )
-            .await
+                    },
+                )
+                .await
             {
                 Ok(raw) => parse_evaluation(&raw),
                 Err(error) => Err(error),

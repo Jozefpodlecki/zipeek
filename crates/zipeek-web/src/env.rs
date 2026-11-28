@@ -3,7 +3,7 @@ use std::{rc::Rc, str::FromStr};
 use log::Level;
 use thiserror::Error;
 use wasm_bindgen::JsCast;
-use web_sys::{Document, HtmlElement, Navigator, Storage, Window, window};
+use web_sys::{Document, HtmlElement, Navigator, Storage, Window};
 use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
 
 use crate::{
@@ -26,6 +26,8 @@ pub struct AppEnvironment {
     pub(crate) speech: SpeechService,
     pub is_desktop: bool,
     pub services: zipeek_services::AppServices,
+    pub(crate) ai: crate::services::ai::AiRuntime,
+    pub(crate) notifications: crate::services::notifications::AppNotifications,
 }
 
 #[derive(Debug, Error)]
@@ -68,9 +70,7 @@ pub enum AppEnvironmentError {
 }
 
 impl AppEnvironment {
-    pub fn new() -> Result<Self, AppEnvironmentError> {
-        let window = window().ok_or(AppEnvironmentError::NoWindow)?;
-
+    pub fn new(window: Window) -> Result<Self, AppEnvironmentError> {
         let document = window.document().ok_or(AppEnvironmentError::NoDocument)?;
 
         let root = document
@@ -108,7 +108,7 @@ impl AppEnvironment {
 
         let speech = SpeechService::new(window.clone(), mode);
 
-        let services = zipeek_services::ServiceFactory::initialize(&window)
+        let services = zipeek_services::ServiceFactory::create(&window)
             .map_err(|error| AppEnvironmentError::CheckFailed(error.to_string()))?;
         let is_desktop = services.runtime() == zipeek_services::RuntimeKind::Desktop;
         let desktop_assets = document
@@ -129,6 +129,12 @@ impl AppEnvironment {
         crate::services::database::backend::initialize(backend)
             .map_err(AppEnvironmentError::DatabaseBackend)?;
 
+        let ai = crate::services::ai::AiRuntime::new(
+            services.ai(),
+            local_storage.clone(),
+            window.session_storage().ok().flatten().as_ref(),
+        );
+
         Ok(Self {
             root,
             window,
@@ -142,11 +148,13 @@ impl AppEnvironment {
             speech,
             is_desktop,
             services,
+            ai,
+            notifications: Default::default(),
         })
     }
 
     pub(crate) fn detect_desktop(window: &Window) -> Result<bool, AppEnvironmentError> {
-        zipeek_services::ServiceFactory::initialize(window)
+        zipeek_services::ServiceFactory::create(window)
             .map(|services| services.runtime() == zipeek_services::RuntimeKind::Desktop)
             .map_err(|error| AppEnvironmentError::CheckFailed(error.to_string()))
     }

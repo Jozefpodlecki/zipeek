@@ -293,7 +293,7 @@ async fn interrupted_practice_is_resumable(ctx: ScenarioContext) -> HarnessResul
         blocked
             .text()
             .await?
-            .contains("Continue your saved Practice"),
+            .contains("Continue practice"),
         "Existing UUID session must block a second session from Practice setup"
     );
     zipeek_e2e::e2e_ensure!(
@@ -364,6 +364,7 @@ async fn saved_practice_profile_round_trip(ctx: ScenarioContext) -> HarnessResul
     let driver = &ctx.driver;
     ctx.open_route("/practice").await?;
     driver.click(selectors::QUICK).await?;
+    driver.click("[data-practice-exercise='matching']").await?;
     advance(driver).await?;
     advance(driver).await?;
     driver
@@ -481,6 +482,12 @@ async fn exercise_selection_keeps_other_choices(ctx: ScenarioContext) -> Harness
     let multiple_choice = driver
         .query_single("[data-practice-exercise='multiple-choice']")
         .await?;
+    if matching.attr("aria-pressed").await?.as_deref() != Some("true") {
+        matching.click().await?;
+    }
+    if multiple_choice.attr("aria-pressed").await?.as_deref() != Some("true") {
+        multiple_choice.click().await?;
+    }
     zipeek_e2e::e2e_ensure_eq!(
         matching.attr("aria-pressed").await?.as_deref(),
         Some("true")
@@ -646,5 +653,56 @@ async fn practice_answer_options() -> HarnessResult<()> {
             saved_practice_profile_round_trip,
         )
         .await?;
+    harness.finish().await
+}
+
+async fn builder_keyboard_and_pointer(ctx: ScenarioContext) -> HarnessResult<()> {
+    practice_preferences_and_character_builder(ctx.clone()).await?;
+    let driver = &ctx.driver;
+    let available = "[aria-label='Available characters'] button:not([disabled])";
+    let filled = "[data-character-slot='0'][aria-label^='Remove character']";
+    let empty = "[data-character-slot='0'][aria-label^='Empty character']";
+    let first = driver.query_first(available).await?;
+    first.send_keys(Key::Enter).await?;
+    driver.query_single(filled).await?.send_keys(Key::Enter).await?;
+    driver.query_single(empty).await?;
+
+    let source = driver.query_first(available).await?;
+    let slot = driver.query_single(empty).await?;
+    driver.execute(r#"
+        const source = arguments[0], target = arguments[1];
+        const transfer = new DataTransfer();
+        source.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: transfer }));
+        target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+        source.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: transfer }));
+    "#, vec![source.to_json()?, slot.to_json()?]).await?;
+    driver.query_single(filled).await?;
+
+    driver.refresh().await?;
+    driver.query_single(empty).await?;
+    let touch = r#"
+        const source = document.querySelector("[aria-label='Available characters'] button:not([disabled])");
+        const target = document.querySelector("[data-character-slot='0']");
+        const from = source.getBoundingClientRect(), to = target.getBoundingClientRect();
+        source.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', pointerId: 7, clientX: from.x + from.width / 2, clientY: from.y + from.height / 2 }));
+        if (arguments[0]) document.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerType: 'touch', pointerId: 7 }));
+        document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', pointerId: 7, clientX: to.x + to.width / 2, clientY: to.y + to.height / 2 }));
+    "#;
+    driver.execute(touch, vec![serde_json::json!(true)]).await?;
+    driver.query_single(empty).await?;
+    driver.execute(touch, vec![serde_json::json!(false)]).await?;
+    driver.query_single(filled).await?;
+    zipeek_e2e::e2e_ensure_eq!(driver.find_all_css("[data-character-slot][aria-label^='Remove character']").await?.len(), 1);
+    ctx.checkpoint("builder-keyboard-html-drag-touch-cancel").await?;
+    driver.refresh().await?;
+    driver.query_single(empty).await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn character_builder_pages() -> HarnessResult<()> {
+    let mut harness = Harness::start(SuiteKind::Pages).await?;
+    harness.run("builder_keyboard_drag_touch_and_reset", builder_keyboard_and_pointer).await?;
+    harness.run("builder_automatic_check_pages", character_builder_automatic_check).await?;
     harness.finish().await
 }

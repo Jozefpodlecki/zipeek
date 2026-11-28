@@ -68,6 +68,7 @@ pub fn sentence_translation() -> Html {
     };
     let runtime = use_mut_ref(TranslationRuntime::new);
     let controller = TranslationController {
+        ai: environment.ai.clone(),
         session,
         runtime,
         dictionary,

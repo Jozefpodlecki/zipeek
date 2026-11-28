@@ -15,12 +15,13 @@ pub(super) fn recording_control() -> Html {
     };
     {
         let window = environment.window.clone();
+        let notifications = environment.notifications.recording.clone();
         let storage = environment.local_storage.clone();
         let recording = recording.clone();
         use_effect_with((), move |_| {
             let local_storage = storage.clone();
             let local_recording = recording.clone();
-            let changed = EventListener::new(&window, "zipeek-recording-change", move |_| {
+            let changed = notifications.subscribe(move || {
                 local_recording.set(recording_preference(&local_storage));
             });
             let storage_recording = recording.clone();
@@ -34,13 +35,14 @@ pub(super) fn recording_control() -> Html {
         });
     }
     let on_change = {
+        let notifications = environment.notifications.recording.clone();
         let recording = recording.clone();
         let storage = environment.local_storage.clone();
         Callback::from(move |event: Event| {
             let enabled = event
                 .target_unchecked_into::<web_sys::HtmlInputElement>()
                 .checked();
-            match set_recording_preference(&storage, enabled) {
+            match set_recording_preference(&storage, &notifications, enabled) {
                 Ok(()) => recording.set(Ok(if enabled {
                     RecordingPreference::Enabled
                 } else {

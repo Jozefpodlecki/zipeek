@@ -15,6 +15,7 @@ pub(super) fn use_history_finalization(
     storage: Storage,
     document: Document,
     database: zipeek_services::database::DatabaseService,
+    notifications: crate::services::notifications::Notifications,
 ) -> UseStateHandle<Option<Result<CompletionDisposition, String>>> {
     let result = use_state(|| None::<Result<CompletionDisposition, String>>);
     {
@@ -29,7 +30,11 @@ pub(super) fn use_history_finalization(
                     let active_for_result = active.clone();
                     spawn_local(async move {
                         let outcome = practice_history::finalize_completed(
-                            storage, document, database, saved,
+                            storage,
+                            document,
+                            database,
+                            saved,
+                            notifications,
                         )
                         .await;
                         if active_for_result.get() {

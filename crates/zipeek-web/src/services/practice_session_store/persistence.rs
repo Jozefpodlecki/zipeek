@@ -5,18 +5,25 @@ use super::inventory::{
 };
 use super::{
     MAX_STORED_SESSION_BYTES, PracticeSession, PracticeSessionError, SESSION_KEY_PREFIX,
-    notify_session_change, session_storage_key,
+    session_storage_key,
 };
 use web_sys::Storage;
 
 #[derive(Clone)]
 pub(crate) struct PracticeSessionStore {
     storage: Storage,
+    notifications: crate::services::notifications::Notifications,
 }
 
 impl PracticeSessionStore {
-    pub fn new(storage: Storage) -> Self {
-        Self { storage }
+    pub fn new(
+        storage: Storage,
+        notifications: crate::services::notifications::Notifications,
+    ) -> Self {
+        Self {
+            storage,
+            notifications,
+        }
     }
 
     fn inventory_keys(&self) -> Result<Vec<String>, PracticeSessionError> {
@@ -126,7 +133,7 @@ impl PracticeSessionStore {
         self.storage
             .remove_item(&session_storage_key(&session.id)?)
             .map_err(|error| PracticeSessionError::Storage(format!("{error:?}")))?;
-        notify_session_change();
+        self.notifications.publish();
         Ok(())
     }
 
@@ -140,7 +147,7 @@ impl PracticeSessionStore {
         self.storage
             .set_item(&key, &json)
             .map_err(|error| PracticeSessionError::Storage(format!("{error:?}")))?;
-        notify_session_change();
+        self.notifications.publish();
         Ok(())
     }
 
@@ -150,7 +157,7 @@ impl PracticeSessionStore {
         self.storage
             .remove_item(&key)
             .map_err(|error| PracticeSessionError::Storage(format!("{error:?}")))?;
-        notify_session_change();
+        self.notifications.publish();
         Ok(())
     }
 
@@ -182,7 +189,7 @@ impl PracticeSessionStore {
                 self.storage
                     .remove_item(&key)
                     .map_err(|error| PracticeSessionError::Storage(format!("{error:?}")))?;
-                notify_session_change();
+                self.notifications.publish();
                 Ok(())
             }
         }

@@ -123,6 +123,7 @@ pub fn sentence_page() -> Html {
         });
     }
     let on_start = {
+        let ai_client = crate::hooks::use_app_environment().ai;
         let view = view.clone();
         let request = request.clone();
         let source = source.clone();
@@ -135,8 +136,9 @@ pub fn sentence_page() -> Html {
             let view = view.clone();
             let request = request.clone();
             let source = source.clone();
+            let ai_client = ai_client.clone();
             spawn_local(async move {
-                let result = ai_content::generate_sentences(&source, &words)
+                let result = ai_content::generate_sentences(&ai_client, &source, &words)
                     .await
                     .and_then(|rounds: Vec<GeneratedSentence>| {
                         GeneratedSentenceState::new(rounds).map_err(str::to_owned)

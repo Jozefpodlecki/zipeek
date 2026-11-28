@@ -19,7 +19,10 @@ impl ChartInstance {
         canvas: &HtmlCanvasElement,
         configuration: &JsValue,
     ) -> Result<Self, JsValue> {
-        let module_url = chart_module_url()?;
+        let document = canvas
+            .owner_document()
+            .ok_or_else(|| JsValue::from_str("Chart canvas has no owner document"))?;
+        let module_url = chart_module_url(&document)?;
         let module = unsafe { load_chart_module(&module_url).await? };
         let create_chart =
             Reflect::get(&module, &JsValue::from_str("createChart"))?.dyn_into::<Function>()?;
@@ -50,12 +53,9 @@ impl Drop for ChartInstance {
     }
 }
 
-fn chart_module_url() -> Result<String, JsValue> {
-    let document = web_sys::window()
-        .and_then(|window| window.document())
-        .ok_or_else(|| JsValue::from_str("Chart.js requires a browser document"))?;
-    let base_uri = Reflect::get(document.as_ref(), &JsValue::from_str("baseURI"))?
-        .as_string()
+fn chart_module_url(document: &web_sys::Document) -> Result<String, JsValue> {
+    let base_uri = document
+        .base_uri()?
         .ok_or_else(|| JsValue::from_str("Document baseURI is unavailable"))?;
     Ok(Url::new_with_base("vendor/summary/summary.mjs", &base_uri)?.href())
 }

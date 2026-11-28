@@ -2,7 +2,7 @@ use web_sys::PointerEvent;
 use yew::prelude::*;
 use zipeek_core::Word;
 
-use super::character::reading_for_character;
+use super::super::character::reading_for_character;
 
 #[derive(Properties, PartialEq)]
 pub(super) struct CharacterBankProps {

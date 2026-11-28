@@ -1,7 +1,6 @@
 use super::route_source;
 use std::collections::HashMap;
 
-
 use yew::prelude::*;
 use yew_router::prelude::{use_location, use_navigator};
 use zipeek_core::{HskLevel, HskSystem};
@@ -40,26 +39,23 @@ fn initial_practice_flow(source: String, storage: &web_sys::Storage) -> Practice
 #[function_component(PracticeSetup)]
 pub fn practice_setup() -> Html {
     let state = use_reducer_eq(SetupState::default);
-    let session_revision = use_state(|| 0_u64);
+    let session_revision = use_reducer_eq(crate::services::notifications::Revision::default);
     let blocked_feedback = use_state(|| None::<String>);
     let environment = use_app_environment();
     {
         let revision = session_revision.clone();
         let window = environment.window.clone();
+        let notifications = environment.notifications.sessions.clone();
         use_effect_with((), move |_| {
             let on_change = {
                 let revision = revision.clone();
-                gloo::events::EventListener::new(
-                    &window,
-                    crate::services::practice_session_store::SESSION_CHANGE_EVENT,
-                    move |_| {
-                        revision.set(revision.wrapping_add(1));
-                    },
-                )
+                notifications.subscribe(move || {
+                    revision.dispatch(());
+                })
             };
             let on_external_change =
                 gloo::events::EventListener::new(&window, "storage", move |_| {
-                    revision.set(revision.wrapping_add(1));
+                    revision.dispatch(());
                 });
             move || drop((on_change, on_external_change))
         });
@@ -67,11 +63,13 @@ pub fn practice_setup() -> Html {
     let saved = use_saved_exclusions();
     let navigator = use_navigator().expect("Practice setup requires the router provider");
     let storage = environment.local_storage.clone();
+    let notifications = environment.notifications.sessions.clone();
     let personal_sets = use_state_eq(move || word_sets::read(&storage));
     {
         let personal_sets = personal_sets.clone();
         let storage = environment.local_storage.clone();
-        use_effect_with(*session_revision, move |_| {
+        let notifications = environment.notifications.sessions.clone();
+        use_effect_with(session_revision.0, move |_| {
             personal_sets.set(word_sets::read(&storage));
         });
     }
@@ -84,6 +82,7 @@ pub fn practice_setup() -> Html {
     );
     let flow = {
         let storage = environment.local_storage.clone();
+        let notifications = environment.notifications.sessions.clone();
         use_reducer(move || initial_practice_flow(preselected_source, &storage))
     };
     let profiles =
@@ -159,7 +158,7 @@ pub fn practice_setup() -> Html {
             .iter()
             .any(|id| zipeek_exercises::definition::needs_generated_content(id)),
         ai_handle,
-        environment.services.ai(),
+        environment.ai.clone(),
     );
     let needs_tts = super::validation::needs_local_tts(&selected_variants);
     let speech_readiness = super::speech_readiness::use_speech_readiness(needs_tts);
@@ -176,9 +175,12 @@ pub fn practice_setup() -> Html {
         }
         Err(_) => None,
     };
-    let _session_revision = *session_revision;
-    let session_inventory =
-        PracticeSessionStore::new(environment.local_storage.clone()).recoverable_sessions();
+    let _session_revision = session_revision.0;
+    let session_inventory = PracticeSessionStore::new(
+        environment.local_storage.clone(),
+        environment.notifications.sessions.clone(),
+    )
+    .recoverable_sessions();
     let session_creation_blocked = match &session_inventory {
         Ok(inventory) => !inventory.sessions.is_empty() || inventory.invalid_records > 0,
         Err(_) => true,
@@ -206,17 +208,20 @@ pub fn practice_setup() -> Html {
         String::new()
     };
     let on_retry_speech = speech_readiness.on_retry.clone();
-    let on_start_any = super::launch::start(
-        navigator.clone(),
-        (*draft).clone(),
-        (*personal_sets).clone(),
-        environment.local_storage.clone(),
-        flow.exercise_options,
-        flow.test_duration_ms(),
+    let on_start_any = super::launch::start(super::launch::LaunchRequest {
+        ai_client: environment.ai.clone(),
+        navigator: navigator.clone(),
+        draft: (*draft).clone(),
+        personal_sets: (*personal_sets).clone(),
+        storage: environment.local_storage.clone(),
+        notifications: environment.notifications.sessions.clone(),
+        exercise_options: flow.exercise_options,
+        debug_load_ms: flow.test_duration_ms(),
         can_start,
         needs_tts,
-        flow.clone(),
-    );
+        flow: flow.clone(),
+    });
+
     let on_length = {
         let flow = flow.clone();
         Callback::from(move |length: SessionLength| {
@@ -307,11 +312,12 @@ pub fn practice_setup() -> Html {
             let blocked_feedback = blocked_feedback.clone();
             Callback::from(move |_: MouseEvent| {
                 blocked_feedback.set(None);
-                session_revision.set((*session_revision).wrapping_add(1));
+                session_revision.dispatch(());
             })
         };
         let on_discard_session = {
             let storage = environment.local_storage.clone();
+            let notifications = environment.notifications.sessions.clone();
             let session_revision = session_revision.clone();
             let blocked_feedback = blocked_feedback.clone();
             let session_id = existing.map(|session| session.id.clone());
@@ -319,10 +325,11 @@ pub fn practice_setup() -> Html {
                 let Some(id) = &session_id else {
                     return;
                 };
-                match PracticeSessionStore::new(storage.clone()).discard(id) {
+                match PracticeSessionStore::new(storage.clone(), notifications.clone()).discard(id)
+                {
                     Ok(()) => {
                         blocked_feedback.set(None);
-                        session_revision.set((*session_revision).wrapping_add(1));
+                        session_revision.dispatch(());
                     }
                     Err(error) => blocked_feedback.set(Some(format!(
                         "Could not remove the saved session: {error:?}"
@@ -332,15 +339,18 @@ pub fn practice_setup() -> Html {
         };
         let on_clear_invalid_records = {
             let storage = environment.local_storage.clone();
+            let notifications = environment.notifications.sessions.clone();
             let session_revision = session_revision.clone();
             let blocked_feedback = blocked_feedback.clone();
             Callback::from(move |_: MouseEvent| {
-                match PracticeSessionStore::new(storage.clone()).clear_invalid_sessions() {
+                match PracticeSessionStore::new(storage.clone(), notifications.clone())
+                    .clear_invalid_sessions()
+                {
                     Ok(removed) => {
                         blocked_feedback.set(Some(format!(
                             "Removed {removed} broken saved Practice record(s)."
                         )));
-                        session_revision.set((*session_revision).wrapping_add(1));
+                        session_revision.dispatch(());
                     }
                     Err(error) => blocked_feedback.set(Some(format!(
                         "Could not remove broken saved Practice records: {error:?}"

@@ -9,13 +9,6 @@ mod transitions;
 mod validation;
 
 pub(crate) const SESSION_KEY_PREFIX: &str = "zipeek.practice.session.v1.";
-pub(crate) const SESSION_CHANGE_EVENT: &str = "zipeek:practice-session-changed";
-
-fn notify_session_change() {
-    if let Ok(event) = web_sys::Event::new(SESSION_CHANGE_EVENT) {
-        let _ = gloo::utils::window().dispatch_event(&event);
-    }
-}
 const MAX_STORED_SESSION_BYTES: usize = 4 * 1024 * 1024;
 
 pub(crate) fn session_storage_key(id: &str) -> Result<String, PracticeSessionError> {

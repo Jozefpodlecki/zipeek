@@ -1,3 +1,5 @@
+mod speech_events;
+
 use gloo::timers::callback::Timeout;
 use std::rc::Rc;
 use yew::prelude::*;
@@ -81,24 +83,7 @@ pub(crate) fn toast_provider(props: &ToastProviderProps) -> Html {
         let toast = toast.clone();
         Callback::from(move |message: ToastMessage| toast.dispatch(ToastAction::Publish(message)))
     };
-    {
-        let publish = publish.clone();
-        use_effect_with((), move |_| {
-            let listeners = web_sys::window().map(|window| {
-                let fallback = publish.clone();
-                let unavailable = publish.clone();
-                (
-                    gloo::events::EventListener::new(&window, "zipeek:speech-browser-fallback", move |_| {
-                        fallback.emit(ToastMessage { text: "Local pronunciation unavailable. Trying browser speech instead.".to_owned(), kind: ToastKind::Success });
-                    }),
-                    gloo::events::EventListener::new(&window, "zipeek:speech-unavailable", move |_| {
-                        unavailable.emit(ToastMessage { text: "Mandarin audio could not play. Check your browser speech voices or audio settings.".to_owned(), kind: ToastKind::Error });
-                    }),
-                )
-            });
-            move || drop(listeners)
-        });
-    }
+    speech_events::use_speech_events(publish.clone());
     {
         let toast = toast.clone();
         let current_id = toast.current.as_ref().map(|(id, _)| *id);

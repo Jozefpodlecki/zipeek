@@ -2,7 +2,6 @@ use super::grammar_ai_example::GrammarAiExample;
 use super::grammar_expansion::expanded_course;
 use super::grammar_learning_flow::{self, LearningPhase, PracticeAction, PracticeState};
 use super::grammar_lesson_scaffold::GrammarLessonScaffold;
-use super::progress;
 use crate::components::ListenButton;
 use crate::hooks::use_app_environment;
 use crate::route::Route;
@@ -30,12 +29,17 @@ struct ExpandedLessonContentProps {
 
 #[function_component(ExpandedLessonContent)]
 fn expanded_lesson_content(props: &ExpandedLessonContentProps) -> Html {
+    let course_progress_store = super::progress::CourseProgressStore::new(
+        crate::hooks::use_app_environment().local_storage,
+    );
+
     let Some(course) = expanded_course(props.region) else {
         return Html::default();
     };
     let environment = use_app_environment();
     let total_steps = grammar_learning_flow::step_count(course.points.len());
-    let initial = progress::load()
+    let initial = course_progress_store
+        .load()
         .ok()
         .and_then(|saved| saved.grammar_steps.get(course.id).copied())
         .unwrap_or(0)
@@ -54,9 +58,12 @@ fn expanded_lesson_content(props: &ExpandedLessonContentProps) -> Html {
         let step = step.clone();
         let save_error = save_error.clone();
         let id = course.id.to_owned();
+        let course_progress_store = course_progress_store.clone();
         Callback::from(move |_: MouseEvent| {
             let value = step.saturating_sub(1);
-            match progress::update(|record| record.mark_grammar_step(&id, value, total_steps)) {
+            match course_progress_store
+                .update(|record| record.mark_grammar_step(&id, value, total_steps))
+            {
                 Ok(()) => {
                     save_error.set(None);
                     step.set(value);
@@ -69,9 +76,12 @@ fn expanded_lesson_content(props: &ExpandedLessonContentProps) -> Html {
         let step = step.clone();
         let save_error = save_error.clone();
         let id = course.id.to_owned();
+        let course_progress_store = course_progress_store.clone();
         Callback::from(move |_: MouseEvent| {
             let value = (*step + 1).min(total_steps - 1);
-            match progress::update(|record| record.mark_grammar_step(&id, value, total_steps)) {
+            match course_progress_store
+                .update(|record| record.mark_grammar_step(&id, value, total_steps))
+            {
                 Ok(()) => {
                     save_error.set(None);
                     step.set(value);

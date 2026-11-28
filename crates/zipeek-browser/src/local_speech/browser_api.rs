@@ -45,58 +45,69 @@ pub(super) async fn wait(value: JsValue) -> Result<JsValue, JsValue> {
     JsFuture::from(Promise::resolve(&value)).await
 }
 
-pub(super) async fn fetch(
-    path: &str,
-    method: &str,
-    kind: Option<&str>,
-    data: Option<&JsValue>,
-    controller: Option<&AbortController>,
-) -> Result<Response, JsValue> {
-    if tauri_available() {
-        return native_speech_response(path, method, data).await;
-    }
-    let options = RequestInit::new();
-    options.set_method(method);
-    options.set_mode(RequestMode::Cors);
-    options.set_cache(RequestCache::NoStore);
-    options.set_credentials(RequestCredentials::Omit);
-    if let Some(data) = data {
-        options.set_body(data);
-    }
-    if let Some(kind) = kind {
-        let headers = Headers::new()?;
-        headers.set("Content-Type", kind)?;
-        options.set_headers(headers.as_ref());
-    }
-    if let Some(controller) = controller {
-        options.set_signal(Some(&controller.signal()));
-    }
-    let window = web_sys::window().ok_or_else(|| JsValue::from(SpeechError::BrowserUnavailable))?;
-    let response = JsFuture::from(
-        window.fetch_with_str_and_init(&format!("http://127.0.0.1:8799{path}"), &options),
-    )
-    .await
-    .map_err(|error| JsValue::from(SpeechError::from_browser_error(&error)))?
-    .dyn_into::<Response>()?;
-    if !response.ok() {
-        let status = response.status();
-        let detail = JsFuture::from(response.text()?)
-            .await?
-            .as_string()
-            .unwrap_or_default();
-        return Err(JsValue::from_str(&format!(
-            "Local speech service {status}: {}",
-            detail.chars().take(300).collect::<String>()
-        )));
-    }
-    Ok(response)
+#[derive(Clone)]
+pub(super) struct SpeechHttp {
+    window: web_sys::Window,
 }
 
-pub(super) async fn object_url_response(url: &str) -> Result<Response, JsValue> {
-    let window = web_sys::window().ok_or_else(|| JsValue::from(SpeechError::BrowserUnavailable))?;
-    JsFuture::from(window.fetch_with_str(url))
-        .await?
-        .dyn_into::<Response>()
+impl SpeechHttp {
+    pub fn new(window: web_sys::Window) -> Self {
+        Self { window }
+    }
+    pub(super) async fn fetch(
+        &self,
+        path: &str,
+        method: &str,
+        kind: Option<&str>,
+        data: Option<&JsValue>,
+        controller: Option<&AbortController>,
+    ) -> Result<Response, JsValue> {
+        if tauri_available() {
+            return native_speech_response(path, method, data).await;
+        }
+        let options = RequestInit::new();
+        options.set_method(method);
+        options.set_mode(RequestMode::Cors);
+        options.set_cache(RequestCache::NoStore);
+        options.set_credentials(RequestCredentials::Omit);
+        if let Some(data) = data {
+            options.set_body(data);
+        }
+        if let Some(kind) = kind {
+            let headers = Headers::new()?;
+            headers.set("Content-Type", kind)?;
+            options.set_headers(headers.as_ref());
+        }
+        if let Some(controller) = controller {
+            options.set_signal(Some(&controller.signal()));
+        }
+        let window = &self.window;
+        let response = JsFuture::from(
+            window.fetch_with_str_and_init(&format!("http://127.0.0.1:8799{path}"), &options),
+        )
+        .await
+        .map_err(|error| JsValue::from(SpeechError::from_browser_error(&error)))?
+        .dyn_into::<Response>()?;
+        if !response.ok() {
+            let status = response.status();
+            let detail = JsFuture::from(response.text()?)
+                .await?
+                .as_string()
+                .unwrap_or_default();
+            return Err(JsValue::from_str(&format!(
+                "Local speech service {status}: {}",
+                detail.chars().take(300).collect::<String>()
+            )));
+        }
+        Ok(response)
+    }
+
+    pub(super) async fn object_url_response(&self, url: &str) -> Result<Response, JsValue> {
+        let window = &self.window;
+        JsFuture::from(window.fetch_with_str(url))
+            .await?
+            .dyn_into::<Response>()
+    }
 }
 
 pub(super) async fn decode_audio(data: ArrayBuffer) -> Result<Vec<u8>, JsValue> {

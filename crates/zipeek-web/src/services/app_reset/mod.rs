@@ -34,8 +34,7 @@ pub fn reload_at(window: &Window, hash: &str) -> Result<(), String> {
     location.reload().map_err(message)
 }
 
-pub fn mount_if_requested() -> Result<bool, String> {
-    let window = web_sys::window().ok_or("Window unavailable")?;
+pub fn mount_if_requested(window: Window) -> Result<bool, String> {
     if window.location().hash().map_err(message)? != RESET_HASH {
         return Ok(false);
     }

@@ -35,10 +35,6 @@ impl TauriClient {
         })
     }
 
-    pub fn available(window: &Window) -> bool {
-        Self::new(window).is_ok()
-    }
-
     pub fn is_tauri(&self) -> Result<bool, TauriError> {
         let check = Reflect::get(&self.core, &JsValue::from_str("isTauri"))
             .map_err(|error| TauriError::JavaScript(message(error)))?

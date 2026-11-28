@@ -13,30 +13,29 @@ use zipeek_web::*;
 #[cfg(target_arch = "wasm32")]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     console_error_panic_hook::set_once();
-    if mount_reset_if_requested().map_err(|message| {
-        show_fatal_error(&message);
+    let window = web_sys::window().ok_or("Browser window unavailable")?;
+    let document = window.document();
+    if mount_reset_if_requested(window.clone()).map_err(|message| {
+        show_fatal_error(document.as_ref(), &message);
         message
     })? {
         return Ok(());
     }
-    wasm_bindgen_futures::spawn_local(async {
+    wasm_bindgen_futures::spawn_local(async move {
         if let Err(message) = acquire_app_storage_session().await {
-            show_fatal_error(&message);
+            show_fatal_error(document.as_ref(), &message);
             return;
         }
-        if let Err(error) = start_application() {
-            show_fatal_error(&error.to_string());
+        if let Err(error) = start_application(window) {
+            show_fatal_error(document.as_ref(), &error.to_string());
         }
     });
     Ok(())
 }
 
 #[cfg(target_arch = "wasm32")]
-fn start_application() -> Result<(), Box<dyn std::error::Error>> {
-    let environment = AppEnvironment::new().map_err(|error| {
-        show_fatal_error(&format!("Application environment failed: {error}"));
-        error
-    })?;
+fn start_application(window: web_sys::Window) -> Result<(), Box<dyn std::error::Error>> {
+    let environment = AppEnvironment::new(window)?;
     let level = environment
         .try_get_log_level_from_local_storage("RUST_LOG")
         .unwrap_or(if cfg!(debug_assertions) {

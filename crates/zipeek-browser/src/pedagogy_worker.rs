@@ -10,6 +10,28 @@ use zipeek_pedagogy::{
 
 const HEALTH_TIMEOUT_MS: i32 = 10_000;
 
+struct WorkerInspection {
+    worker: Worker,
+    window: web_sys::Window,
+    timer: Option<i32>,
+    on_message: Option<Closure<dyn FnMut(MessageEvent)>>,
+    on_error: Option<Closure<dyn FnMut(web_sys::Event)>>,
+    on_message_error: Option<Closure<dyn FnMut(web_sys::Event)>>,
+    on_timeout: Option<Closure<dyn FnMut()>>,
+}
+
+impl Drop for WorkerInspection {
+    fn drop(&mut self) {
+        if let Some(timer) = self.timer.take() {
+            self.window.clear_timeout_with_handle(timer);
+        }
+        self.worker.set_onmessage(None);
+        self.worker.set_onerror(None);
+        self.worker.set_onmessageerror(None);
+        self.worker.terminate();
+    }
+}
+
 fn field(object: &JsValue, name: &str) -> Result<JsValue, MonitorError> {
     let value =
         Reflect::get(object, &JsValue::from_str(name)).map_err(|_| MonitorError::InvalidHealth)?;
@@ -97,23 +119,31 @@ fn resolve_with(resolve: &Function, health: &HealthSnapshot) {
     let _ = resolve.call1(&JsValue::UNDEFINED, &JsValue::from_str(&summary));
 }
 
-fn worker_url() -> Result<String, JsValue> {
-    let document = web_sys::window()
-        .and_then(|window| window.document())
-        .ok_or_else(|| JsValue::from_str("document unavailable"))?;
-    let base = Reflect::get(document.as_ref(), &JsValue::from_str("baseURI"))?
-        .as_string()
+fn worker_url(document: &web_sys::Document) -> Result<String, JsValue> {
+    let base = document
+        .base_uri()?
         .ok_or_else(|| JsValue::from_str("document base URI unavailable"))?;
     let directory = Url::new_with_base("pedagogy-worker/", &base)?;
     let url = Url::new_with_base("worker.mjs", &directory.href())?;
     Ok(url.href())
 }
 
-pub async fn inspect_worker() -> Result<String, JsValue> {
-    let window = web_sys::window().ok_or_else(|| JsValue::from_str("window unavailable"))?;
+pub async fn inspect_worker(
+    window: &web_sys::Window,
+    document: &web_sys::Document,
+) -> Result<String, JsValue> {
     let options = WorkerOptions::new();
     options.set_type(WorkerType::Module);
-    let worker = Worker::new_with_options(&worker_url()?, &options)?;
+    let mut inspection = WorkerInspection {
+        worker: Worker::new_with_options(&worker_url(document)?, &options)?,
+        window: window.clone(),
+        timer: None,
+        on_message: None,
+        on_error: None,
+        on_message_error: None,
+        on_timeout: None,
+    };
+    let worker = &inspection.worker;
     let monitor = Rc::new(RefCell::new(
         HealthMonitor::new(HEALTH_TIMEOUT_MS as u64)
             .map_err(|error| JsValue::from_str(error.description()))?,
@@ -210,7 +240,12 @@ pub async fn inspect_worker() -> Result<String, JsValue> {
         on_timeout.as_ref().unchecked_ref(),
         HEALTH_TIMEOUT_MS,
     );
+    inspection.on_message = Some(on_message);
+    inspection.on_error = Some(on_error);
+    inspection.on_message_error = Some(on_message_error);
+    inspection.on_timeout = Some(on_timeout);
     let outcome = if let Ok(timer) = timer {
+        inspection.timer = Some(timer);
         let message = Object::new();
         let command = Object::new();
         let _ = Reflect::set(
@@ -243,10 +278,7 @@ pub async fn inspect_worker() -> Result<String, JsValue> {
         ))
     };
 
-    worker.set_onmessage(None);
-    worker.set_onerror(None);
-    worker.set_onmessageerror(None);
-    worker.terminate();
+    drop(inspection);
     monitor.borrow_mut().shutdown(MonitorError::Closed);
     outcome.and_then(|value| {
         value
