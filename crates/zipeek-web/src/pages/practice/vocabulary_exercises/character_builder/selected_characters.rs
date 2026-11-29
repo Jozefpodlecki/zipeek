@@ -4,10 +4,12 @@ use super::{
     drag::PointerDrag,
     reducer::BuilderAction,
     state::{BuilderPhase, BuilderState},
+    timing::ClickSuppression,
 };
 use std::{cell::RefCell, rc::Rc};
 use yew::prelude::*;
 use zipeek_core::Word;
+use crate::hooks::use_performance_clock;
 
 #[derive(Properties, PartialEq)]
 pub(super) struct SelectedCharactersProps {
@@ -17,22 +19,24 @@ pub(super) struct SelectedCharactersProps {
     pub words: Vec<Word>,
     pub dragged_tile: UseStateHandle<Option<usize>>,
     pub pointer_drag: Rc<RefCell<Option<PointerDrag>>>,
-    pub suppress_click: Rc<RefCell<f64>>,
+    pub suppress_click: Rc<RefCell<ClickSuppression>>,
     pub on_drop: Callback<DragEvent>,
 }
 
 #[function_component(SelectedCharacters)]
 pub(super) fn selected_characters(props: &SelectedCharactersProps) -> Html {
     let capacity = props.word.simplified.chars().count();
+    let clock = use_performance_clock();
     let assembled = assembled_answer(&props.bank, &props.state.selection).unwrap_or_default();
     let disabled = props.state.reviewed() || props.state.phase == BuilderPhase::RetryDelay;
     let retry_error = props.state.phase == BuilderPhase::RetryDelay;
     let on_remove = {
         let state = props.state.clone();
         let suppress_click = props.suppress_click.clone();
+        let clock = clock.clone();
         Callback::from(move |slot: usize| {
             if !disabled
-                && js_sys::Date::now() >= *suppress_click.borrow()
+                && !suppress_click.borrow().is_active(&clock)
                 && slot < state.selection.len()
             {
                 state.dispatch(BuilderAction::Remove(slot));
@@ -62,6 +66,7 @@ pub(super) fn selected_characters(props: &SelectedCharactersProps) -> Html {
         let state = props.state.clone();
         let dragged_tile = props.dragged_tile.clone();
         let suppress_click = props.suppress_click.clone();
+        let clock = clock.clone();
         let available = props.bank.len();
         Callback::from(move |slot: usize| {
             if state.editable() {
@@ -73,7 +78,7 @@ pub(super) fn selected_characters(props: &SelectedCharactersProps) -> Html {
                             capacity,
                             slot,
                         });
-                        *suppress_click.borrow_mut() = js_sys::Date::now() + 350.0;
+                        suppress_click.borrow_mut().start(&clock);
                     }
                 }
             }

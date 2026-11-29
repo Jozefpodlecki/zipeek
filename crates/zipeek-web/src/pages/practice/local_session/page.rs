@@ -1,3 +1,4 @@
+use crate::pages::practice::session_unavailable::SessionUnavailable;
 use super::frame::ExerciseFrame;
 use crate::services::practice_session_store::ExerciseConfiguration;
 
@@ -282,7 +283,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
             </section>
         },
         Some(Err(error)) => html! {
-            <super::super::session_unavailable::SessionUnavailable error={error.clone()} on_retry={retry_restore.clone()} />
+            <SessionUnavailable error={error.clone()} on_retry={retry_restore.clone()} />
         },
         Some(Ok(saved)) if saved.is_completed() => {
             summary::render(saved, &*history_result, &retry_history)

@@ -20,7 +20,7 @@ pub fn theme_provider(props: &ThemeProviderProps) -> Html {
     let transition_timer = use_mut_ref(|| None::<gloo::timers::callback::Timeout>);
     let toggle = {
         let dispatcher = theme.dispatcher();
-        let document = props.manager.browser_document().document().clone();
+        let document = props.manager.browser_document().clone();
         let transition_timer = transition_timer.clone();
         Callback::from(move |()| {
             begin_theme_transition(&document, &transition_timer);

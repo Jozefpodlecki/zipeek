@@ -1,4 +1,6 @@
 use crate::services::ai::AiRuntime;
+use crate::services::word_sets::WordSetsStore;
+use crate::preferences::PreferencesService;
 use crate::services::notifications::AppNotifications;
 use crate::services::practice_session_store::PracticeSessionStore;
 use zipeek_services::AppServices;
@@ -11,6 +13,7 @@ use log::Level;
 use thiserror::Error;
 use wasm_bindgen::JsCast;
 use web_sys::{Document, HtmlElement, Navigator, Storage, Window};
+use crate::services::performance_clock::PerformanceClock;
 use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
 
 use crate::{
@@ -27,9 +30,12 @@ pub struct AppEnvironment {
     pub browser_document: BrowserDocument,
     pub theme_manager: ThemeManager,
     pub local_storage: Storage,
+    pub(crate) preferences: PreferencesService,
+    pub(crate) word_sets: WordSetsStore,
     pub app_name: Rc<str>,
     pub version: Rc<str>,
     pub navigator: Navigator,
+    pub(crate) performance_clock: PerformanceClock,
     pub(crate) speech: SpeechService,
     pub is_desktop: bool,
     pub services: AppServices,
@@ -45,6 +51,9 @@ pub enum AppEnvironmentError {
 
     #[error("Window object not found")]
     NoWindow,
+
+    #[error("Performance API is unavailable")]
+    NoPerformance,
 
     #[error("Document object not found")]
     NoDocument,
@@ -87,6 +96,9 @@ impl AppEnvironment {
             .unchecked_into::<HtmlElement>();
 
         let navigator = window.navigator();
+        let performance_clock = PerformanceClock::new(
+            window.performance().ok_or(AppEnvironmentError::NoPerformance)?,
+        );
 
         let browser_document = BrowserDocument::new(document.clone())?;
 
@@ -98,6 +110,8 @@ impl AppEnvironment {
             })?;
 
         let theme_manager = ThemeManager::new(browser_document.clone(), local_storage.clone());
+        let preferences = PreferencesService::new(local_storage.clone());
+        let word_sets = WordSetsStore::new(local_storage.clone());
 
         let speech_settings = window
             .session_storage()
@@ -154,9 +168,12 @@ impl AppEnvironment {
             browser_document,
             theme_manager,
             local_storage,
+            preferences,
+            word_sets,
             app_name: Rc::from("Zipeek"),
             version: Rc::from(env!("CARGO_PKG_VERSION")),
             navigator,
+            performance_clock,
             speech,
             is_desktop,
             services,

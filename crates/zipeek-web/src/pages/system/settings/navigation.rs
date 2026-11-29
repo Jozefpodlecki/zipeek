@@ -18,7 +18,15 @@ pub(super) fn is_valid_section(section: &str, is_desktop: bool) -> bool {
     )
 }
 
-pub(super) fn view(active_tab: &str, select_tab: Callback<String>, is_desktop: bool) -> Html {
+#[derive(Properties, PartialEq)]
+pub(super) struct SettingsNavigationProps {
+    pub active_tab: String,
+    pub on_select: Callback<String>,
+    pub is_desktop: bool,
+}
+
+#[function_component(SettingsNavigation)]
+pub(super) fn settings_navigation(props: &SettingsNavigationProps) -> Html {
     let tabs = [
         ("appearance", "Appearance", IconData::LUCIDE_SUN),
         (
@@ -40,8 +48,8 @@ pub(super) fn view(active_tab: &str, select_tab: Callback<String>, is_desktop: b
             data-settings-tabs=""
             class="flex flex-wrap content-start gap-1 rounded-2xl border border-line bg-surface p-3 lg:flex-col"
         >
-            {for tabs.into_iter().filter(|(name, _, _)| is_desktop || *name != "services").map(|(name, label, icon)| {
-                let select_tab = select_tab.clone();
+            {for tabs.into_iter().filter(|(name, _, _)| props.is_desktop || *name != "services").map(|(name, label, icon)| {
+                let select_tab = props.on_select.clone();
                 let on_select_tab = Callback::from(move |_| select_tab.emit(name.to_owned()));
                 let element_classes_1 = classes!(
                                 "rounded-lg",
@@ -54,14 +62,14 @@ pub(super) fn view(active_tab: &str, select_tab: Callback<String>, is_desktop: b
                                 "focus-visible:outline-2",
                                 "focus-visible:outline-offset-2",
                                 "focus-visible:outline-accent",
-                                if active_tab == name {"bg-accent-soft text-accent ring-1 ring-accent/55"} else {"text-muted hover:bg-raised"},
+                                if props.active_tab == name {"bg-accent-soft text-accent ring-1 ring-accent/55"} else {"text-muted hover:bg-raised"},
                             );
                 html! {
                     <button
                         key={name}
                         type="button"
                         data-settings-tab-button={name}
-                        aria-current={(active_tab == name).to_string()}
+                        aria-current={(props.active_tab == name).to_string()}
                         aria-controls="settings-active-panel"
                         onclick={on_select_tab}
                         class={element_classes_1}

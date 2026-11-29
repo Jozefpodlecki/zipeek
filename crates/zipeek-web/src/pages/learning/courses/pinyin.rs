@@ -1,5 +1,5 @@
 use super::workspace::CourseWorkspace;
-use super::{catalog::PINYIN_LESSONS, progress, track_navigation::CourseTrackNavigation};
+use super::{catalog::PINYIN_LESSONS, progress, track_navigation::{CourseTrack, CourseTrackNavigation}};
 use crate::components::ListenButton;
 use crate::hooks::use_app_environment;
 use crate::route::Route;
@@ -36,7 +36,7 @@ pub fn pinyin_course_page() -> Html {
 
     html! {
         <section data-component="pinyin-course" class="mx-auto flex w-full max-w-[1500px] flex-col gap-3 py-1 lg:h-full lg:min-h-0 lg:overflow-hidden">
-            <CourseTrackNavigation active={super::track_navigation::CourseTrack::Pinyin} />
+            <CourseTrackNavigation active={CourseTrack::Pinyin} />
             <CourseWorkspace
                 mosaic={html! {
                     <div data-pinyin-mosaic="" class="aspect-[5/3] h-full w-full overflow-hidden rounded-xl border border-line bg-surface shadow-sm lg:aspect-auto">

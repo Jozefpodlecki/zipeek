@@ -8,7 +8,7 @@ use yew_icons::Icon;
 
 use self::catalogue::{IconWord, all_words, catalogue, icon_count};
 use self::round::{PAIRS_PER_ROUND, Round, Tile};
-use crate::hooks::use_dictionary;
+use crate::hooks::use_word_query_service;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Source {
@@ -71,7 +71,7 @@ fn filter_attested(pool: Vec<IconWord>, hsk_words: &BTreeSet<String>) -> Vec<Ico
 
 #[function_component(IconPairsPage)]
 pub fn icon_pairs_page() -> Html {
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let settings = use_reducer_eq(IconSetup::default);
     let board = use_state(|| None::<BoardStatus>);
     let active_pool = use_state(Vec::<IconWord>::new);
@@ -88,7 +88,7 @@ pub fn icon_pairs_page() -> Html {
     }
 
     let start = {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let settings = settings.clone();
         let board = board.clone();
         let active_pool = active_pool.clone();
@@ -111,14 +111,13 @@ pub fn icon_pairs_page() -> Html {
             board.set(Some(BoardStatus::Loading));
             let board = board.clone();
             let active_pool = active_pool.clone();
-            let dictionary = dictionary.clone();
+            let word_queries = word_queries.clone();
             let standard = settings.standard;
             let level = settings.level;
             let request_generation = request_generation.clone();
             spawn_local(async move {
                 let result = async {
-                    let database = dictionary.database().map_err(|error| error.to_string())?;
-                    let words = database
+                    let words = word_queries
                         .game_words_for_hsk(standard, level)
                         .await
                         .map_err(|error| error.to_string())?;

@@ -1,7 +1,8 @@
 use crate::{
     components::{Loader, StageEntrance},
     contexts::database::DatabaseStatus,
-    hooks::{use_database_commands, use_database_status},
+    hooks::{use_database_commands, use_database_status, use_dictionary},
+    services::database::WordQueryService,
 };
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -14,6 +15,7 @@ pub struct DatabaseBoundaryProps {
 #[function_component(DatabaseBoundary)]
 pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
     let status = use_database_status();
+    let dictionary = use_dictionary();
     let commands = use_database_commands();
     let on_retry = Callback::from(move |_| commands.retry());
     match status {
@@ -23,13 +25,21 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
         <Loader />
         </div> },
         DatabaseStatus::Ready(metadata) => {
-            html! { <div
-                data-database-state="ready"
-                data-database-rows={metadata.row_count.to_string()}
-                data-database-engine={metadata.engine}
-            >
-                <StageEntrance>{for props.children.iter()}</StageEntrance>
-            </div> }
+            let database = dictionary
+                .database()
+                .expect("DatabaseStatus::Ready requires a populated database slot");
+            let word_queries = WordQueryService::new(database);
+            html! {
+                <ContextProvider<WordQueryService> context={word_queries}>
+                    <div
+                        data-database-state="ready"
+                        data-database-rows={metadata.row_count.to_string()}
+                        data-database-engine={metadata.engine}
+                    >
+                        <StageEntrance>{for props.children.iter()}</StageEntrance>
+                    </div>
+                </ContextProvider<WordQueryService>>
+            }
         }
         DatabaseStatus::Failed(message) => {
             html! {

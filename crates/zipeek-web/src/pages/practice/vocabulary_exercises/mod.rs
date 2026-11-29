@@ -5,7 +5,7 @@ use yew_router::prelude::Link;
 use zipeek_core::Word;
 
 use crate::{
-    hooks::use_dictionary,
+    hooks::use_word_query_service,
     models::VocabularyExerciseOptions,
     route::Route,
     services::practice_session_store::{ExerciseAssessment, ExerciseVerdict},
@@ -67,7 +67,7 @@ pub struct VocabularyExercisePageProps {
 
 #[function_component(VocabularyExercisePage)]
 pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let in_session = props.on_completed.is_some() || props.on_assessed.is_some();
     let query = props.session_query.clone().unwrap_or_default();
     let exercise_options = props.exercise_options;
@@ -87,7 +87,7 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
     let pool = use_state(|| None::<Result<Vec<Word>, String>>);
 
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let progress = progress.clone();
         let pool = pool.clone();
         let instance_seed = props.instance_seed;
@@ -104,7 +104,7 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
                 progress.dispatch(ProgressAction::Reset);
 
                 wasm_bindgen_futures::spawn_local(async move {
-                    let result = load_words(&dictionary, &query, unique_meanings).await;
+                    let result = load_words(&word_queries, &query, unique_meanings).await;
                     if pending.get() {
                         pool.set(Some(result));
                     }

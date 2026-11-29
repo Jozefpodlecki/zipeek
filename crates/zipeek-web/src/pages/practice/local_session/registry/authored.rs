@@ -1,4 +1,4 @@
-use super::super::super::authored_exercises::{AuthoredExercise, AuthoredExerciseMode};
+use crate::pages::practice::authored_exercises::{AuthoredExercise, AuthoredExerciseMode};
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 

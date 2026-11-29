@@ -1,7 +1,7 @@
 use std::rc::Rc;
 use yew::Reducible;
 
-use crate::services::word_sets::{CourseWordSetSource, UserWordSet, WordSetId, find};
+use crate::services::word_sets::{CourseWordSetSource, UserWordSet, WordSetId, WordSetsStore, find};
 
 #[derive(Clone, PartialEq)]
 pub(crate) enum WordSetsFeedback {
@@ -34,12 +34,12 @@ fn preferred_target(sets: &[UserWordSet], preferred: Option<&WordSetId>) -> Opti
 }
 
 impl WordSetsState {
-    pub fn load(storage: &web_sys::Storage) -> Self {
-        let sets = crate::services::word_sets::read(storage);
+    pub fn load(storage: &WordSetsStore) -> Self {
+        let sets = storage.read();
         let target = match &sets {
             Ok(items) => preferred_target(
                 items,
-                crate::services::word_sets::active_dictionary_set(storage).as_ref(),
+                storage.active_dictionary_set().as_ref(),
             ),
             _ => None,
         };

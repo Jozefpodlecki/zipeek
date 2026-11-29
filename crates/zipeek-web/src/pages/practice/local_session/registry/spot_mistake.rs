@@ -1,4 +1,4 @@
-use super::super::super::spot_mistake::SpotMistake;
+use crate::pages::practice::spot_mistake::SpotMistake;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 

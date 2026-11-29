@@ -1,0 +1,119 @@
+use std::{collections::BTreeSet, rc::Rc};
+
+use zipeek_core::{HskLevel, Word, WordId};
+use zipeek_ai_protocol::sentence_analysis::VocabularyObservation;
+use zipeek_exercises::practice_draft::DictionaryFilters;
+
+use super::{BrowseRelation, Database, DbError, DictionaryMeaning, VerifiedVocabulary};
+
+#[derive(Clone)]
+pub struct WordQueryService(Rc<Database>);
+
+impl WordQueryService {
+    pub(crate) fn new(database: Database) -> Self {
+        Self(Rc::new(database))
+    }
+
+
+    pub async fn by_simplified(&self, spellings: &[&str]) -> Result<Vec<Word>, DbError> {
+        self.0.words_by_simplified(spellings).await
+    }
+
+    pub async fn meanings(&self, id: WordId) -> Result<Vec<DictionaryMeaning>, DbError> {
+        self.0.word_meanings(id).await
+    }
+
+    pub async fn relations(&self, id: WordId) -> Result<Vec<BrowseRelation>, DbError> {
+        self.0.word_relations(id).await
+    }
+
+    pub async fn display_definition(&self, id: WordId) -> Result<Option<String>, DbError> {
+        self.0.word_display_definition(id).await
+    }
+
+    pub async fn count_words(&self, exclusions: &BTreeSet<WordId>) -> Result<u32, DbError> {
+        self.0.count_words(exclusions).await
+    }
+
+    pub async fn word_at_offset(&self, offset: u32, exclusions: &BTreeSet<WordId>) -> Result<Option<Word>, DbError> {
+        self.0.word_at_offset(offset, exclusions).await
+    }
+
+    pub async fn practice_for_filters(&self, filters: &DictionaryFilters, limit: u32) -> Result<Vec<Word>, DbError> {
+        self.0.practice_words_for_filters(filters, limit).await
+    }
+
+    pub async fn translation_for_hsk(&self, level: HskLevel) -> Result<Vec<Word>, DbError> {
+        self.0.translation_words_for_hsk(level).await
+    }
+
+    pub async fn category_suggestions(&self, prefix: &str) -> Result<Vec<String>, DbError> {
+        self.0.practice_category_suggestions(prefix).await
+    }
+
+    pub async fn verify_sentence_vocabulary(&self, observations: &[VocabularyObservation]) -> Result<Vec<VerifiedVocabulary>, DbError> {
+        self.0.verify_sentence_vocabulary(observations).await
+    }
+
+    pub async fn practice_eligible_by_ids(
+        &self,
+        ids: &BTreeSet<WordId>,
+    ) -> Result<Vec<Word>, DbError> {
+        self.0.practice_eligible_words_by_ids(ids).await
+    }
+
+    pub async fn practice_eligible_for_filters(
+        &self,
+        filters: &DictionaryFilters,
+        limit: u32,
+    ) -> Result<Vec<Word>, DbError> {
+        self.0.practice_eligible_words_for_filters(filters, limit).await
+    }
+
+    pub async fn by_ids(&self, ids: &BTreeSet<WordId>) -> Result<Vec<Word>, DbError> {
+        self.0.words_by_ids(ids).await
+    }
+
+    pub async fn character_hunt_for_filters(
+        &self,
+        filters: &DictionaryFilters,
+    ) -> Result<Vec<Word>, DbError> {
+        self.0.character_hunt_words_for_filters(filters).await
+    }
+
+    pub async fn crossword_for_filters(
+        &self,
+        filters: &DictionaryFilters,
+    ) -> Result<Vec<Word>, DbError> {
+        self.0.crossword_words_for_filters(filters).await
+    }
+
+    pub async fn write_hanzi_search(
+        &self,
+        query: &str,
+        folded_pinyin: &str,
+        limit: u32,
+    ) -> Result<Vec<Word>, DbError> {
+        self.0
+            .write_hanzi_unified_search(query, folded_pinyin, limit)
+            .await
+    }
+
+    pub async fn by_id(&self, id: WordId) -> Result<Option<Word>, DbError> {
+        self.0.word_by_id(id).await
+    }
+
+    pub async fn game_words_for_hsk(
+        &self,
+        standard: u8,
+        level: u8,
+    ) -> Result<Vec<Word>, DbError> {
+        self.0.game_words_for_hsk(standard, level).await
+    }
+}
+
+impl PartialEq for WordQueryService {
+    fn eq(&self, other: &Self) -> bool {
+        self.0 == other.0
+    }
+}

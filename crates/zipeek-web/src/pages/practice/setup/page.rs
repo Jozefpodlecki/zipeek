@@ -1,10 +1,10 @@
 use zipeek_exercises::practice_draft::HskBand;
 
-use super::route_source;
-use std::collections::HashMap;
+use super::{route_source, session_recovery::PracticeSessionRecovery};
+use crate::hooks::use_query_params;
+use crate::preferences::HskPreferences;
 
 use yew::prelude::*;
-use yew_router::prelude::{use_location, use_navigator};
 use zipeek_core::{HskLevel, HskSystem};
 use zipeek_exercises::practice_draft::{SessionLength, VocabularySource};
 
@@ -18,23 +18,19 @@ use crate::{
     hooks::use_ai_service,
     hooks::{
         SavedExclusions, use_app_environment, use_practice_session_inventory,
-        use_practice_session_store, use_saved_exclusions,
+        use_practice_session_store, use_required_navigator, use_saved_exclusions,
     },
-    preferences::PreferencesStore,
     reducers::{
         practice_setup_flow::{PracticeSetupAction, PracticeSetupFlow},
         setup::{SetupAction, SetupState},
     },
-    services::{image_generation, word_sets},
+    services::image_generation,
 };
 
-fn initial_practice_flow(source: String, storage: &web_sys::Storage) -> PracticeSetupFlow {
+fn initial_practice_flow(source: String, choice: HskPreferences) -> PracticeSetupFlow {
     let mut flow = PracticeSetupFlow::with_source(Some(source));
     if let VocabularySource::Dictionary(filters) = &mut flow.draft.vocabulary {
-        let choice = PreferencesStore::new(storage)
-            .read()
-            .hsk_defaults
-            .normalized();
+        let choice = choice.normalized();
         flow.hsk_standard = choice.standard;
         filters.hsk = choice.selected_bands();
     }
@@ -49,26 +45,21 @@ pub fn practice_setup() -> Html {
     let store = use_practice_session_store();
     let session_inventory = use_practice_session_inventory();
     let saved = use_saved_exclusions();
-    let navigator = use_navigator().expect("Practice setup requires the router provider");
-    let storage = environment.local_storage.clone();
-    let personal_sets = use_state_eq(move || word_sets::read(&storage));
+    let navigator = use_required_navigator();
+    let word_sets_store = environment.word_sets.clone();
+    let personal_sets = use_state_eq(move || word_sets_store.read());
     {
         let personal_sets = personal_sets.clone();
-        let storage = environment.local_storage.clone();
+        let word_sets_store = environment.word_sets.clone();
         use_effect_with(session_inventory.revision, move |_| {
-            personal_sets.set(word_sets::read(&storage));
+            personal_sets.set(word_sets_store.read());
         });
     }
-    let location = use_location();
-    let preselected_source = route_source::preselected_source(
-        location
-            .as_ref()
-            .and_then(|location| location.query::<HashMap<String, String>>().ok())
-            .as_ref(),
-    );
+    let params = use_query_params();
+    let preselected_source = route_source::preselected_source(Some(&params));
     let flow = {
-        let storage = environment.local_storage.clone();
-        use_reducer(move || initial_practice_flow(preselected_source, &storage))
+        let hsk_defaults = environment.preferences.read().hsk_defaults;
+        use_reducer(move || initial_practice_flow(preselected_source, hsk_defaults))
     };
     let profiles =
         super::profiles::use_profile_controls(environment.local_storage.clone(), flow.clone());
@@ -331,7 +322,7 @@ pub fn practice_setup() -> Html {
             })
         };
         return html! {
-            <super::session_recovery::PracticeSessionRecovery
+            <PracticeSessionRecovery
                 session={existing.cloned()}
                 warning={warning}
                 has_invalid_records={has_invalid_records}

@@ -99,7 +99,7 @@ fn generate(controller: TranslationController) -> Callback<MouseEvent> {
         spawn_local(async move {
             let result = async {
                 let vocabulary =
-                    translation_vocabulary::load(&source, &task.dictionary, &task.storage)
+                    translation_vocabulary::load(&source, &task.word_queries, &task.storage)
                         .await?
                         .sampled(
                             ((js_sys::Math::random() * u32::MAX as f64) as u64) ^ request_id as u64,

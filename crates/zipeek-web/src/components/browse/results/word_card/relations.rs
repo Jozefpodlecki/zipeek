@@ -1,5 +1,5 @@
 use crate::hooks::use_browse;
-use crate::hooks::use_dictionary;
+use crate::hooks::use_word_query_service;
 use crate::services::database::BrowseRelation;
 use yew::prelude::*;
 use zipeek_core::WordId;
@@ -17,11 +17,11 @@ fn relation_label(relation_type: &str) -> &str {
 
 #[function_component(BrowseWordRelations)]
 pub(super) fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let browse = use_browse();
     let result = use_state(|| None::<(WordId, Result<Vec<BrowseRelation>, String>)>);
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let result = result.clone();
         let word_id = props.word_id;
         use_effect_with(word_id, move |word_id| {
@@ -30,13 +30,10 @@ pub(super) fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
             let pending = active.clone();
             result.set(None);
             wasm_bindgen_futures::spawn_local(async move {
-                let fetched = match dictionary.database() {
-                    Ok(database) => database
-                        .word_relations(word_id)
-                        .await
-                        .map_err(|error| error.to_string()),
-                    Err(error) => Err(error.to_string()),
-                };
+                let fetched = word_queries
+                    .relations(word_id)
+                    .await
+                    .map_err(|error| error.to_string());
                 if pending.get() {
                     result.set(Some((word_id, fetched)));
                 }

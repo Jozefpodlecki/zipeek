@@ -1,3 +1,9 @@
+#[cfg(test)]
+use crate::pages::system::stats::data::demo_sessions_for_tests;
+#[cfg(test)]
+use crate::pages::system::stats::data::demo_words_for_tests;
+#[cfg(test)]
+use crate::pages::system::stats::state::DashboardPreset;
 use std::collections::BTreeSet;
 
 use yew::prelude::*;
@@ -337,7 +343,7 @@ mod tests {
         tiles.toggle(TileId::GameSessions);
         assert!(!tiles.visible.contains(&TileId::GameSessions));
         assert_eq!(
-            TileSelection::preset(super::super::state::DashboardPreset::Detailed)
+            TileSelection::preset(DashboardPreset::Detailed)
                 .visible
                 .len(),
             20
@@ -346,8 +352,8 @@ mod tests {
 
     #[test]
     fn sample_aggregation_never_claims_assessed_performance() {
-        let words = super::super::data::demo_words_for_tests();
-        let sessions = super::super::data::demo_sessions_for_tests();
+        let words = demo_words_for_tests();
+        let sessions = demo_sessions_for_tests();
         assert_eq!(
             TileId::CompletedSessions.value(&words, &sessions),
             sessions.len()

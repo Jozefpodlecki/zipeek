@@ -5,12 +5,12 @@ use std::{
 
 use animato::{Easing, Tween, Update};
 use gloo::timers::callback::Interval;
-use js_sys::{Date, Function, Reflect};
+use js_sys::{Function, Reflect};
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{Element, Window};
 use yew::prelude::*;
 
-use crate::hooks::use_app_environment;
+use crate::hooks::{use_app_environment, use_performance_clock};
 
 fn reduced_motion(window: &Window) -> bool {
     let Ok(method) = Reflect::get(window, &JsValue::from_str("matchMedia")) else {
@@ -40,6 +40,7 @@ pub(crate) struct AppStageTransitionProps {
 #[function_component(AppStageTransition)]
 pub(crate) fn app_stage_transition(props: &AppStageTransitionProps) -> Html {
     let environment = use_app_environment();
+    let clock = use_performance_clock();
     let region = use_node_ref();
     let displayed = use_state(|| (props.stage.clone(), props.children.clone()));
     let requested = props.stage.clone();
@@ -61,13 +62,13 @@ pub(crate) fn app_stage_transition(props: &AppStageTransitionProps) -> Html {
                 .duration(0.26)
                 .easing(Easing::EaseOutCubic)
                 .build();
-            let last = Rc::new(Cell::new(Date::now()));
+            let last = Rc::new(Cell::new(clock.now_ms()));
             let swapped = Rc::new(Cell::new(false));
             let interval_slot = Rc::new(RefCell::new(None::<Interval>));
             let interval_for_tick = interval_slot.clone();
             let region_for_tick = region.clone();
             let interval = Interval::new(16, move || {
-                let now = Date::now();
+                let now = clock.now_ms();
                 let elapsed = ((now - last.replace(now)) / 1000.0).clamp(0.0, 0.1);
                 tween.update(elapsed as f32);
                 let progress = tween.value();
@@ -127,6 +128,7 @@ pub(crate) struct StageEntranceProps {
 #[function_component(StageEntrance)]
 pub(crate) fn stage_entrance(props: &StageEntranceProps) -> Html {
     let environment = use_app_environment();
+    let clock = use_performance_clock();
     let region = use_node_ref();
     {
         let region = region.clone();
@@ -139,12 +141,12 @@ pub(crate) fn stage_entrance(props: &StageEntranceProps) -> Html {
                 .duration(0.26)
                 .easing(Easing::EaseOutCubic)
                 .build();
-            let last = Rc::new(Cell::new(Date::now()));
+            let last = Rc::new(Cell::new(clock.now_ms()));
             let interval_slot = Rc::new(RefCell::new(None::<Interval>));
             let interval_for_tick = interval_slot.clone();
             let region_for_tick = region.clone();
             let interval = Interval::new(16, move || {
-                let now = Date::now();
+                let now = clock.now_ms();
                 let elapsed = ((now - last.replace(now)) / 1000.0).clamp(0.0, 0.1);
                 tween.update(elapsed as f32);
                 if let Some(element) = region_for_tick.cast::<Element>() {

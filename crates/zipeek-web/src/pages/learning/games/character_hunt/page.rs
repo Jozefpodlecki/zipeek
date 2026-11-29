@@ -1,27 +1,23 @@
-use std::{cell::Cell, collections::HashMap, rc::Rc};
+use crate::hooks::use_query_params;
+use std::{cell::Cell, rc::Rc};
 
-use crate::hooks::use_dictionary;
+use crate::hooks::use_word_query_service;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::use_location;
 use zipeek_exercises::character_hunt::Candidate;
 
 use super::{config::HuntConfig, session::HuntSession, vocabulary};
 
 #[function_component(CharacterHuntPage)]
 pub fn character_hunt_page() -> Html {
-    let dictionary = use_dictionary();
-    let location = use_location();
-    let params = location
-        .as_ref()
-        .and_then(|location| location.query::<HashMap<String, String>>().ok())
-        .unwrap_or_default();
+    let word_queries = use_word_query_service();
+    let params = use_query_params();
     let in_playlist = params.contains_key("playlist");
     let config = HuntConfig::from_query(&params);
     let pool = use_state(|| None::<Result<Vec<Candidate>, String>>);
 
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let pool = pool.clone();
         let vocabulary = config.vocabulary.clone();
         use_effect_with(vocabulary, move |vocabulary| {
@@ -30,7 +26,7 @@ pub fn character_hunt_page() -> Html {
             let vocabulary = vocabulary.clone();
             pool.set(None);
             wasm_bindgen_futures::spawn_local(async move {
-                let result = vocabulary::load_candidates(&dictionary, &vocabulary).await;
+                let result = vocabulary::load_candidates(&word_queries, &vocabulary).await;
                 if pending.get() {
                     pool.set(Some(result));
                 }

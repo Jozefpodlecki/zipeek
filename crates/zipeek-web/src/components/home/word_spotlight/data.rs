@@ -1,15 +1,14 @@
-use crate::contexts::database::Dictionary;
+use crate::services::database::WordQueryService;
 use crate::services::database::{BrowseRelation, DictionaryMeaning};
 use std::collections::BTreeSet;
 use zipeek_core::Word;
 
 pub(super) async fn load(
-    dictionary: &Dictionary,
+    queries: &WordQueryService,
     day: Option<u32>,
 ) -> Result<(Word, Vec<DictionaryMeaning>, Vec<BrowseRelation>), String> {
-    let database = dictionary.database().map_err(|error| error.to_string())?;
     let exclusions = BTreeSet::new();
-    let count = database
+    let count = queries
         .count_words(&exclusions)
         .await
         .map_err(|error| error.to_string())?;
@@ -24,18 +23,18 @@ pub(super) async fn load(
             u32::from_le_bytes(bytes) % count
         }
     };
-    let word = database
+    let word = queries
         .word_at_offset(offset, &exclusions)
         .await
         .map_err(|error| error.to_string())?
         .ok_or_else(|| "Selected word is unavailable".to_owned())?;
-    let mut meanings = database
-        .word_meanings(word.id)
+    let mut meanings = queries
+        .meanings(word.id)
         .await
         .map_err(|error| error.to_string())?;
     if meanings.is_empty() {
-        if let Some(definition) = database
-            .word_display_definition(word.id)
+        if let Some(definition) = queries
+            .display_definition(word.id)
             .await
             .map_err(|error| error.to_string())?
             .filter(|definition| !definition.trim().is_empty())
@@ -48,8 +47,8 @@ pub(super) async fn load(
             });
         }
     }
-    let relations = database
-        .word_relations(word.id)
+    let relations = queries
+        .relations(word.id)
         .await
         .map_err(|error| error.to_string())?;
     Ok((word, meanings, relations))

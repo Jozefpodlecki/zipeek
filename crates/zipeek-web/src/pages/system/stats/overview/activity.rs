@@ -47,10 +47,11 @@ pub(super) fn activity_categories(sessions: &[SessionRecord]) -> [(u32, u32); WE
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pages::system::stats::data::demo_sessions_for_tests;
 
     #[test]
     fn unknown_activity_categories_are_not_reported_as_games() {
-        let mut sessions = super::super::super::data::demo_sessions_for_tests()
+        let mut sessions = demo_sessions_for_tests()
             .as_slice()
             .iter()
             .take(1)

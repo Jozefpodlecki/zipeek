@@ -34,10 +34,11 @@ pub(super) fn counts_for(records: &[WordRecord], skill: SkillGap) -> EvidenceCou
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pages::system::stats::data::demo_words_for_tests;
 
     #[test]
     fn each_skill_partitions_evidence() {
-        let records = super::super::super::data::demo_words_for_tests();
+        let records = demo_words_for_tests();
         for skill in SkillGap::ALL {
             let counts = counts_for(&records, skill);
             let missing = records

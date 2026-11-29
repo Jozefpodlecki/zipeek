@@ -1,7 +1,7 @@
 use crate::models::VocabularyExerciseOptions;
 use crate::services::practice_session_store::ExerciseConfiguration;
 
-use super::super::super::vocabulary_exercises::VocabularyExercisePage;
+use crate::pages::practice::vocabulary_exercises::VocabularyExercisePage;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 

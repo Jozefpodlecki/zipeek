@@ -1,12 +1,12 @@
+use crate::hooks::use_query_params;
 mod actions;
 mod state;
 mod view;
 
 use std::collections::HashMap;
 
-use crate::hooks::use_dictionary;
+use crate::hooks::use_word_query_service;
 use yew::prelude::*;
-use yew_router::prelude::use_location;
 use zipeek_ai_protocol::starter_set;
 use zipeek_exercises::translation::DirectionSelection;
 
@@ -43,11 +43,7 @@ fn direction_from_query(query: &HashMap<String, String>) -> DirectionSelection {
 
 #[function_component(SentencePracticePage)]
 pub fn sentence_translation() -> Html {
-    let location = use_location();
-    let query = location
-        .as_ref()
-        .and_then(|location| location.query::<HashMap<String, String>>().ok())
-        .unwrap_or_default();
+    let query = use_query_params();
     let initial_source = source_from_query(&query);
     let round_limit = query
         .get("count")
@@ -58,7 +54,7 @@ pub fn sentence_translation() -> Html {
 
     let environment = use_app_environment();
     let quiz_session = use_quiz_session();
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
 
     let session = {
         let quiz_session = quiz_session.clone();
@@ -71,7 +67,7 @@ pub fn sentence_translation() -> Html {
         ai: environment.ai.clone(),
         session,
         runtime,
-        dictionary,
+        word_queries,
         storage: environment.local_storage.clone(),
         round_limit,
         quiz_session,

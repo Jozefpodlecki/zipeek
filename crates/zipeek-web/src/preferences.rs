@@ -273,3 +273,20 @@ mod hsk_tests {
         assert_eq!(prefs, HskPreferences::default());
     }
 }
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct PreferencesService(Storage);
+
+impl PreferencesService {
+    pub(crate) fn new(storage: Storage) -> Self {
+        Self(storage)
+    }
+
+    pub(crate) fn read(&self) -> Preferences {
+        PreferencesStore::new(&self.0).read()
+    }
+
+    pub(crate) fn update(&self, change: impl FnOnce(&mut Preferences)) -> Result<(), String> {
+        PreferencesStore::new(&self.0).update(change)
+    }
+}

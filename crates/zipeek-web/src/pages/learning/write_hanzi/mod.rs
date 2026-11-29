@@ -7,7 +7,7 @@ mod workspace;
 use gloo::timers::callback::Timeout;
 use std::{cell::Cell, rc::Rc};
 
-use crate::hooks::use_dictionary;
+use crate::hooks::use_word_query_service;
 use crate::hooks::use_word_sets;
 use crate::services::word_sets::{UserWordSet, WordSetId};
 use yew::prelude::*;
@@ -21,25 +21,24 @@ use workspace::WritingWorkspace;
 #[function_component(WriteHanziPage)]
 pub fn write_hanzi_page() -> Html {
     let location = use_location();
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let sets = use_word_sets();
     let state = use_reducer(WriteHanziState::default);
     let direct_word_id = route_query::selected_word_id(location.as_ref());
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let state = state.clone();
         use_effect_with(direct_word_id, move |requested| {
             let active = Rc::new(Cell::new(true));
             if let Some(id) = *requested {
                 let pending = active.clone();
-                let dictionary = dictionary.clone();
+                let word_queries = word_queries.clone();
                 let state = state.clone();
                 state.dispatch(WriteHanziAction::DirectLoading);
                 wasm_bindgen_futures::spawn_local(async move {
                     let response = async {
-                        let database = dictionary.database().map_err(|error| error.to_string())?;
-                        database
-                            .word_by_id(id)
+                        word_queries
+                            .by_id(id)
                             .await
                             .map_err(|error| error.to_string())
                     }
@@ -89,7 +88,7 @@ pub fn write_hanzi_page() -> Html {
         .unwrap_or_default();
 
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let state = state.clone();
         use_effect_with(
             (
@@ -109,7 +108,7 @@ pub fn write_hanzi_page() -> Html {
                 state.dispatch(WriteHanziAction::SearchLoading);
                 let state = state.clone();
                 wasm_bindgen_futures::spawn_local(async move {
-                    let response = search::load(&dictionary, &mode, &ids, &submitted).await;
+                    let response = search::load(&word_queries, &mode, &ids, &submitted).await;
                     if pending.get() {
                         state.dispatch(WriteHanziAction::SearchLoaded {
                             mode: source_mode,

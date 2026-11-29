@@ -1,9 +1,18 @@
-use crate::contexts::database::{DatabaseCommands, DatabaseStatus, Dictionary};
+use crate::{
+    contexts::database::{DatabaseCommands, DatabaseStatus, Dictionary},
+    services::database::WordQueryService,
+};
 use yew::prelude::*;
 
 #[hook]
 pub fn use_dictionary() -> Dictionary {
     use_context::<Dictionary>().expect("Dictionary provider is missing; mount DatabaseProvider")
+}
+
+#[hook]
+pub fn use_word_query_service() -> WordQueryService {
+    use_context::<WordQueryService>()
+        .expect("WordQueryService requires a ready DatabaseBoundary")
 }
 
 #[hook]

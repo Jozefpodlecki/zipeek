@@ -7,7 +7,7 @@ use zipeek_ai_protocol::{Evaluation, Sentence};
 use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
 use zipeek_exercises::{session::ExerciseInstance, translation::DirectionSelection};
 
-use crate::{components::QuizSessionContext, contexts::database::Dictionary};
+use crate::{components::QuizSessionContext, services::database::WordQueryService};
 
 #[derive(Clone, PartialEq)]
 pub(super) enum Stage {
@@ -160,7 +160,7 @@ pub(super) struct TranslationController {
     pub ai: AiRuntime,
     pub session: UseReducerHandle<TranslationSession>,
     pub runtime: Rc<RefCell<TranslationRuntime>>,
-    pub dictionary: Dictionary,
+    pub word_queries: WordQueryService,
     pub storage: web_sys::Storage,
     pub round_limit: Option<u32>,
     pub quiz_session: QuizSessionContext,

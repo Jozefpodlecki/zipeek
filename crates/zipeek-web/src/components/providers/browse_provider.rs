@@ -1,11 +1,10 @@
 use futures::future::{AbortHandle, Abortable};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use yew_router::prelude::use_location;
 
 use crate::{
     components::providers::browse_controller::BrowseController,
-    hooks::use_dictionary,
+    hooks::{use_dictionary, use_query_params},
     reducers::browse::{BrowseAction, BrowseState},
 };
 
@@ -16,14 +15,8 @@ pub(crate) struct BrowseProviderProps {
 
 #[function_component(BrowseProvider)]
 pub(crate) fn browse_provider(props: &BrowseProviderProps) -> Html {
-    let initial_query = use_location()
-        .and_then(|location| {
-            location
-                .query::<std::collections::HashMap<String, String>>()
-                .ok()
-        })
-        .and_then(|query| query.get("query").cloned())
-        .unwrap_or_default();
+    let params = use_query_params();
+    let initial_query = params.get("query").cloned().unwrap_or_default();
     let state = use_reducer_eq(move || BrowseState::from_search_query(&initial_query));
     let dictionary = use_dictionary();
 

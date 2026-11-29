@@ -3,17 +3,17 @@ use std::{
     rc::Rc,
 };
 
-use js_sys::{Array, Float32Array, Function, Promise, Uint8Array};
+use js_sys::{Float32Array, Function, Promise, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{
     AudioContext, BinaryType, Blob, BlobPropertyBag, MediaStream, MediaStreamConstraints, Url,
-    WebSocket,
+    Event, MessageEvent, WebSocket,
 };
 
 use super::{
     allowed,
-    browser_api::{assign, invoke, new_object, property, wait},
+    browser_api::{assign, invoke, new_object, property},
     enabled,
     error::SpeechError,
     media::{ObjectUrl, stop_tracks},
@@ -162,6 +162,69 @@ fn message(data: &JsValue) -> Result<LiveEvent, JsValue> {
     }
 }
 
+struct PendingConnection {
+    socket: WebSocket,
+    on_open: Closure<dyn FnMut(Event)>,
+    on_failure: Closure<dyn FnMut(Event)>,
+    connected: bool,
+}
+
+impl PendingConnection {
+    fn new(socket: &WebSocket, resolve: Function) -> Self {
+        let on_open = {
+            let resolve = resolve.clone();
+            Closure::<dyn FnMut(Event)>::new(move |_| {
+                let _ = resolve.call0(&JsValue::UNDEFINED);
+            })
+        };
+        let on_failure = Closure::<dyn FnMut(Event)>::new(move |_| {
+            let _ = resolve.call0(&JsValue::UNDEFINED);
+        });
+        socket.set_onopen(Some(on_open.as_ref().unchecked_ref()));
+        socket.set_onerror(Some(on_failure.as_ref().unchecked_ref()));
+        socket.set_onclose(Some(on_failure.as_ref().unchecked_ref()));
+        Self {
+            socket: socket.clone(),
+            on_open,
+            on_failure,
+            connected: false,
+        }
+    }
+}
+
+impl Drop for PendingConnection {
+    fn drop(&mut self) {
+        self.socket.set_onopen(None);
+        self.socket.set_onerror(None);
+        self.socket.set_onclose(None);
+        if !self.connected {
+            let _ = self.socket.close();
+        }
+        let _ = (&self.on_open, &self.on_failure);
+    }
+}
+
+async fn wait_for_connection(socket: &WebSocket) -> Result<(), JsValue> {
+    let resolver = Rc::new(RefCell::new(None::<Function>));
+    let ready = Promise::new(&mut {
+        let resolver = resolver.clone();
+        move |resolve, _reject| {
+            *resolver.borrow_mut() = Some(resolve);
+        }
+    });
+    let resolve = resolver.borrow_mut().take().ok_or_else(|| {
+        JsValue::from_str("Could not initialize live speech connection")
+    })?;
+    let mut pending = PendingConnection::new(socket, resolve);
+    let result = JsFuture::from(ready).await;
+    pending.connected = result.is_ok() && socket.ready_state() == WebSocket::OPEN;
+    if pending.connected {
+        Ok(())
+    } else {
+        Err(JsValue::from_str("Could not connect to local speech service"))
+    }
+}
+
 pub struct LiveConnection {
     socket: WebSocket,
     stream: MediaStream,
@@ -174,9 +237,9 @@ pub struct LiveConnection {
     streaming: Rc<Cell<bool>>,
     finishing: Rc<Cell<bool>>,
     on_audio: Closure<dyn FnMut(JsValue)>,
-    on_message: Closure<dyn FnMut(JsValue)>,
-    on_close: Closure<dyn FnMut(JsValue)>,
-    on_error: Closure<dyn FnMut(JsValue)>,
+    on_message: Closure<dyn FnMut(MessageEvent)>,
+    on_close: Closure<dyn FnMut(Event)>,
+    on_error: Closure<dyn FnMut(Event)>,
 }
 
 impl LiveConnection {
@@ -186,46 +249,7 @@ impl LiveConnection {
         }
         let socket = WebSocket::new(SERVICE_URL)?;
         socket.set_binary_type(BinaryType::Arraybuffer);
-        let on_open = Rc::new(RefCell::new(None::<Function>));
-        let opened = Promise::new(&mut {
-            let on_open = on_open.clone();
-            move |resolve, _reject| {
-                *on_open.borrow_mut() = Some(resolve);
-            }
-        });
-        let open_handler = Closure::<dyn FnMut(JsValue)>::new(move |_| {
-            if let Some(callback) = on_open.borrow().as_ref() {
-                let _ = callback.call0(&JsValue::NULL);
-            }
-        });
-        assign(&socket, "onopen", open_handler.as_ref())?;
-        let on_failed = Rc::new(RefCell::new(None::<Function>));
-        let failed = Promise::new(&mut {
-            let on_failed = on_failed.clone();
-            move |resolve, _| *on_failed.borrow_mut() = Some(resolve)
-        });
-        let fail_handler = Closure::<dyn FnMut(JsValue)>::new(move |_| {
-            if let Some(callback) = on_failed.borrow().as_ref() {
-                let _ = callback.call0(&JsValue::NULL);
-            }
-        });
-        assign(&socket, "onerror", fail_handler.as_ref())?;
-        assign(&socket, "onclose", fail_handler.as_ref())?;
-        let race = Array::new();
-        race.push(&opened);
-        race.push(&failed);
-        let _ = wait(Promise::race(&race).into()).await?;
-        assign(&socket, "onopen", &JsValue::NULL)?;
-        assign(&socket, "onerror", &JsValue::NULL)?;
-        assign(&socket, "onclose", &JsValue::NULL)?;
-        drop(open_handler);
-        drop(fail_handler);
-        if socket.ready_state() != WebSocket::OPEN {
-            let _ = socket.close();
-            return Err(JsValue::from_str(
-                "Could not connect to local speech service",
-            ));
-        }
+        wait_for_connection(&socket).await?;
 
         let create = async {
             let navigator = super::speech_environment()?.navigator;
@@ -337,9 +361,8 @@ impl LiveConnection {
                             let final_seen = final_seen.clone();
                             let on_event = on_event.clone();
                             let streaming = streaming.clone();
-                            Closure::<dyn FnMut(JsValue)>::new(move |event| {
-                                let result =
-                                    property(&event, "data").and_then(|data| message(&data));
+                            Closure::<dyn FnMut(MessageEvent)>::new(move |event: MessageEvent| {
+                                let result = message(&event.data());
                                 match result {
                                     Ok(LiveEvent::Ready) => {
                                         streaming.set(true);
@@ -359,14 +382,14 @@ impl LiveConnection {
                                 }
                             })
                         };
-                        assign(&socket, "onmessage", on_message.as_ref())?;
+                        socket.set_onmessage(Some(on_message.as_ref().unchecked_ref()));
                         let on_close = {
                             let stream_for_close = stream.clone();
                             let context_for_close = context.clone();
                             let final_seen = final_seen.clone();
                             let on_event = on_event.clone();
                             let streaming = streaming.clone();
-                            Closure::<dyn FnMut(JsValue)>::new(move |_| {
+                            Closure::<dyn FnMut(Event)>::new(move |_| {
                                 streaming.set(false);
                                 stop_tracks(&stream_for_close);
                                 let _ = context_for_close.close();
@@ -375,14 +398,14 @@ impl LiveConnection {
                                 }
                             })
                         };
-                        assign(&socket, "onclose", on_close.as_ref())?;
+                        socket.set_onclose(Some(on_close.as_ref().unchecked_ref()));
                         let on_error = {
                             let on_event = on_event.clone();
-                            Closure::<dyn FnMut(JsValue)>::new(move |_| {
+                            Closure::<dyn FnMut(Event)>::new(move |_| {
                                 on_event(LiveEvent::Error("Live speech connection failed".into()))
                             })
                         };
-                        assign(&socket, "onerror", on_error.as_ref())?;
+                        socket.set_onerror(Some(on_error.as_ref().unchecked_ref()));
                         send(&socket, &[1, 0x80, 0x3e, 0, 0])?;
                         Ok::<_, JsValue>(Self {
                             socket: socket.clone(),
@@ -436,9 +459,9 @@ impl LiveConnection {
 impl Drop for LiveConnection {
     fn drop(&mut self) {
         self.streaming.set(false);
-        let _ = assign(&self.socket, "onmessage", &JsValue::NULL);
-        let _ = assign(&self.socket, "onclose", &JsValue::NULL);
-        let _ = assign(&self.socket, "onerror", &JsValue::NULL);
+        self.socket.set_onmessage(None);
+        self.socket.set_onclose(None);
+        self.socket.set_onerror(None);
         if let Ok(port) = property(&self.worklet, "port") {
             let _ = assign(&port, "onmessage", &JsValue::NULL);
         }

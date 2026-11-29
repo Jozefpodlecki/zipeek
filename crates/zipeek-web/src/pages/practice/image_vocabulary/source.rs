@@ -4,7 +4,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use zipeek_core::{Word, WordId};
 
-use crate::contexts::database::Dictionary;
+use crate::services::database::WordQueryService;
 use crate::services::practice_filter_source;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -60,20 +60,19 @@ impl ImageSource {
         Self::Hsk { standard, level }
     }
 
-    pub(super) async fn load(&self, dictionary: &Dictionary) -> Result<Vec<Word>, String> {
+    pub(super) async fn load(&self, words: &WordQueryService) -> Result<Vec<Word>, String> {
         if let Self::Invalid(message) = self {
             return Err(message.clone());
         }
-        let db = dictionary.database().map_err(|error| error.to_string())?;
         match self {
             Self::Invalid(message) => Err(message.clone()),
-            Self::Hsk { standard, level } => db
+            Self::Hsk { standard, level } => words
                 .game_words_for_hsk(*standard, *level)
                 .await
                 .map_err(|error| error.to_string()),
             Self::Filters(encoded) => {
                 let filters = practice_filter_source::decode(encoded)?;
-                db.practice_eligible_words_for_filters(&filters, 128)
+                words.practice_eligible_for_filters(&filters, 128)
                     .await
                     .map_err(|error| error.to_string())
             }
@@ -85,7 +84,7 @@ impl ImageSource {
                     .iter()
                     .map(|id| WordId::try_from(i64::from(*id)).map_err(|error| error.to_string()))
                     .collect::<Result<BTreeSet<_>, _>>()?;
-                db.practice_eligible_words_by_ids(&ids)
+                words.practice_eligible_by_ids(&ids)
                     .await
                     .map_err(|error| error.to_string())
             }

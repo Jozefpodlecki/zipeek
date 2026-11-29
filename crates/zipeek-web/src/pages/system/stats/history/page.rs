@@ -1,3 +1,4 @@
+use crate::pages::system::stats::pagination::StatsPagination;
 use super::toolbar::HistoryToolbar;
 use std::rc::Rc;
 use web_sys::HtmlInputElement;
@@ -229,7 +230,7 @@ pub(crate) fn history_explorer() -> Html {
                     </ol>
                 </div>
             }
-            <super::super::pagination::StatsPagination subject="sessions" start={range_start} end={range_end}
+            <StatsPagination subject="sessions" start={range_start} end={range_end}
                 total={total} page={page} pages={pages} disabled={loading || failure.is_some()}
                 on_previous={previous} on_next={next} />
         </section>

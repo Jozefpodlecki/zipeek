@@ -1,5 +1,5 @@
 use crate::components::home::word_spotlight::MeaningNavigator;
-use crate::hooks::use_dictionary;
+use crate::hooks::use_word_query_service;
 use crate::services::database::DictionaryMeaning;
 use yew::prelude::*;
 use zipeek_core::WordId;
@@ -11,11 +11,11 @@ pub(super) struct BrowseMeaningPanelProps {
 
 #[function_component(BrowseMeaningPanel)]
 pub(super) fn browse_meaning_panel(props: &BrowseMeaningPanelProps) -> Html {
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let result = use_state(|| None::<(WordId, Result<Vec<DictionaryMeaning>, String>)>);
     let selected = use_state(|| 0_usize);
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let result = result.clone();
         let selected = selected.clone();
         use_effect_with(props.word_id, move |word_id| {
@@ -25,13 +25,10 @@ pub(super) fn browse_meaning_panel(props: &BrowseMeaningPanelProps) -> Html {
             result.set(None);
             selected.set(0);
             wasm_bindgen_futures::spawn_local(async move {
-                let response = match dictionary.database() {
-                    Ok(database) => database
-                        .word_meanings(word_id)
-                        .await
-                        .map_err(|error| error.to_string()),
-                    Err(error) => Err(error.to_string()),
-                };
+                let response = word_queries
+                    .meanings(word_id)
+                    .await
+                    .map_err(|error| error.to_string());
                 if pending.get() {
                     result.set(Some((word_id, response)));
                 }

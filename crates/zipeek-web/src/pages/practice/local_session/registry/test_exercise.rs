@@ -1,3 +1,4 @@
+use crate::pages::practice::local_session::test_exercise::TestExercise;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 
@@ -16,7 +17,7 @@ impl ExerciseDefinition for TestExerciseDefinition {
             _ => return html! { <p role="alert">{"Invalid debug exercise configuration."}</p> },
         };
         html! {
-            <super::super::test_exercise::TestExercise
+            <TestExercise
                 key={context.step.id.clone()}
                 duration_ms={duration_ms}
                 vocabulary={context.query.clone()}

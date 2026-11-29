@@ -1,0 +1,14 @@
+use web_sys::Performance;
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct PerformanceClock(Performance);
+
+impl PerformanceClock {
+    pub(crate) fn new(performance: Performance) -> Self {
+        Self(performance)
+    }
+
+    pub(crate) fn now_ms(&self) -> f64 {
+        self.0.now()
+    }
+}

@@ -5,7 +5,7 @@ use zipeek_ai_protocol::{SentenceVocabulary, starter_set};
 use zipeek_core::{Hsk3Level, HskLevel, HskSystem, WordId};
 
 use crate::{
-    contexts::database::Dictionary,
+    services::database::WordQueryService,
     services::{practice_filter_source, word_sets},
 };
 use zipeek_exercises::practice_draft::DictionaryFilters;
@@ -45,7 +45,7 @@ fn parse_source(value: &str) -> Result<VocabularySource, String> {
 
 pub async fn load(
     source: &str,
-    dictionary: &Dictionary,
+    word_queries: &WordQueryService,
     storage: &web_sys::Storage,
 ) -> Result<SentenceVocabulary, String> {
     match parse_source(source)? {
@@ -68,9 +68,8 @@ pub async fn load(
                     WordId::try_from(i64::from(id)).map_err(|_| format!("Invalid Word ID {id}"))
                 })
                 .collect::<Result<BTreeSet<_>, _>>()?;
-            let db = dictionary.database().map_err(|error| error.to_string())?;
-            let words = db
-                .words_by_ids(&ids)
+            let words = word_queries
+                .by_ids(&ids)
                 .await
                 .map_err(|error| error.to_string())?;
             SentenceVocabulary::new(
@@ -79,9 +78,8 @@ pub async fn load(
             )
         }
         VocabularySource::Filters(filters) => {
-            let db = dictionary.database().map_err(|error| error.to_string())?;
-            let words = db
-                .practice_words_for_filters(&filters, 128)
+            let words = word_queries
+                .practice_for_filters(&filters, 128)
                 .await
                 .map_err(|error| error.to_string())?;
             SentenceVocabulary::new(
@@ -90,9 +88,8 @@ pub async fn load(
             )
         }
         VocabularySource::Hsk(level) => {
-            let db = dictionary.database().map_err(|error| error.to_string())?;
-            let words = db
-                .translation_words_for_hsk(level)
+            let words = word_queries
+                .translation_for_hsk(level)
                 .await
                 .map_err(|error| error.to_string())?;
             SentenceVocabulary::new(

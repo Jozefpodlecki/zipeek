@@ -1,5 +1,5 @@
+use crate::hooks::use_query_params;
 use crate::hooks::use_app_environment;
-use std::collections::HashMap;
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -17,10 +17,7 @@ enum SentenceGeneration {
 #[function_component(SentencesPage)]
 pub fn sentences_page() -> Html {
     let ai_client = use_app_environment().ai;
-    let location = use_location();
-    let params = location
-        .and_then(|location| location.query::<HashMap<String, String>>().ok())
-        .unwrap_or_default();
+    let params = use_query_params();
     let hanzi = params.get("word").cloned().unwrap_or_default();
     let pinyin = params.get("pinyin").cloned().unwrap_or_default();
     let meaning = params.get("meaning").cloned().unwrap_or_default();

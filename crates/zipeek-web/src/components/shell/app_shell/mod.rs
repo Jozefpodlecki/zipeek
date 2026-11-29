@@ -8,7 +8,6 @@ use self::other_tab::OtherTabIndicator;
 use self::session_background::SessionBackground;
 use self::session_reminder::SessionReminder;
 use crate::services::practice_history::{RecordingPreference, recording_preference};
-use gloo::events::EventListener;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_router::prelude::*;
@@ -41,7 +40,6 @@ pub fn app_shell(props: &AppShellProps) -> Html {
     };
     {
         let storage = environment.local_storage.clone();
-        let window = environment.window.clone();
         let notifications = environment.notifications.recording.clone();
         let state = recording_enabled.clone();
         use_effect_with((), move |_| {
@@ -53,18 +51,7 @@ pub fn app_shell(props: &AppShellProps) -> Html {
                     Ok(RecordingPreference::Enabled)
                 ));
             });
-            let storage_changed = storage.clone();
-            let cross_tab_state = state.clone();
-            let cross_tab_change = EventListener::new(&window, "storage", move |_| {
-                cross_tab_state.set(matches!(
-                    recording_preference(&storage_changed),
-                    Ok(RecordingPreference::Enabled)
-                ));
-            });
-            move || {
-                drop(own_change);
-                drop(cross_tab_change);
-            }
+            move || drop(own_change)
         });
     }
     {

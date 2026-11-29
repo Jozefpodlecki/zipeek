@@ -1,3 +1,5 @@
+use crate::pages::system::stats::pagination::StatsPagination;
+use crate::pages::system::stats::query::matching_grammar_ids;
 use super::super::bulk_selection::use_bulk_selection;
 use std::rc::Rc;
 use web_sys::{HtmlInputElement, KeyboardEvent};
@@ -229,7 +231,7 @@ pub(crate) fn grammar_explorer() -> Html {
             let query = query.clone();
             let selection = selection.clone();
             wasm_bindgen_futures::spawn_local(async move {
-                let result = super::super::query::matching_grammar_ids(
+                let result = matching_grammar_ids(
                     source.as_ref(),
                     query.clone(),
                     MAX_FILTERED_SELECTION,
@@ -437,7 +439,7 @@ pub(crate) fn grammar_explorer() -> Html {
             if let Some(record) = inspected_record {
                 <GrammarDetail record={record} on_close={close_inspector} />
             }
-            <super::super::pagination::StatsPagination subject="patterns" start={range_start} end={range_end}
+            <StatsPagination subject="patterns" start={range_start} end={range_end}
                 total={total} page={page} pages={pages} disabled={loading || failure.is_some()}
                 on_previous={previous} on_next={next} />
         </section>

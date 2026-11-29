@@ -3,22 +3,19 @@ use crate::route::Route;
 use super::{
     ai, appearance, characters, image_server, learning, navigation, practice, reset, services,
     speech,
+    navigation::SettingsNavigation,
 };
-use crate::hooks::use_app_environment;
+use crate::hooks::{use_app_environment, use_query_params, use_required_navigator};
 use std::collections::HashMap;
 use yew::prelude::*;
-use yew_router::prelude::{use_location, use_navigator};
 
 #[function_component(SettingsPage)]
 pub fn settings_page() -> Html {
     let environment = use_app_environment();
     let is_desktop = environment.is_desktop;
-    let location = use_location();
-    let navigator = use_navigator();
-    let section = location
-        .as_ref()
-        .and_then(|location| location.query::<HashMap<String, String>>().ok())
-        .and_then(|params| params.get("section").cloned())
+    let params = use_query_params();
+    let navigator = use_required_navigator();
+    let section = params.get("section").cloned()
         .filter(|section| navigation::is_valid_section(section, is_desktop))
         .unwrap_or_else(|| "appearance".to_owned());
     let active_tab = use_state(|| section.clone());
@@ -38,11 +35,9 @@ pub fn settings_page() -> Html {
             if !navigation::is_valid_section(&name, is_desktop) {
                 return;
             }
-            if let Some(navigator) = navigator.as_ref() {
-                let params = HashMap::from([("section", name.clone())]);
-                if let Err(error) = navigator.push_with_query(&Route::Settings, &params) {
-                    log::warn!("Could not navigate to settings section: {error}");
-                }
+            let params = HashMap::from([("section", name.clone())]);
+            if let Err(error) = navigator.push_with_query(&Route::Settings, &params) {
+                log::warn!("Could not navigate to settings section: {error}");
             }
             active_tab.set(name);
         })
@@ -68,7 +63,11 @@ pub fn settings_page() -> Html {
             <div
                 class="grid min-h-0 gap-4 md:min-h-[44rem] lg:grid-cols-[12rem_minmax(0,1fr)] lg:items-start"
             >
-                {navigation::view(active_tab.as_str(), select_tab, is_desktop)}
+                <SettingsNavigation
+                    active_tab={(*active_tab).clone()}
+                    on_select={select_tab}
+                    is_desktop={is_desktop}
+                />
                 <div
                     id="settings-active-panel"
                     class="min-w-0"

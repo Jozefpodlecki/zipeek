@@ -1,18 +1,19 @@
+use crate::hooks::use_query_params;
 mod answer_choices;
 mod generation;
 mod image_review;
 mod source;
 mod state;
 
-use std::{cell::Cell, collections::HashMap, rc::Rc};
+use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use yew_router::prelude::{Link, use_location};
+use yew_router::prelude::Link;
 use zipeek_exercises::image_questions::ImageQuestionMode;
 
 use crate::{
-    hooks::{use_app_environment, use_dictionary},
+    hooks::{use_app_environment, use_word_query_service},
     route::Route,
     services::image_generation,
 };
@@ -21,21 +22,19 @@ use state::{Action, ImageVocabularyState};
 
 #[function_component(ImageVocabularyPage)]
 pub fn image_vocabulary_page() -> Html {
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let environment = use_app_environment();
     let image_server = image_generation::read_api_url(&environment.local_storage);
     let image = environment.services.image();
     let ai_service = environment.ai.clone();
-    let params = use_location()
-        .and_then(|location| location.query::<HashMap<String, String>>().ok())
-        .unwrap_or_default();
+    let params = use_query_params();
     let source = ImageSource::from_query(&params);
     let retry_number = use_state(|| 0u32);
     let session = use_reducer(ImageVocabularyState::default);
     let active = use_mut_ref(|| 0u64);
 
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let image_server = image_server.clone();
         let image = image.clone();
         let ai_service = ai_service.clone();
@@ -58,7 +57,7 @@ pub fn image_vocabulary_page() -> Html {
                 let generation_session = session.clone();
                 spawn_local(async move {
                     let result = async {
-                        let words = source.load(&dictionary).await?;
+                        let words = source.load(&word_queries).await?;
                         if !pending.get() || *generation_active.borrow() != ticket {
                             return Err("Generation superseded".to_owned());
                         }

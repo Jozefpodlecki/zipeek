@@ -2,7 +2,6 @@ use crate::hooks::use_app_environment;
 use crate::services::practice_history::{
     RecordingPreference, recording_preference, set_recording_preference,
 };
-use gloo::events::EventListener;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -14,7 +13,6 @@ pub(super) fn recording_control() -> Html {
         use_state(move || recording_preference(&storage))
     };
     {
-        let window = environment.window.clone();
         let notifications = environment.notifications.recording.clone();
         let storage = environment.local_storage.clone();
         let recording = recording.clone();
@@ -24,14 +22,7 @@ pub(super) fn recording_control() -> Html {
             let changed = notifications.subscribe(move || {
                 local_recording.set(recording_preference(&local_storage));
             });
-            let storage_recording = recording.clone();
-            let storage_changed = EventListener::new(&window, "storage", move |_| {
-                storage_recording.set(recording_preference(&storage));
-            });
-            move || {
-                drop(changed);
-                drop(storage_changed);
-            }
+            move || drop(changed)
         });
     }
     let on_change = {

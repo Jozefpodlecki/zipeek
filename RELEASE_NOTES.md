@@ -1,3 +1,63 @@
+### R706 WIP — Performance clock capability
+
+- Encapsulated the browser `Performance` handle in `PerformanceClock` and exposed `use_performance_clock()` for component-owned monotonic timing.
+- Migrated CharacterBuilder click suppression and pointer-drop handling, application-stage entrances, and practice transition tweens to the typed clock capability without changing their durations.
+- Preserved `AppEnvironment` as the sole owner of browser clock acquisition and retained the existing unavailable-API error behavior.
+- Source is unverified pending the user's local build.
+
+## R706 WIP: required router navigator (2026-11-29)
+
+- Added `use_required_navigator()` to express the BrowserRouter provider invariant in routed Yew components.
+- Migrated Word Set Panel, Settings, and Practice Setup to this hook, eliminating silent navigator-absence branches while retaining optional user selections and route-query error logs.
+- No changes intended to navigation destinations, query encoding, dependencies, or storage formats.
+- At the user's request, Cargo, Rustfmt, Clippy, tests, and browser verification were not run for this handoff.
+
+## R706 WIP: typed Yew composition and module imports (2026-11-29)
+
+- Replaced positional `navigation::view(...)` markup in Settings with `SettingsNavigation` and named, typed Yew props (`active_tab`, `on_select`, `is_desktop`), retaining existing section validation, routing, and DOM hooks.
+- Replaced `super::...` and `crate::...` component paths embedded in Practice, Pinyin Courses, and Not Found `html!` trees with explicit imports.
+- Imported `AssessmentEvent` explicitly in the pedagogy knowledge model rather than using a parent-qualified type in the public state structure.
+- Kept purely functional, non-component helpers and existing UI behavior unchanged. Cargo, formatting, linting and UI tests were not run, as requested for WIP handoffs.
+
+## R706 WIP: browser capabilities, query hook, and typed recognition theme observer (2026-11-29)
+
+- Added `WordSetsStore` to own browser-local saved Word Set persistence operations; the reducer and provider use the capability instead of passing `web_sys::Storage` into their state transitions.
+- Added `PreferencesService` to `AppEnvironment`; practice setup initializes from typed HSK preferences rather than accepting browser storage as a reducer input.
+- Added `use_query_params()` to centralize repeated Yew router HashMap query parsing in practice, games, translation, browsing and settings pages. Pages requiring a typed route query retain their existing parsing.
+- Replaced Recognition Workspace inline JavaScript MutationObserver bridge with typed `web_sys::MutationObserver`, `MutationObserverInit`, and `MediaQueryList` event subscriptions. Reused `BrowserDocument::root()` and disconnected the observer and media query listener at workspace teardown.
+- Reused `BrowserDocument` root in theme transition triggers. Enabled the existing web-sys dependency's browser API features without changing dependency versions or persisted storage formats.
+- No Cargo build, formatting, linting, WASM check, or browser interaction tests were run for this batch at user request. Native build success from the previous user's log does not validate these changes.
+
+## R706 WIP: ready-learning-query refactor (2026-11-29)
+
+- Moved mini-game vocabulary, Icon Pairs, Crossword, and Write Hanzi word retrieval behind injected `WordQueryService`, adding `crossword_for_filters`, `write_hanzi_search`, and `by_id` capabilities.
+- Removed duplicate readiness handling in these page flows and normalized direct references to the statistics test source.
+- No new dependencies or persisted-data changes.
+- Cargo, formatting, linting, tests, and archive validation were not run at the user's request; this is unverified source pending the local build.
+
+## R706 WIP: Ready-only word query consumers (2026-11-29)
+
+Expanded the existing `WordQueryService` with typed word-by-ID and Character Hunt filter queries. Cloud Match, Character Hunt (including resumable practice) and saved Word Sets now depend on the capability provided by `DatabaseBoundary`, instead of fetching the dictionary handle and repeating readiness guards. Also replaced remaining triple-parent statistics fixture paths in three unit-test modules with explicit imports. No dependencies or persisted data formats changed. This handoff was packaged without Cargo, formatting, lint, test or browser validation at the user's request.
+
+- R706 WIP: browser speech event handlers now use typed `web-sys` callbacks for WebSocket, MediaRecorder and audio playback; connection establishment has cancellation-safe event cleanup. Replaced selected triple-parent imports in practice and statistics modules. Not yet compiled or browser-tested.
+## R706 WIP: Monotonic browser timing and CharacterBank tile composition (2026-11-29)
+
+- Enabled the existing `web-sys` `Performance` feature for `zipeek-web` and acquired its typed browser clock once in `AppEnvironment`.
+- Replaced CharacterBuilder drag/click suppression deadlines based on wall-clock `js_sys::Date::now()` with a named `ClickSuppression` type driven by `Performance.now()`. Reset suppression on exercise reset.
+- Switched app-stage and practice-exercise Animato transition deltas to the same injected monotonic clock.
+- Extracted each CharacterBank tile's pointer, click and HTML drag handlers into `CharacterBankTile`, leaving the bank component to prepare child props and render children.
+- No storage or application protocol changes. `Performance` is an additional feature of an already-present dependency; no dependency versions changed.
+- Build, formatting, Clippy, tests and browser checks were not run. Local WASM/Tauri compilation and drag, transitions and reduced-motion interaction checks remain outstanding.
+
+## R706 WIP: dictionary capability and listening practice composition
+
+- Fixed duplicate `fs` import in the CLI and unused archive time imports reported by the user build.
+- Added `WordQueryService`, created under the database-ready boundary, with a focused Yew hook.
+- Migrated Listening Choice, vocabulary exercises, and Picture Vocabulary to the injected word-query capability.
+- Split Listening Choice into a typed reducer, question component, and answer-choice component.
+- Kept `js_sys::Date::now()` drag-suppression timings unchanged; elapsed-time interactions should use a monotonic clock rather than calendar timestamps during a dedicated drag-lifecycle refactor.
+- Rust/WASM compilation and runtime tests have not been executed in this environment.
+
 ## R706 WIP — App stage and theme transitions (2026-11-29)
 
 - Added reusable Animato stage transitions for landing/onboarding and the database-ready handoff.
@@ -113,3 +173,9 @@ Recommended local checks: `cargo fmt --all -- --check`, `cargo test --locked -p 
 ## R706 WIP: explicit imports cleanup (2026-11-28)
 
 Reviewed fully qualified Rust type paths across the workspace and replaced unambiguous in-body paths with explicit `use` imports in 69 files. Intentionally retained qualified paths where names conflict, the path documents a namespace boundary, or substitutions could alter method or trait resolution. This is a source-level cleanup only; Cargo/rustfmt and tests were unavailable in the packaging environment.
+
+- R706 ready-query continuation: migrated Word Spotlight, Browse meanings and relations, vocabulary courses, Hanzi recognition, Character Hunt fallback, sentence verification and translation practice vocabulary into injected WordQueryService; no new dependencies or database changes. Native compilation and WASM checks not run for this handoff.
+
+- Explicit import follow-up: simplified deep module traversals in statistics explorer, grammar, history, simulator, practice page and registry, courses, and E2E server harness.
+
+- R706 WIP: Centralized browser cross-tab storage events with typed domain notifications (preferences/navigation/recording, saved Word Sets and practice sessions); switched drawer navigation updates to in-process notifications, and extracted an owned global browser error monitor. Unverified pending local build.

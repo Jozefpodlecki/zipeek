@@ -1,3 +1,5 @@
+use crate::pages::system::stats::pagination::StatsPagination;
+use crate::pages::system::stats::query::matching_word_ids;
 use super::super::bulk_selection::use_bulk_selection;
 use std::rc::Rc;
 use web_sys::HtmlInputElement;
@@ -120,7 +122,7 @@ pub(crate) fn vocabulary_explorer() -> Html {
             let query = query.clone();
             let selection = selection.clone();
             wasm_bindgen_futures::spawn_local(async move {
-                let result = super::super::query::matching_word_ids(
+                let result = matching_word_ids(
                     source.as_ref(),
                     query.clone(),
                     MAX_FILTERED_SELECTION,
@@ -283,7 +285,7 @@ pub(crate) fn vocabulary_explorer() -> Html {
                 if total == 0 && !loading && failure.is_none() { <div role="status" class="p-6 text-center text-sm text-muted">{"No matching vocabulary"}</div> }
 
             </div>
-            <super::super::pagination::StatsPagination subject="words" start={range_start} end={range_end}
+            <StatsPagination subject="words" start={range_start} end={range_end}
                 total={total} page={page} pages={pages} disabled={loading || failure.is_some()}
                 on_previous={previous} on_next={next} />
 

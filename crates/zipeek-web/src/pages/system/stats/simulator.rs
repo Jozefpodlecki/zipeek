@@ -44,6 +44,10 @@ pub(super) fn demo_grammar() -> GrammarRecords {
     GRAMMAR.with(Clone::clone)
 }
 
+use crate::pages::system::stats::state::WordSort;
+use crate::pages::system::stats::query::query_words;
+use crate::pages::system::stats::query::PageRequest;
+use crate::pages::system::stats::query::WordQuery;
 use super::{
     data::{GrammarRecords, SessionRecord, SessionRecords, WordRecord, WordRecords},
     fixture::{EvidenceStatus, SAMPLE_SESSIONS},
@@ -246,13 +250,13 @@ mod tests {
                 .collect::<HashSet<_>>();
             assert_eq!(hanzi.len(), size);
             assert_ne!(records[0].hanzi, records[30].hanzi);
-            let query = super::super::query::WordQuery {
+            let query = WordQuery {
                 search: String::new(),
-                sort: super::super::state::WordSort::Alphabetical,
+                sort: WordSort::Alphabetical,
                 gap: None,
-                page: super::super::query::PageRequest::new(50, 100).unwrap(),
+                page: PageRequest::new(50, 100).unwrap(),
             };
-            let page = super::super::query::query_words(&records, &query).unwrap();
+            let page = query_words(&records, &query).unwrap();
             assert_eq!(page.total, size);
             assert_eq!(page.records.len(), 100);
             assert!(page.validate(query.page).is_ok());

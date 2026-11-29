@@ -17,6 +17,8 @@ mod drag;
 mod reducer;
 mod selected_characters;
 mod state;
+mod timing;
+mod character_bank_tile;
 mod validation;
 
 use character_bank::CharacterBank;

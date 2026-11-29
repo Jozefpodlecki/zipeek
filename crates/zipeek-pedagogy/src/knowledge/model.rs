@@ -1,5 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::AssessmentEvent;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
 pub enum KnowledgeCategory {
     Pinyin,
@@ -83,7 +85,7 @@ pub struct KnowledgeState {
     pub day: Option<DailyProgress>,
     pub seen_attempts: BTreeSet<String>,
     pub required_readings: BTreeSet<String>,
-    pub observations: Vec<super::AssessmentEvent>,
+    pub observations: Vec<AssessmentEvent>,
 }
 
 impl KnowledgeState {

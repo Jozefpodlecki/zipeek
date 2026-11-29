@@ -1,4 +1,4 @@
-use super::super::super::generated_session::GeneratedPractice;
+use crate::pages::practice::generated_session::GeneratedPractice;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 

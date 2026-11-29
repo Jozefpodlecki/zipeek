@@ -23,7 +23,7 @@ pub(super) fn drawer_preferences() -> Html {
                     let path = route.to_path();
                     let checked = required || !hidden.contains(&path);
                     let storage = environment.local_storage.clone();
-                    let window = environment.window.clone();
+                    let notifications = environment.notifications.navigation.clone();
                     let hidden = hidden.clone();
                     let error = error.clone();
                     let onchange = Callback::from(move |event: Event| {
@@ -37,9 +37,7 @@ pub(super) fn drawer_preferences() -> Html {
                             Ok(()) => {
                                 hidden.set(PreferencesStore::new(&storage).read().hidden_drawer_items);
                                 error.set(None);
-                                if let Ok(change) = web_sys::Event::new("zipeek-navigation-change") {
-                                    let _ = window.dispatch_event(&change);
-                                }
+                                notifications.publish();
                             }
                             Err(message) => error.set(Some(message)),
                         }

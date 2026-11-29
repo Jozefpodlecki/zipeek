@@ -12,7 +12,7 @@ use lifecycle::use_cloud_lifecycle;
 use setup::CloudSetupState;
 use std::{cell::Cell, rc::Rc};
 
-use crate::hooks::use_dictionary;
+use crate::hooks::use_word_query_service;
 use crate::hooks::use_word_sets;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -23,7 +23,7 @@ use crate::hooks::use_app_environment;
 #[function_component(CloudMatchPage)]
 pub fn cloud_match_page() -> Html {
     let environment = use_app_environment();
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let sets = use_word_sets();
     let setup = use_reducer_eq(CloudSetupState::default);
     let pool = use_state(|| None::<CloudPoolResult>);
@@ -55,7 +55,7 @@ pub fn cloud_match_page() -> Html {
     let loaded_pool = current_result(&pool_key, &pool);
 
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let pool = pool.clone();
         let session = session.clone();
         use_effect_with(pool_key.clone(), move |key| {
@@ -66,7 +66,7 @@ pub fn cloud_match_page() -> Html {
             session.dispatch(CloudAction::ReturnToSetup);
             wasm_bindgen_futures::spawn_local(async move {
                 let result = vocabulary::load_pairs(
-                    &dictionary,
+                    &word_queries,
                     &key.source,
                     key.standard,
                     key.level,

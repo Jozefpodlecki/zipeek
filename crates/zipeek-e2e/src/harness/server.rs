@@ -1,3 +1,5 @@
+#[cfg(test)]
+use crate::artifacts::run_directory;
 use std::fs;
 use std::{
     fs::File,
@@ -462,7 +464,7 @@ mod tests {
 
     #[test]
     fn listening_http_server_is_not_ready_until_it_serves_the_app() -> HarnessResult<()> {
-        let output = super::super::artifacts::run_directory("http-readiness")?;
+        let output = run_directory("http-readiness")?;
         let port = available_port()?;
         let mut command = Command::new("node");
         command
@@ -488,7 +490,7 @@ mod tests {
     #[test]
     fn readiness_failure_reaps_owned_process_and_preserves_unrelated_listener() -> HarnessResult<()>
     {
-        let output = super::super::artifacts::run_directory("startup-failure")?;
+        let output = run_directory("startup-failure")?;
         let unrelated = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
         let unused = available_port()?;
         let mut process = sleeper(&output, "hang")?;
@@ -503,7 +505,7 @@ mod tests {
 
     #[test]
     fn early_server_exit_reports_original_status_and_output() -> HarnessResult<()> {
-        let output = super::super::artifacts::run_directory("early-exit")?;
+        let output = run_directory("early-exit")?;
         let mut process = sleeper(&output, "exit")?;
         let error = process
             .ready(available_port()?, Duration::from_secs(3))
@@ -517,7 +519,7 @@ mod tests {
 
     #[test]
     fn dropping_guard_reaps_process_even_during_unwind() -> HarnessResult<()> {
-        let output = super::super::artifacts::run_directory("unwind")?;
+        let output = run_directory("unwind")?;
         let process = sleeper(&output, "hang")?;
         let pid = process.child.id();
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
@@ -534,7 +536,7 @@ mod tests {
 
     #[test]
     fn dropping_server_guard_stops_descendant_listener() -> HarnessResult<()> {
-        let output = super::super::artifacts::run_directory("descendant")?;
+        let output = run_directory("descendant")?;
         let port = available_port()?;
         let mut command = Command::new("node");
         command

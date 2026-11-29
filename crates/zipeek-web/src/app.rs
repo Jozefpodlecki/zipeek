@@ -1,10 +1,8 @@
-use gloo::events::EventListener;
-use wasm_bindgen::JsCast;
-use web_sys::{ErrorEvent, PromiseRejectionEvent};
 use yew::*;
 use yew_router::{HashRouter, Switch};
 
 use crate::components::desktop_lifecycle::DesktopLifecycle;
+use crate::services::{browser_error_monitor::BrowserErrorMonitor, browser_storage_events::BrowserStorageEvents};
 use crate::{
     AppEnvironment,
     components::{
@@ -17,28 +15,14 @@ use crate::{
 
 #[function_component(App)]
 pub fn app(props: &AppEnvironment) -> Html {
-    let AppEnvironment { window, .. } = props;
-
     {
-        let window = window.clone();
+        let window = props.window.clone();
+        let storage = props.local_storage.clone();
+        let notifications = props.notifications.clone();
         use_effect_with((), move |_| {
-            let error_listener = EventListener::new(&window, "error", move |event| {
-                let error_event = event.clone().unchecked_into::<ErrorEvent>();
-                let message = error_event.message();
-                web_sys::console::error_1(&format!("Fatal: {}", message).into());
-            });
-
-            let rejection_listener =
-                EventListener::new(&window, "unhandledrejection", move |event| {
-                    let rejection = event.clone().unchecked_into::<PromiseRejectionEvent>();
-                    let reason = rejection.reason();
-                    web_sys::console::error_2(&"Unhandled rejection:".into(), &reason);
-                });
-
-            move || {
-                drop(error_listener);
-                drop(rejection_listener);
-            }
+            let error_monitor = BrowserErrorMonitor::new(&window);
+            let storage_events = BrowserStorageEvents::new(&window, &storage, notifications);
+            move || drop((error_monitor, storage_events))
         });
     }
 

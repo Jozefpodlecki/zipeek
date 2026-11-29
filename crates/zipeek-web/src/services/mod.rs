@@ -1,3 +1,6 @@
+pub(crate) mod performance_clock;
+pub(crate) mod browser_error_monitor;
+pub(crate) mod browser_storage_events;
 pub(crate) mod ai;
 pub(crate) mod app_reset;
 pub mod database;

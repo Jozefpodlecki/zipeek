@@ -1,6 +1,6 @@
 use crate::services::practice_session_store::ExerciseConfiguration;
 
-use super::super::super::sentence_transformation::SentenceTransformation;
+use crate::pages::practice::sentence_transformation::SentenceTransformation;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 

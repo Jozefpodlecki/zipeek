@@ -5,7 +5,7 @@ use crate::services::database::DictionaryMeaning;
 mod data;
 mod meaning_navigator;
 
-use crate::hooks::use_dictionary;
+use crate::hooks::use_word_query_service;
 use wasm_bindgen::prelude::*;
 use yew::prelude::*;
 
@@ -30,7 +30,7 @@ pub struct WordSpotlightProps {
 #[function_component(WordSpotlight)]
 pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
     let ai_client = use_app_environment().ai;
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let environment = use_app_environment();
     let mounted = use_mut_ref(|| true);
     {
@@ -46,7 +46,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
         use_state(|| None::<Result<(Word, Vec<DictionaryMeaning>, Vec<BrowseRelation>), String>>);
     let meaning_index = use_state(|| 0_usize);
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let meaning_index = meaning_index.clone();
         let result = result.clone();
         let day = if props.daily { Some(day) } else { None };
@@ -57,7 +57,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
             result.set(None);
             meaning_index.set(0);
             wasm_bindgen_futures::spawn_local(async move {
-                let loaded = data::load(&dictionary, day).await;
+                let loaded = data::load(&word_queries, day).await;
                 if pending.get() {
                     result.set(Some(loaded));
                 }

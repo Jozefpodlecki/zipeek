@@ -5,7 +5,6 @@ use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 
 use crate::{hooks::use_app_environment, preferences::PreferencesStore, route::Route};
-use gloo::events::EventListener;
 
 fn active(current: Option<&Route>, destination: &Route) -> bool {
     match destination {
@@ -206,7 +205,7 @@ pub fn navigation(props: &NavigationProps) -> Html {
     let hidden = use_state(move || PreferencesStore::new(&storage).read().hidden_drawer_items);
     {
         let storage = environment.local_storage.clone();
-        let window = environment.window.clone();
+        let notifications = environment.notifications.navigation.clone();
         let hidden = hidden.clone();
         use_effect_with((), move |_| {
             let reload = {
@@ -214,15 +213,8 @@ pub fn navigation(props: &NavigationProps) -> Html {
                 let storage = storage.clone();
                 move || hidden.set(PreferencesStore::new(&storage).read().hidden_drawer_items)
             };
-            let same_tab = EventListener::new(&window, "zipeek-navigation-change", {
-                let reload = reload.clone();
-                move |_| reload()
-            });
-            let other_tab = EventListener::new(&window, "storage", move |_| reload());
-            move || {
-                drop(same_tab);
-                drop(other_tab);
-            }
+            let subscription = notifications.subscribe(reload);
+            move || drop(subscription)
         });
     }
     let debug_navigation = if cfg!(debug_assertions) {

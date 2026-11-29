@@ -5,11 +5,11 @@ use std::{
 
 use animato::{Easing, Tween, Update};
 use gloo::timers::callback::Interval;
-use js_sys::{Date, Function, Reflect};
+use js_sys::{Function, Reflect};
 use wasm_bindgen::{JsCast, JsValue};
 use yew::prelude::*;
 
-use crate::hooks::use_app_environment;
+use crate::hooks::{use_app_environment, use_performance_clock};
 
 #[derive(Properties, PartialEq)]
 pub(super) struct ExerciseTransitionProps {
@@ -39,6 +39,7 @@ fn prefers_reduced_motion(window: &web_sys::Window) -> bool {
 #[function_component(ExerciseTransition)]
 pub(super) fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
     let environment = use_app_environment();
+    let clock = use_performance_clock();
     let region = use_node_ref();
     let displayed = use_state(|| (props.step_id.clone(), props.children.clone()));
     let requested = props.step_id.clone();
@@ -75,12 +76,12 @@ pub(super) fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
                 .easing(Easing::EaseOutCubic)
                 .build();
             let swapped = Rc::new(Cell::new(false));
-            let last_frame = Rc::new(Cell::new(Date::now()));
+            let last_frame = Rc::new(Cell::new(clock.now_ms()));
             let timer = Rc::new(RefCell::new(None::<Interval>));
             let timer_for_tick = timer.clone();
             let tick_region = region.clone();
             let interval = Interval::new(16, move || {
-                let now = Date::now();
+                let now = clock.now_ms();
                 let elapsed = ((now - last_frame.replace(now)) / 1000.0).clamp(0.0, 0.1);
                 tween.update(elapsed as f32);
                 let progress = tween.value();

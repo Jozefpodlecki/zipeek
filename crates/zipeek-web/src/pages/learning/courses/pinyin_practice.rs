@@ -197,12 +197,13 @@ pub fn grade(module: usize, answers: &[Option<usize>; 2]) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::pages::learning::courses::catalog::PINYIN_LESSONS;
+use super::*;
     #[test]
     fn each_lesson_has_two_valid_checks() {
         assert_eq!(
             PINYIN_CHECKS.len(),
-            super::super::catalog::PINYIN_LESSONS.len()
+            PINYIN_LESSONS.len()
         );
         for questions in PINYIN_CHECKS {
             for question in questions {

@@ -120,6 +120,8 @@ impl yew::Reducible for Revision {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct AppNotifications {
     pub configuration: Notifications,
+    pub navigation: Notifications,
+    pub word_sets: Notifications,
     pub recording: Notifications,
     pub sessions: Notifications,
     pub speech: SpeechNotifications,

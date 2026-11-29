@@ -3,7 +3,7 @@ mod insights;
 mod results;
 mod state;
 
-use crate::hooks::use_dictionary;
+use crate::hooks::use_word_query_service;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::{HtmlTextAreaElement, KeyboardEvent};
 use yew::prelude::*;
@@ -55,7 +55,7 @@ mod translation_error_tests {
 pub fn sentence_translator_page() -> Html {
     let ai_client = crate::hooks::use_app_environment().ai;
     let environment = use_app_environment();
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let state = use_reducer(TranslatorState::default);
     let generation = use_mut_ref(|| 0_u64);
     let copy_generation = use_mut_ref(|| 0_u64);
@@ -83,7 +83,7 @@ pub fn sentence_translator_page() -> Html {
 
     let on_translate = {
         let ai_client = ai_client.clone();
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let state = state.clone();
         let generation = generation.clone();
         Callback::from(move |_: ()| {
@@ -101,7 +101,7 @@ pub fn sentence_translator_page() -> Html {
 
             let state = state.clone();
             let generation = generation.clone();
-            let dictionary = dictionary.clone();
+            let word_queries = word_queries.clone();
             let ai_client = ai_client.clone();
             spawn_local(async move {
                 let response = ai_client
@@ -130,15 +130,10 @@ pub fn sentence_translator_page() -> Html {
                         } = outcome;
                         let mut verified = None;
                         if let Some(ref details) = analysis {
-                            let result = async {
-                                let database =
-                                    dictionary.database().map_err(|error| error.to_string())?;
-                                database
-                                    .verify_sentence_vocabulary(&details.vocabulary)
-                                    .await
-                                    .map_err(|error| error.to_string())
-                            }
-                            .await;
+                            let result = word_queries
+                                .verify_sentence_vocabulary(&details.vocabulary)
+                                .await
+                                .map_err(|error| error.to_string());
                             if *generation.borrow() != ticket {
                                 return;
                             }

@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use super::registry;
+use super::{loading_character_hunt::LoadingCharacterHunt, registry};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
@@ -101,7 +101,7 @@ fn render_generation_error(
 
 fn render_generation_status(step: &PracticeStep, vocabulary: &HashMap<String, String>) -> Html {
     if step.exercise_id == "image-vocabulary" {
-        html! { <super::loading_character_hunt::LoadingCharacterHunt key={step.id.clone()} vocabulary={vocabulary.clone()} /> }
+        html! { <LoadingCharacterHunt key={step.id.clone()} vocabulary={vocabulary.clone()} /> }
     } else {
         html! {
             <div

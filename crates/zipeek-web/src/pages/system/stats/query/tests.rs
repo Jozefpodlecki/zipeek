@@ -3,8 +3,9 @@ use std::collections::BTreeSet;
 
 #[cfg(test)]
 mod tests {
-    use super::super::super::data::{
+    use crate::pages::system::stats::data::{
         demo_grammar_for_tests, demo_sessions_for_tests, demo_words_for_tests,
+        DemoStatisticsSource,
     };
     use super::super::selectors::needs_review;
     use super::super::*;
@@ -317,7 +318,7 @@ mod tests {
 
     #[test]
     fn select_all_uses_bounded_page_queries_and_stable_id_order() {
-        let source = super::super::super::data::DemoStatisticsSource;
+        let source = DemoStatisticsSource;
         let query = word_query(2, 10);
         let ids = futures::executor::block_on(matching_word_ids(&source, query, 250)).unwrap();
         assert_eq!(ids.len(), 240);
@@ -340,7 +341,7 @@ mod tests {
 
     #[test]
     fn select_all_rejects_large_matching_sets_before_creating_selection() {
-        let source = super::super::super::data::DemoStatisticsSource;
+        let source = DemoStatisticsSource;
         let result = futures::executor::block_on(matching_word_ids(&source, word_query(0, 10), 10));
         assert_eq!(result, Err(QueryError::TooManyMatches));
     }

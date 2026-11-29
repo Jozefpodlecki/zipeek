@@ -2,7 +2,7 @@ use super::track_navigation::{CourseTrack, CourseTrackNavigation};
 use crate::{
     components::providers::word_sets_provider::WordSetsCommand,
     contexts::database::DatabaseStatus,
-    hooks::{use_database_commands, use_database_status, use_dictionary, use_word_sets},
+    hooks::{use_database_commands, use_database_status, use_word_query_service, use_word_sets},
     services::word_sets::{COURSE_WORD_SET_SIZE, CourseWordSetSource},
 };
 use std::{
@@ -51,14 +51,14 @@ fn cache_insert(cache: &mut WordCache, index: usize, words: Rc<Vec<Word>>) {
 #[function_component(VocabularyCoursePage)]
 pub fn vocabulary_course_page() -> Html {
     let state = use_reducer_eq(VocabularyState::default);
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let database_status = use_database_status();
     let database_commands = use_database_commands();
     let sets = use_word_sets();
     let cache = use_mut_ref(WordCache::new);
 
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let state = state.clone();
         let cache = cache.clone();
         let database_status = database_status.clone();
@@ -98,7 +98,7 @@ pub fn vocabulary_course_page() -> Html {
                                 result: Ok(words),
                             });
                         } else {
-                            let dictionary = dictionary.clone();
+                            let word_queries = word_queries.clone();
                             let cache = cache.clone();
                             let state = state.clone();
                             wasm_bindgen_futures::spawn_local(async move {
@@ -106,10 +106,8 @@ pub fn vocabulary_course_page() -> Html {
                                     let course = COURSES.get(index).ok_or_else(|| {
                                         "Vocabulary collection unavailable".to_owned()
                                     })?;
-                                    let database =
-                                        dictionary.database().map_err(|error| error.to_string())?;
-                                    let matches = database
-                                        .words_by_simplified(course.hanzi)
+                                    let matches = word_queries
+                                        .by_simplified(course.hanzi)
                                         .await
                                         .map_err(|error| error.to_string())?;
                                     data::resolve_course_words(course, matches).map(Rc::new)

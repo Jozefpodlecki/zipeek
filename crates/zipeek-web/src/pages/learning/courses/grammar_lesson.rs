@@ -1,3 +1,5 @@
+#[cfg(test)]
+use crate::pages::learning::courses::curriculum::AUTHORED_GRAMMAR_SLUGS;
 use super::curriculum::{authored_grammar_region, authored_grammar_region_from_slug};
 use super::curriculum_registry::{registry_course, registry_entry};
 use super::grammar_ai_example::GrammarAiExample;
@@ -220,7 +222,7 @@ mod route_tests {
 
     #[test]
     fn only_published_authored_slugs_are_accepted() {
-        for slug in super::super::curriculum::AUTHORED_GRAMMAR_SLUGS {
+        for slug in AUTHORED_GRAMMAR_SLUGS {
             assert!(authored_course_from_slug(slug).is_some());
         }
         for slug in ["", "unknown", "../intro", "topic", "assessment", "INTRO"] {

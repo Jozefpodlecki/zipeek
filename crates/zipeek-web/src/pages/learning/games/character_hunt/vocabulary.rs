@@ -4,14 +4,13 @@ use zipeek_core::{Word, WordId};
 use zipeek_exercises::character_hunt::Candidate;
 
 use super::config::VocabularySource;
-use crate::contexts::database::Dictionary;
+use crate::services::database::WordQueryService;
 use crate::services::practice_filter_source;
 
 pub(super) async fn load_candidates(
-    dictionary: &Dictionary,
+    words: &WordQueryService,
     source: &VocabularySource,
 ) -> Result<Vec<Candidate>, String> {
-    let database = dictionary.database().map_err(|error| error.to_string())?;
     let words = match source {
         VocabularySource::WordSet(ids) => {
             if ids.is_empty() {
@@ -21,19 +20,19 @@ pub(super) async fn load_candidates(
                 .iter()
                 .map(|id| WordId::try_from(i64::from(*id)).map_err(|error| error.to_string()))
                 .collect::<Result<BTreeSet<_>, _>>()?;
-            database
-                .words_by_ids(&keys)
+            words
+                .by_ids(&keys)
                 .await
                 .map_err(|error| error.to_string())?
         }
-        VocabularySource::Hsk { standard, level } => database
+        VocabularySource::Hsk { standard, level } => words
             .game_words_for_hsk(*standard, *level)
             .await
             .map_err(|error| error.to_string())?,
         VocabularySource::Filters(encoded) => {
             let filters = practice_filter_source::decode(encoded)?;
-            database
-                .character_hunt_words_for_filters(&filters)
+            words
+                .character_hunt_for_filters(&filters)
                 .await
                 .map_err(|error| error.to_string())?
         }

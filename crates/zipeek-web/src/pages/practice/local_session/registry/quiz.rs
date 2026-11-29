@@ -1,7 +1,7 @@
 use crate::services::practice_generated::GeneratedInstance;
 use crate::services::practice_session_store::ExerciseConfiguration;
 
-use super::super::super::local_quiz_session::{LocalQuizMode, LocalQuizSession};
+use crate::pages::practice::local_quiz_session::{LocalQuizMode, LocalQuizSession};
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 

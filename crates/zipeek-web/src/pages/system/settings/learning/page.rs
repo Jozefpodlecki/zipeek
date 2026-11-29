@@ -1,3 +1,4 @@
+use crate::pages::system::personal_storage::PersonalStoragePanel;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -20,7 +21,7 @@ pub(crate) fn learning_settings() -> Html {
                 <RecordingControl />
                 <LearningProgress />
             </div>
-            <super::super::super::personal_storage::PersonalStoragePanel />
+            <PersonalStoragePanel />
             <LearningDiagnostics />
         </div>
     }

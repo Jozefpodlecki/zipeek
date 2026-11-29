@@ -183,7 +183,7 @@ pub fn appearance_provider(props: &AppearanceProviderProps) -> Html {
     let select_preset = {
         let preset = preset.clone();
         let storage = props.storage.clone();
-        let document = props.document.clone();
+        let document = props.browser_document.clone();
         let transition = theme_transition.clone();
         Callback::from(move |new_preset: Preset| {
             if *preset != new_preset {
@@ -199,7 +199,7 @@ pub fn appearance_provider(props: &AppearanceProviderProps) -> Html {
     };
     let preview_preset = {
         let preset = preset.clone();
-        let document = props.document.clone();
+        let document = props.browser_document.clone();
         let transition = theme_transition.clone();
         Callback::from(move |new_preset: Preset| {
             if *preset != new_preset {

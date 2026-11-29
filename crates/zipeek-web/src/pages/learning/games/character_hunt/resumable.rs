@@ -1,7 +1,7 @@
 use std::{cell::Cell, collections::HashMap, rc::Rc};
 
 use crate::{
-    hooks::use_dictionary,
+    hooks::use_word_query_service,
     pages::practice::{instruction::InstructionIcon, surface::ExerciseSurface},
 };
 use yew::prelude::*;
@@ -22,14 +22,14 @@ pub struct ResumableCharacterHuntProps {
 
 #[function_component(ResumableCharacterHunt)]
 pub fn resumable_character_hunt(props: &ResumableCharacterHuntProps) -> Html {
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let candidates = use_state(|| None::<(VocabularySource, Result<Vec<Candidate>, String>)>);
     let configuration = HuntConfig::from_query(&props.vocabulary);
     let source = configuration.vocabulary;
     let difficulty = configuration.difficulty;
 
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let candidates = candidates.clone();
         use_effect_with(source.clone(), move |source| {
             let active = Rc::new(Cell::new(true));
@@ -37,7 +37,7 @@ pub fn resumable_character_hunt(props: &ResumableCharacterHuntProps) -> Html {
             let source = source.clone();
             candidates.set(None);
             wasm_bindgen_futures::spawn_local(async move {
-                let loaded = load_candidates(&dictionary, &source).await;
+                let loaded = load_candidates(&word_queries, &source).await;
                 if pending.get() {
                     candidates.set(Some((source, loaded)));
                 }

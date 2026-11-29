@@ -12,7 +12,7 @@ use zipeek_browser::recognition_workspace::{
 };
 
 use crate::{
-    hooks::{use_app_environment, use_dictionary},
+    hooks::{use_app_environment, use_word_query_service},
     services::ai,
 };
 use controls::RecognitionControls;
@@ -42,7 +42,7 @@ pub fn recognize_hanzi_page() -> Html {
     let results_panel = use_node_ref();
     let workspace = use_mut_ref(|| None::<RecognitionWorkspace>);
     let environment = use_app_environment();
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let state = use_reducer(RecognitionState::default);
     let active = use_mut_ref(|| true);
     let model_configured = !ai_client.configuration().model.trim().is_empty();
@@ -51,7 +51,7 @@ pub fn recognize_hanzi_page() -> Html {
         let canvas = canvas.clone();
         let file_input = file_input.clone();
         let window = environment.window.clone();
-        let document = environment.document.clone();
+        let document = environment.browser_document.clone();
         let workspace = workspace.clone();
         let active = active.clone();
         let state = state.clone();
@@ -161,7 +161,7 @@ pub fn recognize_hanzi_page() -> Html {
         let workspace = workspace.clone();
         let state = state.clone();
         let active = active.clone();
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         Callback::from(move |_: MouseEvent| {
             if state.busy || !state.input.has_input() {
                 return;
@@ -182,7 +182,7 @@ pub fn recognize_hanzi_page() -> Html {
             state.dispatch(RecognitionAction::Begin);
             let state = state.clone();
             let active = active.clone();
-            let dictionary = dictionary.clone();
+            let word_queries = word_queries.clone();
             let ai_client = ai_client.clone();
             wasm_bindgen_futures::spawn_local(async move {
                 let config = ai_client.configuration();
@@ -198,11 +198,10 @@ pub fn recognize_hanzi_page() -> Html {
                         .complete_recognition(&config.url, &config.model, messages)
                         .await?;
                     let candidates: Vec<String> = parse_candidates(&raw)?;
-                    let database = dictionary.database().map_err(|error| error.to_string())?;
-                    let mut hits = Vec::new();
+                                        let mut hits = Vec::new();
                     for candidate in candidates {
-                        let words = database
-                            .write_hanzi_unified_search(&candidate, "", 20)
+                        let words = word_queries
+                            .write_hanzi_search(&candidate, "", 20)
                             .await
                             .map_err(|error| error.to_string())?;
                         let dictionary = words

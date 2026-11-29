@@ -1,6 +1,5 @@
 use std::rc::Rc;
 
-use gloo::events::EventListener;
 use yew::prelude::*;
 
 use crate::services::practice_session_store::inventory::PracticeSessionInventory;
@@ -30,12 +29,10 @@ pub(crate) fn use_practice_session_inventory() -> PracticeInventory {
     {
         let revision = revision.clone();
         let notifications = environment.notifications.sessions.clone();
-        let window = environment.window.clone();
         use_effect_with((), move |_| {
             let current = revision.clone();
             let subscription = notifications.subscribe(move || current.dispatch(()));
-            let external = EventListener::new(&window, "storage", move |_| revision.dispatch(()));
-            move || drop((subscription, external))
+            move || drop(subscription)
         });
     }
     let result = use_memo((store, revision.0), |(store, _)| {

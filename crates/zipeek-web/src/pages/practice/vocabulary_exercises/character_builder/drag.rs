@@ -1,11 +1,13 @@
 use super::{
     reducer::BuilderAction,
     state::{BuilderPhase, BuilderState},
+    timing::ClickSuppression,
 };
 use gloo::events::EventListener;
 use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen::JsCast;
 use web_sys::{Document, PointerEvent};
+use crate::services::performance_clock::PerformanceClock;
 use yew::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,7 +31,8 @@ pub(super) fn use_pointer_drag(
     document: &Document,
     state: &UseReducerHandle<BuilderState>,
     pointer_drag: &Rc<RefCell<Option<PointerDrag>>>,
-    suppress_click: &Rc<RefCell<f64>>,
+    suppress_click: &Rc<RefCell<ClickSuppression>>,
+    clock: &PerformanceClock,
     available: usize,
     capacity: usize,
 ) {
@@ -37,6 +40,7 @@ pub(super) fn use_pointer_drag(
         let state = state.clone();
         let pointer_drag = pointer_drag.clone();
         let suppress_click = suppress_click.clone();
+        let clock = clock.clone();
         use_effect_with(
             (
                 state.selection.clone(),
@@ -51,6 +55,7 @@ pub(super) fn use_pointer_drag(
                     let target_document = document.clone();
                     let pointer_drag_for_up = pointer_drag.clone();
                     let suppress_click = suppress_click.clone();
+                    let clock = clock.clone();
                     let up = EventListener::new(document, "pointerup", move |event| {
                         let Some(drag) = pointer_drag_for_up.borrow_mut().take() else {
                             return;
@@ -88,7 +93,7 @@ pub(super) fn use_pointer_drag(
                                         capacity,
                                         slot: position,
                                     });
-                                    *suppress_click.borrow_mut() = js_sys::Date::now() + 350.0;
+                                    suppress_click.borrow_mut().start(&clock);
                                 }
                             }
                         } else if drag.was_placed
@@ -104,7 +109,7 @@ pub(super) fn use_pointer_drag(
                                 .position(|selected| *selected == drag.tile)
                             {
                                 state.dispatch(BuilderAction::Remove(index));
-                                *suppress_click.borrow_mut() = js_sys::Date::now() + 350.0;
+                                suppress_click.borrow_mut().start(&clock);
                             }
                         }
                     });

@@ -2,12 +2,11 @@ mod backup;
 mod feedback;
 mod manager;
 use self::{backup::WordSetBackup, feedback::WordSetMessages, manager::WordSetManager};
-use crate::hooks::use_word_sets;
+use crate::hooks::{use_required_navigator, use_word_sets};
 use crate::route::Route;
 use web_sys::{HtmlInputElement, HtmlTextAreaElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::use_navigator;
 
 use crate::{
     components::WordSetsCommand,
@@ -18,18 +17,19 @@ use crate::{
 #[function_component(WordSetPanel)]
 pub(crate) fn word_set_panel() -> Html {
     let sets = use_word_sets();
-    let navigator = use_navigator();
+    let navigator = use_required_navigator();
     let open_selected_in_practice = {
         let navigator = navigator.clone();
         let target = sets.state.target.clone();
         Callback::from(move |_| {
-            if let (Some(navigator), Some(target)) = (&navigator, &target) {
-                let source = format!("saved:{target}");
-                if let Err(error) =
-                    navigator.push_with_query(&Route::PracticeSetup, &[("source", source.as_str())])
-                {
-                    log::error!("Could not open selected Word Set in Practice: {error}");
-                }
+            let Some(target) = &target else {
+                return;
+            };
+            let source = format!("saved:{target}");
+            if let Err(error) =
+                navigator.push_with_query(&Route::PracticeSetup, &[("source", source.as_str())])
+            {
+                log::error!("Could not open selected Word Set in Practice: {error}");
             }
         })
     };

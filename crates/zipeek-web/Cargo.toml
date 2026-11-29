@@ -65,6 +65,7 @@ features = [
     "HtmlCanvasElement",
     "CanvasRenderingContext2d",
     "PointerEvent",
+    "Performance",
     "DomTokenList",
     "SpeechSynthesis",
     "SpeechSynthesisUtterance",
@@ -78,6 +79,7 @@ features = [
     "Url",
     "DedicatedWorkerGlobalScope",
     "MessageEvent",
+    "StorageEvent",
     "BroadcastChannel"
 ]
 

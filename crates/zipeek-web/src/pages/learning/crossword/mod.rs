@@ -7,26 +7,23 @@ mod state;
 mod storage;
 mod workflow;
 
-use crate::hooks::use_dictionary;
+use crate::hooks::use_word_query_service;
 use gloo::timers::callback::Timeout;
-use std::collections::HashMap;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::use_location;
 use zipeek_exercises::{crossword::CrosswordWord, practice_draft::DictionaryFilters};
 
-use crate::hooks::use_app_environment;
+use crate::hooks::{use_app_environment, use_query_params};
 use state::{CrosswordAction, CrosswordState};
 use workflow::{CrosswordWorkflow, WorkflowAction};
 
 #[function_component(CrosswordPage)]
 pub fn crossword_page() -> Html {
     let environment = use_app_environment();
-    let dictionary = use_dictionary();
-    let initial_session_id = use_location()
-        .and_then(|location| location.query::<HashMap<String, String>>().ok())
-        .and_then(|query| query.get("session_id").cloned());
+    let word_queries = use_word_query_service();
+    let params = use_query_params();
+    let initial_session_id = params.get("session_id").cloned();
     let initial_environment = environment.clone();
     let session = use_reducer(move || {
         CrosswordState::from_environment(&initial_environment, initial_session_id.as_deref())
@@ -84,7 +81,7 @@ pub fn crossword_page() -> Html {
         Callback::from(move |band| workflow.dispatch(WorkflowAction::ToggleBand(band)))
     };
     let on_start = {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let session = session.clone();
         let workflow = workflow.clone();
         let environment = environment.clone();
@@ -99,7 +96,7 @@ pub fn crossword_page() -> Html {
             }
             let mut filters = DictionaryFilters::default();
             filters.hsk = workflow.bands.clone();
-            let dictionary = dictionary.clone();
+            let word_queries = word_queries.clone();
             let session = session.clone();
             let workflow = workflow.clone();
             let history = storage::load_rotation(&environment);
@@ -107,8 +104,7 @@ pub fn crossword_page() -> Html {
             let mounted = mounted.clone();
             spawn_local(async move {
                 let result = async {
-                    let db = dictionary.database().map_err(|e| e.to_string())?;
-                    let words = db.crossword_words_for_filters(&filters).await.map_err(|e| e.to_string())?;
+                    let words = word_queries.crossword_for_filters(&filters).await.map_err(|e| e.to_string())?;
                     let vocabulary: Vec<CrosswordWord> = words.into_iter().filter_map(|word| {
                         Some(CrosswordWord {
                             answer: word.simplified,

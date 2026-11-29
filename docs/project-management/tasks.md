@@ -1,3 +1,77 @@
+## R706 performance clock capability (2026-11-29)
+
+- [x] Wrap `web_sys::Performance` behind an application-owned `PerformanceClock` type.
+- [x] Provide `use_performance_clock()` for components inside `AppEnvironment`.
+- [x] Migrate CharacterBuilder click suppression and pointer-drop timing to the wrapper.
+- [x] Migrate stage entrance and practice transition elapsed-time measurements.
+- [x] Review remaining optional provider contexts without treating recoverable absence as a defect.
+- [ ] Build the WASM target and exercise drag/click suppression, landing/setup/dashboard transitions, and practice transitions.
+
+## R706 required navigator hook (2026-11-29)
+
+- [x] Define a dedicated required-router hook returning `Navigator` instead of `Option<Navigator>`.
+- [x] Migrate Word Set Panel, Settings, and Practice Setup to the required hook.
+- [x] Preserve query-navigation error reporting and optional Word Set selection.
+- [ ] Verify native and WASM builds, Settings deep links, Word Set practice launch, and Practice Setup routing.
+
+## R706 Yew composition cleanup (2026-11-29)
+
+- [x] Convert Settings `navigation::view(...)` into `SettingsNavigation` with typed named props.
+- [x] Replace deeply qualified Yew tags in Practice, Pinyin Courses and Not Found with explicit imports.
+- [x] Make the pedagogy knowledge model's `AssessmentEvent` import explicit.
+- [ ] Review remaining positional view helpers for genuine component boundaries rather than mechanically converting every pure formatting helper.
+- [ ] Verify the WIP with native/WASM builds and Settings and Practice browser interaction tests.
+
+## R706 injected storage and typed observer follow-ups (2026-11-29)
+
+- [x] Move saved Word Sets reducer/provider persistence through `WordSetsStore` instead of passing raw `Storage` into the reducer.
+- [x] Pass typed HSK default preferences into Practice Setup flow construction.
+- [x] Centralize repeated route HashMap queries in `use_query_params()` where the route does not use a typed query model.
+- [x] Replace recognition theme inline JS MutationObserver with typed browser bindings and explicit listener teardown.
+- [ ] Continue migrating remaining browser-local storage consumers to appropriate domain capabilities, keeping existing persistence contracts unchanged unless explicitly approved.
+- [ ] Validate this unverified batch with native/WASM Cargo builds and recognition, Word Sets, and practice setup browser flows.
+
+## R706 ready-database capability migration
+
+- [x] Move Icon Pairs, mini-game word loading, Crossword, and Write Hanzi to the injected ready-only `WordQueryService`.
+- [ ] Continue reviewing Word Spotlight, browse/results, translation, handwriting, and diagnostics for appropriately scoped ready-only database capabilities.
+- [ ] Review remaining JS reflection in AI configuration against existing typed model support.
+- [ ] Build and test the recent Yew and browser refactor series on Windows and WASM before considering it accepted.
+
+## R706 ready-only word query capability expansion (2026-11-29)
+
+- [x] Route Cloud Match vocabulary loading through `WordQueryService`.
+- [x] Route standalone and resumable Character Hunt vocabulary loading through `WordQueryService`.
+- [x] Route saved Word Sets page vocabulary retrieval through `WordQueryService`.
+- [x] Move word-by-ID and Character Hunt filter queries into the ready-only capability and remove selected triple-parent statistics test paths.
+- [ ] Build and test workspace and WASM frontend; check HSK, Word Sets and filtered Character Hunt loading in the browser.
+- [ ] Continue domain-specific migration of other database consumers only after integration feedback.
+
+## R706 typed browser speech events and module-path cleanup (2026-11-29)
+
+- [x] Replace reflective MediaRecorder `ondataavailable` and `onstop` assignments with typed `web-sys` setters.
+- [x] Replace WebSocket open/error/close/message event assignments with typed setters and typed `MessageEvent` payload access.
+- [x] Consolidate the connect event race to one awaited completion with cleanup on error or dropped future.
+- [x] Replace HTML audio playback event assignments and abort signal listener reflection with typed browser APIs.
+- [x] Normalize selected deep module paths in practice registries, statistics tests and learning settings.
+- [ ] Build and test workspace plus `wasm32-unknown-unknown` target; browser-test recording, playback, live connection failure and cancellation.
+
+## R706 monotonic UI timing and CharacterBank tile extraction (2026-11-29)
+
+- [x] Enable the pinned `web-sys` Performance binding in `zipeek-web` and inject the clock from `AppEnvironment`.
+- [x] Use `ClickSuppression` for the CharacterBuilder click/drag interaction deadline, avoiding wall-clock jumps.
+- [x] Change Animato stage and exercise transition frame intervals to monotonic elapsed time.
+- [x] Extract CharacterBankTile and move per-tile event handlers out of the bank render loop.
+- [ ] Run Rust formatting, locked WASM build, relevant tests and browser drag/touch and reduced-motion acceptance.
+
+## R706 word-query injection and Listening Choice composition (2026-11-29)
+
+- [x] Fix CLI duplicate `fs` import shown in the supplied build log.
+- [x] Construct ready-only `WordQueryService` at the database boundary and migrate three practice consumers.
+- [x] Split Listening Choice into reducer, page and question/answer components.
+- [ ] Compile the workspace and WASM frontend on Windows, then fix compiler diagnostics.
+- [ ] Browser-test Listening Choice switching, answer selection, speech playback, and practice vocabulary sources.
+
 ## R706 application stage and theme transitions (2026-11-29)
 
 - [x] Introduce reusable Animato stage animation for landing and onboarding.
@@ -183,3 +257,7 @@
 - Run locked WASM build and Yew tests after typed speech notifications, `CharacterSlot` extraction, and `ProbeSchedule` consolidation.
 - Validate browser speech fallback and unavailable toasts, CharacterBuilder keyboard/touch/drag/drop and 350 ms click suppression, and service-monitor cancellation/backoff in the running desktop and hosted UI.
 - Review any remaining raw `EventListener` usage individually; genuine DOM listeners may remain.
+
+- R706 ready-query continuation: migrated Word Spotlight, Browse meanings and relations, vocabulary courses, Hanzi recognition, Character Hunt fallback, sentence verification and translation practice vocabulary into injected WordQueryService; no new dependencies or database changes. Native compilation and WASM checks not run for this handoff.
+
+- R706 WIP: Centralized browser cross-tab storage events with typed domain notifications (preferences/navigation/recording, saved Word Sets and practice sessions); switched drawer navigation updates to in-process notifications, and extracted an owned global browser error monitor. Unverified pending local build.

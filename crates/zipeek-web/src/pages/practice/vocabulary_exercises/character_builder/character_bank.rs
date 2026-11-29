@@ -1,8 +1,8 @@
-use web_sys::PointerEvent;
 use yew::prelude::*;
 use zipeek_core::Word;
 
 use super::super::character::reading_for_character;
+use super::character_bank_tile::CharacterBankTile;
 
 #[derive(Properties, PartialEq)]
 pub(super) struct CharacterBankProps {
@@ -27,47 +27,18 @@ pub(super) fn character_bank(props: &CharacterBankProps) -> Html {
             {for props.bank.iter().enumerate().map(|(tile, character)| {
                 let disabled = props.disabled || props.selected.contains(&tile) || props.selected.len() == props.capacity;
                 let reading = reading_for_character(*character, &props.word, &props.words);
-                let on_add = {
-                    let callback = props.on_add.clone();
-                    Callback::from(move |_: MouseEvent| callback.emit(tile))
-                };
-                let on_pointer_start = {
-                    let callback = props.on_pointer_start.clone();
-                    Callback::from(move |event: PointerEvent| {
-                        if event.pointer_type() != "mouse" && !disabled {
-                            callback.emit((tile, event.client_x(), event.client_y()));
-                        }
-                    })
-                };
-                let on_drag_start = {
-                    let callback = props.on_drag_start.clone();
-                    Callback::from(move |event: DragEvent| {
-                        if let Some(transfer) = event.data_transfer() {
-                            let _ = transfer.set_data("text/plain", &tile.to_string());
-                            transfer.set_effect_allowed("move");
-                        }
-                        callback.emit(tile);
-                    })
-                };
-                let on_drag_end = {
-                    let callback = props.on_drag_end.clone();
-                    Callback::from(move |_: DragEvent| callback.emit(()))
-                };
                 html! {
-                    <button
-                        type="button"
+                    <CharacterBankTile
+                        key={tile}
+                        tile={tile}
+                        character={*character}
+                        reading={reading}
                         disabled={disabled}
-                        onclick={on_add}
-                        draggable="true"
-                        ondragstart={on_drag_start}
-                        ondragend={on_drag_end}
-                        onpointerdown={on_pointer_start}
-                        class="touch-none min-h-20 min-w-20 flex flex-col items-center justify-center rounded-xl border border-line bg-raised disabled:opacity-30"
-                        lang="zh-Hans"
-                    >
-                        <span class="character-builder-hanzi" lang="zh-Hans">{character}</span>
-                        <span class="character-builder-reading text-muted" lang="zh-Latn" data-character-reading="">{reading}</span>
-                    </button>
+                        on_add={props.on_add.clone()}
+                        on_drag_start={props.on_drag_start.clone()}
+                        on_drag_end={props.on_drag_end.clone()}
+                        on_pointer_start={props.on_pointer_start.clone()}
+                    />
                 }
             })}
         </div>

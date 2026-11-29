@@ -78,10 +78,11 @@ pub(super) fn summarize(records: &[WordRecord]) -> InsightSummary {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pages::system::stats::data::demo_words_for_tests;
 
     #[test]
     fn recommendations_are_ordered_by_missing_evidence() {
-        let records = super::super::super::data::demo_words_for_tests();
+        let records = demo_words_for_tests();
         let result = summarize(&records);
         assert_eq!(result.priorities.len(), 4);
         assert!(

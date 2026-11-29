@@ -1,3 +1,4 @@
+use crate::hooks::use_query_params;
 use std::{
     cell::Cell,
     collections::{BTreeSet, HashMap},
@@ -5,12 +6,11 @@ use std::{
 };
 
 use yew::prelude::*;
-use yew_router::prelude::use_location;
 use zipeek_core::{Word, WordId};
 
 use crate::{
-    contexts::database::Dictionary,
-    hooks::{use_dictionary, use_word_sets},
+    hooks::{use_word_query_service, use_word_sets},
+    services::database::WordQueryService,
     services::word_sets::UserWordSet,
 };
 
@@ -97,19 +97,15 @@ impl GameVocabulary {
 
 #[hook]
 pub(super) fn use_game_vocabulary() -> (GameVocabulary, Vec<UserWordSet>) {
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let sets = use_word_sets();
     let available_sets = sets.state.sets.as_ref().ok().cloned().unwrap_or_default();
-    let location = use_location();
-    let query = location
-        .as_ref()
-        .and_then(|location| location.query::<HashMap<String, String>>().ok())
-        .unwrap_or_default();
+    let query = use_query_params();
     let source = GameSource::from_query(&query, &available_sets);
     let loaded = use_state_eq(|| None::<Rc<LoadedWords>>);
 
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let loaded = loaded.clone();
         let key = source.clone().ok();
         use_effect_with(key, move |source| {
@@ -119,7 +115,7 @@ pub(super) fn use_game_vocabulary() -> (GameVocabulary, Vec<UserWordSet>) {
             if let Some(source) = source.clone() {
                 if source != GameSource::Starter {
                     wasm_bindgen_futures::spawn_local(async move {
-                        let result = load_words(&dictionary, &source).await;
+                        let result = load_words(&word_queries, &source).await;
                         if pending.get() {
                             loaded.set(Some(Rc::new(LoadedWords { source, result })));
                         }
@@ -140,11 +136,10 @@ pub(super) fn use_game_vocabulary() -> (GameVocabulary, Vec<UserWordSet>) {
     (state, available_sets)
 }
 
-async fn load_words(dictionary: &Dictionary, source: &GameSource) -> Result<Vec<Word>, String> {
-    let database = dictionary.database().map_err(|error| error.to_string())?;
+async fn load_words(word_queries: &WordQueryService, source: &GameSource) -> Result<Vec<Word>, String> {
     match source {
         GameSource::Starter => Ok(Vec::new()),
-        GameSource::Hsk { standard, level } => database
+        GameSource::Hsk { standard, level } => word_queries
             .game_words_for_hsk(*standard, *level)
             .await
             .map_err(|error| error.to_string()),
@@ -156,8 +151,8 @@ async fn load_words(dictionary: &Dictionary, source: &GameSource) -> Result<Vec<
                 .iter()
                 .map(|id| WordId::try_from(i64::from(*id)).map_err(|error| error.to_string()))
                 .collect::<Result<BTreeSet<_>, _>>()?;
-            database
-                .words_by_ids(&ids)
+            word_queries
+                .by_ids(&ids)
                 .await
                 .map_err(|error| error.to_string())
         }

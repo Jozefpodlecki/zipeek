@@ -19,7 +19,7 @@ use media::{AudioDecoder, ObjectUrl, stop_tracks, wav_blob};
 use vad::{SpeechStopDetector, VadConfig};
 use web_sys::{
     AbortController, AnalyserNode, AudioContext, Blob, HtmlAudioElement, MediaRecorder,
-    MediaStream, MediaStreamAudioSourceNode, MediaStreamConstraints, Url,
+    MediaStream, MediaStreamAudioSourceNode, MediaStreamConstraints, BlobEvent, Url,
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -463,25 +463,17 @@ async fn playback_blob(
             }
         })
     };
-    assign(&audio, "onended", on_end.as_ref())?;
-    assign(&audio, "onerror", on_error.as_ref())?;
+    audio.set_onended(Some(on_end.as_ref().unchecked_ref()));
+    audio.set_onerror(Some(on_error.as_ref().unchecked_ref()));
     let signal = abort.signal();
-    invoke(
-        &signal,
-        "addEventListener",
-        &[JsValue::from_str("abort"), on_abort.as_ref().clone()],
-    )?;
+    signal.add_event_listener_with_callback("abort", on_abort.as_ref().unchecked_ref())?;
     let started = JsFuture::from(audio.play()?).await;
     if started.is_ok() {
         let _ = JsFuture::from(finished).await;
     }
-    let _ = assign(&audio, "onended", &JsValue::NULL);
-    let _ = assign(&audio, "onerror", &JsValue::NULL);
-    let _ = invoke(
-        &signal,
-        "removeEventListener",
-        &[JsValue::from_str("abort"), on_abort.as_ref().clone()],
-    );
+    audio.set_onended(None);
+    audio.set_onerror(None);
+    let _ = signal.remove_event_listener_with_callback("abort", on_abort.as_ref().unchecked_ref());
     started?;
     if !active(generation) {
         return Err(SpeechError::Cancelled.into());
@@ -772,7 +764,7 @@ async fn capture(
     let chunks = Rc::new(RefCell::new(Vec::<Blob>::new()));
     let on_data = {
         let chunks = chunks.clone();
-        Closure::<dyn FnMut(web_sys::BlobEvent)>::new(move |event: web_sys::BlobEvent| {
+        Closure::<dyn FnMut(BlobEvent)>::new(move |event: BlobEvent| {
             if let Some(blob) = event.data() {
                 if blob.size() > 0.0 {
                     chunks.borrow_mut().push(blob);
@@ -780,7 +772,7 @@ async fn capture(
             }
         })
     };
-    assign(&recorder, "ondataavailable", on_data.as_ref())?;
+    recorder.set_ondataavailable(Some(on_data.as_ref().unchecked_ref()));
     recorder.start()?;
     let window = environment.window;
     let mut deadline = None;
@@ -802,7 +794,7 @@ async fn capture(
     drop(deadline);
     if let Err(error) = deadline_result {
         let _ = recorder.stop();
-        let _ = assign(&recorder, "ondataavailable", &JsValue::NULL);
+        recorder.set_ondataavailable(None);
         return Err(error);
     }
     let no_speech = LOCAL.with(|cell| {
@@ -817,7 +809,7 @@ async fn capture(
     release_audio_meter(generation);
     if !active(generation) {
         let _ = recorder.stop();
-        let _ = assign(&recorder, "ondataavailable", &JsValue::NULL);
+        recorder.set_ondataavailable(None);
         return Err(SpeechError::Cancelled.into());
     }
     let resolver = Rc::new(RefCell::new(None::<Function>));
@@ -832,13 +824,13 @@ async fn capture(
             let _ = resolve.call0(&JsValue::NULL);
         }
     });
-    assign(&recorder, "onstop", on_stop.as_ref())?;
+    recorder.set_onstop(Some(on_stop.as_ref().unchecked_ref()));
     let stop_result = recorder.stop();
     if stop_result.is_ok() {
         let _ = JsFuture::from(stopped).await;
     }
-    let _ = assign(&recorder, "onstop", &JsValue::NULL);
-    let _ = assign(&recorder, "ondataavailable", &JsValue::NULL);
+    recorder.set_onstop(None);
+    recorder.set_ondataavailable(None);
     stop_result?;
     stop_tracks(&stream);
     LOCAL.with(|cell| {

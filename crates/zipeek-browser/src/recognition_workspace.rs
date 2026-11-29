@@ -2,38 +2,15 @@ use std::{cell::RefCell, fmt, rc::Rc};
 
 use crate::recognition_state::CanvasPoint;
 
-use js_sys::Function;
-use wasm_bindgen::{JsCast, JsValue, closure::Closure, prelude::*};
+use js_sys::Array;
+use crate::document::BrowserDocument;
+use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{
     CanvasRenderingContext2d, ClipboardEvent, Document, Event, EventTarget, File,
     HtmlCanvasElement, HtmlImageElement, HtmlInputElement, PointerEvent, Url, Window,
+    MutationObserver, MutationObserverInit, MediaQueryList,
 };
-
-#[wasm_bindgen(inline_js = r#"
-    export function observeRecognitionTheme(root, browserWindow, callback) {
-        const observer = new MutationObserver(callback);
-        observer.observe(root, {
-            attributes: true,
-            attributeFilter: ['class', 'data-theme', 'data-theme-preset', 'style']
-        });
-        const scheme = browserWindow.matchMedia?.('(prefers-color-scheme: dark)');
-        scheme?.addEventListener?.('change', callback);
-        return () => {
-            observer.disconnect();
-            scheme?.removeEventListener?.('change', callback);
-        };
-    }
-"#)]
-unsafe extern "C" {
-    #[wasm_bindgen(js_name = observeRecognitionTheme)]
-    #[wasm_bindgen(catch)]
-    fn observe_recognition_theme(
-        root: &web_sys::Element,
-        window: &Window,
-        callback: &Function,
-    ) -> Result<Function, JsValue>;
-}
 
 #[derive(Debug)]
 pub enum RecognitionWorkspaceError {
@@ -240,8 +217,10 @@ impl Drop for Listener {
 pub struct RecognitionWorkspace {
     drawing: Rc<RefCell<Drawing>>,
     listeners: Vec<Listener>,
-    theme_callback: Closure<dyn FnMut()>,
-    theme_cleanup: Function,
+    _theme_callback: Closure<dyn FnMut(Array, MutationObserver)>,
+    theme_observer: MutationObserver,
+    scheme_callback: Closure<dyn FnMut(Event)>,
+    color_scheme: Option<MediaQueryList>,
 }
 
 fn listen(
@@ -349,13 +328,13 @@ impl RecognitionWorkspace {
         canvas: &HtmlCanvasElement,
         input: &HtmlInputElement,
         window: &Window,
-        document: &Document,
+        document: &BrowserDocument,
         on_event: RecognitionWorkspaceCallback,
     ) -> Result<Self, RecognitionWorkspaceError> {
         let drawing = Rc::new(RefCell::new(Drawing {
             canvas: canvas.clone(),
             window: window.clone(),
-            document: document.clone(),
+            document: document.document().clone(),
             image: None,
             strokes: Vec::new(),
             pointer: None,
@@ -468,25 +447,50 @@ impl RecognitionWorkspace {
         })?;
 
         let theme_state = drawing.clone();
-        let theme_callback = Closure::wrap(Box::new(move || {
+        let repaint_theme = Rc::new(move || {
             let state = theme_state.borrow();
             if state.active {
                 if let Err(error) = state.repaint() {
                     state.error(error);
                 }
             }
-        }) as Box<dyn FnMut()>);
-        let root = document
-            .document_element()
-            .ok_or(RecognitionWorkspaceError::DocumentRootUnavailable)?;
-        let theme_cleanup =
-            observe_recognition_theme(&root, window, theme_callback.as_ref().unchecked_ref())
-                .map_err(|error| RecognitionWorkspaceError::browser("Observe theme", error))?;
+        });
+        let observer_repaint = repaint_theme.clone();
+        let theme_callback = Closure::<dyn FnMut(Array, MutationObserver)>::new(
+            move |_, _| observer_repaint(),
+        );
+        let theme_observer = MutationObserver::new(theme_callback.as_ref().unchecked_ref())
+            .map_err(|error| RecognitionWorkspaceError::browser("Create theme observer", error))?;
+        let options = MutationObserverInit::new();
+        options.set_attributes(true);
+        let attributes = Array::new();
+        for attribute in ["class", "data-theme", "data-theme-preset", "style"] {
+            attributes.push(&JsValue::from_str(attribute));
+        }
+        options.set_attribute_filter(&attributes);
+        theme_observer
+            .observe_with_options(document.root(), &options)
+            .map_err(|error| RecognitionWorkspaceError::browser("Observe theme", error))?;
+        let scheme_repaint = repaint_theme;
+        let scheme_callback = Closure::<dyn FnMut(Event)>::new(move |_| scheme_repaint());
+        let color_scheme = window
+            .match_media("(prefers-color-scheme: dark)")
+            .map_err(|error| RecognitionWorkspaceError::browser("Observe color scheme", error))?;
+        if let Some(scheme) = &color_scheme {
+            if let Err(error) = scheme.add_event_listener_with_callback(
+                "change", scheme_callback.as_ref().unchecked_ref(),
+            ) {
+                theme_observer.disconnect();
+                return Err(RecognitionWorkspaceError::browser("Observe color scheme", error));
+            }
+        }
         Ok(Self {
             drawing,
             listeners,
-            theme_callback,
-            theme_cleanup,
+            _theme_callback: theme_callback,
+            theme_observer,
+            scheme_callback,
+            color_scheme,
         })
     }
 
@@ -535,7 +539,12 @@ impl Drop for RecognitionWorkspace {
             state.image = None;
             state.strokes.clear();
         }
-        let _ = self.theme_cleanup.call0(&JsValue::UNDEFINED);
+        self.theme_observer.disconnect();
+        if let Some(scheme) = &self.color_scheme {
+            let _ = scheme.remove_event_listener_with_callback(
+                "change", self.scheme_callback.as_ref().unchecked_ref(),
+            );
+        }
         self.listeners.clear();
     }
 }

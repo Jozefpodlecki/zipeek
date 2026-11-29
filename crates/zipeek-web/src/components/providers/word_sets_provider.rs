@@ -40,14 +40,14 @@ pub(crate) struct WordSetsProviderProps {
 #[function_component(WordSetsProvider)]
 pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
     let environment = use_app_environment();
-    let initial_storage = environment.local_storage.clone();
+    let initial_storage = environment.word_sets.clone();
     let state = use_reducer_eq(move || WordSetsState::load(&initial_storage));
     let browse = use_context::<BrowseController>();
 
     let execute = {
         let state = state.clone();
         let browse = browse.clone();
-        let storage = environment.local_storage.clone();
+        let storage = environment.word_sets.clone();
         Callback::from(move |command: WordSetsCommand| {
             let Ok(existing) = &state.sets else {
                 state.dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(
@@ -102,12 +102,12 @@ pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
                 }
             };
             match mutation.and_then(|(message, invalidate, changed_id)| {
-                word_sets::write(&storage, &next)?;
+                storage.write(&next)?;
                 Ok((message, invalidate, changed_id))
             }) {
                 Ok((message, invalidate, changed_id)) => {
                     if invalidate {
-                        let _ = word_sets::set_active_dictionary_set(&storage, None);
+                        let _ = storage.set_active_dictionary_set(None);
                         if let Some(browse) = &browse {
                             browse
                                 .dispatch(BrowseAction::Input(BrowseInput::WordSet(String::new())));
@@ -148,7 +148,7 @@ pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
 
     let select = {
         let state = state.clone();
-        let storage = environment.local_storage.clone();
+        let storage = environment.word_sets.clone();
         Callback::from(move |id: Option<word_sets::WordSetId>| {
             if let Some(selected) = id.as_ref() {
                 if !state
@@ -159,7 +159,7 @@ pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
                     return;
                 }
             }
-            match word_sets::set_active_dictionary_set(&storage, id.as_ref()) {
+            match storage.set_active_dictionary_set(id.as_ref()) {
                 Ok(()) => state.dispatch(WordSetsAction::Select(id)),
                 Err(error) => {
                     state.dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(error)))
@@ -170,8 +170,8 @@ pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
 
     let reload = {
         let state = state.clone();
-        let storage = environment.local_storage.clone();
-        Callback::from(move |()| state.dispatch(WordSetsAction::Loaded(word_sets::read(&storage))))
+        let storage = environment.word_sets.clone();
+        Callback::from(move |()| state.dispatch(WordSetsAction::Loaded(storage.read())))
     };
 
     let context = WordSetsContext {

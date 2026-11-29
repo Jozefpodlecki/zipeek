@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use crate::hooks::use_dictionary;
+use crate::hooks::use_word_query_service;
 use crate::hooks::use_word_sets;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
@@ -15,7 +15,7 @@ use crate::{
 #[function_component(WordSetsPage)]
 pub fn word_sets_page() -> Html {
     let sets = use_word_sets();
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let selected = sets
         .state
         .target
@@ -47,7 +47,7 @@ pub fn word_sets_page() -> Html {
         });
     }
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let result = result.clone();
         use_effect_with(ids.clone(), move |ids| {
             let active = std::rc::Rc::new(std::cell::Cell::new(true));
@@ -56,15 +56,14 @@ pub fn word_sets_page() -> Html {
             result.set(None);
             wasm_bindgen_futures::spawn_local(async move {
                 let loaded = async {
-                    let database = dictionary.database().map_err(|error| error.to_string())?;
                     let ids = ids
                         .into_iter()
                         .map(|value| {
                             WordId::try_from(i64::from(value)).map_err(|error| error.to_string())
                         })
                         .collect::<Result<BTreeSet<_>, _>>()?;
-                    database
-                        .words_by_ids(&ids)
+                    word_queries
+                        .by_ids(&ids)
                         .await
                         .map_err(|error| error.to_string())
                 }

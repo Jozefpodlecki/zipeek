@@ -545,3 +545,28 @@ mod r593_name_boundary_tests {
         assert!(sets.is_empty());
     }
 }
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct WordSetsStore(Storage);
+
+impl WordSetsStore {
+    pub fn new(storage: Storage) -> Self {
+        Self(storage)
+    }
+
+    pub fn read(&self) -> Result<Vec<UserWordSet>, String> {
+        read(&self.0)
+    }
+
+    pub fn write(&self, sets: &[UserWordSet]) -> Result<(), String> {
+        write(&self.0, sets)
+    }
+
+    pub fn active_dictionary_set(&self) -> Option<WordSetId> {
+        active_dictionary_set(&self.0)
+    }
+
+    pub fn set_active_dictionary_set(&self, id: Option<&WordSetId>) -> Result<(), String> {
+        set_active_dictionary_set(&self.0, id)
+    }
+}

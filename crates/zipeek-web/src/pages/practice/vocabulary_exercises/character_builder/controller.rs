@@ -4,8 +4,9 @@ use super::{
     drag::PointerDrag,
     reducer::BuilderAction,
     state::{BuilderPhase, BuilderState},
+    timing::ClickSuppression,
 };
-use crate::hooks::use_app_environment;
+use crate::hooks::{use_app_environment, use_performance_clock};
 use crate::{
     models::AnswerPolicy,
     services::practice_session_store::{AssessmentCapability, AssessmentEvidence, ExerciseVerdict},
@@ -19,7 +20,7 @@ pub(super) struct BuilderController {
     pub bank: Vec<char>,
     pub dragged_tile: UseStateHandle<Option<usize>>,
     pub pointer_drag: Rc<RefCell<Option<PointerDrag>>>,
-    pub suppress_click: Rc<RefCell<f64>>,
+    pub suppress_click: Rc<RefCell<ClickSuppression>>,
     pub on_check: Callback<MouseEvent>,
     pub on_drop_tile: Callback<DragEvent>,
     pub on_drop_bank: Callback<DragEvent>,
@@ -37,7 +38,8 @@ pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
     let environment = use_app_environment();
     let dragged_tile = use_state(|| None::<usize>);
     let pointer_drag = use_mut_ref(|| None::<PointerDrag>);
-    let suppress_click = use_mut_ref(|| 0.0_f64);
+    let suppress_click = use_mut_ref(ClickSuppression::default);
+    let clock = use_performance_clock();
     let bank = builder_bank(&props.word, &props.words, props.seed);
 
     {
@@ -59,7 +61,9 @@ pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
         let dragged_tile = dragged_tile.clone();
         let pointer_drag = pointer_drag.clone();
         let pending_advance = pending_advance.clone();
+        let suppress_click = suppress_click.clone();
         use_effect_with((props.word.id, props.seed, props.options), move |_| {
+            suppress_click.borrow_mut().clear();
             pending_advance.borrow_mut().take();
             pointer_drag.borrow_mut().take();
             dragged_tile.set(None);
@@ -128,6 +132,7 @@ pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
         &state,
         &pointer_drag,
         &suppress_click,
+        &clock,
         bank.len(),
         capacity,
     );
@@ -210,9 +215,10 @@ pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
     let on_add_character = {
         let state = state.clone();
         let suppress_click = suppress_click.clone();
+        let clock = clock.clone();
         let available = bank.len();
         Callback::from(move |tile: usize| {
-            if js_sys::Date::now() < *suppress_click.borrow() {
+            if suppress_click.borrow().is_active(&clock) {
                 return;
             }
             state.dispatch(BuilderAction::Add {

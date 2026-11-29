@@ -7,7 +7,6 @@ use std::{
     fs::File,
     io::{self, Read},
     path::Path,
-    time::{SystemTime, UNIX_EPOCH},
 };
 use zip::ZipArchive;
 

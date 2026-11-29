@@ -2,7 +2,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use zipeek_core::{Word, WordId};
 
-use crate::{contexts::database::Dictionary, services::practice_filter_source};
+use crate::{services::{database::WordQueryService, practice_filter_source}};
 
 pub(super) fn meaning(word: &Word) -> Option<&str> {
     word.english
@@ -62,24 +62,23 @@ pub(super) fn parse_word_ids(raw: &str) -> Result<BTreeSet<WordId>, String> {
 }
 
 pub(crate) async fn load_words(
-    dictionary: &Dictionary,
+    word_queries: &WordQueryService,
     query: &HashMap<String, String>,
     unique_meanings: bool,
 ) -> Result<Vec<Word>, String> {
     if query.contains_key("set_ids") && query.contains_key("source") {
         return Err("Select one vocabulary source".to_owned());
     }
-    let database = dictionary.database().map_err(|error| error.to_string())?;
     let words = if let Some(raw) = query.get("set_ids") {
         let ids = parse_word_ids(raw)?;
-        database
-            .practice_eligible_words_by_ids(&ids)
+        word_queries
+            .practice_eligible_by_ids(&ids)
             .await
             .map_err(|error| error.to_string())?
     } else if let Some(source) = query.get("source") {
         let filters = practice_filter_source::decode(source)?;
-        database
-            .practice_eligible_words_for_filters(&filters, 128)
+        word_queries
+            .practice_eligible_for_filters(&filters, 128)
             .await
             .map_err(|error| error.to_string())?
     } else {
