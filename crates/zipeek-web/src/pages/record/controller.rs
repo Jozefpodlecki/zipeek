@@ -9,7 +9,7 @@ use zipeek_browser::local_speech::{self, AutoStopMode};
 use super::audio::AudioResources;
 use super::readings::ReadingGlyph;
 use super::state::{Playback, RecordAction, RecordState, RecordingId, RecordingStage, TargetMode};
-use crate::hooks::use_dictionary;
+use crate::hooks::use_word_query_service;
 
 fn public_error(error: JsValue) -> String {
     web_sys::console::error_1(&error);
@@ -69,7 +69,7 @@ pub(super) struct RecordController {
 
 #[hook]
 pub(super) fn use_record_controller() -> RecordController {
-    let dictionary = use_dictionary();
+    let words = use_word_query_service();
     let state = use_reducer(RecordState::default);
     let microphone_waveform = use_state(Vec::<f32>::new);
     let reference_waveform = use_state(Vec::<f32>::new);
@@ -80,7 +80,7 @@ pub(super) fn use_record_controller() -> RecordController {
     let audio = use_mut_ref(AudioResources::default);
 
     {
-        let dictionary = dictionary.clone();
+        let words = words.clone();
         let state = state.clone();
         let generation = generation.clone();
         let audio = audio.clone();
@@ -93,13 +93,10 @@ pub(super) fn use_record_controller() -> RecordController {
             let active = Rc::new(std::cell::Cell::new(true));
             let pending = active.clone();
             spawn_local(async move {
-                let result = async {
-                    let db = dictionary.database().map_err(|error| error.to_string())?;
-                    db.game_words_for_hsk(system, level)
-                        .await
-                        .map_err(|error| error.to_string())
-                }
+                let result = words
+                .game_words_for_hsk(system, level)
                 .await
+                .map_err(|error| error.to_string())
                 .map_err(|_| "Could not load the HSK vocabulary. Try another level.".to_owned());
                 if pending.get() && *generation.borrow() == request {
                     state.dispatch(RecordAction::LoadWords(result));

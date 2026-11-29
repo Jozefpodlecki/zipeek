@@ -1,4 +1,3 @@
-use crate::preferences::PreferencesStore;
 mod header;
 mod other_tab;
 mod session_background;
@@ -7,7 +6,6 @@ use self::header::ShellHeader;
 use self::other_tab::OtherTabIndicator;
 use self::session_background::SessionBackground;
 use self::session_reminder::SessionReminder;
-use crate::services::practice_history::{RecordingPreference, recording_preference};
 use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_router::prelude::*;
@@ -30,26 +28,18 @@ pub fn app_shell(props: &AppShellProps) -> Html {
     let content = use_node_ref();
     let route = use_route::<Route>();
     let recording_enabled = {
-        let storage = environment.local_storage.clone();
-        use_state_eq(move || {
-            matches!(
-                recording_preference(&storage),
-                Ok(RecordingPreference::Enabled)
-            )
-        })
+        let preferences = environment.preferences.clone();
+        use_state_eq(move || preferences.recording_enabled().unwrap_or(false))
     };
     {
-        let storage = environment.local_storage.clone();
+        let preferences = environment.preferences.clone();
         let notifications = environment.notifications.recording.clone();
         let state = recording_enabled.clone();
         use_effect_with((), move |_| {
             let state_changed = state.clone();
-            let storage_changed = storage.clone();
+            let preferences = preferences.clone();
             let own_change = notifications.subscribe(move || {
-                state_changed.set(matches!(
-                    recording_preference(&storage_changed),
-                    Ok(RecordingPreference::Enabled)
-                ));
+                state_changed.set(preferences.recording_enabled().unwrap_or(false));
             });
             move || drop(own_change)
         });
@@ -84,9 +74,9 @@ pub fn app_shell(props: &AppShellProps) -> Html {
     let on_enter = {
         let entered = entered.clone();
         let entered_from_welcome = entered_from_welcome.clone();
-        let storage = environment.local_storage.clone();
+        let preferences = environment.preferences.clone();
         Callback::from(move |_: MouseEvent| {
-            if let Err(error) = PreferencesStore::new(&storage).ensure_initialized() {
+            if let Err(error) = preferences.ensure_initialized() {
                 log::warn!("Could not save initial preferences: {error}");
             }
             entered_from_welcome.set(true);

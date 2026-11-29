@@ -1,59 +1,92 @@
-use std::cell::{Cell, RefCell};
+use std::{cell::{Cell, RefCell}, fmt, rc::{Rc, Weak}};
 
-use crate::services::notifications::{SpeechNotification, SpeechNotifications};
-
+use crate::{
+    services::{
+        notifications::{SpeechNotification, SpeechNotifications},
+        performance_clock::PerformanceClock,
+    },
+};
 use serde::{Deserialize, Serialize};
-use wasm_bindgen::JsCast;
-use wasm_bindgen::prelude::*;
-
+use wasm_bindgen::{JsCast, JsValue, prelude::Closure};
+use web_sys::{SpeechSynthesis, SpeechSynthesisUtterance, SpeechSynthesisVoice, Window};
 use zipeek_browser::local_speech;
 
-use web_sys::{SpeechSynthesisUtterance, SpeechSynthesisVoice, Window};
+#[derive(Clone, Debug)]
+pub(crate) enum SpeechError {
+    InvalidText,
+    BrowserUnavailable,
+    Browser(JsValue),
+}
 
-thread_local! {
-    static NATIVE_RETRY_AFTER_MS: Cell<f64> = const { Cell::new(0.0) };
-    static SPEECH_REQUEST_ID: Cell<u64> = const { Cell::new(0) };
-    static FALLBACK_NOTIFIED: Cell<bool> = const { Cell::new(false) };
-    static UNAVAILABLE_NOTIFIED: Cell<bool> = const { Cell::new(false) };
-    static BROWSER_SESSION: RefCell<Option<BrowserSpeechSession>> = const { RefCell::new(None) };
+impl fmt::Display for SpeechError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidText => formatter.write_str("No valid Mandarin text to pronounce"),
+            Self::BrowserUnavailable => formatter.write_str("Browser speech synthesis is unavailable"),
+            Self::Browser(error) => write!(formatter, "Browser speech synthesis failed: {error:?}"),
+        }
+    }
+}
+
+impl From<JsValue> for SpeechError {
+    fn from(error: JsValue) -> Self {
+        Self::Browser(error)
+    }
 }
 
 struct BrowserSpeechSession {
-    _utterance: SpeechSynthesisUtterance,
+    utterance: SpeechSynthesisUtterance,
     _onstart: Closure<dyn FnMut(web_sys::Event)>,
     _onerror: Closure<dyn FnMut(web_sys::Event)>,
 }
 
-fn announce_once(
-    notifications: &SpeechNotifications,
-    notification: SpeechNotification,
-    notified: &'static std::thread::LocalKey<Cell<bool>>,
-) {
-    notified.with(|sent| {
-        if !sent.replace(true) {
-            notifications.publish(notification);
-        }
-    });
+#[derive(Default)]
+struct SpeechState {
+    retry_after_ms: Cell<f64>,
+    request_id: Cell<u64>,
+    fallback_notified: Cell<bool>,
+    unavailable_notified: Cell<bool>,
+    browser_session: RefCell<Option<BrowserSpeechSession>>,
 }
 
-fn clear_browser_session() {
-    BROWSER_SESSION.with(|session| {
-        if let Some(active) = session.borrow_mut().take() {
-            active._utterance.set_onstart(None);
-            active._utterance.set_onerror(None);
+impl SpeechState {
+    fn next_request(&self) -> u64 {
+        let next = self.request_id.get().wrapping_add(1);
+        self.request_id.set(next);
+        next
+    }
+
+    fn is_current(&self, request_id: u64) -> bool {
+        self.request_id.get() == request_id
+    }
+
+    fn announce_once(&self, notifications: &SpeechNotifications, notification: SpeechNotification) {
+        let flag = match notification {
+            SpeechNotification::BrowserFallback => &self.fallback_notified,
+            SpeechNotification::Unavailable => &self.unavailable_notified,
+        };
+        if !flag.replace(true) {
+            notifications.publish(notification);
         }
-    });
+    }
+
+    fn clear_browser_session(&self) {
+        if let Some(active) = self.browser_session.borrow_mut().take() {
+            active.utterance.set_onstart(None);
+            active.utterance.set_onerror(None);
+        }
+    }
 }
 
 fn browser_speak(
-    window: &Window,
+    synthesis: &SpeechSynthesis,
     text: &str,
     language: &str,
     request_id: u64,
     native_fallback: bool,
     notifications: &SpeechNotifications,
-) -> Result<(), JsValue> {
-    let synthesis = window.speech_synthesis()?;
+    state: &Rc<SpeechState>,
+) -> Result<(), SpeechError> {
     let voices = synthesis
         .get_voices()
         .iter()
@@ -74,37 +107,33 @@ fn browser_speak(
     }
 
     let started_notifications = notifications.clone();
+    let started_state = Rc::downgrade(state);
     let onstart = Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
-        if native_fallback && SPEECH_REQUEST_ID.with(|current| current.get() == request_id) {
-            announce_once(
-                &started_notifications,
-                SpeechNotification::BrowserFallback,
-                &FALLBACK_NOTIFIED,
-            );
+        if let Some(state) = started_state.upgrade() {
+            if native_fallback && state.is_current(request_id) {
+                state.announce_once(&started_notifications, SpeechNotification::BrowserFallback);
+            }
         }
     });
     let failed_notifications = notifications.clone();
+    let failed_state: Weak<SpeechState> = Rc::downgrade(state);
     let notify_failure = language.starts_with("zh");
     let onerror = Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
-        if notify_failure && SPEECH_REQUEST_ID.with(|current| current.get() == request_id) {
-            log::warn!("Browser Mandarin speech synthesis failed to play");
-            announce_once(
-                &failed_notifications,
-                SpeechNotification::Unavailable,
-                &UNAVAILABLE_NOTIFIED,
-            );
+        if let Some(state) = failed_state.upgrade() {
+            if notify_failure && state.is_current(request_id) {
+                log::warn!("Browser Mandarin speech synthesis failed to play");
+                state.announce_once(&failed_notifications, SpeechNotification::Unavailable);
+            }
         }
     });
     utterance.set_onstart(Some(onstart.as_ref().unchecked_ref()));
     utterance.set_onerror(Some(onerror.as_ref().unchecked_ref()));
-    clear_browser_session();
+    state.clear_browser_session();
     synthesis.cancel();
-    BROWSER_SESSION.with(|session| {
-        *session.borrow_mut() = Some(BrowserSpeechSession {
-            _utterance: utterance.clone(),
-            _onstart: onstart,
-            _onerror: onerror,
-        });
+    *state.browser_session.borrow_mut() = Some(BrowserSpeechSession {
+        utterance: utterance.clone(),
+        _onstart: onstart,
+        _onerror: onerror,
     });
     synthesis.speak(&utterance);
     Ok(())
@@ -144,23 +173,37 @@ enum SpeechEvent {
     Cancel,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub(crate) struct SpeechService {
     window: Window,
+    synthesis: Option<SpeechSynthesis>,
+    clock: PerformanceClock,
     mode: SpeechMode,
     notifications: SpeechNotifications,
+    state: Rc<SpeechState>,
+}
+
+impl fmt::Debug for SpeechService {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_struct("SpeechService").field("mode", &self.mode).finish_non_exhaustive()
+    }
 }
 
 impl SpeechService {
     pub(crate) fn new(
         window: Window,
+        clock: PerformanceClock,
         mode: SpeechMode,
         notifications: SpeechNotifications,
     ) -> Self {
+        let synthesis = window.speech_synthesis().ok();
         Self {
             window,
+            synthesis,
+            clock,
             mode,
             notifications,
+            state: Rc::new(SpeechState::default()),
         }
     }
 
@@ -179,11 +222,13 @@ impl SpeechService {
         }
     }
 
-    pub(crate) fn speak(&self, text: &str, language: &str) -> Result<(), wasm_bindgen::JsValue> {
+    pub(crate) fn speak_mandarin(&self, hanzi: &str) -> Result<(), SpeechError> {
+        self.speak(hanzi, "zh-CN")
+    }
+
+    pub(crate) fn speak(&self, text: &str, language: &str) -> Result<(), SpeechError> {
         if text.trim().is_empty() || text.chars().count() > 128 {
-            return Err(wasm_bindgen::JsValue::from_str(
-                "No valid text to pronounce",
-            ));
+            return Err(SpeechError::InvalidText);
         }
         if self.mode == SpeechMode::Silent {
             self.record(SpeechEvent::Cancel);
@@ -193,54 +238,41 @@ impl SpeechService {
             });
             return Ok(());
         }
-        let request_id = SPEECH_REQUEST_ID.with(|current| {
-            let next = current.get().wrapping_add(1);
-            current.set(next);
-            next
-        });
+        let request_id = self.state.next_request();
         if language == "zh-CN" && local_speech::enabled() {
-            let retry_native =
-                NATIVE_RETRY_AFTER_MS.with(|retry| js_sys::Date::now() >= retry.get());
-            if retry_native {
-                clear_browser_session();
-                if let Ok(synthesis) = self.window.speech_synthesis() {
+            if self.clock.now_ms() >= self.state.retry_after_ms.get() {
+                self.state.clear_browser_session();
+                if let Some(synthesis) = &self.synthesis {
                     synthesis.cancel();
                 }
                 let text = text.to_owned();
-                let window = self.window.clone();
+                let synthesis = self.synthesis.clone();
                 let notifications = self.notifications.clone();
+                let state = self.state.clone();
+                let clock = self.clock.clone();
                 wasm_bindgen_futures::spawn_local(async move {
                     let result = local_speech::play(&text).await;
-                    if !SPEECH_REQUEST_ID.with(|current| current.get() == request_id) {
+                    if !state.is_current(request_id) {
                         return;
                     }
                     match result {
-                        Ok(_) => {
-                            NATIVE_RETRY_AFTER_MS.with(|retry| retry.set(0.0));
-                        }
+                        Ok(_) => state.retry_after_ms.set(0.0),
                         Err(error) => {
                             log::warn!("Local Mandarin playback failed: {error:?}");
-                            NATIVE_RETRY_AFTER_MS
-                                .with(|retry| retry.set(js_sys::Date::now() + 60_000.0));
-                            match browser_speak(
-                                &window,
-                                &text,
-                                "zh-CN",
-                                request_id,
-                                true,
-                                &notifications,
-                            ) {
-                                Ok(()) => {}
-                                Err(browser_error) => {
-                                    log::warn!(
-                                        "Browser Mandarin fallback unavailable: {browser_error:?}"
-                                    );
-                                    announce_once(
-                                        &notifications,
-                                        SpeechNotification::Unavailable,
-                                        &UNAVAILABLE_NOTIFIED,
-                                    );
-                                }
+                            state.retry_after_ms.set(clock.now_ms() + 60_000.0);
+                            let result = synthesis.as_ref().ok_or(SpeechError::BrowserUnavailable)
+                                .and_then(|synthesis| browser_speak(
+                                    synthesis,
+                                    &text,
+                                    "zh-CN",
+                                    request_id,
+                                    true,
+                                    &notifications,
+                                    &state,
+                                ));
+                            if let Err(error) = result {
+                                log::warn!("Browser Mandarin fallback unavailable: {error}");
+                                state.announce_once(&notifications, SpeechNotification::Unavailable);
                             }
                         }
                     }
@@ -249,34 +281,38 @@ impl SpeechService {
             }
         }
         local_speech::cancel();
-        let result = browser_speak(
-            &self.window,
-            text,
-            language,
-            request_id,
-            language == "zh-CN" && local_speech::enabled(),
-            &self.notifications,
-        );
-        if result.is_err() && language == "zh-CN" {
-            announce_once(
+        let result = self.synthesis.as_ref().ok_or(SpeechError::BrowserUnavailable)
+            .and_then(|synthesis| browser_speak(
+                synthesis,
+                text,
+                language,
+                request_id,
+                language == "zh-CN" && local_speech::enabled(),
                 &self.notifications,
-                SpeechNotification::Unavailable,
-                &UNAVAILABLE_NOTIFIED,
-            );
+                &self.state,
+            ));
+        if result.is_err() && language == "zh-CN" {
+            self.state.announce_once(&self.notifications, SpeechNotification::Unavailable);
         }
         result
     }
 
-    pub(crate) fn cancel(&self) -> Result<(), wasm_bindgen::JsValue> {
+    pub(crate) fn cancel(&self) -> Result<(), SpeechError> {
         if self.mode == SpeechMode::Silent {
             self.record(SpeechEvent::Cancel);
             return Ok(());
         }
-        SPEECH_REQUEST_ID.with(|current| current.set(current.get().wrapping_add(1)));
+        self.state.next_request();
         local_speech::cancel();
-        clear_browser_session();
-        self.window.speech_synthesis()?.cancel();
+        self.state.clear_browser_session();
+        self.synthesis.as_ref().ok_or(SpeechError::BrowserUnavailable)?.cancel();
         Ok(())
+    }
+}
+
+impl PartialEq for SpeechService {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.state, &other.state)
     }
 }
 
@@ -299,13 +335,5 @@ mod tests {
             speech_mode(Some(r#"{"speech":"silent","other":true}"#), true),
             SpeechMode::Browser
         );
-    }
-}
-
-impl PartialEq for SpeechService {
-    fn eq(&self, other: &Self) -> bool {
-        self.mode == other.mode
-            && self.window == other.window
-            && self.notifications == other.notifications
     }
 }

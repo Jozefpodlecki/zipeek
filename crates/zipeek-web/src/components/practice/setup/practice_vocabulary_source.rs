@@ -9,7 +9,7 @@ mod tabs;
 use tabs::{VocabularyTab, VocabularyTabs};
 
 use crate::{
-    hooks::use_dictionary,
+    hooks::use_word_query_service,
     services::word_sets::{self, UserWordSet},
 };
 use std::{cell::Cell, rc::Rc};
@@ -57,15 +57,15 @@ pub fn practice_vocabulary_source(props: &PracticeVocabularySourceProps) -> Html
     let category_text = use_state(String::new);
     let suggestions = use_state_eq(Vec::<String>::new);
     let loading_categories = use_state(|| false);
-    let dictionary = use_dictionary();
+    let words = use_word_query_service();
     let suggestion_epoch = use_mut_ref(|| 0u64);
     {
         let suggestions = suggestions.clone();
         let loading_categories = loading_categories.clone();
         let suggestion_epoch = suggestion_epoch.clone();
         use_effect_with(
-            ((*category_text).clone(), dictionary.clone()),
-            move |(prefix, dictionary)| {
+            ((*category_text).clone(), words.clone()),
+            move |(prefix, words)| {
                 let alive = Rc::new(Cell::new(true));
                 let epoch = {
                     let mut value = suggestion_epoch.borrow_mut();
@@ -73,14 +73,14 @@ pub fn practice_vocabulary_source(props: &PracticeVocabularySourceProps) -> Html
                     *value
                 };
                 let prefix = prefix.trim().to_owned();
-                if let Some(database) = dictionary.database().ok() {
-                    loading_categories.set(true);
+                loading_categories.set(true);
                     let suggestions = suggestions.clone();
                     let loading_categories = loading_categories.clone();
                     let generation = suggestion_epoch.clone();
                     let pending = alive.clone();
+                    let words = words.clone();
                     spawn_local(async move {
-                        let result = database.practice_category_suggestions(&prefix).await;
+                        let result = words.category_suggestions(&prefix).await;
                         if pending.get() && *generation.borrow() == epoch {
                             loading_categories.set(false);
                             match result {
@@ -92,10 +92,6 @@ pub fn practice_vocabulary_source(props: &PracticeVocabularySourceProps) -> Html
                             }
                         }
                     });
-                } else {
-                    loading_categories.set(false);
-                    suggestions.set(Vec::new());
-                }
                 move || alive.set(false)
             },
         );

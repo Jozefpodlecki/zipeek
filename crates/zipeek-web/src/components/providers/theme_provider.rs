@@ -1,15 +1,16 @@
 use yew::prelude::*;
 
 use crate::{
-    appearance::AppearanceProvider,
+    appearance::{AppearanceManager, AppearanceProvider},
     reducers::theme::{ThemeAction, ThemeState},
     theme::{Theme, ThemeCommands, ThemeManager},
-    theme_motion::begin_theme_transition,
+    theme_motion::ThemeTransitionTimer,
 };
 
 #[derive(Properties, PartialEq)]
 pub struct ThemeProviderProps {
     pub manager: ThemeManager,
+    pub appearance_manager: AppearanceManager,
     pub children: Children,
 }
 
@@ -17,13 +18,13 @@ pub struct ThemeProviderProps {
 pub fn theme_provider(props: &ThemeProviderProps) -> Html {
     let manager = props.manager.clone();
     let theme = use_reducer_eq(move || ThemeState::new(manager.load()));
-    let transition_timer = use_mut_ref(|| None::<gloo::timers::callback::Timeout>);
+    let theme_root = props.manager.browser_document().root().clone();
+    let transition_timer = use_mut_ref(move || ThemeTransitionTimer::new(theme_root));
     let toggle = {
         let dispatcher = theme.dispatcher();
-        let document = props.manager.browser_document().clone();
         let transition_timer = transition_timer.clone();
         Callback::from(move |()| {
-            begin_theme_transition(&document, &transition_timer);
+            transition_timer.borrow_mut().begin();
             dispatcher.dispatch(ThemeAction::Toggle);
         })
     };
@@ -45,9 +46,8 @@ pub fn theme_provider(props: &ThemeProviderProps) -> Html {
     }
     html! {
         <AppearanceProvider
-            document={props.manager.browser_document().document().clone()}
-            browser_document={props.manager.browser_document().clone()}
-            storage={props.manager.storage().clone()}
+            manager={props.appearance_manager.clone()}
+            preferences={props.manager.preferences().clone()}
         >
         <ContextProvider<ThemeCommands> context={ThemeCommands::new(toggle)}>
             <ContextProvider<Theme> context={theme.current}>

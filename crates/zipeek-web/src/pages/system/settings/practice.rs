@@ -5,15 +5,15 @@ use yew::prelude::*;
 #[function_component(PracticeSettings)]
 pub(crate) fn practice_settings() -> Html {
     let environment = use_app_environment();
-    let audio_storage = environment.local_storage.clone();
+    let preferences = environment.preferences.clone();
     let matching_autoplay =
-        use_state(move || crate::services::practice_audio::autoplay_enabled(&audio_storage));
+        use_state(move || preferences.matching_autoplay_enabled());
     let on_matching_autoplay = {
         let matching_autoplay = matching_autoplay.clone();
-        let storage = environment.local_storage.clone();
+        let preferences = environment.preferences.clone();
         Callback::from(move |event: Event| {
             let selected = event.target_unchecked_into::<HtmlInputElement>().checked();
-            match crate::services::practice_audio::set_autoplay(&storage, selected) {
+            match preferences.set_matching_autoplay(selected) {
                 Ok(()) => matching_autoplay.set(selected),
                 Err(error) => log::warn!("Could not save Matching audio preference: {error:?}"),
             }

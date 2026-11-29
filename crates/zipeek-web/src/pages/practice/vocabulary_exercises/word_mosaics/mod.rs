@@ -1,3 +1,4 @@
+use crate::pages::practice::feedback::ContinueExerciseKind;
 use crate::services::practice_session_store::{
     AssessmentCapability, AssessmentEvidence, ExerciseVerdict,
 };
@@ -129,7 +130,7 @@ pub(super) fn word_mosaics(props: &WordMosaicsProps) -> Html {
                 {if game.feedback.is_empty() {
                     Html::default()
                 } else if complete {
-                    html! { <ExerciseReview verdict={FeedbackVerdict::Correct} on_continue={on_continue.clone()} word_mosaics=true><p>{game.feedback.clone()}</p></ExerciseReview> }
+                    html! { <ExerciseReview verdict={FeedbackVerdict::Correct} on_continue={on_continue.clone()} kind={ContinueExerciseKind::WordMosaics}><p>{game.feedback.clone()}</p></ExerciseReview> }
                 } else {
                     html! { <p role="status" aria-live="polite">{game.feedback.clone()}</p> }
                 }}

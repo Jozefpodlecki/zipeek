@@ -1,3 +1,4 @@
+use crate::pages::practice::feedback::ContinueExerciseKind;
 use super::state::{QuizInteractionAction, QuizInteractionState};
 use crate::pages::practice::feedback::{ExerciseReview, FeedbackVerdict};
 use yew::prelude::*;
@@ -58,7 +59,7 @@ pub(super) fn multiple_choice(props: &MultipleChoiceProps) -> Html {
             </div>
             {if let Some(correct) = verdict {
                 html! {
-                    <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue.clone()} local_quiz=true>
+                    <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue.clone()} kind={ContinueExerciseKind::LocalQuiz}>
                         <div data-mcq-feedback="" class="space-y-2">
                             if !correct {
                                 <p class="text-sm text-ink">{format!("Correct answer: {}", question.option_for(question.answer()))}</p>

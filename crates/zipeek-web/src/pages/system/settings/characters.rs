@@ -1,23 +1,20 @@
 use crate::font_preference::{
-    CHARACTER_SIZES, HANZI_FONTS, character_size, font_name, stored_font,
+    CHARACTER_SIZES, HANZI_FONTS, character_size, font_name,
 };
 use crate::hooks::use_app_environment;
-use crate::preferences::PreferencesStore;
 use yew::prelude::*;
 
 #[function_component(CharacterSettings)]
 pub(crate) fn character_settings() -> Html {
     let environment = use_app_environment();
-    let initial_storage = environment.local_storage.clone();
-    let font = use_state(move || stored_font(&initial_storage));
-    let size_storage = environment.local_storage.clone();
-    let character_size_value = use_state(move || {
-        character_size(&PreferencesStore::new(&size_storage).read().character_size).to_owned()
-    });
+    let initial_appearance = environment.preferences.appearance();
+    let font = use_state(move || initial_appearance.font.key.to_owned());
+    let character_size_value =
+        use_state(move || initial_appearance.character_size.key().to_owned());
     let on_character_size = {
         let character_size_value = character_size_value.clone();
         let document = environment.browser_document.clone();
-        let storage = environment.local_storage.clone();
+        let preferences = environment.preferences.clone();
         Callback::from(move |selected: String| {
             if character_size(&selected) != selected {
                 return;
@@ -26,7 +23,7 @@ pub(crate) fn character_settings() -> Html {
                 log::warn!("Could not apply character size: {error:?}");
                 return;
             }
-            if let Err(error) = PreferencesStore::new(&storage).update(|settings| {
+            if let Err(error) = preferences.update(|settings| {
                 settings.character_size = selected.clone();
             }) {
                 log::warn!("Could not save character size: {error}");
@@ -38,7 +35,7 @@ pub(crate) fn character_settings() -> Html {
     let on_font = {
         let font = font.clone();
         let browser_document = environment.browser_document.clone();
-        let storage = environment.local_storage.clone();
+        let preferences = environment.preferences.clone();
         Callback::from(move |selected: String| {
             if !HANZI_FONTS.iter().any(|option| option.key == selected) {
                 return;
@@ -46,7 +43,7 @@ pub(crate) fn character_settings() -> Html {
             if let Err(error) = browser_document.set_root_attribute("data-hanzi-font", &selected) {
                 log::warn!("Could not apply Chinese font: {error:?}");
             }
-            if let Err(error) = PreferencesStore::new(&storage).update(|settings| {
+            if let Err(error) = preferences.update(|settings| {
                 settings.font = selected.clone();
             }) {
                 log::warn!("Chinese font preference was not saved: {error}");

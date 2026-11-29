@@ -25,7 +25,6 @@ pub(crate) mod planned_handoff;
 
 pub(crate) mod practice_launch;
 
-pub(crate) mod practice_audio;
 
 pub(crate) mod image_generation;
 

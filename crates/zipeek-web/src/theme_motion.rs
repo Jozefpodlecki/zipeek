@@ -1,18 +1,39 @@
-use std::{cell::RefCell, rc::Rc};
-
 use gloo::timers::callback::Timeout;
-use zipeek_browser::document::BrowserDocument;
+use web_sys::Element;
 
-pub(crate) type ThemeTransitionTimer = Rc<RefCell<Option<Timeout>>>;
+pub(crate) struct ThemeTransitionTimer {
+    root: Element,
+    timeout: Option<Timeout>,
+}
 
-pub(crate) fn begin_theme_transition(document: &BrowserDocument, timer: &ThemeTransitionTimer) {
-    let root = document.root().clone();
-    if let Err(error) = root.set_attribute("data-theme-transition", "") {
-        log::warn!("Could not start theme transition: {error:?}");
-        return;
+impl ThemeTransitionTimer {
+    pub(crate) fn new(root: Element) -> Self {
+        Self {
+            root,
+            timeout: None,
+        }
     }
-    let timeout = Timeout::new(320, move || {
-        let _ = root.remove_attribute("data-theme-transition");
-    });
-    *timer.borrow_mut() = Some(timeout);
+
+    pub(crate) fn begin(&mut self) {
+        self.timeout.take();
+        if let Err(error) = self.root.set_attribute("data-theme-transition", "") {
+            log::warn!("Could not start theme transition: {error:?}");
+            return;
+        }
+        let root = self.root.clone();
+        self.timeout = Some(Timeout::new(320, move || {
+            if let Err(error) = root.remove_attribute("data-theme-transition") {
+                log::warn!("Could not finish theme transition: {error:?}");
+            }
+        }));
+    }
+}
+
+impl Drop for ThemeTransitionTimer {
+    fn drop(&mut self) {
+        self.timeout.take();
+        if let Err(error) = self.root.remove_attribute("data-theme-transition") {
+            log::warn!("Could not clean up theme transition: {error:?}");
+        }
+    }
 }

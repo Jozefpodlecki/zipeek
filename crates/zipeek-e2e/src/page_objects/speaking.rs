@@ -5,7 +5,7 @@ use thirtyfour::prelude::*;
 pub const TARGET: &str = "[data-component='speaking-target']";
 pub const CHOICE: &str = "[data-action='select-speaking-target']";
 pub const SELECTOR: &str = "[data-component='speaking-target-selector']";
-pub const CONTINUE: &str = "[data-speaking-session-continue]";
+pub const CONTINUE: &str = "[data-practice-continue][data-exercise-kind=\"speaking\"]";
 
 pub async fn choose(driver: &WebDriver, index: usize) -> HarnessResult<()> {
     let choices = driver.find_all_css(CHOICE).await?;

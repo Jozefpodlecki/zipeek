@@ -17,7 +17,7 @@ pub(crate) fn listen_button(props: &ListenButtonProps) -> Html {
     let onclick = {
         let hanzi = props.hanzi.clone();
         Callback::from(move |_| {
-            if let Err(error) = crate::services::practice_audio::speak(&speech, &hanzi) {
+            if let Err(error) = speech.speak_mandarin(&hanzi) {
                 log::warn!("Pronunciation request failed: {error:?}");
             }
         })

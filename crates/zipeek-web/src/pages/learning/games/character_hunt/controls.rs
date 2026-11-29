@@ -1,3 +1,4 @@
+use crate::pages::practice::feedback::ContinueExerciseKind;
 use wasm_bindgen::JsCast;
 
 use crate::pages::practice::feedback::ContinueExercise;
@@ -48,7 +49,7 @@ pub(super) fn hunt_controls() -> Html {
     let completion_action = {
         if completed && context.1.is_some() {
             html! {
-                <ContinueExercise on_continue={on_host_continue} character_hunt=true />
+                <ContinueExercise on_continue={on_host_continue} kind={ContinueExerciseKind::CharacterHunt} />
             }
         } else if completed && !last_round {
             html! {

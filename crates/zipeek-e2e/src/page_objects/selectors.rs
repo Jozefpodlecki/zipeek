@@ -24,7 +24,7 @@ pub mod word_mosaics {
     pub const ROOT: &str = "[data-exercise='word-mosaics']";
     pub const TILE: &str = "[data-mosaic-tile]";
     pub const FEEDBACK: &str = "[data-mosaic-feedback]";
-    pub const CONTINUE: &str = "[data-mosaic-continue]";
+    pub const CONTINUE: &str = "[data-practice-continue][data-exercise-kind=\"word-mosaics\"]";
     pub const PROGRESS: &str = "[data-exercise='word-mosaics'] [data-mosaic-progress]";
     pub const COMPLETED: &str = "[data-component='vocabulary-exercise-completed']";
 

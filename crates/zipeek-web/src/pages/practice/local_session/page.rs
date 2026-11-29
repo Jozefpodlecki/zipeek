@@ -84,6 +84,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
 
     let dictionary = use_dictionary();
     let storage = environment.local_storage.clone();
+    let preferences = environment.preferences.clone();
     let store = use_practice_session_store();
     let image = environment.services.image();
     let ai_service = environment.ai.clone();
@@ -140,6 +141,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
         let dictionary = dictionary.clone();
         let image = image.clone();
         let ai_service = ai_service.clone();
+        let preferences = preferences.clone();
         let mounted = mounted.clone();
         let active_session_id = active_session_id.clone();
         let generation_epoch = generation_epoch.clone();
@@ -167,6 +169,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                                 let dictionary = dictionary.clone();
                                 let image = image.clone();
                                 let ai_service = ai_service.clone();
+                                let preferences = preferences.clone();
                                 let vocabulary = started
                                     .vocabulary
                                     .iter()
@@ -229,7 +232,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                                         },
                                         practice_generated::GenerationServices {
                                             dictionary: &dictionary,
-                                            storage: &storage,
+                                            preferences: &preferences,
                                             image: &image,
                                             ai_client: &ai_service,
                                         },

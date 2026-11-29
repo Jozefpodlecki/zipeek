@@ -275,6 +275,27 @@ pub(crate) fn remove(storage: &Storage, name: &str) -> Result<(), String> {
     write(storage, &profiles)
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct PracticeProfilesStore(Storage);
+
+impl PracticeProfilesStore {
+    pub(crate) fn new(storage: Storage) -> Self {
+        Self(storage)
+    }
+
+    pub(crate) fn read(&self) -> Result<Vec<PracticeProfile>, String> {
+        read(&self.0)
+    }
+
+    pub(crate) fn save(&self, profile: PracticeProfile) -> Result<(), String> {
+        save(&self.0, profile)
+    }
+
+    pub(crate) fn remove(&self, name: &str) -> Result<(), String> {
+        remove(&self.0, name)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

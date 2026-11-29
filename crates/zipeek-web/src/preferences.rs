@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use web_sys::Storage;
 
+use crate::{appearance::{AppearanceSettings, Density, Preset}, font_preference::{CharacterSize, HanziFont}};
+
 pub(crate) const KEY: &str = "zipeek.preferences.v1";
 
 /// Persistent default for NEW dictionary Practice sessions. Existing sessions own their snapshot.
@@ -114,13 +116,14 @@ impl Preferences {
     }
 }
 
-pub(crate) struct PreferencesStore<'a> {
-    storage: &'a Storage,
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct PreferencesStore {
+    storage: Storage,
 }
 
-impl<'a> PreferencesStore<'a> {
-    pub fn new(storage: &'a Storage) -> Self {
-        Self { storage }
+impl PreferencesStore {
+    pub fn new(storage: &Storage) -> Self {
+        Self { storage: storage.clone() }
     }
 
     pub fn read(&self) -> Preferences {
@@ -275,18 +278,71 @@ mod hsk_tests {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PreferencesService(Storage);
+pub(crate) struct PreferencesService(PreferencesStore);
 
 impl PreferencesService {
-    pub(crate) fn new(storage: Storage) -> Self {
-        Self(storage)
+    pub(crate) fn new(store: PreferencesStore) -> Self {
+        Self(store)
     }
 
     pub(crate) fn read(&self) -> Preferences {
-        PreferencesStore::new(&self.0).read()
+        self.0.read()
+    }
+
+    pub(crate) fn read_checked(&self) -> Result<Preferences, String> {
+        self.0.read_checked()
+    }
+
+    pub(crate) fn ensure_initialized(&self) -> Result<(), String> {
+        self.0.ensure_initialized()
     }
 
     pub(crate) fn update(&self, change: impl FnOnce(&mut Preferences)) -> Result<(), String> {
-        PreferencesStore::new(&self.0).update(change)
+        self.0.update(change)
+    }
+
+    pub(crate) fn appearance(&self) -> AppearanceSettings {
+        let settings = self.read();
+        AppearanceSettings {
+            preset: Preset::parse(&settings.preset).unwrap_or(Preset::Lavender),
+            density: Density::parse(&settings.density).unwrap_or(Density::Grid),
+            font: HanziFont::from_key(&settings.font),
+            character_size: CharacterSize::from_key(&settings.character_size),
+        }
+    }
+
+
+    pub(crate) fn recording_enabled(&self) -> Result<bool, String> {
+        Ok(self.read_checked()?.learning_history_enabled)
+    }
+
+    pub(crate) fn set_recording_enabled(&self, enabled: bool) -> Result<(), String> {
+        self.update(|settings| settings.learning_history_enabled = enabled)
+    }
+
+    pub(crate) fn matching_autoplay_enabled(&self) -> bool {
+        self.read().matching_autoplay
+    }
+
+    pub(crate) fn set_matching_autoplay(&self, enabled: bool) -> Result<(), String> {
+        self.update(|settings| settings.matching_autoplay = enabled)
+    }
+
+    pub(crate) fn image_server_url(&self) -> String {
+        self.read()
+            .image_server_url
+            .unwrap_or_else(|| crate::services::image_generation::DEFAULT_URL.to_owned())
+    }
+
+    pub(crate) fn set_image_server_url(&self, url: &str) -> Result<(), String> {
+        let url = crate::services::image_generation::validate_api_url(url)
+            .map_err(str::to_owned)?;
+        self.update(|settings| {
+            settings.image_server_url = Some(url.to_owned());
+        })
+    }
+
+    pub(crate) fn reset_image_server_url(&self) -> Result<(), String> {
+        self.update(|settings| settings.image_server_url = None)
     }
 }

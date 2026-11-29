@@ -11,7 +11,7 @@ use zipeek_services::image::ImageService;
 use std::collections::{BTreeSet, HashMap};
 
 use serde::{Deserialize, Serialize};
-use web_sys::Storage;
+use crate::preferences::PreferencesService;
 use zipeek_ai_protocol::{
     Sentence, SentenceVocabulary,
     matching::{parse_generated_matching, validate_matching_words},
@@ -79,7 +79,7 @@ pub(crate) struct GenerationRequest<'a> {
 
 pub(crate) struct GenerationServices<'a> {
     pub dictionary: &'a Dictionary,
-    pub storage: &'a Storage,
+    pub preferences: &'a PreferencesService,
     pub image: &'a ImageService,
     pub ai_client: &'a AiRuntime,
 }
@@ -100,7 +100,7 @@ pub(crate) async fn prepare(
     } = request;
     let GenerationServices {
         dictionary,
-        storage,
+        preferences,
         image,
         ai_client,
     } = services;
@@ -283,7 +283,7 @@ pub(crate) async fn prepare(
                     |error| format!("AI scene failed validation after up to three candidate selections: {error}"),
                 )
             })?;
-            let image_server = image_generation::read_api_url(storage);
+            let image_server = preferences.image_server_url();
             let image_url = image_generation::generate(image, &image_server, &prompt).await?;
             GeneratedInstance::ImageVocabulary {
                 choices: question

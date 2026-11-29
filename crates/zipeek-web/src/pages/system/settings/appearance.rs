@@ -1,6 +1,7 @@
 use yew::prelude::*;
 
 use crate::appearance::{Density, Preset};
+use crate::components::PalettePreview;
 use crate::hooks::{use_appearance, use_theme, use_theme_commands};
 
 #[function_component(AppearanceSettings)]
@@ -11,7 +12,6 @@ pub(super) fn appearance_settings() -> Html {
 
     let presets = Preset::ALL.into_iter().map(|preset| {
         let active = appearance.preset == preset;
-        let colors = preset.colors();
         let choose = appearance.select_preset.clone();
         let onclick = Callback::from(move |_| choose.emit(preset));
         let element_classes_1 = classes!(
@@ -45,16 +45,7 @@ pub(super) fn appearance_settings() -> Html {
                     decoding="async"
                     class="mb-2 h-24 w-full rounded-lg object-cover"
                 />
-                <div
-                    class="mb-2 flex gap-1"
-                >
-                    {for colors.into_iter().map(|color| html! {
-                        <span
-                            class="h-5 flex-1 rounded"
-                            style={format!("background:{color}")}
-                        />
-                    })}
-                </div>
+                <PalettePreview palette={preset} />
                 <strong>
                     {preset.name()}
                 </strong>

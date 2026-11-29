@@ -4,7 +4,7 @@ use yew::prelude::*;
 
 use crate::{
     components::providers::browse_controller::BrowseController,
-    hooks::{use_dictionary, use_query_params},
+    hooks::{use_query_params, use_word_query_service},
     reducers::browse::{BrowseAction, BrowseState},
 };
 
@@ -18,7 +18,7 @@ pub(crate) fn browse_provider(props: &BrowseProviderProps) -> Html {
     let params = use_query_params();
     let initial_query = params.get("query").cloned().unwrap_or_default();
     let state = use_reducer_eq(move || BrowseState::from_search_query(&initial_query));
-    let dictionary = use_dictionary();
+    let words = use_word_query_service();
 
     {
         let dispatch = state.dispatcher();
@@ -26,23 +26,20 @@ pub(crate) fn browse_provider(props: &BrowseProviderProps) -> Html {
         let generation = state.generation;
         let blocked = state.blocked.clone();
         use_effect_with(
-            (request, generation, dictionary, blocked),
-            move |(request, generation, dictionary, blocked)| {
+            (request, generation, words, blocked),
+            move |(request, generation, words, blocked)| {
                 let (abort, registration) = AbortHandle::new_pair();
                 if blocked.is_none() {
                     let request = request.clone();
-                    let dictionary = dictionary.clone();
+                    let words = words.clone();
                     let dispatch = dispatch.clone();
                     let generation = *generation;
                     spawn_local(async move {
                         let future = async {
-                            let result = match dictionary.database() {
-                                Ok(database) => database
-                                    .browse_search(&request)
-                                    .await
-                                    .map_err(|error| error.to_string()),
-                                Err(error) => Err(error.to_string()),
-                            };
+                            let result = words
+                                .browse_search(&request)
+                                .await
+                                .map_err(|error| error.to_string());
                             dispatch.dispatch(BrowseAction::Completed(generation, result));
                         };
                         let _ = Abortable::new(future, registration).await;

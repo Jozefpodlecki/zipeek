@@ -3,7 +3,7 @@ use crate::services::word_sets::WordSetId;
 use js_sys::{Array, Function, Object, Promise, Reflect};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
-use web_sys::Navigator;
+use web_sys::{DomException, Navigator};
 
 use super::error::PersonalDataError;
 
@@ -119,79 +119,146 @@ async fn write_file(root: &JsValue, name: &str, contents: &str) -> Result<(), Pe
     result
 }
 
+fn is_not_found(error: &JsValue) -> bool {
+    error
+        .dyn_ref::<DomException>()
+        .is_some_and(|exception| exception.name() == "NotFoundError")
+}
+
 async fn remove_file(root: &JsValue, name: &str) -> Result<(), PersonalDataError> {
-    match invoke(root, "removeEntry", &[JsValue::from_str(name)]).await {
-        Ok(_) => Ok(()),
-        Err(error) if error.to_string().contains("NotFoundError") => Ok(()),
-        Err(error) => Err(error),
-    }
-}
-
-pub async fn status(navigator: &Navigator) -> Result<String, PersonalDataError> {
-    let Ok(store) = storage(navigator) else {
-        return Ok("Private storage: unavailable".to_owned());
-    };
-    let estimate = invoke(&store, "estimate", &[]).await.ok();
-    let size = |key| {
-        estimate
-            .as_ref()
-            .and_then(|estimate| property(estimate, key).ok())
-            .and_then(|value| value.as_f64())
-            .map(|value| format!("{} MiB", (value / 1_048_576.0) as u64))
-            .unwrap_or_else(|| "unknown".to_owned())
-    };
-    Ok(format!(
-        "Private storage: available · Estimated origin usage: {} · Estimated quota: {}",
-        size("usage"),
-        size("quota")
-    ))
-}
-
-pub async fn save(navigator: &Navigator, contents: &str) -> Result<String, PersonalDataError> {
-    super::backup::parse(contents)?;
-    let root = directory(navigator).await?;
-    write_file(&root, SNAPSHOT_FILE, contents).await?;
-    Ok("Private browser snapshot saved. Keep a downloaded backup for device loss.".to_owned())
-}
-
-pub async fn read(navigator: &Navigator) -> Result<String, PersonalDataError> {
-    let root = directory(navigator).await?;
-    let contents = read_file(&root, SNAPSHOT_FILE).await?;
-    super::backup::parse(&contents)?;
-    Ok(contents)
-}
-
-pub async fn delete(navigator: &Navigator) -> Result<String, PersonalDataError> {
-    let root = directory(navigator).await?;
-    remove_file(&root, SNAPSHOT_FILE).await?;
-    Ok("Private browser snapshot deleted".to_owned())
-}
-
-pub async fn probe(navigator: &Navigator) -> Result<String, PersonalDataError> {
-    let root = directory(navigator).await?;
-    let token = WordSetId::generate()
-        .map_err(PersonalDataError::Opfs)?
-        .to_string();
-    let filename = format!("zipeek-opfs-probe-{token}.tmp");
-    let contents = format!("zipeek-opfs-roundtrip:{token}");
-    let result = async {
-        write_file(&root, &filename, &contents).await?;
-        let found = read_file(&root, &filename).await?;
-        if found != contents {
-            return Err(PersonalDataError::Opfs(
-                "Private storage readback mismatch".into(),
-            ));
+    let method: Function = property(root, "removeEntry")?
+        .dyn_into()
+        .map_err(|_| PersonalDataError::Opfs("Browser does not support removeEntry".into()))?;
+    let promise = match method.call1(root, &JsValue::from_str(name)) {
+        Ok(value) => value,
+        Err(error) if is_not_found(&error) => return Ok(()),
+        Err(error) => {
+            return Err(PersonalDataError::Opfs(format!(
+                "removeEntry failed: {}", describe(&error)
+            )));
         }
-        Ok("Private storage write, close, reopen, and read verified for this session".to_owned())
-    }
-    .await;
-    let cleanup = remove_file(&root, &filename).await;
-    match (result, cleanup) {
-        (Ok(message), Ok(())) => Ok(message),
-        (Err(error), Ok(())) => Err(error),
-        (Ok(_), Err(error)) => Err(error),
-        (Err(error), Err(cleanup)) => Err(PersonalDataError::Opfs(format!(
-            "{error}; probe cleanup failed: {cleanup}"
+    };
+    match JsFuture::from(Promise::resolve(&promise)).await {
+        Ok(_) => Ok(()),
+        Err(error) if is_not_found(&error) => Ok(()),
+        Err(error) => Err(PersonalDataError::Opfs(format!(
+            "removeEntry failed: {}", describe(&error)
         ))),
     }
+}
+
+const MAX_DIRECTORY_ENTRIES: usize = 500;
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct OpfsEntry {
+    pub(crate) name: String,
+    pub(crate) kind: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct OpfsStore {
+    navigator: Navigator,
+}
+
+impl OpfsStore {
+    pub(crate) fn new(navigator: Navigator) -> Self {
+        Self { navigator }
+    }
+
+    pub(crate) async fn list_root(&self) -> Result<(Vec<OpfsEntry>, bool), PersonalDataError> {
+        let root = directory(&self.navigator).await?;
+        let iterator = call(&root, "entries", &[])?;
+        let mut entries = Vec::new();
+        loop {
+            let result = invoke(&iterator, "next", &[]).await?;
+            if property(&result, "done")?.as_bool() == Some(true) {
+                entries.sort_by(|a: &OpfsEntry, b: &OpfsEntry| a.name.cmp(&b.name));
+                return Ok((entries, false));
+            }
+            if entries.len() == MAX_DIRECTORY_ENTRIES {
+                entries.sort_by(|a: &OpfsEntry, b: &OpfsEntry| a.name.cmp(&b.name));
+                return Ok((entries, true));
+            }
+            let pair = Array::from(&property(&result, "value")?);
+            if pair.length() != 2 {
+                return Err(PersonalDataError::Opfs("Unexpected OPFS directory entry".into()));
+            }
+            let name = pair.get(0).as_string().ok_or_else(|| {
+                PersonalDataError::Opfs("Invalid OPFS filename".into())
+            })?;
+            let kind = property(&pair.get(1), "kind")?.as_string().ok_or_else(|| {
+                PersonalDataError::Opfs("Invalid OPFS entry kind".into())
+            })?;
+            entries.push(OpfsEntry { name, kind });
+        }
+    }
+
+    pub async fn status(&self) -> Result<String, PersonalDataError> {
+        let Ok(store) = storage(&self.navigator) else {
+            return Ok("Private storage: unavailable".to_owned());
+        };
+        let estimate = invoke(&store, "estimate", &[]).await.ok();
+        let size = |key| {
+            estimate
+                .as_ref()
+                .and_then(|estimate| property(estimate, key).ok())
+                .and_then(|value| value.as_f64())
+                .map(|value| format!("{} MiB", (value / 1_048_576.0) as u64))
+                .unwrap_or_else(|| "unknown".to_owned())
+        };
+        Ok(format!(
+            "Private storage: available · Estimated origin usage: {} · Estimated quota: {}",
+            size("usage"),
+            size("quota")
+        ))
+    }
+
+    pub async fn save(&self, contents: &str) -> Result<String, PersonalDataError> {
+            super::backup::parse(contents)?;
+            let root = directory(&self.navigator).await?;
+            write_file(&root, SNAPSHOT_FILE, contents).await?;
+            Ok("Private browser snapshot saved. Keep a downloaded backup for device loss.".to_owned())
+        }
+
+    pub async fn read(&self) -> Result<String, PersonalDataError> {
+            let root = directory(&self.navigator).await?;
+            let contents = read_file(&root, SNAPSHOT_FILE).await?;
+            super::backup::parse(&contents)?;
+            Ok(contents)
+        }
+
+    pub async fn delete(&self) -> Result<String, PersonalDataError> {
+            let root = directory(&self.navigator).await?;
+            remove_file(&root, SNAPSHOT_FILE).await?;
+            Ok("Private browser snapshot deleted".to_owned())
+        }
+
+    pub async fn probe(&self) -> Result<String, PersonalDataError> {
+            let root = directory(&self.navigator).await?;
+            let token = WordSetId::generate()
+                .map_err(PersonalDataError::Opfs)?
+                .to_string();
+            let filename = format!("zipeek-opfs-probe-{token}.tmp");
+            let contents = format!("zipeek-opfs-roundtrip:{token}");
+            let result = async {
+                write_file(&root, &filename, &contents).await?;
+                let found = read_file(&root, &filename).await?;
+                if found != contents {
+                    return Err(PersonalDataError::Opfs(
+                        "Private storage readback mismatch".into(),
+                    ));
+                }
+                Ok("Private storage write, close, reopen, and read verified for this session".to_owned())
+            }
+            .await;
+            let cleanup = remove_file(&root, &filename).await;
+            match (result, cleanup) {
+                (Ok(message), Ok(())) => Ok(message),
+                (Err(error), Ok(())) => Err(error),
+                (Ok(_), Err(error)) => Err(error),
+                (Err(error), Err(cleanup)) => Err(PersonalDataError::Opfs(format!(
+                    "{error}; probe cleanup failed: {cleanup}"
+                ))),
+            }
+        }
 }

@@ -4,7 +4,7 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::hooks::use_dictionary;
+use crate::hooks::use_word_query_service;
 use crate::pages::record::readings::{self, ReadingGlyph};
 use crate::pages::record::state::{RecordState, TargetMode, comparable};
 
@@ -16,11 +16,11 @@ pub(super) struct RecognitionResultProps {
 #[function_component(RecognitionResult)]
 pub(super) fn recognition_result(props: &RecognitionResultProps) -> Html {
     let state = &props.state;
-    let dictionary = use_dictionary();
+    let words = use_word_query_service();
     let heard_readings = use_state(|| None::<(String, Vec<ReadingGlyph>)>);
     let heard_key = state.transcript.clone();
     {
-        let dictionary = dictionary.clone();
+        let words = words.clone();
         let heard_readings = heard_readings.clone();
         use_effect_with(heard_key, move |heard| {
             let active = Rc::new(Cell::new(true));
@@ -29,8 +29,7 @@ pub(super) fn recognition_result(props: &RecognitionResultProps) -> Html {
                 let active_request = active.clone();
                 spawn_local(async move {
                     let resolved = async {
-                        let db = dictionary.database().ok()?;
-                        let candidates = db.text_reading_candidates(&heard).await.ok()?;
+                        let candidates = words.text_reading_candidates(&heard).await.ok()?;
                         Some(readings::resolve(&heard, &candidates))
                     }
                     .await;

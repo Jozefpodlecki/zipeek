@@ -1,3 +1,29 @@
+R706 WIP: Exercise continuation now carries one typed exercise kind instead of a growing boolean selector matrix. E2E selectors migrated to data-practice-continue and data-exercise-kind. Changes are not compiler/browser verified.
+
+R706 WIP: database diagnostic simulator module split, monotonic elapsed timing and service-owned recording preference UI migration. Source handoff remains unverified pending local native/WASM build.
+
+## R706 handoff: owned theme transitions and SQL Terminal layout
+
+SQL Terminal page composition has moved to the existing module folder's `mod.rs`; the Rust import path is unchanged. Theme and Appearance providers now own a `ThemeTransitionTimer` holding the root element and cancellable timeout. Repeated transitions cancel the prior timer; dropping the owner removes its DOM attribute. No dependency or persistence changes. Build, formatting, linting and browser verification remain outstanding at user request.
+
+R706 WIP: StageAnimator now owns cancellable requestAnimationFrame-driven Animato motion for app stage, database entrance and practice exercise transitions. Stage components retain content switching, while typed Window.match_media handles reduced motion. CSS custom properties isolate animated opacity and offset from other inline styles. Native/WASM build and browser verification not run at user request.
+
+R706 WIP: PreferencesService now returns validated AppearanceSettings (preset, density, Hanzi font, character size), and AppearanceManager owns applying those settings to the browser document. Bootstrap no longer constructs raw DOM attribute tuples; Character Settings reads the same typed snapshot. The font key remains in the existing preferences JSON. Compilation and browser verification not run at user request.
+
+R706 WIP: PalettePreview now uses Tailwind v4 utility classes for all preview layout, borders, spacing, and CSS-variable colours. palette_preview.css retains only the six scoped data-palette colour-token sets. The compact and detailed preview contracts remain unchanged. Rust/WASM and browser validation not run at user request.
+
+R706 WIP: Image Server Settings now uses a typed reducer for URL, request status, feedback, and preview state; stale async results and blob URL cleanup remain guarded. PreferencesService owns image-server URL read, validated save, and reset. HSK Preferences Selector now uses named standard options, dedicated buttons, a local visible-system filter, and multiline Yew attributes. Cargo/format/tests not run at user request.
+
+R706 decision (2026-11-29): **Defer reorganizing root-level `zipeek-web/src` Rust modules.** Group by responsibility only when related architectural work justifies it; keep the current source layout for now. See `docs/project-management/tasks.md` under deferred module organization. No source move is approved.
+
+R706 WIP: Profile settings now uses a typed ProfileTabButton, shared selection callback, semantic data-tab labels, keyboard arrow/Home/End navigation with focus movement, roving tabindex, and linked tab/panel ARIA IDs. Profile Yew attributes are formatted on separate lines. Build and browser tests not run at user request.
+
+R706 WIP: Theme palette preview colours now live in scoped CSS. A shared PalettePreview component renders compact Settings swatches and detailed Themes previews using data-palette. Removed Preset::colors and inline colour styles; all six presets and persisted selection keys remain unchanged. Cargo, Rustfmt, Clippy and browser verification not run at user request.
+
+R706 WIP: PracticeProfilesStore now owns browser storage for practice profiles and is injected through the application environment. The practice profile hook reads and writes through this capability. PersonalDataService owns an OpfsStore with Navigator confined to the OPFS adapter, and missing files are classified using DomException rather than formatted error text. Small required navigator, performance clock and practice profile store hooks are grouped in hooks/mod.rs. Builds and browser checks not run at user request.
+
+R706 WIP: PreferencesService now owns a single owned PreferencesStore (rather than holding Storage and rebuilding the store per operation); migrated direct routed UI consumers to the shared preference capability. Build not run.
+
 ## Active R706 handoff: injected monotonic performance clock (2026-11-29)
 
 `AppEnvironment` now owns an opaque `PerformanceClock` rather than exposing `web_sys::Performance` to component code. The `use_performance_clock()` hook provides the monotonic clock to CharacterBuilder, pointer drag, and the existing Animato stage/practice transitions. The 350 ms suppression and animation durations are unchanged; the browser capability is acquired once during bootstrap. Existing required provider hooks remain explicit. An audit of optional `use_context` call sites found both required and legitimately optional contexts; no blanket panic conversion was applied.
@@ -43,3 +69,13 @@ Typed `Performance` is acquired during application initialization. CharacterBuil
 - R706 ready-query continuation: migrated Word Spotlight, Browse meanings and relations, vocabulary courses, Hanzi recognition, Character Hunt fallback, sentence verification and translation practice vocabulary into injected WordQueryService; no new dependencies or database changes. Native compilation and WASM checks not run for this handoff.
 
 - R706 WIP: Centralized browser cross-tab storage events with typed domain notifications (preferences/navigation/recording, saved Word Sets and practice sessions); switched drawer navigation updates to in-process notifications, and extracted an owned global browser error monitor. Unverified pending local build.
+
+- R706: practice, Browse, exclusions, and speech recording dictionary reads use ready-only word queries; SQL Terminal and database diagnostics use a separate injected read-only debug query service. OPFS inspection interop is being consolidated. Pending Windows/WASM compilation.
+
+R706 WIP: SpeechService now owns browser synthesis, request/cooldown state, utterance callbacks and monotonic retry scheduling. Speech requests return typed SpeechError; Mandarin playback uses SpeechService::speak_mandarin(). Matching autoplay read/write operations live on PreferencesService. No new dependencies or storage format changes. Build and browser checks not run.
+
+R706 WIP: `AppEnvironment` now constructs and owns one `AppearanceManager`. Startup setup and `AppearanceProvider` share it rather than creating their own instances. `ThemeProvider` passes the manager to the nested appearance provider. Existing theme timers remain component-owned; no persistence format or dependency changes. Native/WASM build and browser checks not run at the user's request.
+
+- R706 pedagogy: split recognition into model/evidence/projection modules; move vocabulary regions and grammar course/check content to JSON authored assets, with checked-in generated Rust tables preserving static APIs and offline behavior. Regenerate using `python scripts/generate_pedagogy_curriculum.py`. Characters/Radicals course tracks remain a separate feature task; no new dependencies. Compilation/browser verification pending.
+
+- R706 practice setup: Saved-profile form state is now a reducer; Summary is composed of four typed Yew components with responsibility-specific properties rather than positional `render(props)` helpers. Context was intentionally not introduced for direct parent-child state. Native/WASM verification pending.

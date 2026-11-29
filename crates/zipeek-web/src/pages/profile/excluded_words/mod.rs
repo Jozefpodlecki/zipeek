@@ -4,7 +4,7 @@ use gloo::timers::callback::Timeout;
 use std::{cell::Cell, rc::Rc};
 
 use crate::{
-    hooks::{use_app_environment, use_dictionary},
+    hooks::{use_app_environment, use_word_query_service},
     services::exclusions,
 };
 use web_sys::{HtmlInputElement, KeyboardEvent};
@@ -17,26 +17,19 @@ use self::state::{Action, ExcludedWordsState, ListState, QueryState};
 #[function_component(ExcludedWords)]
 pub(super) fn excluded_words() -> Html {
     let environment = use_app_environment();
-    let dictionary = use_dictionary();
+    let words = use_word_query_service();
     let storage = environment.local_storage.clone();
     let state = use_reducer_eq(move || ExcludedWordsState::new(exclusions::read_saved(&storage)));
 
     {
-        let dictionary = dictionary.clone();
+        let words = words.clone()
         let state = state.clone();
         use_effect_with(state.ids.clone(), move |ids| {
             let live = Rc::new(Cell::new(true));
             let pending = live.clone();
             let ids = ids.clone();
             wasm_bindgen_futures::spawn_local(async move {
-                let result = async {
-                    let database = dictionary.database().map_err(|error| error.to_string())?;
-                    database
-                        .words_by_ids(&ids)
-                        .await
-                        .map_err(|error| error.to_string())
-                }
-                .await;
+                let result = words.by_ids(&ids).await.map_err(|error| error.to_string());
                 if pending.get() {
                     state.dispatch(Action::WordsLoaded { ids, result });
                 }
@@ -46,7 +39,7 @@ pub(super) fn excluded_words() -> Html {
     }
 
     {
-        let dictionary = dictionary.clone();
+        let words = words.clone()
         let state = state.clone();
         use_effect_with(state.query.clone(), move |query| {
             let live = Rc::new(Cell::new(true));
@@ -57,15 +50,10 @@ pub(super) fn excluded_words() -> Html {
             } else {
                 Some(Timeout::new(220, move || {
                     wasm_bindgen_futures::spawn_local(async move {
-                        let result = async {
-                            let database =
-                                dictionary.database().map_err(|error| error.to_string())?;
-                            database
-                                .suggest_words(&query, 12)
-                                .await
-                                .map_err(|error| error.to_string())
-                        }
-                        .await;
+                        let result = words
+                            .suggest_words(&query, 12)
+                            .await
+                            .map_err(|error| error.to_string());
                         if pending.get() {
                             state.dispatch(Action::SuggestionsLoaded { query, result });
                         }

@@ -1,5 +1,6 @@
 pub(crate) mod backend;
 mod browse_queries;
+mod debug_queries;
 mod error;
 mod meanings;
 mod practice_filter_queries;
@@ -11,6 +12,7 @@ mod word_queries;
 
 pub use browse_queries::{BrowseField, BrowseSearch};
 pub use error::DbError;
+pub(crate) use debug_queries::DatabaseDebugService;
 pub use meanings::DictionaryMeaning;
 pub use queries::{BrowseRelation, CharacterPinyinReading, TextReadingCandidates, TextWordReading};
 pub use runtime::{Database, DatabaseInfo, StorageStatistics};

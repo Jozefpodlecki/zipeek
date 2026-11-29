@@ -13,12 +13,13 @@ use web_sys::{Document, Navigator, Storage};
 pub use backup::Category as PersonalCategory;
 pub use error::PersonalDataError;
 use storage::PersonalStorage;
+pub(crate) use opfs::{OpfsEntry, OpfsStore};
 
 #[derive(Clone)]
 pub struct PersonalDataService {
     storage: PersonalStorage,
     document: Document,
-    navigator: Navigator,
+    opfs: OpfsStore,
 }
 
 impl PersonalDataService {
@@ -26,7 +27,7 @@ impl PersonalDataService {
         Self {
             storage: PersonalStorage::new(storage),
             document,
-            navigator,
+            opfs: OpfsStore::new(navigator),
         }
     }
 
@@ -55,24 +56,24 @@ impl PersonalDataService {
     }
 
     pub async fn storage_status(&self) -> Result<String, PersonalDataError> {
-        opfs::status(&self.navigator).await
+        self.opfs.status().await
     }
 
     pub async fn save_snapshot(&self) -> Result<String, PersonalDataError> {
         let raw = self.export_backup()?;
-        opfs::save(&self.navigator, &raw).await
+        self.opfs.save(&raw).await
     }
 
     pub async fn read_snapshot(&self) -> Result<String, PersonalDataError> {
-        opfs::read(&self.navigator).await
+        self.opfs.read().await
     }
 
     pub async fn delete_snapshot(&self) -> Result<String, PersonalDataError> {
-        opfs::delete(&self.navigator).await
+        self.opfs.delete().await
     }
 
     pub async fn probe_opfs(&self) -> Result<String, PersonalDataError> {
-        opfs::probe(&self.navigator).await
+        self.opfs.probe().await
     }
 
     pub async fn delete_selected(&self, names: &[String]) -> Result<String, PersonalDeletionError> {

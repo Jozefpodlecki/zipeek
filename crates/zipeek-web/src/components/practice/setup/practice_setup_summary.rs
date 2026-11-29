@@ -5,32 +5,24 @@ mod review;
 
 use yew::prelude::*;
 use zipeek_core::practice::ExerciseVariant;
-use zipeek_exercises::definition::ExternalService;
-use zipeek_exercises::practice_draft::{PracticeDraft, SessionLength, VocabularySource};
+use zipeek_exercises::practice_draft::VocabularySource;
 
-use crate::{models::PracticeExerciseOptions, services::practice_profiles::PracticeProfile};
+use launch::PracticeLaunchNotice;
+use mode::PracticeSummaryMode;
+use profile::PracticeSummaryProfile;
+use review::PracticeSummaryReview;
 
-#[derive(Properties, PartialEq)]
+pub(crate) use launch::LaunchProps;
+pub(crate) use mode::ModeProps;
+pub(crate) use profile::ProfileProps;
+pub(crate) use review::ReviewProps;
+
+#[derive(Properties, Clone, PartialEq)]
 pub(crate) struct PracticeSetupSummaryProps {
-    pub draft: PracticeDraft,
-    pub variants: Vec<ExerciseVariant>,
-    pub plan_rounds: Option<usize>,
-    pub can_start: bool,
-    pub start_failed: bool,
-    pub gate_message: String,
-    pub on_length: Callback<SessionLength>,
-    pub on_count: Callback<u16>,
-    pub missing_service: Option<ExternalService>,
-    pub on_retry_image: Callback<MouseEvent>,
-    pub image_checking: bool,
-    pub profile_name: String,
-    pub profile_error: Option<String>,
-    pub profile_saved_notice: Option<String>,
-    pub loaded_profile: Option<PracticeProfile>,
-    pub profile_advanced: bool,
-    pub profile_options: PracticeExerciseOptions,
-    pub on_profile_name: Callback<InputEvent>,
-    pub on_save_profile: Callback<MouseEvent>,
+    pub launch: LaunchProps,
+    pub review: ReviewProps,
+    pub mode: ModeProps,
+    pub profile: ProfileProps,
 }
 
 #[function_component(PracticeSetupSummary)]
@@ -44,10 +36,35 @@ pub(crate) fn practice_setup_summary(props: &PracticeSetupSummaryProps) -> Html 
             <div
                 class="rounded-2xl border border-line bg-surface p-5 space-y-5"
             >
-                {launch::render(props)}
-                {review::render(props)}
-                {mode::render(props)}
-                {profile::render(props)}
+                <PracticeLaunchNotice
+                    can_start={props.launch.can_start}
+                    start_failed={props.launch.start_failed}
+                    gate_message={props.launch.gate_message.clone()}
+                    missing_service={props.launch.missing_service}
+                    on_retry_image={props.launch.on_retry_image.clone()}
+                    image_checking={props.launch.image_checking}
+                />
+                <PracticeSummaryReview
+                    draft={props.review.draft.clone()}
+                    variants={props.review.variants.clone()}
+                />
+                <PracticeSummaryMode
+                    draft={props.mode.draft.clone()}
+                    plan_rounds={props.mode.plan_rounds}
+                    on_length={props.mode.on_length.clone()}
+                    on_count={props.mode.on_count.clone()}
+                />
+                <PracticeSummaryProfile
+                    draft={props.profile.draft.clone()}
+                    profile_name={props.profile.profile_name.clone()}
+                    profile_error={props.profile.profile_error.clone()}
+                    profile_saved_notice={props.profile.profile_saved_notice.clone()}
+                    loaded_profile={props.profile.loaded_profile.clone()}
+                    profile_advanced={props.profile.profile_advanced}
+                    profile_options={props.profile.profile_options}
+                    on_profile_name={props.profile.on_profile_name.clone()}
+                    on_save_profile={props.profile.on_save_profile.clone()}
+                />
             </div>
         </section>
     }

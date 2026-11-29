@@ -55,7 +55,7 @@ pub fn tone_detective_page() -> Html {
             .map(|prompt| prompt.hanzi.to_owned());
         Callback::from(move |_: MouseEvent| {
             if let Some(hanzi) = &hanzi {
-                match crate::services::practice_audio::speak(&speech, hanzi) {
+                match speech.speak_mandarin(hanzi) {
                     Ok(()) => audio_error.set(None),
                     Err(_) => audio_error.set(Some(
                         "Speech playback is unavailable in this browser.".to_owned(),

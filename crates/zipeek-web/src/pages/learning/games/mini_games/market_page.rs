@@ -281,7 +281,7 @@ pub fn market_page() -> Html {
         Callback::from(move |_: MouseEvent| {
             if let Some(prompt) = &prompt {
                 audio_error.set(
-                    crate::services::practice_audio::speak(&speech, prompt)
+                    speech.speak_mandarin(prompt)
                         .err()
                         .map(|_| "Audio playback unavailable".to_owned()),
                 );

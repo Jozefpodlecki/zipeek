@@ -1,8 +1,7 @@
-use web_sys::Storage;
+use crate::preferences::PreferencesService;
 use yew::prelude::*;
 use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
 
-use crate::preferences::PreferencesStore;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Theme {
@@ -23,8 +22,8 @@ impl Theme {
         self == Self::Dark
     }
 
-    pub fn load(storage: &Storage) -> Self {
-        if PreferencesStore::new(storage).read().dark {
+    pub(crate) fn load(preferences: &PreferencesService) -> Self {
+        if preferences.read().dark {
             Self::Dark
         } else {
             Self::Light
@@ -35,14 +34,14 @@ impl Theme {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ThemeManager {
     browser_document: BrowserDocument,
-    storage: Storage,
+    preferences: PreferencesService,
 }
 
 impl ThemeManager {
-    pub fn new(browser_document: BrowserDocument, storage: Storage) -> Self {
+    pub(crate) fn new(browser_document: BrowserDocument, preferences: PreferencesService) -> Self {
         Self {
             browser_document,
-            storage,
+            preferences,
         }
     }
 
@@ -50,16 +49,16 @@ impl ThemeManager {
         &self.browser_document
     }
 
-    pub fn storage(&self) -> &Storage {
-        &self.storage
+    pub(crate) fn preferences(&self) -> &PreferencesService {
+        &self.preferences
     }
 
     pub fn load(&self) -> Theme {
-        Theme::load(&self.storage)
+        Theme::load(&self.preferences)
     }
 
     pub fn save(&self, theme: Theme) -> Result<(), String> {
-        PreferencesStore::new(&self.storage).update(|settings| {
+        self.preferences.update(|settings| {
             settings.dark = theme.is_dark();
         })
     }

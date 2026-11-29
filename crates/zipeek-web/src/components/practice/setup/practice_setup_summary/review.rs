@@ -2,9 +2,19 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::practice_draft::VocabularySource;
 
-use super::{PracticeSetupSummaryProps, exercise_label, format_label, vocabulary_label};
+use super::{exercise_label, format_label, vocabulary_label};
+use zipeek_core::practice::ExerciseVariant;
+use zipeek_exercises::practice_draft::PracticeDraft;
 
-pub(super) fn render(props: &PracticeSetupSummaryProps) -> Html {
+#[derive(Properties, Clone, PartialEq)]
+pub(crate) struct ReviewProps {
+    pub draft: PracticeDraft,
+    pub variants: Vec<ExerciseVariant>,
+}
+
+
+#[function_component(PracticeSummaryReview)]
+pub(super) fn practice_summary_review(props: &ReviewProps) -> Html {
     let selected_exercises: Vec<String> = if props.draft.playlist_exercises().len() > 1 {
         props
             .draft

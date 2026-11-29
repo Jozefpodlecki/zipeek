@@ -1,6 +1,6 @@
 use crate::{
     contexts::database::{DatabaseCommands, DatabaseStatus, Dictionary},
-    services::database::WordQueryService,
+    services::database::{DatabaseDebugService, WordQueryService},
 };
 use yew::prelude::*;
 
@@ -13,6 +13,12 @@ pub fn use_dictionary() -> Dictionary {
 pub fn use_word_query_service() -> WordQueryService {
     use_context::<WordQueryService>()
         .expect("WordQueryService requires a ready DatabaseBoundary")
+}
+
+#[hook]
+pub(crate) fn use_database_debug_service() -> DatabaseDebugService {
+    use_context::<DatabaseDebugService>()
+        .expect("DatabaseDebugService requires a ready DatabaseBoundary")
 }
 
 #[hook]

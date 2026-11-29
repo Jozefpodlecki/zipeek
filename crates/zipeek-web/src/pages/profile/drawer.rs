@@ -1,7 +1,6 @@
 use crate::{
     components::shell::navigation::{NAVIGATION_ITEMS, drawer_item_is_required},
     hooks::use_app_environment,
-    preferences::PreferencesStore,
 };
 use yew::prelude::*;
 use yew_icons::Icon;
@@ -10,8 +9,8 @@ use yew_router::Routable;
 #[function_component(DrawerPreferences)]
 pub(super) fn drawer_preferences() -> Html {
     let environment = use_app_environment();
-    let storage = environment.local_storage.clone();
-    let hidden = use_state(move || PreferencesStore::new(&storage).read().hidden_drawer_items);
+    let preferences = environment.preferences.clone();
+    let hidden = use_state(move || preferences.read().hidden_drawer_items);
     let error = use_state(|| None::<String>);
     html! {
         <section data-component="profile-drawer-settings" class="rounded-2xl border border-line bg-surface p-4 sm:p-5">
@@ -22,20 +21,20 @@ pub(super) fn drawer_preferences() -> Html {
                     let required = drawer_item_is_required(&route);
                     let path = route.to_path();
                     let checked = required || !hidden.contains(&path);
-                    let storage = environment.local_storage.clone();
+                    let preferences = environment.preferences.clone();
                     let notifications = environment.notifications.navigation.clone();
                     let hidden = hidden.clone();
                     let error = error.clone();
                     let onchange = Callback::from(move |event: Event| {
                         if required { return; }
                         let visible = event.target_unchecked_into::<web_sys::HtmlInputElement>().checked();
-                        let update = PreferencesStore::new(&storage).update(|preferences| {
+                        let update = preferences.update(|preferences| {
                             preferences.hidden_drawer_items.retain(|value| value != &path);
                             if !visible { preferences.hidden_drawer_items.push(path.clone()); }
                         });
                         match update {
                             Ok(()) => {
-                                hidden.set(PreferencesStore::new(&storage).read().hidden_drawer_items);
+                                hidden.set(preferences.read().hidden_drawer_items);
                                 error.set(None);
                                 notifications.publish();
                             }

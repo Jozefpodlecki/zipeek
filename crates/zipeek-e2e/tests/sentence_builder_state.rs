@@ -99,7 +99,7 @@ async fn session_position(driver: &WebDriver) -> HarnessResult<usize> {
 
 async fn advance_once(driver: &WebDriver) -> HarnessResult<()> {
     let current = session_position(driver).await?;
-    driver.execute("const button = document.querySelector('[data-sentence-builder-continue]'); button.click(); button.click();", vec![]).await?;
+    driver.execute("const button = document.querySelector('[data-practice-continue][data-exercise-kind=\"sentence-builder\"]'); button.click(); button.click();", vec![]).await?;
     driver
         .query_single("[data-sentence-builder-selection]:not(:has(button))")
         .await?;
@@ -177,7 +177,7 @@ async fn interactions(ctx: ScenarioContext, automatic: bool, retry: bool) -> Har
     if retry {
         zipeek_e2e::e2e_ensure!(
             driver
-                .find_all_css("[data-sentence-builder-continue]")
+                .find_all_css("[data-practice-continue][data-exercise-kind=\"sentence-builder\"]")
                 .await?
                 .is_empty()
         );

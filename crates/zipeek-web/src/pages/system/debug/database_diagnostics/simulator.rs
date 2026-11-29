@@ -1,0 +1,159 @@
+use std::{cell::Cell, rc::Rc};
+
+use gloo::timers::callback::Interval;
+use web_sys::Document;
+use yew::prelude::*;
+use zipeek_db::wasm::PersonalPersistenceSimulator;
+
+use crate::hooks::use_performance_clock;
+use super::state::{SimulationAction, SimulationPhase, SimulationState};
+
+#[derive(Properties, PartialEq)]
+struct PersistenceSimulatorProps {
+    document: Document,
+    disabled: bool,
+}
+
+#[function_component(PersistenceSimulator)]
+pub(super) fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
+    let state = use_reducer_eq(SimulationState::default);
+    let clock = use_performance_clock();
+    let mounted = use_mut_ref(|| true);
+    {
+        let mounted = mounted.clone();
+        use_effect_with((), move |_| move || *mounted.borrow_mut() = false);
+    }
+    let in_flight = use_mut_ref(|| false);
+    {
+        let state = state.clone();
+        let in_flight = in_flight.clone();
+        let document = props.document.clone();
+        let run_id = state.run_id.clone();
+        let completed = state.completed;
+        let started_at = state.started_at;
+        let clock = clock.clone();
+        let running = state.phase == SimulationPhase::Running;
+        use_effect_with((running, completed, run_id.clone()), move |_| {
+            let alive = Rc::new(Cell::new(true));
+            let interval = if running && completed < 10 && !run_id.is_empty() {
+                let state = state.clone();
+                let in_flight = in_flight.clone();
+                let document = document.clone();
+                let alive = alive.clone();
+                let clock = clock.clone();
+                Some(Interval::new(5_000, move || {
+                    if !alive.get() || *in_flight.borrow() {
+                        return;
+                    }
+                    *in_flight.borrow_mut() = true;
+                    state.dispatch(SimulationAction::CycleStarted { id: run_id.clone() });
+                    let started = clock.now_ms();
+                    let clock = clock.clone();
+                    let state = state.clone();
+                    let in_flight = in_flight.clone();
+                    let document = document.clone();
+                    let run_id = run_id.clone();
+                    let alive = alive.clone();
+                    let cycle = completed + 1;
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let result = PersonalPersistenceSimulator::new(document)
+                            .save_and_verify(&run_id, cycle)
+                            .await
+                            .map(|checkpoint| checkpoint.revision)
+                            .map_err(|error| error.to_string());
+                        *in_flight.borrow_mut() = false;
+                        if !alive.get() {
+                            return;
+                        }
+                        state.dispatch(SimulationAction::CycleFinished {
+                            id: run_id,
+                            cycle,
+                            result,
+                            elapsed: clock.now_ms() - started,
+                            total_elapsed: clock.now_ms() - started_at,
+                        });
+                    });
+                }))
+            } else {
+                None
+            };
+            move || {
+                alive.set(false);
+                drop(interval);
+            }
+        });
+    }
+    let on_start = {
+        let state = state.clone();
+        let clock = clock.clone();
+        Callback::from(move |_: MouseEvent| {
+            state.dispatch(SimulationAction::Start {
+                id: uuid::Uuid::now_v7().to_string(),
+                at: clock.now_ms(),
+            });
+        })
+    };
+    let on_stop = {
+        let state = state.clone();
+        Callback::from(move |_: MouseEvent| state.dispatch(SimulationAction::Stop))
+    };
+    let on_verify = {
+        let document = props.document.clone();
+        let state = state.clone();
+        let verification_id = state.verification_id.wrapping_add(1);
+        let mounted = mounted.clone();
+        Callback::from(move |_: MouseEvent| {
+            state.dispatch(SimulationAction::VerifyStarted);
+            let document = document.clone();
+            let state = state.clone();
+            let mounted = mounted.clone();
+            wasm_bindgen_futures::spawn_local(async move {
+                let result = PersonalPersistenceSimulator::new(document)
+                    .verify_latest()
+                    .await
+                    .map(|record| match record {
+                        Some(value) => format!(
+                            "Persisted run {} restored at revision {}/10",
+                            value.run_id, value.revision
+                        ),
+                        None => "No simulator checkpoint has been saved".to_owned(),
+                    })
+                    .map_err(|error| error.to_string());
+                if *mounted.borrow() {
+                    state.dispatch(SimulationAction::VerifyFinished {
+                        verification_id,
+                        result,
+                    });
+                }
+            });
+        })
+    };
+    let running = state.phase == SimulationPhase::Running;
+    html! {
+        <div class="mt-5 border-t border-line pt-4" data-persistence-simulator="">
+            <h4 class="font-semibold">{"Personal DuckDB / OPFS persistence simulator"}</h4>
+            <p class="mt-1 text-xs text-muted">{"Development-only. Writes an isolated synthetic session every 5 seconds, up to 10 cycles, using the existing personal database and exclusive Web Lock. Each cycle closes and reopens the database to verify its revision. No learner scores are changed."}</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" class="rounded-lg bg-accent px-3 py-2 text-sm text-white disabled:opacity-50" onclick={on_start} disabled={props.disabled || running || state.busy || state.verifying}>{"Start simulation"}</button>
+                <button type="button" class="rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-50" onclick={on_stop} disabled={!running}>{"Stop"}</button>
+                <button type="button" class="rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-50" disabled={props.disabled || running || state.busy || state.verifying} onclick={on_verify}>{"Verify saved state after reload"}</button>
+            </div>
+            <p class="mt-2 text-sm" role="status">{format!("{} | {} of 10 completed", match &state.phase {
+                SimulationPhase::Running => "Running",
+                SimulationPhase::Idle => "Idle",
+                SimulationPhase::Stopped => "Stopped",
+                SimulationPhase::Completed => "Completed",
+                SimulationPhase::Failed => "Failed",
+            }, state.completed)}</p>
+            <ul class="mt-2 space-y-1 text-xs" aria-label="Persistence simulation results">
+                {for state.logs.iter().map(|entry| html! { <li class="break-words">{entry}</li> })}
+            </ul>
+            {match &state.verification {
+                Some(Ok(message)) => html! { <p class="mt-2 text-sm" role="status">{message}</p> },
+                Some(Err(message)) => html! { <p class="mt-2 text-sm text-red-300" role="alert">{format!("Persistence verification failed: {message}")}</p> },
+                None => Html::default(),
+            }}
+        </div>
+    }
+}
+

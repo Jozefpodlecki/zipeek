@@ -30,6 +30,7 @@ pub fn app(props: &AppEnvironment) -> Html {
         <ContextProvider<AppEnvironment> context={props.clone()}>
         <ThemeProvider
             manager={props.theme_manager.clone()}
+            appearance_manager={props.appearance_manager.clone()}
         >
             <DesktopLifecycle>
             <ToastProvider>

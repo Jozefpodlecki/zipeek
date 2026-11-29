@@ -1,10 +1,26 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use super::PracticeSetupSummaryProps;
+use crate::models::PracticeExerciseOptions;
+use zipeek_exercises::practice_draft::PracticeDraft;
+
+#[derive(Properties, Clone, PartialEq)]
+pub(crate) struct ProfileProps {
+    pub draft: PracticeDraft,
+    pub profile_name: String,
+    pub profile_error: Option<String>,
+    pub profile_saved_notice: Option<String>,
+    pub loaded_profile: Option<PracticeProfile>,
+    pub profile_advanced: bool,
+    pub profile_options: PracticeExerciseOptions,
+    pub on_profile_name: Callback<InputEvent>,
+    pub on_save_profile: Callback<MouseEvent>,
+}
+
 use crate::services::practice_profiles::PracticeProfile;
 
-pub(super) fn render(props: &PracticeSetupSummaryProps) -> Html {
+#[function_component(PracticeSummaryProfile)]
+pub(super) fn practice_summary_profile(props: &ProfileProps) -> Html {
     let loaded = props.loaded_profile.as_ref();
     let unchanged = loaded.is_some_and(|profile| {
         PracticeProfile::capture(

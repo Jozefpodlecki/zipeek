@@ -1,4 +1,3 @@
-use crate::preferences::PreferencesStore;
 use crate::services::notifications::Revision;
 
 mod monitor;
@@ -107,7 +106,7 @@ pub fn service_provider(props: &ServiceProviderProps) -> Html {
             move || drop(listener)
         });
     }
-    let preferences = PreferencesStore::new(&environment.local_storage).read();
+    let preferences = environment.preferences.read();
     let process = environment.services.process();
     let ai = use_service_handle(
         "ai",
@@ -119,7 +118,7 @@ pub fn service_provider(props: &ServiceProviderProps) -> Html {
     let image = use_service_handle(
         "image",
         environment.is_desktop,
-        image_generation::read_api_url(&environment.local_storage),
+        environment.preferences.image_server_url(),
         config_epoch.0,
         process.clone(),
     );

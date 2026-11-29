@@ -117,6 +117,38 @@ pub(super) fn exercise_submit_action(props: &ExerciseSubmitActionProps) -> Html 
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum ContinueExerciseKind {
+    #[default]
+    Generic,
+    LocalQuiz,
+    SentenceBuilder,
+    WordMosaics,
+    CharacterBuilder,
+    ListeningChoice,
+    Speaking,
+    CharacterHunt,
+    SpotMistake,
+    SentenceTransformation,
+}
+
+impl ContinueExerciseKind {
+    pub(crate) const fn key(self) -> Option<&'static str> {
+        match self {
+            Self::Generic => None,
+            Self::LocalQuiz => Some("local-quiz"),
+            Self::SentenceBuilder => Some("sentence-builder"),
+            Self::WordMosaics => Some("word-mosaics"),
+            Self::CharacterBuilder => Some("character-builder"),
+            Self::ListeningChoice => Some("listening-choice"),
+            Self::Speaking => Some("speaking"),
+            Self::CharacterHunt => Some("character-hunt"),
+            Self::SpotMistake => Some("spot-mistake"),
+            Self::SentenceTransformation => Some("sentence-transformation"),
+        }
+    }
+}
+
 #[derive(Properties, PartialEq)]
 pub(crate) struct ContinueExerciseProps {
     pub on_continue: Callback<MouseEvent>,
@@ -125,48 +157,36 @@ pub(crate) struct ContinueExerciseProps {
     #[prop_or_default]
     pub disabled: bool,
     #[prop_or_default]
-    pub local_quiz: bool,
-    #[prop_or_default]
-    pub sentence_builder: bool,
-    #[prop_or_default]
-    pub word_mosaics: bool,
-    #[prop_or_default]
-    pub character_builder: bool,
-    #[prop_or_default]
-    pub listening_choice: bool,
-    #[prop_or_default]
-    pub speaking: bool,
-    #[prop_or_default]
-    pub character_hunt: bool,
-    #[prop_or_default]
-    pub spot_mistake: bool,
-    #[prop_or_default]
-    pub sentence_transformation: bool,
+    pub kind: ContinueExerciseKind,
 }
 
 #[function_component(ContinueExercise)]
 pub(crate) fn continue_exercise(props: &ContinueExerciseProps) -> Html {
+    let label = props
+        .label
+        .clone()
+        .unwrap_or_else(|| AttrValue::from("Continue session"));
+
     html! {
-        <div class="flex flex-wrap items-center justify-end gap-3 pt-1" data-practice-actions="">
+        <div
+            class="flex flex-wrap items-center justify-end gap-3 pt-1"
+            data-practice-actions=""
+        >
             <button
                 type="button"
                 class="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-action text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                title={props.label.clone().unwrap_or_else(|| "Continue session".into())}
-                aria-label={props.label.clone().unwrap_or_else(|| "Continue session".into())}
+                title={label.clone()}
+                aria-label={label}
                 onclick={props.on_continue.clone()}
                 disabled={props.disabled}
-                data-local-quiz-continue={props.local_quiz.then_some("")}
-                data-sentence-builder-continue={props.sentence_builder.then_some("")}
                 data-practice-continue=""
-                data-mosaic-continue={props.word_mosaics.then_some("")}
-                data-exercise-continue={props.character_builder.then_some("")}
-                data-listening-continue={props.listening_choice.then_some("")}
-                data-speaking-session-continue={props.speaking.then_some("")}
-                data-hunt-session-continue={props.character_hunt.then_some("")}
-                data-spot-mistake-continue={props.spot_mistake.then_some("")}
-                data-sentence-transformation-continue={props.sentence_transformation.then_some("")}
+                data-exercise-kind={props.kind.key()}
             >
-                <Icon data={IconData::LUCIDE_PLAY} width="22" height="22" />
+                <Icon
+                    data={IconData::LUCIDE_PLAY}
+                    width="22"
+                    height="22"
+                />
             </button>
         </div>
     }
@@ -182,21 +202,7 @@ pub(super) struct ExerciseReviewProps {
     #[prop_or_default]
     pub disabled: bool,
     #[prop_or_default]
-    pub local_quiz: bool,
-    #[prop_or_default]
-    pub sentence_builder: bool,
-    #[prop_or_default]
-    pub word_mosaics: bool,
-    #[prop_or_default]
-    pub character_builder: bool,
-    #[prop_or_default]
-    pub listening_choice: bool,
-    #[prop_or_default]
-    pub speaking: bool,
-    #[prop_or_default]
-    pub spot_mistake: bool,
-    #[prop_or_default]
-    pub sentence_transformation: bool,
+    pub kind: ContinueExerciseKind,
     #[prop_or_default]
     pub label: Option<AttrValue>,
     #[prop_or_default]
@@ -212,14 +218,7 @@ pub(super) fn exercise_review(props: &ExerciseReviewProps) -> Html {
                 on_continue={props.on_continue.clone()}
                 disabled={props.disabled}
                 label={props.label.clone()}
-                local_quiz={props.local_quiz}
-                sentence_builder={props.sentence_builder}
-                word_mosaics={props.word_mosaics}
-                character_builder={props.character_builder}
-                listening_choice={props.listening_choice}
-                speaking={props.speaking}
-                spot_mistake={props.spot_mistake}
-                sentence_transformation={props.sentence_transformation}
+                kind={props.kind}
             />
         </ExerciseFeedback>
     }
@@ -240,5 +239,31 @@ mod tests {
             assert_eq!(verdict.label(), expected_label);
             assert_eq!(verdict.status(), expected_status);
         }
+    }
+}
+
+#[cfg(test)]
+mod continue_kind_tests {
+    use super::ContinueExerciseKind;
+
+    #[test]
+    fn continuation_kinds_have_stable_unique_identifiers() {
+        let kinds = [
+            ContinueExerciseKind::LocalQuiz,
+            ContinueExerciseKind::SentenceBuilder,
+            ContinueExerciseKind::WordMosaics,
+            ContinueExerciseKind::CharacterBuilder,
+            ContinueExerciseKind::ListeningChoice,
+            ContinueExerciseKind::Speaking,
+            ContinueExerciseKind::CharacterHunt,
+            ContinueExerciseKind::SpotMistake,
+            ContinueExerciseKind::SentenceTransformation,
+        ];
+        let mut identifiers = std::collections::BTreeSet::new();
+        for kind in kinds {
+            let identifier = kind.key().expect("Named exercise has an identifier");
+            assert!(identifiers.insert(identifier));
+        }
+        assert_eq!(ContinueExerciseKind::Generic.key(), None);
     }
 }

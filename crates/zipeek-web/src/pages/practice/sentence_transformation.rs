@@ -1,3 +1,4 @@
+use crate::pages::practice::feedback::ContinueExerciseKind;
 use super::feedback::{ExercisePrimaryAction, ExerciseReview, FeedbackVerdict};
 use super::instruction::InstructionIcon;
 use super::surface::ExerciseSurface;
@@ -213,10 +214,10 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
                         <button type="button" data-transformation-undo="" onclick={undo} disabled={selected.is_empty()} class="rounded-lg border border-line px-4 py-2 disabled:opacity-40">{"Undo"}</button>
                         <button type="button" data-transformation-reset="" onclick={clear} disabled={selected.is_empty()} class="rounded-lg border border-line px-4 py-2 disabled:opacity-40">{"Reset"}</button>
                     </>}} else {Html::default()}}
-                    <ExercisePrimaryAction label="Check answer" on_activate={check} disabled={!can_check} sentence_transformation=true />
+                    <ExercisePrimaryAction label="Check answer" on_activate={check} disabled={!can_check} kind={ContinueExerciseKind::SentenceTransformation} />
                 </div>
             }} else {html! {
-                <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={continue_session} sentence_transformation=true>
+                <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={continue_session} kind={ContinueExerciseKind::SentenceTransformation}>
                     <span data-transformation-feedback={if correct {"correct"} else {"incorrect"}} />
                     <p class="text-sm">{if correct {item.explanation} else {item.incorrect_feedback}}</p>
                     <p><strong>{"Accepted answer: "}</strong><span lang="zh-CN">{sentence_transformation::answer(item, item.accepted_orders[0]).unwrap_or_default()}</span></p>

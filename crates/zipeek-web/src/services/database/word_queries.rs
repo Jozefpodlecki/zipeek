@@ -4,7 +4,7 @@ use zipeek_core::{HskLevel, Word, WordId};
 use zipeek_ai_protocol::sentence_analysis::VocabularyObservation;
 use zipeek_exercises::practice_draft::DictionaryFilters;
 
-use super::{BrowseRelation, Database, DbError, DictionaryMeaning, VerifiedVocabulary};
+use super::{BrowseRelation, BrowseSearch, Database, DbError, DictionaryMeaning, TextReadingCandidates, VerifiedVocabulary};
 
 #[derive(Clone)]
 pub struct WordQueryService(Rc<Database>);
@@ -14,6 +14,21 @@ impl WordQueryService {
         Self(Rc::new(database))
     }
 
+
+    pub async fn browse_search(&self, query: &BrowseSearch) -> Result<Vec<Word>, DbError> {
+        self.0.browse_search(query).await
+    }
+
+    pub async fn suggest_words(&self, query: &str, limit: u32) -> Result<Vec<Word>, DbError> {
+        self.0.suggest_words(query, limit).await
+    }
+
+    pub async fn text_reading_candidates(
+        &self,
+        text: &str,
+    ) -> Result<TextReadingCandidates, DbError> {
+        self.0.text_reading_candidates(text).await
+    }
 
     pub async fn by_simplified(&self, spellings: &[&str]) -> Result<Vec<Word>, DbError> {
         self.0.words_by_simplified(spellings).await

@@ -110,7 +110,7 @@ fn game_session(props: &GameSessionProps) -> Html {
         Callback::from(move |_: MouseEvent| {
             if let Some(direction) = current {
                 audio_error.set(
-                    crate::services::practice_audio::speak(&speech, direction.phrase())
+                    speech.speak_mandarin(direction.phrase())
                         .err()
                         .map(|_| {
                             "Mandarin speech playback is unavailable in this browser.".to_owned()

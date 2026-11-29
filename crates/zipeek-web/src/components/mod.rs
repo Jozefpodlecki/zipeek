@@ -1,3 +1,5 @@
+mod palette_preview;
+pub(crate) use palette_preview::PalettePreview;
 mod hsk_preferences_selector;
 pub(crate) use hsk_preferences_selector::HskPreferencesSelector;
 pub(crate) mod audio;
@@ -19,7 +21,7 @@ mod loader;
 mod route_placeholder;
 mod settings;
 mod setup_choice;
-mod stage_transition;
+pub(crate) mod stage_transition;
 pub(crate) use stage_transition::{AppStageTransition, StageEntrance};
 
 pub(crate) use audio::listen_button::ListenButton;

@@ -1,3 +1,70 @@
+- [ ] Verify typed practice continuation selectors and exercise review rendering in WASM and E2E tests; confirm existing Type Pinyin wrapper selector remains correct.
+- [ ] Verify R706 diagnostic-simulator module split, monotonic elapsed timing and recording preference notifications with a native/WASM build and browser flow.
+## R706 theme transition ownership and SQL Terminal module layout (2026-11-29)
+
+- [x] Move SQL Terminal page composition to `pages/system/debug/sql_terminal/mod.rs` beside its existing state and results modules.
+- [x] Replace the theme transition timeout type alias and free function with an owned `ThemeTransitionTimer`.
+- [x] Use the owned timer in Theme and Appearance providers and clean up its DOM attribute on drop.
+- [ ] Verify theme transitions, rapid repeat changes and SQL Terminal in WASM/browser after local compilation.
+
+## R706 cancellable stage animation controller (2026-11-29)
+
+- [x] Share stage animation and frame ownership across application stage, database entrance, and practice exercise transitions.
+- [x] Replace reflective matchMedia access with typed web-sys bindings.
+- [x] Replace fixed 16 ms intervals with animation frames and isolate owned CSS custom properties.
+- [ ] Compile WASM and verify transition cancellation, repeated navigation, focus, reduced-motion settings, and rendered appearance.
+
+## R706 typed appearance snapshot and document application (2026-11-29)
+
+- [x] Make PreferencesService return a typed, validated appearance snapshot.
+- [x] Move bootstrap DOM attribute application into AppearanceManager and mark ready after successful application.
+- [x] Reuse typed font and character-size values in Character Settings without reconstructing PreferencesStore.
+- [ ] Build WASM frontend and verify font, character size, theme background and first paint in the browser.
+
+## R706 Tailwind palette preview cleanup (2026-11-29)
+
+- [x] Move preview layout and component styling into statically discoverable Tailwind v4 utilities.
+- [x] Retain the six isolated palette CSS custom-property definitions.
+- [ ] Verify both preview variants and Tailwind-generated styles in browser/WASM build.
+
+## R706 image settings and HSK selector cleanup (2026-11-29)
+
+- [x] Move image endpoint read, validation-backed save, and reset into PreferencesService.
+- [x] Consolidate Image Server Settings UI state into a reducer with typed actions.
+- [x] Preserve stale-response protection and blob preview URL release.
+- [x] Replace unnamed HSK standard tuples with named options and extracted buttons; use multiline Yew attributes.
+- [ ] Verify native/WASM builds and browser interactions on the R706 candidate.
+
+## Deferred: zipeek-web root module organization (future, not R706 priority)
+
+- [ ] **Deferred, not scheduled:** Reassess root-level `zipeek-web/src` modules for responsibility-based grouping after build and runtime stabilization; do not pursue folder-only churn now.
+
+**Decision (2026-11-29): defer.** Do not move `crates/zipeek-web/src/*.rs` merely to make `main.rs` and `lib.rs` the only top-level files. The current module layout remains acceptable. Revisit after compiler/runtime verification and higher-value service/component work. If a module is moved later, group by responsibility (e.g. bootstrap/runtime, appearance/theme, persistence, routing, Hanzi references), preserve stable public Rust paths where practical, and migrate one cohesive area at a time. Avoid a sweeping move-only diff without a concrete maintenance benefit.
+
+## R706 accessible Profile tabs (2026-11-29)
+
+- [x] Replace duplicated Profile tab callbacks and button markup with a typed tab component.
+- [x] Add data-tab attributes and keyboard arrow/Home/End navigation with synchronized focus and selection.
+- [x] Link tabs to their panel and format changed Yew attributes on individual lines.
+- [ ] Verify the tab keyboard, focus and panel behavior in the browser and compile the WASM frontend.
+
+## R706 CSS-owned theme palette previews (2026-11-29)
+
+- [x] Move the six preview palette colours to scoped CSS custom properties.
+- [x] Render Settings and Themes previews through a reusable Yew PalettePreview component.
+- [x] Remove Preset::colors and runtime inline colour formatting in palette previews.
+- [ ] Confirm compact swatches, detailed previews, theme isolation and selection in the browser, and run the WASM build.
+
+## R706 practice profiles and OPFS capability ownership (2026-11-29)
+
+- [x] Inject an owned PracticeProfilesStore into Practice Setup without passing raw Storage to the hook.
+- [x] Confine Navigator and OPFS reflective calls to an owned OpfsStore.
+- [x] Classify missing OPFS entries with typed DOMException instead of error-string matching.
+- [x] Consolidate small infrastructure hooks into hooks/mod.rs.
+- [ ] Build WASM and verify saved practice profiles, snapshot deletion and OPFS probe.
+
+R706 WIP: PreferencesService now owns a single owned PreferencesStore (rather than holding Storage and rebuilding the store per operation); migrated direct routed UI consumers to the shared preference capability. Build not run.
+
 ## R706 performance clock capability (2026-11-29)
 
 - [x] Wrap `web_sys::Performance` behind an application-owned `PerformanceClock` type.
@@ -261,3 +328,14 @@
 - R706 ready-query continuation: migrated Word Spotlight, Browse meanings and relations, vocabulary courses, Hanzi recognition, Character Hunt fallback, sentence verification and translation practice vocabulary into injected WordQueryService; no new dependencies or database changes. Native compilation and WASM checks not run for this handoff.
 
 - R706 WIP: Centralized browser cross-tab storage events with typed domain notifications (preferences/navigation/recording, saved Word Sets and practice sessions); switched drawer navigation updates to in-process notifications, and extracted an owned global browser error monitor. Unverified pending local build.
+
+- [ ] Verify R706 ready-only word/debug query migration, SQL tab reducer extraction, and OPFS inspector lifecycle with local WASM build and browser tests.
+
+R706 WIP: SpeechService now owns browser synthesis, request/cooldown state, utterance callbacks and monotonic retry scheduling. Speech requests return typed SpeechError; Mandarin playback uses SpeechService::speak_mandarin(). Matching autoplay read/write operations live on PreferencesService. No new dependencies or storage format changes. Build and browser checks not run.
+
+- [ ] R706 appearance owner follow-up: build the owned `AppearanceManager` injection on the WASM target and verify initial appearance, palette preview, theme switching, and transition-timer cleanup in browser. Source migration complete; verification pending.
+
+- R706 pedagogy: split recognition into model/evidence/projection modules; move vocabulary regions and grammar course/check content to JSON authored assets, with checked-in generated Rust tables preserving static APIs and offline behavior. Regenerate using `python scripts/generate_pedagogy_curriculum.py`. Characters/Radicals course tracks remain a separate feature task; no new dependencies. Compilation/browser verification pending.
+- [ ] Design and implement actual Characters and Radicals curricula, routes, and progression in a separately approved feature batch.
+
+- [ ] Verify the R706 Practice Setup profile reducer and Summary components in WASM: save, update, load, delete, invalid profile name, disabled launch, and navigation.

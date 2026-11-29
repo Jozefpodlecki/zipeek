@@ -1,3 +1,4 @@
+use crate::pages::practice::feedback::ContinueExerciseKind;
 use yew::prelude::*;
 use zipeek_core::Word;
 
@@ -101,7 +102,7 @@ pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
                     html! { <span role="status" class="text-sm font-semibold text-ink">{"Not quite, try another arrangement"}</span> }
                 } else if let BuilderPhase::Reviewed { correct } | BuilderPhase::Leaving { correct } = state.phase {
                     html! {
-                        <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue} disabled={leaving} character_builder=true>
+                        <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue} disabled={leaving} kind={ContinueExerciseKind::CharacterBuilder}>
                             {if correct { Html::default() } else { html! { <p>{format!("Correct answer: {}", props.word.simplified)}</p> } }}
                         </ExerciseReview>
                     }

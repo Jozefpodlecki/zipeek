@@ -147,7 +147,7 @@ pub fn cloud_match_page() -> Html {
                     if let Some(pair) = round.wave_pairs().iter().find(|pair| pair.id == id) {
                         if round.has_hanzi_on_side(pair, side) {
                             if let Err(error) =
-                                crate::services::practice_audio::speak(&speech, &pair.hanzi)
+                                speech.speak_mandarin(&pair.hanzi)
                             {
                                 log::warn!("Cloud Match pronunciation unavailable: {error:?}");
                             }

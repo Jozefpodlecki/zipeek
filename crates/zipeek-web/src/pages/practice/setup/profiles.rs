@@ -1,16 +1,90 @@
 use crate::{
+    hooks::use_practice_profiles_store,
     reducers::practice_setup_flow::{PracticeSetupAction, PracticeSetupFlow},
-    services::practice_profiles::{self, PracticeProfile},
+    services::practice_profiles::PracticeProfile,
 };
+use std::rc::Rc;
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
+#[derive(Clone, PartialEq)]
+pub(super) struct ProfileState {
+    pub profiles: Result<Vec<PracticeProfile>, String>,
+    pub name: String,
+    pub error: Option<String>,
+    pub loaded: Option<PracticeProfile>,
+    pub saved_notice: Option<String>,
+    pub pending_delete: Option<String>,
+}
+
+pub(super) enum ProfileAction {
+    NameChanged(String),
+    Saved {
+        profile: PracticeProfile,
+        profiles: Result<Vec<PracticeProfile>, String>,
+    },
+    Loaded {
+        name: String,
+        profile: Option<PracticeProfile>,
+    },
+    DeleteRequested(String),
+    DeleteCancelled,
+    Removed {
+        name: String,
+        profiles: Result<Vec<PracticeProfile>, String>,
+    },
+    Failed(String),
+}
+
+impl Reducible for ProfileState {
+    type Action = ProfileAction;
+
+    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+        let mut next = (*self).clone();
+        match action {
+            ProfileAction::NameChanged(name) => {
+                next.name = name;
+                next.error = None;
+                next.saved_notice = None;
+                next.pending_delete = None;
+            }
+            ProfileAction::Saved { profile, profiles } => {
+                next.name = profile.name.clone();
+                next.saved_notice = Some(format!("Profile ‘{}’ saved.", profile.name));
+                next.loaded = Some(profile);
+                next.profiles = profiles;
+                next.error = None;
+            }
+            ProfileAction::Loaded { name, profile } => {
+                next.name = name;
+                next.loaded = profile;
+                next.pending_delete = None;
+                next.saved_notice = None;
+                next.error = None;
+            }
+            ProfileAction::DeleteRequested(name) => next.pending_delete = Some(name),
+            ProfileAction::DeleteCancelled => next.pending_delete = None,
+            ProfileAction::Removed { name, profiles } => {
+                next.profiles = profiles;
+                next.pending_delete = None;
+                next.saved_notice = None;
+                next.error = None;
+                if next.loaded.as_ref().is_some_and(|profile| profile.name == name) {
+                    next.loaded = None;
+                    next.name.clear();
+                }
+            }
+            ProfileAction::Failed(message) => {
+                next.saved_notice = None;
+                next.error = Some(message);
+            }
+        }
+        Rc::new(next)
+    }
+}
+
 pub(super) struct ProfileControls {
-    pub profiles: UseStateHandle<Result<Vec<PracticeProfile>, String>>,
-    pub name: UseStateHandle<String>,
-    pub error: UseStateHandle<Option<String>>,
-    pub loaded: UseStateHandle<Option<PracticeProfile>>,
-    pub saved_notice: UseStateHandle<Option<String>>,
-    pub pending_delete: UseStateHandle<Option<String>>,
+    pub state: UseReducerHandle<ProfileState>,
     pub on_name_change: Callback<InputEvent>,
     pub on_save: Callback<MouseEvent>,
     pub on_load: Callback<String>,
@@ -20,151 +94,110 @@ pub(super) struct ProfileControls {
 }
 
 #[hook]
-pub(super) fn use_profile_controls(
-    storage: web_sys::Storage,
-    flow: UseReducerHandle<PracticeSetupFlow>,
-) -> ProfileControls {
-    let profiles = {
-        let storage = storage.clone();
-        use_state(move || practice_profiles::read(&storage))
+pub(super) fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> ProfileControls {
+    let store = use_practice_profiles_store();
+    let state = {
+        let store = store.clone();
+        use_reducer_eq(move || ProfileState {
+            profiles: store.read(),
+            name: String::new(),
+            error: None,
+            loaded: None,
+            saved_notice: None,
+            pending_delete: None,
+        })
     };
-    let name = use_state(String::new);
-    let error = use_state(|| None::<String>);
-    let loaded = use_state(|| None::<PracticeProfile>);
-    let saved_notice = use_state(|| None::<String>);
-    let pending_delete = use_state(|| None::<String>);
+
     let on_name_change = {
-        let name = name.clone();
-        let error = error.clone();
-        let saved_notice = saved_notice.clone();
-        let pending_delete = pending_delete.clone();
+        let state = state.clone();
         Callback::from(move |event: InputEvent| {
-            let input: web_sys::HtmlInputElement = event.target_unchecked_into();
-            name.set(input.value());
-            error.set(None);
-            saved_notice.set(None);
-            pending_delete.set(None);
+            let input: HtmlInputElement = event.target_unchecked_into();
+            state.dispatch(ProfileAction::NameChanged(input.value()));
         })
     };
     let on_save = {
-        let storage = storage.clone();
-        let profiles = profiles.clone();
-        let name = name.clone();
-        let error = error.clone();
-        let loaded = loaded.clone();
-        let saved_notice = saved_notice.clone();
-        let draft = flow.draft.clone();
-        let advanced = flow.advanced;
-        let options = flow.exercise_options;
+        let store = store.clone();
+        let state = state.clone();
+        let flow = flow.clone();
         Callback::from(move |_: MouseEvent| {
-            let result = PracticeProfile::capture(name.as_str(), advanced, &draft, options)
-                .and_then(|profile| {
-                    practice_profiles::save(&storage, profile.clone())?;
-                    Ok(profile)
-                });
+            let result = PracticeProfile::capture(
+                &state.name,
+                flow.advanced,
+                &flow.draft,
+                flow.exercise_options,
+            )
+            .and_then(|profile| {
+                store.save(profile.clone())?;
+                Ok(profile)
+            });
             match result {
-                Ok(profile) => {
-                    let saved_name = profile.name.clone();
-                    profiles.set(practice_profiles::read(&storage));
-                    loaded.set(Some(profile));
-                    name.set(saved_name.clone());
-                    error.set(None);
-                    saved_notice.set(Some(format!("Profile ‘{saved_name}’ saved.")));
-                }
-                Err(message) => {
-                    saved_notice.set(None);
-                    error.set(Some(message));
-                }
+                Ok(profile) => state.dispatch(ProfileAction::Saved {
+                    profile,
+                    profiles: store.read(),
+                }),
+                Err(message) => state.dispatch(ProfileAction::Failed(message)),
             }
         })
     };
     let on_load = {
-        let pending_delete = pending_delete.clone();
+        let state = state.clone();
         let flow = flow.clone();
-        let profiles = profiles.clone();
-        let error = error.clone();
-        let name = name.clone();
-        let loaded = loaded.clone();
-        let saved_notice = saved_notice.clone();
         Callback::from(move |selected: String| {
-            pending_delete.set(None);
-            let result = match &*profiles {
+            state.dispatch(ProfileAction::DeleteCancelled);
+            let result = match &state.profiles {
                 Ok(saved) => saved
                     .iter()
                     .find(|profile| profile.name == selected)
                     .ok_or_else(|| "Saved profile was not found".to_owned())
-                    .and_then(PracticeProfile::restore),
+                    .and_then(|profile| {
+                        let restored = PracticeProfile::restore(profile)?;
+                        Ok((restored, profile.clone()))
+                    }),
                 Err(message) => Err(message.clone()),
             };
             match result {
-                Ok((draft, options, advanced)) => {
+                Ok(((draft, options, advanced), profile)) => {
                     flow.dispatch(PracticeSetupAction::LoadProfile {
                         draft,
                         options,
                         advanced,
                     });
-                    let profile = (*profiles)
-                        .as_ref()
-                        .ok()
-                        .and_then(|saved| saved.iter().find(|profile| profile.name == selected))
-                        .cloned();
-                    loaded.set(profile);
-                    name.set(selected);
-                    error.set(None);
-                    saved_notice.set(None);
+                    state.dispatch(ProfileAction::Loaded {
+                        name: selected,
+                        profile: Some(profile),
+                    });
                 }
-                Err(message) => {
-                    saved_notice.set(None);
-                    error.set(Some(message));
-                }
+                Err(message) => state.dispatch(ProfileAction::Failed(message)),
             }
         })
     };
     let on_request_delete = {
-        let pending_delete = pending_delete.clone();
-        Callback::from(move |name: String| pending_delete.set(Some(name)))
+        let state = state.clone();
+        Callback::from(move |name: String| state.dispatch(ProfileAction::DeleteRequested(name)))
     };
     let on_cancel_delete = {
-        let pending_delete = pending_delete.clone();
-        Callback::from(move |_: MouseEvent| pending_delete.set(None))
+        let state = state.clone();
+        Callback::from(move |_: MouseEvent| state.dispatch(ProfileAction::DeleteCancelled))
     };
     let on_confirm_delete = {
-        let storage = storage.clone();
-        let profiles = profiles.clone();
-        let error = error.clone();
-        let pending_delete = pending_delete.clone();
-        let loaded = loaded.clone();
-        let profile_name = name.clone();
-        let saved_notice = saved_notice.clone();
+        let store = store.clone();
+        let state = state.clone();
         Callback::from(move |_: MouseEvent| {
-            let Some(name) = &*pending_delete else {
+            let Some(name) = &state.pending_delete else {
                 return;
             };
-            match practice_profiles::remove(&storage, name) {
-                Ok(()) => {
-                    profiles.set(practice_profiles::read(&storage));
-                    pending_delete.set(None);
-                    if (*loaded)
-                        .as_ref()
-                        .is_some_and(|profile| profile.name == name.as_str())
-                    {
-                        loaded.set(None);
-                        profile_name.set(String::new());
-                    }
-                    saved_notice.set(None);
-                    error.set(None);
-                }
-                Err(message) => error.set(Some(message)),
+            match store.remove(name) {
+                Ok(()) => state.dispatch(ProfileAction::Removed {
+                    name: name.clone(),
+                    profiles: store.read(),
+                }),
+                Err(message) => state.dispatch(ProfileAction::Failed(message)),
             }
         })
     };
+
     ProfileControls {
-        profiles,
-        name,
-        error,
-        loaded,
-        saved_notice,
-        pending_delete,
+        state,
         on_name_change,
         on_save,
         on_load,

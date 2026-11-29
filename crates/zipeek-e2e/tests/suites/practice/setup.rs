@@ -415,7 +415,7 @@ pub async fn sentence_builder_session_and_restore(ctx: ScenarioContext) -> Harne
         .query_single("[data-practice-sentence-builder] [data-practice-feedback]")
         .await?;
     driver
-        .find_css("[data-sentence-builder-continue]")
+        .find_css("[data-practice-continue][data-exercise-kind=\"sentence-builder\"]")
         .await?
         .click()
         .await?;
@@ -471,7 +471,7 @@ pub async fn spot_mistake_identify_repair_and_restore(ctx: ScenarioContext) -> H
         .query_single("[data-practice-spot-mistake] [data-practice-feedback]")
         .await?;
     driver
-        .find_css("[data-spot-mistake-continue]")
+        .find_css("[data-practice-continue][data-exercise-kind=\"spot-mistake\"]")
         .await?
         .click()
         .await?;
@@ -589,7 +589,7 @@ pub async fn listening_choice_session_and_restore(ctx: ScenarioContext) -> Harne
                 3,
             );
             driver
-                .find_css("[data-listening-continue]")
+                .find_css("[data-practice-continue][data-exercise-kind=\"listening-choice\"]")
                 .await?
                 .click()
                 .await?;
@@ -848,7 +848,7 @@ pub async fn sentence_transformation_answer_and_restore(ctx: ScenarioContext) ->
         "Submitted Sentence Transformation choices must remain locked"
     );
     driver
-        .find_css("[data-sentence-transformation-continue]")
+        .find_css("[data-practice-continue][data-exercise-kind=\"sentence-transformation\"]")
         .await?
         .click()
         .await?;

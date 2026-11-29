@@ -2,7 +2,7 @@ use crate::{
     components::{Loader, StageEntrance},
     contexts::database::DatabaseStatus,
     hooks::{use_database_commands, use_database_status, use_dictionary},
-    services::database::WordQueryService,
+    services::database::{DatabaseDebugService, WordQueryService},
 };
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -28,9 +28,11 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
             let database = dictionary
                 .database()
                 .expect("DatabaseStatus::Ready requires a populated database slot");
-            let word_queries = WordQueryService::new(database);
+            let word_queries = WordQueryService::new(database.clone());
+            let debug_queries = DatabaseDebugService::new(database);
             html! {
                 <ContextProvider<WordQueryService> context={word_queries}>
+                    <ContextProvider<DatabaseDebugService> context={debug_queries}>
                     <div
                         data-database-state="ready"
                         data-database-rows={metadata.row_count.to_string()}
@@ -38,6 +40,7 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
                     >
                         <StageEntrance>{for props.children.iter()}</StageEntrance>
                     </div>
+                </ContextProvider<DatabaseDebugService>>
                 </ContextProvider<WordQueryService>>
             }
         }

@@ -1,3 +1,4 @@
+use crate::pages::practice::feedback::ContinueExerciseKind;
 use super::{
     audio::AudioPreparation,
     state::{QuizInteractionAction, QuizInteractionState},
@@ -279,7 +280,7 @@ pub(super) fn matching(props: &MatchingProps) -> Html {
                 <p role="status" aria-live="polite" data-matching-feedback="" class="sr-only">
                     {interaction.pairing_error.as_deref().unwrap_or("")}
                 </p>
-                <ContinueExercise on_continue={on_continue.clone()} local_quiz=true disabled={!all_matched} />
+                <ContinueExercise on_continue={on_continue.clone()} kind={ContinueExerciseKind::LocalQuiz} disabled={!all_matched} />
             </div>
         }
     }

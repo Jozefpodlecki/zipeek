@@ -1,6 +1,8 @@
+use crate::appearance::AppearanceManager;
 use crate::services::ai::AiRuntime;
 use crate::services::word_sets::WordSetsStore;
-use crate::preferences::PreferencesService;
+use crate::services::practice_profiles::PracticeProfilesStore;
+use crate::preferences::{PreferencesService, PreferencesStore};
 use crate::services::notifications::AppNotifications;
 use crate::services::practice_session_store::PracticeSessionStore;
 use zipeek_services::AppServices;
@@ -14,6 +16,7 @@ use thiserror::Error;
 use wasm_bindgen::JsCast;
 use web_sys::{Document, HtmlElement, Navigator, Storage, Window};
 use crate::services::performance_clock::PerformanceClock;
+use crate::services::personal_data::OpfsStore;
 use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
 
 use crate::{
@@ -29,12 +32,15 @@ pub struct AppEnvironment {
     pub document: Document,
     pub browser_document: BrowserDocument,
     pub theme_manager: ThemeManager,
+    pub(crate) appearance_manager: AppearanceManager,
     pub local_storage: Storage,
     pub(crate) preferences: PreferencesService,
     pub(crate) word_sets: WordSetsStore,
+    pub(crate) practice_profiles: PracticeProfilesStore,
     pub app_name: Rc<str>,
     pub version: Rc<str>,
     pub navigator: Navigator,
+    pub(crate) opfs_store: OpfsStore,
     pub(crate) performance_clock: PerformanceClock,
     pub(crate) speech: SpeechService,
     pub is_desktop: bool,
@@ -101,6 +107,7 @@ impl AppEnvironment {
         );
 
         let browser_document = BrowserDocument::new(document.clone())?;
+        let opfs_store = OpfsStore::new(navigator.clone());
 
         let local_storage = window
             .local_storage()
@@ -109,9 +116,11 @@ impl AppEnvironment {
                 AppEnvironmentError::NoStorage("Storage API not available".to_owned())
             })?;
 
-        let theme_manager = ThemeManager::new(browser_document.clone(), local_storage.clone());
-        let preferences = PreferencesService::new(local_storage.clone());
+        let preferences = PreferencesService::new(PreferencesStore::new(&local_storage));
+        let theme_manager = ThemeManager::new(browser_document.clone(), preferences.clone());
+        let appearance_manager = AppearanceManager::new(browser_document.clone());
         let word_sets = WordSetsStore::new(local_storage.clone());
+        let practice_profiles = PracticeProfilesStore::new(local_storage.clone());
 
         let speech_settings = window
             .session_storage()
@@ -129,7 +138,12 @@ impl AppEnvironment {
         }
 
         let notifications = AppNotifications::default();
-        let speech = SpeechService::new(window.clone(), mode, notifications.speech.clone());
+        let speech = SpeechService::new(
+            window.clone(),
+            performance_clock.clone(),
+            mode,
+            notifications.speech.clone(),
+        );
 
         let services = ServiceFactory::create(&window)
             .map_err(|error| AppEnvironmentError::CheckFailed(error.to_string()))?;
@@ -167,12 +181,15 @@ impl AppEnvironment {
             document,
             browser_document,
             theme_manager,
+            appearance_manager,
             local_storage,
             preferences,
             word_sets,
+            practice_profiles,
             app_name: Rc::from("Zipeek"),
             version: Rc::from(env!("CARGO_PKG_VERSION")),
             navigator,
+            opfs_store,
             performance_clock,
             speech,
             is_desktop,

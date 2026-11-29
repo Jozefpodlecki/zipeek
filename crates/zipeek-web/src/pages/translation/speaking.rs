@@ -1,3 +1,4 @@
+use crate::pages::practice::feedback::ContinueExerciseKind;
 use yew::prelude::*;
 use zipeek_exercises::speaking::PREVIEW_TARGETS;
 
@@ -132,7 +133,7 @@ pub fn speaking_practice(props: &SpeakingPracticeProps) -> Html {
                         <ContinueExercise
                             on_continue={on_continue}
                             label={Some(AttrValue::from("Continue without a score"))}
-                            speaking=true
+                            kind={ContinueExerciseKind::Speaking}
                         />
                     }
                 } else {

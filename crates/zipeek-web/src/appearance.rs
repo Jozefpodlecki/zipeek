@@ -1,8 +1,10 @@
-use web_sys::{Document, Storage};
+use web_sys::Document;
 use yew::prelude::*;
-use zipeek_browser::document::BrowserDocument;
+use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
 
-use crate::{preferences::PreferencesStore, theme_motion::begin_theme_transition};
+use crate::font_preference::{CharacterSize, HanziFont};
+
+use crate::{preferences::PreferencesService, theme_motion::ThemeTransitionTimer};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Preset {
@@ -68,17 +70,6 @@ impl Preset {
         }
     }
 
-    pub const fn colors(self) -> [&'static str; 3] {
-        match self {
-            Self::Lavender => ["#5e44c9", "#b7a5e9", "#e8e2fb"],
-            Self::Jade => ["#117b59", "#83c5a8", "#daf2e5"],
-            Self::Sunset => ["#bc4250", "#ec9272", "#ffe0c7"],
-            Self::Midnight => ["#1d4ed8", "#3c74b6", "#172a4c"],
-            Self::Ink => ["#313743", "#949ba7", "#e4e7ed"],
-            Self::Maple => ["#a71e3e", "#e96d50", "#fbc6aa"],
-        }
-    }
-
     pub fn parse(value: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|preset| preset.key() == value)
     }
@@ -136,6 +127,45 @@ impl Density {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct AppearanceSettings {
+    pub(crate) preset: Preset,
+    pub(crate) density: Density,
+    pub(crate) font: HanziFont,
+    pub(crate) character_size: CharacterSize,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct AppearanceManager(BrowserDocument);
+
+impl AppearanceManager {
+    pub(crate) fn new(document: BrowserDocument) -> Self {
+        Self(document)
+    }
+
+    pub(crate) fn browser_document(&self) -> &BrowserDocument {
+        &self.0
+    }
+
+    pub(crate) fn apply(&self, settings: &AppearanceSettings) -> Result<(), BrowserDocumentError> {
+        self.0.set_root_attribute("data-hanzi-font", settings.font.key)?;
+        self.0.set_root_attribute("data-character-size", settings.character_size.key())?;
+        self.apply_palette(settings.preset, settings.density)?;
+        update_background(self.0.document(), settings.preset);
+        self.0.set_root_attribute("data-appearance-ready", "true")
+    }
+
+    pub(crate) fn apply_palette(
+        &self,
+        preset: Preset,
+        density: Density,
+    ) -> Result<(), BrowserDocumentError> {
+        self.0.set_root_attribute("data-theme-preset", preset.key())?;
+        self.0.set_root_attribute("data-layout-density", density.key())?;
+        Ok(())
+    }
+}
+
 #[derive(Clone, PartialEq)]
 pub struct Appearance {
     pub preset: Preset,
@@ -146,50 +176,44 @@ pub struct Appearance {
 }
 
 #[derive(Properties, PartialEq)]
-pub struct AppearanceProviderProps {
-    pub storage: Storage,
-    pub document: Document,
-    pub browser_document: BrowserDocument,
+pub(crate) struct AppearanceProviderProps {
+    pub preferences: PreferencesService,
+    pub manager: AppearanceManager,
     pub children: Children,
 }
 
 #[function_component(AppearanceProvider)]
-pub fn appearance_provider(props: &AppearanceProviderProps) -> Html {
-    let initial_storage = props.storage.clone();
+pub(crate) fn appearance_provider(props: &AppearanceProviderProps) -> Html {
+    let preferences = props.preferences.clone();
     let preset = use_state(move || {
-        Preset::parse(&PreferencesStore::new(&initial_storage).read().preset)
+        Preset::parse(&preferences.read().preset)
             .unwrap_or(Preset::Lavender)
     });
-    let initial_storage = props.storage.clone();
+    let preferences = props.preferences.clone();
     let density = use_state(move || {
-        Density::parse(&PreferencesStore::new(&initial_storage).read().density)
+        Density::parse(&preferences.read().density)
             .unwrap_or(Density::Grid)
     });
     {
-        let browser_document = props.browser_document.clone();
+        let manager = props.manager.clone();
         use_effect_with((*preset, *density), move |(selected, layout)| {
-            for (name, value) in [
-                ("data-theme-preset", selected.key()),
-                ("data-layout-density", layout.key()),
-            ] {
-                if let Err(error) = browser_document.set_root_attribute(name, value) {
-                    log::warn!("Could not set {name}: {error:?}");
-                }
+            if let Err(error) = manager.apply_palette(*selected, *layout) {
+                log::warn!("Could not apply appearance palette: {error:?}");
             }
-            update_background(browser_document.document(), *selected);
+            update_background(manager.browser_document().document(), *selected);
         });
     }
-    let theme_transition = use_mut_ref(|| None::<gloo::timers::callback::Timeout>);
+    let theme_root = props.manager.browser_document().root().clone();
+    let theme_transition = use_mut_ref(move || ThemeTransitionTimer::new(theme_root));
     let select_preset = {
         let preset = preset.clone();
-        let storage = props.storage.clone();
-        let document = props.browser_document.clone();
+        let preferences = props.preferences.clone();
         let transition = theme_transition.clone();
         Callback::from(move |new_preset: Preset| {
             if *preset != new_preset {
-                begin_theme_transition(&document, &transition);
+                transition.borrow_mut().begin();
             }
-            if let Err(error) = PreferencesStore::new(&storage).update(|settings| {
+            if let Err(error) = preferences.update(|settings| {
                 settings.preset = new_preset.key().to_owned();
             }) {
                 log::warn!("Could not save background preset: {error}");
@@ -199,20 +223,19 @@ pub fn appearance_provider(props: &AppearanceProviderProps) -> Html {
     };
     let preview_preset = {
         let preset = preset.clone();
-        let document = props.browser_document.clone();
         let transition = theme_transition.clone();
         Callback::from(move |new_preset: Preset| {
             if *preset != new_preset {
-                begin_theme_transition(&document, &transition);
+                transition.borrow_mut().begin();
             }
             preset.set(new_preset);
         })
     };
     let select_density = {
         let density = density.clone();
-        let storage = props.storage.clone();
+        let preferences = props.preferences.clone();
         Callback::from(move |new_density: Density| {
-            if let Err(error) = PreferencesStore::new(&storage).update(|settings| {
+            if let Err(error) = preferences.update(|settings| {
                 settings.density = new_density.key().to_owned();
             }) {
                 log::warn!("Could not save layout density: {error}");

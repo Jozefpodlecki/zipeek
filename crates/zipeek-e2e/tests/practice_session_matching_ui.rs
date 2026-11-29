@@ -90,7 +90,7 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
     zipeek_e2e::e2e_ensure_eq!(first_column.len(), 2);
     zipeek_e2e::e2e_ensure_eq!(second_column.len(), 2);
     driver
-        .query_single("[data-local-quiz-continue][disabled]")
+        .query_single("[data-practice-continue][data-exercise-kind=\"local-quiz\"][disabled]")
         .await?;
     driver.query_single("[data-matching-feedback]").await?;
     let rows_align = driver.execute("const groups = document.querySelectorAll('[data-matching-board] [role=group]'); if (groups.length !== 2) return false; const left = [...groups[0].children]; const right = [...groups[1].children]; return left.every((item, i) => { const a = item.getBoundingClientRect(), b = right[i].getBoundingClientRect(); return Math.abs(a.top-b.top) < 1 && Math.abs(a.height-b.height) < 1; });", vec![]).await?.convert::<bool>()?;
@@ -134,7 +134,7 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
             .is_empty()
     );
     driver
-        .query_single("[data-local-quiz-continue][disabled]")
+        .query_single("[data-practice-continue][data-exercise-kind=\"local-quiz\"][disabled]")
         .await?;
     let remaining_prompt = driver
         .query_single("[aria-label='Prompts'] button:not([disabled])")
@@ -145,7 +145,7 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
     remaining_prompt.click().await?;
     remaining_answer.click().await?;
     driver
-        .query_single("[data-local-quiz-continue]:not([disabled])")
+        .query_single("[data-practice-continue][data-exercise-kind=\"local-quiz\"]:not([disabled])")
         .await?;
     zipeek_e2e::e2e_ensure!(
         driver
@@ -157,7 +157,7 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
     driver
         .query_single("a[href*='/practice']:not([href*='/session/'])")
         .await?;
-    let play = driver.query_single("[data-local-quiz-continue]").await?;
+    let play = driver.query_single("[data-practice-continue][data-exercise-kind=\"local-quiz\"]").await?;
     zipeek_e2e::e2e_ensure_eq!(play.text().await?, "");
     zipeek_e2e::e2e_ensure_eq!(
         play.attr("aria-label").await?.as_deref(),
@@ -198,7 +198,7 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
             }
         }
         driver
-            .click("[data-local-quiz-continue]:not([disabled])")
+            .click("[data-practice-continue][data-exercise-kind=\"local-quiz\"]:not([disabled])")
             .await?;
     }
     let summary = driver.query_single("[data-practice-local-summary]").await?;

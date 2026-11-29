@@ -24,7 +24,7 @@ use state::{Action, ImageVocabularyState};
 pub fn image_vocabulary_page() -> Html {
     let word_queries = use_word_query_service();
     let environment = use_app_environment();
-    let image_server = image_generation::read_api_url(&environment.local_storage);
+    let image_server = environment.preferences.image_server_url();
     let image = environment.services.image();
     let ai_service = environment.ai.clone();
     let params = use_query_params();

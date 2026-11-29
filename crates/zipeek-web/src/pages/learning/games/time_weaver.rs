@@ -224,7 +224,7 @@ pub fn time_weaver_page() -> Html {
         let speech = environment.speech.clone();
         let audio_error = audio_error.clone();
         Callback::from(move |hanzi: String| {
-            if let Err(error) = crate::services::practice_audio::speak(&speech, &hanzi) {
+            if let Err(error) = speech.speak_mandarin(&hanzi) {
                 log::warn!("Time Weaver audio unavailable: {error:?}");
                 audio_error.set(true);
             } else {

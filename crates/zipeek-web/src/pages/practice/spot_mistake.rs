@@ -1,3 +1,4 @@
+use crate::pages::practice::feedback::ContinueExerciseKind;
 use std::rc::Rc;
 
 use super::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
@@ -132,12 +133,12 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
                     value={answer.replacement.clone()} oninput={on_input} onkeydown={on_keydown}
                     disabled={answer.checked} />
                 {if !answer.checked { html! {
-                    <ExerciseSubmitAction label="Check answer" spot_mistake=true
+                    <ExerciseSubmitAction label="Check answer" kind={ContinueExerciseKind::SpotMistake}
                         disabled={answer.selected.is_none() || answer.replacement.trim().is_empty() || answer.composing} />
                 }} else { Html::default() }}
             </form>
             {if answer.checked { html! {
-                <ExerciseReview verdict={if verdict.identified && verdict.repaired { FeedbackVerdict::Correct } else if verdict.identified || verdict.repaired { FeedbackVerdict::Partial } else { FeedbackVerdict::Incorrect }} on_continue={on_continue} spot_mistake=true>
+                <ExerciseReview verdict={if verdict.identified && verdict.repaired { FeedbackVerdict::Correct } else if verdict.identified || verdict.repaired { FeedbackVerdict::Partial } else { FeedbackVerdict::Incorrect }} on_continue={on_continue} kind={ContinueExerciseKind::SpotMistake}>
                     <p>{if verdict.identified { "Mistake identified correctly" } else { "Mistake not identified" }}</p>
                     <p>{if verdict.repaired { "Correction accepted" } else { "Correction not accepted" }}</p>
                     <p lang="zh-CN">{spot_mistake::corrected_sentence(prompt, prompt.accepted_replacements[0]).unwrap_or_default()}</p>

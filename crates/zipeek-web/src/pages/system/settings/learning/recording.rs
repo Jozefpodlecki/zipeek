@@ -1,7 +1,4 @@
 use crate::hooks::use_app_environment;
-use crate::services::practice_history::{
-    RecordingPreference, recording_preference, set_recording_preference,
-};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -9,18 +6,18 @@ use yew_icons::{Icon, IconData};
 pub(super) fn recording_control() -> Html {
     let environment = use_app_environment();
     let recording = {
-        let storage = environment.local_storage.clone();
-        use_state(move || recording_preference(&storage))
+        let preferences = environment.preferences.clone();
+        use_state(move || preferences.recording_enabled())
     };
     {
         let notifications = environment.notifications.recording.clone();
-        let storage = environment.local_storage.clone();
+        let preferences = environment.preferences.clone();
         let recording = recording.clone();
         use_effect_with((), move |_| {
-            let local_storage = storage.clone();
+            let preferences = preferences.clone();
             let local_recording = recording.clone();
             let changed = notifications.subscribe(move || {
-                local_recording.set(recording_preference(&local_storage));
+                local_recording.set(preferences.recording_enabled());
             });
             move || drop(changed)
         });
@@ -28,22 +25,21 @@ pub(super) fn recording_control() -> Html {
     let on_change = {
         let notifications = environment.notifications.recording.clone();
         let recording = recording.clone();
-        let storage = environment.local_storage.clone();
+        let preferences = environment.preferences.clone();
         Callback::from(move |event: Event| {
             let enabled = event
                 .target_unchecked_into::<web_sys::HtmlInputElement>()
                 .checked();
-            match set_recording_preference(&storage, &notifications, enabled) {
-                Ok(()) => recording.set(Ok(if enabled {
-                    RecordingPreference::Enabled
-                } else {
-                    RecordingPreference::Disabled
-                })),
+            match preferences.set_recording_enabled(enabled) {
+                Ok(()) => {
+                    notifications.publish();
+                    recording.set(Ok(enabled));
+                },
                 Err(error) => recording.set(Err(error)),
             }
         })
     };
-    let enabled = matches!(&*recording, Ok(RecordingPreference::Enabled));
+    let enabled = matches!(&*recording, Ok(true));
     let available = recording.is_ok();
     let status = if !available {
         "Unavailable"

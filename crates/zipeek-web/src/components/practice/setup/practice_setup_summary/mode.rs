@@ -2,10 +2,20 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::practice_draft::SessionLength;
 
-use super::PracticeSetupSummaryProps;
+use zipeek_exercises::practice_draft::PracticeDraft;
+
+#[derive(Properties, Clone, PartialEq)]
+pub(crate) struct ModeProps {
+    pub draft: PracticeDraft,
+    pub plan_rounds: Option<usize>,
+    pub on_length: Callback<SessionLength>,
+    pub on_count: Callback<u16>,
+}
+
 use crate::components::SetupChoice;
 
-pub(super) fn render(props: &PracticeSetupSummaryProps) -> Html {
+#[function_component(PracticeSummaryMode)]
+pub(super) fn practice_summary_mode(props: &ModeProps) -> Html {
     let mode = if props.draft.translation_session_only() {
         translation_modes(props)
     } else if props.draft.supports_local_vocabulary_session() {
@@ -27,7 +37,7 @@ pub(super) fn render(props: &PracticeSetupSummaryProps) -> Html {
     }
 }
 
-fn translation_modes(props: &PracticeSetupSummaryProps) -> Html {
+fn translation_modes(props: &ModeProps) -> Html {
     html! {
         <div class="flex flex-wrap gap-2" data-translation-setup-count="">
             {for [(0_u16, "∞ Endless"), (5, "5 sentences"), (10, "10 sentences"), (20, "20 sentences")]
@@ -53,7 +63,7 @@ fn translation_modes(props: &PracticeSetupSummaryProps) -> Html {
     }
 }
 
-fn fixed_session_modes(props: &PracticeSetupSummaryProps) -> Html {
+fn fixed_session_modes(props: &ModeProps) -> Html {
     html! {
             <div
                 class="space-y-3"

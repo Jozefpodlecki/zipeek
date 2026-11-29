@@ -446,7 +446,7 @@ async fn sentence_builder_undo_clear_and_grade(ctx: ScenarioContext) -> HarnessR
         "Sentence Builder must grade a complete tile arrangement"
     );
     driver
-        .query_single("[data-sentence-builder-continue]")
+        .query_single("[data-practice-continue][data-exercise-kind=\"sentence-builder\"]")
         .await?
         .click()
         .await?;
@@ -522,7 +522,7 @@ async fn sentence_transformation_tile_recovery(ctx: ScenarioContext) -> HarnessR
         "Transformation review must show grading and its accepted answer"
     );
     driver
-        .query_single("[data-sentence-transformation-continue]")
+        .query_single("[data-practice-continue][data-exercise-kind=\"sentence-transformation\"]")
         .await?
         .click()
         .await?;
@@ -579,7 +579,7 @@ async fn spot_mistake_requires_detection_and_repair(ctx: ScenarioContext) -> Har
         .query_single("[data-practice-spot-mistake] input[disabled]")
         .await?;
     driver
-        .query_single("[data-spot-mistake-continue]")
+        .query_single("[data-practice-continue][data-exercise-kind=\"spot-mistake\"]")
         .await?
         .click()
         .await?;

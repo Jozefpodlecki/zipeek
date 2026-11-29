@@ -4,7 +4,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 
-use crate::{hooks::use_app_environment, preferences::PreferencesStore, route::Route};
+use crate::{hooks::use_app_environment, route::Route};
 
 fn active(current: Option<&Route>, destination: &Route) -> bool {
     match destination {
@@ -201,17 +201,17 @@ pub(crate) fn drawer_item_visible(route: &Route, hidden: &[String]) -> bool {
 #[function_component(Navigation)]
 pub fn navigation(props: &NavigationProps) -> Html {
     let environment = use_app_environment();
-    let storage = environment.local_storage.clone();
-    let hidden = use_state(move || PreferencesStore::new(&storage).read().hidden_drawer_items);
+    let preferences = environment.preferences.clone();
+    let hidden = use_state(move || preferences.read().hidden_drawer_items);
     {
-        let storage = environment.local_storage.clone();
+        let preferences = environment.preferences.clone();
         let notifications = environment.notifications.navigation.clone();
         let hidden = hidden.clone();
         use_effect_with((), move |_| {
             let reload = {
                 let hidden = hidden.clone();
                 let storage = storage.clone();
-                move || hidden.set(PreferencesStore::new(&storage).read().hidden_drawer_items)
+                move || hidden.set(preferences.read().hidden_drawer_items)
             };
             let subscription = notifications.subscribe(reload);
             move || drop(subscription)

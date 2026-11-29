@@ -11,7 +11,7 @@ use zipeek_exercises::listening_choice::{ListeningWord, prepare};
 
 use crate::{
     hooks::{use_app_environment, use_word_query_service, use_word_sets},
-    services::{practice_audio, word_sets::{WordSetId, find}},
+    services::{word_sets::{WordSetId, find}},
 };
 use question::QuestionView;
 use state::{Action, ListeningState, VocabularyState};
@@ -104,7 +104,7 @@ pub fn listening_choice_page() -> Html {
         let speech = environment.speech.clone();
         Callback::from(move |_| {
             if let Some(question) = &state.question {
-                match practice_audio::speak(&speech, &question.spoken_hanzi) {
+                match speech.speak_mandarin(&question.spoken_hanzi) {
                     Ok(()) => state.dispatch(Action::ClearError),
                     Err(error) => state.dispatch(Action::Fail(format!(
                         "Mandarin speech unavailable: {error:?}"

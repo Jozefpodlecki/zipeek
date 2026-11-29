@@ -4,6 +4,8 @@ mod hsk;
 
 use self::{drawer::DrawerPreferences, excluded_words::ExcludedWords, hsk::HskSettings};
 use crate::pages::WordSetsPage;
+use wasm_bindgen::JsCast;
+use web_sys::{Element, HtmlElement, KeyboardEvent};
 use yew::prelude::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -14,37 +16,181 @@ enum ProfileTab {
     Drawer,
 }
 
+impl ProfileTab {
+    const ALL: [Self; 4] = [
+        Self::WordSets,
+        Self::ExcludedWords,
+        Self::Hsk,
+        Self::Drawer,
+    ];
+
+    const fn label(self) -> &'static str {
+        match self {
+            Self::WordSets => "Word Sets",
+            Self::ExcludedWords => "Excluded Words",
+            Self::Hsk => "HSK",
+            Self::Drawer => "Drawer Menu",
+        }
+    }
+
+    const fn key(self) -> &'static str {
+        match self {
+            Self::WordSets => "word-sets",
+            Self::ExcludedWords => "excluded-words",
+            Self::Hsk => "hsk",
+            Self::Drawer => "drawer",
+        }
+    }
+
+    const fn id(self) -> &'static str {
+        match self {
+            Self::WordSets => "profile-tab-word-sets",
+            Self::ExcludedWords => "profile-tab-excluded-words",
+            Self::Hsk => "profile-tab-hsk",
+            Self::Drawer => "profile-tab-drawer",
+        }
+    }
+
+    const fn next(self) -> Self {
+        match self {
+            Self::WordSets => Self::ExcludedWords,
+            Self::ExcludedWords => Self::Hsk,
+            Self::Hsk => Self::Drawer,
+            Self::Drawer => Self::WordSets,
+        }
+    }
+
+    const fn previous(self) -> Self {
+        match self {
+            Self::WordSets => Self::Drawer,
+            Self::ExcludedWords => Self::WordSets,
+            Self::Hsk => Self::ExcludedWords,
+            Self::Drawer => Self::Hsk,
+        }
+    }
+}
+
+#[derive(Properties, PartialEq)]
+struct ProfileTabButtonProps {
+    tab: ProfileTab,
+    selected: bool,
+    on_select: Callback<ProfileTab>,
+}
+
+#[function_component(ProfileTabButton)]
+fn profile_tab_button(props: &ProfileTabButtonProps) -> Html {
+    let on_click = {
+        let on_select = props.on_select.clone();
+        let tab = props.tab;
+        Callback::from(move |_| on_select.emit(tab))
+    };
+
+    let on_keydown = {
+        let on_select = props.on_select.clone();
+        let tab = props.tab;
+        Callback::from(move |event: KeyboardEvent| {
+            let (selected, movement) = match event.key().as_str() {
+                "ArrowRight" => (tab.next(), TabFocusMovement::Next),
+                "ArrowLeft" => (tab.previous(), TabFocusMovement::Previous),
+                "Home" => (ProfileTab::WordSets, TabFocusMovement::First),
+                "End" => (ProfileTab::Drawer, TabFocusMovement::Last),
+                _ => return,
+            };
+            event.prevent_default();
+            on_select.emit(selected);
+            focus_profile_tab(&event, movement);
+        })
+    };
+
+    html! {
+        <button
+            id={props.tab.id()}
+            type="button"
+            role="tab"
+            data-tab={props.tab.key()}
+            aria-controls="profile-tab-panel"
+            aria-selected={props.selected.to_string()}
+            tabindex={if props.selected { "0" } else { "-1" }}
+            class={classes!(
+                "min-h-11 rounded-lg px-2 text-sm font-semibold",
+                if props.selected {
+                    "bg-brand-action text-white"
+                } else {
+                    "text-muted hover:bg-raised"
+                }
+            )}
+            onclick={on_click}
+            onkeydown={on_keydown}
+        >
+            {props.tab.label()}
+        </button>
+    }
+}
+
+enum TabFocusMovement {
+    Next,
+    Previous,
+    First,
+    Last,
+}
+
+fn focus_profile_tab(event: &KeyboardEvent, movement: TabFocusMovement) {
+    let Some(current) = event
+        .current_target()
+        .and_then(|target| target.dyn_into::<Element>().ok())
+    else {
+        return;
+    };
+    let Some(parent) = current.parent_element() else {
+        return;
+    };
+    let destination = match movement {
+        TabFocusMovement::Next => current.next_element_sibling().or_else(|| parent.first_element_child()),
+        TabFocusMovement::Previous => current.previous_element_sibling().or_else(|| parent.last_element_child()),
+        TabFocusMovement::First => parent.first_element_child(),
+        TabFocusMovement::Last => parent.last_element_child(),
+    };
+    if let Some(button) = destination.and_then(|element| element.dyn_into::<HtmlElement>().ok()) {
+        let _ = button.focus();
+    }
+}
+
 #[function_component(ProfilePage)]
 pub fn profile_page() -> Html {
     let tab = use_state(|| ProfileTab::WordSets);
-    let choose_sets = {
+    let on_select = {
         let tab = tab.clone();
-        Callback::from(move |_| tab.set(ProfileTab::WordSets))
+        Callback::from(move |selected: ProfileTab| tab.set(selected))
     };
-    let choose_exclusions = {
-        let tab = tab.clone();
-        Callback::from(move |_| tab.set(ProfileTab::ExcludedWords))
-    };
-    let choose_hsk = {
-        let tab = tab.clone();
-        Callback::from(move |_| tab.set(ProfileTab::Hsk))
-    };
-    let choose_drawer = {
-        let tab = tab.clone();
-        Callback::from(move |_| tab.set(ProfileTab::Drawer))
-    };
+
     html! {
-        <section data-component="profile-page" class="mx-auto flex w-full max-w-7xl flex-col gap-5 py-4">
+        <section
+            data-component="profile-page"
+            class="mx-auto flex w-full max-w-7xl flex-col gap-5 py-4"
+        >
             <header>
                 <h1 class="text-2xl font-bold">{"Profile"}</h1>
             </header>
-            <div role="tablist" aria-label="Profile settings" class="grid grid-cols-4 gap-1 rounded-xl border border-line bg-surface p-1">
-                <button type="button" role="tab" aria-selected={(*tab == ProfileTab::WordSets).to_string()} class={classes!("min-h-11", "rounded-lg", "px-2", "text-sm", "font-semibold", if *tab == ProfileTab::WordSets { "bg-brand-action text-white" } else { "text-muted hover:bg-raised" })} onclick={choose_sets}>{"Word Sets"}</button>
-                <button type="button" role="tab" aria-selected={(*tab == ProfileTab::ExcludedWords).to_string()} class={classes!("min-h-11", "rounded-lg", "px-2", "text-sm", "font-semibold", if *tab == ProfileTab::ExcludedWords { "bg-brand-action text-white" } else { "text-muted hover:bg-raised" })} onclick={choose_exclusions}>{"Excluded Words"}</button>
-                <button type="button" role="tab" aria-selected={(*tab == ProfileTab::Hsk).to_string()} class={classes!("min-h-11", "rounded-lg", "px-2", "text-sm", "font-semibold", if *tab == ProfileTab::Hsk { "bg-brand-action text-white" } else { "text-muted hover:bg-raised" })} onclick={choose_hsk}>{"HSK"}</button>
-                <button type="button" role="tab" aria-selected={(*tab == ProfileTab::Drawer).to_string()} class={classes!("min-h-11", "rounded-lg", "px-2", "text-sm", "font-semibold", if *tab == ProfileTab::Drawer { "bg-brand-action text-white" } else { "text-muted hover:bg-raised" })} onclick={choose_drawer}>{"Drawer Menu"}</button>
+            <div
+                role="tablist"
+                aria-label="Profile settings"
+                class="grid grid-cols-4 gap-1 rounded-xl border border-line bg-surface p-1"
+            >
+                {for ProfileTab::ALL.into_iter().map(|item| html! {
+                    <ProfileTabButton
+                        key={item.key()}
+                        tab={item}
+                        selected={*tab == item}
+                        on_select={on_select.clone()}
+                    />
+                })}
             </div>
-            <div role="tabpanel">
+            <div
+                id="profile-tab-panel"
+                role="tabpanel"
+                aria-labelledby={tab.id()}
+                tabindex="0"
+            >
                 {match *tab {
                     ProfileTab::WordSets => html! { <WordSetsPage /> },
                     ProfileTab::ExcludedWords => html! { <ExcludedWords /> },

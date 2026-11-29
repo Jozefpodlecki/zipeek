@@ -110,7 +110,7 @@ async fn mcq_session_feedback(ctx: ScenarioContext) -> HarnessResult<()> {
             .is_empty()
     );
     driver.query_single("[data-mcq-correct]").await?;
-    driver.query_single("[data-local-quiz-continue]").await?;
+    driver.query_single("[data-practice-continue][data-exercise-kind=\"local-quiz\"]").await?;
     zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-mcq-incorrect]").await?.len() <= 1);
     zipeek_e2e::e2e_ensure!(
         driver

@@ -4,8 +4,6 @@ use yew_icons::{Icon, IconData};
 use crate::{
     appearance::Preset,
     hooks::{use_app_environment, use_appearance},
-    preferences::PreferencesStore,
-    services::practice_history::{RecordingPreference, recording_preference},
 };
 
 #[derive(Properties, PartialEq)]
@@ -33,8 +31,8 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
             }
         });
     }
-    let existing_consent = recording_preference(&environment.local_storage);
-    let initially_enabled = matches!(&existing_consent, Ok(RecordingPreference::Enabled));
+    let existing_consent = environment.preferences.recording_enabled();
+    let initially_enabled = matches!(&existing_consent, Ok(true));
     let recording_enabled = use_state(move || initially_enabled);
     let error = use_state(|| None::<String>);
     let on_recording_change = {
@@ -52,7 +50,7 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
 
     let on_save = {
         let notifications = environment.notifications.recording.clone();
-        let storage = environment.local_storage.clone();
+        let preferences = environment.preferences.clone();
         let selected = selected.clone();
         let preview_preset = appearance.preview_preset.clone();
         let committed = committed.clone();
@@ -62,7 +60,7 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
         Callback::from(move |event: MouseEvent| {
             let chosen = *selected;
             let enabled = *recording_enabled;
-            let result = PreferencesStore::new(&storage).update(|settings| {
+            let result = preferences.update(|settings| {
                 settings.preset = chosen.key().to_owned();
                 settings.learning_history_enabled = enabled;
             });

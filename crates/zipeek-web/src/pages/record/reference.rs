@@ -8,7 +8,7 @@ use super::audio::AudioResources;
 use super::controller::{ReferenceStatus, ensure_local_speech};
 use super::readings::{self, ReadingGlyph};
 use super::state::{RecordState, TargetMode};
-use crate::hooks::use_dictionary;
+use crate::hooks::use_word_query_service;
 
 pub(super) struct RecordReference {
     pub waveform: UseStateHandle<Vec<f32>>,
@@ -22,12 +22,12 @@ pub(super) fn use_record_reference(
     retry: u32,
     audio: Rc<RefCell<AudioResources>>,
 ) -> RecordReference {
-    let dictionary = use_dictionary();
+    let words = use_word_query_service();
     let reference_waveform = use_state(Vec::<f32>::new);
     let reference_status = use_state(|| ReferenceStatus::Idle);
     let reading_glyphs = use_state(Vec::<ReadingGlyph>::new);
     {
-        let dictionary = dictionary.clone();
+        let words = words.clone();
         let audio = audio.clone();
         let reference_waveform = reference_waveform.clone();
         let reference_status = reference_status.clone();
@@ -58,7 +58,7 @@ pub(super) fn use_record_reference(
                 let timer = key.as_ref().map(|text| {
                     let text = text.clone();
                     let word_numeric = word_numeric.clone();
-                    let dictionary = dictionary.clone();
+                    let words = words.clone();
                     let audio = audio.clone();
                     let reference_waveform = reference_waveform.clone();
                     let reference_status = reference_status.clone();
@@ -69,9 +69,8 @@ pub(super) fn use_record_reference(
                         let reading_pending = pending.clone();
                         spawn_local(async move {
                             let resolved = async {
-                                let db = dictionary.database().ok()?;
                                 let candidates =
-                                    db.text_reading_candidates(&reading_text).await.ok()?;
+                                    words.text_reading_candidates(&reading_text).await.ok()?;
                                 let mut resolved = readings::resolve(&reading_text, &candidates);
                                 if let Some(numeric) = word_numeric.as_deref() {
                                     if let Some(syllables) =

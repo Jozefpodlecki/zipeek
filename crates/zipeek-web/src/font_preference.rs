@@ -1,5 +1,3 @@
-use crate::preferences::PreferencesStore;
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct HanziFont {
     pub key: &'static str,
@@ -49,21 +47,22 @@ pub(crate) const HANZI_FONTS: [HanziFont; 10] = [
     },
 ];
 
+impl HanziFont {
+    pub(crate) fn from_key(key: &str) -> Self {
+        HANZI_FONTS
+            .iter()
+            .find(|font| font.key == key)
+            .copied()
+            .unwrap_or(HANZI_FONTS[0])
+    }
+}
+
 pub(crate) fn font_name(key: &str) -> &'static str {
     HANZI_FONTS
         .iter()
         .find(|font| font.key == key)
         .map(|font| font.name)
         .unwrap_or("System")
-}
-
-pub(crate) fn stored_font(storage: &web_sys::Storage) -> String {
-    let value = PreferencesStore::new(storage).read().font;
-    if HANZI_FONTS.iter().any(|font| font.key == value) {
-        value
-    } else {
-        "system".to_owned()
-    }
 }
 
 #[cfg(test)]
@@ -92,6 +91,31 @@ pub(crate) const CHARACTER_SIZES: [(&str, &str); 3] = [
     ("large", "Large"),
     ("extra-large", "Extra large"),
 ];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CharacterSize {
+    Normal,
+    Large,
+    ExtraLarge,
+}
+
+impl CharacterSize {
+    pub(crate) fn from_key(key: &str) -> Self {
+        match key {
+            "large" => Self::Large,
+            "extra-large" => Self::ExtraLarge,
+            _ => Self::Normal,
+        }
+    }
+
+    pub(crate) const fn key(self) -> &'static str {
+        match self {
+            Self::Normal => "normal",
+            Self::Large => "large",
+            Self::ExtraLarge => "extra-large",
+        }
+    }
+}
 
 pub(crate) fn character_size(value: &str) -> &'static str {
     CHARACTER_SIZES

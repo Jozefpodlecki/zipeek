@@ -1,3 +1,4 @@
+use crate::pages::practice::feedback::ContinueExerciseKind;
 use std::{cell::Cell, collections::HashMap, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
@@ -10,8 +11,7 @@ use crate::{
     hooks::{use_app_environment, use_dictionary},
     models::ListeningChoiceOptions,
     services::{
-        practice_audio,
-        practice_session_store::{ExerciseAssessment, ExerciseVerdict},
+                practice_session_store::{ExerciseAssessment, ExerciseVerdict},
     },
 };
 
@@ -108,7 +108,7 @@ pub(crate) fn resumable_listening_choice(props: &ResumableListeningChoiceProps) 
                     let _ = speech.cancel();
                 } else if let Some(Ok(prompt)) = prompt {
                     if let Err(error) =
-                        practice_audio::speak(&speech, &prompt.question.spoken_hanzi)
+                        speech.speak_mandarin(&prompt.question.spoken_hanzi)
                     {
                         audio_error.set(format!("Automatic Mandarin playback unavailable: {error:?}. Use the speaker to try again."));
                     }
@@ -124,7 +124,7 @@ pub(crate) fn resumable_listening_choice(props: &ResumableListeningChoiceProps) 
         let speech = environment.speech.clone();
         Callback::from(move |_: MouseEvent| {
             if let Some(Ok(prompt)) = &*prepared {
-                match practice_audio::speak(&speech, &prompt.question.spoken_hanzi) {
+                match speech.speak_mandarin(&prompt.question.spoken_hanzi) {
                     Ok(()) => audio_error.set(String::new()),
                     Err(error) => audio_error.set(format!("Mandarin audio unavailable: {error:?}")),
                 }
@@ -203,7 +203,7 @@ pub(crate) fn resumable_listening_choice(props: &ResumableListeningChoiceProps) 
                         {if let Some(correct) = answer {
                             html! {
                                 <div class="space-y-3">
-                                    <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={continue_session.clone()} listening_choice=true>
+                                    <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={continue_session.clone()} kind={ContinueExerciseKind::ListeningChoice}>
                                         <p class="text-sm font-medium">
                                             {format!("The spoken word was {}.", question.spoken_hanzi)}
                                         </p>

@@ -9,8 +9,7 @@ use zipeek_exercises::{audio_dictation, fill_blank};
 use crate::{
     hooks::use_app_environment,
     services::{
-        practice_audio,
-        practice_session_store::{ExerciseAssessment, ExerciseVerdict},
+                practice_session_store::{ExerciseAssessment, ExerciseVerdict},
     },
 };
 
@@ -120,7 +119,7 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
         let answer = answer.clone();
         let transcript = dictation.transcript.to_owned();
         Callback::from(
-            move |_: MouseEvent| match practice_audio::speak(&speech, &transcript) {
+            move |_: MouseEvent| match speech.speak_mandarin(&transcript) {
                 Ok(()) => answer.dispatch(AuthoredAction::PlaybackSucceeded),
                 Err(error) => answer.dispatch(AuthoredAction::PlaybackFailed(format!(
                     "Mandarin audio unavailable: {error:?}"

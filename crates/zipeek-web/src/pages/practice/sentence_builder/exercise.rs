@@ -1,3 +1,4 @@
+use crate::pages::practice::feedback::ContinueExerciseKind;
 use std::{ops::Deref, rc::Rc};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -166,7 +167,7 @@ pub(super) fn sentence_builder_exercise(props: &Props) -> Html {
                         verdict={if verdict == Verdict::Correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }}
                         on_continue={continue_session}
                         disabled={!state.can_continue()}
-                        sentence_builder=true
+                        kind={ContinueExerciseKind::SentenceBuilder}
                     >
                         if verdict == Verdict::Incorrect {
                             if let Some(solution) = prompt.accepted_orders.first().and_then(|order| sentence_builder::sentence(prompt, order)) {

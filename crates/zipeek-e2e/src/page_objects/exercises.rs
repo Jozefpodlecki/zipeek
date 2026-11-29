@@ -6,7 +6,7 @@ pub const HUNT_PAGE: &str = "[data-component='character-hunt']";
 pub const HUNT_SESSION: &str = "[data-hunt-session]";
 pub const HUNT_HINT: &str = "[data-hunt-hint][data-action='hint']";
 pub const HUNT_FINISHED: &str =
-    "[data-hunt-next], [data-hunt-new-practice], [data-hunt-session-continue]";
+    "[data-hunt-next], [data-hunt-new-practice], [data-practice-continue][data-exercise-kind=\"character-hunt\"]";
 pub const IMAGE: &str = "[data-image-vocabulary]";
 pub const LISTENING: &str = "[data-listening-choice]";
 

@@ -177,7 +177,7 @@ async fn answer(driver: &WebDriver, exercise: Exercise) -> HarnessResult<()> {
                     "Correct",
                 )
                 .await?;
-            driver.click("[data-sentence-builder-continue]").await?;
+            driver.click("[data-practice-continue][data-exercise-kind=\"sentence-builder\"]").await?;
         }
         Exercise::Transformation => {
             let id = driver
@@ -203,7 +203,7 @@ async fn answer(driver: &WebDriver, exercise: Exercise) -> HarnessResult<()> {
                 )
                 .await?;
             driver
-                .click("[data-sentence-transformation-continue]")
+                .click("[data-practice-continue][data-exercise-kind=\"sentence-transformation\"]")
                 .await?;
         }
         Exercise::SpotMistake => {
@@ -247,7 +247,7 @@ async fn answer(driver: &WebDriver, exercise: Exercise) -> HarnessResult<()> {
                     && review.contains("Correction accepted"),
                 "Both detection and repair must be graded independently: {review}"
             );
-            driver.click("[data-spot-mistake-continue]").await?;
+            driver.click("[data-practice-continue][data-exercise-kind=\"spot-mistake\"]").await?;
         }
     }
     Ok(())

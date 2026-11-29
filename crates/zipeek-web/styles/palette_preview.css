@@ -1,0 +1,35 @@
+.palette-preview[data-palette="lavender"] {
+    --preview-primary: #5e44c9;
+    --preview-secondary: #b7a5e9;
+    --preview-tertiary: #e8e2fb;
+}
+
+.palette-preview[data-palette="jade"] {
+    --preview-primary: #117b59;
+    --preview-secondary: #83c5a8;
+    --preview-tertiary: #daf2e5;
+}
+
+.palette-preview[data-palette="sunset"] {
+    --preview-primary: #bc4250;
+    --preview-secondary: #ec9272;
+    --preview-tertiary: #ffe0c7;
+}
+
+.palette-preview[data-palette="midnight"] {
+    --preview-primary: #1d4ed8;
+    --preview-secondary: #3c74b6;
+    --preview-tertiary: #172a4c;
+}
+
+.palette-preview[data-palette="ink"] {
+    --preview-primary: #313743;
+    --preview-secondary: #949ba7;
+    --preview-tertiary: #e4e7ed;
+}
+
+.palette-preview[data-palette="maple"] {
+    --preview-primary: #a71e3e;
+    --preview-secondary: #e96d50;
+    --preview-tertiary: #fbc6aa;
+}

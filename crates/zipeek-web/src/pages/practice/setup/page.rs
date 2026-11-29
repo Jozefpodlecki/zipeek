@@ -10,6 +10,9 @@ use zipeek_exercises::practice_draft::{SessionLength, VocabularySource};
 
 use crate::{
     components::practice::setup::practice_flow_navigation::{PracticeStartButton, PracticeStep},
+    components::practice::setup::practice_setup_summary::{
+        LaunchProps, ModeProps, ProfileProps, ReviewProps,
+    },
     components::{
         PracticeExercisesPanel, PracticeFlowNavigation, PracticePathSelector, PracticeSetupSummary,
         PracticeVocabularyPanel,
@@ -61,8 +64,7 @@ pub fn practice_setup() -> Html {
         let hsk_defaults = environment.preferences.read().hsk_defaults;
         use_reducer(move || initial_practice_flow(preselected_source, hsk_defaults))
     };
-    let profiles =
-        super::profiles::use_profile_controls(environment.local_storage.clone(), flow.clone());
+    let profiles = super::profiles::use_profile_controls(flow.clone());
     let draft = &flow.draft;
     let on_path = {
         let flow = flow.clone();
@@ -124,7 +126,7 @@ pub fn practice_setup() -> Html {
     let selected_variants = draft.active_formats();
     let (image_readiness, on_retry_image) = super::image_readiness::use_image_readiness(
         draft.has_exercise("image-vocabulary"),
-        image_generation::read_api_url(&environment.local_storage),
+        environment.preferences.image_server_url(),
         environment.services.image(),
     );
     let ai_handle = use_ai_service();
@@ -209,8 +211,8 @@ pub fn practice_setup() -> Html {
             <PracticePathSelector
                 advanced={flow.advanced}
                 on_select={on_path.clone()}
-                profiles={(*profiles.profiles).clone()}
-                pending_delete={(*profiles.pending_delete).clone()}
+                profiles={profiles.state.profiles.clone()}
+                pending_delete={profiles.state.pending_delete.clone()}
                 on_load_profile={profiles.on_load.clone()}
                 on_request_delete={profiles.on_request_delete.clone()}
                 on_confirm_delete={profiles.on_confirm_delete.clone()}
@@ -232,25 +234,35 @@ pub fn practice_setup() -> Html {
         },
         PracticeStep::Summary => html! {
             <PracticeSetupSummary
-                draft={(*draft).clone()}
-                variants={selected_variants.clone()}
-                plan_rounds={draft.length.resumable_rounds()}
-                can_start={can_start}
-                start_failed={flow.start_failed}
-                gate_message={start_gate_message.clone()}
-                on_length={on_length.clone()}
-                on_count={on_count.clone()}
-                missing_service={eligibility.missing_service}
-                on_retry_image={on_retry_image.clone()}
-                image_checking={image_readiness == ServiceAvailability::Checking}
-                profile_name={(*profiles.name).clone()}
-                profile_error={(*profiles.error).clone()}
-                profile_saved_notice={(*profiles.saved_notice).clone()}
-                loaded_profile={(*profiles.loaded).clone()}
-                profile_advanced={flow.advanced}
-                profile_options={flow.exercise_options}
-                on_profile_name={profiles.on_name_change.clone()}
-                on_save_profile={profiles.on_save.clone()}
+                launch={LaunchProps {
+                    can_start,
+                    start_failed: flow.start_failed,
+                    gate_message: start_gate_message.clone(),
+                    missing_service: eligibility.missing_service,
+                    on_retry_image: on_retry_image.clone(),
+                    image_checking: image_readiness == ServiceAvailability::Checking,
+                }}
+                review={ReviewProps {
+                    draft: (*draft).clone(),
+                    variants: selected_variants.clone(),
+                }}
+                mode={ModeProps {
+                    draft: (*draft).clone(),
+                    plan_rounds: draft.length.resumable_rounds(),
+                    on_length: on_length.clone(),
+                    on_count: on_count.clone(),
+                }}
+                profile={ProfileProps {
+                    draft: (*draft).clone(),
+                    profile_name: profiles.state.name.clone(),
+                    profile_error: profiles.state.error.clone(),
+                    profile_saved_notice: profiles.state.saved_notice.clone(),
+                    loaded_profile: profiles.state.loaded.clone(),
+                    profile_advanced: flow.advanced,
+                    profile_options: flow.exercise_options,
+                    on_profile_name: profiles.on_name_change.clone(),
+                    on_save_profile: profiles.on_save.clone(),
+                }}
             />
         },
     };
@@ -379,7 +391,7 @@ pub fn practice_setup() -> Html {
                 </div>
             }
             {if flow.step != PracticeStep::Summary {
-                if let Some(error) = &*profiles.error {
+                if let Some(error) = &profiles.state.error {
                     html! { <p role="alert" data-practice-profile-error="" class="text-sm text-red-400">{error.clone()}</p> }
                 } else { Html::default() }
             } else { Html::default() }}

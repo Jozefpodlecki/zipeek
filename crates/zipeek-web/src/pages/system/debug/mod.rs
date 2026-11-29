@@ -14,7 +14,6 @@ use yew_router::prelude::*;
 use crate::{
     appearance::{Density, Preset},
     hooks::use_app_environment,
-    preferences::PreferencesStore,
     route::Route,
     services::ai,
 };
@@ -41,11 +40,15 @@ pub fn debug_page() -> Html {
     let environment = use_app_environment();
     let desktop = environment.is_desktop;
     let config = ai_client.configuration();
-    let storage = &environment.local_storage;
-    let preferences = PreferencesStore::new(storage).read();
+    let preferences = environment.preferences.read();
     let preset = Preset::parse(&preferences.preset).unwrap_or(Preset::Lavender);
     let density = Density::parse(&preferences.density).unwrap_or(Density::Grid);
-    let preferences_saved = storage.get_item(KEY).ok().flatten().is_some();
+    let preferences_saved = environment
+        .local_storage
+        .get_item(KEY)
+        .ok()
+        .flatten()
+        .is_some();
 
     html! {
         <section

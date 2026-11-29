@@ -1,16 +1,16 @@
 use crate::{
     components::HskPreferencesSelector,
     hooks::use_app_environment,
-    preferences::{HskPreferences, PreferencesStore},
+    preferences::HskPreferences,
 };
 use yew::prelude::*;
 
 #[function_component(HskSettings)]
 pub(super) fn hsk_settings() -> Html {
     let environment = use_app_environment();
-    let storage = environment.local_storage.clone();
+    let preferences = environment.preferences.clone();
     let selection = use_state(move || {
-        PreferencesStore::new(&storage)
+        preferences
             .read()
             .hsk_defaults
             .normalized()
@@ -19,10 +19,10 @@ pub(super) fn hsk_settings() -> Html {
     let on_change = {
         let selection = selection.clone();
         let error = error.clone();
-        let storage = environment.local_storage.clone();
+        let preferences = environment.preferences.clone();
         Callback::from(move |next: HskPreferences| {
             let next = next.normalized();
-            match PreferencesStore::new(&storage).update(|prefs| prefs.hsk_defaults = next.clone())
+            match preferences.update(|prefs| prefs.hsk_defaults = next.clone())
             {
                 Ok(()) => {
                     selection.set(next);

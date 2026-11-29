@@ -1,122 +1,24 @@
 use gloo::events::EventListener;
-use serde_json::{Map, Value};
-use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::hooks::{use_app_environment, use_dictionary};
+use crate::hooks::{use_app_environment, use_database_debug_service};
 
-use super::sql::{MAX_ROWS, as_csv, bounded_select};
+use super::sql::bounded_select;
 use super::sql_examples::EXAMPLES;
 
-const MAX_QUERY_TABS: usize = 8;
-const INITIAL_QUERY: &str = "SELECT id, simplified, pinyin FROM words LIMIT 10";
+mod results;
+mod state;
 
-#[derive(Clone, PartialEq)]
-enum QueryResult {
-    Running,
-    Failed(String),
-    Ready(Vec<Map<String, Value>>),
-}
+use results::render_result;
 
-#[derive(Clone, PartialEq)]
-struct QueryTab {
-    id: u64,
-    statement: String,
-    result: Option<QueryResult>,
-}
-
-#[derive(Clone, PartialEq)]
-struct WorkspaceState {
-    selected: u64,
-    tabs: Vec<QueryTab>,
-}
-
-impl Default for WorkspaceState {
-    fn default() -> Self {
-        Self {
-            selected: 1,
-            tabs: vec![QueryTab {
-                id: 1,
-                statement: INITIAL_QUERY.to_owned(),
-                result: None,
-            }],
-        }
-    }
-}
-
-enum WorkspaceAction {
-    New(u64),
-    Select(u64),
-    Close(u64),
-    Edit(u64, String),
-    Begin(u64),
-    Complete(u64, String, Result<Vec<Map<String, Value>>, String>),
-}
-
-impl Reducible for WorkspaceState {
-    type Action = WorkspaceAction;
-
-    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
-        let mut next = (*self).clone();
-        match action {
-            WorkspaceAction::New(id) => {
-                if next.tabs.len() == MAX_QUERY_TABS {
-                    next.tabs.remove(0);
-                }
-                next.tabs.push(QueryTab {
-                    id,
-                    statement: String::new(),
-                    result: None,
-                });
-                next.selected = id;
-            }
-            WorkspaceAction::Select(id) => {
-                if next.tabs.iter().any(|tab| tab.id == id) {
-                    next.selected = id;
-                }
-            }
-            WorkspaceAction::Close(id) => {
-                if next.tabs.len() > 1 {
-                    next.tabs.retain(|tab| tab.id != id);
-                    if next.selected == id {
-                        next.selected = next.tabs.last().map(|tab| tab.id).unwrap_or(next.selected);
-                    }
-                }
-            }
-            WorkspaceAction::Edit(id, statement) => {
-                if let Some(tab) = next.tabs.iter_mut().find(|tab| tab.id == id) {
-                    tab.statement = statement;
-                    tab.result = None;
-                }
-            }
-            WorkspaceAction::Begin(id) => {
-                if let Some(tab) = next.tabs.iter_mut().find(|tab| tab.id == id) {
-                    tab.result = Some(QueryResult::Running);
-                }
-            }
-            WorkspaceAction::Complete(id, submitted, outcome) => {
-                if let Some(tab) = next.tabs.iter_mut().find(|tab| tab.id == id) {
-                    if tab.statement == submitted
-                        && matches!(&tab.result, Some(QueryResult::Running))
-                    {
-                        tab.result = Some(match outcome {
-                            Ok(rows) => QueryResult::Ready(rows),
-                            Err(message) => QueryResult::Failed(message),
-                        });
-                    }
-                }
-            }
-        }
-        Rc::new(next)
-    }
-}
+use state::{QueryResult, WorkspaceAction, WorkspaceState};
 
 #[function_component(SqlTerminal)]
 pub(super) fn sql_terminal() -> Html {
-    let dictionary = use_dictionary();
+    let debug_queries = use_database_debug_service();
     let environment = use_app_environment();
     let workspace = use_reducer(WorkspaceState::default);
     let query_counter = use_mut_ref(|| 1_u64);
@@ -186,7 +88,7 @@ pub(super) fn sql_terminal() -> Html {
         })
     };
     let on_run = {
-        let dictionary = dictionary.clone();
+        let debug_queries = debug_queries.clone();
         let workspace = workspace.clone();
         let selected = selected.map(|tab| {
             (
@@ -204,14 +106,13 @@ pub(super) fn sql_terminal() -> Html {
             }
             workspace.dispatch(WorkspaceAction::Begin(id));
             let validated = bounded_select(&statement).map_err(str::to_owned);
-            let database = dictionary.database();
             let workspace = workspace.clone();
+            let debug_queries = debug_queries.clone();
             spawn_local(async move {
-                let outcome = match (validated, database) {
-                    (Err(message), _) => Err(message),
-                    (_, Err(error)) => Err(error.to_string()),
-                    (Ok(sql), Ok(db)) => db
-                        .debug_select(&sql)
+                let outcome = match validated {
+                    Err(message) => Err(message),
+                    Ok(sql) => debug_queries
+                        .select(&sql)
                         .await
                         .map_err(|error| error.to_string()),
                 };
@@ -323,90 +224,3 @@ pub(super) fn sql_terminal() -> Html {
     }
 }
 
-fn render_result(result: &QueryResult) -> Html {
-    match result {
-        QueryResult::Running => {
-            html! { <p role="status" class="flex items-center gap-2 text-sm text-muted"><Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16" class="animate-spin motion-reduce:animate-none" />{"Executing query"}</p> }
-        }
-        QueryResult::Failed(message) => {
-            html! { <p role="alert" data-debug-sql-error="" class="flex items-start gap-2 text-sm text-red-400"><Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="17" height="17" />{message}</p> }
-        }
-        QueryResult::Ready(rows) if rows.is_empty() => {
-            html! { <p role="status" class="text-sm text-muted">{"No rows returned"}</p> }
-        }
-        QueryResult::Ready(rows) => {
-            let columns: Vec<String> = rows[0].keys().cloned().collect();
-            let csv_url = format!(
-                "data:text/csv;charset=utf-8,{}",
-                js_sys::encode_uri_component(&as_csv(rows))
-            );
-            html! {
-                <div data-debug-sql-results="" class="space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span role="status" class="text-xs text-muted">{format!("{} rows (limit {MAX_ROWS})", rows.len())}</span>
-                        <a data-debug-sql-export="" href={csv_url} download="zipeek-dictionary-preview.csv" title="Export displayed rows as CSV" class="inline-flex min-h-9 items-center gap-2 rounded-md border border-line px-3 text-xs font-medium hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
-                            <Icon data={IconData::LUCIDE_DOWNLOAD} width="15" height="15" />{"CSV"}
-                        </a>
-                    </div>
-                    <div class="overflow-x-auto rounded-md border border-line">
-                        <table class="w-full border-collapse text-left text-xs">
-                            <thead class="sticky top-0 bg-raised"><tr>{for columns.iter().map(|column| html! { <th class="whitespace-nowrap border-b border-line p-2">{column}</th> })}</tr></thead>
-                            <tbody>{for rows.iter().map(|row| html! {
-                                <tr class="hover:bg-raised">{for columns.iter().map(|column| html! {
-                                    <td class="max-w-64 truncate border-b border-line p-2" title={row.get(column).map(display_cell).unwrap_or_default()}>{row.get(column).map(display_cell).unwrap_or_default()}</td>
-                                })}</tr>
-                            })}</tbody>
-                        </table>
-                    </div>
-                </div>
-            }
-        }
-    }
-}
-
-fn display_cell(value: &Value) -> String {
-    match value {
-        Value::String(text) => text.clone(),
-        Value::Null => String::new(),
-        other => other.to_string(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn query_tabs_keep_editors_and_results_isolated() {
-        let mut state = Rc::new(WorkspaceState::default());
-        state = state.reduce(WorkspaceAction::New(2));
-        state = state.reduce(WorkspaceAction::Edit(2, "SELECT 1".into()));
-        state = state.reduce(WorkspaceAction::Begin(2));
-        state = state.reduce(WorkspaceAction::Complete(2, "SELECT 1".into(), Ok(vec![])));
-        assert!(matches!(state.tabs[1].result, Some(QueryResult::Ready(_))));
-        assert!(state.tabs[0].result.is_none());
-        state = state.reduce(WorkspaceAction::Edit(2, "SELECT 2".into()));
-        assert!(state.tabs[1].result.is_none());
-        state = state.reduce(WorkspaceAction::Complete(2, "SELECT 1".into(), Ok(vec![])));
-        assert!(state.tabs[1].result.is_none());
-    }
-
-    #[test]
-    fn query_tabs_bound_count_and_preserve_one_editor() {
-        let mut state = Rc::new(WorkspaceState::default());
-        for id in 2..=10 {
-            state = state.reduce(WorkspaceAction::New(id));
-        }
-        assert_eq!(state.tabs.len(), MAX_QUERY_TABS);
-        assert_eq!(state.tabs.first().map(|tab| tab.id), Some(3));
-        state = state.reduce(WorkspaceAction::Select(4));
-        state = state.reduce(WorkspaceAction::Close(4));
-        assert_eq!(state.selected, 10);
-        for id in 3..=9 {
-            state = state.reduce(WorkspaceAction::Close(id));
-        }
-        assert_eq!(state.tabs.len(), 1);
-        state = state.reduce(WorkspaceAction::Close(10));
-        assert_eq!(state.tabs.len(), 1);
-    }
-}

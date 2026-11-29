@@ -1,6 +1,7 @@
 
 @import "tailwindcss" source(none);
 @import "./tokens.css";
+@import "./palette_preview.css";
 @import "./base.css";
 @import "./accessibility.css";
 @import "./layout.css";
