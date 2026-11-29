@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 mod bindings;
 mod state;
 
@@ -218,7 +220,7 @@ pub fn speaking_recorder() -> Html {
             let transcription = transcription.clone();
             let url = url.clone();
             transcription.set(TranscriptionState::Running);
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 let result = local_speech::transcribe_recording(&url)
                     .await
                     .map(|value| JsValue::from_str(&value))

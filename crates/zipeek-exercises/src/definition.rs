@@ -433,7 +433,7 @@ mod playlist_tests {
     fn every_exercise_has_exactly_one_playlist_position() {
         let unique = PRACTICE_PLAYLIST_ORDER
             .into_iter()
-            .collect::<std::collections::HashSet<_>>();
+            .collect::<HashSet<_>>();
         assert_eq!(unique.len(), DEFINITIONS.len());
         assert!(
             DEFINITIONS

@@ -1,15 +1,18 @@
 mod detail;
 mod items;
 mod page;
+mod suggestions;
 mod view;
 pub(super) use page::{GrammarExplorer, matching_patterns};
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
     use super::*;
+    use super::super::data::demo_grammar_for_tests;
     #[test]
     fn grammar_fixture_has_no_fake_authoritative_identifiers_or_assessment() {
-        let rows = super::super::data::demo_grammar_for_tests();
+        let rows = demo_grammar_for_tests();
         assert_eq!(rows.len(), 550);
         for row in rows.iter() {
             assert!(row.canonical_id.is_none());
@@ -22,11 +25,11 @@ mod tests {
 
     #[test]
     fn grammar_fixture_ids_are_unique() {
-        let rows = super::super::data::demo_grammar_for_tests();
+        let rows = demo_grammar_for_tests();
         let ids = rows
             .iter()
             .map(|item| item.id.as_str())
-            .collect::<std::collections::BTreeSet<_>>();
+            .collect::<BTreeSet<_>>();
         assert_eq!(ids.len(), 550);
         assert!(
             matching_patterns(&rows, "subject")

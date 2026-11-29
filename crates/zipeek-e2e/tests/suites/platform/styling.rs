@@ -1,3 +1,4 @@
+use std::fs::write;
 use zipeek_e2e::ChromeDevTools;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::{HarnessResult, ScenarioContext};
@@ -45,7 +46,7 @@ pub async fn shell_and_card_styling(ctx: ScenarioContext) -> HarnessResult<()> {
                 )
                 .await?
                 .convert::<String>()?;
-            std::fs::write(ctx.artifacts.join(format!("{theme}-{width}.json")), metrics)?;
+            write(ctx.artifacts.join(format!("{theme}-{width}.json")), metrics)?;
             driver
                 .screenshot(&ctx.artifacts.join(format!("{theme}-{width}.png")))
                 .await?;

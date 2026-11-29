@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use zipeek_db::native::Parameters;
 
 use std::{
@@ -47,7 +48,7 @@ impl Drop for Fixture {
     fn drop(&mut self) {
         for file in ["MANIFEST.toml", "sample.json", "NOTICE.txt"] {
             if let Err(error) = fs::remove_file(self.directory.join(file))
-                && error.kind() != std::io::ErrorKind::NotFound
+                && error.kind() != ErrorKind::NotFound
             {
                 eprintln!("Could not clean fixture file {file}: {error}");
             }

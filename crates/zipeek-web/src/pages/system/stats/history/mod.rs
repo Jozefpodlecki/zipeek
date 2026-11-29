@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 mod day;
 mod entry;
 mod page;
@@ -85,7 +86,7 @@ mod tests {
             },
         )
         .unwrap();
-        let categories: std::collections::BTreeSet<_> = newest
+        let categories: BTreeSet<_> = newest
             .records
             .iter()
             .map(|session| session.category.as_str())

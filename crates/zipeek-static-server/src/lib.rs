@@ -3,6 +3,7 @@
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
 
+use std::io::ErrorKind;
 use std::{
     net::{IpAddr, Ipv4Addr, SocketAddr},
     path::{Path, PathBuf},
@@ -86,7 +87,7 @@ fn validate_base_path(path: &str) -> std::io::Result<()> {
         Ok(())
     } else {
         Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
+            ErrorKind::InvalidInput,
             format!("invalid base path: {path}"),
         ))
     }
@@ -97,7 +98,7 @@ pub fn validate_root(root: &Path) -> Result<PathBuf, std::io::Error> {
     let index = root.join("index.html");
     if !index.is_file() {
         return Err(std::io::Error::new(
-            std::io::ErrorKind::NotFound,
+            ErrorKind::NotFound,
             format!("missing Trunk build index: {}", index.display()),
         ));
     }
@@ -186,6 +187,9 @@ impl Drop for StaticServer {
 
 #[cfg(test)]
 mod tests {
+    use std::fs::{create_dir_all, remove_dir_all, write};
+    use std::env::temp_dir;
+    use std::process::id;
     use super::*;
     use tokio::{
         io::{AsyncReadExt, AsyncWriteExt},
@@ -225,9 +229,9 @@ mod tests {
 
     #[test]
     fn requires_an_existing_built_index() {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-static-server-missing-{}",
-            std::process::id()
+            id()
         ));
         assert!(validate_root(&root).is_err());
     }
@@ -235,10 +239,10 @@ mod tests {
     #[tokio::test]
     async fn serves_index_and_static_assets_without_spa_fallback() {
         let root =
-            std::env::temp_dir().join(format!("zipeek-static-server-test-{}", std::process::id()));
-        std::fs::create_dir_all(&root).unwrap();
-        std::fs::write(root.join("index.html"), "zipeek-test-index").unwrap();
-        std::fs::write(root.join("sample.wasm"), b"wasm-test").unwrap();
+            temp_dir().join(format!("zipeek-static-server-test-{}", id()));
+        create_dir_all(&root).unwrap();
+        write(root.join("index.html"), "zipeek-test-index").unwrap();
+        write(root.join("sample.wasm"), b"wasm-test").unwrap();
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let serving_root = root.clone();
@@ -296,8 +300,8 @@ mod tests {
         }
         pages.abort();
         let _ = pages.await;
-        std::fs::remove_dir_all(
-            std::env::temp_dir().join(format!("zipeek-static-server-test-{}", std::process::id())),
+        remove_dir_all(
+            temp_dir().join(format!("zipeek-static-server-test-{}", id())),
         )
         .unwrap();
     }

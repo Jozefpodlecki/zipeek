@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use crate::pages::system::stats::pagination::StatsPagination;
 use crate::pages::system::stats::query::matching_word_ids;
 use super::super::bulk_selection::use_bulk_selection;
@@ -121,7 +123,7 @@ pub(crate) fn vocabulary_explorer() -> Html {
             let source = source.clone();
             let query = query.clone();
             let selection = selection.clone();
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 let result = matching_word_ids(
                     source.as_ref(),
                     query.clone(),

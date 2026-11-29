@@ -1,3 +1,5 @@
+use chrono::Utc;
+
 use super::motion::{CloudId, CloudWorld};
 use std::cell::Cell;
 use wasm_bindgen::JsCast;
@@ -36,7 +38,7 @@ impl CloudDom {
     }
 
     pub fn paint(&self, world: &CloudWorld) {
-        let scene = ((chrono::Utc::now().timestamp_millis() / 60_000).rem_euclid(5)) as u8;
+        let scene = ((Utc::now().timestamp_millis() / 60_000).rem_euclid(5)) as u8;
         if self.active_scene.get() != Some(scene) {
             self.active_scene.set(Some(scene));
             for index in 0..5 {

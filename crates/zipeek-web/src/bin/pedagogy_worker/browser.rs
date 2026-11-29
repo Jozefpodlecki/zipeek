@@ -1,3 +1,5 @@
+use js_sys::Reflect;
+
 use std::{cell::RefCell, rc::Rc};
 
 use js_sys::Array;
@@ -11,7 +13,7 @@ use super::{
 };
 
 fn respond(scope: &DedicatedWorkerGlobalScope, runtime: &mut WorkerRuntime, data: JsValue) {
-    let correlation_id = js_sys::Reflect::get(&data, &JsValue::from_str("correlation_id"))
+    let correlation_id = Reflect::get(&data, &JsValue::from_str("correlation_id"))
         .ok()
         .and_then(|value| value.as_string());
     let reply = match serde_wasm_bindgen::from_value::<serde_json::Value>(data) {

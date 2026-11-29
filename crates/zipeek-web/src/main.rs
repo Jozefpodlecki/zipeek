@@ -1,3 +1,9 @@
+#[cfg(target_arch = "wasm32")]
+use web_sys::Window;
+
+#[cfg(target_arch = "wasm32")]
+use wasm_bindgen_futures::spawn_local;
+
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     eprintln!("zipeek-web runs in a browser; build for wasm32-unknown-unknown");
@@ -21,7 +27,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     })? {
         return Ok(());
     }
-    wasm_bindgen_futures::spawn_local(async move {
+    spawn_local(async move {
         if let Err(message) = acquire_app_storage_session().await {
             show_fatal_error(document.as_ref(), &message);
             return;
@@ -34,7 +40,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn start_application(window: web_sys::Window) -> Result<(), Box<dyn std::error::Error>> {
+fn start_application(window: Window) -> Result<(), Box<dyn std::error::Error>> {
     let environment = AppEnvironment::new(window)?;
     let level = environment
         .try_get_log_level_from_local_storage("RUST_LOG")

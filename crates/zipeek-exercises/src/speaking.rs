@@ -93,7 +93,7 @@ mod tests {
 
     #[test]
     fn preview_targets_have_unique_ids_and_explicit_readings() {
-        let mut ids = std::collections::HashSet::new();
+        let mut ids = HashSet::new();
         for target in PREVIEW_TARGETS {
             assert!(ids.insert(target.id));
             assert!(target.validate().is_ok());

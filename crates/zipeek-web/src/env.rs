@@ -1,5 +1,6 @@
 use crate::appearance::AppearanceManager;
 use crate::services::ai::AiRuntime;
+use crate::services::database::backend::DatabaseBackend;
 use crate::services::word_sets::WordSetsStore;
 use crate::services::practice_profiles::PracticeProfilesStore;
 use crate::preferences::{PreferencesService, PreferencesStore};
@@ -159,9 +160,9 @@ impl AppEnvironment {
             ));
         }
         let backend = if is_desktop {
-            crate::services::database::backend::DatabaseBackend::Native
+            DatabaseBackend::Native
         } else {
-            crate::services::database::backend::DatabaseBackend::Browser
+            DatabaseBackend::Browser
         };
         crate::services::database::backend::initialize(backend)
             .map_err(AppEnvironmentError::DatabaseBackend)?;

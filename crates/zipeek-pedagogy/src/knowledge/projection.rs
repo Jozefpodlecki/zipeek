@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use super::{KnowledgeEntityId, KnowledgeState, ScoringPolicy};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,7 +69,7 @@ pub fn score_catalogue<'a>(
     policy: ScoringPolicy,
 ) -> Option<KnowledgeScore> {
     policy.validate().ok()?;
-    let mut keys = std::collections::BTreeSet::new();
+    let mut keys = BTreeSet::new();
     let mut earned: u64 = 0;
     let mut maximum: u64 = 0;
     for (id, states) in entities {

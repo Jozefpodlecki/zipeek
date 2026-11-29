@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -68,7 +70,7 @@ pub fn validate(category: Category, value: &Value) -> Result<(), PersonalDataErr
             if entries.len() > 100_000 {
                 return Err(invalid("Too many excluded word IDs"));
             }
-            let mut unique = std::collections::HashSet::new();
+            let mut unique = HashSet::new();
             for entry in entries {
                 let Some(id) = entry
                     .as_i64()

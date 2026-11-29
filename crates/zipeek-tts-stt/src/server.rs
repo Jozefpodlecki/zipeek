@@ -1,3 +1,4 @@
+use std::time::Duration;
 use std::{io, net::SocketAddr};
 
 use tokio::{net::TcpListener, sync::oneshot, task::JoinHandle};
@@ -53,10 +54,10 @@ impl SpeechServer {
         if let Some(shutdown) = self.shutdown.take() {
             let _ = shutdown.send(());
         }
-        let result = tokio::time::timeout(std::time::Duration::from_secs(5), &mut self.task).await;
+        let result = tokio::time::timeout(Duration::from_secs(5), &mut self.task).await;
         match result {
             Ok(Ok(Ok(()))) => tokio::time::timeout(
-                std::time::Duration::from_secs(5),
+                Duration::from_secs(5),
                 self.speech.shutdown_workers(),
             )
             .await

@@ -1,8 +1,8 @@
+use std::env::var;
 use std::{
     fs::{self, File},
-    io::Write,
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
+    process::Stdio,
     sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -12,6 +12,8 @@ use futures_util::StreamExt;
 use serde_json::{Value, json};
 use thirtyfour::{WebDriver, cdp::CdpSession};
 use tokio::{
+    io::AsyncWriteExt,
+    process::{Child, Command as AsyncCommand},
     sync::{mpsc, oneshot},
     task::JoinHandle,
     time::{Duration, timeout},
@@ -29,9 +31,37 @@ const STOP_COMMAND_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub struct VisualRecorder {
     session: Arc<CdpSession>,
-    shutdown: oneshot::Sender<()>,
-    worker: JoinHandle<HarnessResult<()>>,
+    shutdown: Option<oneshot::Sender<()>>,
+    worker: Option<JoinHandle<HarnessResult<()>>>,
     directory: PathBuf,
+}
+
+struct EncoderTask(JoinHandle<HarnessResult<()>>);
+
+impl EncoderTask {
+    async fn finish(mut self) -> HarnessResult<()> {
+        match timeout(Duration::from_secs(20), &mut self.0).await {
+            Ok(result) => result?,
+            Err(_) => Err("FFmpeg did not finish within 20 seconds".into()),
+        }
+    }
+}
+
+impl Drop for EncoderTask {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
+impl Drop for VisualRecorder {
+    fn drop(&mut self) {
+        if let Some(shutdown) = self.shutdown.take() {
+            let _ = shutdown.send(());
+        }
+        if let Some(worker) = self.worker.take() {
+            worker.abort();
+        }
+    }
 }
 
 #[derive(Default)]
@@ -146,7 +176,8 @@ fn is_jpeg(data: &[u8]) -> bool {
 
 fn start_encoder(directory: &Path) -> HarnessResult<Child> {
     let stderr = File::create(directory.join("encoder-stderr.log"))?;
-    let process = Command::new("ffmpeg")
+    let process = AsyncCommand::new("ffmpeg")
+        .kill_on_drop(true)
         .current_dir(directory)
         .args([
             "-hide_banner",
@@ -182,7 +213,7 @@ fn start_encoder(directory: &Path) -> HarnessResult<Child> {
 
 fn spawn_encoder(
     directory: &Path,
-) -> HarnessResult<(mpsc::Sender<Vec<u8>>, JoinHandle<HarnessResult<()>>)> {
+) -> HarnessResult<(mpsc::Sender<Vec<u8>>, EncoderTask)> {
     let mut process = start_encoder(directory)?;
     let mut stdin = process
         .stdin
@@ -190,18 +221,18 @@ fn spawn_encoder(
         .ok_or("FFmpeg did not expose an input pipe")?;
     let (sender, mut receiver) = mpsc::channel::<Vec<u8>>(BUFFERED_FRAMES);
 
-    let worker = tokio::task::spawn_blocking(move || -> HarnessResult<()> {
+    let worker = tokio::spawn(async move {
         let mut pipe_error = None;
 
-        while let Some(frame) = receiver.blocking_recv() {
-            if let Err(error) = stdin.write_all(&frame) {
+        while let Some(frame) = receiver.recv().await {
+            if let Err(error) = stdin.write_all(&frame).await {
                 pipe_error = Some(error);
                 break;
             }
         }
 
         drop(stdin);
-        let exit = process.wait()?;
+        let exit = process.wait().await?;
 
         if let Some(error) = pipe_error {
             return Err(format!("FFmpeg input failed: {error}; process exited {exit}").into());
@@ -212,15 +243,16 @@ fn spawn_encoder(
         Ok(())
     });
 
-    Ok((sender, worker))
+    Ok((sender, EncoderTask(worker)))
 }
 
-fn validate_mp4(path: &Path) -> Value {
+async fn validate_mp4(path: &Path) -> Value {
     if !fs::metadata(path).is_ok_and(|metadata| metadata.is_file() && metadata.len() > 0) {
         return json!({"status": "invalid", "detail": "Missing, unreadable or empty MP4"});
     }
 
-    let probe = Command::new("ffprobe")
+    let probe = AsyncCommand::new("ffprobe")
+        .kill_on_drop(true)
         .args([
             "-v",
             "error",
@@ -233,6 +265,10 @@ fn validate_mp4(path: &Path) -> Value {
         ])
         .arg(path)
         .output();
+    let probe = match timeout(Duration::from_secs(10), probe).await {
+        Ok(output) => output,
+        Err(_) => return json!({"status":"invalid","detail":"FFprobe timed out after 10 seconds"}),
+    };
 
     let probe = match probe {
         Ok(output) if output.status.success() => output,
@@ -266,12 +302,17 @@ fn validate_mp4(path: &Path) -> Value {
         return json!({"status": "invalid", "detail": "No usable video stream", "probe": details});
     }
 
-    let decode = Command::new("ffmpeg")
+    let decode = AsyncCommand::new("ffmpeg")
+        .kill_on_drop(true)
         .args(["-hide_banner", "-loglevel", "error", "-xerror", "-i"])
         .arg(path)
         .args(["-map", "0:v:0", "-frames:v", "1", "-f", "null", "-"])
         .output();
 
+    let decode = match timeout(Duration::from_secs(10), decode).await {
+        Ok(output) => output,
+        Err(_) => return json!({"status":"invalid","detail":"FFmpeg first-frame decode timed out after 10 seconds"}),
+    };
     match decode {
         Ok(output) if output.status.success() => {
             json!({"status": "valid", "detail": "Video stream and first frame decoded", "probe": details})
@@ -320,7 +361,7 @@ async fn record_frames(
     directory: PathBuf,
     started_unix_ms: u128,
     sender: mpsc::Sender<Vec<u8>>,
-    encoder: JoinHandle<HarnessResult<()>>,
+    encoder: EncoderTask,
 ) -> HarnessResult<()> {
     let mut events = Box::pin(session.subscribe_all());
     let mut counters = CaptureStats::default();
@@ -370,14 +411,10 @@ async fn record_frames(
 
     drop(sender);
 
-    let encoder_error = match encoder.await {
-        Ok(Ok(())) => None,
-        Ok(Err(error)) => Some(error.to_string()),
-        Err(error) => Some(format!("FFmpeg encoder task failed: {error}")),
-    };
+    let encoder_error = encoder.finish().await.err().map(|error| error.to_string());
 
     let video = directory.join("recording.mp4");
-    let validation = validate_mp4(&video);
+    let validation = validate_mp4(&video).await;
     let status = counters.status(
         started_unix_ms,
         &video,
@@ -409,11 +446,11 @@ async fn record_frames(
 
 impl VisualRecorder {
     pub fn enabled() -> bool {
-        std::env::var("ZIPEEK_E2E_VIDEO").as_deref() != Ok("0")
+        var("ZIPEEK_E2E_VIDEO").as_deref() != Ok("0")
     }
 
     pub fn strict() -> bool {
-        std::env::var("ZIPEEK_E2E_VIDEO_STRICT").as_deref() == Ok("1")
+        var("ZIPEEK_E2E_VIDEO_STRICT").as_deref() == Ok("1")
     }
 
     pub async fn start(
@@ -422,6 +459,7 @@ impl VisualRecorder {
         browser: BrowserKind,
     ) -> HarnessResult<Option<Self>> {
         if !Self::enabled() {
+            if Self::strict() { return Err("Strict video recording cannot be disabled with ZIPEEK_E2E_VIDEO=0".into()); }
             return Ok(None);
         }
 
@@ -469,22 +507,26 @@ impl VisualRecorder {
 
         if let Err(error) = start_result {
             let _ = shutdown.send(());
-            let cleanup = worker.await;
-            if let Err(cleanup_error) = cleanup {
-                return Err(format!("{error}; recorder cleanup failed: {cleanup_error}").into());
+            let mut cleanup_worker = worker;
+            let cleanup = timeout(Duration::from_secs(30), &mut cleanup_worker).await;
+            match cleanup {
+                Ok(Ok(Ok(()))) => {}
+                Ok(Ok(Err(cleanup_error))) => eprintln!("Recorder cleanup failed after {error}: {cleanup_error}"),
+                Ok(Err(cleanup_error)) => eprintln!("Recorder worker failed after {error}: {cleanup_error}"),
+                Err(_) => { cleanup_worker.abort(); eprintln!("Recorder cleanup timed out after {error}"); }
             }
             return Err(error);
         }
 
         Ok(Some(Self {
             session,
-            shutdown,
-            worker,
+            shutdown: Some(shutdown),
+            worker: Some(worker),
             directory,
         }))
     }
 
-    pub async fn stop(self) -> HarnessResult<()> {
+    pub async fn stop(mut self) -> HarnessResult<()> {
         let command_result = send_cdp(
             &self.session,
             "Page.stopScreencast",
@@ -493,8 +535,15 @@ impl VisualRecorder {
         )
         .await;
 
-        let _ = self.shutdown.send(());
-        let worker_result = self.worker.await?;
+        if let Some(shutdown) = self.shutdown.take() {
+            let _ = shutdown.send(());
+        }
+        let worker = self.worker.as_mut().ok_or("Recorder worker already stopped")?;
+        let worker_result = match timeout(Duration::from_secs(45), worker).await {
+            Ok(result) => result?,
+            Err(_) => return Err("Recorder finalization timed out after 45 seconds".into()),
+        };
+        self.worker.take();
 
         if let Err(error) = worker_result {
             return Err(error);
@@ -507,6 +556,8 @@ impl VisualRecorder {
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
+    use std::process::id;
     use super::*;
 
     #[test]
@@ -550,17 +601,17 @@ mod tests {
         assert_eq!(stats.backpressure_drops, 1);
     }
 
-    #[test]
-    fn missing_mp4_is_invalid() {
-        let file = std::env::temp_dir().join(format!(
+    #[tokio::test]
+    async fn missing_mp4_is_invalid() {
+        let file = temp_dir().join(format!(
             "zipeek-missing-video-{}-{}.mp4",
-            std::process::id(),
+            id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
         ));
-        assert_eq!(validate_mp4(&file)["status"], "invalid");
+        assert_eq!(validate_mp4(&file).await["status"], "invalid");
     }
 
     #[test]

@@ -1,3 +1,6 @@
+use std::io::ErrorKind;
+use std::process::id;
+
 use std::{
     fs,
     io::{BufReader, Read},
@@ -112,7 +115,7 @@ pub(super) fn staging(output: &Path) -> Result<(PathBuf, PathBuf), ArtifactError
         .map_err(|source| io("resolve parent", parent, source))?;
     let stage = parent.join(format!(
         ".{name}.building-{}-{}",
-        std::process::id(),
+        id(),
         NEXT_STAGE.fetch_add(1, Ordering::Relaxed)
     ));
     fs::create_dir(&stage).map_err(|source| io("create staging directory", &stage, source))?;
@@ -121,7 +124,7 @@ pub(super) fn staging(output: &Path) -> Result<(PathBuf, PathBuf), ArtifactError
 
 pub(super) fn cleanup(stage: &Path) {
     if let Err(error) = fs::remove_dir_all(stage)
-        && error.kind() != std::io::ErrorKind::NotFound
+        && error.kind() != ErrorKind::NotFound
     {
         tracing::warn!(%error, path = %stage.display(), "Could not remove artifact staging directory");
     }
@@ -129,12 +132,14 @@ pub(super) fn cleanup(stage: &Path) {
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
+    use std::process::id;
     use super::*;
     use std::time::{SystemTime, UNIX_EPOCH};
 
     fn output_path() -> Result<PathBuf, Box<dyn std::error::Error>> {
         let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-        Ok(std::env::temp_dir().join(format!("zipeek-stage-{}-{nonce}", std::process::id())))
+        Ok(temp_dir().join(format!("zipeek-stage-{}-{nonce}", id())))
     }
 
     #[test]

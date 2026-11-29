@@ -144,6 +144,7 @@ pub fn transcribe_pcm(
 
 #[cfg(test)]
 mod tests {
+    use std::env::var_os;
     use super::*;
     #[test]
     fn generation_has_bounded_token_budget() {
@@ -152,7 +153,7 @@ mod tests {
     #[test]
     #[ignore = "requires the local Qwen3-ASR checkpoint and reference speech"]
     fn real_checkpoint_transcribes_reference_audio() {
-        let checkpoint = std::env::var_os("ZIPEEK_CANDLE_STT_MODEL")
+        let checkpoint = var_os("ZIPEEK_CANDLE_STT_MODEL")
             .expect("set ZIPEEK_CANDLE_STT_MODEL to Qwen3-ASR model.safetensors");
         let wav = include_bytes!("../../tests/fixtures/mandarin_nihao_shijie.wav");
         let samples = crate::speech::decode_pcm16_wav(wav).unwrap();

@@ -1,9 +1,17 @@
+use js_sys::encode_uri_component;
+use std::cell::Cell;
+use std::rc::Rc;
+use chrono::Utc;
+use wasm_bindgen_futures::spawn_local;
+
 use crate::hooks::use_app_environment;
 use crate::services::database::BrowseRelation;
 use crate::services::database::DictionaryMeaning;
 
 mod data;
 mod meaning_navigator;
+mod word_header;
+mod status;
 
 use crate::hooks::use_word_query_service;
 use wasm_bindgen::prelude::*;
@@ -13,13 +21,15 @@ use yew_icons::{Icon, IconData};
 use zipeek_core::{HskLevel, Word};
 
 use crate::{
-    components::{ListenButton, ToastBus},
+    components::ToastBus,
     services::ai,
 };
 
 mod relations;
 pub(crate) use meaning_navigator::MeaningNavigator;
 use relations::relation_label;
+use status::SpotlightStatus;
+use word_header::WordSpotlightHeader;
 
 #[derive(Properties, PartialEq)]
 pub struct WordSpotlightProps {
@@ -40,7 +50,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
             move || *mounted.borrow_mut() = false
         });
     }
-    let day = chrono::Utc::now().timestamp().div_euclid(86_400) as u32;
+    let day = Utc::now().timestamp().div_euclid(86_400) as u32;
     let refresh = use_state(|| 0_u32);
     let result =
         use_state(|| None::<Result<(Word, Vec<DictionaryMeaning>, Vec<BrowseRelation>), String>>);
@@ -52,11 +62,11 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
         let day = if props.daily { Some(day) } else { None };
         use_effect_with((day, *refresh), move |(day, _)| {
             let day = *day;
-            let active = std::rc::Rc::new(std::cell::Cell::new(true));
+            let active = Rc::new(Cell::new(true));
             let pending = active.clone();
             result.set(None);
             meaning_index.set(0);
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 let loaded = data::load(&word_queries, day).await;
                 if pending.get() {
                     result.set(Some(loaded));
@@ -76,24 +86,12 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
     };
     let spotlight_content = {
         match &*result {
-            None => html! {
-            <p
-                role="status"
-                class="py-16 text-center text-sm text-muted"
-            >
-                {"Loading vocabulary…"}
-            </p>},
-            Some(Err(error)) => html! {
-            <p
-                role="alert"
-                class="py-16 text-center text-sm text-red-500"
-            >
-                {error}
-            </p>},
+            None => html! { <SpotlightStatus /> },
+            Some(Err(error)) => html! { <SpotlightStatus error={Some(error.clone())} /> },
             Some(Ok((word, meanings, relations))) => {
                 let link = format!(
                     "#/browse?query={}",
-                    js_sys::encode_uri_component(&word.simplified)
+                    encode_uri_component(&word.simplified)
                 );
                 let writing_link = format!("#/write-hanzi?word_id={}", word.id.as_i32());
                 let on_copy = {
@@ -106,7 +104,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                         let hanzi = hanzi.clone();
                         let toast = toast.clone();
                         let mounted = mounted.clone();
-                        wasm_bindgen_futures::spawn_local(async move {
+                        spawn_local(async move {
                             let copied =
                                 zipeek_browser::clipboard::copy_hanzi(&clipboard, &hanzi).await;
                             if !*mounted.borrow() {
@@ -137,9 +135,9 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                 let ai_configured = !ai_client.configuration().model.trim().is_empty();
                 let sentences_link = format!(
                     "#/sentences?word={}&pinyin={}&meaning={}",
-                    js_sys::encode_uri_component(&word.simplified),
-                    js_sys::encode_uri_component(&word.pinyin),
-                    js_sys::encode_uri_component(
+                    encode_uri_component(&word.simplified),
+                    encode_uri_component(&word.pinyin),
+                    encode_uri_component(
                         &meaning
                             .map(|sense| sense.definition.as_str())
                             .unwrap_or_default()
@@ -153,7 +151,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                                 class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-muted"
                             >
                                 {for relations.iter().map(|reference| {
-                                    let reference_link = format!("#/browse?query={}", js_sys::encode_uri_component(&reference.target_simplified));
+                                    let reference_link = format!("#/browse?query={}", encode_uri_component(&reference.target_simplified));
                                     html! {
                                         <span
                                             class="inline-flex items-center gap-1"
@@ -182,6 +180,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                         <button
                             type="button"
                             data-next-random-word=""
+                            data-action="refresh-spotlight-word"
                             onclick={on_refresh}
                             class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-action px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
@@ -226,23 +225,6 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                         on_select={on_select_meaning}
                     />
                 };
-                let traditional_word_variant = {
-                    if let Some(traditional) = word
-                        .traditional
-                        .as_ref()
-                        .filter(|value| *value != &word.simplified)
-                    {
-                        html! {
-                        <span
-                            class="text-sm text-muted"
-                            lang="zh-Hant"
-                        >
-                            {traditional}
-                        </span>}
-                    } else {
-                        Html::default()
-                    }
-                };
                 let action_grid_classes = classes!(
                     "mt-2",
                     "grid",
@@ -259,45 +241,12 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                     <div
                         class="mx-auto flex w-full max-w-2xl flex-col items-center gap-3 text-center"
                     >
-                        <div
-                            class="flex items-center justify-center gap-4"
-                        >
-                            <strong
-                                class="text-5xl font-semibold tracking-wide sm:text-6xl"
-                                lang="zh-Hans"
-                            >
-                                {&word.simplified}
-                            </strong>
-                            <div
-                                class="inline-flex items-center gap-1"
-                                role="group"
-                                aria-label="Word actions"
-                            >
-                                <ListenButton
-                                    hanzi={word.simplified.clone()}
-                                />
-                                <button
-                                    type="button"
-                                    data-copy-hanzi=""
-                                    onclick={on_copy}
-                                    title="Copy Chinese characters"
-                                    aria-label="Copy Chinese characters"
-                                    class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-line bg-raised text-accent hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                                >
-                                    <Icon
-                                        data={IconData::LUCIDE_COPY}
-                                        width="19px"
-                                        height="19px"
-                                    />
-                                </button>
-                            </div>
-                        </div>
-                        {traditional_word_variant}
-                        <span
-                            class="text-lg font-semibold text-accent"
-                        >
-                            {&word.pinyin}
-                        </span>
+                        <WordSpotlightHeader
+                            simplified={word.simplified.clone()}
+                            traditional={word.traditional.clone()}
+                            pinyin={word.pinyin.clone()}
+                            on_copy={on_copy}
+                        />
                         {word_display_meaning}
                         {cross_reference_links}
                         <div
@@ -369,6 +318,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
     html! {
         <section
             data-component="word-spotlight"
+            data-state={match &*result { None => "loading", Some(Err(_)) => "error", Some(Ok(_)) => "ready" }}
             data-daily-word={if props.daily {"available"} else {"random"}}
             class="relative w-full rounded-2xl border border-line bg-surface/95 px-4 py-5 shadow-lg sm:px-7 sm:py-6"
         >

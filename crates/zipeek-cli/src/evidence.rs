@@ -1,3 +1,5 @@
+use chrono::Utc;
+
 use serde_json::{Value, json};
 use std::{
     fs, io,
@@ -208,7 +210,7 @@ pub fn pack(
         return Err("No E2E evidence files available for packaging".into());
     }
     paths.sort();
-    let generated_at = chrono::Utc::now();
+    let generated_at = Utc::now();
     let timestamp = generated_at.format("%Y%m%d-%H%M%S");
     let destination = output.map(Path::to_path_buf).unwrap_or_else(|| {
         if all {
@@ -281,6 +283,10 @@ pub fn pack(
 
 #[cfg(test)]
 mod tests {
+    use std::fs::{create_dir_all, read_dir, remove_dir_all, write};
+    use std::env::temp_dir;
+    use std::process::id;
+    use std::thread::current;
     use super::{clean, eligible};
     use std::path::Path;
 
@@ -326,16 +332,16 @@ mod tests {
 
     #[test]
     fn cleaning_removes_previous_runs_but_preserves_non_e2e_target_files() {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-e2e-clean-{}-{:?}",
-            std::process::id(),
-            std::thread::current().id()
+            id(),
+            current().id()
         ));
         let evidence = root.join("target/e2e");
-        std::fs::create_dir_all(evidence.join("root-123/scene")).unwrap();
-        std::fs::write(evidence.join("root-123/scene/scenario.json"), "{}").unwrap();
-        std::fs::write(evidence.join("old.zip"), "old").unwrap();
-        std::fs::write(root.join("target/keep.txt"), "keep").unwrap();
+        create_dir_all(evidence.join("root-123/scene")).unwrap();
+        write(evidence.join("root-123/scene/scenario.json"), "{}").unwrap();
+        write(evidence.join("old.zip"), "old").unwrap();
+        write(root.join("target/keep.txt"), "keep").unwrap();
         assert_eq!(clean(&root).unwrap(), 2);
         assert!(evidence.is_dir());
         assert_eq!(
@@ -343,7 +349,7 @@ mod tests {
             "keep"
         );
         assert_eq!(clean(&root).unwrap(), 0);
-        std::fs::remove_dir_all(root).unwrap();
+        remove_dir_all(root).unwrap();
     }
 
     #[cfg(unix)]
@@ -351,45 +357,45 @@ mod tests {
     fn cleaning_preflight_refuses_symlink_entries_without_deleting_other_runs() {
         use std::os::unix::fs::symlink;
         let root =
-            std::env::temp_dir().join(format!("zipeek-e2e-entry-link-{}", std::process::id()));
+            temp_dir().join(format!("zipeek-e2e-entry-link-{}", id()));
         let evidence = root.join("target/e2e");
-        std::fs::create_dir_all(&evidence).unwrap();
-        std::fs::write(evidence.join("root-123.json"), "preserve").unwrap();
+        create_dir_all(&evidence).unwrap();
+        write(evidence.join("root-123.json"), "preserve").unwrap();
         symlink(root.join("elsewhere"), evidence.join("unsafe")).unwrap();
         assert!(clean(&root).is_err());
         assert!(evidence.join("root-123.json").is_file());
-        std::fs::remove_dir_all(root).unwrap();
+        remove_dir_all(root).unwrap();
     }
 
     #[cfg(unix)]
     #[test]
     fn cleaning_refuses_symlinked_evidence_directory() {
         use std::os::unix::fs::symlink;
-        let root = std::env::temp_dir().join(format!("zipeek-e2e-link-{}", std::process::id()));
+        let root = temp_dir().join(format!("zipeek-e2e-link-{}", id()));
         let outside = root.join("outside");
-        std::fs::create_dir_all(root.join("target")).unwrap();
-        std::fs::create_dir_all(&outside).unwrap();
-        std::fs::write(outside.join("preserve.txt"), "safe").unwrap();
+        create_dir_all(root.join("target")).unwrap();
+        create_dir_all(&outside).unwrap();
+        write(outside.join("preserve.txt"), "safe").unwrap();
         symlink(&outside, root.join("target/e2e")).unwrap();
         assert!(clean(&root).is_err());
         assert!(outside.join("preserve.txt").is_file());
-        std::fs::remove_dir_all(root).unwrap();
+        remove_dir_all(root).unwrap();
     }
 
     #[test]
     fn all_suite_archive_keeps_evidence_from_separate_runs_in_distinct_paths() {
         use super::pack;
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-e2e-all-{}-{:?}",
-            std::process::id(),
-            std::thread::current().id()
+            id(),
+            current().id()
         ));
         let evidence = root.join("target/e2e");
         for (suite, status) in [("root-one", "passed"), ("root-two", "failed")] {
             let case = evidence.join(suite).join("sample");
-            std::fs::create_dir_all(&case).unwrap();
+            create_dir_all(&case).unwrap();
             let report = serde_json::json!({"status": status});
-            std::fs::write(
+            write(
                 case.join("scenario.json"),
                 serde_json::to_vec(&report).unwrap(),
             )
@@ -412,26 +418,26 @@ mod tests {
         assert_eq!(summary["scenarioCount"], 2);
         assert_eq!(summary["failedCount"], 1);
         drop(archive);
-        std::fs::remove_dir_all(root).unwrap();
+        remove_dir_all(root).unwrap();
     }
 
     #[test]
     fn default_evidence_archive_has_utc_timestamp_and_contains_recordings() {
         use super::pack;
         use std::io::Read;
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-e2e-timestamp-{}-{:?}",
-            std::process::id(),
-            std::thread::current().id()
+            id(),
+            current().id()
         ));
         let suite = root.join("target/e2e/root-one/sample");
-        std::fs::create_dir_all(suite.join("video")).unwrap();
-        std::fs::write(suite.join("scenario.json"), r#"{"status":"passed"}"#).unwrap();
-        std::fs::write(suite.join("video/recording.mp4"), b"video-fixture").unwrap();
-        let before = chrono::Utc::now().format("%Y%m%d-%H%M%S").to_string();
+        create_dir_all(suite.join("video")).unwrap();
+        write(suite.join("scenario.json"), r#"{"status":"passed"}"#).unwrap();
+        write(suite.join("video/recording.mp4"), b"video-fixture").unwrap();
+        let before = Utc::now().format("%Y%m%d-%H%M%S").to_string();
         pack(&root, None, None, false, None, true, true).unwrap();
-        let after = chrono::Utc::now().format("%Y%m%d-%H%M%S").to_string();
-        let archives = std::fs::read_dir(root.join("target/e2e"))
+        let after = Utc::now().format("%Y%m%d-%H%M%S").to_string();
+        let archives = read_dir(root.join("target/e2e"))
             .unwrap()
             .map(|entry| entry.unwrap().path())
             .filter(|path| path.extension().is_some_and(|ext| ext == "zip"))
@@ -460,48 +466,48 @@ mod tests {
         assert_eq!(metadata["recordingCount"], 1);
         assert!(metadata["generatedAtUtc"].as_str().is_some());
         drop(archive);
-        std::fs::remove_dir_all(root).unwrap();
+        remove_dir_all(root).unwrap();
     }
 
     #[test]
     fn all_suite_archive_does_not_package_unrelated_target_directories() {
         use super::pack;
-        let root = std::env::temp_dir().join(format!("zipeek-e2e-scope-{}", std::process::id()));
+        let root = temp_dir().join(format!("zipeek-e2e-scope-{}", id()));
         let evidence = root.join("target/e2e");
         let case = evidence.join("root-one/scenario");
-        std::fs::create_dir_all(&case).unwrap();
-        std::fs::write(case.join("summary.txt"), "valid").unwrap();
+        create_dir_all(&case).unwrap();
+        write(case.join("summary.txt"), "valid").unwrap();
         let unrelated = evidence.join("other-folder");
-        std::fs::create_dir_all(&unrelated).unwrap();
-        std::fs::write(unrelated.join("failure.txt"), "must not export").unwrap();
+        create_dir_all(&unrelated).unwrap();
+        write(unrelated.join("failure.txt"), "must not export").unwrap();
         let output = root.join("evidence.zip");
         pack(&root, None, Some(&output), false, None, true, false).unwrap();
         let mut archive = zip::ZipArchive::new(std::fs::File::open(output).unwrap()).unwrap();
         assert!(archive.by_name("root-one/scenario/summary.txt").is_ok());
         assert!(archive.by_name("other-folder/failure.txt").is_err());
         drop(archive);
-        std::fs::remove_dir_all(root).unwrap();
+        remove_dir_all(root).unwrap();
     }
 
     #[test]
     fn pack_skips_dist_and_recordings_by_default_but_preserves_failure_evidence() {
         use super::pack;
         use std::io::Read;
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-e2e-small-{}-{:?}",
-            std::process::id(),
-            std::thread::current().id()
+            id(),
+            current().id()
         ));
         let suite = root.join("target/e2e/root-evidence");
         let case = suite.join("broken");
-        std::fs::create_dir_all(case.join("video")).unwrap();
-        std::fs::create_dir_all(suite.join("dist/vendor")).unwrap();
-        std::fs::write(suite.join("dist/hanzi.duckdb"), vec![7; 1024]).unwrap();
-        std::fs::write(suite.join("dist/vendor/wasm.wasm"), vec![8; 1024]).unwrap();
-        std::fs::write(case.join("scenario.json"), r#"{"status":"failed"}"#).unwrap();
-        std::fs::write(case.join("failure.txt"), "failed step").unwrap();
-        std::fs::write(suite.join("trunk.log"), "startup log").unwrap();
-        std::fs::write(case.join("video/recording.mp4"), vec![3; 1024]).unwrap();
+        create_dir_all(case.join("video")).unwrap();
+        create_dir_all(suite.join("dist/vendor")).unwrap();
+        write(suite.join("dist/hanzi.duckdb"), vec![7; 1024]).unwrap();
+        write(suite.join("dist/vendor/wasm.wasm"), vec![8; 1024]).unwrap();
+        write(case.join("scenario.json"), r#"{"status":"failed"}"#).unwrap();
+        write(case.join("failure.txt"), "failed step").unwrap();
+        write(suite.join("trunk.log"), "startup log").unwrap();
+        write(case.join("video/recording.mp4"), vec![3; 1024]).unwrap();
         let output = root.join("compact.zip");
         pack(&root, None, Some(&output), false, None, true, false).unwrap();
         let mut archive = zip::ZipArchive::new(std::fs::File::open(&output).unwrap()).unwrap();
@@ -543,6 +549,6 @@ mod tests {
                 .is_err()
         );
         drop(archive);
-        std::fs::remove_dir_all(root).unwrap();
+        remove_dir_all(root).unwrap();
     }
 }

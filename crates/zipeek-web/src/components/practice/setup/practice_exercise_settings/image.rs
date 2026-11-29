@@ -1,3 +1,5 @@
+use web_sys::HtmlInputElement;
+use web_sys::HtmlSelectElement;
 use yew::prelude::*;
 use zipeek_exercises::image_questions::ImageVocabularyOptions;
 
@@ -14,7 +16,7 @@ pub(super) fn image_settings(props: &Props) -> Html {
     let on_grid = {
         let action = props.on_action.clone();
         Callback::from(move |event: Event| {
-            let input: web_sys::HtmlSelectElement = event.target_unchecked_into();
+            let input: HtmlSelectElement = event.target_unchecked_into();
             if let Ok(size) = input.value().parse::<u8>() {
                 action.emit(PracticeSetupAction::SetImageGridSize(size));
             }
@@ -23,7 +25,7 @@ pub(super) fn image_settings(props: &Props) -> Html {
     let on_correct = {
         let action = props.on_action.clone();
         Callback::from(move |event: Event| {
-            let input: web_sys::HtmlInputElement = event.target_unchecked_into();
+            let input: HtmlInputElement = event.target_unchecked_into();
             if let Ok(count) = input.value().parse::<u8>() {
                 action.emit(PracticeSetupAction::SetImageCorrectCount(count));
             }

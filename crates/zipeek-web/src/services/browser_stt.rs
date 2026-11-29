@@ -1,3 +1,7 @@
+use web_sys::Window;
+
+use std::cell::Cell;
+use std::rc::Rc;
 use js_sys::{Array, Function, Reflect};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use yew::Callback;
@@ -22,7 +26,7 @@ fn transcription(event: &JsValue) -> Result<String, String> {
 }
 
 pub fn test_mandarin(
-    window: &web_sys::Window,
+    window: &Window,
     completed: Callback<Result<String, String>>,
 ) -> Result<(), String> {
     let root: JsValue = window.clone().into();
@@ -56,7 +60,7 @@ pub fn test_mandarin(
         &JsValue::from_str("continuous"),
         &JsValue::FALSE,
     );
-    let resolved = std::rc::Rc::new(std::cell::Cell::new(false));
+    let resolved = Rc::new(Cell::new(false));
     let outcome = completed.clone();
     let ended = resolved.clone();
     let on_result = Closure::<dyn FnMut(JsValue)>::once_assert_unwind_safe(move |event| {

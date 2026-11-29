@@ -1,3 +1,5 @@
+use std::env::temp_dir;
+
 use super::*;
 use std::fs;
 use std::sync::Arc;
@@ -41,7 +43,7 @@ fn malformed_batch_splits_and_saves_each_sense() {
         sense.gloss = format!("definition {order}");
         senses.push(sense);
     }
-    let path = std::env::temp_dir().join(format!(
+    let path = temp_dir().join(format!(
         "zipeek-batched-{}-{}.jsonl",
         std::process::id(),
         SystemTime::now()
@@ -138,7 +140,7 @@ fn duplicate_senses_and_missing_words_are_rejected() {
 #[test]
 fn successful_inference_is_saved_and_reused() {
     let (words, senses) = fixtures();
-    let path = std::env::temp_dir().join(format!(
+    let path = temp_dir().join(format!(
         "zipeek-batch-{}-{}.jsonl",
         std::process::id(),
         SystemTime::now()
@@ -206,7 +208,7 @@ fn deferred_sense_does_not_block_later_senses_and_report_is_cleared_on_resume() 
     next.sense_order = 2;
     next.gloss = "fare".into();
     senses.push(next);
-    let path = std::env::temp_dir().join(format!(
+    let path = temp_dir().join(format!(
         "zipeek-deferred-{}-{}.jsonl",
         std::process::id(),
         SystemTime::now()
@@ -289,7 +291,7 @@ fn deferred_sense_does_not_block_later_senses_and_report_is_cleared_on_resume() 
 #[test]
 fn transport_error_stops_immediately() {
     let (words, senses) = fixtures();
-    let path = std::env::temp_dir().join(format!(
+    let path = temp_dir().join(format!(
         "zipeek-transport-{}-{}.jsonl",
         std::process::id(),
         SystemTime::now()
@@ -320,7 +322,7 @@ fn failed_inference_preserves_successful_checkpoint_for_resume() {
     another.sense_order = 2;
     another.gloss = "fare".into();
     senses.push(another);
-    let path = std::env::temp_dir().join(format!(
+    let path = temp_dir().join(format!(
         "zipeek-resume-{}-{}.jsonl",
         std::process::id(),
         SystemTime::now()

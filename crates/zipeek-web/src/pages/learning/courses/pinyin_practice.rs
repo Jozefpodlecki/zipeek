@@ -197,6 +197,7 @@ pub fn grade(module: usize, answers: &[Option<usize>; 2]) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
     use crate::pages::learning::courses::catalog::PINYIN_LESSONS;
 use super::*;
     #[test]
@@ -214,7 +215,7 @@ use super::*;
                     question
                         .options
                         .iter()
-                        .collect::<std::collections::BTreeSet<_>>()
+                        .collect::<BTreeSet<_>>()
                         .len(),
                     3
                 );

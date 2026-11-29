@@ -1,3 +1,5 @@
+use std::str::from_utf8;
+
 use std::{
     io::{Read, Write},
     net::{SocketAddr, TcpStream},
@@ -108,7 +110,7 @@ fn parse_response(bytes: &[u8], max_body: usize) -> Result<(u16, Vec<u8>), Strin
                 .windows(2)
                 .position(|part| part == b"\r\n")
                 .ok_or("Malformed chunked response")?;
-            let size = std::str::from_utf8(&remaining[..end])
+            let size = from_utf8(&remaining[..end])
                 .ok()
                 .and_then(|part| usize::from_str_radix(part.split(';').next()?.trim(), 16).ok())
                 .ok_or("Malformed chunk length")?;

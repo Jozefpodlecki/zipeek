@@ -1,3 +1,4 @@
+use std::time::Duration;
 use crate::HarnessResult;
 use crate::harness::AppRoute;
 use crate::js_scripts::page_objects::BROWSER_ELEMENT_INSIDE_VIEWPORT_01;
@@ -140,7 +141,7 @@ pub async fn dictionary_row_count(driver: &WebDriver) -> HarnessResult<u32> {
 }
 
 pub async fn wait_for_hash_route(driver: &WebDriver, expected: &str) -> HarnessResult<()> {
-    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
     loop {
         let actual = driver
             .execute(BROWSER_WAIT_FOR_HASH_ROUTE_01, vec![])
@@ -154,7 +155,7 @@ pub async fn wait_for_hash_route(driver: &WebDriver, expected: &str) -> HarnessR
                 format!("Route did not settle on {expected:?}, last hash was {actual:?}").into(),
             );
         }
-        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
     }
 }
 

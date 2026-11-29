@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use std::{cell::Cell, collections::HashMap, rc::Rc};
 
 use yew::prelude::*;
@@ -103,7 +105,7 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
                 pool.set(None);
                 progress.dispatch(ProgressAction::Reset);
 
-                wasm_bindgen_futures::spawn_local(async move {
+                spawn_local(async move {
                     let result = load_words(&word_queries, &query, unique_meanings).await;
                     if pending.get() {
                         pool.set(Some(result));

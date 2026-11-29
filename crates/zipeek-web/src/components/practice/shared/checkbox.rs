@@ -1,3 +1,4 @@
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
@@ -16,7 +17,7 @@ pub(crate) fn practice_checkbox(props: &PracticeCheckboxProps) -> Html {
     let on_change = {
         let callback = props.on_change.clone();
         Callback::from(move |event: Event| {
-            let input: web_sys::HtmlInputElement = event.target_unchecked_into();
+            let input: HtmlInputElement = event.target_unchecked_into();
             callback.emit(input.checked());
         })
     };

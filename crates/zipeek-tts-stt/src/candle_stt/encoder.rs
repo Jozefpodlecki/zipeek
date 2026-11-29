@@ -159,6 +159,8 @@ impl QwenAsrAudioEncoder {
 
 #[cfg(test)]
 mod tests {
+    use std::env::var_os;
+    use std::path::PathBuf;
     use super::*;
 
     #[test]
@@ -224,10 +226,10 @@ mod tests {
     #[test]
     #[ignore = "requires the user's downloaded 1.9 GB Qwen3-ASR checkpoint"]
     fn real_checkpoint_runs_full_acoustic_encoder() {
-        let checkpoint = std::env::var_os("ZIPEEK_CANDLE_STT_MODEL").expect(
+        let checkpoint = var_os("ZIPEEK_CANDLE_STT_MODEL").expect(
             "set ZIPEEK_CANDLE_STT_MODEL to models/speech/Qwen3-ASR-0.6B/model.safetensors",
         );
-        let checkpoint = std::path::PathBuf::from(checkpoint);
+        let checkpoint = PathBuf::from(checkpoint);
         let device = candle_core::Device::Cpu;
         super::super::weights::probe_qwen_asr_checkpoint(&checkpoint, &device).unwrap();
         let files = [checkpoint.as_path()];

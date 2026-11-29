@@ -1,3 +1,5 @@
+use std::array::from_fn;
+
 use std::{future::Future, pin::Pin};
 
 use super::{
@@ -180,7 +182,7 @@ pub(super) fn activity_week_dates(weeks_before_latest: usize) -> [String; 7] {
     let latest = NaiveDate::parse_from_str(RECENT_DAYS[6], "%Y-%m-%d")
         .expect("Static preview activity date must be valid");
     let end = latest - Duration::days((weeks_before_latest as i64) * 7);
-    std::array::from_fn(|index| {
+    from_fn(|index| {
         (end - Duration::days((6 - index) as i64))
             .format("%Y-%m-%d")
             .to_string()

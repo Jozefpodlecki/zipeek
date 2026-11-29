@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use std::{cell::Cell, rc::Rc};
 
 use gloo::timers::callback::Interval;
@@ -55,7 +57,7 @@ pub(super) fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
                     let run_id = run_id.clone();
                     let alive = alive.clone();
                     let cycle = completed + 1;
-                    wasm_bindgen_futures::spawn_local(async move {
+                    spawn_local(async move {
                         let result = PersonalPersistenceSimulator::new(document)
                             .save_and_verify(&run_id, cycle)
                             .await
@@ -107,7 +109,7 @@ pub(super) fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
             let document = document.clone();
             let state = state.clone();
             let mounted = mounted.clone();
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 let result = PersonalPersistenceSimulator::new(document)
                     .verify_latest()
                     .await

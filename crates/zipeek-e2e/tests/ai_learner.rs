@@ -1,10 +1,13 @@
+use std::collections::BTreeSet;
+use std::env::var;
+use std::fs::write;
 use zipeek_e2e::learner::TranslationPage;
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, e2e_ensure};
 
 async fn live_learner(context: ScenarioContext) -> HarnessResult<()> {
-    let endpoint = std::env::var("ZIPEEK_E2E_AI_ENDPOINT")
+    let endpoint = var("ZIPEEK_E2E_AI_ENDPOINT")
         .map_err(|_| "Set ZIPEEK_E2E_AI_ENDPOINT to your LM Studio /v1/ base URL")?;
-    let model = std::env::var("ZIPEEK_E2E_AI_MODEL")
+    let model = var("ZIPEEK_E2E_AI_MODEL")
         .map_err(|_| "Set ZIPEEK_E2E_AI_MODEL to the loaded LM Studio model ID")?;
     let page = TranslationPage::new(&context);
     println!("AI translation: configuring endpoint and model in Settings");
@@ -21,7 +24,7 @@ async fn live_learner(context: ScenarioContext) -> HarnessResult<()> {
         !observation.available_tiles.is_empty(),
         "Live AI produced no playable translation tiles"
     );
-    let mut tile_indices = std::collections::BTreeSet::new();
+    let mut tile_indices = BTreeSet::new();
     for tile in &observation.available_tiles {
         e2e_ensure!(
             tile_indices.insert(tile.index),
@@ -44,7 +47,7 @@ async fn live_learner(context: ScenarioContext) -> HarnessResult<()> {
         })
         .collect::<Vec<_>>()
         .join("\n");
-    std::fs::write(
+    write(
         &script,
         format!(
             "source: {}\ntarget: {}\ntiles:\n{visible}",

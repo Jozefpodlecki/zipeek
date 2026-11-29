@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 mod state;
 
 use gloo::timers::callback::Timeout;
@@ -28,7 +30,7 @@ pub(super) fn excluded_words() -> Html {
             let live = Rc::new(Cell::new(true));
             let pending = live.clone();
             let ids = ids.clone();
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 let result = words.by_ids(&ids).await.map_err(|error| error.to_string());
                 if pending.get() {
                     state.dispatch(Action::WordsLoaded { ids, result });
@@ -49,7 +51,7 @@ pub(super) fn excluded_words() -> Html {
                 None
             } else {
                 Some(Timeout::new(220, move || {
-                    wasm_bindgen_futures::spawn_local(async move {
+                    spawn_local(async move {
                         let result = words
                             .suggest_words(&query, 12)
                             .await

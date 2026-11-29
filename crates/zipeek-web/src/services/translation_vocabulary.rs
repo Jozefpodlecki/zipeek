@@ -1,3 +1,5 @@
+use web_sys::Storage;
+
 use crate::services::word_sets::WordSetId;
 use std::collections::BTreeSet;
 
@@ -46,7 +48,7 @@ fn parse_source(value: &str) -> Result<VocabularySource, String> {
 pub async fn load(
     source: &str,
     word_queries: &WordQueryService,
-    storage: &web_sys::Storage,
+    storage: &Storage,
 ) -> Result<SentenceVocabulary, String> {
     match parse_source(source)? {
         VocabularySource::Sample(id) => {

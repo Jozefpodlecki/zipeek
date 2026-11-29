@@ -98,6 +98,8 @@ pub fn verify(root: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
+    use std::process::id;
     use super::*;
 
     #[test]
@@ -128,9 +130,9 @@ mod tests {
     fn preparation_is_idempotent_and_rejects_corrupt_files() -> Result<()> {
         use std::time::{SystemTime, UNIX_EPOCH};
         let unique = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-backgrounds-{}-{unique}",
-            std::process::id()
+            id()
         ));
         let web = root.join("crates/zipeek-web");
         let images = web.join("public/backgrounds");

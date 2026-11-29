@@ -1,6 +1,19 @@
+use crate::preferences::HskPreferences;
+use crate::reducers::practice_setup_flow::PracticeSetupFlow;
+use zipeek_exercises::practice_draft::VocabularySource;
 use crate::services::word_sets::WordSetId;
 
 use std::collections::HashMap;
+
+pub(super) fn initial_practice_flow(source: String, choice: HskPreferences) -> PracticeSetupFlow {
+    let mut flow = PracticeSetupFlow::with_source(Some(source));
+    if let VocabularySource::Dictionary(filters) = &mut flow.draft.vocabulary {
+        let choice = choice.normalized();
+        flow.hsk_standard = choice.standard;
+        filters.hsk = choice.selected_bands();
+    }
+    flow
+}
 
 pub(super) fn preselected_source(query: Option<&HashMap<String, String>>) -> String {
     query
@@ -18,6 +31,16 @@ pub(super) fn preselected_source(query: Option<&HashMap<String, String>>) -> Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dictionary_initialization_uses_normalized_hsk_preferences() {
+        let flow = super::initial_practice_flow(String::new(), HskPreferences::default());
+        let VocabularySource::Dictionary(filters) = &flow.draft.vocabulary else {
+            panic!("Default Practice source must be the dictionary");
+        };
+        assert_eq!(flow.hsk_standard, 3);
+        assert_eq!(filters.hsk, HskPreferences::default().selected_bands());
+    }
 
     #[test]
     fn route_source_requires_a_valid_saved_set_id() {

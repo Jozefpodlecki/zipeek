@@ -1,3 +1,5 @@
+use std::str::from_utf8;
+
 use std::{collections::HashMap, fs, path::Path};
 
 pub const ASR_PREFIX: [u32; 9] = [151644, 8948, 198, 151645, 198, 151644, 872, 198, 151669];
@@ -136,7 +138,7 @@ impl<'a> JsonVocabularyParser<'a> {
             match self.data[self.position] {
                 b'"' => {
                     output.push_str(
-                        std::str::from_utf8(&self.data[raw_start..self.position])
+                        from_utf8(&self.data[raw_start..self.position])
                             .map_err(|_| "invalid vocabulary UTF-8")?,
                     );
                     self.position += 1;
@@ -144,7 +146,7 @@ impl<'a> JsonVocabularyParser<'a> {
                 }
                 b'\\' => {
                     output.push_str(
-                        std::str::from_utf8(&self.data[raw_start..self.position])
+                        from_utf8(&self.data[raw_start..self.position])
                             .map_err(|_| "invalid vocabulary UTF-8")?,
                     );
                     self.position += 1;
@@ -201,7 +203,7 @@ impl<'a> JsonVocabularyParser<'a> {
             while self.data.get(self.position).is_some_and(u8::is_ascii_digit) {
                 self.position += 1;
             }
-            let id = std::str::from_utf8(&self.data[start..self.position])
+            let id = from_utf8(&self.data[start..self.position])
                 .map_err(|_| "invalid token ID")?
                 .parse::<u32>()
                 .map_err(|_| "invalid token ID")?;

@@ -1,3 +1,8 @@
+use std::env::{current_dir, var_os};
+use std::env::current_exe;
+use std::env::var;
+use std::iter::once;
+
 use crate::audio_codec::InputFormat;
 use crate::candle_stt::tensor::QwenAudioInput;
 use crate::candle_tts::qwen::NEURAL_WAVEFORM_DECODER_READY;
@@ -80,15 +85,15 @@ fn find_speech_models_root<'a>(roots: impl IntoIterator<Item = &'a Path>) -> Opt
 }
 
 fn default_speech_models_root() -> PathBuf {
-    let working_directory = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    let executable = std::env::current_exe().ok();
-    let roots = std::iter::once(working_directory.as_path())
+    let working_directory = current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let executable = current_exe().ok();
+    let roots = once(working_directory.as_path())
         .chain(executable.as_deref().and_then(Path::parent));
     find_speech_models_root(roots).unwrap_or_else(|| working_directory.join("models/speech"))
 }
 
 fn read_device(key: &str, default: &str) -> io::Result<ComputeDevice> {
-    let value = std::env::var(key).unwrap_or_else(|_| default.to_owned());
+    let value = var(key).unwrap_or_else(|_| default.to_owned());
     match value.as_str() {
         "cpu" => Ok(ComputeDevice::Cpu),
         "cuda" => Ok(ComputeDevice::Cuda),
@@ -123,12 +128,12 @@ pub struct Speech {
 
 impl Speech {
     pub fn new() -> io::Result<Self> {
-        let resources = std::env::current_exe()?
+        let resources = current_exe()?
             .parent()
             .unwrap_or(Path::new("."))
             .join("resources");
         let speech_models = default_speech_models_root();
-        let espeak = std::env::var_os("ZIPEEK_ESPEAK_BIN")
+        let espeak = var_os("ZIPEEK_ESPEAK_BIN")
             .map(PathBuf::from)
             .unwrap_or_else(|| {
                 resources.join(if cfg!(windows) {
@@ -137,18 +142,18 @@ impl Speech {
                     "espeak-ng"
                 })
             });
-        let espeak_data = std::env::var_os("ZIPEEK_ESPEAK_DATA")
+        let espeak_data = var_os("ZIPEEK_ESPEAK_DATA")
             .map(PathBuf::from)
             .unwrap_or(resources);
-        let candle_stt_model = std::env::var_os("ZIPEEK_CANDLE_STT_MODEL")
+        let candle_stt_model = var_os("ZIPEEK_CANDLE_STT_MODEL")
             .map(PathBuf::from)
             .unwrap_or_else(|| speech_models.join("Qwen3-ASR-0.6B/model.safetensors"));
-        let qwen_tts_model = std::env::var_os("ZIPEEK_QWEN_TTS_MODEL")
+        let qwen_tts_model = var_os("ZIPEEK_QWEN_TTS_MODEL")
             .map(PathBuf::from)
             .unwrap_or_else(|| {
                 speech_models.join("Qwen3-TTS-12Hz-0.6B-CustomVoice/model.safetensors")
             });
-        let candle_tts_model = std::env::var_os("ZIPEEK_CANDLE_TTS_MODEL")
+        let candle_tts_model = var_os("ZIPEEK_CANDLE_TTS_MODEL")
             .map(PathBuf::from)
             .unwrap_or_else(|| speech_models.join("Kokoro-82M-v1.1-zh/kokoro-v1_1-zh.pth"));
         let tts_device = read_device("ZIPEEK_TTS_DEVICE", "cuda")?;
@@ -166,7 +171,7 @@ impl Speech {
 
     pub fn with_paths(espeak: PathBuf, espeak_data: PathBuf, candle_stt_model: PathBuf) -> Self {
         let qwen_tts_model = PathBuf::from("zipeek-model-not-configured/model.safetensors");
-        let candle_tts_model = std::env::var_os("ZIPEEK_CANDLE_TTS_MODEL")
+        let candle_tts_model = var_os("ZIPEEK_CANDLE_TTS_MODEL")
             .map(PathBuf::from)
             .unwrap_or_else(|| {
                 default_speech_models_root().join("Kokoro-82M-v1.1-zh/kokoro-v1_1-zh.pth")
@@ -653,6 +658,10 @@ async fn read_bounded(
 
 #[cfg(test)]
 mod tests {
+    use std::fs::{create_dir_all, remove_dir_all};
+    use std::env::temp_dir;
+    use std::process::id;
+    use std::thread::current;
     use super::*;
 
     #[test]
@@ -784,21 +793,21 @@ mod tests {
 
     #[test]
     fn speech_models_are_found_in_checkout_from_nested_executable_directory() {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-speech-model-path-{}-{:?}",
-            std::process::id(),
-            std::thread::current().id()
+            id(),
+            current().id()
         ));
         let models = root.join("models/speech");
         let nested_executable = root.join("target/debug/deps/zipeek-tts-stt.exe");
-        std::fs::create_dir_all(&models).unwrap();
+        create_dir_all(&models).unwrap();
         let found = find_speech_models_root([nested_executable.as_path()]);
         assert_eq!(found.as_deref(), Some(models.as_path()));
         assert_eq!(
             models.join("Qwen3-ASR-0.6B/model.safetensors"),
             root.join("models/speech/Qwen3-ASR-0.6B/model.safetensors")
         );
-        std::fs::remove_dir_all(root).unwrap();
+        remove_dir_all(root).unwrap();
     }
 
     #[test]

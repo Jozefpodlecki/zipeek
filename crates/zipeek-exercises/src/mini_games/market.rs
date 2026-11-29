@@ -1,3 +1,5 @@
+use std::array::from_fn;
+
 use std::collections::HashSet;
 
 pub const ROUND_COUNT: usize = 8;
@@ -345,7 +347,7 @@ pub fn generate_questions(
         questions.push(MarketQuestion {
             prompt: spoken_price(amount),
             pinyin: pinyin_price(amount),
-            choices: std::array::from_fn(|index| formatted_amount(alternatives[index])),
+            choices: from_fn(|index| formatted_amount(alternatives[index])),
             answer,
             amount_fen: amount,
         });

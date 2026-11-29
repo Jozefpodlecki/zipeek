@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use zipeek_e2e::learner::TranslationPage;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, e2e_ensure, e2e_ensure_eq};
@@ -338,7 +339,7 @@ async fn five_hsk6_translations_from_setup(context: ScenarioContext) -> HarnessR
         e2e_ensure_eq!(
             words
                 .iter()
-                .collect::<std::collections::BTreeSet<_>>()
+                .collect::<BTreeSet<_>>()
                 .len(),
             10
         );

@@ -1,3 +1,4 @@
+use web_sys::HtmlInputElement;
 use crate::hooks::use_app_environment;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -28,7 +29,7 @@ pub(super) fn recording_control() -> Html {
         let preferences = environment.preferences.clone();
         Callback::from(move |event: Event| {
             let enabled = event
-                .target_unchecked_into::<web_sys::HtmlInputElement>()
+                .target_unchecked_into::<HtmlInputElement>()
                 .checked();
             match preferences.set_recording_enabled(enabled) {
                 Ok(()) => {

@@ -2,7 +2,6 @@
 use crate::pages::system::stats::data::demo_sessions_for_tests;
 #[cfg(test)]
 use crate::pages::system::stats::data::demo_words_for_tests;
-#[cfg(test)]
 use crate::pages::system::stats::state::DashboardPreset;
 use std::collections::BTreeSet;
 
@@ -242,7 +241,7 @@ impl TileSelection {
         let mut next = Self::default();
         match preset {
             super::state::DashboardPreset::Focused => {}
-            super::state::DashboardPreset::Activity => {
+            DashboardPreset::Activity => {
                 next.visible.extend([
                     TileId::ActiveDates,
                     TileId::PracticeSessions,

@@ -1,3 +1,7 @@
+use zipeek_exercises::definition::definition as exercise_definition;
+
+use std::collections::BTreeSet;
+use zipeek_exercises::definition::supports_resumable_session_host;
 use zipeek_exercises::character_hunt::Difficulty;
 
 use super::{
@@ -28,7 +32,7 @@ impl PracticeSession {
                         .steps
                         .iter()
                         .map(|step| step.exercise_id.as_str())
-                        .collect::<std::collections::BTreeSet<_>>()
+                        .collect::<BTreeSet<_>>()
                         .len())
             || self
                 .exercise_configurations
@@ -155,7 +159,7 @@ impl PracticeSession {
                 || !self
                     .exercise_configurations
                     .contains_key(&step.configuration_id)
-                || zipeek_exercises::definition::definition(&step.exercise_id).is_none()
+                || exercise_definition(&step.exercise_id).is_none()
                 || (index < self.current && step.outcome.is_none())
                 || (step.started_at.is_some() != step.finished_at.is_some()
                     && step.outcome.is_some())
@@ -227,7 +231,7 @@ impl PracticeSession {
                 || (step.generated_instance.is_some()
                     && !matches!(&step.readiness, ExerciseReadiness::Ready))
                 || (!needs_generation
-                    && !zipeek_exercises::definition::supports_resumable_session_host(
+                    && !supports_resumable_session_host(
                         &step.exercise_id,
                     )
                     && (!matches!(&step.readiness, ExerciseReadiness::Unavailable(_))
@@ -236,7 +240,7 @@ impl PracticeSession {
                     && matches!(&step.readiness, ExerciseReadiness::Ready)
                     && step.generated_instance.is_none())
                 || (!needs_generation
-                    && zipeek_exercises::definition::supports_resumable_session_host(
+                    && supports_resumable_session_host(
                         &step.exercise_id,
                     )
                     && (!matches!(&step.readiness, ExerciseReadiness::Ready)

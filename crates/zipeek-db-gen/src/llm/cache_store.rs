@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use std::env;
 use std::{
     collections::BTreeSet,
@@ -65,7 +66,7 @@ pub fn checkpoint(cache: &Path, record: &CachedClassification) -> Result<(), Cla
         }
         match OpenOptions::new().create_new(true).write(true).open(cache) {
             Ok(mut file) => file.flush()?,
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => {}
             Err(error) => return Err(error.into()),
         }
     }
@@ -97,6 +98,9 @@ pub fn checkpoint(cache: &Path, record: &CachedClassification) -> Result<(), Cla
 
 #[cfg(test)]
 mod tests {
+    use std::time::SystemTime;
+    use std::process::id;
+    use std::time::UNIX_EPOCH;
     use super::super::classification::{ClassificationLabels, PROMPT_VERSION, TAXONOMY_VERSION};
     use super::*;
 
@@ -119,9 +123,9 @@ mod tests {
     fn atomic_record_checkpoint_is_readable_and_never_overwritten() {
         let root = env::temp_dir().join(format!(
             "zipeek-record-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
+            id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
         ));
@@ -139,9 +143,9 @@ mod tests {
     fn legacy_jsonl_and_new_checkpoints_are_loaded_together() {
         let root = env::temp_dir().join(format!(
             "zipeek-legacy-record-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
+            id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
         ));
@@ -163,9 +167,9 @@ mod tests {
     fn invalid_checkpoint_name_and_temporary_files_fail_closed() {
         let root = env::temp_dir().join(format!(
             "zipeek-invalid-record-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
+            id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
         ));

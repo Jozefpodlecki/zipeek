@@ -8,7 +8,7 @@ async fn full_run_without_pedagogical_data() -> HarnessResult<()> {
     let budget = config.max_duration;
     let mut harness = Harness::start(SuiteKind::Root).await?;
     harness
-        .run("full_run_standard", move |ctx| async move {
+        .run_with_timeout("full_run_standard", budget, move |ctx| async move {
             tokio::time::timeout(budget, run_journey(ctx, config))
                 .await
                 .map_err(|_| -> zipeek_e2e::HarnessError {

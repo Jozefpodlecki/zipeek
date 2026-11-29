@@ -1,3 +1,4 @@
+use super::curriculum_registry::GRAMMAR_REGISTRY;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use web_sys::Storage;
@@ -40,7 +41,7 @@ impl CourseProgress {
         step: usize,
         total: usize,
     ) -> Result<(), String> {
-        let authored_total = super::curriculum_registry::GRAMMAR_REGISTRY
+        let authored_total = GRAMMAR_REGISTRY
             .iter()
             .find(|item| item.id == course)
             .and_then(|entry| super::curriculum::authored_grammar_region(entry.region))
@@ -62,7 +63,7 @@ impl CourseProgress {
         correct: usize,
         total: usize,
     ) -> Result<(), String> {
-        let Some(entry) = super::curriculum_registry::GRAMMAR_REGISTRY
+        let Some(entry) = GRAMMAR_REGISTRY
             .iter()
             .find(|entry| entry.id == course)
         else {
@@ -88,7 +89,7 @@ impl CourseProgress {
                 .iter()
                 .any(|lesson| lesson.slug == slug)
         }) && self.grammar_steps.iter().all(|(id, step)| {
-            super::curriculum_registry::GRAMMAR_REGISTRY
+            GRAMMAR_REGISTRY
                 .iter()
                 .any(|entry| {
                     entry.id == id
@@ -100,7 +101,7 @@ impl CourseProgress {
                     *step < super::grammar_learning_flow::step_count(course.points.len())
                 })
         }) && self.grammar_assessments.iter().all(|(id, score)| {
-            super::curriculum_registry::GRAMMAR_REGISTRY
+            GRAMMAR_REGISTRY
                 .iter()
                 .any(|entry| entry.id == id && entry.point_ids.len() == score.total)
                 && score.correct <= score.total

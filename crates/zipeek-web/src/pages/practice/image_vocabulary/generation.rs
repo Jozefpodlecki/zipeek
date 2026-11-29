@@ -6,7 +6,7 @@ use zipeek_exercises::image_questions::{
     ImageQuestion, ImageQuestionMode, candidates_from_dictionary, prepare,
 };
 
-use crate::services::{ai, image_generation};
+use crate::services::{ai, image_generation, randomness::random_seed};
 use zipeek_ai_protocol::image_scene;
 
 pub(super) struct GeneratedQuestion {
@@ -25,7 +25,7 @@ pub(super) async fn generate(
 ) -> Result<GeneratedQuestion, String> {
     progress("Preparing eligible HSK vocabulary", 0);
     let candidates = candidates_from_dictionary(words);
-    let seed = (js_sys::Math::random() * u64::MAX as f64) as u64;
+    let seed = random_seed()?;
     let question = prepare(&candidates, mode, seed)
         .map_err(|error| format!("Cannot prepare visual vocabulary: {error}"))?;
     question.validate().map_err(|error| error.to_string())?;

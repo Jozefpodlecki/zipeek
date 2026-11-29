@@ -1,3 +1,4 @@
+use std::env::var;
 use std::fs;
 mod ai_fixture;
 mod artifacts;
@@ -7,7 +8,9 @@ mod browser_kind;
 pub mod browser_scripts;
 pub mod chrome;
 mod error;
+mod execution;
 mod fixture_client;
+mod image_fixture;
 mod recorder;
 pub mod routes;
 mod scenario;
@@ -18,6 +21,9 @@ use crate::js_scripts::harness::MOD_PROVE_FAILURE_ISOLATION_01;
 use crate::js_scripts::harness::MOD_PROVE_FAILURE_ISOLATION_02;
 use std::future::Future;
 use std::net::SocketAddr;
+use std::time::Duration;
+
+use execution::{bounded_execution, preserve_failure, EVIDENCE_TIMEOUT, PREPARATION_TIMEOUT, SCENARIO_TIMEOUT, SHUTDOWN_TIMEOUT};
 use std::path::PathBuf;
 use zipeek_image_server::ImageServer;
 use zipeek_static_server::StaticServer;
@@ -116,13 +122,21 @@ impl Harness {
         F: FnOnce(ScenarioContext) -> Fut + Send + 'static,
         Fut: Future<Output = HarnessResult<()>> + Send + 'static,
     {
-        if let Err(error) = self.run_case(name, scenario).await {
+        self.run_with_timeout(name, SCENARIO_TIMEOUT, scenario).await
+    }
+
+    pub async fn run_with_timeout<F, Fut>(&mut self, name: &str, budget: Duration, scenario: F) -> HarnessResult<()>
+    where
+        F: FnOnce(ScenarioContext) -> Fut + Send + 'static,
+        Fut: Future<Output = HarnessResult<()>> + Send + 'static,
+    {
+        if let Err(error) = self.run_case(name, budget, scenario).await {
             self.failures.push(format!("{name}: {error}"));
         }
         Ok(())
     }
 
-    async fn run_case<F, Fut>(&self, name: &str, scenario: F) -> HarnessResult<()>
+    async fn run_case<F, Fut>(&self, name: &str, budget: Duration, scenario: F) -> HarnessResult<()>
     where
         F: FnOnce(ScenarioContext) -> Fut + Send + 'static,
         Fut: Future<Output = HarnessResult<()>> + Send + 'static,
@@ -136,6 +150,7 @@ impl Harness {
         println!("SCENARIO {name}");
         let directory = self.artifacts.join(name);
         fs::create_dir_all(&directory)?;
+        fs::write(directory.join("browser.txt"), self.browser.as_str())?;
         let driver = match browser::start(self.browser).await {
             Ok(driver) => driver,
             Err(error) => {
@@ -144,8 +159,7 @@ impl Harness {
                 return Err(error);
             }
         };
-        let context = self.context(name, driver.clone())?;
-        fs::write(directory.join("browser.txt"), self.browser.as_str())?;
+        let context = self.context(name, driver.clone());
         let mut recording_error = None;
         let recorder =
             match recorder::VisualRecorder::start(&driver, &directory, self.browser).await {
@@ -159,25 +173,20 @@ impl Harness {
             };
 
         let mut checkpoint_failure = None;
-        let setup = context.prepare().await;
+        let setup = bounded_execution("Scenario preparation", PREPARATION_TIMEOUT, context.prepare()).await;
         let (phase, primary) = match setup {
             Ok(()) => {
-                if let Err(error) = context.checkpoint("scenario-ready").await {
+                if let Err(error) = bounded_execution("Ready checkpoint", EVIDENCE_TIMEOUT, context.checkpoint("scenario-ready")).await {
                     eprintln!("Evidence checkpoint failed: {error}");
                     checkpoint_failure = Some(format!("scenario-ready: {error}"));
                 }
-                let task_context = context.clone();
-                let outcome = tokio::spawn(async move { scenario(task_context).await }).await;
-                let result = match outcome {
-                    Ok(result) => result,
-                    Err(error) => Err(format!("Scenario task failed: {error}").into()),
-                };
+                let result = bounded_execution("Scenario", budget, async { scenario(context.clone()).await }).await;
                 ("scenario", result)
             }
             Err(error) => ("setup", Err(error)),
         };
 
-        if let Err(error) = context.checkpoint("scenario-finished").await {
+        if let Err(error) = bounded_execution("Final checkpoint", EVIDENCE_TIMEOUT, context.checkpoint("scenario-finished")).await {
             eprintln!("Evidence checkpoint failed: {error}");
             let message = format!("scenario-finished: {error}");
             checkpoint_failure = Some(match checkpoint_failure {
@@ -186,11 +195,24 @@ impl Harness {
             });
         }
         if let Some(error) = &checkpoint_failure {
-            fs::write(directory.join("checkpoint-failure.txt"), error)?;
+            if let Err(write_error) = fs::write(directory.join("checkpoint-failure.txt"), error) {
+                eprintln!("Checkpoint diagnostic write failed: {write_error}");
+            }
         }
-        artifacts::diagnostics(&context).await;
+        if let Err(error) = bounded_execution("Browser diagnostics", EVIDENCE_TIMEOUT, async {
+            artifacts::diagnostics(&context).await;
+            Ok(())
+        }).await {
+            artifacts::setup_failure(&directory, "diagnostics-failure.txt", &error);
+        }
         if let Err(error) = &primary {
-            artifacts::failure(&context, &format!("{phase}: {error}")).await;
+            let message = format!("{phase}: {error}");
+            if let Err(error) = bounded_execution("Failure diagnostics", EVIDENCE_TIMEOUT, async {
+                artifacts::failure(&context, &message).await;
+                Ok(())
+            }).await {
+                artifacts::setup_failure(&directory, "diagnostics-failure.txt", &error);
+            }
         }
         if let Some(recorder) = recorder {
             if let Err(error) = recorder.stop().await {
@@ -198,16 +220,14 @@ impl Harness {
                 recording_error = Some(error);
             }
         }
-        let shutdown_error = driver
-            .quit()
-            .await
-            .err()
-            .map(|error| format!("Browser shutdown failed after {name}: {error}"));
+        let shutdown_error = bounded_execution("Browser shutdown", SHUTDOWN_TIMEOUT, async {
+            driver.quit().await.map_err(HarnessError::from)
+        }).await.err().map(|error| format!("Browser shutdown failed after {name}: {error}"));
         if let Some(error) = &shutdown_error {
-            eprintln!("{error}");
+            artifacts::setup_failure(&directory, "cleanup-failure.txt", &HarnessError::from(error.clone()));
         }
         let primary_error = primary.as_ref().err().map(ToString::to_string);
-        let evidence_strict = std::env::var("ZIPEEK_E2E_EVIDENCE_STRICT").as_deref() == Ok("1");
+        let evidence_strict = var("ZIPEEK_E2E_EVIDENCE_STRICT").as_deref() == Ok("1");
         let strict_recording_error =
             if primary.is_ok() && (recorder::VisualRecorder::strict() || evidence_strict) {
                 recording_error
@@ -233,7 +253,7 @@ impl Harness {
                             if video_status.as_ref().is_none_or(|value| {
                                 value["validation"]["status"] != "valid"
                                     || value["truncated"] == true
-                                    || value["captured"].as_u64() == Some(0)
+                                    || !value["captured"].as_u64().is_some_and(|count| count > 0)
                             }) {
                                 Some(
                                     "Strict E2E evidence requires a valid, nontruncated recording"
@@ -286,34 +306,26 @@ impl Harness {
         } else {
             "not_run"
         };
-        fs::write(directory.join("assertion-status.txt"), assertion_status)?;
-        artifacts::case_result(&directory, case_status, case_phase, case_error)?;
-        if let Some(error) = primary_error {
-            return Err(error.into());
-        }
-        if let Some(error) = shutdown_error {
-            return Err(error.into());
-        }
-        if recorder::VisualRecorder::strict() {
-            if let Some(error) = recording_error {
-                return Err(error);
-            }
-        }
-        if let Some(error) = strict_recording_error {
-            return Err(error.into());
-        }
-        if let Some(error) = strict_checkpoint_error {
-            return Err(error.into());
-        }
+        let reporting = (|| -> HarnessResult<()> {
+            fs::write(directory.join("assertion-status.txt"), assertion_status)?;
+            artifacts::case_result(&directory, case_status, case_phase, case_error)
+        })();
+        let outcome = match primary {
+            Err(error) => Err(error),
+            Ok(()) => match case_error {
+                Some(error) => Err(error.to_owned().into()),
+                None => Ok(()),
+            },
+        };
+        preserve_failure(outcome, reporting)?;
         fs::write(directory.join("passed.txt"), name)?;
         println!("PASS {name}");
         Ok(())
     }
 
-    fn context(&self, name: &str, driver: WebDriver) -> HarnessResult<ScenarioContext> {
+    fn context(&self, name: &str, driver: WebDriver) -> ScenarioContext {
         let artifacts = self.artifacts.join(name);
-        fs::create_dir_all(&artifacts)?;
-        Ok(ScenarioContext {
+        ScenarioContext {
             browser: self.browser,
             driver,
             base_url: self.base_url.clone(),
@@ -321,7 +333,7 @@ impl Harness {
             ai_url: self.ai_url.clone(),
             image_url: self.image_url.clone(),
             artifacts,
-        })
+        }
     }
 
     pub async fn prove_failure_isolation(&self) -> HarnessResult<()> {
@@ -332,7 +344,7 @@ impl Harness {
                 "expected-failure"
             };
             let result = self
-                .run_case(name, move |context| async move {
+                .run_case(name, SCENARIO_TIMEOUT, move |context| async move {
                     context
                         .add_init_script("window.e2ePoisoned = true;")
                         .await?;
@@ -356,7 +368,8 @@ impl Harness {
                 None,
             )?;
             let driver = browser::start(self.browser).await?;
-            let context = self.context(&format!("{name}-recovery"), driver.clone())?;
+            let context = self.context(&format!("{name}-recovery"), driver.clone());
+            fs::create_dir_all(&context.artifacts)?;
             let clean = context.prepare().await;
             let state = match clean {
                 Ok(()) => driver

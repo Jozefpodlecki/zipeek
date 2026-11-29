@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use super::catalogue::IconWord;
 
 pub(super) const PAIRS_PER_ROUND: usize = 6;
@@ -31,8 +32,8 @@ pub(super) fn shuffle<T>(items: &mut [T], mut seed: u64) {
 impl Round {
     pub fn new(mut pool: Vec<IconWord>, seed: u64, round_number: usize) -> Self {
         shuffle(&mut pool, seed | 1);
-        let mut icon_keys = std::collections::BTreeSet::new();
-        let mut hanzi_keys = std::collections::BTreeSet::new();
+        let mut icon_keys = BTreeSet::new();
+        let mut hanzi_keys = BTreeSet::new();
         let mut words = Vec::new();
         for word in pool {
             if !icon_keys.contains(word.icon_key) && !hanzi_keys.contains(word.hanzi) {
@@ -131,7 +132,7 @@ mod tests {
                 .words
                 .iter()
                 .map(|word| word.hanzi)
-                .collect::<std::collections::BTreeSet<_>>()
+                .collect::<BTreeSet<_>>()
                 .len(),
             6
         );

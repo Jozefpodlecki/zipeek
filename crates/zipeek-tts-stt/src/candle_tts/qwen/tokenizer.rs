@@ -1,3 +1,5 @@
+use std::array::from_fn;
+
 use std::{collections::HashMap, fs, path::Path};
 
 pub const ASSISTANT_START: [u32; 3] = [151644, 77091, 198];
@@ -11,7 +13,7 @@ pub struct MandarinBpeTokenizer {
 
 fn byte_alphabet() -> [char; 256] {
     let mut next = 256u32;
-    std::array::from_fn(|index| {
+    from_fn(|index| {
         let byte = index as u8;
         let visible = (33..=126).contains(&byte)
             || (161..=172).contains(&byte)
@@ -179,6 +181,7 @@ impl MandarinBpeTokenizer {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
     use super::*;
 
     #[test]
@@ -187,7 +190,7 @@ mod tests {
         let unique = chars
             .iter()
             .copied()
-            .collect::<std::collections::HashSet<_>>();
+            .collect::<HashSet<_>>();
         assert_eq!(unique.len(), 256);
         assert_eq!(chars[b'A' as usize], 'A');
     }

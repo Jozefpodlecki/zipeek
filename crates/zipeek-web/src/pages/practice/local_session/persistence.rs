@@ -1,3 +1,5 @@
+use chrono::Utc;
+
 use crate::services::practice_session_store::{
     ExerciseOutcome, PracticeSession, PracticeSessionError, PracticeSessionStore,
 };
@@ -56,7 +58,7 @@ pub(super) fn complete_step(
         .clone();
     updated.complete(expected_step_id, outcome)?;
     if updated.is_completed() {
-        updated.stamp_completed_at(chrono::Utc::now().timestamp_millis() as u64)?;
+        updated.stamp_completed_at(Utc::now().timestamp_millis() as u64)?;
     } else {
         updated.start_current()?;
     }
@@ -69,7 +71,7 @@ pub(super) fn finish_endless(
 ) -> Result<PracticeSession, PracticeSessionError> {
     let mut updated = session.clone();
     updated.finish_endless()?;
-    updated.stamp_completed_at(chrono::Utc::now().timestamp_millis() as u64)?;
+    updated.stamp_completed_at(Utc::now().timestamp_millis() as u64)?;
     persist_or_reload_progress(store, session, updated)
 }
 

@@ -1,3 +1,6 @@
+use zipeek_exercises::definition::definition as exercise_definition;
+use zipeek_exercises::sentence_transformation::item_for_seed;
+
 use crate::models::StrokeAssistance;
 use crate::services::word_sets::WordSetId;
 use zipeek_exercises::sentence_transformation::AnswerMode;
@@ -232,7 +235,7 @@ impl Reducible for PracticeSetupFlow {
                 }
             }
             PracticeSetupAction::ToggleExercise(id) => {
-                if zipeek_exercises::definition::definition(id).is_none()
+                if exercise_definition(id).is_none()
                     || (!next.advanced && !QUICK_EXERCISES.contains(&id) && id != "test-exercise")
                 {
                     return self;
@@ -294,7 +297,7 @@ impl Reducible for PracticeSetupFlow {
             }
             PracticeSetupAction::SetNarrativeGrammar(index) => {
                 if index == 0
-                    || zipeek_exercises::sentence_transformation::item_for_seed(0, index).is_some()
+                    || item_for_seed(0, index).is_some()
                 {
                     next.exercise_options.narrative.grammar_pattern_index = index;
                 }
@@ -440,7 +443,7 @@ mod debug_test_tests {
         let mut state = PracticeSetupFlow::with_source(None);
         state.advanced = true;
         let state =
-            std::rc::Rc::new(state).reduce(PracticeSetupAction::ToggleExercise("test-exercise"));
+            Rc::new(state).reduce(PracticeSetupAction::ToggleExercise("test-exercise"));
         assert!(state.has_debug_test());
         assert!(state.draft.has_exercise("test-exercise"));
         assert_eq!(state.active_tab, "test-exercise");
@@ -457,7 +460,7 @@ mod debug_test_tests {
         let mut state = PracticeSetupFlow::with_source(None);
         state.advanced = true;
         let state =
-            std::rc::Rc::new(state).reduce(PracticeSetupAction::ToggleExercise("test-exercise"));
+            Rc::new(state).reduce(PracticeSetupAction::ToggleExercise("test-exercise"));
         let state = state.reduce(PracticeSetupAction::ToggleExercise("matching"));
         assert!(state.has_debug_test());
         assert!(state.draft.has_exercise("matching"));

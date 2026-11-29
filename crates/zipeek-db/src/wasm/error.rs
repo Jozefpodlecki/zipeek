@@ -1,3 +1,5 @@
+use js_sys::Reflect;
+
 use thiserror::Error;
 use wasm_bindgen::JsValue;
 
@@ -43,7 +45,7 @@ pub enum DbError {
 }
 
 pub(super) fn js_error(operation: &'static str, value: JsValue) -> DbError {
-    let message = js_sys::Reflect::get(&value, &"message".into())
+    let message = Reflect::get(&value, &"message".into())
         .ok()
         .and_then(|message| message.as_string())
         .or_else(|| value.as_string())

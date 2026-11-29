@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use std::{cell::{Cell, RefCell}, fmt, rc::{Rc, Weak}};
 
 use crate::{
@@ -250,7 +252,7 @@ impl SpeechService {
                 let notifications = self.notifications.clone();
                 let state = self.state.clone();
                 let clock = self.clock.clone();
-                wasm_bindgen_futures::spawn_local(async move {
+                spawn_local(async move {
                     let result = local_speech::play(&text).await;
                     if !state.is_current(request_id) {
                         return;

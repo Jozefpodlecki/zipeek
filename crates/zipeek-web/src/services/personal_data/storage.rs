@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use serde_json::{Map, Value};
 use web_sys::Storage;
 
@@ -62,7 +64,7 @@ impl PersonalStorage {
 
     pub fn delete(&self, categories: &[Category]) -> Result<String, PersonalDataError> {
         if categories.is_empty() || {
-            let mut unique = std::collections::HashSet::new();
+            let mut unique = HashSet::new();
             categories.iter().any(|category| !unique.insert(*category))
         } {
             return Err(PersonalDataError::InvalidBackup(

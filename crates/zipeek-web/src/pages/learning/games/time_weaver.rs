@@ -1,7 +1,13 @@
+use chrono::Utc;
+
 #[path = "time_weaver_options.rs"]
 mod options_model;
 #[path = "time_weaver_pinyin.rs"]
 mod pinyin;
+#[path = "time_weaver_feedback.rs"]
+mod feedback;
+
+use feedback::TimeWeaverFeedback;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -21,7 +27,7 @@ fn random_session(question_count: usize) -> TimeWeaver {
     if let Err(error) = getrandom::fill(&mut bytes) {
         log::warn!("Unable to obtain random seed for Time Weaver: {error}");
         return TimeWeaver::with_seed_and_count(
-            chrono::Utc::now().timestamp_millis() as u64,
+            Utc::now().timestamp_millis() as u64,
             question_count,
         );
     }
@@ -40,6 +46,164 @@ fn start_session(
     dragging.set(None);
     audio_error.set(false);
     started.set(begin);
+}
+
+#[derive(Properties, PartialEq)]
+struct TimeWeaverCompletionProps {
+    score: usize,
+    total: usize,
+    on_play_again: Callback<MouseEvent>,
+}
+
+#[function_component(TimeWeaverCompletion)]
+fn time_weaver_completion(props: &TimeWeaverCompletionProps) -> Html {
+    html! {
+        <main
+            data-component="time-weaver-page"
+            data-state="finished"
+            data-time-weaver-finished=""
+            class="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-8"
+        >
+            <section class="w-full space-y-5 rounded-2xl border border-line bg-surface p-7 text-center shadow-lg sm:p-10">
+                <p class="text-xs font-bold uppercase tracking-widest text-accent">{"Time Weaver"}</p>
+                <h1 class="text-2xl font-bold text-ink">{"Round complete"}</h1>
+                <p class="text-5xl font-bold text-ink" data-time-weaver-score="">{format!("{} / {}", props.score, props.total)}</p>
+                <p class="text-sm text-muted">{"Correct answers"}</p>
+                <button
+                    type="button"
+                    data-action="play-time-weaver-again"
+                    onclick={props.on_play_again.clone()}
+                    class="rounded-xl bg-brand-action px-6 py-3 font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
+                >
+                    {"Play again"}
+                </button>
+            </section>
+        </main>
+    }
+}
+
+#[derive(Properties, PartialEq)]
+struct TimeWeaverRoundLengthProps {
+    selected_count: usize,
+    on_select: Callback<usize>,
+}
+
+#[function_component(TimeWeaverRoundLength)]
+fn time_weaver_round_length(props: &TimeWeaverRoundLengthProps) -> Html {
+    html! {
+        <fieldset class="space-y-2" data-component="time-weaver-round-length">
+            <legend class="mb-2 text-sm font-semibold text-ink">{"Round length"}</legend>
+            <div class="grid grid-cols-3 gap-2" data-time-weaver-count-setting="">
+                {for [10_usize, 15, 20].into_iter().map(|count| {
+                    let selected = props.selected_count == count;
+                    let on_select = props.on_select.clone();
+                    let on_click = Callback::from(move |_: MouseEvent| on_select.emit(count));
+                    html! {
+                        <button
+                            type="button"
+                            key={count}
+                            data-action="select-time-weaver-round-length"
+                            data-time-weaver-count={count.to_string()}
+                            aria-pressed={selected.to_string()}
+                            onclick={on_click}
+                            class={format!(
+                                "rounded-xl border px-3 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action {}",
+                                if selected {
+                                    "border-accent bg-brand-action text-white"
+                                } else {
+                                    "border-line bg-raised text-ink hover:border-accent"
+                                }
+                            )}
+                        >
+                            {format!("{count} prompts")}
+                        </button>
+                    }
+                })}
+            </div>
+        </fieldset>
+    }
+}
+
+#[derive(Properties, PartialEq)]
+struct TimeWeaverBankTileProps {
+    tile_index: usize,
+    text: String,
+    reading: String,
+    font_class: String,
+    show_pinyin: bool,
+    disabled: bool,
+    on_select: Callback<MouseEvent>,
+    on_drag_start: Callback<DragEvent>,
+    on_drag_end: Callback<DragEvent>,
+}
+
+#[function_component(TimeWeaverBankTile)]
+fn time_weaver_bank_tile(props: &TimeWeaverBankTileProps) -> Html {
+    html! {
+        <button
+            type="button"
+            lang="zh-Hans"
+            data-time-weaver-tile={props.tile_index.to_string()}
+            data-action="choose-time-weaver-tile"
+            disabled={props.disabled}
+            draggable={(!props.disabled).to_string()}
+            onclick={props.on_select.clone()}
+            ondragstart={props.on_drag_start.clone()}
+            ondragend={props.on_drag_end.clone()}
+            class="flex min-h-16 cursor-grab flex-col items-center justify-center gap-1 rounded-xl border border-line bg-raised px-2 py-2 font-semibold text-ink shadow-sm transition-all hover:border-accent hover:bg-surface active:cursor-grabbing disabled:cursor-default disabled:opacity-25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
+        >
+            <span class={props.font_class.clone()}>{props.text.clone()}</span>
+            {if props.show_pinyin {
+                html! { <span lang="en" class="text-xs font-normal text-muted">{props.reading.clone()}</span> }
+            } else {
+                Html::default()
+            }}
+        </button>
+    }
+}
+
+#[derive(Properties, PartialEq)]
+struct TimeWeaverAnswerTileProps {
+    tile_index: usize,
+    text: String,
+    reading: String,
+    font_class: String,
+    show_pinyin: bool,
+    reviewed: bool,
+    on_remove: Callback<MouseEvent>,
+    on_drag_start: Callback<DragEvent>,
+    on_drag_end: Callback<DragEvent>,
+    on_drag_over: Callback<DragEvent>,
+    on_drop: Callback<DragEvent>,
+}
+
+#[function_component(TimeWeaverAnswerTile)]
+fn time_weaver_answer_tile(props: &TimeWeaverAnswerTileProps) -> Html {
+    html! {
+        <button
+            type="button"
+            lang="zh-Hans"
+            data-time-weaver-answer-tile={props.tile_index.to_string()}
+            data-action="remove-time-weaver-tile"
+            aria-label={format!("Remove {} from answer; drag to rearrange", props.text)}
+            title="Click to remove or drag to rearrange"
+            disabled={props.reviewed}
+            draggable={(!props.reviewed).to_string()}
+            onclick={props.on_remove.clone()}
+            ondragstart={props.on_drag_start.clone()}
+            ondragend={props.on_drag_end.clone()}
+            ondragover={props.on_drag_over.clone()}
+            ondrop={props.on_drop.clone()}
+            class="flex cursor-grab flex-col items-center gap-0.5 rounded-lg border border-accent/40 bg-surface px-2.5 py-1.5 font-semibold text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action active:cursor-grabbing disabled:cursor-default"
+        >
+            <span class={props.font_class.clone()}>{props.text.clone()}</span>
+            {if props.show_pinyin {
+                html! { <span lang="en" class="text-xs font-normal text-muted">{props.reading.clone()}</span> }
+            } else {
+                Html::default()
+            }}
+        </button>
+    }
 }
 
 #[function_component(TimeWeaverPage)]
@@ -139,31 +303,21 @@ pub fn time_weaver_page() -> Html {
         };
         let preview_font = options.tile_size.font_class();
         return html! {
-            <main data-time-weaver-setup="" class="mx-auto flex w-full max-w-2xl flex-1 items-center px-4 py-6 sm:py-10">
+            <main
+                data-component="time-weaver-page"
+                data-state="setup"
+                data-time-weaver-setup=""
+                class="mx-auto flex w-full max-w-2xl flex-1 items-center px-4 py-6 sm:py-10">
                 <section class="w-full space-y-5 rounded-2xl border border-line bg-surface p-5 shadow-lg sm:p-8">
                     <header class="space-y-2">
                         <p class="text-xs font-semibold uppercase tracking-wide text-accent">{"Game setup"}</p>
                         <h1 class="text-2xl font-bold text-ink">{"Time Weaver"}</h1>
                         <p class="text-sm text-muted">{"Practice Chinese dates, weekdays and clock times"}</p>
                     </header>
-                    <fieldset class="space-y-2">
-                        <legend class="mb-2 text-sm font-semibold text-ink">{"Round length"}</legend>
-                        <div class="grid grid-cols-3 gap-2" data-time-weaver-count-setting="">
-                            {for [10_usize, 15, 20].into_iter().map(|count| {
-                                let selected = options.question_count == count;
-                                let on_click = {
-                                    let on_count = on_count.clone();
-                                    Callback::from(move |_: MouseEvent| on_count.emit(count))
-                                };
-                                html! {
-                                    <button type="button" key={count} data-time-weaver-count={count.to_string()} aria-pressed={selected.to_string()} onclick={on_click}
-                                        class={format!("rounded-xl border px-3 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action {}", if selected { "border-accent bg-brand-action text-white" } else { "border-line bg-raised text-ink hover:border-accent" })}>
-                                        {format!("{count} prompts")}
-                                    </button>
-                                }
-                            })}
-                        </div>
-                    </fieldset>
+                    <TimeWeaverRoundLength
+                        selected_count={options.question_count}
+                        on_select={on_count}
+                    />
                     <div class="grid gap-3 sm:grid-cols-2">
                         <button type="button" role="switch" aria-checked={options.show_pinyin.to_string()} data-time-weaver-pinyin-setting="" onclick={on_pinyin}
                             class="flex min-h-20 items-center justify-between gap-3 rounded-xl border border-line bg-raised p-4 text-left transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action">
@@ -213,7 +367,7 @@ pub fn time_weaver_page() -> Html {
                     </div>
                     <div class="space-y-2">
                         <p class="text-center text-xs text-muted">{format!("{} prompts · {} tiles · Pinyin {} · Audio {}", options.question_count, options.tile_size.label(), if options.show_pinyin {"on"} else {"off"}, if options.audio_on_click {"on"} else {"off"})}</p>
-                        <button type="button" data-time-weaver-start="" onclick={on_start} class="w-full rounded-xl bg-brand-action px-6 py-3 font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action">{"Start game"}</button>
+                        <button type="button" data-time-weaver-start="" data-action="start-time-weaver" onclick={on_start} class="w-full rounded-xl bg-brand-action px-6 py-3 font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action">{"Start game"}</button>
                     </div>
                 </section>
             </main>
@@ -235,17 +389,11 @@ pub fn time_weaver_page() -> Html {
 
     if game.finished() {
         return html! {
-            <main data-time-weaver-finished="" class="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-8">
-                <section class="w-full space-y-5 rounded-2xl border border-line bg-surface p-7 text-center shadow-lg sm:p-10">
-                    <p class="text-xs font-bold uppercase tracking-widest text-accent">{"Time Weaver"}</p>
-                    <h1 class="text-2xl font-bold text-ink">{"Round complete"}</h1>
-                    <p class="text-5xl font-bold text-ink" data-time-weaver-score="">{format!("{} / {}", game.score(), game.total())}</p>
-                    <p class="text-sm text-muted">{"Correct answers"}</p>
-                    <button type="button" onclick={reset} class="rounded-xl bg-brand-action px-6 py-3 font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action">
-                        {"Play again"}
-                    </button>
-                </section>
-            </main>
+            <TimeWeaverCompletion
+                score={game.score()}
+                total={game.total()}
+                on_play_again={reset}
+            />
         };
     }
 
@@ -303,21 +451,18 @@ pub fn time_weaver_page() -> Html {
         let show_pinyin = options.show_pinyin;
         let tile_font = options.tile_size.font_class();
         html! {
-            <button
+            <TimeWeaverBankTile
                 key={tile_index}
-                type="button"
-                draggable={(!used && review.is_none()).to_string()}
-                ondragstart={on_drag_start}
-                ondragend={on_drag_end}
-                data-time-weaver-tile={tile_index.to_string()}
+                {tile_index}
+                text={tiles[tile_index].clone()}
+                {reading}
+                font_class={tile_font.to_owned()}
+                {show_pinyin}
                 disabled={used || review.is_some()}
-                onclick={on_select}
-                lang="zh-Hans"
-                class="flex min-h-16 cursor-grab flex-col items-center justify-center gap-1 rounded-xl border border-line bg-raised px-2 py-2 font-semibold text-ink shadow-sm transition-all hover:border-accent hover:bg-surface active:cursor-grabbing disabled:cursor-default disabled:opacity-25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
-            >
-                <span class={tile_font}>{tiles[tile_index].clone()}</span>
-                {if show_pinyin { html! {<span lang="en" class="text-xs font-normal text-muted">{reading}</span>} } else {Html::default()} }
-            </button>
+                on_select={on_select}
+                on_drag_start={on_drag_start}
+                on_drag_end={on_drag_end}
+            />
         }
     });
     let on_remove = {
@@ -426,24 +571,20 @@ pub fn time_weaver_page() -> Html {
         let show_pinyin = options.show_pinyin;
         let tile_font = options.tile_size.font_class();
         html! {
-            <button
+            <TimeWeaverAnswerTile
                 key={tile_index}
-                type="button"
-                lang="zh-Hans"
-                aria-label={format!("Remove {} from answer; drag to rearrange", tiles[tile_index])}
-                title="Click to remove or drag to rearrange"
-                disabled={review.is_some()}
-                draggable={review.is_none().to_string()}
-                ondragstart={on_drag_start}
-                ondragend={on_drag_end}
-                ondragover={on_drag_over.clone()}
-                ondrop={on_drop}
-                onclick={on_click}
-                class="flex cursor-grab flex-col items-center gap-0.5 rounded-lg border border-accent/40 bg-surface px-2.5 py-1.5 font-semibold text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action active:cursor-grabbing disabled:cursor-default"
-            >
-                <span class={tile_font}>{tiles[tile_index].clone()}</span>
-                {if show_pinyin {html! {<span lang="en" class="text-xs font-normal text-muted">{reading}</span>}} else {Html::default()}}
-            </button>
+                {tile_index}
+                text={tiles[tile_index].clone()}
+                {reading}
+                font_class={tile_font.to_owned()}
+                {show_pinyin}
+                reviewed={review.is_some()}
+                on_remove={on_click}
+                on_drag_start={on_drag_start}
+                on_drag_end={on_drag_end}
+                on_drag_over={on_drag_over.clone()}
+                on_drop={on_drop}
+            />
         }
     }).collect::<Html>();
     let on_submit = {
@@ -511,7 +652,11 @@ pub fn time_weaver_page() -> Html {
     let progress = format!("width: {}%", completed * 100 / game.total().max(1));
 
     html! {
-        <main data-time-weaver-game="" class="mx-auto flex w-full max-w-xl flex-col justify-center gap-4 px-4 py-5 sm:py-8">
+        <main
+                data-component="time-weaver-page"
+                data-state="playing"
+                data-time-weaver-game=""
+                class="mx-auto flex w-full max-w-xl flex-col justify-center gap-4 px-4 py-5 sm:py-8">
             <header class="flex items-center justify-between gap-3">
                 <div class="min-w-0">
                     <h1 class="text-xl font-bold text-ink">{"Time Weaver"}</h1>
@@ -548,18 +693,29 @@ pub fn time_weaver_page() -> Html {
                                     ondragover={on_drag_over.clone()}
                                     ondrop={on_drop_answer}
                                     data-time-weaver-assembled=""
+                                    data-component="time-weaver-answer-board"
+                                    data-state={if review.is_some() { "reviewed" } else if chosen.is_empty() { "empty" } else { "editing" }}
                                 >
                                     {chosen_tiles}
                                     {if chosen.is_empty() { html! {<span lang="en" class="text-sm font-normal text-muted">{"Choose or drag tiles here"}</span>} } else {Html::default()}}
                                 </div>
                             </div>
-                            <div class="grid grid-cols-3 gap-2 sm:grid-cols-5" aria-label="Available answer tiles" ondragover={on_drag_over} ondrop={on_drop_bank}>{for tile_buttons}</div>
+                            <div
+                                data-component="time-weaver-tile-bank"
+                                data-state={if review.is_some() { "reviewed" } else { "active" }}
+                                class="grid grid-cols-3 gap-2 sm:grid-cols-5"
+                                aria-label="Available answer tiles"
+                                ondragover={on_drag_over}
+                                ondrop={on_drop_bank}
+                            >
+                                {for tile_buttons}
+                            </div>
                             <div class="flex items-center justify-between gap-3 pt-1">
                                 <div class="flex items-center gap-2">
                                     <button type="button" title="Undo last tile" aria-label="Undo last tile" onclick={on_remove} disabled={review.is_some() || chosen.is_empty()} class="flex size-11 items-center justify-center rounded-xl border border-line bg-raised text-ink hover:border-accent disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"><Icon data={IconData::LUCIDE_ARROW_LEFT} width="19" height="19" /></button>
                                     <button type="button" title="Reset answer" aria-label="Reset answer" onclick={on_reset_answer} disabled={review.is_some() || chosen.is_empty()} class="flex size-11 items-center justify-center rounded-xl border border-line bg-raised text-ink hover:border-accent disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"><Icon data={IconData::LUCIDE_REFRESH_CW} width="19" height="19" /></button>
                                 </div>
-                                <button type="button" onclick={on_submit} disabled={review.is_some() || chosen.len() != tile_count} class="rounded-xl bg-brand-action px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" data-time-weaver-submit="">{"Check answer"}</button>
+                                <button type="button" onclick={on_submit} disabled={review.is_some() || chosen.len() != tile_count} class="rounded-xl bg-brand-action px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" data-time-weaver-submit="" data-action="check-time-weaver-answer">{"Check answer"}</button>
                             </div>
                         </div>
                     }
@@ -568,22 +724,17 @@ pub fn time_weaver_page() -> Html {
                 }}
                 {if let Some(correct) = review {
                     html! {
-                        <section aria-live="polite" data-time-weaver-review="" class={format!("mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 sm:p-4 {}", if correct {"border-emerald-400/50 bg-emerald-400/10"} else {"border-rose-400/50 bg-rose-400/10"})}>
-                            <div class="min-w-0 space-y-1">
-                                <p class={format!("flex items-center gap-2 text-base font-bold {}", if correct {"text-emerald-300"} else {"text-rose-300"})}>
-                                    <Icon data={if correct {IconData::LUCIDE_CHECK} else {IconData::LUCIDE_X}} width="19" height="19" />
-                                    {if correct {"Correct!"} else {"Incorrect"}}
-                                </p>
-                                {if !correct {
-                                    html! {<p class="text-sm text-ink">{"Your answer: "}<span lang="zh-Hans" class="font-semibold">{submitted_answer.clone().unwrap_or_default()}</span></p>}
-                                } else {Html::default()}}
-                                <p class="text-sm text-ink">{if correct {"Answer: "} else {"Correct answer: "}}<span lang="zh-Hans" class="font-semibold">{correct_answer.clone()}</span></p>
-                                {if options.show_pinyin {html! {<p class="text-sm text-muted" lang="en">{pinyin::reading(&correct_answer)}</p>}} else {Html::default()}}
-                            </div>
-                            <button type="button" onclick={on_next} data-time-weaver-next="" class="shrink-0 rounded-xl bg-brand-action px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action">{"Continue"}</button>
-                        </section>
+                        <TimeWeaverFeedback
+                            {correct}
+                            submitted_answer={submitted_answer.clone()}
+                            correct_answer={correct_answer.clone()}
+                            show_pinyin={options.show_pinyin}
+                            on_next={on_next.clone()}
+                        />
                     }
-                } else {Html::default()}}
+                } else {
+                    Html::default()
+                }}
             </section>
         </main>
     }

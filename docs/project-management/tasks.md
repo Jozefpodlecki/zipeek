@@ -1,3 +1,11 @@
+## R706 live speech module split and next web refactor opportunities (2026-11-29)
+
+- [x] Split live speech by capture ownership, WebSocket transport, protocol decoding, PCM packetizing and connection coordination while retaining public exports.
+- [x] List ten source-grounded `zipeek-web` refactor regions without changing those features: `docs/engineering/zipeek-web-refactor-candidates-20261129.md`.
+- [ ] Compile and exercise local live speech in WASM/browser, including microphone denial, finish/flush, disconnect and cancellation during setup.
+- [ ] After build stabilization, choose *one* next web region based on impact and current ownership; do not refactor all ten at once.
+
+- [ ] WASM compile and browser-verify the R706 typed AudioWorklet capture pipeline, lifecycle and protocol; check cancellation while getUserMedia is pending.
 - [ ] Verify typed practice continuation selectors and exercise review rendering in WASM and E2E tests; confirm existing Type Pinyin wrapper selector remains correct.
 - [ ] Verify R706 diagnostic-simulator module split, monotonic elapsed timing and recording preference notifications with a native/WASM build and browser flow.
 ## R706 theme transition ownership and SQL Terminal module layout (2026-11-29)

@@ -51,3 +51,14 @@ pub async fn compact_workspace(driver: &WebDriver) -> crate::HarnessResult<()> {
     );
     Ok(())
 }
+
+pub async fn current_position(driver: &WebDriver) -> crate::HarnessResult<usize> {
+    let url = driver.current_url().await?;
+    let id = url.fragment().and_then(|path| path.strip_prefix("/practice/session/")).and_then(|id| id.split(['?', '/']).next()).ok_or("No current UUID session route")?;
+    if id.len() != 36 || !id.bytes().all(|byte| byte.is_ascii_hexdigit() || byte == b'-') {
+        return Err(format!("Invalid current session identifier {id:?}").into());
+    }
+    let stored = super::browser::persisted_json(driver, &format!("zipeek.practice.session.v1.{id}")).await?.ok_or("Current session is missing from storage")?;
+    let current = stored["current"].as_u64().ok_or("Saved session has no numeric current position")?;
+    usize::try_from(current).map_err(|error| format!("Saved session position exceeds platform limits: {error}").into())
+}

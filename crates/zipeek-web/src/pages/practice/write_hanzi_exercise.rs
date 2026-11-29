@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use std::{cell::Cell, collections::HashMap, rc::Rc};
 
 use yew::prelude::*;
@@ -59,7 +61,7 @@ pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
                 character_index.set(0);
                 completion_gate.borrow_mut().last_key = None;
                 loaded.set(None);
-                wasm_bindgen_futures::spawn_local(async move {
+                spawn_local(async move {
                     let result = load_words(&dictionary, &query, false).await.map(|words| {
                         words
                             .into_iter()

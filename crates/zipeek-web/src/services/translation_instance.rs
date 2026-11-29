@@ -11,11 +11,11 @@ use zipeek_exercises::translation::TranslationDirection;
 
 pub(crate) fn shuffled_bank_order(
     sentence: &Sentence,
-    mut sample_index: impl FnMut(usize) -> usize,
-) -> Vec<usize> {
+    mut sample_index: impl FnMut(usize) -> Result<usize, String>,
+) -> Result<Vec<usize>, String> {
     let mut order = (0..sentence.word_bank.len()).collect::<Vec<_>>();
     for index in (1..order.len()).rev() {
-        let random = sample_index(index + 1).min(index);
+        let random = sample_index(index + 1)?.min(index);
         order.swap(index, random);
     }
     if order
@@ -29,7 +29,7 @@ pub(crate) fn shuffled_bank_order(
             order.swap(0, different);
         }
     }
-    order
+    Ok(order)
 }
 
 pub(crate) fn canonical_tile_positions(
@@ -144,7 +144,11 @@ mod tests {
         assert!(!instance.visible_input.contains("I take the subway."));
         assert!(!instance.visible_input.contains("solution"));
         assert!(instance.visible_input.contains("T0"));
-        assert_eq!(shuffled_bank_order(&sentence, |_| 0).len(), 3);
+        assert_eq!(shuffled_bank_order(&sentence, |_| Ok(0)).unwrap().len(), 3);
+        assert_eq!(
+            shuffled_bank_order(&sentence, |_| Err("Randomness unavailable".to_owned())),
+            Err("Randomness unavailable".to_owned()),
+        );
         assert_eq!(
             visible_instance(
                 &sentence,

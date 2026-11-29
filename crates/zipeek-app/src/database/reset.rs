@@ -36,16 +36,21 @@ pub(super) fn reset_personal_database(
 
 #[cfg(test)]
 mod tests {
+    use std::time::SystemTime;
+    use std::env::temp_dir;
+    use std::path::PathBuf;
+    use std::process::id;
+    use std::time::UNIX_EPOCH;
     use super::*;
     use crate::database::{memory_connection, open_personal_connection};
     use zipeek_db::native::Parameters;
 
-    fn fixture() -> std::path::PathBuf {
-        std::env::temp_dir().join(format!(
+    fn fixture() -> PathBuf {
+        temp_dir().join(format!(
             "zipeek-reset-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
+            id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
         ))

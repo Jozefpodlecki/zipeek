@@ -1,3 +1,4 @@
+use crate::hooks::use_app_environment;
 mod database_diagnostics;
 mod native_storage;
 mod opfs;
@@ -28,7 +29,7 @@ enum DebugTab {
 
 #[function_component(DebugPage)]
 pub fn debug_page() -> Html {
-    let ai_client = crate::hooks::use_app_environment().ai;
+    let ai_client = use_app_environment().ai;
     if !cfg!(debug_assertions) {
         return html! {
             <Redirect<Route>

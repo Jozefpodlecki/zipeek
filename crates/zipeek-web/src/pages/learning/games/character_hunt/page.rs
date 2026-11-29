@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use crate::hooks::use_query_params;
 use std::{cell::Cell, rc::Rc};
 
@@ -25,7 +27,7 @@ pub fn character_hunt_page() -> Html {
             let pending = live.clone();
             let vocabulary = vocabulary.clone();
             pool.set(None);
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 let result = vocabulary::load_candidates(&word_queries, &vocabulary).await;
                 if pending.get() {
                     pool.set(Some(result));

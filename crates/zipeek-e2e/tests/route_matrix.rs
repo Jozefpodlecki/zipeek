@@ -244,11 +244,7 @@ fn route_matrix_tracks_all_declared_paths() {
         .collect();
     let exercised: BTreeSet<_> = ROUTES
         .iter()
-        .map(|case| match case.path {
-            "/practice/session/missing-session" => "/practice/session/:id",
-            "/courses/pinyin/tones" => "/courses/pinyin/:lesson",
-            other => other,
-        })
+        .map(|case| case.declared_path())
         .chain(["/themes", "/404"])
         .map(ToOwned::to_owned)
         .collect();

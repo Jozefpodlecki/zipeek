@@ -1,3 +1,5 @@
+use std::env::args;
+
 use std::{io, net::SocketAddr, sync::Arc};
 
 use zipeek_ai_server::{
@@ -29,7 +31,7 @@ fn bind_address(args: impl IntoIterator<Item = String>) -> io::Result<SocketAddr
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let address = bind_address(std::env::args().skip(1))?;
+    let address = bind_address(args().skip(1))?;
     let config = LocalModelConfig::from_environment()
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
     let backend = LocalLlama::load(config).await.map_err(io::Error::other)?;

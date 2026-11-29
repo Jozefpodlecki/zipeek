@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 mod simulator;
 mod state;
 
@@ -35,7 +37,7 @@ pub(super) fn database_diagnostics() -> Html {
             let active = Rc::new(Cell::new(true));
             if !is_desktop {
                 let pending = active.clone();
-                wasm_bindgen_futures::spawn_local(async move {
+                spawn_local(async move {
                     let result = PersonalDbProbe::run(&document)
                         .await
                         .map_err(|error| error.to_string());
@@ -66,7 +68,7 @@ pub(super) fn database_diagnostics() -> Html {
                 }
                 DatabaseStatus::Ready(_) => {
                     metadata.set(DictionaryMetadata::default());
-                    wasm_bindgen_futures::spawn_local(async move {
+                    spawn_local(async move {
                         let (result, tags) = (
                             debug_queries
                                 .storage_statistics()

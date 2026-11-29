@@ -1,3 +1,4 @@
+use std::env::var;
 use super::HarnessResult;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -8,7 +9,7 @@ pub enum BrowserKind {
 
 impl BrowserKind {
     pub fn from_environment() -> HarnessResult<Self> {
-        Self::parse(std::env::var("ZIPEEK_E2E_BROWSER").ok().as_deref())
+        Self::parse(var("ZIPEEK_E2E_BROWSER").ok().as_deref())
     }
 
     pub fn parse(value: Option<&str>) -> HarnessResult<Self> {

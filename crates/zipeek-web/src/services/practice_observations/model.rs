@@ -1,3 +1,4 @@
+use zipeek_exercises::definition::supports_resumable_session_host;
 use serde::{Deserialize, Serialize};
 
 use crate::services::practice_session_store::{ExerciseOutcome, PracticeStep};
@@ -45,7 +46,7 @@ impl PracticeObservation {
                 .chars()
                 .all(|c| c.is_ascii_digit())
             || self.step_id.len() == self.session_id.len() + 1
-            || !zipeek_exercises::definition::supports_resumable_session_host(&self.exercise_id)
+            || !supports_resumable_session_host(&self.exercise_id)
             || self.finished_at_ms <= 0
             || self
                 .activated_at_ms
@@ -78,9 +79,9 @@ impl PracticeObservation {
             ExerciseOutcome::Assessed(assessment) => !assessment.item_evidence.is_empty()
                 && assessment.item_evidence.iter().all(|item| matches!(
                     item.capability,
-                    crate::services::practice_session_store::AssessmentCapability::CharacterSequenceConstruction
-                        | crate::services::practice_session_store::AssessmentCapability::PinyinReading
-                        | crate::services::practice_session_store::AssessmentCapability::VocabularyMeaningMatching
+                    AssessmentCapability::CharacterSequenceConstruction
+                        | AssessmentCapability::PinyinReading
+                        | AssessmentCapability::VocabularyMeaningMatching
                 )),
             _ => false,
         }

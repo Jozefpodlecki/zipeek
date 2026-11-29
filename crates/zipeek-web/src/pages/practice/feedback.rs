@@ -244,6 +244,7 @@ mod tests {
 
 #[cfg(test)]
 mod continue_kind_tests {
+    use std::collections::BTreeSet;
     use super::ContinueExerciseKind;
 
     #[test]
@@ -259,7 +260,7 @@ mod continue_kind_tests {
             ContinueExerciseKind::SpotMistake,
             ContinueExerciseKind::SentenceTransformation,
         ];
-        let mut identifiers = std::collections::BTreeSet::new();
+        let mut identifiers = BTreeSet::new();
         for kind in kinds {
             let identifier = kind.key().expect("Named exercise has an identifier");
             assert!(identifiers.insert(identifier));

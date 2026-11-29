@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use serde::{Deserialize, Serialize};
 use std::{fmt, str::FromStr};
 use web_sys::Storage;
@@ -317,7 +319,7 @@ pub fn practice_snapshot<'a>(
         .word_ids
         .iter()
         .copied()
-        .collect::<std::collections::HashSet<_>>()
+        .collect::<HashSet<_>>()
         .len()
         < MIN_PRACTICE_WORDS
     {

@@ -34,7 +34,7 @@ impl AiConfigurationStore {
         }
     }
 
-    fn settings(&self) -> Result<(web_sys::Storage, JsValue), String> {
+    fn settings(&self) -> Result<(Storage, JsValue), String> {
         let storage = self.storage.clone();
         let content = storage
             .get_item(SETTINGS_KEY)

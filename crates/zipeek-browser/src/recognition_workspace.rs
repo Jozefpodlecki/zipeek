@@ -1,3 +1,5 @@
+use js_sys::Reflect;
+
 use std::{cell::RefCell, fmt, rc::Rc};
 
 use crate::recognition_state::CanvasPoint;
@@ -29,7 +31,7 @@ pub enum RecognitionWorkspaceError {
 impl RecognitionWorkspaceError {
     fn browser(operation: &'static str, error: JsValue) -> Self {
         let message = error.as_string().unwrap_or_else(|| {
-            js_sys::Reflect::get(&error, &JsValue::from_str("message"))
+            Reflect::get(&error, &JsValue::from_str("message"))
                 .ok()
                 .and_then(|message| message.as_string())
                 .unwrap_or_else(|| "browser API rejected the operation".to_owned())

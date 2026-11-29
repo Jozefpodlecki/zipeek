@@ -1,3 +1,8 @@
+use js_sys::encode_uri_component;
+use std::cell::Cell;
+use std::rc::Rc;
+use wasm_bindgen_futures::spawn_local;
+
 use crate::hooks::use_browse;
 use crate::hooks::use_word_query_service;
 use crate::services::database::BrowseRelation;
@@ -26,10 +31,10 @@ pub(super) fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
         let word_id = props.word_id;
         use_effect_with(word_id, move |word_id| {
             let word_id = *word_id;
-            let active = std::rc::Rc::new(std::cell::Cell::new(true));
+            let active = Rc::new(Cell::new(true));
             let pending = active.clone();
             result.set(None);
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 let fetched = word_queries
                     .relations(word_id)
                     .await
@@ -52,7 +57,7 @@ pub(super) fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
                 class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted"
             >
                 {for relations.iter().map(|relation| {
-                    let link = format!("#/browse?query={}", js_sys::encode_uri_component(&relation.target_simplified));
+                    let link = format!("#/browse?query={}", encode_uri_component(&relation.target_simplified));
                     let browse = browse.clone();
                     let target = relation.target_simplified.clone();
                     let on_reference = Callback::from(move |_| {

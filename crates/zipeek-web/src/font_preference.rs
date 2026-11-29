@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct HanziFont {
     pub key: &'static str,
@@ -71,7 +72,7 @@ mod tests {
 
     #[test]
     fn every_font_has_distinct_persisted_key() {
-        let mut keys = std::collections::BTreeSet::new();
+        let mut keys = BTreeSet::new();
         for font in HANZI_FONTS {
             assert!(keys.insert(font.key));
             assert!(!font.name.is_empty());

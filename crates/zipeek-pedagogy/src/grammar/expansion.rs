@@ -18,10 +18,11 @@ pub fn expanded_course_by_id(id: &str) -> Option<&'static GrammarCourse> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
     use super::*;
     #[test]
     fn new_courses_have_distinct_authored_patterns() {
-        let mut labels = std::collections::BTreeSet::new();
+        let mut labels = BTreeSet::new();
         assert_eq!(EXPANDED_COURSES.len(), 15);
         assert!(expanded_course_by_id("grammar-100").is_some());
         assert!(expanded_course_by_id("grammar-101").is_none());

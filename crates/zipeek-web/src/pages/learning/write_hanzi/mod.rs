@@ -1,3 +1,8 @@
+use crate::services::word_sets::find;
+use web_sys::HtmlInputElement;
+use web_sys::HtmlSelectElement;
+use wasm_bindgen_futures::spawn_local;
+
 mod ranking;
 mod results;
 mod route_query;
@@ -35,7 +40,7 @@ pub fn write_hanzi_page() -> Html {
                 let word_queries = word_queries.clone();
                 let state = state.clone();
                 state.dispatch(WriteHanziAction::DirectLoading);
-                wasm_bindgen_futures::spawn_local(async move {
+                spawn_local(async move {
                     let response = async {
                         word_queries
                             .by_id(id)
@@ -75,7 +80,7 @@ pub fn write_hanzi_page() -> Html {
             state
                 .selected_set
                 .as_ref()
-                .and_then(|id| crate::services::word_sets::find(items, id))
+                .and_then(|id| find(items, id))
                 .or_else(|| {
                     if state.selected_set.is_none() {
                         items.first()
@@ -107,7 +112,7 @@ pub fn write_hanzi_page() -> Html {
                 let submitted = submitted.clone();
                 state.dispatch(WriteHanziAction::SearchLoading);
                 let state = state.clone();
-                wasm_bindgen_futures::spawn_local(async move {
+                spawn_local(async move {
                     let response = search::load(&word_queries, &mode, &ids, &submitted).await;
                     if pending.get() {
                         state.dispatch(WriteHanziAction::SearchLoaded {
@@ -136,7 +141,7 @@ pub fn write_hanzi_page() -> Html {
     let on_set_change = {
         let state = state.clone();
         Callback::from(move |event: Event| {
-            let input: web_sys::HtmlSelectElement = event.target_unchecked_into();
+            let input: HtmlSelectElement = event.target_unchecked_into();
             if let Ok(index) = input
                 .value()
                 .parse::<crate::services::word_sets::WordSetId>()
@@ -148,7 +153,7 @@ pub fn write_hanzi_page() -> Html {
     let on_query_input = {
         let state = state.clone();
         Callback::from(move |event: InputEvent| {
-            let input: web_sys::HtmlInputElement = event.target_unchecked_into();
+            let input: HtmlInputElement = event.target_unchecked_into();
             state.dispatch(WriteHanziAction::QueryChanged(input.value()));
         })
     };

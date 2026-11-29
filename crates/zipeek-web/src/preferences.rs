@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 use web_sys::Storage;
 
@@ -26,7 +27,7 @@ impl Default for HskPreferences {
 impl HskPreferences {
     pub fn selected_bands(
         &self,
-    ) -> std::collections::BTreeSet<zipeek_exercises::practice_draft::HskBand> {
+    ) -> BTreeSet<HskBand> {
         use zipeek_exercises::practice_draft::HskBand;
         self.bands
             .iter()
@@ -56,7 +57,7 @@ impl HskPreferences {
         *self = self.clone().normalized();
     }
 
-    pub fn toggle(&mut self, band: zipeek_exercises::practice_draft::HskBand) {
+    pub fn toggle(&mut self, band: HskBand) {
         let key = (band.system, band.level);
         if self.standard != 0 && band.system != self.standard {
             return;

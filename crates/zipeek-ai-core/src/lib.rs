@@ -148,6 +148,7 @@ pub trait GenerationBackend: Send + Sync {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
     use super::*;
 
     fn request() -> GenerationRequest {
@@ -225,7 +226,7 @@ mod tests {
             use std::task::{Context, Poll, Wake, Waker};
             struct Noop;
             impl Wake for Noop {
-                fn wake(self: std::sync::Arc<Self>) {}
+                fn wake(self: Arc<Self>) {}
             }
             let waker = Waker::from(std::sync::Arc::new(Noop));
             let mut cx = Context::from_waker(&waker);
@@ -247,7 +248,7 @@ mod tests {
             use std::task::{Context, Poll, Wake, Waker};
             struct Noop;
             impl Wake for Noop {
-                fn wake(self: std::sync::Arc<Self>) {}
+                fn wake(self: Arc<Self>) {}
             }
             let waker = Waker::from(std::sync::Arc::new(Noop));
             let mut cx = Context::from_waker(&waker);

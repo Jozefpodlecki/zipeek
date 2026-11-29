@@ -1,3 +1,4 @@
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use zipeek_exercises::sentence_transformation::{
     AnswerMode, ITEMS, pattern_index_for_label, selected_pattern_for_query,
@@ -27,7 +28,7 @@ pub(super) fn transformation_settings(props: &TransformationSettingsProps) -> Ht
         let on_action = props.on_action.clone();
         let current_pattern = props.options.pattern_index;
         Callback::from(move |event: InputEvent| {
-            let input: web_sys::HtmlInputElement = event.target_unchecked_into();
+            let input: HtmlInputElement = event.target_unchecked_into();
             let value = input.value();
             let selected = selected_pattern_for_query(current_pattern, &value);
             if selected != current_pattern {

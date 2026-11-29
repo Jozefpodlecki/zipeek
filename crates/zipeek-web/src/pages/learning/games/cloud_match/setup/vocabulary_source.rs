@@ -1,3 +1,4 @@
+use web_sys::HtmlSelectElement;
 use super::state::{CloudSetupState, SetupAction};
 use crate::services::word_sets::UserWordSet;
 use yew::prelude::*;
@@ -22,7 +23,7 @@ pub(super) fn vocabulary_source(props: &VocabularySourceProps) -> Html {
     let on_word_set = {
         let setup = setup.clone();
         Callback::from(move |event: Event| {
-            let select: web_sys::HtmlSelectElement = event.target_unchecked_into();
+            let select: HtmlSelectElement = event.target_unchecked_into();
             setup.dispatch(SetupAction::WordSet(select.value()));
         })
     };

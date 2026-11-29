@@ -1,3 +1,4 @@
+use std::time::Duration;
 mod fixture {
     use zipeek_ai_core::{
         GenerationBackend, GenerationCancellation, GenerationError, GenerationEvent,
@@ -138,7 +139,7 @@ async fn send_with_backend(
     stream.write_all(message.as_bytes()).await.unwrap();
     let mut data = Vec::new();
     tokio::time::timeout(
-        std::time::Duration::from_secs(5),
+        Duration::from_secs(5),
         stream.read_to_end(&mut data),
     )
     .await
@@ -381,7 +382,7 @@ async fn websocket_client_with_backend(
     loop {
         let mut byte = [0u8; 1];
         tokio::time::timeout(
-            std::time::Duration::from_secs(5),
+            Duration::from_secs(5),
             connection.read_exact(&mut byte),
         )
         .await
@@ -417,7 +418,7 @@ async fn send_ws_text(connection: &mut tokio::net::TcpStream, text: &str) {
 }
 
 async fn recv_ws_text(connection: &mut tokio::net::TcpStream) -> String {
-    tokio::time::timeout(std::time::Duration::from_secs(5), async {
+    tokio::time::timeout(Duration::from_secs(5), async {
         loop {
             let mut header = [0u8; 2];
             connection.read_exact(&mut header).await.unwrap();
@@ -506,7 +507,7 @@ impl GenerationBackend for WaitForCancellationBackend {
                 if cancellation.is_cancelled() {
                     return Err(zipeek_ai_core::GenerationError::Cancelled);
                 }
-                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+                tokio::time::sleep(Duration::from_millis(5)).await;
             }
         })
     }
@@ -605,7 +606,7 @@ impl GenerationBackend for DeltaThenWaitBackend {
                 if cancellation.is_cancelled() {
                     return Err(zipeek_ai_core::GenerationError::Cancelled);
                 }
-                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+                tokio::time::sleep(Duration::from_millis(5)).await;
             }
         })
     }
@@ -772,7 +773,7 @@ async fn websocket_backpressure_is_failure_not_user_cancellation() {
     );
 }
 
-struct CancellationObservedBackend(std::sync::Arc<std::sync::atomic::AtomicBool>);
+struct CancellationObservedBackend(Arc<std::sync::atomic::AtomicBool>);
 
 impl GenerationBackend for CancellationObservedBackend {
     fn generate<'a>(
@@ -788,7 +789,7 @@ impl GenerationBackend for CancellationObservedBackend {
                     self.0.store(true, std::sync::atomic::Ordering::SeqCst);
                     return Err(GenerationError::Cancelled);
                 }
-                tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+                tokio::time::sleep(Duration::from_millis(5)).await;
             }
         })
     }
@@ -817,9 +818,9 @@ async fn websocket_disconnect_cancels_generation_worker() {
         }
     );
     drop(stream);
-    tokio::time::timeout(std::time::Duration::from_secs(3), async {
+    tokio::time::timeout(Duration::from_secs(3), async {
         while !cancelled.load(Ordering::SeqCst) {
-            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            tokio::time::sleep(Duration::from_millis(10)).await;
         }
     })
     .await

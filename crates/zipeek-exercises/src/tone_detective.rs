@@ -215,7 +215,7 @@ mod tests {
     fn seed_orders_are_deterministic_without_repeating_prompts() {
         let mut first = ToneGame::new(3);
         let mut second = ToneGame::new(3);
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = HashSet::new();
         while let Some(prompt) = first.prompt() {
             assert_eq!(Some(prompt), second.prompt());
             assert!(seen.insert(prompt.hanzi));

@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use std::{collections::BTreeSet, fs, path::Path};
 
 use serde::Deserialize;
@@ -23,12 +25,12 @@ pub(super) struct Source {
     #[serde(flatten)]
     pub file: PinnedFile,
     pub size_bytes: u64,
-    pub notices: Vec<std::path::PathBuf>,
+    pub notices: Vec<PathBuf>,
 }
 
 #[derive(Debug, Deserialize)]
 pub(super) struct PinnedFile {
-    pub path: std::path::PathBuf,
+    pub path: PathBuf,
     pub sha256: String,
 }
 

@@ -1,3 +1,6 @@
+use chrono::Utc;
+
+use zipeek_exercises::definition::supports_resumable_session_host;
 use std::collections::{BTreeMap, BTreeSet};
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::practice_queue::{Preparation, schedule};
@@ -49,7 +52,7 @@ impl PracticeSession {
                 instance_seed: exercise.instance_seed,
                 readiness: if exercise.preparation == Preparation::AiGenerated {
                     ExerciseReadiness::NeedsGeneration
-                } else if !zipeek_exercises::definition::supports_resumable_session_host(
+                } else if !supports_resumable_session_host(
                     exercise.exercise_id,
                 ) {
                     ExerciseReadiness::Unavailable(
@@ -88,7 +91,7 @@ impl PracticeSession {
                 .iter()
                 .map(|id| (id.clone(), ExerciseConfiguration::for_exercise(id)))
                 .collect(),
-            created_at: chrono::Utc::now(),
+            created_at: Utc::now(),
             started_at: None,
             session_mode: SessionMode::Fixed,
             scheduling_seed: seed,

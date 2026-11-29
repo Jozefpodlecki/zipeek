@@ -1,3 +1,5 @@
+use std::array::from_fn;
+
 use super::super::tessellation::{self, Point};
 
 const VIEW_WIDTH: f64 = tessellation::WIDTH;
@@ -110,7 +112,7 @@ fn base_layout(reading_counts: &[usize; REGION_COUNT]) -> [Rect; REGION_COUNT] {
 }
 
 fn sites(rectangles: &[Rect; REGION_COUNT]) -> [Point; REGION_COUNT] {
-    std::array::from_fn(|index| {
+    from_fn(|index| {
         let rect = rectangles[index];
         let phase = index as f64 + 1.0;
         let dx = ((phase * 12.9898).sin() * 43758.5453).rem_euclid(1.0) - 0.5;
@@ -136,6 +138,7 @@ pub(super) fn region_paths(reading_counts: &[usize; REGION_COUNT]) -> Vec<String
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
     use super::*;
     use zipeek_pedagogy::curriculum::VOCABULARY_REGIONS;
 
@@ -228,7 +231,7 @@ mod tests {
         assert_eq!(
             first
                 .iter()
-                .collect::<std::collections::BTreeSet<_>>()
+                .collect::<BTreeSet<_>>()
                 .len(),
             REGION_COUNT
         );

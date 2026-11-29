@@ -1,3 +1,5 @@
+use std::iter::once;
+
 use super::*;
 
 pub(super) fn visible_input(status: &PracticeStatus) -> String {
@@ -40,7 +42,7 @@ pub(super) fn debug_round(status: &PracticeStatus) -> Option<String> {
                 }
                 RoundContent::Mcq {
                     prompt, options, ..
-                } => std::iter::once(prompt).chain(options.iter()).collect(),
+                } => once(prompt).chain(options.iter()).collect(),
             };
             serde_json::to_string(
                 &cards

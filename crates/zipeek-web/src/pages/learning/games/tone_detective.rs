@@ -1,3 +1,5 @@
+use chrono::Utc;
+
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::tone_detective::ToneGame;
@@ -17,7 +19,7 @@ pub fn tone_detective_page() -> Html {
         Callback::from(move |_: MouseEvent| {
             let _ = speech.cancel();
             game.set(Some(ToneGame::new(
-                chrono::Utc::now().timestamp_millis() as u64
+                Utc::now().timestamp_millis() as u64
             )));
             audio_error.set(None);
         })

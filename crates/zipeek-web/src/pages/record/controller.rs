@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use gloo::timers::callback::Interval;
 use std::rc::Rc;
 use wasm_bindgen::{JsCast, JsValue};
@@ -90,7 +91,7 @@ pub(super) fn use_record_controller() -> RecordController {
             audio.borrow_mut().clear();
             local_speech::cancel();
             let (system, level) = (*system, *level);
-            let active = Rc::new(std::cell::Cell::new(true));
+            let active = Rc::new(Cell::new(true));
             let pending = active.clone();
             spawn_local(async move {
                 let result = words

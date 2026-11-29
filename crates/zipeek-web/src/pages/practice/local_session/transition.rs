@@ -1,3 +1,5 @@
+use web_sys::HtmlElement;
+
 use yew::prelude::*;
 
 use crate::{
@@ -29,7 +31,7 @@ pub(super) fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
             let changed = *previously_rendered.borrow() != *rendered_step;
             *previously_rendered.borrow_mut() = rendered_step.clone();
             if changed {
-                if let Some(element) = region.cast::<web_sys::HtmlElement>() {
+                if let Some(element) = region.cast::<HtmlElement>() {
                     let _ = element.focus();
                 }
             }

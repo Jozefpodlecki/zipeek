@@ -1,3 +1,4 @@
+use web_sys::HtmlInputElement;
 use std::rc::Rc;
 
 use super::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
@@ -96,7 +97,7 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
     let on_input = {
         let answer = answer.clone();
         Callback::from(move |event: InputEvent| {
-            let field: web_sys::HtmlInputElement = event.target_unchecked_into();
+            let field: HtmlInputElement = event.target_unchecked_into();
             answer.dispatch(AuthoredAction::Edit(field.value(), event.is_composing()));
         })
     };

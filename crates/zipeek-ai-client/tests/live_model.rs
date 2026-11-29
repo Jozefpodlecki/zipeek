@@ -1,3 +1,4 @@
+use std::env::var;
 use std::io::{self, Write};
 
 use zipeek_ai_client::{AiClient, StreamUpdate, TranslationDirection, translation_messages};
@@ -6,9 +7,9 @@ use zipeek_ai_protocol::sentence_analysis;
 #[tokio::test]
 #[ignore = "requires a user-configured OpenAI-compatible model"]
 async fn complex_sentences_against_live_model() {
-    let url = std::env::var("ZIPEEK_AI_ENDPOINT").expect("set ZIPEEK_AI_ENDPOINT");
-    let model = std::env::var("ZIPEEK_AI_MODEL").expect("set ZIPEEK_AI_MODEL");
-    let key = std::env::var("ZIPEEK_AI_KEY").unwrap_or_default();
+    let url = var("ZIPEEK_AI_ENDPOINT").expect("set ZIPEEK_AI_ENDPOINT");
+    let model = var("ZIPEEK_AI_MODEL").expect("set ZIPEEK_AI_MODEL");
+    let key = var("ZIPEEK_AI_KEY").unwrap_or_default();
     let client = AiClient::new(&url, &model).unwrap();
     for raw in [
         include_str!("fixtures/complex_zh_en.json"),

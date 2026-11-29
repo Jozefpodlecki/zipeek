@@ -112,6 +112,10 @@ pub(super) async fn collect(root: &Path, directory: &Path) -> Result<Vec<PathBuf
 
 #[cfg(test)]
 mod tests {
+    use std::time::SystemTime;
+    use std::env::temp_dir;
+    use std::process::id;
+    use std::time::UNIX_EPOCH;
     use super::*;
 
     #[test]
@@ -185,11 +189,11 @@ mod tests {
 
     #[tokio::test]
     async fn collect_skips_hanzi_strokes_but_keeps_other_static_files() -> Result<()> {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-hanzi-pack-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)?
+            id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)?
                 .as_nanos()
         ));
         let strokes = root.join("crates/zipeek-web/static/hanzi-strokes");

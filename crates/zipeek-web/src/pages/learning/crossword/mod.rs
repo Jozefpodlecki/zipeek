@@ -1,5 +1,6 @@
 mod gameplay;
 mod pinyin;
+mod pinyin_matches;
 mod results;
 mod rotation;
 mod setup;

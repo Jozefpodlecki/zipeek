@@ -2,11 +2,14 @@ use thirtyfour::prelude::*;
 use zipeek_e2e::page_objects::{WebDriverActions, practice_config};
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
 
-const EXERCISE_TABS: [(&str, &str); 16] = [
+const EXERCISE_TABS: [(&str, &str); 19] = [
     ("write-hanzi", "write-hanzi"),
     ("matching", "matching"),
     ("multiple-choice", "multiple-choice"),
     ("sentence-translation", "translation"),
+    ("story-builder", "story-builder"),
+    ("reading-comprehension", "reading-comprehension"),
+    ("conversation-practice", "conversation-practice"),
     ("speaking", "speaking"),
     ("listening-choice", "listening"),
     ("type-pinyin", "type-pinyin"),
@@ -162,7 +165,7 @@ async fn all_exercise_types_are_selectable_and_configurable(
             ))
             .await?;
     }
-    ctx.checkpoint("all-sixteen-exercise-types-configured")
+    ctx.checkpoint("all-current-exercise-types-configured")
         .await?;
     Ok(())
 }

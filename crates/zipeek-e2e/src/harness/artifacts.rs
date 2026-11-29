@@ -1,3 +1,7 @@
+use std::env::var_os;
+use std::fs::{create_dir_all, read, read_to_string};
+use std::process::id;
+
 use crate::js_scripts::harness::ARTIFACTS_CAPTURE_BROWSER_DIAGNOSTICS_01;
 use crate::js_scripts::harness::ARTIFACTS_CAPTURE_FAILURE_STATE;
 use std::fs::OpenOptions;
@@ -50,13 +54,13 @@ pub fn run_directory(suite: &str) -> HarnessResult<PathBuf> {
     let stamp = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let path = Harness::repository_root()
         .join("target/e2e")
-        .join(format!("{suite}-{}-{stamp}", std::process::id()));
-    std::fs::create_dir_all(&path)?;
+        .join(format!("{suite}-{}-{stamp}", id()));
+    create_dir_all(&path)?;
     Ok(path)
 }
 
 pub async fn diagnostics(context: &ScenarioContext) {
-    if std::env::var_os("ZIPEEK_E2E_CAPTURE_AI_REQUESTS").as_deref()
+    if var_os("ZIPEEK_E2E_CAPTURE_AI_REQUESTS").as_deref()
         == Some(std::ffi::OsStr::new("1"))
     {
         capture_ai_requests(context).await;
@@ -166,11 +170,12 @@ pub fn case_result(
     if status == "passed" && error.is_some() {
         return Err("Passed E2E case cannot contain a failure message".into());
     }
-    let capture = std::fs::read(directory.join("video/status.json"))
+    let capture = read(directory.join("video/status.json"))
         .ok()
         .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok());
-    let recording_error = std::fs::read_to_string(directory.join("video-failure.txt")).ok();
-    let checkpoint_error = std::fs::read_to_string(directory.join("checkpoint-failure.txt")).ok();
+    let recording_error = read_to_string(directory.join("video-failure.txt")).ok();
+    let cleanup_error = read_to_string(directory.join("cleanup-failure.txt")).ok();
+    let checkpoint_error = read_to_string(directory.join("checkpoint-failure.txt")).ok();
     let checkpoint_status = if checkpoint_error.is_some() {
         "failed"
     } else if directory.join("timeline/steps.jsonl").is_file() {
@@ -200,7 +205,7 @@ pub fn case_result(
     } else {
         "unavailable"
     };
-    let assertion_status = std::fs::read_to_string(directory.join("assertion-status.txt"))
+    let assertion_status = read_to_string(directory.join("assertion-status.txt"))
         .ok()
         .map(|value| value.trim().to_owned())
         .unwrap_or_else(|| {
@@ -212,7 +217,7 @@ pub fn case_result(
         });
     let result = json!({
         "schema": "zipeek-e2e-case-v2",
-        "browser": std::fs::read_to_string(directory.join("browser.txt")).ok().map(|value| value.trim().to_owned()),
+        "browser": read_to_string(directory.join("browser.txt")).ok().map(|value| value.trim().to_owned()),
         "scenario": directory.file_name().and_then(|name| name.to_str()).unwrap_or("unknown"),
         "status": status,
         "phase": phase,
@@ -223,11 +228,12 @@ pub fn case_result(
         "diagnostics": directory.join("browser.json").is_file(),
         "recording_status": recording_status,
         "recording_error": recording_error,
+        "cleanup_error": cleanup_error,
         "checkpoint_status": checkpoint_status,
         "checkpoint_error": checkpoint_error,
         "recording_validation": capture.as_ref().map(|value| &value["validation"]),
         "assertion_status": assertion_status,
-        "execution_status": if status == "passed" { "passed" } else { "failed" },
+        "execution_status": if assertion_status == "passed" { "passed" } else { "failed" },
         "failure_screenshot": directory.join("failure.png").is_file(),
     });
     std::fs::write(
@@ -259,7 +265,7 @@ fn write_agent_feedback(
     let recording_detail = result["recording_validation"]["detail"]
         .as_str()
         .unwrap_or("Not probed");
-    let capture_start = std::fs::read(directory.join("video/status.json"))
+    let capture_start = read(directory.join("video/status.json"))
         .ok()
         .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
         .and_then(|value| value["started_unix_ms"].as_u64());
@@ -280,7 +286,7 @@ fn write_agent_feedback(
         report.push_str("Browser diagnostics: `browser.json`\n\n");
     }
     let timeline = directory.join("timeline/steps.jsonl");
-    if let Ok(content) = std::fs::read_to_string(timeline) {
+    if let Ok(content) = read_to_string(timeline) {
         report.push_str("## Evidence checkpoints\n\n");
         for line in content
             .lines()
@@ -308,6 +314,9 @@ fn write_agent_feedback(
 
 #[cfg(test)]
 mod tests {
+    use std::fs::{create_dir_all, read, read_to_string, remove_dir_all, write};
+    use std::env::temp_dir;
+    use std::process::id;
     use super::*;
 
     #[test]
@@ -315,7 +324,7 @@ mod tests {
         let root = Harness::repository_root();
         let directory = run_directory("location-test").unwrap();
         assert!(directory.starts_with(root.join("target/e2e")));
-        std::fs::remove_dir_all(directory).unwrap();
+        remove_dir_all(directory).unwrap();
     }
 
     #[test]
@@ -329,39 +338,39 @@ mod tests {
     #[test]
     fn startup_failure_creates_uploadable_suite_manifest() {
         let directory =
-            std::env::temp_dir().join(format!("zipeek-e2e-startup-{}", std::process::id()));
-        std::fs::create_dir_all(&directory).unwrap();
+            temp_dir().join(format!("zipeek-e2e-startup-{}", id()));
+        create_dir_all(&directory).unwrap();
         let failure = HarnessError::from("App server failed to start");
         suite_start_failure(&directory, &failure).unwrap();
         let report: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(directory.join("suite.json")).unwrap()).unwrap();
+            serde_json::from_slice(&read(directory.join("suite.json")).unwrap()).unwrap();
         assert_eq!(report["passed"], 0);
         assert_eq!(
             report["infrastructure_failures"][0],
             "App server failed to start"
         );
         assert!(directory.join("summary.txt").is_file());
-        std::fs::remove_dir_all(directory).unwrap();
+        remove_dir_all(directory).unwrap();
     }
 
     #[test]
     fn scenario_manifest_rejects_invalid_status_and_phase() {
-        let root = std::env::temp_dir().join(format!("zipeek-bad-manifest-{}", std::process::id()));
-        std::fs::create_dir_all(&root).unwrap();
+        let root = temp_dir().join(format!("zipeek-bad-manifest-{}", id()));
+        create_dir_all(&root).unwrap();
         assert!(case_result(&root, "unknown", "setup", None).is_err());
         assert!(case_result(&root, "failed", "unknown", Some("failure")).is_err());
         assert!(case_result(&root, "failed", "scenario", None).is_err());
         assert!(case_result(&root, "failed", "scenario", Some("   ")).is_err());
         assert!(case_result(&root, "passed", "scenario", Some("incorrect")).is_err());
         assert!(!root.join("scenario.json").exists());
-        std::fs::remove_dir_all(root).unwrap();
+        remove_dir_all(root).unwrap();
     }
 
     #[test]
     fn scenario_manifest_exposes_failure_stage() {
         let directory =
-            std::env::temp_dir().join(format!("zipeek-e2e-manifest-{}", std::process::id()));
-        std::fs::create_dir_all(&directory).unwrap();
+            temp_dir().join(format!("zipeek-e2e-manifest-{}", id()));
+        create_dir_all(&directory).unwrap();
         case_result(
             &directory,
             "failed",
@@ -370,56 +379,56 @@ mod tests {
         )
         .unwrap();
         let content: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(directory.join("scenario.json")).unwrap())
+            serde_json::from_slice(&read(directory.join("scenario.json")).unwrap())
                 .unwrap();
         assert_eq!(content["phase"], "setup");
         assert_eq!(content["status"], "failed");
-        std::fs::remove_dir_all(directory).unwrap();
+        remove_dir_all(directory).unwrap();
     }
 
     #[test]
     fn case_evidence_separates_assertion_and_recording_results() {
         let directory =
-            std::env::temp_dir().join(format!("zipeek-evidence-separation-{}", std::process::id()));
-        std::fs::create_dir_all(&directory).unwrap();
-        std::fs::write(directory.join("video-failure.txt"), "FFmpeg unavailable").unwrap();
+            temp_dir().join(format!("zipeek-evidence-separation-{}", id()));
+        create_dir_all(&directory).unwrap();
+        write(directory.join("video-failure.txt"), "FFmpeg unavailable").unwrap();
         case_result(&directory, "passed", "scenario", None).unwrap();
         let data: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(directory.join("scenario.json")).unwrap())
+            serde_json::from_slice(&read(directory.join("scenario.json")).unwrap())
                 .unwrap();
         assert_eq!(data["execution_status"], "passed");
         assert_eq!(data["assertion_status"], "passed");
         assert_eq!(data["recording_status"], "failed");
         assert!(directory.join("agent-feedback.md").is_file());
-        std::fs::remove_dir_all(directory).unwrap();
+        remove_dir_all(directory).unwrap();
     }
 
     #[test]
     fn case_feedback_reports_failed_checkpoint_capture() {
         let directory =
-            std::env::temp_dir().join(format!("zipeek-checkpoint-failed-{}", std::process::id()));
-        std::fs::create_dir_all(&directory).unwrap();
-        std::fs::write(
+            temp_dir().join(format!("zipeek-checkpoint-failed-{}", id()));
+        create_dir_all(&directory).unwrap();
+        write(
             directory.join("checkpoint-failure.txt"),
             "Screenshot unavailable",
         )
         .unwrap();
         case_result(&directory, "passed", "scenario", None).unwrap();
         let data: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(directory.join("scenario.json")).unwrap())
+            serde_json::from_slice(&read(directory.join("scenario.json")).unwrap())
                 .unwrap();
         assert_eq!(data["checkpoint_status"], "failed");
-        let feedback = std::fs::read_to_string(directory.join("agent-feedback.md")).unwrap();
+        let feedback = read_to_string(directory.join("agent-feedback.md")).unwrap();
         assert!(feedback.contains("Screenshot unavailable"));
-        std::fs::remove_dir_all(directory).unwrap();
+        remove_dir_all(directory).unwrap();
     }
 
     #[test]
     fn case_feedback_preserves_failed_assertion_and_evidence_links() {
         let directory =
-            std::env::temp_dir().join(format!("zipeek-evidence-failed-{}", std::process::id()));
-        std::fs::create_dir_all(directory.join("timeline")).unwrap();
-        std::fs::write(
+            temp_dir().join(format!("zipeek-evidence-failed-{}", id()));
+        create_dir_all(directory.join("timeline")).unwrap();
+        write(
             directory.join("timeline/steps.jsonl"),
             r#"{"label":"incorrect-pair","unix_ms":100,"screenshot":"002-incorrect-pair.png"}"#,
         )
@@ -431,9 +440,9 @@ mod tests {
             Some("Expected selected pair to flash red"),
         )
         .unwrap();
-        let feedback = std::fs::read_to_string(directory.join("agent-feedback.md")).unwrap();
+        let feedback = read_to_string(directory.join("agent-feedback.md")).unwrap();
         assert!(feedback.contains("Expected selected pair to flash red"));
         assert!(feedback.contains("timeline/002-incorrect-pair.png"));
-        std::fs::remove_dir_all(directory).unwrap();
+        remove_dir_all(directory).unwrap();
     }
 }

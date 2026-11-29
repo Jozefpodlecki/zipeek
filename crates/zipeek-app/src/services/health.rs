@@ -1,3 +1,5 @@
+use std::str::from_utf8;
+
 use super::registry::ServiceKey;
 use std::{
     io::{Read, Write},
@@ -33,7 +35,7 @@ pub(super) fn health_ready_at(kind: ServiceKey, address: SocketAddr) -> bool {
             Err(_) => break,
         }
     }
-    let Ok(response) = std::str::from_utf8(&bytes) else {
+    let Ok(response) = from_utf8(&bytes) else {
         return false;
     };
     let Some((headers, body)) = response.split_once("\r\n\r\n") else {

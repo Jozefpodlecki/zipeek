@@ -299,7 +299,18 @@ pub const SPEAKING_TRACK_STOP_PROBE: &str = r#"
 const devices = navigator.mediaDevices;
 if (!devices || typeof devices.getUserMedia !== 'function') return false;
 const original = devices.getUserMedia.bind(devices);
-window.__zipeekE2eTracks = {requests: 0, acquired: 0, stopped: 0, revoked: []};
+window.__zipeekE2eTracks = {requests: 0, acquired: 0, stopped: 0, revoked: [], chunks: 0, bytes: 0};
+const originalStart = MediaRecorder.prototype.start;
+MediaRecorder.prototype.start = function(...args) {
+    window.__zipeekE2eRecorder = this;
+    this.addEventListener('dataavailable', event => {
+        if (event.data.size > 0) {
+            window.__zipeekE2eTracks.chunks++;
+            window.__zipeekE2eTracks.bytes += event.data.size;
+        }
+    });
+    return originalStart.apply(this, args);
+};
 const originalStop = MediaStreamTrack.prototype.stop;
 const stoppedTracks = new WeakSet();
 MediaStreamTrack.prototype.stop = function() {
@@ -329,5 +340,13 @@ return true;
 "#;
 
 pub const SPEAKING_TRACK_STOP_COUNTS: &str = r#"
-return window.__zipeekE2eTracks || {requests: 0, acquired: 0, stopped: 0};
+if (!window.__zipeekE2eTracks) throw new Error("Capture probe was not installed");
+return window.__zipeekE2eTracks;
+"#;
+
+pub const REQUEST_CAPTURE_DATA: &str = r#"
+const recorder = window.__zipeekE2eRecorder;
+if (!recorder || recorder.state !== 'recording') throw new Error('No active capture');
+recorder.requestData();
+return window.__zipeekE2eTracks.bytes;
 "#;

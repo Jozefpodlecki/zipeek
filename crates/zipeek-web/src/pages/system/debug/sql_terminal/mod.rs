@@ -1,3 +1,7 @@
+use web_sys::Element;
+use web_sys::HtmlTextAreaElement;
+use web_sys::KeyboardEvent;
+
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::spawn_local;
@@ -31,7 +35,7 @@ pub(super) fn sql_terminal() -> Html {
             let close = {
                 let examples_ref = examples_ref.clone();
                 move || {
-                    if let Some(element) = examples_ref.cast::<web_sys::Element>() {
+                    if let Some(element) = examples_ref.cast::<Element>() {
                         let _ = element.remove_attribute("open");
                     }
                 }
@@ -41,7 +45,7 @@ pub(super) fn sql_terminal() -> Html {
                 EventListener::new(&document, "pointerdown", move |event| {
                     let within_menu = event
                         .target()
-                        .and_then(|target| target.dyn_into::<web_sys::Element>().ok())
+                        .and_then(|target| target.dyn_into::<Element>().ok())
                         .and_then(|element| {
                             element
                                 .closest("[data-debug-sql-examples-menu]")
@@ -57,7 +61,7 @@ pub(super) fn sql_terminal() -> Html {
             let key_listener = {
                 EventListener::new(&document, "keydown", move |event| {
                     if event
-                        .dyn_ref::<web_sys::KeyboardEvent>()
+                        .dyn_ref::<KeyboardEvent>()
                         .is_some_and(|key| key.key() == "Escape")
                     {
                         close();
@@ -177,7 +181,7 @@ pub(super) fn sql_terminal() -> Html {
                                         let id = workspace.selected;
                                         let onclick = Callback::from(move |_: MouseEvent| {
                                             workspace.dispatch(WorkspaceAction::Edit(id, sql.clone()));
-                                            if let Some(element) = examples_ref.cast::<web_sys::Element>() {
+                                            if let Some(element) = examples_ref.cast::<Element>() {
                                                 let _ = element.remove_attribute("open");
                                             }
                                         });
@@ -202,7 +206,7 @@ pub(super) fn sql_terminal() -> Html {
                 let on_input = {
                     let workspace = workspace.clone();
                     Callback::from(move |event: InputEvent| {
-                        if let Some(input) = event.target_dyn_into::<web_sys::HtmlTextAreaElement>() {
+                        if let Some(input) = event.target_dyn_into::<HtmlTextAreaElement>() {
                             workspace.dispatch(WorkspaceAction::Edit(id, input.value()));
                         }
                     })

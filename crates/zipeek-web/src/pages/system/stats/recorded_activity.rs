@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use zipeek_db::contracts::HistoryRow;
 
 use std::{cell::Cell, rc::Rc};
@@ -64,7 +65,7 @@ fn decode_rows(rows: Vec<HistoryRow>) -> Result<ActivitySnapshot, String> {
         let mut completed = 0;
         let mut skipped = 0;
         let mut scored = 0;
-        let mut exercises = std::collections::BTreeSet::new();
+        let mut exercises = BTreeSet::new();
         for step in &saved.steps {
             exercises.insert(step.exercise_id.as_str());
             match step.outcome {

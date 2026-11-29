@@ -184,7 +184,7 @@ impl Zipformer32Cache {
 impl Zipformer32Cache {
     pub fn replace_from_outputs(
         &mut self,
-        outputs: &std::collections::BTreeMap<String, Tensor>,
+        outputs: &BTreeMap<String, Tensor>,
     ) -> CandleResult<()> {
         let batch = self.processed_lengths.dims()[0];
         let expected = LAYER_CACHE_SHAPES.len() * 6 + 2;

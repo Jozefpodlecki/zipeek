@@ -1,3 +1,5 @@
+use web_sys::Document;
+
 use js_sys::{Function, Reflect};
 use wasm_bindgen::{JsCast, JsValue, prelude::*};
 use web_sys::{HtmlCanvasElement, Url};
@@ -53,7 +55,7 @@ impl Drop for ChartInstance {
     }
 }
 
-fn chart_module_url(document: &web_sys::Document) -> Result<String, JsValue> {
+fn chart_module_url(document: &Document) -> Result<String, JsValue> {
     let base_uri = document
         .base_uri()?
         .ok_or_else(|| JsValue::from_str("Document baseURI is unavailable"))?;

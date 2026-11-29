@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use gloo::timers::callback::Interval;
 use wasm_bindgen::prelude::*;
 use yew::prelude::*;
@@ -114,7 +116,7 @@ pub(super) fn use_speech_settings_controller() -> SpeechSettingsController {
                         let capabilities = capabilities.clone();
                         let epoch = epoch.clone();
                         let revision = *epoch.borrow();
-                        wasm_bindgen_futures::spawn_local(async move {
+                        spawn_local(async move {
                             let result = local_speech::capabilities()
                                 .await
                                 .map(|_| ())
@@ -156,7 +158,7 @@ pub(super) fn use_speech_settings_controller() -> SpeechSettingsController {
                 let playing = playing.clone();
                 let epoch = epoch.clone();
                 let revision = *epoch.borrow();
-                wasm_bindgen_futures::spawn_local(async move {
+                spawn_local(async move {
                     let result = local_speech::play(VOICE_SAMPLE)
                         .await
                         .map(|_| "".to_owned())
@@ -219,7 +221,7 @@ pub(super) fn use_speech_settings_controller() -> SpeechSettingsController {
                 let recording_phase = recording_phase.clone();
                 let epoch = epoch.clone();
                 let revision = *epoch.borrow();
-                wasm_bindgen_futures::spawn_local(async move {
+                spawn_local(async move {
                     let result = local_speech::transcribe_microphone()
                         .await
                         .and_then(|value| {

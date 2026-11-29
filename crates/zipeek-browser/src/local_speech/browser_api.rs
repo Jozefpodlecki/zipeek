@@ -1,3 +1,5 @@
+use web_sys::Window;
+
 use super::{error::SpeechError, media::AudioDecoder};
 use js_sys::{Array, ArrayBuffer, Function, Object, Promise, Reflect, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue};
@@ -47,11 +49,11 @@ pub(super) async fn wait(value: JsValue) -> Result<JsValue, JsValue> {
 
 #[derive(Clone)]
 pub(super) struct SpeechHttp {
-    window: web_sys::Window,
+    window: Window,
 }
 
 impl SpeechHttp {
-    pub fn new(window: web_sys::Window) -> Self {
+    pub fn new(window: Window) -> Self {
         Self { window }
     }
     pub(super) async fn fetch(

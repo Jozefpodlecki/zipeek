@@ -203,19 +203,19 @@ mod tests {
 
     #[test]
     fn rejects_duplicate_activity_ids_and_invalid_permutations() {
-        let mut activities: [_; ACTIVITIES.len()] = std::array::from_fn(|index| ACTIVITIES[index]);
+        let mut activities: [_; ACTIVITIES.len()] = from_fn(|index| ACTIVITIES[index]);
         activities[1].id = activities[0].id;
         assert_eq!(
             validate_course_content(1, &INTRO, &INTRO_CHECKS, &activities),
             Err(AuthoringError::DuplicateActivityId(activities[0].id))
         );
-        activities = std::array::from_fn(|index| ACTIVITIES[index]);
+        activities = from_fn(|index| ACTIVITIES[index]);
         activities[0].presented_order = &[0, 0, 2, 3];
         assert_eq!(
             validate_course_content(1, &INTRO, &INTRO_CHECKS, &activities),
             Err(AuthoringError::InvalidGuidedActivity(activities[0].id))
         );
-        activities = std::array::from_fn(|index| ACTIVITIES[index]);
+        activities = from_fn(|index| ACTIVITIES[index]);
         activities[0].accepted_orders = &[&[1, 1, 0]];
         assert_eq!(
             validate_course_content(1, &INTRO, &INTRO_CHECKS, &activities),

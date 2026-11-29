@@ -1,4 +1,5 @@
 mod exercise;
+mod exercise_surface;
 mod frame;
 mod generation;
 mod history;

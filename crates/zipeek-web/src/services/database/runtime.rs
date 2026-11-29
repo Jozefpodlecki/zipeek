@@ -1,3 +1,5 @@
+use zipeek_db::wasm::DbError as WasmDbError;
+
 use serde::{Deserialize, de::DeserializeOwned};
 use web_sys::Document;
 use zipeek_db::wasm::{BaseBundle, DuckDb};
@@ -158,7 +160,7 @@ fn adapt_error(error: zipeek_db::wasm::DbError) -> DbError {
             DbError::Operation { operation, message }
         }
         zipeek_db::wasm::DbError::Decode(message) => DbError::Decode(message),
-        zipeek_db::wasm::DbError::Evidence(error) => DbError::Decode(error.to_string()),
+        WasmDbError::Evidence(error) => DbError::Decode(error.to_string()),
         zipeek_db::wasm::DbError::DuckDb(error) => DbError::Operation {
             operation: "DuckDB operation",
             message: error.to_string(),

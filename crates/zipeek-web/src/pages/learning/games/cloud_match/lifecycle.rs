@@ -1,3 +1,6 @@
+use web_sys::Document;
+
+use gloo::timers::callback::Timeout;
 use gloo::events::EventListener;
 use yew::prelude::*;
 
@@ -5,7 +8,7 @@ use super::game::{CloudAction, CloudSession};
 
 #[hook]
 pub(super) fn use_cloud_lifecycle(
-    document: web_sys::Document,
+    document: Document,
     session: UseReducerHandle<CloudSession>,
 ) {
     {
@@ -29,7 +32,7 @@ pub(super) fn use_cloud_lifecycle(
             let timeout = if *visible {
                 let session = session.clone();
                 let sequence = *sequence;
-                Some(gloo::timers::callback::Timeout::new(850, move || {
+                Some(Timeout::new(850, move || {
                     session.dispatch(CloudAction::ClearFeedback(sequence));
                 }))
             } else {

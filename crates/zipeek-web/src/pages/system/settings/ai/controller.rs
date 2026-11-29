@@ -1,3 +1,4 @@
+use web_sys::HtmlSelectElement;
 use crate::hooks::use_app_environment;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
@@ -103,7 +104,7 @@ pub(super) fn use_ai_settings_controller() -> AiSettingsController {
             gate.borrow_mut().cancel();
             state.dispatch(AiSettingsAction::ModelChanged(
                 event
-                    .target_unchecked_into::<web_sys::HtmlSelectElement>()
+                    .target_unchecked_into::<HtmlSelectElement>()
                     .value(),
             ));
         })

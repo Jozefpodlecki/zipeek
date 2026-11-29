@@ -1,3 +1,7 @@
+use web_sys::HtmlElement;
+
+use chrono::Utc;
+
 use crate::pages::practice::feedback::ContinueExerciseKind;
 use wasm_bindgen::JsCast;
 
@@ -24,13 +28,13 @@ pub(super) fn hunt_controls() -> Html {
         Callback::from(move |event: MouseEvent| {
             let action = event
                 .current_target()
-                .map(|target| target.unchecked_into::<web_sys::HtmlElement>())
+                .map(|target| target.unchecked_into::<HtmlElement>())
                 .and_then(|element| element.dataset().get("action"));
             match action.as_deref() {
                 Some("hint") => session.dispatch(HuntAction::ShowHint),
                 Some("reveal") => session.dispatch(HuntAction::RevealWord),
                 Some("next") => session.dispatch(HuntAction::NextRound(
-                    chrono::Utc::now().timestamp_millis() as u64,
+                    Utc::now().timestamp_millis() as u64,
                 )),
                 _ => log::warn!("Unknown Character Hunt action: {action:?}"),
             }

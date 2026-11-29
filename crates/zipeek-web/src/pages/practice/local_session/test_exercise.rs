@@ -1,3 +1,4 @@
+use gloo::timers::callback::Timeout;
 use std::collections::HashMap;
 
 use yew::prelude::*;
@@ -17,7 +18,7 @@ pub(super) fn test_exercise(props: &TestExerciseProps) -> Html {
     {
         let on_completed = props.on_completed.clone();
         use_effect_with(duration_ms, move |duration| {
-            let timer = gloo::timers::callback::Timeout::new(*duration, move || {
+            let timer = Timeout::new(*duration, move || {
                 on_completed.emit(());
             });
             move || drop(timer)

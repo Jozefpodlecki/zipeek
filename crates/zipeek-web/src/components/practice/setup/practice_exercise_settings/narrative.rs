@@ -1,3 +1,5 @@
+use zipeek_exercises::sentence_transformation::item_for_seed;
+
 use yew::prelude::*;
 use zipeek_exercises::ai_narrative::NarrativeSettings;
 
@@ -40,7 +42,7 @@ pub(super) fn narrative_settings(props: &NarrativeSettingsProps) -> Html {
                 <legend class="font-medium">{"Grammar focus"}</legend>
                 <div class="flex flex-wrap gap-2">
                     {for std::iter::once((0_u8, "Automatic".to_owned())).chain((1..=3).filter_map(|i| {
-                        zipeek_exercises::sentence_transformation::item_for_seed(0, i)
+                        item_for_seed(0, i)
                             .map(|item| (i, item.target_structure.to_owned()))
                     })).map(|(index, label)| {
                         let on_action = props.on_action.clone();

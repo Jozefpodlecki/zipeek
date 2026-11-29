@@ -1,3 +1,4 @@
+use std::env::var_os;
 use std::{
     fs,
     io::{self, Read},
@@ -137,7 +138,7 @@ pub fn stage(root: &Path, release: bool) -> io::Result<()> {
         }
     }
     if cfg!(windows) {
-        let dll_dir = std::env::var_os("DUCKDB_LIB_DIR")
+        let dll_dir = var_os("DUCKDB_LIB_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|| {
                 root.join("target/duckdb-download")
@@ -164,15 +165,19 @@ pub fn stage(root: &Path, release: bool) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::time::SystemTime;
+    use std::env::temp_dir;
+    use std::process::id;
+    use std::time::UNIX_EPOCH;
     use super::*;
 
     #[test]
     fn unchanged_sidecar_is_not_rewritten() {
-        let directory = std::env::temp_dir().join(format!(
+        let directory = temp_dir().join(format!(
             "zipeek-sidecar-copy-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
+            id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
         ));

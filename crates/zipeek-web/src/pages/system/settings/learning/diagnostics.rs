@@ -1,3 +1,5 @@
+use js_sys::Reflect;
+
 use crate::hooks::use_app_environment;
 use futures::future::{AbortHandle, Abortable};
 use wasm_bindgen::JsValue;
@@ -15,7 +17,7 @@ enum WorkerCheck {
 }
 
 fn describe_error(error: JsValue) -> String {
-    js_sys::Reflect::get(&error, &JsValue::from_str("message"))
+    Reflect::get(&error, &JsValue::from_str("message"))
         .ok()
         .and_then(|value| value.as_string())
         .or_else(|| error.as_string())

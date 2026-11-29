@@ -120,7 +120,7 @@ mod tests {
 
     #[test]
     fn dashboard_tabs_have_unique_keys_and_grammar_is_separate() {
-        let mut keys = std::collections::HashSet::new();
+        let mut keys = HashSet::new();
         for tab in DashboardTab::ALL {
             assert!(keys.insert(tab.key()));
         }

@@ -1,3 +1,5 @@
+use std::process::id;
+
 use super::{Result, paths::collect};
 use std::{
     fs::{self, File, OpenOptions},
@@ -37,7 +39,7 @@ async fn absolute_destination(archive: &Path) -> Result<PathBuf> {
 
 fn write_zip(root: &Path, archive: &Path, files: &[PathBuf]) -> Result<()> {
     let suffix = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-    let temp = archive.with_extension(format!("zip.part-{}-{suffix}", std::process::id()));
+    let temp = archive.with_extension(format!("zip.part-{}-{suffix}", id()));
     let result = (|| {
         let file = OpenOptions::new()
             .write(true)
@@ -82,7 +84,7 @@ fn replace_archive(temp: &Path, archive: &Path, suffix: u128) -> Result<()> {
         fs::rename(temp, archive)?;
         return Ok(());
     }
-    let previous = archive.with_extension(format!("zip.previous-{}-{suffix}", std::process::id()));
+    let previous = archive.with_extension(format!("zip.previous-{}-{suffix}", id()));
     fs::rename(archive, &previous)?;
     match fs::rename(temp, archive) {
         Ok(()) => {
@@ -117,12 +119,14 @@ fn compression_method(file: &Path) -> CompressionMethod {
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
+    use std::process::id;
     use super::*;
 
     fn fixture_root() -> Result<PathBuf> {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-pack-test-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
         fs::create_dir_all(root.join("nested"))?;

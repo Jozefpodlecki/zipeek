@@ -1,3 +1,4 @@
+use super::progress::CourseProgressStore;
 #[cfg(test)]
 use crate::pages::learning::courses::curriculum::AUTHORED_GRAMMAR_SLUGS;
 use super::curriculum::{authored_grammar_region, authored_grammar_region_from_slug};
@@ -20,8 +21,8 @@ pub struct GrammarLessonProps {
 
 #[function_component(GrammarLesson)]
 fn grammar_lesson(props: &GrammarLessonProps) -> Html {
-    let course_progress_store = super::progress::CourseProgressStore::new(
-        crate::hooks::use_app_environment().local_storage,
+    let course_progress_store = CourseProgressStore::new(
+        use_app_environment().local_storage,
     );
     let environment = use_app_environment();
     let course_order = props.course.region();

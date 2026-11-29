@@ -1,3 +1,7 @@
+use crate::services::word_sets::find;
+use wasm_bindgen_futures::spawn_local;
+use chrono::Utc;
+
 use crate::services::word_sets::WordSetId;
 use zipeek_exercises::cloud_match::CloudGame;
 
@@ -35,7 +39,7 @@ pub fn cloud_match_page() -> Html {
                 .selected_set
                 .parse::<WordSetId>()
                 .ok()
-                .and_then(|id| crate::services::word_sets::find(items, &id))
+                .and_then(|id| find(items, &id))
                 .or_else(|| {
                     if setup.selected_set.is_empty() {
                         items.first()
@@ -64,7 +68,7 @@ pub fn cloud_match_page() -> Html {
             let key = key.clone();
             pool.set(None);
             session.dispatch(CloudAction::ReturnToSetup);
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 let result = vocabulary::load_pairs(
                     &word_queries,
                     &key.source,
@@ -95,7 +99,7 @@ pub fn cloud_match_page() -> Html {
         let spawn_mode = setup.spawn;
         Callback::from(move |_| {
             if let Some(Ok(words)) = current_result(&pool_key, &pool) {
-                let seed = chrono::Utc::now().timestamp_millis() as u64;
+                let seed = Utc::now().timestamp_millis() as u64;
                 match CloudGame::new_with_spawn_mode(
                     words.clone(),
                     mode,

@@ -1,3 +1,4 @@
+use web_sys::HtmlInputElement;
 use crate::{
     components::shell::navigation::{NAVIGATION_ITEMS, drawer_item_is_required},
     hooks::use_app_environment,
@@ -27,7 +28,7 @@ pub(super) fn drawer_preferences() -> Html {
                     let error = error.clone();
                     let onchange = Callback::from(move |event: Event| {
                         if required { return; }
-                        let visible = event.target_unchecked_into::<web_sys::HtmlInputElement>().checked();
+                        let visible = event.target_unchecked_into::<HtmlInputElement>().checked();
                         let update = preferences.update(|preferences| {
                             preferences.hidden_drawer_items.retain(|value| value != &path);
                             if !visible { preferences.hidden_drawer_items.push(path.clone()); }

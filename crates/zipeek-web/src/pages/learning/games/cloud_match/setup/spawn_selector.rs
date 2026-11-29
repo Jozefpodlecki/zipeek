@@ -1,3 +1,4 @@
+use web_sys::HtmlInputElement;
 use super::state::{CloudSetupState, SetupAction};
 use yew::prelude::*;
 use zipeek_exercises::cloud_match::SpawnMode;
@@ -13,7 +14,7 @@ pub(super) fn spawn_selector(props: &SpawnSelectorProps) -> Html {
     let on_hint = {
         let setup = setup.clone();
         Callback::from(move |event: Event| {
-            let input: web_sys::HtmlInputElement = event.target_unchecked_into();
+            let input: HtmlInputElement = event.target_unchecked_into();
             setup.dispatch(SetupAction::HighlightPartner(input.checked()));
         })
     };

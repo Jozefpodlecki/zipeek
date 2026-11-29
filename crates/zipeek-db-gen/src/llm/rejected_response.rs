@@ -73,12 +73,14 @@ fn write_record(
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
+    use std::process::id;
     use super::*;
     #[test]
     fn saves_full_raw_response_as_jsonl() {
-        let location = std::env::temp_dir().join(format!(
+        let location = temp_dir().join(format!(
             "zipeek-rejected-{}-{}.jsonl",
-            std::process::id(),
+            id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()

@@ -242,7 +242,7 @@ mod tests {
         for seed in [0, 7, u64::MAX] {
             let indices = (0..20)
                 .map(|step| prompt_index_for_session(seed, step))
-                .collect::<std::collections::HashSet<_>>();
+                .collect::<HashSet<_>>();
             assert_eq!(indices.len(), 20);
         }
     }

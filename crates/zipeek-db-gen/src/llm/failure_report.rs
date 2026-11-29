@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -50,7 +51,7 @@ pub fn write(cache: &Path, failures: &[DeferredSense]) -> Result<(), Classificat
     if failures.is_empty() {
         match fs::remove_file(&report_path) {
             Ok(()) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) if error.kind() == ErrorKind::NotFound => {}
             Err(error) => return Err(error.into()),
         }
         return Ok(());

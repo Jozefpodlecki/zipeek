@@ -1,3 +1,5 @@
+use std::str::from_utf8;
+
 use zipeek_ai_core::GenerationError;
 
 #[derive(Default)]
@@ -8,7 +10,7 @@ pub(super) struct Utf8Decoder {
 impl Utf8Decoder {
     pub(super) fn push(&mut self, piece: &[u8]) -> Result<Option<String>, GenerationError> {
         self.pending.extend_from_slice(piece);
-        match std::str::from_utf8(&self.pending) {
+        match from_utf8(&self.pending) {
             Ok(text) => {
                 let complete = text.to_owned();
                 self.pending.clear();

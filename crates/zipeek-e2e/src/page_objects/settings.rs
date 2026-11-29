@@ -112,6 +112,7 @@ pub async fn choose_character_size(driver: &WebDriver, key: &str) -> WebDriverRe
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
     use super::Section;
 
     #[test]
@@ -119,7 +120,7 @@ mod tests {
         let keys: Vec<_> = Section::ALL.into_iter().map(Section::key).collect();
         assert_eq!(keys.len(), 6);
         assert!(keys.iter().all(|key| !key.is_empty()));
-        let unique: std::collections::BTreeSet<_> = keys.iter().copied().collect();
+        let unique: BTreeSet<_> = keys.iter().copied().collect();
         assert_eq!(unique.len(), keys.len());
     }
 }

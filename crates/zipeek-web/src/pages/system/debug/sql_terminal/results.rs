@@ -1,3 +1,4 @@
+use js_sys::encode_uri_component;
 use serde_json::Value;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -21,7 +22,7 @@ pub(super) fn render_result(result: &QueryResult) -> Html {
             let columns: Vec<String> = rows[0].keys().cloned().collect();
             let csv_url = format!(
                 "data:text/csv;charset=utf-8,{}",
-                js_sys::encode_uri_component(&as_csv(rows))
+                encode_uri_component(&as_csv(rows))
             );
             html! {
                 <div data-debug-sql-results="" class="space-y-3">

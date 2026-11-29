@@ -1,3 +1,4 @@
+
 use serde::{Deserialize, Serialize};
 use zipeek_pedagogy::{WORKER_PROTOCOL_VERSION, WorkerHealth, WorkerPhase};
 
@@ -134,6 +135,7 @@ impl ResponseDto {
 
 #[cfg(test)]
 mod tests {
+    use std::mem::discriminant;
     use super::*;
 
     #[test]
@@ -161,8 +163,8 @@ mod tests {
             let encoded = serde_json::to_string(&variant).unwrap();
             let decoded: ResultDto = serde_json::from_str(&encoded).unwrap();
             assert_eq!(
-                std::mem::discriminant(&decoded),
-                std::mem::discriminant(
+                discriminant(&decoded),
+                discriminant(
                     &[
                         ResultDto::Health { health: health() },
                         ResultDto::Enqueued {

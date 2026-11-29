@@ -97,6 +97,7 @@ pub fn authored_grammar_region(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
     use super::*;
     #[test]
     fn introductory_course_is_authored_not_placeholder() {
@@ -120,7 +121,7 @@ mod tests {
         {
             assert!(question.correct < 3);
             assert!(question.choices.iter().all(|option| !option.is_empty()));
-            let mut unique = std::collections::BTreeSet::new();
+            let mut unique = BTreeSet::new();
             for choice in question.choices {
                 assert!(unique.insert(choice));
             }

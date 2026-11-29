@@ -1,3 +1,5 @@
+use web_sys::Window;
+
 mod browser_api;
 mod error;
 pub mod live;
@@ -85,7 +87,7 @@ fn valid_origin(origin: &str) -> bool {
 
 #[derive(Clone)]
 struct SpeechEnvironment {
-    window: web_sys::Window,
+    window: Window,
     navigator: web_sys::Navigator,
     http: browser_api::SpeechHttp,
 }
@@ -96,7 +98,7 @@ fn speech_environment() -> Result<SpeechEnvironment, JsValue> {
         .ok_or_else(|| SpeechError::BrowserUnavailable.into())
 }
 
-pub fn configure_origin(window: &web_sys::Window, origin: &str) {
+pub fn configure_origin(window: &Window, origin: &str) {
     let trusted = valid_origin(origin) || browser_api::tauri_available();
     if !trusted {
         cancel();

@@ -1,3 +1,5 @@
+use js_sys::Reflect;
+
 use js_sys::{ArrayBuffer, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
@@ -40,7 +42,7 @@ pub async fn download_dictionary(
     document: &Document,
     window: &Window,
 ) -> Result<DownloadedDictionary, DbError> {
-    let base_uri = js_sys::Reflect::get(document.as_ref(), &JsValue::from_str("baseURI"))
+    let base_uri = Reflect::get(document.as_ref(), &JsValue::from_str("baseURI"))
         .map_err(|e| js_error("Reading document base URI", e))?
         .as_string()
         .ok_or_else(|| DbError::Decode("Document base URI unavailable".to_owned()))?;

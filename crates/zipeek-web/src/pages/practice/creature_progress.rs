@@ -1,3 +1,5 @@
+use web_sys::Element;
+
 use animato::{Easing, Tween, Update};
 use gloo::timers::callback::Interval;
 use yew::prelude::*;
@@ -92,7 +94,7 @@ pub(super) fn creature_progress(props: &CreatureProgressProps) -> Html {
         let current = current.clone();
         use_effect_with((target.to_bits(), appearance.preset.key()), move |_| {
             let initial = *current.borrow();
-            if let Some(element) = reveal.cast::<web_sys::Element>() {
+            if let Some(element) = reveal.cast::<Element>() {
                 let _ = element.remove_attribute("data-illumination-complete");
                 let _ = element.set_attribute(
                     "style",
@@ -114,7 +116,7 @@ pub(super) fn creature_progress(props: &CreatureProgressProps) -> Html {
                 let value = tween.value();
                 *current.borrow_mut() = value;
                 let illumination = illumination_position(value);
-                if let Some(element) = reveal.cast::<web_sys::Element>() {
+                if let Some(element) = reveal.cast::<Element>() {
                     let _ = element.set_attribute(
                         "style",
                         &format!("--creature-progress: {illumination:.3}%;"),
@@ -180,8 +182,8 @@ mod tests {
 
     #[test]
     fn each_theme_has_a_distinct_creature_and_asset() {
-        let mut names = std::collections::HashSet::new();
-        let mut files = std::collections::HashSet::new();
+        let mut names = HashSet::new();
+        let mut files = HashSet::new();
         for preset in Preset::ALL {
             let (creature, file) = creature_for(preset);
             assert!(names.insert(creature));

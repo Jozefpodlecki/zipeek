@@ -286,6 +286,8 @@ impl ImageBackend for SdxlBackend {
 
 #[cfg(test)]
 mod tests {
+    use std::env::var_os;
+    use std::iter::once;
     use super::*;
     #[test]
     fn missing_model_files_are_reported_without_cuda_initialization() {
@@ -323,7 +325,7 @@ mod tests {
 
     #[test]
     fn guided_negative_windows_match_positive_sequence_length() {
-        let positive = (0..250).chain(std::iter::once(49407)).collect::<Vec<_>>();
+        let positive = (0..250).chain(once(49407)).collect::<Vec<_>>();
         let positive = [vec![49406], positive].concat();
         let negative = vec![49406, 49407];
         let positive_chunks = clip_chunks(&positive, 77, 49407, 4).unwrap();
@@ -347,7 +349,7 @@ mod tests {
     #[test]
     #[ignore = "requires local SDXL model weights and CUDA; run explicitly"]
     fn sdxl_generates_png_from_250_token_prompt() {
-        let model_root = std::env::var_os("ZIPEEK_IMAGE_MODEL_DIR")
+        let model_root = var_os("ZIPEEK_IMAGE_MODEL_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|| {
                 PathBuf::from(env!("CARGO_MANIFEST_DIR"))

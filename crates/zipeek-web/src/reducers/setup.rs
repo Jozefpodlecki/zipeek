@@ -77,6 +77,7 @@ impl Reducible for SetupState {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
     use super::*;
     use zipeek_core::Hsk2Level;
     #[test]
@@ -101,7 +102,7 @@ mod tests {
             .query(ids)
             .query_pairs()
             .into_iter()
-            .collect::<std::collections::BTreeMap<_, _>>();
+            .collect::<BTreeMap<_, _>>();
         assert_eq!(pairs.get("rounds").map(String::as_str), Some("5"));
         assert_eq!(pairs.get("exclude").map(String::as_str), Some("1,2"));
         let state = state.reduce(SetupAction::Fixed(false));

@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use js_sys::Uint8Array;
 use wasm_bindgen::{JsCast, JsValue};
 
@@ -51,7 +53,7 @@ impl Drop for WorkerGuard {
             worker.terminate();
         }
         if let Some(db) = self.database.take() {
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 if let Err(error) = db.terminate().await {
                     log::warn!("Cancelled database initialization cleanup failed: {error:?}");
                 }
@@ -161,7 +163,7 @@ impl Drop for DbSession {
         let db_value: &JsValue = self.db.as_ref();
         let db: AsyncDuckDb = db_value.clone().unchecked_into();
         let worker = self.worker.clone();
-        wasm_bindgen_futures::spawn_local(async move {
+        spawn_local(async move {
             if let Err(error) = connection.close_connection().await {
                 log::warn!("DuckDB connection cleanup failed: {error:?}");
             }

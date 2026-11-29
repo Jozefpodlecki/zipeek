@@ -1,3 +1,5 @@
+use std::iter::once;
+
 use zipeek_core::round::CandidatePool;
 
 use super::database::{Database, DbError};
@@ -146,7 +148,7 @@ pub async fn prepare_practice(
     let cards = match &round.content {
         RoundContent::Mcq {
             prompt, options, ..
-        } => std::iter::once(prompt).chain(options).collect::<Vec<_>>(),
+        } => once(prompt).chain(options).collect::<Vec<_>>(),
         RoundContent::Matching { left, right } => left.iter().chain(right).collect(),
     };
     let ids = cards.iter().map(|card| card.word_id).collect();

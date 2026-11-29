@@ -1,3 +1,5 @@
+use std::process::id;
+
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Clone, Copy, Debug)]
@@ -35,7 +37,7 @@ impl SamplingRng {
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |duration| duration.as_nanos() as u64);
-        Self::seeded(nanos ^ (std::process::id() as u64).rotate_left(17))
+        Self::seeded(nanos ^ (id() as u64).rotate_left(17))
     }
 
     fn unit_f64(&mut self) -> f64 {
@@ -213,7 +215,7 @@ mod tests {
             samples_a
                 .iter()
                 .copied()
-                .collect::<std::collections::HashSet<_>>()
+                .collect::<HashSet<_>>()
                 .len()
                 > 1
         );

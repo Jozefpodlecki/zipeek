@@ -1,13 +1,15 @@
+use zipeek_browser::local_speech::configure_origin;
+
 use web_sys::Document;
 
 use crate::AppEnvironment;
 
 pub fn setup(environment: &AppEnvironment) {
     match environment.window.location().origin() {
-        Ok(origin) => zipeek_browser::local_speech::configure_origin(&environment.window, &origin),
+        Ok(origin) => configure_origin(&environment.window, &origin),
         Err(error) => {
             log::warn!("Could not determine local speech origin: {error:?}");
-            zipeek_browser::local_speech::configure_origin(&environment.window, "");
+            configure_origin(&environment.window, "");
         }
     }
 

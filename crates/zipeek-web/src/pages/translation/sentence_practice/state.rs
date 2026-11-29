@@ -1,4 +1,6 @@
-use crate::services::ai::AiRuntime;
+use web_sys::Storage;
+
+use crate::services::{ai::AiRuntime, randomness::random_bool};
 
 use std::{cell::RefCell, rc::Rc};
 
@@ -138,7 +140,7 @@ impl Reducible for TranslationSession {
 }
 
 pub(super) struct TranslationRuntime {
-    pub first_direction_is_chinese: bool,
+    pub first_direction_is_chinese: Result<bool, String>,
     pub next_instance_id: u64,
     pub request_epoch: u64,
     pub pending_instance: Option<ExerciseInstance>,
@@ -147,7 +149,7 @@ pub(super) struct TranslationRuntime {
 impl TranslationRuntime {
     pub fn new() -> Self {
         Self {
-            first_direction_is_chinese: js_sys::Math::random() >= 0.5,
+            first_direction_is_chinese: random_bool(),
             next_instance_id: 0,
             request_epoch: 0,
             pending_instance: None,
@@ -161,7 +163,7 @@ pub(super) struct TranslationController {
     pub session: UseReducerHandle<TranslationSession>,
     pub runtime: Rc<RefCell<TranslationRuntime>>,
     pub word_queries: WordQueryService,
-    pub storage: web_sys::Storage,
+    pub storage: Storage,
     pub round_limit: Option<u32>,
     pub quiz_session: QuizSessionContext,
 }

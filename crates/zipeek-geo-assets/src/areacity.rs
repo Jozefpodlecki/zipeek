@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use std::{
     collections::{HashMap, HashSet},
     fs,
@@ -550,7 +551,7 @@ fn extract(archive: &Path, target: &Path) -> Result<()> {
                     String::from_utf8_lossy(&status.stderr)
                 ));
             }
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) if error.kind() == ErrorKind::NotFound => continue,
             Err(error) => return Err(error.to_string()),
         }
     }

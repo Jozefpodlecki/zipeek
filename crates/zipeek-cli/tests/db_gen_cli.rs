@@ -1,3 +1,4 @@
+use std::fs::{create_dir_all, remove_dir};
 use std::process::Command;
 
 #[test]
@@ -26,7 +27,7 @@ fn generator_cli_rejects_existing_output() -> Result<(), Box<dyn std::error::Err
         "zipeek-cli-existing-artifact-{}",
         std::process::id()
     ));
-    std::fs::create_dir_all(&output)?;
+    create_dir_all(&output)?;
     let result = Command::new(env!("CARGO_BIN_EXE_zipeek-cli"))
         .arg("db-gen")
         .arg("generate")
@@ -35,7 +36,7 @@ fn generator_cli_rejects_existing_output() -> Result<(), Box<dyn std::error::Err
         .output()?;
     assert!(!result.status.success());
     assert!(String::from_utf8_lossy(&result.stderr).contains("already exists"));
-    std::fs::remove_dir(&output)?;
+    remove_dir(&output)?;
     Ok(())
 }
 

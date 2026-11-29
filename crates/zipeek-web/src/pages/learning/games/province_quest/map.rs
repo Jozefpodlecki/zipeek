@@ -1,3 +1,4 @@
+use std::mem::take;
 use std::{collections::HashMap, rc::Rc};
 
 use wasm_bindgen::JsCast;
@@ -213,7 +214,7 @@ pub fn region_map(props: &RegionMapProps) -> Html {
         let on_select = props.on_select.clone();
         let suppress_click = suppress_click.clone();
         Callback::from(move |id: String| {
-            let was_suppressed = std::mem::take(&mut *suppress_click.borrow_mut());
+            let was_suppressed = take(&mut *suppress_click.borrow_mut());
             if !was_suppressed {
                 on_select.emit(id);
             }

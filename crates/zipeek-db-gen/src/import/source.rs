@@ -1,3 +1,5 @@
+use std::str::from_utf8;
+
 use serde::Deserialize;
 
 use super::ImportError;
@@ -58,7 +60,7 @@ pub(super) fn parse(bytes: &[u8]) -> Result<Vec<(SourceEntry, String)>, ImportEr
             b'}' => {
                 depth -= 1;
                 if depth == 0 {
-                    let raw = std::str::from_utf8(&bytes[start..=index])
+                    let raw = from_utf8(&bytes[start..=index])
                         .map_err(|_| ImportError::Provenance)?;
                     originals.push(raw.to_owned());
                 }

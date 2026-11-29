@@ -1,3 +1,4 @@
+use std::time::Duration;
 use std::future::Future;
 
 use tracing::warn;
@@ -43,7 +44,7 @@ where
                     return Err(error);
                 }
                 warn!(word_id, sense_order, attempt = number, max_attempts = MAX_CLASSIFICATION_ATTEMPTS, %error, "invalid classification response; retrying same sense");
-                tokio::time::sleep(std::time::Duration::from_millis(250 * number as u64)).await;
+                tokio::time::sleep(Duration::from_millis(250 * number as u64)).await;
             }
         }
     }

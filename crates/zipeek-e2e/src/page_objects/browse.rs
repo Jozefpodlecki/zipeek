@@ -1,5 +1,4 @@
 use crate::js_scripts::page_objects::BROWSE_SEARCH_SNAPSHOT_01;
-use crate::js_scripts::page_objects::BROWSE_SET_SEARCH_QUERY_01;
 use crate::page_objects::{WebDriverActions, WebElementQueryActions};
 use std::time::{Duration, Instant};
 
@@ -189,13 +188,10 @@ pub async fn wait_for_at_least_words(driver: &WebDriver, minimum: usize) -> Harn
 }
 
 pub async fn set_search_query(driver: &WebDriver, query: &str) -> HarnessResult<()> {
-    let changed = driver
-        .execute(BROWSE_SET_SEARCH_QUERY_01, vec![query.into()])
-        .await?
-        .convert::<bool>()?;
-    if !changed {
-        return Err("Browse search input was not rendered".into());
-    }
+    let input = driver.query_named(QUERY, "Browse search input").await?;
+    input.send_keys(Key::Control + "a").await?;
+    input.send_keys(Key::Backspace).await?;
+    input.send_keys(query).await?;
     Ok(())
 }
 

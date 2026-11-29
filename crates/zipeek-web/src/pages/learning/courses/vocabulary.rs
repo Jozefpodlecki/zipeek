@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use super::track_navigation::{CourseTrack, CourseTrackNavigation};
 use crate::{
     components::providers::word_sets_provider::WordSetsCommand,
@@ -101,7 +103,7 @@ pub fn vocabulary_course_page() -> Html {
                             let word_queries = word_queries.clone();
                             let cache = cache.clone();
                             let state = state.clone();
-                            wasm_bindgen_futures::spawn_local(async move {
+                            spawn_local(async move {
                                 let result = async {
                                     let course = COURSES.get(index).ok_or_else(|| {
                                         "Vocabulary collection unavailable".to_owned()
@@ -191,6 +193,7 @@ pub fn vocabulary_course_page() -> Html {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
     use super::*;
 
     #[test]
@@ -201,7 +204,7 @@ mod tests {
         assert_eq!(WORD_SET_SIZE, 200);
         for region in &COURSES {
             let total = region.readings.len().div_ceil(WORD_SET_SIZE);
-            let names: std::collections::BTreeSet<_> = (0..total)
+            let names: BTreeSet<_> = (0..total)
                 .map(|index| word_set_name(region.title, index, total))
                 .collect();
             assert_eq!(names.len(), total);
@@ -212,7 +215,7 @@ mod tests {
     #[test]
     fn all_one_hundred_regions_have_acquirable_collections() {
         assert_eq!(COURSES.len(), 100);
-        let titles: std::collections::BTreeSet<_> =
+        let titles: BTreeSet<_> =
             COURSES.iter().map(|course| course.title).collect();
         assert_eq!(titles.len(), 100);
     }
@@ -220,7 +223,7 @@ mod tests {
     #[test]
     fn authored_groups_have_unique_nonempty_hanzi() {
         for course in &COURSES {
-            let unique: std::collections::BTreeSet<_> = course.hanzi.iter().collect();
+            let unique: BTreeSet<_> = course.hanzi.iter().collect();
             assert!(course.hanzi.len() >= 10);
             assert_eq!(unique.len(), course.hanzi.len());
         }

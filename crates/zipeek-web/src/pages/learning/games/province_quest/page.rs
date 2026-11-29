@@ -1,3 +1,4 @@
+use web_sys::HtmlSelectElement;
 use std::rc::Rc;
 
 use wasm_bindgen_futures::spawn_local;
@@ -122,7 +123,7 @@ pub fn province_quest_page() -> Html {
     let on_parent = {
         let state = state.clone();
         Callback::from(move |event: Event| {
-            let input: web_sys::HtmlSelectElement = event.target_unchecked_into();
+            let input: HtmlSelectElement = event.target_unchecked_into();
             let value = input.value();
             state.dispatch(ProvinceQuestAction::SetActiveProvince(
                 (!value.is_empty()).then_some(value),

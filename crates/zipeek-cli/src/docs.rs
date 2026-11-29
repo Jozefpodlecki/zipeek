@@ -68,11 +68,13 @@ fn title_from_markdown(path: &PathBuf) -> io::Result<Option<String>> {
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
+    use std::process::id;
     use super::*;
     #[test]
     fn indexes_nested_documents_and_binary_assets_without_copying() {
         let temporary =
-            std::env::temp_dir().join(format!("zipeek-docs-publisher-{}", std::process::id()));
+            temp_dir().join(format!("zipeek-docs-publisher-{}", id()));
         let nested = temporary.join("docs/architecture/data");
         fs::create_dir_all(&nested).unwrap();
         fs::write(nested.join("design.md"), "# Design\nImportant content").unwrap();
@@ -95,7 +97,7 @@ mod tests {
 
     #[test]
     fn detects_markdown_title() {
-        let root = std::env::temp_dir().join(format!("zipeek-docs-test-{}", std::process::id()));
+        let root = temp_dir().join(format!("zipeek-docs-test-{}", id()));
         fs::create_dir_all(&root).unwrap();
         let doc = root.join("a.md");
         fs::write(&doc, "text\n# Meaningful heading\n").unwrap();

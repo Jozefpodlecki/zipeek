@@ -1,3 +1,5 @@
+use std::iter::once;
+
 use std::collections::BTreeSet;
 
 use zipeek_core::Word;
@@ -36,7 +38,7 @@ pub(super) fn reading_for_character(
     preferred: &Word,
     vocabulary: &[Word],
 ) -> String {
-    std::iter::once(preferred)
+    once(preferred)
         .chain(vocabulary.iter())
         .find_map(|word| {
             let characters: Vec<char> = word.simplified.chars().collect();

@@ -1,3 +1,5 @@
+use js_sys::Function;
+
 use js_sys::{Array, ArrayBuffer, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
@@ -11,7 +13,7 @@ pub(super) struct RecordingDeadline {
 impl RecordingDeadline {
     pub fn new(
         window: &Window,
-        resolve: &js_sys::Function,
+        resolve: &Function,
         maximum_ms: i32,
     ) -> Result<Self, JsValue> {
         let timer =

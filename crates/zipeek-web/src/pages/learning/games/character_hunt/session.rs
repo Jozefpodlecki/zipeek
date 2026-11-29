@@ -1,3 +1,6 @@
+use gloo::timers::callback::Timeout;
+use chrono::Utc;
+
 use yew::prelude::*;
 use zipeek_exercises::character_hunt::{Candidate, Difficulty};
 
@@ -26,7 +29,7 @@ pub(super) fn hunt_session(props: &HuntSessionProps) -> Html {
     let rounds = props.rounds;
     let seed = props
         .instance_seed
-        .unwrap_or_else(|| chrono::Utc::now().timestamp_millis() as u64);
+        .unwrap_or_else(|| Utc::now().timestamp_millis() as u64);
     let session = use_reducer(move || HuntState::new(candidates, difficulty, rounds, seed));
 
     {
@@ -38,7 +41,7 @@ pub(super) fn hunt_session(props: &HuntSessionProps) -> Html {
                     None
                 } else {
                     let session = session.clone();
-                    Some(gloo::timers::callback::Timeout::new(950, move || {
+                    Some(Timeout::new(950, move || {
                         session.dispatch(HuntAction::ClearHint);
                     }))
                 };

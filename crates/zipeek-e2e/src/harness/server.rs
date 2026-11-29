@@ -1,5 +1,5 @@
 #[cfg(test)]
-use crate::artifacts::run_directory;
+use crate::harness::artifacts::run_directory;
 use std::fs;
 use std::{
     fs::File,
@@ -390,15 +390,19 @@ pub(super) fn start(kind: SuiteKind, output: &Path) -> HarnessResult<BuiltWeb> {
 
 #[cfg(test)]
 mod tests {
+    use std::time::SystemTime;
+    use std::env::temp_dir;
+    use std::process::id;
+    use std::time::UNIX_EPOCH;
     use super::*;
 
     #[test]
     fn dictionary_preflight_rejects_missing_and_incorrect_assets() -> HarnessResult<()> {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-e2e-db-preflight-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)?
+            id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)?
                 .as_nanos()
         ));
         let static_dir = root.join("zipeek-web/static");
@@ -434,7 +438,7 @@ mod tests {
     #[test]
     fn dictionary_preflight_rejects_unsafe_manifest_paths() -> HarnessResult<()> {
         let root =
-            std::env::temp_dir().join(format!("zipeek-e2e-db-unsafe-{}", std::process::id()));
+            temp_dir().join(format!("zipeek-e2e-db-unsafe-{}", id()));
         let static_dir = root.join("zipeek-web/static");
         fs::create_dir_all(&static_dir)?;
         fs::write(

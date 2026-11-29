@@ -1,3 +1,5 @@
+use crate::services::word_sets::find;
+use js_sys::encode_uri_component;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -34,7 +36,7 @@ fn candidate_row(props: &CandidateProps) -> Html {
     let dictionary = hit.dictionary.as_ref();
     let search = format!(
         "#/browse?query={}",
-        js_sys::encode_uri_component(&hit.candidate)
+        encode_uri_component(&hit.candidate)
     );
     let save = props.save_action.as_ref();
     html! {
@@ -86,7 +88,7 @@ pub(super) fn recognition_results(props: &RecognitionResultsProps) -> Html {
                 .sets
                 .as_ref()
                 .ok()
-                .and_then(|items| crate::services::word_sets::find(items, target))
+                .and_then(|items| find(items, target))
         })
         .cloned();
     let on_add_word = {

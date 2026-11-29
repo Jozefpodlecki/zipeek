@@ -166,6 +166,7 @@ pub(super) fn icon_count() -> usize {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
     use super::*;
 
     #[test]
@@ -185,7 +186,7 @@ mod tests {
         let identifiers = ASSOCIATIONS
             .iter()
             .map(|entry| entry.key)
-            .collect::<std::collections::BTreeSet<_>>();
+            .collect::<BTreeSet<_>>();
         assert_eq!(identifiers.len(), ASSOCIATIONS.len());
         assert!(ASSOCIATIONS.iter().all(|entry| !entry.words.is_empty()));
     }

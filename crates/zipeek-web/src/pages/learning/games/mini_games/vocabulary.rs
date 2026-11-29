@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use crate::hooks::use_query_params;
 use std::{
     cell::Cell,
@@ -114,7 +116,7 @@ pub(super) fn use_game_vocabulary() -> (GameVocabulary, Vec<UserWordSet>) {
             loaded.set(None);
             if let Some(source) = source.clone() {
                 if source != GameSource::Starter {
-                    wasm_bindgen_futures::spawn_local(async move {
+                    spawn_local(async move {
                         let result = load_words(&word_queries, &source).await;
                         if pending.get() {
                             loaded.set(Some(Rc::new(LoadedWords { source, result })));

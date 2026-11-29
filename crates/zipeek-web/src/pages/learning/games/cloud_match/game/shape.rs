@@ -71,6 +71,7 @@ pub(super) fn view(variant: usize, gradient_id: &str) -> Html {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
     use super::*;
 
     #[test]
@@ -85,7 +86,7 @@ mod tests {
                     .unwrap()
                     .1
             })
-            .collect::<std::collections::BTreeSet<_>>();
+            .collect::<BTreeSet<_>>();
         assert_eq!(lower_segments.len(), 12);
     }
 
@@ -94,7 +95,7 @@ mod tests {
         let distinct = SILHOUETTES
             .iter()
             .copied()
-            .collect::<std::collections::BTreeSet<_>>();
+            .collect::<BTreeSet<_>>();
         assert_eq!(distinct.len(), 8);
         assert!(
             SILHOUETTES

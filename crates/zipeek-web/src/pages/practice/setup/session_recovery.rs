@@ -4,6 +4,51 @@ use yew_router::prelude::Link;
 
 use crate::{route::Route, services::practice_session_store::PracticeSession};
 
+
+#[derive(Properties, PartialEq)]
+struct PracticeSessionProgressProps {
+    session: PracticeSession,
+}
+
+#[function_component(PracticeSessionProgress)]
+fn practice_session_progress(props: &PracticeSessionProgressProps) -> Html {
+    let session = &props.session;
+    if session.is_completed() {
+        return html! {
+            <p data-component="practice-session-progress" data-state="completed" class="text-sm text-muted">
+                {"Results ready to recover"}
+            </p>
+        };
+    }
+    if session.session_mode.is_endless() {
+        return html! {
+            <p data-component="practice-session-progress" data-state="endless" class="text-sm text-muted">
+                {format!("{} completed · Endless", session.current)}
+            </p>
+        };
+    }
+    let total = session.steps.len();
+    let completed = session.current.min(total);
+    let percentage = if total == 0 { 0 } else { 100 * completed / total };
+    html! {
+        <div data-component="practice-session-progress" data-state="in-progress" class="space-y-2" aria-label="Practice progress">
+            <div class="flex items-center justify-between text-sm text-muted">
+                <span>{"Progress"}</span>
+                <span>{format!("{completed} / {total}")}</span>
+            </div>
+            <div
+                class="h-2 overflow-hidden rounded-full bg-raised"
+                role="progressbar"
+                aria-valuemin="0"
+                aria-valuemax={total.to_string()}
+                aria-valuenow={completed.to_string()}
+            >
+                <div class="h-full rounded-full bg-brand-action" style={format!("width: {percentage}%")}></div>
+            </div>
+        </div>
+    }
+}
+
 #[derive(Properties, PartialEq)]
 pub(super) struct PracticeSessionRecoveryProps {
     pub session: Option<PracticeSession>,
@@ -20,6 +65,7 @@ pub(super) fn practice_session_recovery(props: &PracticeSessionRecoveryProps) ->
     html! {
         <section
             data-component="practice-setup-page"
+            data-state="recovery"
             data-practice-session-blocked=""
             class="flex min-h-[calc(100dvh-var(--topbar-height)-2rem)] w-full items-center justify-center px-4 py-6"
         >
@@ -28,20 +74,7 @@ pub(super) fn practice_session_recovery(props: &PracticeSessionRecoveryProps) ->
 
                 <div class="mt-5 space-y-5">
                     {if let Some(session) = &props.session {
-                        if session.is_completed() {
-                            html! { <p class="text-sm text-muted">{"Results ready to recover"}</p> }
-                        } else if session.session_mode.is_endless() {
-                            html! { <p class="text-sm text-muted">{format!("{} completed · Endless", session.current)}</p> }
-                        } else {
-                            let total = session.steps.len();
-                            let completed = session.current.min(total);
-                            html! { <div class="space-y-2" aria-label="Practice progress">
-                                <div class="flex items-center justify-between text-sm text-muted"><span>{"Progress"}</span><span>{format!("{completed} / {total}")}</span></div>
-                                <div class="h-2 overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuemin="0" aria-valuemax={total.to_string()} aria-valuenow={completed.to_string()}>
-                                    <div class="h-full rounded-full bg-brand-action" style={format!("width: {}%", if total == 0 { 0 } else { 100 * completed / total })}></div>
-                                </div>
-                            </div> }
-                        }
+                        html! { <PracticeSessionProgress session={session.clone()} /> }
                     } else { Html::default() }}
                     {if let Some(warning) = &props.warning { html! { <p role="alert" class="text-sm text-red-400">{warning}</p> } } else { Html::default() }}
 
@@ -62,6 +95,7 @@ pub(super) fn practice_session_recovery(props: &PracticeSessionRecoveryProps) ->
                         <button
                             type="button"
                             aria-label="Delete saved session" title="Delete saved session"
+                            data-action="discard-practice-session"
                             onclick={props.on_discard_session.clone()}
                             class="inline-flex size-11 items-center justify-center rounded-xl border border-line text-muted transition hover:bg-raised hover:text-ink disabled:opacity-50"
                             disabled={props.session.is_none()}
@@ -72,6 +106,7 @@ pub(super) fn practice_session_recovery(props: &PracticeSessionRecoveryProps) ->
                             html! {
                                 <button
                                     type="button"
+                                    data-action="clear-invalid-practice-sessions"
                                     onclick={props.on_clear_invalid_records.clone()}
                                     class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-4 py-3 font-semibold transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                                 >
@@ -84,6 +119,7 @@ pub(super) fn practice_session_recovery(props: &PracticeSessionRecoveryProps) ->
                         }}
                         {if props.session.is_none() || props.warning.is_some() { html! { <button
                             type="button"
+                            data-action="retry-practice-session-inventory"
                             onclick={props.on_retry.clone()}
                             class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-4 py-3 font-semibold transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                         >

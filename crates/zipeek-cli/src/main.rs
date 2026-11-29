@@ -1,3 +1,4 @@
+use std::env::var_os;
 mod archive;
 mod asset_preflight;
 mod build;
@@ -22,7 +23,7 @@ use crate::command::{Cli, run};
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let filter = match std::env::var_os("RUST_LOG") {
+    let filter = match var_os("RUST_LOG") {
         Some(_) => match tracing_subscriber::EnvFilter::try_from_default_env() {
             Ok(filter) => filter,
             Err(error) => {

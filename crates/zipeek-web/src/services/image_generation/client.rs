@@ -1,3 +1,4 @@
+use gloo::timers::callback::Timeout;
 use gloo::net::http::Request;
 use gloo::net::http::Response;
 use zipeek_services::image::ImageService;
@@ -57,7 +58,7 @@ pub(crate) async fn generate(
     }
     for _ in 0..90 {
         let (sender, receiver) = futures::channel::oneshot::channel();
-        let timer = gloo::timers::callback::Timeout::new(2000, move || {
+        let timer = Timeout::new(2000, move || {
             let _ = sender.send(());
         });
         let _ = receiver.await;

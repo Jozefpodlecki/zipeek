@@ -1,3 +1,8 @@
+use std::env::{var, var_os};
+use std::io::ErrorKind;
+use std::time::{Duration, SystemTime};
+use std::time::UNIX_EPOCH;
+
 use crate::harness::{
     AppRoute, BrowserKind, BrowserViewport, ChromeDevTools, FixtureClient, FixtureScenario,
 };
@@ -40,11 +45,7 @@ impl ScenarioContext {
     }
 
     pub async fn open(&self, route: AppRoute) -> HarnessResult<()> {
-        self.driver.goto(route.url(&self.base_url)).await?;
-        self.driver
-            .query_single("[data-component='app-shell']")
-            .await?;
-        Ok(())
+        self.open_route(&route.hash_path()).await
     }
 
     pub async fn open_route(&self, path: &str) -> HarnessResult<()> {
@@ -54,6 +55,7 @@ impl ScenarioContext {
         let marker = ROUTES
             .iter()
             .find(|case| case.path == route_path)
+            .or_else(|| ROUTES.iter().find(|case| case.matches_path(route_path)))
             .map_or("[data-component='app-shell']", |case| case.marker);
         self.driver.query_single(marker).await?;
         Ok(())
@@ -72,7 +74,7 @@ impl ScenarioContext {
     }
 
     pub async fn checkpoint(&self, label: &str) -> HarnessResult<()> {
-        if std::env::var_os("ZIPEEK_E2E_RECORD").as_deref() == Some(std::ffi::OsStr::new("0")) {
+        if var_os("ZIPEEK_E2E_RECORD").as_deref() == Some(std::ffi::OsStr::new("0")) {
             return Ok(());
         }
         if !valid_checkpoint_label(label) {
@@ -82,13 +84,13 @@ impl ScenarioContext {
         fs::create_dir_all(&directory)?;
         let index = match fs::read_to_string(directory.join("steps.jsonl")) {
             Ok(content) => content.lines().count(),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => 0,
+            Err(error) if error.kind() == ErrorKind::NotFound => 0,
             Err(error) => return Err(format!("Cannot read previous E2E timeline: {error}").into()),
         };
         if index >= 100 {
             return Err("E2E evidence checkpoint limit exceeded".into());
         }
-        let screenshot = if std::env::var("ZIPEEK_E2E_SCREENSHOTS").as_deref() != Ok("0") {
+        let screenshot = if var("ZIPEEK_E2E_SCREENSHOTS").as_deref() != Ok("0") {
             let filename = format!("{index:03}-{label}.png");
             self.driver.screenshot(&directory.join(&filename)).await?;
             Some(filename)
@@ -99,8 +101,8 @@ impl ScenarioContext {
             "index": index,
             "label": label,
             "screenshot": screenshot,
-            "unix_ms": std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)?.as_millis(),
+            "unix_ms": SystemTime::now()
+                .duration_since(UNIX_EPOCH)?.as_millis(),
         });
         use std::io::Write;
         writeln!(
@@ -126,12 +128,12 @@ impl ScenarioContext {
     }
 
     pub async fn configure_image_exercise_fixtures(&self) -> HarnessResult<()> {
-        self.configure_ai_fixture("success").await?;
+        self.add_init_script("Math.random = () => 0.3141592653589793;").await?;
         let applied = self
             .driver
             .execute(
                 CONFIGURE_IMAGE_EXERCISE_FIXTURES,
-                vec![self.image_url.clone().into(), self.ai_url.clone().into()],
+                vec![format!("{}image-fixture", self.ai_url.trim_end_matches("v1/")).into(), self.ai_url.clone().into()],
             )
             .await?
             .convert::<bool>()?;
@@ -227,7 +229,7 @@ impl ScenarioContext {
     }
 
     async fn enter_application(&self) -> HarnessResult<()> {
-        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(15);
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
         loop {
             if !self
                 .driver
@@ -251,12 +253,12 @@ impl ScenarioContext {
                     .unwrap_or_else(|_| "unknown".into());
                 return Err(format!("Neither landing entry nor database boundary appeared within 15 seconds at {address}").into());
             }
-            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+            tokio::time::sleep(Duration::from_millis(200)).await;
         }
     }
 
     async fn wait_for_database(&self) -> HarnessResult<()> {
-        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(45);
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(45);
         loop {
             let state = self.driver.find_all_css("[data-database-state]").await?;
             if state.len() > 1 {
@@ -295,7 +297,7 @@ impl ScenarioContext {
                 )
                 .into());
             }
-            tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+            tokio::time::sleep(Duration::from_millis(250)).await;
         }
     }
 

@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use crate::hooks::use_app_environment;
 use crate::{
     contexts::database::{DatabaseCommands, DatabaseStatus, Dictionary},
@@ -84,7 +86,7 @@ pub fn database_provider(props: &DatabaseProviderProps) -> Html {
             let pending = owner.clone();
             let document = document.clone();
             let services = services.clone();
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 let result = Database::open(&document, &services).await;
                 if !pending.borrow().gate.accepts(request) {
                     return;

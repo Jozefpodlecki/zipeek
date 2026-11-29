@@ -1,3 +1,5 @@
+use zipeek_exercises::definition::definition as exercise_definition;
+
 use crate::models::AnswerPolicy;
 use crate::reducers::practice_setup_flow::QUICK_EXERCISES;
 use crate::services::word_sets::WordSetId;
@@ -113,7 +115,7 @@ impl PracticeProfile {
         draft.exercise_ids.clear();
         for id in &self.exercises {
             if !draft.exercise_ids.insert(id.clone())
-                || zipeek_exercises::definition::definition(id).is_none()
+                || exercise_definition(id).is_none()
             {
                 return Err("Saved profile has an unknown or duplicate exercise".to_owned());
             }

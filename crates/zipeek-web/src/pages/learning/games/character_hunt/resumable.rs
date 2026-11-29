@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use std::{cell::Cell, collections::HashMap, rc::Rc};
 
 use crate::{
@@ -36,7 +38,7 @@ pub fn resumable_character_hunt(props: &ResumableCharacterHuntProps) -> Html {
             let pending = active.clone();
             let source = source.clone();
             candidates.set(None);
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 let loaded = load_candidates(&word_queries, &source).await;
                 if pending.get() {
                     candidates.set(Some((source, loaded)));

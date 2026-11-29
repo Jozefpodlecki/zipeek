@@ -1,3 +1,5 @@
+use std::str::from_utf8;
+
 use serde::Deserialize;
 
 use crate::AiClientError;
@@ -68,7 +70,7 @@ impl SseDecoder {
             if line.last() == Some(&b'\r') {
                 line.pop();
             }
-            let line = std::str::from_utf8(&line)
+            let line = from_utf8(&line)
                 .map_err(|_| AiClientError("AI stream contains invalid UTF-8".to_owned()))?;
             if line.is_empty() {
                 self.dispatch(on_delta)?;

@@ -1,3 +1,6 @@
+use std::env::var;
+use std::str::from_utf8;
+
 use crate::audio_codec::InputFormat;
 
 use std::{
@@ -30,7 +33,7 @@ pub fn router(speech: Speech) -> Router {
 }
 
 pub fn bind_address() -> Result<SocketAddr, String> {
-    let port = std::env::var("ZIPEEK_SPEECH_PORT")
+    let port = var("ZIPEEK_SPEECH_PORT")
         .unwrap_or_else(|_| "8799".into())
         .parse::<u16>()
         .map_err(|_| "ZIPEEK_SPEECH_PORT must be a valid TCP port".to_owned())?;
@@ -316,7 +319,7 @@ async fn synthesize(
     if body.len() > MAX_TEXT_BYTES {
         return error_response(SpeechError::Invalid("text payload too large"));
     }
-    let text = match std::str::from_utf8(&body) {
+    let text = match from_utf8(&body) {
         Ok(text) => text,
         Err(_) => return error_response(SpeechError::Invalid("text must be UTF-8")),
     };

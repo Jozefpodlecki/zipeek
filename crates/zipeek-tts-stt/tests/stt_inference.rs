@@ -1,3 +1,4 @@
+use std::env::var_os;
 mod common;
 
 use std::time::Duration;
@@ -8,7 +9,7 @@ use common::{REFERENCE_TEXT, Server, normalize_transcript, read_reference_wav};
 #[ignore = "requires downloaded Qwen3-ASR safetensors; transcribes embedded Mandarin WAV with full neural inference"]
 fn transcribes_actual_mandarin_speech_over_http() {
     assert!(
-        std::env::var_os("ZIPEEK_CANDLE_STT_MODEL").is_some(),
+        var_os("ZIPEEK_CANDLE_STT_MODEL").is_some(),
         "set ZIPEEK_CANDLE_STT_MODEL"
     );
     let wav = read_reference_wav();

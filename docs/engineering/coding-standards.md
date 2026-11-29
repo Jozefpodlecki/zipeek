@@ -52,6 +52,16 @@ testing strategy in [testing/TESTING.md](../testing-quality/acceptance/testing.m
 - Keep imports needed by a module at its boundary rather than inside event
   callbacks, effects or render expressions. Preserve a local import only when
   its limited scope serves a concrete purpose.
+- Import application and dependency types, functions, and enums explicitly when
+  used in implementation logic. For example, use `BTreeSet` after importing
+  `std::collections::BTreeSet`, call an imported
+  `supports_resumable_session_host`, and prefer `DashboardPreset::Activity` or
+  `DatabaseBackend::Browser` after importing the enum instead of repeating
+  fully qualified application paths. Preserve qualification to avoid ambiguity.
+- Namespace-oriented APIs such as `serde_json::from_str` and
+  `serde_json::to_string` are intentional qualified calls and are excluded
+  from mechanical import-shortening audits. Apply the same clarity test to
+  other serialization APIs rather than importing everything indiscriminately.
 
 ### Modules and platform API boundaries
 
@@ -74,6 +84,32 @@ testing strategy in [testing/TESTING.md](../testing-quality/acceptance/testing.m
 - A source-level Node pass is not a substitute for a target-specific Rust build;
   WASM/browser APIs require `cargo check --target wasm32-unknown-unknown`
   and browser acceptance before a release can be considered verified.
+
+### Randomness, dates, and JavaScript interop
+
+- Prefer the existing Rust randomness facilities over direct
+  `js_sys::Math::random()` calls for Zipeek-owned application behavior. In
+  `zipeek-web`, `getrandom` is already available for entropy; do not assume
+  that a transitive `rand` entry in `Cargo.lock` makes `rand` a direct
+  dependency. Adding `rand` or changing dependencies requires approval under
+  AGENTS. Handle entropy failures explicitly and avoid biased bounded sampling.
+- Preserve seeded, reproducible gameplay and test behavior. Do not replace a
+  domain RNG stream with browser randomness, change its draw order, or alter
+  seed semantics as part of an import or API cleanup. Draw entropy only where
+  a nondeterministic seed is intended, then use the approved deterministic
+  domain RNG for gameplay.
+- Prefer the existing `chrono` crate for Rust-owned date/time values,
+  timestamps, parsing, formatting, arithmetic, and UTC comparisons rather
+  than using `js_sys::Date` as an application-level date utility. Use types
+  such as `DateTime<Utc>` and `Utc::now()` when they meet the contract, and
+  avoid repeated fully qualified type paths through explicit imports.
+- Keep `js_sys::Date` or typed browser APIs at a narrow interoperability
+  boundary when JavaScript date objects, browser locale/time-zone behavior,
+  or platform-specific semantics are actually required. `chrono::Utc` is not
+  a substitute for the user's local time zone or localized browser formatting;
+  conversions must make units, offsets, and time-zone assumptions explicit.
+  Do not change observable date output or clock semantics during a style-only
+  cleanup.
 
 ### Stateful Yew feature components
 

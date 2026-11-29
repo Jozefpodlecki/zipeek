@@ -1,3 +1,5 @@
+use std::iter::once;
+
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ai_protocol::sentence_analysis::SentenceAnalysis;
@@ -29,7 +31,7 @@ pub(super) fn translation_results(props: &TranslationResultsProps) -> Html {
         .analysis
         .as_ref()
         .map_or(&[][..], |analysis| analysis.alternatives.as_slice());
-    let variants = std::iter::once(props.result.as_str())
+    let variants = once(props.result.as_str())
         .filter(|text| !text.is_empty())
         .chain(alternatives.iter().map(String::as_str));
 

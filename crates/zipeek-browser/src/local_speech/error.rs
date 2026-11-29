@@ -1,3 +1,5 @@
+use js_sys::Reflect;
+
 use std::fmt;
 use wasm_bindgen::JsValue;
 
@@ -17,7 +19,7 @@ pub enum SpeechError {
 
 impl SpeechError {
     pub fn from_browser_error(error: &JsValue) -> Self {
-        let name = js_sys::Reflect::get(error, &JsValue::from_str("name"))
+        let name = Reflect::get(error, &JsValue::from_str("name"))
             .ok()
             .and_then(|value| value.as_string());
         match name.as_deref() {

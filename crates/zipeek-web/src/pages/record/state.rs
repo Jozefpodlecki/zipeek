@@ -2,6 +2,8 @@ use std::rc::Rc;
 use yew::Reducible;
 use zipeek_core::Word;
 
+use crate::services::randomness::random_index;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct RecordingId(pub(super) u64);
 
@@ -12,16 +14,15 @@ pub(super) enum RecordingStage {
     Recognizing,
 }
 
-fn pick_word(words: &[Word], previous: Option<&Word>) -> Option<Word> {
+fn pick_word(words: &[Word], previous: Option<&Word>) -> Result<Option<Word>, String> {
     if words.is_empty() {
-        return None;
+        return Ok(None);
     }
-    let mut index = (js_sys::Math::random() * words.len() as f64) as usize;
-    index = index.min(words.len() - 1);
+    let mut index = random_index(words.len())?;
     if words.len() > 1 && previous.is_some_and(|last| last.id == words[index].id) {
         index = (index + 1) % words.len();
     }
-    Some(words[index].clone())
+    Ok(Some(words[index].clone()))
 }
 
 pub(super) fn comparable(text: &str) -> String {
@@ -133,17 +134,31 @@ impl Reducible for RecordState {
                 next.loading = false;
                 match result {
                     Ok(words) if !words.is_empty() => {
-                        next.selected = pick_word(&words, None);
+                        match pick_word(&words, None) {
+                            Ok(selected) => {
+                                next.selected = selected;
+                                next.error = None;
+                            }
+                            Err(error) => {
+                                next.selected = None;
+                                next.error = Some(error);
+                            }
+                        }
                         next.pool = words;
-                        next.error = None;
                     }
                     Ok(_) => next.error = Some("No words found for this HSK bank.".into()),
                     Err(message) => next.error = Some(message),
                 }
             }
             RecordAction::NextWord => {
-                next.selected = pick_word(&next.pool, next.selected.as_ref());
                 next.clear_speech();
+                match pick_word(&next.pool, next.selected.as_ref()) {
+                    Ok(selected) => {
+                        next.selected = selected;
+                        next.error = None;
+                    }
+                    Err(error) => next.error = Some(error),
+                }
             }
             RecordAction::BeginPlayback(kind) => {
                 if next.stage == RecordingStage::Idle {

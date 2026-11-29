@@ -1,3 +1,5 @@
+use js_sys::Reflect;
+
 use thiserror::Error;
 use web_sys::Document;
 use web_sys::Url;
@@ -25,7 +27,7 @@ pub struct BaseBundle {
 
 impl BaseBundle {
     pub fn new(asset_base: &str, document: &Document) -> Result<Self, BaseBundleError> {
-        let base_uri = js_sys::Reflect::get(document.as_ref(), &"baseURI".into())
+        let base_uri = Reflect::get(document.as_ref(), &"baseURI".into())
             .ok()
             .and_then(|value| value.as_string())
             .ok_or(BaseBundleError::MissingBaseUri)?;

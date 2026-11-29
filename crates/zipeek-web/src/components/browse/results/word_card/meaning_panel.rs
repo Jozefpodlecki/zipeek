@@ -1,3 +1,7 @@
+use std::cell::Cell;
+use std::rc::Rc;
+use wasm_bindgen_futures::spawn_local;
+
 use crate::components::home::word_spotlight::MeaningNavigator;
 use crate::hooks::use_word_query_service;
 use crate::services::database::DictionaryMeaning;
@@ -20,11 +24,11 @@ pub(super) fn browse_meaning_panel(props: &BrowseMeaningPanelProps) -> Html {
         let selected = selected.clone();
         use_effect_with(props.word_id, move |word_id| {
             let word_id = *word_id;
-            let alive = std::rc::Rc::new(std::cell::Cell::new(true));
+            let alive = Rc::new(Cell::new(true));
             let pending = alive.clone();
             result.set(None);
             selected.set(0);
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 let response = word_queries
                     .meanings(word_id)
                     .await

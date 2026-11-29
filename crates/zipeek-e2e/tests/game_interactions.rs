@@ -1,3 +1,4 @@
+use std::time::Duration;
 use zipeek_e2e::page_objects::WebDriverActions;
 #[path = "cloud_match_scripts.rs"]
 mod cloud_match_scripts;
@@ -223,7 +224,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
         if start.is_enabled().await? {
             break;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        tokio::time::sleep(Duration::from_millis(200)).await;
     }
     zipeek_e2e::e2e_ensure!(
         start.is_enabled().await?,
@@ -255,7 +256,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
         if initialized {
             break;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        tokio::time::sleep(Duration::from_millis(50)).await;
     }
     let starts_offscreen = driver.execute(
         zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_02,
@@ -274,7 +275,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
         if visible_after_entry >= 4 {
             break;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(125)).await;
+        tokio::time::sleep(Duration::from_millis(125)).await;
     }
     zipeek_e2e::e2e_ensure!(
         visible_after_entry >= 4,
@@ -320,7 +321,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
         if initialized {
             break;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        tokio::time::sleep(Duration::from_millis(50)).await;
     }
     zipeek_e2e::e2e_ensure!(
         driver
@@ -367,7 +368,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
             vec!["right".into(), first_id.clone().into()],
         )
         .await?;
-    tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+    tokio::time::sleep(Duration::from_millis(150)).await;
     let matched_fade = driver
         .execute(cloud_match_scripts::MATCH_FADE_ACCESSIBLE, vec![])
         .await?
@@ -443,7 +444,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
         )
         .await?
         .convert::<f64>()?;
-    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
     let paused_after = driver
         .execute(
             zipeek_e2e::js_scripts::games::CLOUD_MOTION_PROGRESS,
@@ -500,14 +501,14 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
                 vec!["left".into(), id.clone().into()],
             )
             .await?;
-        tokio::time::sleep(std::time::Duration::from_millis(80)).await;
+        tokio::time::sleep(Duration::from_millis(80)).await;
         driver
             .execute(
                 zipeek_e2e::js_scripts::games::CLICK_CLOUD_BY_SIDE_AND_PAIR,
                 vec!["right".into(), id.clone().into()],
             )
             .await?;
-        tokio::time::sleep(std::time::Duration::from_millis(80)).await;
+        tokio::time::sleep(Duration::from_millis(80)).await;
     }
     let mut new_wave_ready = false;
     for _ in 0..40 {
@@ -521,7 +522,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
         if new_wave_ready {
             break;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        tokio::time::sleep(Duration::from_millis(50)).await;
     }
     zipeek_e2e::e2e_ensure!(
         new_wave_ready,
@@ -571,7 +572,7 @@ async fn cloud_match_replenishes_without_resetting_survivors(
         if start.is_enabled().await? {
             break;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        tokio::time::sleep(Duration::from_millis(200)).await;
     }
     zipeek_e2e::e2e_ensure!(
         start.is_enabled().await?,
@@ -604,7 +605,7 @@ async fn cloud_match_replenishes_without_resetting_survivors(
         if ready {
             break;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        tokio::time::sleep(Duration::from_millis(50)).await;
     }
     driver
         .execute(
@@ -637,7 +638,7 @@ async fn cloud_match_replenishes_without_resetting_survivors(
         if replaced {
             break;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(60)).await;
+        tokio::time::sleep(Duration::from_millis(60)).await;
     }
     zipeek_e2e::e2e_ensure!(
         replaced,
@@ -754,7 +755,7 @@ async fn cloud_match_wrong_pair_feedback_is_temporary(ctx: ScenarioContext) -> H
         if start.is_enabled().await? {
             break;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        tokio::time::sleep(Duration::from_millis(200)).await;
     }
     zipeek_e2e::e2e_ensure!(start.is_enabled().await?);
     start.click().await?;
@@ -778,14 +779,14 @@ async fn cloud_match_wrong_pair_feedback_is_temporary(ctx: ScenarioContext) -> H
         if marked {
             break;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+        tokio::time::sleep(Duration::from_millis(25)).await;
     }
     zipeek_e2e::e2e_ensure!(
         marked,
         "Only the two tapped clouds should show incorrect feedback"
     );
     ctx.checkpoint("cloud-match-incorrect-feedback").await?;
-    tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
+    tokio::time::sleep(Duration::from_millis(1100)).await;
     let cleared = driver
         .execute(
             zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_WRONG_PAIR_FEEDBACK_IS_TEMPORARY_03,

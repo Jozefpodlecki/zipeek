@@ -1,3 +1,18 @@
+## R706 WIP — live speech responsibility split (2026-11-29; unverified)
+
+- Replaced the monolithic browser `local_speech/live.rs` with `live/mod.rs`, `connection.rs`, `capture.rs`, `transport.rs`, `packetizer.rs` and `protocol.rs`. Existing public `LiveConnection` and `LiveEvent` paths remain exported through `local_speech::live`.
+- Preserved the embedded 44-line `live_capture_processor.js` AudioWorklet shell and existing typed `web-sys` audio graph, PCM16 framing and recognition callbacks. This is a responsibility-based source extraction, not a new protocol or state machine.
+- Audited ten concrete future refactor regions in `zipeek-web`, recorded in `docs/engineering/zipeek-web-refactor-candidates-20261129.md`. None of the ten are changed in this handoff.
+- **Not compiled, formatted, linted, unit-tested or browser-tested** at user request. Verify WASM plus speech capture/finish and cancellation behavior on the local machine.
+
+## R706 WIP — Typed live microphone AudioWorklet adapter (2026-11-29; unverified)
+
+- Moved the browser-required `AudioWorkletProcessor` registration and sample buffering into a dedicated, minimal `live_capture_processor.js` module, compiled into the WASM crate via `include_str!`. No external fetch or Pages path is introduced.
+- Replaced reflective AudioWorklet construction, audio-node wiring and message-port handlers with existing `web-sys` typed APIs. Expanded only `web-sys` feature flags; no dependency version changes.
+- Gave microphone tracks, AudioContext, nodes, message port and temporary worklet URL a single Rust owner. Partial asynchronous worklet initialization and transport errors use destructor cleanup.
+- Preserved fixed 2048-sample worklet frames, the Rust 16 kHz PCM16 packetizer, streaming protocol, and `LiveEvent` public contract.
+- **Not compiled or browser-tested:** run a WASM compile and manually verify microphone start, speech ready, finish, final transcript, permission denial, abort during initialization, and drop/unmount cleanup. `getUserMedia()` promises that outlive cancellation still require special browser-level lifecycle verification.
+
 R706 WIP: Exercise continuation now carries one typed exercise kind instead of a growing boolean selector matrix. E2E selectors migrated to data-practice-continue and data-exercise-kind. Changes are not compiler/browser verified.
 
 R706 WIP: database diagnostic simulator module split, monotonic elapsed timing and service-owned recording preference UI migration. Source handoff remains unverified pending local native/WASM build.

@@ -1,3 +1,6 @@
+use web_sys::Element;
+use web_sys::KeyboardEvent;
+
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use yew::prelude::*;
@@ -24,7 +27,7 @@ pub(super) fn header_dragon(props: &HeaderDragonProps) -> Html {
                 let root = root.clone();
                 Some(EventListener::new(&document, "pointerdown", move |event| {
                     let inside = root
-                        .cast::<web_sys::Element>()
+                        .cast::<Element>()
                         .zip(
                             event
                                 .target()
@@ -42,7 +45,7 @@ pub(super) fn header_dragon(props: &HeaderDragonProps) -> Html {
                 let open = open.clone();
                 Some(EventListener::new(&document, "keydown", move |event| {
                     if event
-                        .dyn_ref::<web_sys::KeyboardEvent>()
+                        .dyn_ref::<KeyboardEvent>()
                         .is_some_and(|key| key.key() == "Escape")
                     {
                         open.set(false);

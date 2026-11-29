@@ -222,10 +222,11 @@ impl fmt::Display for PartOfSpeech {
 }
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
     use super::*;
     #[test]
     fn all_42_codes_accept_case_aliases_and_roundtrip_canonical_tokens() {
-        let mut tokens = std::collections::BTreeSet::new();
+        let mut tokens = BTreeSet::new();
         for line in include_str!("../tests/fixtures/part_of_speech.tsv").lines() {
             let (code, token) = line.split_once('\t').unwrap();
             let pos = PartOfSpeech::from_source_code(code).unwrap();

@@ -3,6 +3,9 @@
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
 
+use std::cmp::Reverse;
+use std::collections::BTreeSet;
+
 use zipeek_exercises::session::ExerciseInstance;
 
 pub mod exercise_types;
@@ -192,7 +195,7 @@ pub fn simulation_messages(chinese: &str, tiles: &[(usize, &str)]) -> Vec<serde_
 
 pub fn parse_simulated_answer(raw: &str, tile_count: usize) -> Result<SimulatedAnswer, String> {
     let answer: SimulatedAnswer = decode_json(raw)?;
-    let mut seen = std::collections::BTreeSet::new();
+    let mut seen = BTreeSet::new();
     if answer.selected_tile_ids.len() > tile_count
         || answer
             .selected_tile_ids
@@ -297,7 +300,7 @@ pub fn parse_sentence_for_vocabulary(
             .any(|tile| tile.trim().is_empty() || tile.chars().count() > 80)
         || solution
             .iter()
-            .collect::<std::collections::BTreeSet<_>>()
+            .collect::<BTreeSet<_>>()
             .len()
             < 2
     {
@@ -323,7 +326,7 @@ fn chinese_tiles(sentence: &str, vocabulary: &[String]) -> Vec<String> {
         .iter()
         .filter(|word| word.chars().count() > 1)
         .collect::<Vec<_>>();
-    terms.sort_by_key(|word| std::cmp::Reverse(word.chars().count()));
+    terms.sort_by_key(|word| Reverse(word.chars().count()));
     let mut tiles: Vec<String> = Vec::new();
     let mut rest = sentence;
     while !rest.is_empty() {
@@ -357,6 +360,7 @@ pub fn parse_evaluation(raw: &str) -> Result<Evaluation, String> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
     use super::*;
 
     const PAIR: &str = r#"{"chinese":"我坐地铁。","english":"I take the subway."}"#;
@@ -381,7 +385,7 @@ mod tests {
             first
                 .vocabulary
                 .iter()
-                .collect::<std::collections::BTreeSet<_>>()
+                .collect::<BTreeSet<_>>()
                 .len(),
             10
         );

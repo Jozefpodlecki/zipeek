@@ -2,7 +2,6 @@ use zipeek_exercises::practice_draft::HskBand;
 
 use super::{route_source, session_recovery::PracticeSessionRecovery};
 use crate::hooks::use_query_params;
-use crate::preferences::HskPreferences;
 
 use yew::prelude::*;
 use zipeek_core::{HskLevel, HskSystem};
@@ -24,21 +23,11 @@ use crate::{
         use_practice_session_store, use_required_navigator, use_saved_exclusions,
     },
     reducers::{
-        practice_setup_flow::{PracticeSetupAction, PracticeSetupFlow},
+        practice_setup_flow::PracticeSetupAction,
         setup::{SetupAction, SetupState},
     },
     services::image_generation,
 };
-
-fn initial_practice_flow(source: String, choice: HskPreferences) -> PracticeSetupFlow {
-    let mut flow = PracticeSetupFlow::with_source(Some(source));
-    if let VocabularySource::Dictionary(filters) = &mut flow.draft.vocabulary {
-        let choice = choice.normalized();
-        flow.hsk_standard = choice.standard;
-        filters.hsk = choice.selected_bands();
-    }
-    flow
-}
 
 #[function_component(PracticeSetup)]
 pub fn practice_setup() -> Html {
@@ -62,7 +51,7 @@ pub fn practice_setup() -> Html {
     let preselected_source = route_source::preselected_source(Some(&params));
     let flow = {
         let hsk_defaults = environment.preferences.read().hsk_defaults;
-        use_reducer(move || initial_practice_flow(preselected_source, hsk_defaults))
+        use_reducer(move || route_source::initial_practice_flow(preselected_source, hsk_defaults))
     };
     let profiles = super::profiles::use_profile_controls(flow.clone());
     let draft = &flow.draft;
@@ -169,17 +158,12 @@ pub fn practice_setup() -> Html {
     );
     let speech_ready = !needs_tts || matches!(&**speech_status, Some(Ok(())));
     let can_start = eligibility.can_start && speech_ready;
-    let start_gate_message = if !eligibility.can_start {
-        eligibility.message.to_owned()
-    } else if needs_tts {
-        match &**speech_status {
-            None => "Checking local speech readiness...".to_owned(),
-            Some(Err(error)) => error.clone(),
-            Some(Ok(())) => String::new(),
-        }
-    } else {
-        String::new()
-    };
+    let start_gate_message = super::speech_readiness::start_gate_message(
+        eligibility.can_start,
+        eligibility.message,
+        needs_tts,
+        &**speech_status,
+    );
     let on_retry_speech = speech_readiness.on_retry.clone();
     let on_start_any = super::launch::start(super::launch::LaunchRequest {
         ai_client: environment.ai.clone(),
@@ -348,6 +332,7 @@ pub fn practice_setup() -> Html {
     html! {
         <section
             data-component="practice-setup-page"
+            data-state={flow.step.id()}
             data-practice-setup=""
             class={classes!(
                 "flex", "w-full", "min-h-0", "flex-col", "gap-3",

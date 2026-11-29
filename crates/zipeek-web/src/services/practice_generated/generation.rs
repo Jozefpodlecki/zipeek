@@ -1,3 +1,9 @@
+use zipeek_ai_protocol::structured_schema::matching as matching_schema;
+use zipeek_exercises::sentence_transformation::item_for_seed;
+use zipeek_ai_protocol::structured_schema::story_sentences;
+use zipeek_ai_protocol::structured_schema::reading_draft;
+use zipeek_ai_protocol::structured_schema::conversation_draft;
+
 use crate::services::ai::AiRuntime;
 use zipeek_ai_protocol::prompts::conversation_practice::ConversationDraft;
 use zipeek_ai_protocol::prompts::conversation_practice::ConversationPlan;
@@ -117,7 +123,7 @@ pub(crate) async fn prepare(
             let raw = ai_client.complete_exercise_json(&config.url, &config.model, vec![
                 serde_json::json!({"role":"system", "content":"Generate accurate educational Mandarin vocabulary. Return only a JSON object with a words array, no Markdown. Each item must have exactly hanzi, pinyin with tone marks, and a concise English meaning. All meanings and words must be unique. Never include IDs or additional fields."}),
                 serde_json::json!({"role":"user", "content": format!("Create exactly {count} distinct beginner Mandarin vocabulary pairs, each 1 to 6 Chinese characters. The JSON format is an object with one words array and each word contains exactly hanzi, pinyin and meaning fields. No extra text.")}),
-            ], "matching", zipeek_ai_protocol::structured_schema::matching(), 768).await?;
+            ], "matching", matching_schema(), 768).await?;
             GeneratedInstance::Matching {
                 words: parse_generated_matching(&raw, count)?,
             }
@@ -132,7 +138,7 @@ pub(crate) async fn prepare(
             } else {
                 narrative.passage_sentences
             };
-            let grammar_focus = zipeek_exercises::sentence_transformation::item_for_seed(
+            let grammar_focus = item_for_seed(
                 0,
                 narrative.grammar_pattern_index,
             )
@@ -175,11 +181,11 @@ pub(crate) async fn prepare(
                         _ => "conversation_practice",
                     },
                     match exercise_id {
-                        "story-builder" => zipeek_ai_protocol::structured_schema::story_sentences(),
+                        "story-builder" => story_sentences(),
                         "reading-comprehension" => {
-                            zipeek_ai_protocol::structured_schema::reading_draft()
+                            reading_draft()
                         }
-                        _ => zipeek_ai_protocol::structured_schema::conversation_draft(),
+                        _ => conversation_draft(),
                     },
                     2048,
                 )

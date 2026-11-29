@@ -1,3 +1,8 @@
+use std::env::temp_dir;
+use std::process::id;
+use std::str::from_utf8;
+use std::time::UNIX_EPOCH;
+
 use std::{collections::BTreeMap, fs, path::Path};
 
 const MAX_MODEL_BYTES: usize = 256 * 1024 * 1024;
@@ -130,7 +135,7 @@ enum Field<'a> {
 }
 
 fn utf8(value: &[u8]) -> Result<String, String> {
-    std::str::from_utf8(value)
+    from_utf8(value)
         .map(str::to_owned)
         .map_err(|_| "invalid ONNX UTF-8".into())
 }
@@ -312,6 +317,8 @@ pub fn inspect_file(path: &Path) -> Result<OnnxModelReport, String> {
 
 #[cfg(test)]
 mod tests {
+    use std::fs::{create_dir, read, remove_dir_all};
+    use std::time::SystemTime;
     use super::*;
 
     fn varint(mut value: u64) -> Vec<u8> {
@@ -577,28 +584,28 @@ mod export_tests {
         let graph = encode_field(5, &tensor);
         let mut model = vec![0x08, 0x08];
         model.extend(encode_field(7, &graph));
-        let directory = std::env::temp_dir().join(format!(
+        let directory = temp_dir().join(format!(
             "zipeek-onnx-export-test-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
+            id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
         ));
-        std::fs::create_dir(&directory).unwrap();
+        create_dir(&directory).unwrap();
         let source = directory.join("test.onnx");
         let target = directory.join("test.safetensors");
         std::fs::write(&source, &model).unwrap();
         let report = export_embedded_initializers(&source, &target).unwrap();
         assert_eq!(report.tensor_count, 1);
         assert_eq!(report.total_bytes, raw.len());
-        let exported = std::fs::read(&target).unwrap();
+        let exported = read(&target).unwrap();
         let size = u64::from_le_bytes(exported[..8].try_into().unwrap()) as usize;
         let header: serde_json::Value = serde_json::from_slice(&exported[8..8 + size]).unwrap();
         assert_eq!(header["weight"]["dtype"], "F32");
         assert_eq!(header["weight"]["shape"], serde_json::json!([2]));
         assert_eq!(&exported[8 + size..], &raw);
         assert!(export_embedded_initializers(&source, &target).is_err());
-        std::fs::remove_dir_all(directory).unwrap();
+        remove_dir_all(directory).unwrap();
     }
 }

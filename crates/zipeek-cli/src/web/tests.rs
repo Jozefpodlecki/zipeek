@@ -1,3 +1,6 @@
+use std::env::temp_dir;
+use std::process::id;
+
 use super::*;
 
 #[test]
@@ -17,9 +20,9 @@ fn arrow_rewrite_is_exact() {
 fn publish_replaces_old_assets_after_staging() -> Result<()> {
     use std::time::{SystemTime, UNIX_EPOCH};
     let unique = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-    let root = std::env::temp_dir().join(format!(
+    let root = temp_dir().join(format!(
         "zipeek-web-publish-{}-{unique}",
-        std::process::id()
+        id()
     ));
     let current = root.join("duckdb");
     let stage = root.join("duckdb.zipeek-staging");
@@ -44,7 +47,7 @@ fn failed_staged_preparation_does_not_change_published_assets() -> Result<()> {
     use std::time::{SystemTime, UNIX_EPOCH};
     let unique = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let root =
-        std::env::temp_dir().join(format!("zipeek-web-stage-{}-{unique}", std::process::id()));
+        temp_dir().join(format!("zipeek-web-stage-{}-{unique}", id()));
     let current = root.join("summary");
     fs::create_dir_all(&current)?;
     fs::write(current.join("summary.mjs"), "existing")?;

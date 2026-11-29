@@ -220,6 +220,11 @@ fn run_tool(root: &Path, program: &str, args: &[&str]) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::fs::{read_to_string, remove_dir_all};
+    use std::time::SystemTime;
+    use std::env::temp_dir;
+    use std::process::id;
+    use std::time::UNIX_EPOCH;
     use super::*;
 
     #[test]
@@ -239,29 +244,29 @@ mod tests {
 
     #[test]
     fn bootstrap_writer_produces_canonical_module() {
-        let directory = std::env::temp_dir().join(format!(
+        let directory = temp_dir().join(format!(
             "zipeek-bootstrap-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
+            id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
         ));
         ensure_worker_bootstrap(&directory).unwrap();
         assert_eq!(
-            std::fs::read_to_string(directory.join("worker.mjs")).unwrap(),
+            read_to_string(directory.join("worker.mjs")).unwrap(),
             WORKER_BOOTSTRAP
         );
-        std::fs::remove_dir_all(directory).unwrap();
+        remove_dir_all(directory).unwrap();
     }
 
     #[test]
     fn restores_missing_or_empty_bootstrap_and_rejects_incompatible_existing_content() {
         use std::sync::atomic::{AtomicU64, Ordering};
         static NEXT: AtomicU64 = AtomicU64::new(0);
-        let dir = std::env::temp_dir().join(format!(
+        let dir = temp_dir().join(format!(
             "zipeek-worker-bootstrap-{}-{}",
-            std::process::id(),
+            id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir_all(&dir).unwrap();

@@ -12,11 +12,13 @@ pub mod round;
 pub mod session;
 pub mod settings;
 pub mod shell;
+pub mod sql_terminal;
 pub mod word_sets;
 
 pub mod exercises;
 pub mod games;
 pub mod practice_config;
+pub mod practice_setup;
 pub mod routes;
 pub mod sentence_builder;
 pub mod speaking;

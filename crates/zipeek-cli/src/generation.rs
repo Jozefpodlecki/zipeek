@@ -1,3 +1,7 @@
+use std::env::var_os;
+use std::env::current_exe;
+use std::path::PathBuf;
+
 use std::{
     fs,
     path::{Component, Path},
@@ -10,9 +14,9 @@ use serde_json::{Value, json};
 use crate::{archive::Result, database};
 
 #[cfg(windows)]
-fn cached_duckdb_directory(root: &Path) -> Result<Option<std::path::PathBuf>> {
-    if let Some(configured) = std::env::var_os("DUCKDB_LIB_DIR") {
-        let directory = std::path::PathBuf::from(configured);
+fn cached_duckdb_directory(root: &Path) -> Result<Option<PathBuf>> {
+    if let Some(configured) = var_os("DUCKDB_LIB_DIR") {
+        let directory = PathBuf::from(configured);
         if !directory.join("duckdb.dll").is_file() {
             return Err(format!(
                 "DUCKDB_LIB_DIR does not contain duckdb.dll: {}",
@@ -64,7 +68,7 @@ fn cached_duckdb_directory(root: &Path) -> Result<Option<std::path::PathBuf>> {
 #[cfg(windows)]
 fn configure_duckdb_runtime(command: &mut Command, root: &Path) -> Result<()> {
     if let Some(directory) = cached_duckdb_directory(root)? {
-        let existing = std::env::var_os("PATH").unwrap_or_default();
+        let existing = var_os("PATH").unwrap_or_default();
         let mut paths = vec![directory];
         paths.extend(std::env::split_paths(&existing));
         command.env("PATH", std::env::join_paths(paths)?);
@@ -78,7 +82,7 @@ pub fn generate(root: &Path, selected_classification_cache: bool) -> Result<()> 
     fs::create_dir_all(&generated)?;
     let timestamp = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let output = generated.join(format!("candidate-{timestamp}"));
-    let binary = std::env::current_exe()?;
+    let binary = current_exe()?;
     let mut command = Command::new(&binary);
     command
         .arg("db-gen")
@@ -145,6 +149,8 @@ pub fn generate(root: &Path, selected_classification_cache: bool) -> Result<()> 
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
+    use std::process::id;
     use std::path::{Component, Path};
 
     #[test]
@@ -167,7 +173,7 @@ mod tests {
     #[test]
     fn missing_cached_library_does_not_change_runtime_path() {
         let root =
-            std::env::temp_dir().join(format!("zipeek-empty-library-{}", std::process::id()));
+            temp_dir().join(format!("zipeek-empty-library-{}", id()));
         assert!(super::cached_duckdb_directory(&root).unwrap().is_none());
     }
 }

@@ -1,3 +1,6 @@
+use std::env::var_os;
+use std::fs::create_dir_all;
+use std::io::ErrorKind;
 use std::process::Command;
 use std::{
     path::{Path, PathBuf},
@@ -61,7 +64,7 @@ impl NativeDatabase {
         })?;
         let metadata = match std::fs::metadata(path) {
             Ok(metadata) => Some(metadata),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+            Err(error) if error.kind() == ErrorKind::NotFound => None,
             Err(error) => return Err(DatabaseError::Operation(error.to_string())),
         };
         Ok(PersonalStorageInfo {
@@ -220,7 +223,7 @@ fn extract_storage_version(tags: &str) -> Option<&str> {
 }
 
 fn dictionary_path(resource: Option<&Path>) -> Result<PathBuf, String> {
-    let path = std::env::var_os("ZIPEEK_NATIVE_DICTIONARY")
+    let path = var_os("ZIPEEK_NATIVE_DICTIONARY")
         .map(PathBuf::from)
         .or_else(|| {
             resource
@@ -370,7 +373,7 @@ fn open_dictionary_connection(path: &Path) -> Result<Connection, String> {
 
 fn open_personal_connection(path: &Path) -> Result<Connection, String> {
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        create_dir_all(parent).map_err(|error| error.to_string())?;
     }
     let connection = memory_connection()?;
     let escaped = path.to_string_lossy().replace('\'', "''");
@@ -522,6 +525,11 @@ fn execute_json(
 
 #[cfg(test)]
 mod tests {
+    use std::fs::remove_file;
+    use std::time::SystemTime;
+    use std::env::temp_dir;
+    use std::process::id;
+    use std::time::UNIX_EPOCH;
     use super::*;
     #[test]
     fn parses_actual_dictionary_storage_tags() {
@@ -595,13 +603,13 @@ mod tests {
     fn personal_history_database_survives_close_and_reopen() {
         let filename = format!(
             "zipeek-native-test-{}-{}.duckdb",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
+            id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
                 .expect("system time")
                 .as_nanos(),
         );
-        let path = std::env::temp_dir().join(filename);
+        let path = temp_dir().join(filename);
         {
             let personal = open_personal_connection(&path).expect("create personal database");
             personal
@@ -623,7 +631,7 @@ mod tests {
                 vec![serde_json::json!({"evidence_json": "persisted"})]
             );
         }
-        std::fs::remove_file(path).expect("remove temporary personal database");
+        remove_file(path).expect("remove temporary personal database");
     }
 
     #[test]

@@ -189,15 +189,18 @@ pub fn import(
 
 #[cfg(test)]
 mod tests {
+    use std::time::SystemTime;
+    use std::env::temp_dir;
+    use std::time::UNIX_EPOCH;
     use super::*;
     #[test]
     fn imports_by_provenance_and_preserves_unmatched_as_unclassified() {
         use zipeek_core::WordId;
-        let path = std::env::temp_dir().join(format!(
+        let path = temp_dir().join(format!(
             "zipeek-cedict-import-{}-{}",
             std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
         ));

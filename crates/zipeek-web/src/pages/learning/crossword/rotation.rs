@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use zipeek_exercises::crossword::{Crossword, CrosswordWord};
@@ -134,7 +136,7 @@ impl CrosswordRotation {
             }
         }
         self.words
-            .sort_by_key(|entry| std::cmp::Reverse(entry.last_used));
+            .sort_by_key(|entry| Reverse(entry.last_used));
         self.words.truncate(MAX_WORDS);
         self.games.insert(
             0,

@@ -1,3 +1,5 @@
+use std::str::from_utf8;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use zipeek_core::{Word, WordId};
@@ -40,7 +42,7 @@ pub struct CedictIndex {
 
 impl CedictIndex {
     pub fn parse(bytes: &[u8]) -> Result<Self, ImportError> {
-        let text = std::str::from_utf8(bytes).map_err(ImportError::CedictUtf8)?;
+        let text = from_utf8(bytes).map_err(ImportError::CedictUtf8)?;
         let mut readings: BTreeMap<_, Vec<_>> = BTreeMap::new();
         let mut entry_count = 0;
         for (index, original) in text.lines().enumerate() {

@@ -1,4 +1,5 @@
 use std::fmt::Display;
+use chrono::{SecondsFormat, Utc};
 use zipeek_db::wasm::PersonalDbProbe;
 use zipeek_services::database::DatabaseService;
 
@@ -32,10 +33,7 @@ impl PersonalDataService {
     }
 
     pub fn export_backup(&self) -> Result<String, PersonalDataError> {
-        let timestamp = js_sys::Date::new_0()
-            .to_iso_string()
-            .as_string()
-            .unwrap_or_default();
+        let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
         self.storage.export(timestamp)
     }
 

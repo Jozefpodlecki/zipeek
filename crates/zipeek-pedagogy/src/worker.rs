@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use std::collections::{HashSet, VecDeque};
 
 use crate::{EvidenceJournal, RecognitionProjection, project_committed};
@@ -59,7 +61,7 @@ pub struct WorkerCoordinator {
     enabled: bool,
     running: bool,
     pending: VecDeque<QueuedJob>,
-    known: std::collections::HashMap<String, AnalysisRequest>,
+    known: HashMap<String, AnalysisRequest>,
     failed: HashSet<String>,
     last_success_utc_ms: Option<i64>,
     last_error: Option<String>,

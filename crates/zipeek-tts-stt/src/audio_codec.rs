@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use std::io::Cursor;
 
 use opus_pure::{
@@ -135,7 +136,7 @@ fn decode_symphonia(
         let packet = match probed.next_packet() {
             Ok(packet) => packet,
             Err(SymphoniaError::IoError(error))
-                if error.kind() == std::io::ErrorKind::UnexpectedEof =>
+                if error.kind() == ErrorKind::UnexpectedEof =>
             {
                 break;
             }

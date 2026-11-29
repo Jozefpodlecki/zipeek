@@ -1,3 +1,4 @@
+use super::progress::CourseProgressStore;
 use super::assessment::items_for_region;
 use super::assessment_session::AssessmentSession;
 use super::construction_assessment_view::ConstructionAssessment;
@@ -15,7 +16,7 @@ pub struct GrammarAssessmentProps {
 #[function_component(GrammarAssessmentPage)]
 pub fn grammar_assessment_page(props: &GrammarAssessmentProps) -> Html {
     let course_progress_store =
-        super::progress::CourseProgressStore::new(use_app_environment().local_storage);
+        CourseProgressStore::new(use_app_environment().local_storage);
     let document = use_app_environment().document;
     let region = props
         .course

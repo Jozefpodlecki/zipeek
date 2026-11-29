@@ -4,6 +4,28 @@ pub struct RouteCase {
 }
 
 impl RouteCase {
+    pub fn declared_path(&self) -> &str {
+        match self.path {
+            path if path.starts_with("/games/") => "/games/:slug",
+            "/practice/session/missing-session" => "/practice/session/:id",
+            "/courses/pinyin/tones" => "/courses/pinyin/:lesson",
+            "/courses/grammar/topic/6" => "/courses/grammar/topic/:region",
+            "/courses/grammar/assessment/grammar-1" => "/courses/grammar/assessment/:course",
+            "/courses/grammar/intro" => "/courses/grammar/:slug",
+            "/docs/README.md" => "/docs/:file",
+            other => other,
+        }
+    }
+
+    pub fn matches_path(&self, path: &str) -> bool {
+        if self.path.starts_with("/games/") { return self.path == path; }
+        let expected = self.declared_path().split('/').collect::<Vec<_>>();
+        let actual = path.split('/').collect::<Vec<_>>();
+        expected.len() == actual.len() && expected.iter().zip(actual).all(|(expected, actual)| {
+            if expected.starts_with(':') { !actual.is_empty() } else { *expected == actual }
+        })
+    }
+
     pub fn navigation_path(&self) -> String {
         self.path.to_owned()
     }
@@ -24,7 +46,7 @@ pub const ROUTES: &[RouteCase] = &[
     },
     RouteCase {
         path: "/practice/session/missing-session",
-        marker: "[data-component='main-content'] [role='alert']",
+        marker: "[data-component='practice-session-unavailable']",
     },
     RouteCase {
         path: "/games",
@@ -119,9 +141,18 @@ pub const ROUTES: &[RouteCase] = &[
         marker: "[data-component='docs-page']",
     },
     RouteCase {
-        path: "/word-sets",
-        marker: "[data-component='word-sets-page']",
+        path: "/profile",
+        marker: "[data-component='profile-page']",
     },
+    RouteCase { path: "/sentences", marker: "[data-component='sentences-page']" },
+    RouteCase { path: "/record", marker: "[data-record-page]" },
+    RouteCase { path: "/stats", marker: "[data-stats-page]" },
+    RouteCase { path: "/courses/vocabulary", marker: "[data-component='vocabulary-courses']" },
+    RouteCase { path: "/courses/grammar/intro", marker: "[data-grammar-lesson]" },
+    RouteCase { path: "/courses/grammar/topic/6", marker: "[data-grammar-expanded]" },
+    RouteCase { path: "/courses/grammar/assessment/grammar-1", marker: "[data-grammar-assessment]" },
+    RouteCase { path: "/docs/README.md", marker: "[data-docs-markdown]" },
+    RouteCase { path: "/games/icon-pairs", marker: "[data-component='icon-pairs-game']" },
 ];
 
 #[cfg(test)]

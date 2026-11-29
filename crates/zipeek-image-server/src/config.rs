@@ -1,3 +1,4 @@
+use std::env::{var, var_os};
 use std::{net::SocketAddr, path::PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,23 +18,23 @@ pub struct Config {
 
 impl Config {
     pub fn from_env() -> Result<Self, Box<dyn std::error::Error>> {
-        let bind = std::env::var("ZIPEEK_IMAGE_BIND")
+        let bind = var("ZIPEEK_IMAGE_BIND")
             .unwrap_or_else(|_| "127.0.0.1:1431".into())
             .parse::<SocketAddr>()?;
         if !bind.ip().is_loopback() {
             return Err("ZIPEEK_IMAGE_BIND must use a loopback address (no public authentication configured)".into());
         }
-        let data_dir = std::env::var_os("ZIPEEK_IMAGE_DATA_DIR")
+        let data_dir = var_os("ZIPEEK_IMAGE_DATA_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|| {
-                std::env::var_os("LOCALAPPDATA")
+                var_os("LOCALAPPDATA")
                     .map(|root| PathBuf::from(root).join("Zipeek").join("images"))
                     .unwrap_or_else(|| PathBuf::from("target/zipeek-images"))
             });
         let backend = BackendKind::parse(
-            &std::env::var("ZIPEEK_IMAGE_BACKEND").unwrap_or_else(|_| "sdxl".into()),
+            &var("ZIPEEK_IMAGE_BACKEND").unwrap_or_else(|_| "sdxl".into()),
         )?;
-        let model_dir = std::env::var_os("ZIPEEK_IMAGE_MODEL_DIR")
+        let model_dir = var_os("ZIPEEK_IMAGE_MODEL_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|| {
                 PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -41,7 +42,7 @@ impl Config {
                     .join("models")
                     .join("sdxl")
             });
-        let steps = std::env::var("ZIPEEK_IMAGE_STEPS")
+        let steps = var("ZIPEEK_IMAGE_STEPS")
             .unwrap_or_else(|_| "20".into())
             .parse::<usize>()?;
         if !(1..=100).contains(&steps) {

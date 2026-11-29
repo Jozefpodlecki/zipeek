@@ -1,3 +1,5 @@
+use std::array::from_fn;
+
 use std::f32::consts::PI;
 
 use super::pcm::SAMPLE_RATE;
@@ -118,7 +120,7 @@ impl StreamingFbank {
         for index in 0..SPECTRUM_BINS {
             power[index] = real[index] * real[index] + imaginary[index] * imaginary[index];
         }
-        std::array::from_fn(|band| {
+        from_fn(|band| {
             let energy = self.filters[band]
                 .iter()
                 .map(|(index, weight)| power[*index] * weight)

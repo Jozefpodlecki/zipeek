@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use crate::pages::system::stats::pagination::StatsPagination;
 use crate::pages::system::stats::query::matching_grammar_ids;
 use super::super::bulk_selection::use_bulk_selection;
@@ -33,6 +35,7 @@ pub(crate) fn matching_patterns<'a>(
 }
 
 use super::detail::GrammarDetail;
+use super::suggestions::GrammarSuggestions;
 use super::items::{GrammarCard, GrammarTableRow};
 use super::view::GrammarViewControl;
 
@@ -183,6 +186,14 @@ pub(crate) fn grammar_explorer() -> Html {
             }
         })
     };
+    let on_select_suggestion = {
+        let dashboard = dashboard.clone();
+        let suggestion_open = suggestion_open.clone();
+        Callback::from(move |selection: String| {
+            dashboard.dispatch(DashboardAction::GrammarQuery(selection));
+            suggestion_open.set(false);
+        })
+    };
     let change_region = {
         let dashboard = dashboard.clone();
         Callback::from(move |value: String| {
@@ -230,7 +241,7 @@ pub(crate) fn grammar_explorer() -> Html {
             let source = source.clone();
             let query = query.clone();
             let selection = selection.clone();
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 let result = matching_grammar_ids(
                     source.as_ref(),
                     query.clone(),
@@ -308,7 +319,7 @@ pub(crate) fn grammar_explorer() -> Html {
         })
     };
     html! {
-        <section data-stats-grammar="" class="space-y-3">
+        <section data-stats-grammar="" data-component="grammar-explorer" class="space-y-3">
             if loaded_page.is_some() { <span data-stats-query-ready="grammar" class="sr-only" /> }
             if loading { <div role="status" aria-busy="true" data-stats-query-loading="grammar" class="rounded-lg border border-line bg-raised p-4 text-sm text-muted">{"Loading grammar…"}</div> }
             if let Some(error) = &failure {
@@ -323,35 +334,29 @@ pub(crate) fn grammar_explorer() -> Html {
             <div class="relative min-w-48 w-full max-w-md flex-1">
                 <label class="block space-y-1 text-xs text-muted">
                     <span class="sr-only">{"Search grammar patterns"}</span>
-                    <input type="search" value={dashboard.grammar_query.clone()} oninput={search}
-                        onfocus={search_focus} onkeydown={search_keydown}
-                        role="combobox" aria-autocomplete="list" aria-controls="grammar-search-options"
+                    <input
+                        type="search"
+                        data-action="search-grammar-patterns"
+                        value={dashboard.grammar_query.clone()}
+                        oninput={search}
+                        onfocus={search_focus}
+                        onkeydown={search_keydown}
+                        role="combobox"
+                        aria-autocomplete="list"
+                        aria-controls="grammar-search-options"
                         aria-expanded={show_suggestions.to_string()}
                         aria-activedescendant={if show_suggestions { suggested_patterns.get(active_suggestion_index).map(|(id, _, _)| format!("grammar-option-{id}")) } else { None }}
-                        placeholder="Search patterns or meaning" autocomplete="off"
-                        class="min-h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent" />
+                        placeholder="Search patterns or meaning"
+                        autocomplete="off"
+                        class="min-h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                    />
                 </label>
                 if show_suggestions {
-                    <div id="grammar-search-options" role="listbox" class="absolute left-0 right-0 top-full z-30 mt-1 max-h-48 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-xl" aria-label="Grammar suggestions">
-                        {for suggested_patterns.iter().enumerate().map(|(index, (id, pattern, course))| {
-                            let dashboard = dashboard.clone();
-                            let suggestion_open = suggestion_open.clone();
-                            let selection = pattern.clone();
-                            let selected = active_suggestion_index == index;
-                            let onclick = Callback::from(move |_: MouseEvent| {
-                                dashboard.dispatch(DashboardAction::GrammarQuery(selection.clone()));
-                                suggestion_open.set(false);
-                            });
-                            html! {
-                                <div id={format!("grammar-option-{id}")} role="option" key={id.clone()}
-                                    aria-selected={selected.to_string()} onclick={onclick}
-                                    class={classes!("flex", "min-h-9", "items-center", "justify-between", "gap-2", "rounded-md", "px-2", "text-left", "text-sm", "cursor-pointer", if selected { "bg-raised" } else { "hover:bg-raised" })}>
-                                    <span class="truncate">{pattern.clone()}</span>
-                                    <span class="shrink-0 text-xs text-muted">{course.clone()}</span>
-                                </div>
-                            }
-                        })}
-                    </div>
+                    <GrammarSuggestions
+                        patterns={suggested_patterns.clone()}
+                        active_index={active_suggestion_index}
+                        on_select={on_select_suggestion.clone()}
+                    />
                 }
             </div>
             <div class="w-full sm:w-52">

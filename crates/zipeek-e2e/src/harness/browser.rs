@@ -1,3 +1,6 @@
+use std::env::var_os;
+use std::ffi::OsStr;
+
 use crate::harness::{BrowserKind, ChromeDevTools};
 use std::time::Duration;
 
@@ -5,7 +8,7 @@ use thirtyfour::prelude::*;
 
 use super::HarnessResult;
 
-fn visible_browser_requested(value: Option<&std::ffi::OsStr>) -> bool {
+fn visible_browser_requested(value: Option<&OsStr>) -> bool {
     value == Some(std::ffi::OsStr::new("1"))
 }
 
@@ -27,7 +30,7 @@ pub async fn start(kind: BrowserKind) -> HarnessResult<WebDriver> {
 
 async fn start_chrome() -> HarnessResult<WebDriver> {
     let mut capabilities = DesiredCapabilities::chrome();
-    if !visible_browser_requested(std::env::var_os("ZIPEEK_E2E_VISIBLE").as_deref()) {
+    if !visible_browser_requested(var_os("ZIPEEK_E2E_VISIBLE").as_deref()) {
         capabilities.set_headless()?;
     }
     capabilities.add_arg("--window-size=1280,1000")?;
@@ -51,7 +54,7 @@ async fn start_chrome() -> HarnessResult<WebDriver> {
 
 async fn start_firefox() -> HarnessResult<WebDriver> {
     let mut capabilities = DesiredCapabilities::firefox();
-    if !visible_browser_requested(std::env::var_os("ZIPEEK_E2E_VISIBLE").as_deref()) {
+    if !visible_browser_requested(var_os("ZIPEEK_E2E_VISIBLE").as_deref()) {
         capabilities.set_headless()?;
     }
     let driver = WebDriver::managed(capabilities).await?;

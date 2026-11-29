@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use crate::{
     hooks::{use_app_environment, use_word_query_service},
     services::exclusions,
@@ -82,7 +84,7 @@ pub(crate) fn use_saved_exclusions() -> ExclusionControls {
                     }
                 }
             };
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 let _ = Abortable::new(load, registration).await;
             });
             move || abort.abort()

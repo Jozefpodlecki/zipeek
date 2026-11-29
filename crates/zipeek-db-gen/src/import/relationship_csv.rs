@@ -128,6 +128,8 @@ fn import_from_path(
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
+    use std::process::id;
     use std::{
         fs,
         time::{SystemTime, UNIX_EPOCH},
@@ -161,9 +163,9 @@ mod tests {
             Parameters::None,
         )?;
         let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-        let path = std::env::temp_dir().join(format!(
+        let path = temp_dir().join(format!(
             "zipeek-relations-{}-{nonce}.csv",
-            std::process::id()
+            id()
         ));
         fs::write(
             &path,
@@ -213,9 +215,9 @@ mod tests {
         let connection = db.connection();
         create_schema(connection)?;
         let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-        let path = std::env::temp_dir().join(format!(
+        let path = temp_dir().join(format!(
             "zipeek-relations-truncated-{}-{nonce}.csv",
-            std::process::id()
+            id()
         ));
         fs::write(&path, "word,relation,related_word\n猫,synonym,狗\n")?;
         let result = import_from_path(connection, &path, 2);

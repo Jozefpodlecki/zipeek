@@ -1,7 +1,7 @@
 use std::rc::Rc;
 use yew::Reducible;
 
-use crate::services::practice_session_store::AssessmentEvidence;
+use crate::services::practice_session_store::{AssessmentEvidence, ExerciseAssessment, ExerciseVerdict};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct SessionProgress {
@@ -22,8 +22,7 @@ pub(super) struct VocabularyRoundResult {
 }
 
 impl VocabularyRoundResult {
-    pub fn assessed(self) -> crate::services::practice_session_store::ExerciseAssessment {
-        use crate::services::practice_session_store::{ExerciseAssessment, ExerciseVerdict};
+    pub fn assessed(self) -> ExerciseAssessment {
         let hints = self
             .item_evidence
             .iter()

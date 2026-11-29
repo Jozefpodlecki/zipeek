@@ -3,6 +3,8 @@
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
 
+use std::path::PathBuf;
+
 mod api;
 mod config;
 mod error;
@@ -21,7 +23,7 @@ use tokio::{net::TcpListener, sync::oneshot, task::JoinHandle};
 
 pub struct ImageServerOptions {
     pub address: SocketAddr,
-    pub data_dir: std::path::PathBuf,
+    pub data_dir: PathBuf,
     pub max_pending: usize,
     pub backend: ImageBackendOptions,
     pub allowed_origins: Vec<String>,
@@ -30,13 +32,13 @@ pub struct ImageServerOptions {
 pub enum ImageBackendOptions {
     Placeholder,
     Sdxl {
-        model_dir: std::path::PathBuf,
+        model_dir: PathBuf,
         steps: usize,
     },
 }
 
 impl ImageServerOptions {
-    pub fn placeholder(address: SocketAddr, data_dir: std::path::PathBuf) -> Self {
+    pub fn placeholder(address: SocketAddr, data_dir: PathBuf) -> Self {
         Self {
             address,
             data_dir,

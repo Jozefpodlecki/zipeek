@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Difficulty {
     Easy,
@@ -60,7 +62,7 @@ impl Candidate {
                 .all(|character| ('\u{3400}'..='\u{9fff}').contains(character))
             && characters
                 .iter()
-                .collect::<std::collections::BTreeSet<_>>()
+                .collect::<BTreeSet<_>>()
                 .len()
                 == characters.len()
     }

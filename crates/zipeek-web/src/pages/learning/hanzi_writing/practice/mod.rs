@@ -7,6 +7,7 @@ mod lifecycle;
 mod standalone;
 mod stroke_loading;
 mod targets;
+mod training_status;
 mod workspace;
 
 pub use workspace::{HanziWriting, HanziWritingProps};

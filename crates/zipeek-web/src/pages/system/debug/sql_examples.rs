@@ -92,12 +92,13 @@ pub(super) const EXAMPLES: [SqlExample; 21] = [
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
     use super::*;
     use crate::pages::system::debug::sql::bounded_select;
 
     #[test]
     fn examples_are_unique_and_bounded() {
-        let mut labels = std::collections::BTreeSet::new();
+        let mut labels = BTreeSet::new();
         assert_eq!(EXAMPLES.len(), 21);
         for example in EXAMPLES {
             assert!(labels.insert(example.label));

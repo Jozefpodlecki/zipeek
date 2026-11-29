@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GuidedKind {
     SentenceBuilder,
@@ -471,7 +472,7 @@ pub fn assembled(activity: &GuidedActivity, positions: &[usize]) -> Option<Strin
     if positions.iter().any(|&id| id >= activity.bank.len()) {
         return None;
     }
-    let mut visited = std::collections::BTreeSet::new();
+    let mut visited = BTreeSet::new();
     if positions.iter().any(|id| !visited.insert(*id)) {
         return None;
     }
@@ -575,7 +576,7 @@ mod tests {
 
     #[test]
     fn authored_banks_are_consistent_and_have_distinct_distractors() {
-        let mut ids = std::collections::BTreeSet::new();
+        let mut ids = BTreeSet::new();
         for activity in ACTIVITIES
             .into_iter()
             .chain(TIME_PLACE_ACTIVITIES)
@@ -589,13 +590,13 @@ mod tests {
                 .presented_order
                 .iter()
                 .copied()
-                .collect::<std::collections::BTreeSet<_>>();
+                .collect::<BTreeSet<_>>();
             assert_eq!(presented, (0..activity.bank.len()).collect());
             let words = activity
                 .bank
                 .iter()
                 .copied()
-                .collect::<std::collections::BTreeSet<_>>();
+                .collect::<BTreeSet<_>>();
             assert_eq!(words.len(), activity.bank.len());
             for order in activity.accepted_orders {
                 assert!(!order.is_empty());

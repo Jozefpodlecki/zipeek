@@ -1,3 +1,4 @@
+use super::progress::CourseProgressStore;
 use super::workspace::CourseWorkspace;
 use super::{catalog::PINYIN_LESSONS, progress, track_navigation::{CourseTrack, CourseTrackNavigation}};
 use crate::components::ListenButton;
@@ -18,7 +19,7 @@ const REGIONS: [&str; 6] = [
 #[function_component(PinyinCoursePage)]
 pub fn pinyin_course_page() -> Html {
     let course_progress_store =
-        super::progress::CourseProgressStore::new(use_app_environment().local_storage);
+        CourseProgressStore::new(use_app_environment().local_storage);
     let selected = use_state(|| 0usize);
     let module_start = *selected * 2;
     let lessons = &PINYIN_LESSONS[module_start..module_start + 2];

@@ -1,3 +1,11 @@
+use std::io::ErrorKind;
+use std::time::SystemTime;
+use std::process::id;
+use std::time::UNIX_EPOCH;
+
+use std::collections::HashSet;
+use chrono::Utc;
+
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
@@ -176,7 +184,7 @@ fn validate(
     let files = report["files"]
         .as_array()
         .ok_or("Missing dictionary files")?;
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = HashSet::new();
     let mut databases = Vec::new();
     let mut compressed = None;
     for entry in files {
@@ -367,7 +375,7 @@ fn existing_file(path: &Path) -> Result<bool> {
             Err(format!("Dictionary target is not a file: {}", path.display()).into())
         }
         Ok(_) => Ok(true),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(false),
         Err(error) => Err(error.into()),
     }
 }
@@ -486,7 +494,7 @@ pub fn install(root: &Path, require_enrichment: bool) -> Result<()> {
     if compressed.is_none() {
         return Err("Dictionary bundle has no verified .duckdb.gz; run cargo make db-compress before installation".into());
     }
-    let stamp = chrono::Utc::now().format("%Y%m%d-%H%M%S").to_string();
+    let stamp = Utc::now().format("%Y%m%d-%H%M%S").to_string();
     let stamped = format!("hanzi-{stamp}.duckdb");
     let selected = compressed
         .as_ref()
@@ -495,10 +503,10 @@ pub fn install(root: &Path, require_enrichment: bool) -> Result<()> {
     let html_path = root.join("crates/zipeek-web/index.html");
     let previous_html = fs::read_to_string(&html_path)?;
     let next_html = update_html(&previous_html, &selected)?;
-    let nonce = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)?
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)?
         .as_nanos();
-    let unique = format!("{}-{}-{nonce}", stamp, std::process::id());
+    let unique = format!("{}-{}-{nonce}", stamp, id());
     let stage = work.join("staging").join(&unique);
     let backup = work.join("backups").join(&unique);
     fs::create_dir_all(&stage)?;
@@ -564,13 +572,17 @@ pub fn install(root: &Path, require_enrichment: bool) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::time::SystemTime;
+    use std::env::temp_dir;
+    use std::process::id;
+    use std::time::UNIX_EPOCH;
     #[test]
     fn native_selection_uses_verified_manifest_without_a_browser_gzip() -> super::Result<()> {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-native-dictionary-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)?
+            id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)?
                 .as_nanos()
         ));
         let bundle = root.join("crates/zipeek-web/static");
@@ -613,12 +625,12 @@ mod tests {
     }
     #[test]
     fn installing_dictionary_preserves_unrelated_static_assets() {
-        let unique = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
         let root =
-            std::env::temp_dir().join(format!("zipeek-db-install-{}-{unique}", std::process::id()));
+            temp_dir().join(format!("zipeek-db-install-{}-{unique}", id()));
         let stage = root.join("stage");
         let dest = root.join("static");
         let backup = root.join("backup");
@@ -670,12 +682,12 @@ mod tests {
 
     #[test]
     fn install_rejects_unrelated_manifest_paths_without_touching_assets() {
-        let unique = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
         let root =
-            std::env::temp_dir().join(format!("zipeek-db-reject-{}-{unique}", std::process::id()));
+            temp_dir().join(format!("zipeek-db-reject-{}-{unique}", id()));
         let stage = root.join("stage");
         let dest = root.join("static");
         fs::create_dir_all(stage.join("practice")).unwrap();

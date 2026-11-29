@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use std::collections::BTreeSet;
 
 use super::{FixedRounds, PracticeFilter, PracticeMode};
@@ -23,7 +25,7 @@ pub struct ParsedPracticeQuery {
 
 impl ParsedPracticeQuery {
     pub fn from_pairs<'a>(pairs: impl IntoIterator<Item = (&'a str, &'a str)>) -> Self {
-        let fields: std::collections::BTreeMap<_, _> = pairs.into_iter().collect();
+        let fields: BTreeMap<_, _> = pairs.into_iter().collect();
         let mut query = Self::default();
         let mut get = |field: &'static str, accepts: &dyn Fn(&str) -> bool| {
             fields.get(field).copied().filter(|value| {

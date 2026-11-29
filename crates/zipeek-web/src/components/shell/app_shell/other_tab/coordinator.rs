@@ -1,3 +1,5 @@
+use chrono::Utc;
+
 use std::{cell::RefCell, rc::Rc};
 
 use gloo::timers::callback::Interval;
@@ -11,7 +13,7 @@ const CHANNEL: &str = "zipeek-active-tabs";
 const HEARTBEAT_MS: u32 = 2_000;
 
 fn now_ms() -> i64 {
-    chrono::Utc::now().timestamp_millis()
+    Utc::now().timestamp_millis()
 }
 
 fn broadcast(channel: &BroadcastChannel, message: TabMessage) -> Result<(), JsValue> {

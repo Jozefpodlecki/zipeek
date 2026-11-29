@@ -1,3 +1,5 @@
+use std::iter::once;
+
 use std::rc::Rc;
 use yew::Reducible;
 use zipeek_exercises::cloud_match::{CloudGame, CloudSide, TapResult};
@@ -88,7 +90,7 @@ impl Reducible for CloudSession {
                     next.incorrect_pairs = if matches!(outcome, TapResult::Incorrect) {
                         previous
                             .into_iter()
-                            .chain(std::iter::once((side, id)))
+                            .chain(once((side, id)))
                             .collect()
                     } else {
                         Vec::new()

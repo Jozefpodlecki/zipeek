@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use zipeek_db::native::Parameters;
@@ -253,7 +254,7 @@ fn cedict_expansion_is_deterministic_and_does_not_duplicate_hsk_readings()
     let second_summary = expand_with_cedict(&mut second, source)?;
     assert_eq!(first_summary, second_summary);
     assert_eq!(first, second);
-    let keys: std::collections::BTreeSet<_> = first
+    let keys: BTreeSet<_> = first
         .words
         .iter()
         .map(|word| {

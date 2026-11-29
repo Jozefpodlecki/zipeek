@@ -17,6 +17,8 @@ pub struct CaptureCounts {
     pub acquired: u32,
     pub stopped: u32,
     pub revoked: Vec<String>,
+    pub chunks: u32,
+    pub bytes: u64,
 }
 
 impl CaptureCounts {
@@ -132,6 +134,8 @@ mod tests {
             acquired: 0,
             stopped: 0,
             revoked: vec!["blob:recording-one".to_owned()],
+            chunks: 1,
+            bytes: 128,
         };
         assert!(!counts.all_tracks_released());
         assert!(counts.revoked_url("blob:recording-one"));
@@ -181,4 +185,28 @@ pub async fn capture_counts(driver: &WebDriver) -> WebDriverResult<CaptureCounts
         .execute(SPEAKING_TRACK_STOP_COUNTS, vec![])
         .await?
         .convert::<CaptureCounts>()
+}
+
+pub async fn wait_for_capture_data(driver: &WebDriver, previous_bytes: u64) -> HarnessResult<()> {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let bytes = driver.execute(crate::js_scripts::practice::REQUEST_CAPTURE_DATA, vec![]).await?.convert::<u64>()?;
+        if bytes > previous_bytes { return Ok(()); }
+        if Instant::now() >= deadline {
+            return Err(format!("MediaRecorder produced no new bytes within 10 seconds; previous={previous_bytes}, actual={bytes}").into());
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}
+
+pub async fn wait_for_track_release(driver: &WebDriver) -> HarnessResult<CaptureCounts> {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let counts = capture_counts(driver).await?;
+        if counts.all_tracks_released() { return Ok(counts); }
+        if Instant::now() >= deadline {
+            return Err(format!("Media tracks leaked: {counts:?}").into());
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
 }

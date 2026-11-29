@@ -1,3 +1,4 @@
+use super::progress::CourseProgressStore;
 use super::catalog::PINYIN_LESSONS;
 use super::pinyin_practice::{PINYIN_CHECKS, grade};
 use crate::components::ListenButton;
@@ -43,8 +44,8 @@ struct PinyinLessonContentProps {
 
 #[function_component(PinyinLessonContent)]
 fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
-    let course_progress_store = super::progress::CourseProgressStore::new(
-        crate::hooks::use_app_environment().local_storage,
+    let course_progress_store = CourseProgressStore::new(
+        use_app_environment().local_storage,
     );
 
     let environment = use_app_environment();

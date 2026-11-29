@@ -1,3 +1,4 @@
+use web_sys::HtmlInputElement;
 use super::{
     super::tiles::TileSelection,
     tile::{MetricTile, TileAction},
@@ -17,7 +18,7 @@ pub(super) fn metric_catalogue(props: &MetricCatalogueProps) -> Html {
     let on_search = {
         let search = search.clone();
         Callback::from(move |event: InputEvent| {
-            let input: web_sys::HtmlInputElement = event.target_unchecked_into();
+            let input: HtmlInputElement = event.target_unchecked_into();
             search.set(input.value());
         })
     };

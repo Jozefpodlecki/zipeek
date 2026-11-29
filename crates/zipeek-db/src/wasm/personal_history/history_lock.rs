@@ -1,3 +1,5 @@
+use js_sys::Function;
+
 use js_sys::{Object, Promise, Reflect};
 use std::{
     cell::RefCell,
@@ -92,7 +94,7 @@ impl HistoryLock {
 
 pub(in crate::wasm) async fn with_history_lock(
     document: &Document,
-    callback: &js_sys::Function,
+    callback: &Function,
 ) -> Result<JsValue, JsValue> {
     use super::super::browser_api::{args, call, method, property};
 

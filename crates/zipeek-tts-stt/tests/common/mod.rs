@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 
+use std::io::ErrorKind;
 use std::{
     io::{Read, Write},
     net::{SocketAddr, TcpListener, TcpStream},
@@ -126,7 +127,7 @@ impl Drop for Server {
 }
 
 fn parse_http(raw: &[u8]) -> std::io::Result<Reply> {
-    let invalid = || std::io::Error::new(std::io::ErrorKind::InvalidData, "invalid HTTP response");
+    let invalid = || std::io::Error::new(ErrorKind::InvalidData, "invalid HTTP response");
     let end = raw
         .windows(4)
         .position(|part| part == b"\r\n\r\n")
@@ -171,7 +172,7 @@ fn parse_http(raw: &[u8]) -> std::io::Result<Reply> {
 
 fn parse_chunks(mut raw: &[u8]) -> std::io::Result<Vec<u8>> {
     let invalid =
-        || std::io::Error::new(std::io::ErrorKind::InvalidData, "invalid chunked response");
+        || std::io::Error::new(ErrorKind::InvalidData, "invalid chunked response");
     let mut output = Vec::new();
     loop {
         let end = raw

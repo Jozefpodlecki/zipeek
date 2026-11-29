@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use zipeek_core::seeded_random::SeededRandom;
 
 mod calendar;
@@ -75,8 +76,8 @@ impl TimeWeaver {
             ]);
         }
         random.shuffle(&mut kinds);
-        let mut used_dates = std::collections::BTreeSet::new();
-        let mut used_times = std::collections::BTreeSet::new();
+        let mut used_dates = BTreeSet::new();
+        let mut used_times = BTreeSet::new();
         let questions = kinds
             .into_iter()
             .map(|kind| {
@@ -368,6 +369,7 @@ impl TimeWeaver {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
     use super::*;
 
     fn answer_current(game: &mut TimeWeaver) {
@@ -489,8 +491,8 @@ mod tests {
         for seed in 0..128 {
             let game = TimeWeaver::with_seed(seed);
             let mut kinds = [0usize; 5];
-            let mut dates = std::collections::BTreeSet::new();
-            let mut times = std::collections::BTreeSet::new();
+            let mut dates = BTreeSet::new();
+            let mut times = BTreeSet::new();
             for question in &game.questions {
                 assert!(
                     ChineseDate::new(question.date.year, question.date.month, question.date.day)

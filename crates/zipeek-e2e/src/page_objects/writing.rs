@@ -1,3 +1,4 @@
+use std::time::Duration;
 use crate::HarnessResult;
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
@@ -61,8 +62,8 @@ pub async fn assessment_phase(driver: &WebDriver) -> HarnessResult<String> {
     let resolved = driver
         .query_wait_first(
             HANZI_ASSESSMENT_RESOLVED,
-            std::time::Duration::from_secs(15),
-            std::time::Duration::from_millis(200),
+            Duration::from_secs(15),
+            Duration::from_millis(200),
         )
         .await?;
     Ok(resolved
@@ -72,7 +73,7 @@ pub async fn assessment_phase(driver: &WebDriver) -> HarnessResult<String> {
 }
 
 pub async fn wait_for_replay_to_finish(driver: &WebDriver) -> HarnessResult<()> {
-    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(40);
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(40);
     loop {
         if !driver.is_present("[data-hanzi-replay]").await? {
             return Ok(());
@@ -80,6 +81,6 @@ pub async fn wait_for_replay_to_finish(driver: &WebDriver) -> HarnessResult<()> 
         if tokio::time::Instant::now() >= deadline {
             return Err("Hanzi replay did not finish within 40 seconds".into());
         }
-        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
     }
 }

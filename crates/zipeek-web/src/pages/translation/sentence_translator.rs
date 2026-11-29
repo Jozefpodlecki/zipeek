@@ -53,7 +53,7 @@ mod translation_error_tests {
 
 #[function_component(SentenceTranslatorPage)]
 pub fn sentence_translator_page() -> Html {
-    let ai_client = crate::hooks::use_app_environment().ai;
+    let ai_client = use_app_environment().ai;
     let environment = use_app_environment();
     let word_queries = use_word_query_service();
     let state = use_reducer(TranslatorState::default);

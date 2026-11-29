@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use super::failure_report::DeferredSense;
 use std::{collections::VecDeque, future::Future, path::Path, time::Instant};
 
@@ -363,6 +365,6 @@ where
 #[cfg(test)]
 mod tests;
 
-pub fn failure_report_path(cache: &Path) -> std::path::PathBuf {
+pub fn failure_report_path(cache: &Path) -> PathBuf {
     super::failure_report::path_for(cache)
 }

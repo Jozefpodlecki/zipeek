@@ -1,3 +1,5 @@
+use js_sys::Function;
+
 use js_sys::{Array, Object, Promise, Reflect};
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::{JsCast, JsValue, prelude::*};
@@ -13,7 +15,7 @@ const PROBE_PATH: &str = "opfs://zipeek-personal-r119-probe.duckdb";
 
 const PROBE_LOCK_NAME: &str = "zipeek-personal-db-r119-probe";
 
-async fn with_probe_lock(callback: &js_sys::Function) -> Result<JsValue, JsValue> {
+async fn with_probe_lock(callback: &Function) -> Result<JsValue, JsValue> {
     use super::browser_api::{args, call, method, property};
 
     let global = js_sys::global();

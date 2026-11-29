@@ -1,3 +1,6 @@
+use std::fs::{remove_file, rename, write};
+use std::process::id;
+
 use std::{
     env,
     error::Error,
@@ -240,17 +243,17 @@ fn write_selection(root: &Path, cache: &Path) -> Result<(), Box<dyn Error>> {
         return Err("Classification cache must be a regular file inside target/db-workflow".into());
     }
     let path = selection_path(root);
-    let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
+    let temporary = path.with_extension(format!("{}.tmp", id()));
     let relative = cache.strip_prefix(&directory)?;
     let relative = relative.to_string_lossy().replace('\\', "/");
     let payload = serde_json::json!({"version": 1, "cache": relative});
-    std::fs::write(&temporary, format!("{payload}\n"))?;
-    if let Err(error) = std::fs::rename(&temporary, &path) {
+    write(&temporary, format!("{payload}\n"))?;
+    if let Err(error) = rename(&temporary, &path) {
         if path.exists() {
-            std::fs::remove_file(&path)?;
-            std::fs::rename(&temporary, &path)?;
+            remove_file(&path)?;
+            rename(&temporary, &path)?;
         } else {
-            let _ = std::fs::remove_file(&temporary);
+            let _ = remove_file(&temporary);
             return Err(error.into());
         }
     }
@@ -267,7 +270,7 @@ fn run_inner(smoke_only: bool) -> Result<(), Box<dyn Error>> {
     if !smoke_only {
         let selection = selection_path(&root);
         if selection.exists() {
-            std::fs::remove_file(&selection)?;
+            remove_file(&selection)?;
         }
     }
     if !smoke_only && env::var("ZIPEEK_DB_CLASSIFIER").as_deref() != Ok("lmstudio") {

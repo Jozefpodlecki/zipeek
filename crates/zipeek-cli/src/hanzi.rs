@@ -340,12 +340,13 @@ pub fn prepare_references(input: &Path, output: &Path, license: &Path) -> Result
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
     use super::*;
 
     #[test]
     fn prepared_bundle_reuse_is_verified_without_network_access() {
         let root =
-            std::env::temp_dir().join(format!("zipeek-hanzi-reuse-test-{}", std::process::id(),));
+            temp_dir().join(format!("zipeek-hanzi-reuse-test-{}", std::process::id(),));
         let _ = fs::remove_dir_all(&root);
         let output = root.join("crates/zipeek-web/static/hanzi-strokes");
         fs::create_dir_all(&output).unwrap();
@@ -372,7 +373,7 @@ mod tests {
     #[test]
     fn git_checkout_uses_repository_relative_path() {
         let root =
-            std::env::temp_dir().join(format!("zipeek-hanzi-git-path-test-{}", std::process::id()));
+            temp_dir().join(format!("zipeek-hanzi-git-path-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("external")).unwrap();
         run_git(&root, &["init", "--bare", "upstream.git"]).unwrap();
@@ -452,7 +453,7 @@ mod tests {
 
     #[test]
     fn rejects_empty_source_and_license_without_writing() {
-        let dir = std::env::temp_dir().join(format!(
+        let dir = temp_dir().join(format!(
             "zipeek-hanzi-test-{}-{}",
             std::process::id(),
             "empty"
@@ -474,7 +475,7 @@ mod tests {
 
     #[test]
     fn ignores_upstream_aggregate_but_imports_character_and_radical_files() {
-        let dir = std::env::temp_dir().join(format!(
+        let dir = temp_dir().join(format!(
             "zipeek-hanzi-test-{}-aggregate",
             std::process::id(),
         ));
@@ -525,7 +526,7 @@ mod tests {
     #[test]
     fn unexpected_multicharacter_json_is_still_an_error() {
         let dir =
-            std::env::temp_dir().join(format!("zipeek-hanzi-test-{}-unknown", std::process::id(),));
+            temp_dir().join(format!("zipeek-hanzi-test-{}-unknown", std::process::id(),));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(dir.join("input")).unwrap();
         fs::write(dir.join("ARPHICPL.TXT"), "test-license").unwrap();
@@ -544,7 +545,7 @@ mod tests {
 
     #[test]
     fn packages_character_and_license_with_hash_manifest() {
-        let dir = std::env::temp_dir().join(format!(
+        let dir = temp_dir().join(format!(
             "zipeek-hanzi-test-{}-{}",
             std::process::id(),
             "complete"

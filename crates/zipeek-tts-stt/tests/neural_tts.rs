@@ -1,3 +1,7 @@
+use std::fs::{create_dir_all, write};
+use std::path::PathBuf;
+use std::collections::HashSet;
+
 use std::env;
 use std::time::Instant;
 use zipeek_tts_stt::candle_tts::qwen::QwenTtsEngine;
@@ -12,7 +16,7 @@ use zipeek_tts_stt::candle_tts::qwen::{TtsProgress, synthesize_mandarin_with_pro
 #[ignore = "requires downloaded Qwen3-TTS CustomVoice model and may take significant CPU/GPU time"]
 fn qwen3_tts_generates_actual_non_silent_mandarin_wav() {
     let model = env::var_os("ZIPEEK_QWEN_TTS_MODEL")
-        .map(std::path::PathBuf::from)
+        .map(PathBuf::from)
         .unwrap_or_else(|| {
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../models/speech/Qwen3-TTS-12Hz-0.6B-CustomVoice/model.safetensors")
@@ -53,10 +57,10 @@ fn qwen3_tts_generates_actual_non_silent_mandarin_wav() {
             .any(|sample| i16::from_le_bytes([sample[0], sample[1]]).unsigned_abs() > 200)
     );
     let output_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/speech-e2e");
-    std::fs::create_dir_all(&output_dir).unwrap();
+    create_dir_all(&output_dir).unwrap();
 
     let wav_path = output_dir.join("mandarin_nihao_shijie.wav");
-    std::fs::write(&wav_path, &wav).unwrap();
+    write(&wav_path, &wav).unwrap();
     eprintln!("Qwen3-TTS neural WAV: {}", wav_path.display());
 
     let opus = wav_to_ogg_opus(&wav).expect("encode generated Qwen3-TTS WAV to Ogg Opus");
@@ -68,12 +72,12 @@ fn qwen3_tts_generates_actual_non_silent_mandarin_wav() {
     assert!(decoded.iter().any(|sample| sample.abs() > 0.001));
 
     let opus_path = output_dir.join("mandarin_nihao_shijie.opus");
-    std::fs::write(&opus_path, &opus).unwrap();
+    write(&opus_path, &opus).unwrap();
     eprintln!("Qwen3-TTS neural Ogg Opus: {}", opus_path.display());
 
     let mp3 = wav_to_mp3(&wav).expect("encode generated Qwen3-TTS WAV to MP3");
     let mp3_path = output_dir.join("mandarin_nihao_shijie.mp3");
-    std::fs::write(&mp3_path, &mp3).unwrap();
+    write(&mp3_path, &mp3).unwrap();
     eprintln!("Qwen3-TTS neural MP3: {}", mp3_path.display());
     let decoded_mp3 =
         decode_for_stt(&mp3, InputFormat::Mp3).expect("decode generated Qwen3-TTS MP3");
@@ -88,7 +92,7 @@ fn qwen3_tts_generates_actual_non_silent_mandarin_wav() {
 #[ignore = "requires downloaded Qwen3-TTS CustomVoice checkpoint and CUDA inference"]
 fn qwen3_tts_synthesizes_mandarin_with_punctuation() {
     let model = env::var_os("ZIPEEK_QWEN_TTS_MODEL")
-        .map(std::path::PathBuf::from)
+        .map(PathBuf::from)
         .unwrap_or_else(|| {
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../models/speech/Qwen3-TTS-12Hz-0.6B-CustomVoice/model.safetensors")
@@ -115,7 +119,7 @@ fn qwen3_tts_synthesizes_mandarin_with_punctuation() {
 #[ignore = "requires downloaded 0.6B CustomVoice checkpoint and substantial memory; probes owned Candle talker and code predictor"]
 fn real_checkpoint_maps_owned_talker_and_predictor() {
     let path = env::var_os("ZIPEEK_QWEN_TTS_MODEL")
-        .map(std::path::PathBuf::from)
+        .map(PathBuf::from)
         .unwrap_or_else(|| {
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../models/speech/Qwen3-TTS-12Hz-0.6B-CustomVoice/model.safetensors")
@@ -149,7 +153,7 @@ fn real_checkpoint_maps_owned_talker_and_predictor() {
 #[ignore = "requires downloaded Qwen3-TTS speech tokenizer and substantial memory; executes native 16-codebook decoder"]
 fn real_checkpoint_decodes_acoustic_codes_into_wav_samples() {
     let path = env::var_os("ZIPEEK_QWEN_TTS_MODEL")
-        .map(std::path::PathBuf::from)
+        .map(PathBuf::from)
         .unwrap_or_else(|| {
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../models/speech/Qwen3-TTS-12Hz-0.6B-CustomVoice/model.safetensors")
@@ -173,7 +177,7 @@ fn real_checkpoint_decodes_acoustic_codes_into_wav_samples() {
 #[ignore = "requires the full Qwen3-TTS CustomVoice checkpoint and CUDA; checks engine reuse"]
 fn qwen3_tts_engine_reuses_weights_and_resets_attention() {
     let checkpoint = env::var_os("ZIPEEK_QWEN_TTS_MODEL")
-        .map(std::path::PathBuf::from)
+        .map(PathBuf::from)
         .unwrap_or_else(|| {
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../models/speech/Qwen3-TTS-12Hz-0.6B-CustomVoice/model.safetensors")
@@ -254,7 +258,7 @@ fn qwen3_tts_bubian_eos_diagnostic() {
     };
 
     let checkpoint = env::var_os("ZIPEEK_QWEN_TTS_MODEL")
-        .map(std::path::PathBuf::from)
+        .map(PathBuf::from)
         .unwrap_or_else(|| {
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../models/speech/Qwen3-TTS-12Hz-0.6B-CustomVoice/model.safetensors")
@@ -310,7 +314,7 @@ fn qwen3_tts_bubian_eos_diagnostic() {
         .iter()
         .filter(|frame| !frame.selected_eos)
         .filter_map(|frame| frame.selected_code)
-        .collect::<std::collections::HashSet<_>>()
+        .collect::<HashSet<_>>()
         .len();
     let last = trace.last();
     eprintln!(

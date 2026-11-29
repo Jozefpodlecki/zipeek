@@ -1,3 +1,4 @@
+use std::time::Duration;
 use crate::HarnessResult;
 use crate::js_scripts::page_objects::NAVIGATION_CURRENT_HASH_01;
 use crate::js_scripts::page_objects::NAVIGATION_HAS_HORIZONTAL_OVERFLOW_01;
@@ -38,7 +39,7 @@ pub async fn has_horizontal_overflow(driver: &WebDriver) -> WebDriverResult<bool
 
 pub async fn wait_for_title(driver: &WebDriver, expected: &str) -> HarnessResult<()> {
     let expected_title = format!("{expected} · Zipeek");
-    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
     loop {
         let current = driver.title().await?;
         if current == expected_title {
@@ -49,6 +50,6 @@ pub async fn wait_for_title(driver: &WebDriver, expected: &str) -> HarnessResult
                 format!("Expected document title {expected_title:?}, found {current:?}").into(),
             );
         }
-        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
     }
 }

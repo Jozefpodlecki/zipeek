@@ -60,3 +60,39 @@ pub(super) fn use_speech_readiness(required: bool) -> SpeechReadiness {
         on_retry,
     }
 }
+
+pub(super) fn start_gate_message(
+    eligibility_ready: bool,
+    eligibility_message: &str,
+    needs_tts: bool,
+    speech_status: &Option<Result<(), String>>,
+) -> String {
+    if !eligibility_ready {
+        return eligibility_message.to_owned();
+    }
+    if !needs_tts {
+        return String::new();
+    }
+    match speech_status {
+        None => "Checking local speech readiness...".to_owned(),
+        Some(Err(error)) => error.clone(),
+        Some(Ok(())) => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::start_gate_message;
+
+    #[test]
+    fn launch_message_preserves_eligibility_priority_and_speech_status() {
+        assert_eq!(start_gate_message(false, "Choose exercises", true, &None), "Choose exercises");
+        assert_eq!(start_gate_message(true, "", true, &None), "Checking local speech readiness...");
+        assert_eq!(
+            start_gate_message(true, "", true, &Some(Err("Speech unavailable".into()))),
+            "Speech unavailable"
+        );
+        assert_eq!(start_gate_message(true, "", true, &Some(Ok(()))), "");
+        assert_eq!(start_gate_message(true, "", false, &None), "");
+    }
+}

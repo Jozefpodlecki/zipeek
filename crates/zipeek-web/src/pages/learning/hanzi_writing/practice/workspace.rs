@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use super::super::canvas::paint;
 use crate::{
     components::hanzi_stroke_reference::HanziStrokeReference,
@@ -10,9 +12,10 @@ use yew::prelude::*;
 use std::{cell::Cell, rc::Rc};
 
 use super::board::WritingBoard;
-use super::controller::{AttemptFeedback, WritingAction, WritingState};
+use super::controller::{WritingAction, WritingState};
 use super::controls::WritingControls;
 use super::standalone::{HanziTargetPicker, StrokeProgress};
+use super::training_status::HanziTrainingStatus;
 use super::targets::TARGETS;
 
 #[derive(Properties, PartialEq)]
@@ -67,7 +70,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                 });
                 let character = character.clone();
                 let state = state.clone();
-                wasm_bindgen_futures::spawn_local(async move {
+                spawn_local(async move {
                     let result = super::stroke_loading::load(&character).await;
                     if pending.get() {
                         state.dispatch(WritingAction::Load { character, result });
@@ -225,6 +228,12 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
     html! {
         <main
             data-component="hanzi-writing-page"
+            data-state={match study {
+                None => "loading",
+                Some(Err(_)) => "error",
+                Some(Ok(current)) if current.session.is_complete() => "complete",
+                Some(Ok(_)) => "ready",
+            }}
             data-hanzi-feedback={visible_feedback.map(|feedback| feedback.kind()).unwrap_or("idle")}
             data-hanzi-strokes-assisted={match study { Some(Ok(current)) => current.session.assisted_strokes().to_string(), _ => "0".to_owned() }}
             data-hanzi-strokes-completed={match study { Some(Ok(current)) => current.session.completed().to_string(), _ => "0".to_owned() }}
@@ -295,15 +304,10 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                     if !is_practice {
                         <StrokeProgress study={(*study).clone()} replaying={state.replay_epoch.is_some() || state.assist_epoch.is_some()} message={progress.clone()} />
                     } else {
-                        <div class="min-h-5" data-hanzi-training-status-slot="">
-                            if let Some(Err(error)) = study {
-                                <p role="alert" data-hanzi-training-status="error" class="text-sm text-muted">{error.clone()}</p>
-                            } else if matches!(visible_feedback, Some(AttemptFeedback::Rejected(_) | AttemptFeedback::Assisting | AttemptFeedback::Assisted)) {
-                                <p role="status" aria-live="polite" data-hanzi-training-status="rejected" class="text-sm text-muted">{visible_feedback.map(AttemptFeedback::label).unwrap_or_default()}</p>
-                            } else if let Some(feedback) = visible_feedback {
-                                <p role="status" aria-live="polite" data-hanzi-training-status={feedback.kind()} class="sr-only">{feedback.label()}</p>
-                            }
-                        </div>
+                        <HanziTrainingStatus
+                            study={(*study).clone()}
+                            feedback={visible_feedback}
+                        />
                     }
                 </section>
                 {stroke_reference_content}

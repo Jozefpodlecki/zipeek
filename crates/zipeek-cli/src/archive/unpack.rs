@@ -1,3 +1,6 @@
+use std::fs::create_dir_all;
+use std::path::PathBuf;
+
 use super::{
     Result,
     paths::{collect, ignored, safe_relative},
@@ -122,7 +125,7 @@ fn extract_with_limits(archive: &Path, stage: &Path, limits: ArchiveLimits) -> R
         let path = stage.join(relative);
         let parent = path.parent().ok_or("invalid destination")?;
         if created_directories.insert(parent.to_owned()) {
-            std::fs::create_dir_all(parent)?;
+            create_dir_all(parent)?;
         }
         let expected_size = entry.size();
         let mut destination = File::create(path)?;
@@ -254,7 +257,7 @@ async fn install_source_file(
     stage: &Path,
     backup: &Path,
     file: &Path,
-    installed: &mut Vec<(std::path::PathBuf, bool)>,
+    installed: &mut Vec<(PathBuf, bool)>,
 ) -> Result<()> {
     let relative = file.strip_prefix(stage)?.to_owned();
     if protected_generated_asset(&relative) {
@@ -276,7 +279,7 @@ async fn install_source_file(
 async fn rollback(
     root: &Path,
     backup: &Path,
-    copied_files: &[(std::path::PathBuf, bool)],
+    copied_files: &[(PathBuf, bool)],
     replaced_directories: &[(String, bool)],
 ) -> Result<()> {
     for (relative, had_original) in copied_files.iter().rev() {
@@ -303,18 +306,22 @@ async fn rollback(
 
 #[cfg(test)]
 mod tests {
+    use std::fs::{create_dir_all, read_to_string, remove_dir_all};
+    use std::path::PathBuf;
+    use std::env::temp_dir;
+    use std::process::id;
     use super::*;
 
     #[test]
     fn archive_limits_reject_excessive_entry_size_count_and_total() -> Result<()> {
         use std::io::Write;
         use zip::{ZipWriter, write::SimpleFileOptions};
-        let parent = std::env::temp_dir().join(format!(
+        let parent = temp_dir().join(format!(
             "zipeek-archive-limit-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
-        std::fs::create_dir_all(&parent)?;
+        create_dir_all(&parent)?;
         let archive = parent.join("source.zip");
         {
             let mut writer = ZipWriter::new(File::create(&archive)?);
@@ -346,7 +353,7 @@ mod tests {
             ..defaults
         };
         assert!(extract_with_limits(&archive, &stage, too_much).is_err());
-        std::fs::remove_dir_all(&parent)?;
+        remove_dir_all(&parent)?;
         Ok(())
     }
 
@@ -354,12 +361,12 @@ mod tests {
     fn archive_rejects_case_colliding_source_files() -> Result<()> {
         use std::io::Write;
         use zip::{ZipWriter, write::SimpleFileOptions};
-        let parent = std::env::temp_dir().join(format!(
+        let parent = temp_dir().join(format!(
             "zipeek-case-collision-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
-        std::fs::create_dir_all(&parent)?;
+        create_dir_all(&parent)?;
         let archive = parent.join("source.zip");
         {
             let mut writer = ZipWriter::new(File::create(&archive)?);
@@ -371,15 +378,15 @@ mod tests {
         }
         let result = extract(&archive, &parent.join("stage"));
         assert!(result.is_err());
-        std::fs::remove_dir_all(parent)?;
+        remove_dir_all(parent)?;
         Ok(())
     }
 
     #[tokio::test]
     async fn interrupted_move_restore_uses_saved_originals() -> Result<()> {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-rollback-move-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
         let backup = root.join("target/zipeek-unpack/rollback");
@@ -405,9 +412,9 @@ mod tests {
 
     #[tokio::test]
     async fn incomplete_rollback_refuses_reinstall() -> Result<()> {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-recovery-guard-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
         let rollback = root.join("target/zipeek-unpack/rollback");
@@ -432,9 +439,9 @@ mod tests {
 
     #[tokio::test]
     async fn staged_files_install_by_move_and_remove_temporary_rollback() -> Result<()> {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-archive-move-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
         let stage = root.join("target/zipeek-unpack/stage");
@@ -491,9 +498,9 @@ mod tests {
 
     #[tokio::test]
     async fn restoring_source_preserves_regenerated_web_assets() -> Result<()> {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-preserve-assets-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
         let stage = root.join("target/fixture-stage");
@@ -616,12 +623,12 @@ mod tests {
 
     #[test]
     fn legacy_archive_hanzi_strokes_are_not_extracted() -> Result<()> {
-        let parent = std::env::temp_dir().join(format!(
+        let parent = temp_dir().join(format!(
             "zipeek-hanzi-unpack-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
-        std::fs::create_dir_all(&parent)?;
+        create_dir_all(&parent)?;
         let archive = parent.join("legacy.zip");
         {
             use zip::{ZipWriter, write::SimpleFileOptions};
@@ -643,24 +650,24 @@ mod tests {
                 .exists()
         );
         assert_eq!(
-            std::fs::read_to_string(stage.join("README.md"))?,
+            read_to_string(stage.join("README.md"))?,
             "retained"
         );
-        std::fs::remove_dir_all(parent)?;
+        remove_dir_all(parent)?;
         Ok(())
     }
 
     #[test]
     fn complete_source_release_requires_workspace_manifests() -> Result<()> {
-        let parent = std::env::temp_dir().join(format!(
+        let parent = temp_dir().join(format!(
             "zipeek-release-validation-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
         let root = parent.join("project");
         let stage = parent.join("stage");
-        std::fs::create_dir_all(&root)?;
-        std::fs::create_dir_all(&stage)?;
+        create_dir_all(&root)?;
+        create_dir_all(&stage)?;
         std::fs::write(root.join("Cargo.toml"), "[workspace]")?;
         assert!(validate_source_stage(&root, &stage).is_err());
         for required in [
@@ -671,19 +678,19 @@ mod tests {
             "crates/zipeek-web/Cargo.toml",
         ] {
             let path = stage.join(required);
-            std::fs::create_dir_all(path.parent().ok_or("invalid fixture path")?)?;
+            create_dir_all(path.parent().ok_or("invalid fixture path")?)?;
             std::fs::write(path, "fixture")?;
         }
         validate_source_stage(&root, &stage)?;
-        std::fs::remove_dir_all(parent)?;
+        remove_dir_all(parent)?;
         Ok(())
     }
 
     #[tokio::test]
     async fn rollback_restores_replaced_files_and_directories() -> Result<()> {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-rollback-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
         let backup = root.join("target/zipeek-unpack/rollback");
@@ -696,7 +703,7 @@ mod tests {
         rollback(
             &root,
             &backup,
-            &[(std::path::PathBuf::from("README.md"), true)],
+            &[(PathBuf::from("README.md"), true)],
             &[("docs".to_owned(), true)],
         )
         .await?;
@@ -715,9 +722,9 @@ mod tests {
 
     #[tokio::test]
     async fn incomplete_release_rejects_before_modifying_checkout() -> Result<()> {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-incomplete-release-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
         tokio::fs::create_dir_all(&root).await?;
@@ -740,9 +747,9 @@ mod tests {
 
     #[tokio::test]
     async fn malformed_zip_does_not_modify_checkout() -> Result<()> {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-bad-zip-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
         tokio::fs::create_dir_all(&root).await?;
@@ -762,9 +769,9 @@ mod tests {
 
     #[tokio::test]
     async fn old_vendor_preparation_script_is_removed() -> Result<()> {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-cli-cleanup-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
         let web_scripts = root.join("crates/zipeek-web/scripts");
@@ -782,9 +789,9 @@ mod tests {
 
     #[tokio::test]
     async fn removed_crate_js_and_tests_are_cleared() -> Result<()> {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-cli-interop-cleanup-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos(),
         ));
         let crate_root = root.join("crates/demo");
@@ -824,9 +831,9 @@ mod tests {
 
     #[tokio::test]
     async fn archive_restores_managed_files_without_persistent_backup() -> Result<()> {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-cli-test-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
         let source = root.join("crates/demo/src");

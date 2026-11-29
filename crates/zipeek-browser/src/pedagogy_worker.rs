@@ -1,3 +1,6 @@
+use web_sys::Document;
+use web_sys::Window;
+
 use std::{cell::RefCell, rc::Rc};
 use web_sys::Event;
 
@@ -13,7 +16,7 @@ const HEALTH_TIMEOUT_MS: i32 = 10_000;
 
 struct WorkerInspection {
     worker: Worker,
-    window: web_sys::Window,
+    window: Window,
     timer: Option<i32>,
     on_message: Option<Closure<dyn FnMut(MessageEvent)>>,
     on_error: Option<Closure<dyn FnMut(Event)>>,
@@ -120,7 +123,7 @@ fn resolve_with(resolve: &Function, health: &HealthSnapshot) {
     let _ = resolve.call1(&JsValue::UNDEFINED, &JsValue::from_str(&summary));
 }
 
-fn worker_url(document: &web_sys::Document) -> Result<String, JsValue> {
+fn worker_url(document: &Document) -> Result<String, JsValue> {
     let base = document
         .base_uri()?
         .ok_or_else(|| JsValue::from_str("document base URI unavailable"))?;
@@ -130,8 +133,8 @@ fn worker_url(document: &web_sys::Document) -> Result<String, JsValue> {
 }
 
 pub async fn inspect_worker(
-    window: &web_sys::Window,
-    document: &web_sys::Document,
+    window: &Window,
+    document: &Document,
 ) -> Result<String, JsValue> {
     let options = WorkerOptions::new();
     options.set_type(WorkerType::Module);

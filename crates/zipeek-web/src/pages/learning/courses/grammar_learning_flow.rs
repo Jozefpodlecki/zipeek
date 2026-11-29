@@ -1,3 +1,4 @@
+use std::rc::Rc;
 pub use zipeek_exercises::grammar_learning::{
     LearningPhase, PracticeAction, can_advance, choice_indices, step_at, step_count,
 };
@@ -24,10 +25,10 @@ impl PracticeState {
 impl yew::Reducible for PracticeState {
     type Action = PracticeAction;
 
-    fn reduce(self: std::rc::Rc<Self>, action: Self::Action) -> std::rc::Rc<Self> {
+    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         let mut next = (*self).clone();
         if next.0.apply(action) {
-            std::rc::Rc::new(next)
+            Rc::new(next)
         } else {
             self
         }
@@ -41,7 +42,7 @@ mod tests {
 
     #[test]
     fn reducer_reuses_pure_transition_invariants() {
-        let state = std::rc::Rc::new(PracticeState::new(5));
+        let state = Rc::new(PracticeState::new(5));
         let state = state.reduce(PracticeAction::Reveal(0));
         let state = state.reduce(PracticeAction::Choose {
             point: 0,

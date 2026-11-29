@@ -1,3 +1,4 @@
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -42,7 +43,7 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
             error.set(None);
             recording_enabled.set(
                 event
-                    .target_unchecked_into::<web_sys::HtmlInputElement>()
+                    .target_unchecked_into::<HtmlInputElement>()
                     .checked(),
             );
         })

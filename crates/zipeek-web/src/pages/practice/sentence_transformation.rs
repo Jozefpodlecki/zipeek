@@ -1,3 +1,5 @@
+use web_sys::HtmlTextAreaElement;
+
 use crate::pages::practice::feedback::ContinueExerciseKind;
 use super::feedback::{ExercisePrimaryAction, ExerciseReview, FeedbackVerdict};
 use super::instruction::InstructionIcon;
@@ -108,7 +110,7 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
     let update_typed = {
         let state = state.clone();
         Callback::from(move |event: InputEvent| {
-            if let Some(input) = event.target_dyn_into::<web_sys::HtmlTextAreaElement>() {
+            if let Some(input) = event.target_dyn_into::<HtmlTextAreaElement>() {
                 state.dispatch((TransformationAction::SetTyped(input.value()), item, mode));
             }
         })

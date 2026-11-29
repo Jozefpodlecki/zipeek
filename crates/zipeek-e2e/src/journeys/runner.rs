@@ -1,8 +1,8 @@
+use std::fs::write;
 use super::standard;
 use super::{FullRunConfig, FullRunKind, FullRunPlan, capture_journey_step};
 use crate::page_objects::WebDriverActions;
 use crate::{HarnessResult, ScenarioContext, page_objects};
-use thirtyfour::prelude::*;
 
 pub async fn run_journey(ctx: ScenarioContext, config: FullRunConfig) -> HarnessResult<()> {
     let variant = config.kind.as_str();
@@ -88,7 +88,7 @@ pub async fn run_journey(ctx: ScenarioContext, config: FullRunConfig) -> Harness
     match config.kind {
         FullRunKind::Standard => {
             standard::assert_no_recognition_opfs_evidence(&ctx, config.seed).await?;
-            std::fs::write(
+            write(
                 ctx.artifacts.join("full-run-result.txt"),
                 "PASS: scored mixed practice, Province Quest, settings persistence, fixture-backed AI practice, and empty OPFS in fresh profile verified. Live AI provider connectivity not assessed.",
             )?;
@@ -96,7 +96,7 @@ pub async fn run_journey(ctx: ScenarioContext, config: FullRunConfig) -> Harness
         }
         FullRunKind::Pedagogical => {
             let prerequisite = "BLOCKED: onboarding opt-in does not enable evidence writes. No verified DuckDB readback, authenticated scored-event producer, test-clock injection into browser learning evidence, or Golden Dragon award implementation exists. Cannot simulate a 7-day award or pass this journey without those production gates.";
-            std::fs::write(
+            write(
                 ctx.artifacts.join("full-run-prerequisites.txt"),
                 prerequisite,
             )?;

@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use super::{Difficulty, GeoDataset, RegionKind};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -10,7 +12,7 @@ pub struct MapCoverage {
 
 impl MapCoverage {
     pub fn from_dataset(dataset: &GeoDataset) -> Self {
-        let province_ids: std::collections::HashSet<_> = dataset
+        let province_ids: HashSet<_> = dataset
             .provinces()
             .iter()
             .map(|region| region.id.as_str())

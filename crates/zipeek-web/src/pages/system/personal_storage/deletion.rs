@@ -1,3 +1,4 @@
+use web_sys::HtmlInputElement;
 use crate::hooks::use_app_environment;
 use crate::services::personal_data::PersonalDataService;
 use wasm_bindgen_futures::spawn_local;
@@ -106,7 +107,7 @@ pub(super) fn deletion_panel(props: &DeletionPanelProps) -> Html {
                     let selected = selected.clone();
                     let confirmation = confirmation.clone();
                     let on_toggle_category = Callback::from(move |event: Event| {
-                        let checked = event.target_unchecked_into::<web_sys::HtmlInputElement>().checked();
+                        let checked = event.target_unchecked_into::<HtmlInputElement>().checked();
                         let mut next = (*selected).clone();
                         next.retain(|item| item != &value);
                         if checked { next.push(value.clone()); }

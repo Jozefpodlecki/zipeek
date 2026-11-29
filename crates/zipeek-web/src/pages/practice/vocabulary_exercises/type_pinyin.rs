@@ -1,3 +1,4 @@
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use zipeek_core::{Word, normalize_for_comparison};
 
@@ -49,7 +50,7 @@ pub(super) fn type_pinyin(props: &TypePinyinProps) -> Html {
         let input = input.clone();
         let answer = answer.clone();
         Callback::from(move |event: InputEvent| {
-            let field: web_sys::HtmlInputElement = event.target_unchecked_into();
+            let field: HtmlInputElement = event.target_unchecked_into();
             input.set(field.value());
             answer.dispatch(AnswerAction::Edit);
         })

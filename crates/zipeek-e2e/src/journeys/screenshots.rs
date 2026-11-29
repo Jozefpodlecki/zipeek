@@ -1,3 +1,4 @@
+use std::fs::create_dir_all;
 use crate::{HarnessResult, ScenarioContext};
 use serde_json::json;
 use std::io::Write;
@@ -12,7 +13,7 @@ pub async fn capture_journey_step(
         return Err(format!("Invalid journey checkpoint: {label}").into());
     }
     let folder = ctx.artifacts.join("full-run-screenshots");
-    std::fs::create_dir_all(&folder)?;
+    create_dir_all(&folder)?;
     let filename = format!("{variant}-{label}.png");
     ctx.driver.screenshot(&folder.join(&filename)).await?;
     let record = json!({

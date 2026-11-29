@@ -1,3 +1,7 @@
+use web_sys::Document;
+
+use gloo::timers::callback::Timeout;
+use std::collections::BTreeSet;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlInputElement;
@@ -5,7 +9,28 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::crossword::PinyinTile;
 
+use super::pinyin_matches::PinyinMatches;
 use super::state::{CrosswordAction, CrosswordState};
+use crate::components::events::KeyboardShortcut;
+
+enum PinyinShortcut {
+    Letter(char),
+}
+
+impl PinyinShortcut {
+    fn parse(shortcut: &KeyboardShortcut<'_>) -> Option<Self> {
+        Self::parse_key(&shortcut.key())
+    }
+
+    fn parse_key(key: &str) -> Option<Self> {
+        let mut characters = key.chars();
+        let letter = characters.next()?;
+        if characters.next().is_some() || !letter.is_ascii_alphabetic() {
+            return None;
+        }
+        Some(Self::Letter(letter.to_ascii_lowercase()))
+    }
+}
 
 pub(super) struct PinyinController {
     pub query: UseStateHandle<String>,
@@ -18,50 +43,44 @@ pub(super) struct PinyinController {
 #[hook]
 pub(super) fn use_crossword_pinyin(
     session: UseReducerHandle<CrosswordState>,
-    document: web_sys::Document,
+    document: Document,
 ) -> PinyinController {
     let pinyin_input = use_state(String::new);
     let pinyin_ref = use_node_ref();
+    let latest_query = use_mut_ref(String::new);
+    {
+        let latest_query = latest_query.clone();
+        let query = (*pinyin_input).clone();
+        use_effect_with(query, move |query| {
+            *latest_query.borrow_mut() = query.clone();
+            || ()
+        });
+    }
     {
         let pinyin_input = pinyin_input.clone();
         let pinyin_ref = pinyin_ref.clone();
+        let latest_query = latest_query.clone();
         let can_type = session.game.as_ref().is_some_and(|game| !game.finished());
         let document = document.clone();
         use_effect_with(can_type, move |can_type| {
             let listener = if *can_type {
                 Some(EventListener::new(&document, "keydown", move |raw| {
-                    let Some(event) = raw.dyn_ref::<KeyboardEvent>() else {
+                    let event = raw.unchecked_ref::<KeyboardEvent>();
+                    let Some(shortcut) = KeyboardShortcut::new(event) else {
                         return;
                     };
-                    if event.repeat()
-                        || event.is_composing()
-                        || event.ctrl_key()
-                        || event.meta_key()
-                        || event.alt_key()
-                    {
+                    let Some(PinyinShortcut::Letter(letter)) = PinyinShortcut::parse(&shortcut) else {
                         return;
-                    }
-                    if event
-                        .target()
-                        .and_then(|target| target.dyn_into::<web_sys::Element>().ok())
-                        .and_then(|element| {
-                            element
-                                .closest("input, textarea, select, [contenteditable]")
-                                .ok()
-                                .flatten()
-                        })
-                        .is_some()
-                    {
-                        return;
-                    }
-                    let key = event.key();
-                    if key.len() != 1 || !key.chars().all(|ch| ch.is_ascii_alphabetic()) {
-                        return;
-                    }
-                    event.prevent_default();
-                    pinyin_input.set(format!("{}{}", *pinyin_input, key.to_ascii_lowercase()));
+                    };
+                    shortcut.prevent_default();
+                    let next_query = {
+                        let mut query = latest_query.borrow_mut();
+                        query.push(letter);
+                        query.clone()
+                    };
+                    pinyin_input.set(next_query);
                     let pinyin_ref = pinyin_ref.clone();
-                    gloo::timers::callback::Timeout::new(0, move || {
+                    Timeout::new(0, move || {
                         if let Some(input) = pinyin_ref.cast::<HtmlInputElement>() {
                             let _ = input.focus();
                         }
@@ -76,14 +95,18 @@ pub(super) fn use_crossword_pinyin(
     }
     let on_pinyin_input = {
         let pinyin_input = pinyin_input.clone();
+        let latest_query = latest_query.clone();
         Callback::from(move |event: InputEvent| {
             let input: HtmlInputElement = event.target_unchecked_into();
-            pinyin_input.set(input.value());
+            let value = input.value();
+            *latest_query.borrow_mut() = value.clone();
+            pinyin_input.set(value);
         })
     };
     let on_pinyin_key = {
         let session = session.clone();
         let pinyin_input = pinyin_input.clone();
+        let latest_query = latest_query.clone();
         Callback::from(move |event: KeyboardEvent| {
             let Some(game) = session.game.as_ref() else {
                 return;
@@ -95,6 +118,7 @@ pub(super) fn use_crossword_pinyin(
                 .is_some_and(|ch| ('1'..='5').contains(&ch));
             if event.key() == "Escape" {
                 event.prevent_default();
+                *latest_query.borrow_mut() = String::new();
                 pinyin_input.set(String::new());
                 return;
             }
@@ -126,7 +150,7 @@ pub(super) fn use_crossword_pinyin(
                         .is_none_or(|tone| tile.tone == tone)
                 })
                 .collect();
-            let distinct: std::collections::BTreeSet<_> = candidates
+            let distinct: BTreeSet<_> = candidates
                 .iter()
                 .map(|tile| (tile.character, tile.tone))
                 .collect();
@@ -134,6 +158,7 @@ pub(super) fn use_crossword_pinyin(
                 event.prevent_default();
                 if let Some(tile) = candidates.first() {
                     session.dispatch(CrosswordAction::SelectTile(tile.bank_index));
+                    *latest_query.borrow_mut() = String::new();
                     pinyin_input.set(String::new());
                 }
             } else if requested_tone.is_some() && !candidates.is_empty() {
@@ -186,17 +211,6 @@ pub(super) fn pinyin_popover(props: &PinyinPopoverProps) -> Html {
         let close = props.on_close.clone();
         Callback::from(move |_| close.emit(()))
     };
-    let no_matching_hanzi_notice = {
-        if props.matches.is_empty() {
-            html! { <span
-                class="text-sm text-muted"
-            >
-                {"No matching Hanzi"}
-            </span> }
-        } else {
-            Html::default()
-        }
-    };
     html! {
         <aside
             class="crossword-pinyin-popover fixed bottom-28 left-1/2 z-50 w-[min(26rem,calc(100vw-1.5rem))] -translate-x-1/2 rounded-2xl border border-line bg-raised p-3 shadow-2xl"
@@ -236,36 +250,25 @@ pub(super) fn pinyin_popover(props: &PinyinPopoverProps) -> Html {
                     />
                 </button>
             </div>
-            <div
-                class="mt-3 flex max-h-40 flex-wrap gap-2 overflow-y-auto"
-                role="group"
-                aria-label="Matching Hanzi"
-            >
-                {for props.matches.iter().take(12).map(|tile| {
-                    let index = tile.bank_index;
-                    let on_select = props.on_select.clone();
-                    let on_close = props.on_close.clone();
-                    let on_select_pinyin = Callback::from(move |_| { on_select.emit(index); on_close.emit(()); });
-                    html! { <button
-                        type="button"
-                        class="rounded-lg border border-line bg-surface px-3 py-2 text-sm hover:border-brand-action focus-visible:outline-2 focus-visible:outline-brand-action"
-                        aria-label={format!("Select {}, tone {}", tile.character, tile.tone)}
-                        onclick={on_select_pinyin}
-                    >
-                        <span
-                            class="block text-xl font-semibold"
-                        >
-                            {tile.character}
-                        </span>
-                        <span
-                            class="text-xs text-muted"
-                        >
-                            {format!("{}{}", tile.syllable, tile.tone)}
-                        </span>
-                    </button> }
-                })}
-                {no_matching_hanzi_notice}
-            </div>
+            <PinyinMatches
+                matches={props.matches.clone()}
+                on_select={props.on_select.clone()}
+                on_close={props.on_close.clone()}
+            />
         </aside>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::PinyinShortcut;
+
+    #[test]
+    fn shortcuts_accept_only_single_ascii_letters() {
+        assert!(matches!(PinyinShortcut::parse_key("a"), Some(PinyinShortcut::Letter('a'))));
+        assert!(matches!(PinyinShortcut::parse_key("Z"), Some(PinyinShortcut::Letter('z'))));
+        for key in ["", "Enter", "aa", "1", "ü", "é"] {
+            assert!(PinyinShortcut::parse_key(key).is_none(), "{key}");
+        }
     }
 }

@@ -109,14 +109,15 @@ pub fn planned_title(region: usize) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
     use super::*;
     #[test]
     fn exactly_one_hundred_named_regions() {
         assert_eq!(GRAMMAR_REGION_PLAN.len(), 100);
         assert!(GRAMMAR_REGION_PLAN.iter().all(|title| !title.is_empty()));
         assert_eq!(planned_title(100), Some("Grammar consolidation and review"));
-        let mut labels = std::collections::BTreeSet::new();
-        let mut examples = std::collections::BTreeSet::new();
+        let mut labels = BTreeSet::new();
+        let mut examples = BTreeSet::new();
         let mut total = 0;
         for region in 1..=100 {
             let course = if region <= 5 {

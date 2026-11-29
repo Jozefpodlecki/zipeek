@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use crate::database::Transaction;
 use std::{collections::BTreeSet, fs, path::Path};
 use zipeek_ai_protocol::prompts::classification::VERSION;
@@ -467,7 +469,7 @@ pub fn apply_cache(
     senses: &[SourceSense],
     records: &[CachedClassification],
 ) -> Result<usize, ClassificationError> {
-    let by_key: std::collections::BTreeMap<_, _> = senses
+    let by_key: BTreeMap<_, _> = senses
         .iter()
         .map(|sense| ((sense.word_id.as_i32(), sense.sense_order), sense))
         .collect();

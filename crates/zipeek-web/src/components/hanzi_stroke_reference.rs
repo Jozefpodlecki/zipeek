@@ -1,3 +1,5 @@
+use wasm_bindgen_futures::spawn_local;
+
 use std::{cell::Cell, rc::Rc};
 
 use crate::hanzi_references::{self, GlyphReference};
@@ -27,7 +29,7 @@ pub fn hanzi_stroke_reference(props: &HanziStrokeReferenceProps) -> Html {
             visible.set(1);
             reference.set(None);
             let character = character.clone();
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 let result: Result<GlyphReference, String> = async {
                     let mut characters = character.chars();
                     let hanzi = characters

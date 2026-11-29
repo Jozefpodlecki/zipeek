@@ -1,3 +1,6 @@
+use std::collections::HashMap;
+
+use std::collections::BTreeSet;
 pub(super) fn demo_grammar_catalog() -> Vec<super::data::GrammarRecord> {
     let source =
         include_str!("../../../../../../docs/learning-practice/GRAMMAR_TEACHING_INDEX.tsv");
@@ -116,9 +119,9 @@ pub(super) fn demo_words() -> WordRecords {
         static WORDS: WordRecords = {
             let mut words = generate_vocabulary_with_seed(PREVIEW_WORDS, PREVIEW_SEED).as_slice().to_vec();
             let sessions = generate_sessions(PREVIEW_SESSIONS);
-            let mut dates = vec![std::collections::BTreeSet::<String>::new(); words.len()];
+            let mut dates = vec![BTreeSet::<String>::new(); words.len()];
             let identities = words.iter().enumerate().map(|(index, word)| (word.hanzi.clone(), index))
-                .collect::<std::collections::HashMap<_, _>>();
+                .collect::<HashMap<_, _>>();
             for word in &mut words {
                 word.encounters = 0;
                 word.sessions = 0;

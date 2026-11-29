@@ -31,7 +31,7 @@ pub(super) fn render_exercise(
             on_hanzi_ready_change: &on_hanzi_ready_change,
         }),
         ExerciseReadiness::Unavailable(reason) => html! {
-            <p role="status">
+            <p role="status" data-component="practice-exercise-unavailable" data-state="unavailable">
                 {format!("{reason}. You may skip this step without recording a score.")}
             </p>
         },
@@ -63,7 +63,13 @@ fn render_generation_error(
         "The generated exercise could not be validated or completed. No score was recorded."
     };
     html! {
-        <section class="mx-auto w-full max-w-xl space-y-5 rounded-2xl border border-line bg-surface px-6 py-7 shadow-lg sm:px-8" data-practice-generation-error="" role="alert">
+        <section
+            class="mx-auto w-full max-w-xl space-y-5 rounded-2xl border border-line bg-surface px-6 py-7 shadow-lg sm:px-8"
+            data-component="practice-generation-error"
+            data-state="failed"
+            data-practice-generation-error=""
+            role="alert"
+        >
             <div class="flex items-start gap-3">
                 <span class="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-raised text-accent" aria-hidden="true">
                     <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="22px" height="22px" />
@@ -78,8 +84,13 @@ fn render_generation_error(
                 <p class="break-words text-muted">{message}</p>
             </div>
             <div class="flex flex-wrap items-center gap-3">
-                <button type="button" class="rounded-lg bg-brand-action px-5 py-3 text-sm font-semibold text-white hover:bg-brand-hover"
-                    onclick={on_retry} disabled={step.generation_attempt >= 3}>
+                <button
+                    type="button"
+                    data-action="retry-practice-generation"
+                    class="rounded-lg bg-brand-action px-5 py-3 text-sm font-semibold text-white hover:bg-brand-hover"
+                    onclick={on_retry}
+                    disabled={step.generation_attempt >= 3}
+                >
                     {if step.generation_attempt >= 3 {"Retry limit reached"} else {"Generate another scene"}}
                 </button>
                 <Link<Route> to={Route::PracticeSetup} classes="rounded-lg border border-line bg-surface px-4 py-3 text-sm font-semibold hover:bg-raised">{"Change exercise selection"}</Link<Route>>
@@ -108,6 +119,8 @@ fn render_generation_status(step: &PracticeStep, vocabulary: &HashMap<String, St
                 role="status"
                 aria-live="polite"
                 data-practice-generation-status=""
+                data-component="practice-generation-status"
+                data-state="preparing"
                 class="flex flex-col items-center gap-4 py-6 text-center"
             >
                 <span class="loading-spinner" aria-hidden="true" />

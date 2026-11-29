@@ -1,3 +1,5 @@
+use web_sys::Element;
+
 use wasm_bindgen::JsCast;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -165,7 +167,7 @@ fn loaded_article(props: &LoadedProps) -> Html {
     let on_article_click = Callback::from(move |event: MouseEvent| {
         let Some(link) = event
             .target()
-            .and_then(|target| target.dyn_into::<web_sys::Element>().ok())
+            .and_then(|target| target.dyn_into::<Element>().ok())
             .and_then(|element| element.closest(r##"a[href^="#"]"##).ok().flatten())
         else {
             return;

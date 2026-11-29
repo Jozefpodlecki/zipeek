@@ -101,6 +101,9 @@ impl ModelAssets {
 
 #[cfg(test)]
 mod tests {
+    use std::fs::{create_dir_all, remove_dir_all, write};
+    use std::env::temp_dir;
+    use std::process::id;
     use super::*;
 
     #[test]
@@ -119,8 +122,8 @@ mod tests {
     #[test]
     fn qwen_tts_requires_actual_codec_checkpoint_and_metadata() {
         let root =
-            std::env::temp_dir().join(format!("zipeek-qwen-tts-assets-{}", std::process::id()));
-        std::fs::create_dir_all(root.join("speech_tokenizer")).unwrap();
+            temp_dir().join(format!("zipeek-qwen-tts-assets-{}", id()));
+        create_dir_all(root.join("speech_tokenizer")).unwrap();
         let assets = QwenTtsAssets::from_checkpoint(&root.join("model.safetensors"));
         for name in [
             "model.safetensors",
@@ -131,7 +134,7 @@ mod tests {
             "tokenizer_config.json",
             "preprocessor_config.json",
         ] {
-            std::fs::write(root.join(name), b"asset").unwrap();
+            write(root.join(name), b"asset").unwrap();
         }
         assert!(assets.validate().is_err());
         for name in [
@@ -139,11 +142,11 @@ mod tests {
             "config.json",
             "preprocessor_config.json",
         ] {
-            std::fs::write(root.join("speech_tokenizer").join(name), b"asset").unwrap();
+            write(root.join("speech_tokenizer").join(name), b"asset").unwrap();
         }
         assert!(assets.validate().is_ok());
-        std::fs::write(root.join("speech_tokenizer/model.safetensors"), b"").unwrap();
+        write(root.join("speech_tokenizer/model.safetensors"), b"").unwrap();
         assert!(assets.validate().is_err());
-        std::fs::remove_dir_all(root).unwrap();
+        remove_dir_all(root).unwrap();
     }
 }

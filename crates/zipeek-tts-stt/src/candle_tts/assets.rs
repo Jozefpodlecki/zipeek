@@ -38,12 +38,14 @@ impl KokoroAssets {
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
+    use std::process::id;
     use super::*;
 
     #[test]
     fn checks_actual_chinese_kokoro_distribution() {
         let directory =
-            std::env::temp_dir().join(format!("zipeek-kokoro-assets-{}", std::process::id()));
+            temp_dir().join(format!("zipeek-kokoro-assets-{}", id()));
         fs::create_dir_all(directory.join("voices")).unwrap();
         let assets = KokoroAssets::from_checkpoint(&directory.join("kokoro-v1_1-zh.pth"));
         assert!(assets.validate().is_err());

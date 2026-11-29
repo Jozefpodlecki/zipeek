@@ -1,3 +1,4 @@
+use crate::services::word_sets::find;
 mod pagination;
 mod status;
 mod word_card;
@@ -43,7 +44,7 @@ pub(crate) fn browse_results() -> Html {
             .sets
             .as_ref()
             .ok()
-            .and_then(|saved| crate::services::word_sets::find(saved, id))
+            .and_then(|saved| find(saved, id))
     });
 
     let status_component = match &state.status {

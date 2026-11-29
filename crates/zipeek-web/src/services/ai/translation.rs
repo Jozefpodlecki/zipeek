@@ -1,3 +1,5 @@
+use zipeek_ai_protocol::sentence_analysis::repair_messages;
+
 use super::completion::structured_request_rejected;
 use super::native_ai;
 use super::{AiConfiguration, AiConnectionTrace, AiRuntime, AiTraceMessage, TranslationOutcome};
@@ -217,7 +219,7 @@ impl AiRuntime {
                 warning: None,
             }),
             Err(first_error) => {
-                let repair_messages = zipeek_ai_protocol::sentence_analysis::repair_messages(
+                let repair_messages = repair_messages(
                     messages,
                     &raw,
                     &first_error,

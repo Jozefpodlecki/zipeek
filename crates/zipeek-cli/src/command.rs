@@ -1,3 +1,8 @@
+use std::env::var_os;
+use std::fs::read_dir;
+use std::io::ErrorKind;
+use chrono::Utc;
+
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
@@ -196,7 +201,7 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
         },
         Command::Pack { archive } => {
             let archive = archive.unwrap_or_else(|| {
-                let timestamp = chrono::Utc::now().format("%Y%m%d-%H%M%S");
+                let timestamp = Utc::now().format("%Y%m%d-%H%M%S");
                 root.join(format!(
                     "target/zipeek-source-{}-{timestamp}.zip",
                     env!("CARGO_PKG_VERSION")
@@ -428,13 +433,13 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
 }
 
 fn latest_download_release() -> Result<PathBuf, CliError> {
-    let home = std::env::var_os("USERPROFILE")
-        .or_else(|| std::env::var_os("HOME"))
+    let home = var_os("USERPROFILE")
+        .or_else(|| var_os("HOME"))
         .ok_or_else(|| {
             CliError::release_discovery(
                 PathBuf::from("Downloads"),
                 std::io::Error::new(
-                    std::io::ErrorKind::NotFound,
+                    ErrorKind::NotFound,
                     "USERPROFILE or HOME is not set; pass an explicit ZIP path",
                 )
                 .into(),
@@ -487,7 +492,7 @@ fn release_key(name: &str) -> Option<(u64, bool, String)> {
 
 fn latest_release_in(downloads: &std::path::Path) -> archive::Result<PathBuf> {
     let mut matches = Vec::new();
-    for entry in std::fs::read_dir(downloads)? {
+    for entry in read_dir(downloads)? {
         let entry = entry?;
         if !entry.file_type()?.is_file() {
             continue;
@@ -520,6 +525,9 @@ fn latest_release_in(downloads: &std::path::Path) -> archive::Result<PathBuf> {
 
 #[cfg(test)]
 mod tests {
+    use std::fs::{create_dir_all, remove_dir_all, write};
+    use std::env::temp_dir;
+    use std::process::id;
     use super::*;
 
     #[test]
@@ -655,12 +663,12 @@ mod tests {
     #[test]
     fn downloads_selection_prefers_release_number_then_date() -> archive::Result<()> {
         use std::time::{SystemTime, UNIX_EPOCH};
-        let directory = std::env::temp_dir().join(format!(
+        let directory = temp_dir().join(format!(
             "zipeek-releases-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
-        std::fs::create_dir_all(&directory)?;
+        create_dir_all(&directory)?;
         let result = (|| -> archive::Result<()> {
             for name in [
                 "zipeek-R191-earlier-20261106-120000.zip",
@@ -671,7 +679,7 @@ mod tests {
                 "zipeek-R281-WIP-source-checkpoint-20261108-195023.zip",
                 "zipeek-R281-reviewed-20261108-180000.zip",
             ] {
-                std::fs::write(directory.join(name), b"fixture")?;
+                write(directory.join(name), b"fixture")?;
             }
             let selected = latest_release_in(&directory)?;
             assert_eq!(
@@ -680,7 +688,7 @@ mod tests {
             );
             Ok(())
         })();
-        std::fs::remove_dir_all(&directory)?;
+        remove_dir_all(&directory)?;
         result
     }
 
@@ -688,18 +696,18 @@ mod tests {
     fn downloads_selects_checkpoint_if_no_completed_release_of_same_number() -> archive::Result<()>
     {
         use std::time::{SystemTime, UNIX_EPOCH};
-        let directory = std::env::temp_dir().join(format!(
+        let directory = temp_dir().join(format!(
             "zipeek-checkpoints-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
-        std::fs::create_dir_all(&directory)?;
+        create_dir_all(&directory)?;
         let result = (|| -> archive::Result<()> {
             for name in [
                 "zipeek-R280-previous-20261108-180000.zip",
                 "zipeek-R281-WIP-source-checkpoint-20261108-195023.zip",
             ] {
-                std::fs::write(directory.join(name), b"fixture")?;
+                write(directory.join(name), b"fixture")?;
             }
             let selected = latest_release_in(&directory)?;
             assert_eq!(
@@ -708,40 +716,40 @@ mod tests {
             );
             Ok(())
         })();
-        std::fs::remove_dir_all(&directory)?;
+        remove_dir_all(&directory)?;
         result
     }
 
     #[test]
     fn downloads_discover_lowercase_and_suffix_wip() -> archive::Result<()> {
         use std::time::{SystemTime, UNIX_EPOCH};
-        let directory = std::env::temp_dir().join(format!(
+        let directory = temp_dir().join(format!(
             "zipeek-wip-name-variants-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
-        std::fs::create_dir_all(&directory)?;
+        create_dir_all(&directory)?;
         let result = (|| -> archive::Result<()> {
             let name = "zipeek-r308-exercise-coverage-ai-server-WIP-20261110-162808.zip";
-            std::fs::write(directory.join(name), b"fixture")?;
+            write(directory.join(name), b"fixture")?;
             assert_eq!(latest_release_in(&directory)?.file_name().unwrap(), name);
             Ok(())
         })();
-        std::fs::remove_dir_all(&directory)?;
+        remove_dir_all(&directory)?;
         result
     }
 
     #[test]
     fn downloads_without_a_release_gives_actionable_error() -> archive::Result<()> {
         use std::time::{SystemTime, UNIX_EPOCH};
-        let directory = std::env::temp_dir().join(format!(
+        let directory = temp_dir().join(format!(
             "zipeek-empty-releases-{}-{}",
-            std::process::id(),
+            id(),
             SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
-        std::fs::create_dir_all(&directory)?;
+        create_dir_all(&directory)?;
         let result = latest_release_in(&directory);
-        std::fs::remove_dir_all(&directory)?;
+        remove_dir_all(&directory)?;
         assert!(
             result
                 .unwrap_err()

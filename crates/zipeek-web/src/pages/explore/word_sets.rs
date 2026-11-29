@@ -1,3 +1,8 @@
+use crate::services::word_sets::find;
+use std::cell::Cell;
+use std::rc::Rc;
+use wasm_bindgen_futures::spawn_local;
+
 use std::collections::BTreeSet;
 
 use crate::hooks::use_word_query_service;
@@ -25,7 +30,7 @@ pub fn word_sets_page() -> Html {
                 .sets
                 .as_ref()
                 .ok()
-                .and_then(|items| crate::services::word_sets::find(items, id))
+                .and_then(|items| find(items, id))
         })
         .cloned();
     let ids = selected
@@ -50,11 +55,11 @@ pub fn word_sets_page() -> Html {
         let word_queries = word_queries.clone();
         let result = result.clone();
         use_effect_with(ids.clone(), move |ids| {
-            let active = std::rc::Rc::new(std::cell::Cell::new(true));
+            let active = Rc::new(Cell::new(true));
             let pending = active.clone();
             let ids = ids.clone();
             result.set(None);
-            wasm_bindgen_futures::spawn_local(async move {
+            spawn_local(async move {
                 let loaded = async {
                     let ids = ids
                         .into_iter()

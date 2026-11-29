@@ -1,5 +1,7 @@
 mod filters;
-use self::filters::{apply_choice, filter_choices, selected_hsk};
+mod suggestions;
+use self::filters::{FilterChoice, apply_choice, filter_choices, selected_hsk};
+use self::suggestions::BrowseFilterSuggestions;
 use crate::hooks::use_browse;
 use gloo::timers::callback::Timeout;
 use web_sys::HtmlInputElement;
@@ -30,6 +32,9 @@ mod navigation_tests {
         assert_eq!(next_highlight(2, 3, true), 0);
         assert_eq!(next_highlight(0, 3, false), 2);
         assert_eq!(next_highlight(0, 0, true), 0);
+        assert_eq!(next_highlight(0, 0, false), 0);
+        assert_eq!(next_highlight(0, 1, true), 0);
+        assert_eq!(next_highlight(0, 1, false), 0);
     }
 }
 
@@ -175,66 +180,24 @@ pub(crate) fn browse_search_form() -> Html {
     .into_iter()
     .filter(|(label, _)| !label.is_empty())
     .collect();
-    let search_suggestions_content = {
-        if *focused && !filter_options.is_empty() {
-            html! {
-                <ul
-                    id="browse-filter-suggestions"
-                    role="listbox"
-                    class="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-xl"
-                >
-                    {for filter_options.iter().enumerate().map(|(i,choice)| {
-                        let state = state.clone();
-                        let choice = choice.clone();
-                        let callback_choice = choice.clone();
-                        let filter_text = filter_text.clone();
-                        let focused = focused.clone();
-                        let highlighted = highlighted.clone();
-                        let on_choose_suggestion = {
-                            let selected_highlight = highlighted.clone();
-                            Callback::from(move |_| {
-                                apply_choice(&state, &callback_choice);
-                                filter_text.set(String::new());
-                                selected_highlight.set(0);
-                                focused.set(false);
-                            })
-                        };
-                        let element_classes_1 = classes!(
-                                            "w-full",
-                                            "rounded-lg",
-                                            "px-3",
-                                            "py-2",
-                                            "text-left",
-                                            "text-sm",
-                                            "hover:bg-accent-soft",
-                                            if i == *highlighted {"bg-accent-soft"} else {""},
-                                        );
-                        html! {
-                            <li
-                                key={format!("{}-{}",choice.field,choice.value)}
-                                role="option"
-                                aria-selected={(i == *highlighted).to_string()}
-                            >
-                                <button
-                                    type="button"
-                                    class={element_classes_1}
-                                    onclick={on_choose_suggestion}
-                                >
-                                {choice.label.clone()}
-                                </button>
-                                </li>}
-                    })}
-                </ul>
-            }
-        } else {
-            Html::default()
-        }
+    let on_choose_suggestion = {
+        let state = state.clone();
+        let filter_text = filter_text.clone();
+        let highlighted = highlighted.clone();
+        let focused = focused.clone();
+        Callback::from(move |choice: FilterChoice| {
+            apply_choice(&state, &choice);
+            filter_text.set(String::new());
+            highlighted.set(0);
+            focused.set(false);
+        })
     };
     let clear_filters_action = {
         if has_filters {
             html! {
                 <button
                     data-browse-clear=""
+                    data-action="clear-browse-filters"
                     type="button"
                     aria-label="Clear all filters"
                     title="Clear all filters"
@@ -256,6 +219,7 @@ pub(crate) fn browse_search_form() -> Html {
     html! {
         <section
             data-component="browse-search-form"
+            data-state={if *focused { "suggesting" } else { "idle" }}
             class="relative flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-sm"
         >
             <label
@@ -286,6 +250,7 @@ pub(crate) fn browse_search_form() -> Html {
                     </span>
                     <input
                         data-browse-filter-autocomplete=""
+                        data-action="search-browse-filters"
                         type="text"
                         role="combobox"
                         aria-label="Add dictionary filter"
@@ -301,7 +266,12 @@ pub(crate) fn browse_search_form() -> Html {
                     />
                 </label>
                 {clear_filters_action}
-                {search_suggestions_content}
+                <BrowseFilterSuggestions
+                    choices={filter_options.clone()}
+                    highlighted={*highlighted}
+                    visible={*focused}
+                    on_choose={on_choose_suggestion}
+                />
             </div>
             <div
                 class="flex min-h-9 flex-wrap items-center gap-2"
@@ -321,6 +291,7 @@ pub(crate) fn browse_search_form() -> Html {
                         <button
                             key={kind}
                             type="button"
+                            data-action="remove-browse-filter"
                             class="rounded-full border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
                             aria-label={format!("Remove {label}")}
                             onclick={on_remove_filter}

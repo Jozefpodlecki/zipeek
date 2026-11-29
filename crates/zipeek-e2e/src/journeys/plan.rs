@@ -1,3 +1,4 @@
+use std::env::var;
 use std::time::Duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -132,11 +133,11 @@ pub struct FullRunConfig {
 
 impl FullRunConfig {
     pub fn from_environment(kind: FullRunKind) -> Result<Self, String> {
-        let seed = std::env::var("ZIPEEK_E2E_SEED")
+        let seed = var("ZIPEEK_E2E_SEED")
             .unwrap_or_else(|_| "20261112".to_owned())
             .parse::<u64>()
             .map_err(|_| "ZIPEEK_E2E_SEED must be an unsigned integer")?;
-        let minutes = std::env::var("ZIPEEK_E2E_MAX_MINUTES")
+        let minutes = var("ZIPEEK_E2E_MAX_MINUTES")
             .unwrap_or_else(|_| "60".to_owned())
             .parse::<u64>()
             .map_err(|_| "ZIPEEK_E2E_MAX_MINUTES must be an integer from 1 to 120")?;

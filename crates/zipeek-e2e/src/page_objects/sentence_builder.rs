@@ -20,18 +20,17 @@ pub async fn answer(driver: &WebDriver) -> HarnessResult<Vec<String>> {
 }
 
 pub async fn choose(driver: &WebDriver, words: &[String]) -> HarnessResult<()> {
-    let chosen = driver.execute(r#"
-        const bank = [...document.querySelectorAll('[data-practice-sentence-builder] button[aria-label^="Add "]')];
-        const used = new Set();
-        for (const word of arguments[0]) {
-            const tile = bank.find(button => !button.disabled && !used.has(button) && button.getAttribute('aria-label') === `Add ${word}`);
-            if (!tile) throw new Error(`Missing available tile: ${word}`);
-            used.add(tile);
-            tile.click();
+    for word in words {
+        let choices = driver.find_all_css(format!("{ROOT} button[aria-label^='Add ']:not([disabled])")).await?;
+        let mut matching = None;
+        for choice in choices {
+            if choice.attr("aria-label").await?.as_deref() == Some(format!("Add {word}").as_str()) {
+                matching = Some(choice);
+                break;
+            }
         }
-        return true;
-    "#, vec![serde_json::json!(words)]).await?.convert::<bool>()?;
-    crate::e2e_ensure!(chosen);
+        matching.ok_or_else(|| format!("Sentence Builder has no available tile {word:?}"))?.click().await?;
+    }
     Ok(())
 }
 

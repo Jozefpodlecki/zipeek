@@ -1,3 +1,4 @@
+use super::progress::CourseProgressStore;
 use super::grammar_ai_example::GrammarAiExample;
 use super::grammar_expansion::expanded_course;
 use super::grammar_learning_flow::{self, LearningPhase, PracticeAction, PracticeState};
@@ -29,8 +30,8 @@ struct ExpandedLessonContentProps {
 
 #[function_component(ExpandedLessonContent)]
 fn expanded_lesson_content(props: &ExpandedLessonContentProps) -> Html {
-    let course_progress_store = super::progress::CourseProgressStore::new(
-        crate::hooks::use_app_environment().local_storage,
+    let course_progress_store = CourseProgressStore::new(
+        use_app_environment().local_storage,
     );
 
     let Some(course) = expanded_course(props.region) else {

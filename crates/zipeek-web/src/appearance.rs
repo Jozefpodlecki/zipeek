@@ -263,7 +263,7 @@ mod tests {
     }
     #[test]
     fn each_preset_has_a_distinct_background() {
-        let names: std::collections::HashSet<_> = Preset::ALL
+        let names: HashSet<_> = Preset::ALL
             .iter()
             .map(|preset| preset.background())
             .collect();

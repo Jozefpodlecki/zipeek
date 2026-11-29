@@ -1,3 +1,7 @@
+## 2026-11-29 — R706 WIP live-speech source modularization (unverified)
+
+Moved the existing typed live capture implementation into responsibility-specific Rust modules without changing exported types, dependency versions, PCM wire framing or the thin AudioWorklet JavaScript processor. Added a ranked list of ten next web-crate refactor candidates. No Cargo, formatter, lint, tests or browser checks were run.
+
 ## R704 WIP: Practice interaction and top creature layout (2026-11-26)
 
 Expanded the Sentence Builder authored corpus, added replayable setup-selected automatic answer checking/retries, draggable and keyboard-reorderable tiles, replaced verbose controls with Yew icons, and moved theme-specific creature progress to the top of the common Practice workspace. Source prepared; Rust/WASM/browser acceptance pending. See the canonical root RELEASE_NOTES.md.

@@ -52,5 +52,6 @@ features = [
     "MediaStreamTrack", "MediaRecorder", "RecordingState", "Blob", "BlobEvent",
     "Event", "EventTarget", "MessageEvent", "Worker", "WorkerOptions", "WorkerType",
     "BlobPropertyBag", "Url", "RequestInit", "RequestMode", "RequestCache", "RequestCredentials", "Response", "ResponseInit", "Headers", "AbortSignal", "AbortController", "HtmlAudioElement", "HtmlMediaElement", "AudioBuffer", "WebSocket", "BinaryType", "GainNode", "AudioParam", "AudioContext", "BaseAudioContext", "AudioNode", "AnalyserNode",
-    "MediaStreamAudioSourceNode"
+    "MediaStreamAudioSourceNode", "AudioWorklet", "AudioWorkletNode", "Worklet",
+    "MessagePort", "AudioDestinationNode"
 ]

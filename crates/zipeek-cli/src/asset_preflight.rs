@@ -235,6 +235,9 @@ fn invalid(message: impl Into<String>) -> io::Error {
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
+    use std::process::id;
+    use std::thread::current;
     use super::*;
     fn mock_creature_webp(width: u32, height: u32) -> Vec<u8> {
         let mut bytes = b"RIFF".to_vec();
@@ -250,10 +253,10 @@ mod tests {
     }
 
     fn fixture() -> PathBuf {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-assets-{}-{:?}",
-            std::process::id(),
-            std::thread::current().id()
+            id(),
+            current().id()
         ));
         if root.exists() {
             fs::remove_dir_all(&root).unwrap();

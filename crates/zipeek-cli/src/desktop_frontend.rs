@@ -176,6 +176,10 @@ fn verify_output(directory: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::time::SystemTime;
+    use std::env::temp_dir;
+    use std::process::id;
+    use std::time::UNIX_EPOCH;
     use super::*;
 
     #[test]
@@ -199,11 +203,11 @@ mod tests {
 
     #[test]
     fn staging_excludes_database_assets_and_keeps_notices_and_other_workers() -> Result<()> {
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-desktop-assets-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)?
+            id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)?
                 .as_nanos()
         ));
         let source = root.join("source");

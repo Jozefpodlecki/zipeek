@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, sync::Arc};
 use uuid::Uuid;
@@ -29,7 +30,7 @@ impl ImageStore {
             "image/png" => Ok("png"),
             "image/svg+xml" => Ok("svg"),
             _ => Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidInput,
+                ErrorKind::InvalidInput,
                 "unsupported image media type",
             )),
         }
@@ -56,7 +57,7 @@ impl ImageStore {
     pub async fn get(&self, id: Uuid) -> std::io::Result<Option<(StoredImage, Vec<u8>)>> {
         let metadata = match tokio::fs::read(self.path(id, "json")).await {
             Ok(bytes) => bytes,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(e),
         };
         let image: StoredImage =
@@ -68,10 +69,11 @@ impl ImageStore {
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
     use super::*;
     #[tokio::test]
     async fn roundtrip_image_bytes() {
-        let dir = std::env::temp_dir().join(format!("zipeek-image-test-{}", Uuid::new_v4()));
+        let dir = temp_dir().join(format!("zipeek-image-test-{}", Uuid::new_v4()));
         let store = ImageStore::new(dir.clone()).await.unwrap();
         let image = StoredImage {
             id: Uuid::new_v4(),

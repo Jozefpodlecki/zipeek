@@ -1,3 +1,8 @@
+use std::env::{current_dir, var_os};
+use std::fs::read_dir;
+use std::env::current_exe;
+use std::env::var;
+
 use std::path::PathBuf;
 
 pub struct LocalModelConfig {
@@ -8,7 +13,7 @@ pub struct LocalModelConfig {
 
 impl LocalModelConfig {
     pub fn from_environment() -> Result<Self, String> {
-        let path = match std::env::var_os("ZIPEEK_AI_MODEL_PATH") {
+        let path = match var_os("ZIPEEK_AI_MODEL_PATH") {
             Some(path) => PathBuf::from(path),
             None => find_model_in_directory()?,
         };
@@ -29,14 +34,14 @@ impl LocalModelConfig {
 }
 
 fn number_from_env(name: &str, default: u32) -> Result<u32, String> {
-    std::env::var(name)
+    var(name)
         .map(|text| text.parse::<u32>().map_err(|_| format!("Invalid {name}")))
         .unwrap_or(Ok(default))
 }
 
 fn find_model_in_directory() -> Result<PathBuf, String> {
-    let cwd = std::env::current_dir().map_err(|error| error.to_string())?;
-    let executable_directory = std::env::current_exe()
+    let cwd = current_dir().map_err(|error| error.to_string())?;
+    let executable_directory = current_exe()
         .ok()
         .and_then(|path| path.parent().map(PathBuf::from));
     let path = [
@@ -47,7 +52,7 @@ fn find_model_in_directory() -> Result<PathBuf, String> {
     .flatten()
     .find(|candidate| candidate.is_dir())
     .ok_or("Configure ZIPEEK_AI_MODEL_PATH or install one GGUF in models/ai")?;
-    let mut models = std::fs::read_dir(&path)
+    let mut models = read_dir(&path)
         .map_err(|error| error.to_string())?
         .filter_map(Result::ok)
         .map(|entry| entry.path())

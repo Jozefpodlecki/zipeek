@@ -257,7 +257,7 @@ mod tests {
     fn failed_inventory_discards_stale_recoverable_session() {
         use super::reminder_inventory;
         let next = reminder_inventory(&Err(
-            crate::services::practice_session_store::PracticeSessionError::OutOfDate,
+            PracticeSessionError::OutOfDate,
         ));
         assert!(next.stored.is_none());
         assert_eq!(next.invalid_records, 0);

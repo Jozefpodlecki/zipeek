@@ -144,6 +144,7 @@ pub fn image_vocabulary_page() -> Html {
     html! {
         <section
             data-image-vocabulary=""
+            data-component="image-vocabulary-page"
             class="mx-auto flex w-full max-w-4xl flex-col gap-5 rounded-2xl border border-line bg-surface p-5"
         >
             <header class="space-y-2">

@@ -1,3 +1,4 @@
+use web_sys::HtmlInputElement;
 use crate::pages::practice::feedback::ContinueExerciseKind;
 use std::rc::Rc;
 
@@ -69,7 +70,7 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
     let on_input = {
         let answer = answer.clone();
         Callback::from(move |event: InputEvent| {
-            let field: web_sys::HtmlInputElement = event.target_unchecked_into();
+            let field: HtmlInputElement = event.target_unchecked_into();
             answer.dispatch(SpotAction::Edit(field.value(), event.is_composing()));
         })
     };

@@ -1,3 +1,5 @@
+use std::fs::{create_dir, create_dir_all, remove_dir_all};
+use std::io::ErrorKind;
 use std::{
     net::SocketAddr,
     path::PathBuf,
@@ -29,13 +31,13 @@ impl SiteFixture {
             std::process::id(),
             NEXT_FIXTURE.fetch_add(1, Ordering::Relaxed),
         ));
-        std::fs::create_dir(&root).unwrap();
+        create_dir(&root).unwrap();
         Self { root }
     }
 
     fn write(&self, path: &str, contents: &[u8]) {
         let file = self.root.join(path);
-        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(file, contents).unwrap();
     }
 
@@ -50,7 +52,7 @@ impl SiteFixture {
 
 impl Drop for SiteFixture {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.root);
+        let _ = remove_dir_all(&self.root);
     }
 }
 
@@ -201,7 +203,7 @@ async fn direct_api_rejects_invalid_base_paths() {
             }
             Err(error) => error,
         };
-        assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput, "{path}");
+        assert_eq!(error.kind(), ErrorKind::InvalidInput, "{path}");
     }
 }
 

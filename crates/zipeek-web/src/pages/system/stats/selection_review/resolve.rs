@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use super::super::simulator::{demo_grammar, demo_words};
 
 #[derive(Clone, PartialEq)]
@@ -9,8 +10,8 @@ pub(super) struct SelectedItem {
 }
 
 pub(super) fn resolve_selection(
-    word_ids: &std::collections::BTreeSet<String>,
-    pattern_ids: &std::collections::BTreeSet<String>,
+    word_ids: &BTreeSet<String>,
+    pattern_ids: &BTreeSet<String>,
 ) -> (Vec<SelectedItem>, usize) {
     let words = demo_words();
     let grammar = demo_grammar();

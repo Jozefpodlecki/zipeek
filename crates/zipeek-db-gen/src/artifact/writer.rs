@@ -194,7 +194,7 @@ mod tests {
                     .iter()
                     .position(|name| *name == "word_characters")
         );
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = HashSet::new();
         for table in BULK_COPY_TABLES {
             assert!(seen.insert(table), "table copied twice: {table}");
         }

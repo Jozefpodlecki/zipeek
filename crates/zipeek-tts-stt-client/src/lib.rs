@@ -1,5 +1,7 @@
 #![allow(unused)]
 #![allow(unused_imports)]
+use std::str::from_utf8;
+
 use std::{
     fmt,
     io::{Read, Write},
@@ -85,7 +87,7 @@ impl SpeechClient {
 
     pub fn capabilities(&self) -> Result<SpeechCapabilities, SpeechClientError> {
         let body = self.request("GET", "/v1/capabilities", None, &[], 4096, "text/plain")?;
-        let body = std::str::from_utf8(&body)
+        let body = from_utf8(&body)
             .map_err(|_| SpeechClientError::Protocol("invalid capabilities encoding"))?;
         parse_capabilities(body)
     }
@@ -241,7 +243,7 @@ fn parse_http_response(
     if split > MAX_HEADER_BYTES {
         return Err(SpeechClientError::Protocol("oversized HTTP headers"));
     }
-    let headers = std::str::from_utf8(&bytes[..split])
+    let headers = from_utf8(&bytes[..split])
         .map_err(|_| SpeechClientError::Protocol("invalid HTTP headers"))?;
     let mut lines = headers.split("\r\n");
     let status_line = lines
@@ -332,7 +334,7 @@ fn decode_chunks(mut input: &[u8], max_body: usize) -> Result<Vec<u8>, SpeechCli
         if split > 32 {
             return Err(SpeechClientError::Protocol("oversized chunk header"));
         }
-        let header = std::str::from_utf8(&input[..split])
+        let header = from_utf8(&input[..split])
             .map_err(|_| SpeechClientError::Protocol("invalid chunk header"))?;
         let length = usize::from_str_radix(header, 16)
             .map_err(|_| SpeechClientError::Protocol("invalid chunk length"))?;
@@ -446,6 +448,7 @@ fn validate_pcm16_wav(wav: &[u8], required_rate: Option<u32>) -> Result<(), Spee
 
 #[cfg(test)]
 mod tests {
+    use std::str::from_utf8;
     use super::*;
 
     #[test]
@@ -489,7 +492,7 @@ mod tests {
             let (mut stream, _) = listener.accept().unwrap();
             let mut bytes = [0_u8; 1024];
             let size = stream.read(&mut bytes).unwrap();
-            let request = std::str::from_utf8(&bytes[..size]).unwrap();
+            let request = from_utf8(&bytes[..size]).unwrap();
             assert!(request.starts_with("GET /health HTTP/1.1\r\n"));
             assert!(request.contains(&format!("Host: 127.0.0.1:{port}")));
             stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\nok").unwrap();

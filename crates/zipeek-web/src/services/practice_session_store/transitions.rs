@@ -1,3 +1,8 @@
+use chrono::Utc;
+
+use std::collections::BTreeSet;
+use zipeek_exercises::definition::supports_resumable_session_host;
+
 use super::*;
 
 impl PracticeSession {
@@ -18,7 +23,7 @@ impl PracticeSession {
             .ok_or(PracticeSessionError::InvalidStoredSession)?;
         let next_current = self.current + 1;
         let upcoming = self.plan_endless_steps(next_current)?;
-        let now = chrono::Utc::now();
+        let now = Utc::now();
         self.started_at.get_or_insert(now);
         let step = &mut self.steps[self.current];
         step.started_at.get_or_insert(now);
@@ -63,7 +68,7 @@ impl PracticeSession {
             .ok_or(PracticeSessionError::InvalidStoredSession)?;
         let next_current = self.current + 1;
         let upcoming = self.plan_endless_steps(next_current)?;
-        let now = chrono::Utc::now();
+        let now = Utc::now();
         self.started_at.get_or_insert(now);
         let step = &mut self.steps[self.current];
         step.started_at.get_or_insert(now);
@@ -99,7 +104,7 @@ impl PracticeSession {
         if step.started_at.is_some() {
             return Ok(false);
         }
-        let now = chrono::Utc::now();
+        let now = Utc::now();
         self.started_at.get_or_insert(now);
         step.started_at = Some(now);
         Ok(true)
@@ -180,7 +185,7 @@ impl PracticeSession {
             };
             let readiness = if needs_generation {
                 ExerciseReadiness::NeedsGeneration
-            } else if zipeek_exercises::definition::supports_resumable_session_host(exercise_id) {
+            } else if supports_resumable_session_host(exercise_id) {
                 ExerciseReadiness::Ready
             } else {
                 ExerciseReadiness::Unavailable(
@@ -223,7 +228,7 @@ impl PracticeSession {
         // A mixed Endless session can finish before every selected exercise
         // appears. A finite completed snapshot should retain configuration
         // only for exercise families actually represented in its steps.
-        let completed_exercises: std::collections::BTreeSet<_> = finished
+        let completed_exercises: BTreeSet<_> = finished
             .steps
             .iter()
             .map(|step| step.exercise_id.clone())

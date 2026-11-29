@@ -1,3 +1,5 @@
+use std::str::from_utf8;
+
 use std::{
     io::{Read, Write},
     net::{Ipv4Addr, SocketAddr, TcpStream},
@@ -135,7 +137,7 @@ fn request_blocking(
         .windows(4)
         .position(|part| part == b"\r\n\r\n")
         .ok_or("AI fixture response has no HTTP header boundary")?;
-    let header = std::str::from_utf8(&bytes[..separator])
+    let header = from_utf8(&bytes[..separator])
         .map_err(|error| format!("Invalid AI fixture response headers: {error}"))?;
     let status = header
         .lines()

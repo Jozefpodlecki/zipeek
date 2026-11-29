@@ -1,10 +1,12 @@
+use web_sys::Window;
+
 use gloo::timers::callback::Timeout;
 use yew::prelude::*;
 
 use super::controller::{WritingAction, WritingState};
 
 #[hook]
-pub(super) fn use_resize_epoch(window: web_sys::Window) -> u64 {
+pub(super) fn use_resize_epoch(window: Window) -> u64 {
     let epoch = use_state(|| 0u64);
     let counter = use_mut_ref(|| 0u64);
     {

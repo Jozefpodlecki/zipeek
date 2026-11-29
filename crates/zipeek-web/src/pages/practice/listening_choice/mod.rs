@@ -11,7 +11,10 @@ use zipeek_exercises::listening_choice::{ListeningWord, prepare};
 
 use crate::{
     hooks::{use_app_environment, use_word_query_service, use_word_sets},
-    services::{word_sets::{WordSetId, find}},
+    services::{
+        randomness::random_seed,
+        word_sets::{WordSetId, find},
+    },
 };
 use question::QuestionView;
 use state::{Action, ListeningState, VocabularyState};
@@ -90,12 +93,13 @@ pub fn listening_choice_page() -> Html {
                 id: word.id.as_i32(),
                 hanzi: word.simplified.clone(),
             }).collect::<Vec<_>>();
-            let seed = (js_sys::Math::random() * u64::MAX as f64) as u64;
-            match prepare(&candidates, seed) {
+            let question = random_seed()
+                .and_then(|seed| prepare(&candidates, seed).map_err(|error| format!(
+                    "Cannot create listening question: {error:?}. A Word Set needs at least three distinct Chinese words."
+                )));
+            match question {
                 Ok(question) => state.dispatch(Action::SetQuestion(question)),
-                Err(reason) => state.dispatch(Action::Fail(format!(
-                    "Cannot create listening question: {reason:?}. A Word Set needs at least three distinct Chinese words."
-                ))),
+                Err(reason) => state.dispatch(Action::Fail(reason)),
             }
         })
     };
@@ -127,7 +131,11 @@ pub fn listening_choice_page() -> Html {
     };
     let has_words = matches!(&state.vocabulary, VocabularyState::Ready(words) if words.len() >= 3);
     html! {
-        <section data-listening-choice="" class="mx-auto max-w-3xl space-y-5 rounded-2xl border border-line bg-surface p-5">
+        <section
+            data-component="listening-choice-page"
+            data-listening-choice=""
+            class="mx-auto max-w-3xl space-y-5 rounded-2xl border border-line bg-surface p-5"
+        >
             <header class="space-y-2">
                 <h1 class="text-2xl font-semibold">{"Listening practice"}</h1>
                 <p class="text-sm text-muted">
@@ -169,6 +177,7 @@ pub fn listening_choice_page() -> Html {
             <button
                 type="button"
                 class="rounded-lg border border-line bg-raised px-5 py-3 font-semibold"
+                data-action="next-question"
                 onclick={next_question}
                 disabled={!has_words}
             >

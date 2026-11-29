@@ -1,5 +1,5 @@
 use crate::pages::practice::session_unavailable::SessionUnavailable;
-use super::frame::ExerciseFrame;
+use super::{exercise_surface::{ExerciseSurface, ExerciseSurfaceState}, frame::ExerciseFrame};
 use crate::services::practice_session_store::ExerciseConfiguration;
 
 use std::{collections::HashMap, rc::Rc};
@@ -75,6 +75,22 @@ mod revision_tests {
     fn retry_counter_wraps_without_overflow() {
         assert_eq!(next_retry_revision(0), 1);
         assert_eq!(next_retry_revision(u32::MAX), 0);
+    }
+}
+
+#[function_component(SessionRestoring)]
+fn session_restoring() -> Html {
+    html! {
+        <section
+            role="status"
+            aria-live="polite"
+            data-component="practice-session-restoring"
+            class="mx-auto flex max-w-lg flex-col items-center gap-4 rounded-2xl border border-line bg-surface p-8 text-center"
+        >
+            <span class="loading-spinner" aria-hidden="true" />
+            <h2 class="font-semibold">{"Restoring your practice"}</h2>
+            <p class="text-sm text-muted">{"Checking your saved session and preparing the next exercise…"}</p>
+        </section>
     }
 }
 
@@ -277,14 +293,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
         })
     };
     let content = match &session.snapshot {
-        None => html! {
-            <section role="status" aria-live="polite"
-                class="mx-auto flex max-w-lg flex-col items-center gap-4 rounded-2xl border border-line bg-surface p-8 text-center">
-                <span class="loading-spinner" aria-hidden="true" />
-                <h2 class="font-semibold">{"Restoring your practice"}</h2>
-                <p class="text-sm text-muted">{"Checking your saved session and preparing the next exercise…"}</p>
-            </section>
-        },
+        None => html! { <SessionRestoring /> },
         Some(Err(error)) => html! {
             <SessionUnavailable error={error.clone()} on_retry={retry_restore.clone()} />
         },
@@ -364,25 +373,17 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                 on_retry,
                 on_hanzi_ready_change,
             );
-            let is_preparing = matches!(
-                &step.readiness,
+            let surface_state = match &step.readiness {
                 ExerciseReadiness::NeedsGeneration
-                    | ExerciseReadiness::Queued
-                    | ExerciseReadiness::Generating
-            );
-            if is_preparing {
-                html! {
-                    <section class="mx-auto w-full max-w-xl rounded-2xl border border-line bg-surface/95 px-6 py-8 shadow-lg sm:px-10 sm:py-10"
-                        data-practice-local-session="" data-practice-session-preparing="">
-                        {exercise_content}
-                    </section>
-                }
-            } else {
-                html! {
-                    <section key={step.id.clone()} class={if matches!(&step.readiness, ExerciseReadiness::Failed(_)) {"practice-round flex min-h-[50dvh] flex-col items-center justify-center gap-4"} else {"practice-round space-y-6"}} data-practice-local-session="">
-                        {exercise_content}
-                    </section>
-                }
+                | ExerciseReadiness::Queued
+                | ExerciseReadiness::Generating => ExerciseSurfaceState::Preparing,
+                ExerciseReadiness::Failed(_) => ExerciseSurfaceState::Failed,
+                _ => ExerciseSurfaceState::Ready,
+            };
+            html! {
+                <ExerciseSurface key={step.id.clone()} state={surface_state}>
+                    {exercise_content}
+                </ExerciseSurface>
             }
         }
     };
@@ -420,8 +421,21 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
         Some(Err(_)) => "unavailable".to_owned(),
         None => "restoring".to_owned(),
     };
+    let lifecycle_state = match &session.snapshot {
+        None => "restoring",
+        Some(Err(_)) => "unavailable",
+        Some(Ok(saved)) if saved.is_completed() => "completed",
+        Some(Ok(saved)) if saved.current_step().is_some_and(|step| {
+            matches!(&step.readiness, ExerciseReadiness::Queued | ExerciseReadiness::Generating)
+        }) => "preparing",
+        Some(Ok(_)) => "active",
+    };
     html! {
-        <main class="mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-3 py-4 sm:px-5 sm:py-6">
+        <main
+            data-component="local-practice-session-page"
+            data-state={lifecycle_state}
+            class="mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-3 py-4 sm:px-5 sm:py-6"
+        >
             <div class="relative mb-3 flex min-h-11 w-full items-center justify-center" data-practice-session-toolbar="">
                 <span class="absolute left-0 top-1/2 z-10 -translate-y-1/2" title="Leave session" data-practice-leave="">
                 {if !matches!(&session.snapshot, Some(Ok(saved)) if saved.is_completed()) { html! {

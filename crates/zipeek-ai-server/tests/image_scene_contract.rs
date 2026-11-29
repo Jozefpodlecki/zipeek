@@ -1,3 +1,8 @@
+use zipeek_ai_protocol::structured_schema::story_sentences;
+use zipeek_ai_protocol::structured_schema::reading_draft;
+use zipeek_ai_protocol::structured_schema::conversation_draft;
+use zipeek_ai_protocol::structured_schema::matching as matching_schema;
+
 use std::env;
 use std::{
     collections::BTreeSet,
@@ -662,15 +667,15 @@ async fn check_narrative_contracts(server: &mut ServerProcess, address: SocketAd
         let (name, schema) = match exercise {
             "story-builder" => (
                 "story_sentences",
-                zipeek_ai_protocol::structured_schema::story_sentences(),
+                story_sentences(),
             ),
             "reading-comprehension" => (
                 "reading_comprehension",
-                zipeek_ai_protocol::structured_schema::reading_draft(),
+                reading_draft(),
             ),
             _ => (
                 "conversation_practice",
-                zipeek_ai_protocol::structured_schema::conversation_draft(),
+                conversation_draft(),
             ),
         };
         let raw =
@@ -735,7 +740,7 @@ async fn check_matching_contract(server: &mut ServerProcess, address: SocketAddr
         "matching",
         messages,
         "matching",
-        zipeek_ai_protocol::structured_schema::matching(),
+        matching_schema(),
         768,
     )
     .await;

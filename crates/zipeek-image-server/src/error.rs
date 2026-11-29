@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use axum::{
     Json,
     http::StatusCode,
@@ -71,11 +73,11 @@ impl IntoResponse for ApiError {
 pub enum SdxlSetupError {
     InvalidSteps(usize),
     MissingFile {
-        path: std::path::PathBuf,
+        path: PathBuf,
         source: std::io::Error,
     },
-    NotAFile(std::path::PathBuf),
-    EmptyFile(std::path::PathBuf),
+    NotAFile(PathBuf),
+    EmptyFile(PathBuf),
 }
 
 impl std::fmt::Display for SdxlSetupError {

@@ -1,3 +1,30 @@
+## R707 WIP: Word Spotlight header and Browse focus selectors (2026-11-29)
+
+- Extracted Word Spotlight Hanzi, traditional variant, pinyin and copy/listen controls into the typed `WordSpotlightHeader` component. The parent still owns clipboard effects, mounted-state guards and word loading.
+- Preserved the `data-copy-hanzi` hook and added `data-component="word-spotlight-header"` and `data-action="copy-spotlight-hanzi"` for E2E tests.
+- Added observable `idle`/`suggesting` state and clear-filter action selectors to Browse Search, and expanded pure keyboard wraparound tests for empty and single-option lists.
+- No dependency changes or intentional behavioral changes. Source packaging and static checks only; Cargo, WASM and E2E verification remain pending.
+- This is an R707 WIP checkpoint, not an accepted major release.
+
+## R707 WIP: Browse autocomplete and Hanzi controls (2026-11-29)
+
+- Extracted the Browse Search suggestion list as a typed Yew component. The parent retains filtering, keyboard highlight, selection dispatch and state ownership.
+- Added stable browse filter search, selection and removal action selectors while retaining the existing combobox and listbox hooks.
+- Reformatted Hanzi Writing controls into readable multiline Yew markup. Existing accessibility labels, actions and disabled conditions remain unchanged.
+- Validation is static only: ZIP integrity and focused source assertions. Cargo, Rustfmt, Clippy, WASM and browser E2E checks were not run in this environment.
+- This is an R707 WIP checkpoint, not an accepted major release.
+
+## R707 WIP: Hanzi Writing and Word Spotlight presentation refactor (2026-11-29)
+
+Archive: `zipeek-R707-WIP-hanzi-writing-word-spotlight-refactor-20261129-155628.zip`. This is a WIP checkpoint, not an accepted major release.
+
+- Extracted the Hanzi Writing training status into a typed presentation component without moving stroke progress, persistence, canvas handling or workflow transitions. Added explicit page, training-status and writing-controls E2E component/state selectors while preserving the existing `data-hanzi-*` attributes.
+- Extracted Word Spotlight loading and error presentation into a typed component, added `loading` / `error` / `ready` root states and a stable random-refresh action selector.
+- Reformatted Word Spotlight meaning navigation for readability, added component and action selectors, and preserved the previous meaning selectors and disabled-button semantics.
+- No dependency changes, migrations or deliberate gameplay changes.
+- Validation: static source assertions, archive integrity and overlay byte checks. Rustfmt, Cargo, WASM, Clippy and browser E2E checks not run because Rust tooling is unavailable here.
+
+- R706 WIP (unverified): Extracted thin standalone AudioWorklet processor, replaced reflective audio-node/MessagePort control with typed web-sys, and added Rust-owned capture graph teardown.
 - R706 WIP: Replaced exercise-specific continuation boolean properties and DOM attributes with a typed exercise identifier and a shared `data-exercise-kind` selector; updated E2E selectors. Unverified.
 ## R706 WIP - Diagnostic simulator and recording preference boundary (unverified)
 
@@ -218,3 +245,38 @@ R706 WIP: Constructed `AppearanceManager` once in `AppEnvironment` and injected 
 - R706 pedagogy: split recognition into model/evidence/projection modules; move vocabulary regions and grammar course/check content to JSON authored assets, with checked-in generated Rust tables preserving static APIs and offline behavior. Regenerate using `python scripts/generate_pedagogy_curriculum.py`. Characters/Radicals course tracks remain a separate feature task; no new dependencies. Compilation/browser verification pending.
 
 - R706 WIP: Refactored Practice Setup saved-profile editing into a reducer and split Summary into typed Launch, Review, Mode, and Profile components without introducing a global context.
+
+R707 WIP: Crossword Pinyin shortcuts now use a shared keyboard guard, typed shortcut parsing, and a synchronized query reference to avoid stale keypress captures. Matching Hanzi tiles are a typed PinyinMatches component with stable E2E selectors. Native/WASM and browser checks remain pending for this checkpoint.
+
+## R708 WIP: Practice Setup readiness and recovery (2026-11-29)
+
+- Extracted a typed PracticeSessionProgress component for completed, endless and bounded recovery progress without moving session lifecycle or persistence ownership.
+- Added stable lifecycle and recovery-action selectors while retaining the existing recovery component root.
+- Centralized start-gate text precedence in a pure speech-readiness helper with focused unit tests.
+- No dependencies or data schemas changed. This is a WIP; native compilation, formatting, WASM compilation and browser E2E have not been run for these changes.
+
+### R708 WIP - Explicit qualified path normalization
+
+- Replaced repeated application, standard library, and browser API qualifiers with module-level explicit imports across the workspace, including the requested sentence transformation, structured schema, assessment capability, error type, collection, date, and asynchronous call paths.
+- Preserved `serde_json` namespace-oriented APIs and the existing explicit `selected_hsk` re-export.
+- `zipeek_db::wasm::DbError` is imported as `WasmDbError` where a local `DbError` already exists; the structured-schema `matching` function uses `matching_schema` to avoid a same-name namespace collision.
+- This is a source-only WIP checkpoint; compilation, formatting, and browser E2E verification are required.
+
+
+## R708 WIP: explicit imports for Yew and course workflows
+
+This checkpoint shortens repeated qualified paths for course progress, environment access, word-set lookup, browser form elements, callback ownership, timeout creation and URI encoding. It does not change dependencies or intended UI behavior. Rustfmt, native tests, WASM build and browser E2E are not verified for this checkpoint.
+
+
+## R708 WIP: extended explicit-import cleanup (2026-11-29)
+
+- Shortened 271 fully qualified expression occurrences across 98 Rust files, concentrating on process identifiers, temporary directories, standard collections and paths, web-sys DOM types and small standard-library functions.
+- Imports are placed in the owning module or in `mod tests` when required exclusively by tests. Target-specific imports remain conditionally compiled.
+- Kept qualified namespace-oriented API calls, including the approved serde_json exceptions; added no dependencies and intentionally changed no behavior.
+- Static duplicate-import inspection and archive consistency checks only. Cargo, Rustfmt, Clippy, WASM and browser E2E were not run in this packaging environment.
+
+## R708 WIP: standard-library explicit-import continuation (20261129-170205 UTC)
+
+- Normalized unambiguous filesystem, environment, time, path, I/O error-kind and collection imports in 71 Rust files.
+- Avoided import-name collisions and preserved remaining qualified references where the short name was already owned by a different symbol.
+- No dependency changes or intentional behavior changes. Rustfmt, native/WASM compilation and browser E2E remain unverified in this delivery environment.

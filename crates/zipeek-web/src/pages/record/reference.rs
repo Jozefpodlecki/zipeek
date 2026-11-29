@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use gloo::timers::callback::Timeout;
 use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
@@ -53,7 +54,7 @@ pub(super) fn use_record_reference(
                 } else {
                     ReferenceStatus::Idle
                 });
-                let pending = Rc::new(std::cell::Cell::new(true));
+                let pending = Rc::new(Cell::new(true));
                 let current = pending.clone();
                 let timer = key.as_ref().map(|text| {
                     let text = text.clone();
