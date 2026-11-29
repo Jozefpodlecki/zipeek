@@ -1,3 +1,5 @@
+use crate::page_objects::browser::navigate_hash;
+
 use std::time::Duration;
 use crate::HarnessResult;
 use crate::js_scripts::page_objects::NAVIGATION_CURRENT_HASH_01;
@@ -11,7 +13,7 @@ pub const HEADER: &str = "[data-component='app-header']";
 pub const SKIP: &str = "[data-skip-link]";
 
 pub async fn visit(driver: &WebDriver, path: &str) -> HarnessResult<()> {
-    crate::page_objects::browser::navigate_hash(driver, path).await?;
+    navigate_hash(driver, path).await?;
     driver.query_named(HEADER, "Navigation - visit").await?;
     Ok(())
 }

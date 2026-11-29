@@ -1,3 +1,4 @@
+use wasm_bindgen_futures::JsFuture;
 use js_sys::Function;
 
 use js_sys::{Object, Promise, Reflect};
@@ -146,5 +147,5 @@ pub(in crate::wasm) async fn with_history_lock(
     )?
     .dyn_into::<Promise>()
     .map_err(|_| JsValue::from_str("Web Locks request did not return a promise"))?;
-    wasm_bindgen_futures::JsFuture::from(requested).await
+    JsFuture::from(requested).await
 }

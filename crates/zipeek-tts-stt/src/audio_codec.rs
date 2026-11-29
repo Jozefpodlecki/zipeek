@@ -1,3 +1,4 @@
+use std::f64::consts::PI;
 use std::io::ErrorKind;
 use std::io::Cursor;
 
@@ -207,7 +208,7 @@ fn downsample_taps(cutoff: f64, radius: isize, fraction: f64) -> Vec<f64> {
     (-radius..=radius)
         .map(|offset| {
             let distance = fraction - offset as f64;
-            let argument = std::f64::consts::PI * distance * cutoff;
+            let argument = PI * distance * cutoff;
             let sinc = if argument.abs() < 1e-12 {
                 1.0
             } else {
@@ -215,8 +216,8 @@ fn downsample_taps(cutoff: f64, radius: isize, fraction: f64) -> Vec<f64> {
             };
             let phase = distance / radius as f64;
             let window = 0.42
-                + 0.5 * (std::f64::consts::PI * phase).cos()
-                + 0.08 * (2.0 * std::f64::consts::PI * phase).cos();
+                + 0.5 * (PI * phase).cos()
+                + 0.08 * (2.0 * PI * phase).cos();
             cutoff * sinc * window
         })
         .collect()
@@ -500,7 +501,7 @@ mod tests {
         fn tone(frequency: f64) -> Vec<f32> {
             (0..48_000)
                 .map(|index| {
-                    (2.0 * std::f64::consts::PI * frequency * index as f64 / 48_000.0).sin() as f32
+                    (2.0 * PI * frequency * index as f64 / 48_000.0).sin() as f32
                 })
                 .collect()
         }

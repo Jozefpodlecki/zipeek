@@ -1,3 +1,4 @@
+use std::error::Error as StdError;
 use std::env::{var, var_os};
 use std::{net::SocketAddr, path::PathBuf};
 
@@ -17,7 +18,7 @@ pub struct Config {
 }
 
 impl Config {
-    pub fn from_env() -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn from_env() -> Result<Self, Box<dyn StdError>> {
         let bind = var("ZIPEEK_IMAGE_BIND")
             .unwrap_or_else(|_| "127.0.0.1:1431".into())
             .parse::<SocketAddr>()?;
@@ -60,7 +61,7 @@ impl Config {
 }
 
 impl BackendKind {
-    fn parse(value: &str) -> Result<Self, Box<dyn std::error::Error>> {
+    fn parse(value: &str) -> Result<Self, Box<dyn StdError>> {
         match value {
             "sdxl" => Ok(Self::Sdxl),
             "placeholder" => Ok(Self::Placeholder),

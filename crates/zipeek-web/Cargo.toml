@@ -52,6 +52,7 @@ features = [
     "Navigator",
     "Clipboard",
     "ClipboardEvent",
+    "CompositionEvent",
     "HtmlElement",
     "HtmlInputElement",
     "HtmlTextAreaElement",

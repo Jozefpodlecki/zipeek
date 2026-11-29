@@ -1,3 +1,5 @@
+use std::iter::once;
+
 use zipeek_e2e::page_objects::WebElementQueryActions;
 
 use zipeek_e2e::page_objects::{WebDriverActions, selectors};
@@ -591,7 +593,7 @@ async fn complete_easy_hunt_round(driver: &WebDriver) -> HarnessResult<()> {
                 if first == second {
                     continue;
                 }
-                for third in std::iter::once(None).chain(
+                for third in once(None).chain(
                     active
                         .iter()
                         .filter(|third| *third != first && *third != second)

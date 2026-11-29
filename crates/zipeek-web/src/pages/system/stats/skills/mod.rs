@@ -7,11 +7,12 @@ pub(super) use page::SkillsExplorer;
 
 #[cfg(test)]
 mod tests {
+    use super::super::data::demo_words_for_tests;
     use super::super::{fixture::EvidenceStatus, state::SkillGap};
     use super::*;
     #[test]
     fn each_skill_has_mutually_exclusive_counts() {
-        let records = super::super::data::demo_words_for_tests();
+        let records = demo_words_for_tests();
         for skill in SkillGap::ALL {
             let observed = records
                 .iter()

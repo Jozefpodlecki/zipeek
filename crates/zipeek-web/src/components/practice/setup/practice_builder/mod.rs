@@ -49,7 +49,7 @@ pub fn practice_builder(props: &PracticeBuilderProps) -> Html {
                             "image" => "Picture vocabulary",
                             "test-exercise" => "Test Exercise",
                             "hunt" => "Character Hunt",
-                            "type-pinyin" => "Type pinyin",
+                            "type" => "Type exercise",
                             "character-builder" => "Character builder",
                             "word-mosaics" => "Word mosaics",
                             "fill-blank" => "Fill in the Blank",

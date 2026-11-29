@@ -1,3 +1,8 @@
+use std::sync::atomic::AtomicBool;
+use std::sync::atomic::Ordering;
+use zipeek_ai_core::GenerationError;
+
+use super::RunningAiServer;
 use std::time::Duration;
 mod fixture {
     use zipeek_ai_core::{
@@ -358,14 +363,14 @@ async fn malformed_scene_is_transported_as_text_not_silently_made_valid() {
     assert!(serde_json::from_str::<serde_json::Value>(content).is_err());
 }
 
-async fn websocket_client(origin: &str) -> (tokio::net::TcpStream, String, super::RunningAiServer) {
+async fn websocket_client(origin: &str) -> (tokio::net::TcpStream, String, RunningAiServer) {
     websocket_client_with_backend(origin, Arc::new(FixtureBackend)).await
 }
 
 async fn websocket_client_with_backend(
     origin: &str,
     backend: Arc<dyn GenerationBackend>,
-) -> (tokio::net::TcpStream, String, super::RunningAiServer) {
+) -> (tokio::net::TcpStream, String, RunningAiServer) {
     let server = AiServer::new(backend, "fixture", 1)
         .unwrap()
         .run("127.0.0.1:0".parse().unwrap())
@@ -505,7 +510,7 @@ impl GenerationBackend for WaitForCancellationBackend {
             request.validate()?;
             loop {
                 if cancellation.is_cancelled() {
-                    return Err(zipeek_ai_core::GenerationError::Cancelled);
+                    return Err(GenerationError::Cancelled);
                 }
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }
@@ -604,7 +609,7 @@ impl GenerationBackend for DeltaThenWaitBackend {
             on_event(GenerationEvent::Content("second".into()));
             loop {
                 if cancellation.is_cancelled() {
-                    return Err(zipeek_ai_core::GenerationError::Cancelled);
+                    return Err(GenerationError::Cancelled);
                 }
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }
@@ -773,7 +778,7 @@ async fn websocket_backpressure_is_failure_not_user_cancellation() {
     );
 }
 
-struct CancellationObservedBackend(Arc<std::sync::atomic::AtomicBool>);
+struct CancellationObservedBackend(Arc<AtomicBool>);
 
 impl GenerationBackend for CancellationObservedBackend {
     fn generate<'a>(
@@ -786,7 +791,7 @@ impl GenerationBackend for CancellationObservedBackend {
             request.validate()?;
             loop {
                 if cancellation.is_cancelled() {
-                    self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+                    self.0.store(true, Ordering::SeqCst);
                     return Err(GenerationError::Cancelled);
                 }
                 tokio::time::sleep(Duration::from_millis(5)).await;

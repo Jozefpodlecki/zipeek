@@ -1,3 +1,7 @@
+use std::error::Error as StdError;
+use std::path::Path;
+use std::str::from_utf8;
+
 use zipeek_core::{Hsk2Level, Hsk3Level, HskLevel, HskSystem, PartOfSpeech};
 use zipeek_db::native::{Connection, Parameters};
 use zipeek_db_gen::{
@@ -13,7 +17,7 @@ use zipeek_db_gen::{
 const GROUPED: &[u8] = include_bytes!("fixtures/hsk/grouped.json");
 const REJECTED: &[u8] = include_bytes!("fixtures/hsk/rejections.json");
 
-fn scalar(connection: &Connection, query: &str) -> Result<String, Box<dyn std::error::Error>> {
+fn scalar(connection: &Connection, query: &str) -> Result<String, Box<dyn StdError>> {
     let mut result = connection.query(query, Parameters::None)?;
     let chunk = result.next_chunk()?.ok_or("missing result chunk")?;
     let reader = chunk.get_vector_at::<String>(0)?.reader()?;
@@ -27,7 +31,7 @@ fn scalar(connection: &Connection, query: &str) -> Result<String, Box<dyn std::e
 
 #[test]
 fn first_forms_and_exact_transcriptions_survive_grouping_and_gloss_selection()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let imported = parse_hsk(GROUPED)?;
     assert_eq!(imported.words.len(), 4);
     let word = imported
@@ -83,7 +87,7 @@ fn first_forms_and_exact_transcriptions_survive_grouping_and_gloss_selection()
 }
 
 #[test]
-fn imported_hsk_memberships_retain_the_correct_system() -> Result<(), Box<dyn std::error::Error>> {
+fn imported_hsk_memberships_retain_the_correct_system() -> Result<(), Box<dyn StdError>> {
     let imported = parse_hsk(GROUPED)?;
     for word in imported.words {
         if let Some(level) = word.hsk2_level {
@@ -102,7 +106,7 @@ fn imported_hsk_memberships_retain_the_correct_system() -> Result<(), Box<dyn st
 
 #[test]
 fn ids_are_assigned_after_rejection_and_exact_reading_key_sorting()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let imported = parse_hsk(GROUPED)?;
     assert_eq!(imported, parse_hsk(GROUPED)?);
     let keys: Vec<_> = imported
@@ -140,7 +144,7 @@ fn ids_are_assigned_after_rejection_and_exact_reading_key_sorting()
 
 #[test]
 fn genuinely_unknown_part_of_speech_codes_still_produce_diagnostics()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let mut entries: serde_json::Value = serde_json::from_slice(REJECTED)?;
     entries[0]["pos"] = serde_json::json!(["n", "CC", "QT", "unmapped-source-tag"]);
     let imported = parse_hsk(&serde_json::to_vec(&entries)?)?;
@@ -170,7 +174,7 @@ fn display_conflicts_include_both_original_source_rows_verbatim() {
     let ImportError::DisplayKeyConflict { first, second, .. } = error else {
         panic!("wrong error")
     };
-    let source = std::str::from_utf8(bytes).unwrap();
+    let source = from_utf8(bytes).unwrap();
     assert!(source.contains(&first));
     assert!(source.contains(&second));
     assert_ne!(first, second);
@@ -193,7 +197,7 @@ fn malformed_json_and_wrong_field_types_fail_clearly() {
 
 #[test]
 fn duplicate_entries_merge_memberships_and_keep_first_nonempty_gloss_and_rank()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let mut entries: serde_json::Value = serde_json::from_slice(GROUPED)?;
     let mut first = entries[0].clone();
     first["forms"] = serde_json::json!([first["forms"][1].clone()]);
@@ -220,7 +224,7 @@ fn duplicate_entries_merge_memberships_and_keep_first_nonempty_gloss_and_rank()
 }
 
 #[test]
-fn exact_numeric_keys_and_source_case_are_not_normalized() -> Result<(), Box<dyn std::error::Error>>
+fn exact_numeric_keys_and_source_case_are_not_normalized() -> Result<(), Box<dyn StdError>>
 {
     let mut entries: serde_json::Value = serde_json::from_slice(GROUPED)?;
     entries[0]["forms"][1]["transcriptions"]["numeric"] = serde_json::json!("Xue2 xi2");
@@ -245,7 +249,7 @@ fn exact_numeric_keys_and_source_case_are_not_normalized() -> Result<(), Box<dyn
 
 #[test]
 fn sql_parameters_preserve_quotes_unicode_nulls_and_distinct_readings()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let imported = parse_hsk(GROUPED)?;
     let database = GeneratorDatabase::open()?;
     let connection = database.connection();
@@ -306,7 +310,7 @@ fn sql_parameters_preserve_quotes_unicode_nulls_and_distinct_readings()
 
 #[test]
 fn source_senses_are_inserted_with_provenance_and_can_be_joined_by_reading()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let imported = parse_hsk(GROUPED)?;
     let database = GeneratorDatabase::open()?;
     let connection = database.connection();
@@ -339,7 +343,7 @@ fn source_senses_are_inserted_with_provenance_and_can_be_joined_by_reading()
 }
 
 #[test]
-fn normalized_abbreviation_preserves_source_and_evidence() -> Result<(), Box<dyn std::error::Error>>
+fn normalized_abbreviation_preserves_source_and_evidence() -> Result<(), Box<dyn StdError>>
 {
     let imported = parse_hsk(GROUPED)?;
     let database = GeneratorDatabase::open()?;
@@ -409,7 +413,7 @@ fn normalized_abbreviation_preserves_source_and_evidence() -> Result<(), Box<dyn
 
 #[test]
 fn explicit_lexical_relations_are_typed_and_relation_only_senses_have_no_definition()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let imported = parse_hsk(GROUPED)?;
     let database = GeneratorDatabase::open()?;
     let connection = database.connection();
@@ -477,7 +481,7 @@ fn explicit_lexical_relations_are_typed_and_relation_only_senses_have_no_definit
 
 #[test]
 fn malformed_sense_reference_rolls_back_complete_dictionary_transaction()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let imported = parse_hsk(GROUPED)?;
     let database = GeneratorDatabase::open()?;
     let connection = database.connection();
@@ -498,7 +502,7 @@ fn malformed_sense_reference_rolls_back_complete_dictionary_transaction()
 
 #[test]
 fn failed_batch_rolls_back_earlier_inserts_and_preserves_existing_rows()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let imported = parse_hsk(GROUPED)?;
     let database = GeneratorDatabase::open()?;
     create_schema(database.connection())?;
@@ -527,8 +531,8 @@ fn failed_batch_rolls_back_earlier_inserts_and_preserves_existing_rows()
 }
 
 #[test]
-fn missing_primary_source_is_a_clear_pipeline_error() -> Result<(), Box<dyn std::error::Error>> {
-    let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+fn missing_primary_source_is_a_clear_pipeline_error() -> Result<(), Box<dyn StdError>> {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/inputs/MANIFEST.toml");
     let prepared = prepare(&manifest)?;
     assert!(matches!(
@@ -542,8 +546,8 @@ fn missing_primary_source_is_a_clear_pipeline_error() -> Result<(), Box<dyn std:
 
 #[test]
 fn preserved_snapshot_reproduces_rows_ids_diagnostics_and_expected_audit_counts()
--> Result<(), Box<dyn std::error::Error>> {
-    let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/MANIFEST.toml");
+-> Result<(), Box<dyn StdError>> {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/MANIFEST.toml");
     let prepared = prepare(&manifest)?;
     let imported = import_primary(&prepared)?;
     let primary = prepared
@@ -606,7 +610,7 @@ fn preserved_snapshot_reproduces_rows_ids_diagnostics_and_expected_audit_counts(
 
 #[test]
 fn generated_dictionary_has_snapshot_characters_and_unresolved_identity_candidates()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let imported = parse_hsk(GROUPED)?;
     let database = GeneratorDatabase::open()?;
     create_schema(database.connection())?;
@@ -645,7 +649,7 @@ fn generated_dictionary_has_snapshot_characters_and_unresolved_identity_candidat
 
 #[test]
 fn explicitly_sourced_character_readings_are_inserted_independently_of_words()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     use zipeek_db_gen::import::{CharacterReading, insert_character_readings};
 
     let database = GeneratorDatabase::open()?;
@@ -682,7 +686,7 @@ fn explicitly_sourced_character_readings_are_inserted_independently_of_words()
 
 #[test]
 fn character_readings_bulk_insert_preserves_all_rows_across_chunks()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     use zipeek_db_gen::import::{CharacterReading, insert_character_readings};
 
     let database = GeneratorDatabase::open()?;
@@ -716,7 +720,7 @@ fn character_readings_bulk_insert_preserves_all_rows_across_chunks()
 
 #[test]
 fn full_dictionary_rolls_back_words_if_character_reading_insertion_fails()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     use zipeek_db_gen::import::{CharacterReading, insert_full_dictionary};
 
     let database = GeneratorDatabase::open()?;
@@ -754,7 +758,7 @@ fn full_dictionary_rolls_back_words_if_character_reading_insertion_fails()
 
 #[test]
 fn generated_sense_kinds_preserve_usage_references_but_exclude_them_from_practice()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let imported = parse_hsk(GROUPED)?;
     let mut senses = imported.senses.clone();
     assert!(senses.len() >= 3);
@@ -806,7 +810,7 @@ fn generated_sense_kinds_preserve_usage_references_but_exclude_them_from_practic
 
 #[test]
 fn two_readings_of_shang_keep_reference_data_but_only_lexical_reading_is_playable()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let input = r#"[{"simplified":"上","radical":"一","level":["new-1","old-1"],"frequency":29,"pos":["f","v","g"],"forms":[{"traditional":"上","transcriptions":{"pinyin":"shǎng","numeric":"shang3"},"meanings":["used in 上声"]},{"traditional":"上","transcriptions":{"pinyin":"shàng","numeric":"shang4"},"meanings":["(bound form) up; upper; above; previous","to climb; to get onto; to go up"]}]}]"#.as_bytes();
     let imported = parse_hsk(input)?;
     let database = GeneratorDatabase::open()?;

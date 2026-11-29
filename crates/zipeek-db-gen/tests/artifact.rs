@@ -1,3 +1,8 @@
+use std::error::Error as StdError;
+use zipeek_db_gen::schema::SCHEMA_SQL;
+use std::env::temp_dir;
+use std::process::id;
+
 use std::{
     error::Error,
     fs,
@@ -18,9 +23,9 @@ struct Fixture(PathBuf);
 
 impl Fixture {
     fn new() -> Result<Self, Box<dyn Error>> {
-        let path = std::env::temp_dir().join(format!(
+        let path = temp_dir().join(format!(
             "zipeek-artifact-{}-{}",
-            std::process::id(),
+            id(),
             NEXT_FIXTURE.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir(&path)?;
@@ -224,8 +229,8 @@ fn empty_dictionary_keeps_complete_schema_and_produces_valid_checksums()
 
 #[test]
 fn character_readings_participate_in_bundle_snapshot_and_manifest()
--> Result<(), Box<dyn std::error::Error>> {
-    let sql = zipeek_db_gen::schema::SCHEMA_SQL;
+-> Result<(), Box<dyn StdError>> {
+    let sql = SCHEMA_SQL;
     assert!(sql.contains("CREATE TABLE character_readings"));
     assert!(sql.contains("PRIMARY KEY (character, pinyin_numeric)"));
     let snapshot_source = include_str!("../src/artifact/snapshot.rs");

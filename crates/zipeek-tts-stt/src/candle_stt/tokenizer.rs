@@ -1,3 +1,5 @@
+use std::iter::repeat_n;
+
 use std::str::from_utf8;
 
 use std::{collections::HashMap, fs, path::Path};
@@ -15,7 +17,7 @@ pub fn asr_prompt(audio_tokens: usize) -> Result<Vec<u32>, String> {
     }
     let mut prompt = Vec::with_capacity(ASR_PREFIX.len() + audio_tokens + ASR_SUFFIX.len());
     prompt.extend(ASR_PREFIX);
-    prompt.extend(std::iter::repeat_n(AUDIO_PAD, audio_tokens));
+    prompt.extend(repeat_n(AUDIO_PAD, audio_tokens));
     prompt.extend(ASR_SUFFIX);
     Ok(prompt)
 }
@@ -125,7 +127,7 @@ impl<'a> JsonVocabularyParser<'a> {
             .data
             .get(self.position..end)
             .ok_or("short Unicode escape")?;
-        let digits = std::str::from_utf8(digits).map_err(|_| "invalid Unicode escape")?;
+        let digits = from_utf8(digits).map_err(|_| "invalid Unicode escape")?;
         let code = u32::from_str_radix(digits, 16).map_err(|_| "invalid Unicode escape")?;
         self.position = end;
         Ok(code)

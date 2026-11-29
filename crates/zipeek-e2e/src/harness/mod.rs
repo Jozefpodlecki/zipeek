@@ -1,3 +1,5 @@
+use zipeek_image_server::ImageServerOptions;
+use zipeek_static_server::ServerConfig;
 use std::env::var;
 use std::fs;
 mod ai_fixture;
@@ -76,7 +78,7 @@ impl Harness {
         let fixture = FixtureClient::from_ai_url(&built.ai_url)?;
         fixture.health().await?;
         let static_server = if let Some(dist) = built.dist {
-            let config = zipeek_static_server::ServerConfig {
+            let config = ServerConfig {
                 root: dist,
                 address: SocketAddr::from(([127, 0, 0, 1], 0)),
                 base_path: "/".to_owned(),
@@ -92,7 +94,7 @@ impl Harness {
         let base_url = static_server
             .as_ref()
             .map_or_else(|| built.adapter_url.clone(), StaticServer::url);
-        let mut options = zipeek_image_server::ImageServerOptions::placeholder(
+        let mut options = ImageServerOptions::placeholder(
             SocketAddr::from(([127, 0, 0, 1], 0)),
             artifacts.join("image-server-data"),
         );

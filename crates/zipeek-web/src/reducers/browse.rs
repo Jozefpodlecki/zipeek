@@ -1,3 +1,5 @@
+use js_sys::decode_uri_component;
+
 use std::rc::Rc;
 use yew::Reducible;
 use zipeek_core::{HskLevel, HskSystem, Word};
@@ -63,7 +65,7 @@ pub(crate) fn initial_dictionary_query(hash: &str) -> String {
         return String::new();
     };
     let encoded = encoded.split('&').next().unwrap_or("");
-    js_sys::decode_uri_component(encoded)
+    decode_uri_component(encoded)
         .ok()
         .map(String::from)
         .unwrap_or_default()

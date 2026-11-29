@@ -44,3 +44,41 @@ sha256 = "8fd758eaaacc89a96ff1fbdc2a059b5d57d0160919a1b3a9dd722a9822d29169"
 path = "CC-BY-SA-4.0.txt"
 url = "https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt"
 sha256 = "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+
+[[inputs]]
+name = "unicode-cjk-radicals"
+path = "unicode/17.0.0/CJKRadicals.txt"
+url = "https://www.unicode.org/Public/17.0.0/ucd/CJKRadicals.txt"
+source_release = "Unicode 17.0.0"
+size_bytes = 5491
+sha256 = "826f83be25cd18fb8a5015a514704504e1982e840ea14d058bf583e1cc620c83"
+license = "Unicode License V3"
+transformation = "None, original bytes"
+notices = ["unicode/17.0.0/LICENSE.txt"]
+
+[[inputs]]
+name = "unicode-unihan-archive"
+path = "unicode/17.0.0/Unihan.zip"
+url = "https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip"
+source_release = "Unicode 17.0.0"
+size_bytes = 8518517
+sha256 = "f7a48b2b545acfaa77b2d607ae28747404ce02baefee16396c5d2d7a8ef34b5e"
+license = "Unicode License V3"
+transformation = "None, original bytes"
+notices = ["unicode/17.0.0/LICENSE.txt"]
+
+[[inputs]]
+name = "unicode-unihan-irgsources"
+path = "unicode/17.0.0/Unihan_IRGSources.txt"
+url = "https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip!Unihan_IRGSources.txt"
+source_release = "Unicode 17.0.0"
+size_bytes = 13352717
+sha256 = "d1c817dd7db84295dab0643c277d97c2fa742c245f8824e6736c2a0935095325"
+license = "Unicode License V3"
+transformation = "Exact UTF-8 member extracted using Python zipfile, no modifications"
+notices = ["unicode/17.0.0/LICENSE.txt"]
+
+[[notices]]
+path = "unicode/17.0.0/LICENSE.txt"
+url = "https://www.unicode.org/license.txt"
+sha256 = "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"

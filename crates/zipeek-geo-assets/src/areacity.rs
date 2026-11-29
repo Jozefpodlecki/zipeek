@@ -1,3 +1,7 @@
+use crate::load_json;
+
+use std::mem::take;
+
 use std::io::ErrorKind;
 use std::{
     collections::{HashMap, HashSet},
@@ -94,7 +98,7 @@ fn csv_fields(line: &str) -> Result<Vec<String>> {
             }
             '"' => quoted = !quoted,
             ',' if !quoted => {
-                fields.push(std::mem::take(&mut field));
+                fields.push(take(&mut field));
             }
             _ => field.push(ch),
         }
@@ -565,7 +569,7 @@ pub async fn fetch(options: FetchOptions) -> Result<()> {
     let archive_path = options.output.join("ok_geo.csv.7z");
     let geometry_path = options.output.join("ok_geo.csv");
     if !options.force && manifest_path.exists() {
-        let manifest: SourceManifest = crate::load_json(&manifest_path)?;
+        let manifest: SourceManifest = load_json(&manifest_path)?;
         if manifest.version != VERSION || manifest.revision != REVISION {
             return Err("Cached AreaCity version differs from approved pin".to_owned());
         }

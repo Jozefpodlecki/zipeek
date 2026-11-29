@@ -317,6 +317,8 @@ pub fn inspect_file(path: &Path) -> Result<OnnxModelReport, String> {
 
 #[cfg(test)]
 mod tests {
+    use std::fs::write;
+
     use std::fs::{create_dir, read, remove_dir_all};
     use std::time::SystemTime;
     use super::*;
@@ -595,7 +597,7 @@ mod export_tests {
         create_dir(&directory).unwrap();
         let source = directory.join("test.onnx");
         let target = directory.join("test.safetensors");
-        std::fs::write(&source, &model).unwrap();
+        write(&source, &model).unwrap();
         let report = export_embedded_initializers(&source, &target).unwrap();
         assert_eq!(report.tensor_count, 1);
         assert_eq!(report.total_bytes, raw.len());

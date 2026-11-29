@@ -1,3 +1,5 @@
+use zipeek_browser::recognition_workspace::RecognitionInputKind;
+
 use std::rc::Rc;
 use yew::Reducible;
 
@@ -13,7 +15,7 @@ pub(super) enum InputKind {
 
 impl InputKind {
     pub(super) fn from_browser(
-        value: zipeek_browser::recognition_workspace::RecognitionInputKind,
+        value: RecognitionInputKind,
     ) -> Self {
         use zipeek_browser::recognition_workspace::RecognitionInputKind as BrowserKind;
         match value {

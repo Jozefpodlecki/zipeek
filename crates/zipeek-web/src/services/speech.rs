@@ -1,3 +1,5 @@
+use web_sys::Event;
+
 use wasm_bindgen_futures::spawn_local;
 
 use std::{cell::{Cell, RefCell}, fmt, rc::{Rc, Weak}};
@@ -38,8 +40,8 @@ impl From<JsValue> for SpeechError {
 
 struct BrowserSpeechSession {
     utterance: SpeechSynthesisUtterance,
-    _onstart: Closure<dyn FnMut(web_sys::Event)>,
-    _onerror: Closure<dyn FnMut(web_sys::Event)>,
+    _onstart: Closure<dyn FnMut(Event)>,
+    _onerror: Closure<dyn FnMut(Event)>,
 }
 
 #[derive(Default)]
@@ -110,7 +112,7 @@ fn browser_speak(
 
     let started_notifications = notifications.clone();
     let started_state = Rc::downgrade(state);
-    let onstart = Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
+    let onstart = Closure::<dyn FnMut(Event)>::new(move |_| {
         if let Some(state) = started_state.upgrade() {
             if native_fallback && state.is_current(request_id) {
                 state.announce_once(&started_notifications, SpeechNotification::BrowserFallback);
@@ -120,7 +122,7 @@ fn browser_speak(
     let failed_notifications = notifications.clone();
     let failed_state: Weak<SpeechState> = Rc::downgrade(state);
     let notify_failure = language.starts_with("zh");
-    let onerror = Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
+    let onerror = Closure::<dyn FnMut(Event)>::new(move |_| {
         if let Some(state) = failed_state.upgrade() {
             if notify_failure && state.is_current(request_id) {
                 log::warn!("Browser Mandarin speech synthesis failed to play");

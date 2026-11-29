@@ -1,3 +1,7 @@
+use std::error::Error as StdError;
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::image_questions::ImageQuestion;
 
@@ -53,8 +57,8 @@ impl SceneValidationError {
     }
 }
 
-impl std::fmt::Display for SceneValidationError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for SceneValidationError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         formatter.write_str(match self {
             Self::UnfinishedReasoning => {
                 "AI scene returned unfinished reasoning without a final JSON response"
@@ -72,7 +76,7 @@ impl std::fmt::Display for SceneValidationError {
     }
 }
 
-impl std::error::Error for SceneValidationError {}
+impl StdError for SceneValidationError {}
 
 pub fn json_schema() -> serde_json::Value {
     JsonShape::object([(

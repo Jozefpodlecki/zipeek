@@ -1,3 +1,4 @@
+use std::ops::Deref;
 use web_sys::HtmlTextAreaElement;
 
 use crate::pages::practice::feedback::ContinueExerciseKind;
@@ -49,7 +50,7 @@ struct TransformationExerciseProps {
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct TransformationUiState(TransformationState);
 
-impl std::ops::Deref for TransformationUiState {
+impl Deref for TransformationUiState {
     type Target = TransformationState;
     fn deref(&self) -> &Self::Target {
         &self.0

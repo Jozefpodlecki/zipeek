@@ -1,3 +1,5 @@
+use super::super::query::is_week_date;
+
 use super::*;
 
 impl Reducible for DashboardState {
@@ -58,7 +60,7 @@ impl Reducible for DashboardState {
                 if week <= 12 {
                     next.history_week_offset = week;
                     next.history_page = 0;
-                    if super::super::query::is_week_date(&next.history_query) {
+                    if is_week_date(&next.history_query) {
                         next.history_query.clear();
                     }
                 }

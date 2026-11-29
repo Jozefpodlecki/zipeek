@@ -1,3 +1,32 @@
+## R710 WIP - Configurable Type exercise (2026-11-29, unverified)
+
+- Active task: replace separate Pinyin/Hanzi/meaning typing mechanics with one configured `type` exercise using `ChineseTextInput` and shared custom Practice choice controls.
+- New typed prompt/answer configuration, pure assessment, session validation, and config E2E selectors; removes `type-pinyin` under the zero-backward-compatibility policy.
+- Old saved sessions and profiles using `type-pinyin` must be recreated; no migration or legacy alias is provided.
+- Pending locked native and WASM checks, Rustfmt, Clippy, unit tests, and browser IME/E2E validation. `ChineseMeaning` accepts the dictionary Chinese headword, not free semantic paraphrases.
+
+## R710 WIP - Shared Chinese text input (2026-11-29, unverified)
+
+- Active task: reusable native-IME-safe Yew input for Hanzi answers and Pinyin reading, with local reducer and typed callbacks.
+- Integrated authored fill-blank/dictation, Spot Mistake, and Type Pinyin; exercise assessment and scoring remain owned by their feature reducers.
+- Pending Rustfmt, locked native and WASM checks, Clippy, Chrome E2E IME/composition verification and review of existing R709 compilation status.
+
+## R709 WIP - Residual path cleanup (20261129-173736 UTC; unverified)
+
+- Shortened 153 qualified references in 84 Rust files; 83 previous-inventory matches remain for deliberate review.
+- Rustfmt, Cargo native/WASM compilation and browser tests remain pending.
+
+## R709 WIP - Final explicit-import audit (20261129-173258 UTC; unverified)
+
+- 223 qualified references shortened across 87 Rust files.
+- Compiler, WASM, formatting and browser checks remain outstanding; run before promoting R709.
+
+## R709 WIP - Application import boundaries (20261129-171850 UTC; unverified)
+
+- Active task: normalize unambiguous qualified application paths with explicit imports, preserving existing runtime behavior.
+- This checkpoint updates 78 Rust files; compiler, WASM and browser checks have not run here.
+- Blocker: run `cargo fmt --all --check`, `cargo check --workspace --all-targets --locked`, and `cargo check -p zipeek-web --target wasm32-unknown-unknown --locked` locally, then investigate any diagnostics.
+
 ## R706 WIP — live speech responsibility split (2026-11-29; unverified)
 
 - Replaced the monolithic browser `local_speech/live.rs` with `live/mod.rs`, `connection.rs`, `capture.rs`, `transport.rs`, `packetizer.rs` and `protocol.rs`. Existing public `LiveConnection` and `LiveEvent` paths remain exported through `local_speech::live`.

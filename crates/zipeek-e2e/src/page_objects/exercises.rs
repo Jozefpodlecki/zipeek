@@ -1,3 +1,4 @@
+use crate::e2e_ensure_eq;
 use crate::HarnessResult;
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
@@ -41,7 +42,7 @@ pub async fn choose_image_mode(driver: &WebDriver, mode: ImageAnswerMode) -> Har
                 candidate.action()
             ))
             .await?;
-        crate::e2e_ensure_eq!(
+        e2e_ensure_eq!(
             choice.attr("aria-pressed").await?.as_deref(),
             Some(if candidate == mode { "true" } else { "false" }),
             "Image Vocabulary answer modes must be mutually exclusive"

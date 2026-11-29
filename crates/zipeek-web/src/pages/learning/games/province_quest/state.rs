@@ -1,3 +1,6 @@
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
 use std::rc::Rc;
 
 use yew::Reducible;
@@ -12,8 +15,8 @@ pub enum GameError {
     Deck(String),
 }
 
-impl std::fmt::Display for GameError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for GameError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         let message = match self {
             Self::Map(message) | Self::Seed(message) | Self::Deck(message) => message,
         };

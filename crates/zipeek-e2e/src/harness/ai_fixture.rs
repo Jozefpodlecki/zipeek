@@ -1,3 +1,7 @@
+use std::io::Result as IoResult;
+use super::fixture_client::FixtureScenario;
+use super::image_fixture::ImageFixture;
+
 use std::io::ErrorKind;
 use std::str::from_utf8;
 
@@ -66,14 +70,14 @@ impl Drop for AiFixtureServer {
 struct FixtureState {
     scenario: String,
     records: Vec<Value>,
-    images: super::image_fixture::ImageFixture,
+    images: ImageFixture,
 }
 
 fn serve(listener: TcpListener, running: &AtomicBool) {
     let state = Arc::new(Mutex::new(FixtureState {
         scenario: "success".to_owned(),
         records: Vec::new(),
-        images: super::image_fixture::ImageFixture::default(),
+        images: ImageFixture::default(),
     }));
     let mut workers: Vec<JoinHandle<()>> = Vec::new();
     while running.load(Ordering::Acquire) {
@@ -175,7 +179,7 @@ pub(super) fn headers(
     status: u16,
     content_type: &str,
     length: Option<usize>,
-) -> std::io::Result<()> {
+) -> IoResult<()> {
     let label = match status {
         200 => "OK",
         202 => "Accepted",
@@ -194,7 +198,7 @@ pub(super) fn headers(
     )
 }
 
-pub(super) fn respond(stream: &mut TcpStream, status: u16, body: Value) -> std::io::Result<()> {
+pub(super) fn respond(stream: &mut TcpStream, status: u16, body: Value) -> IoResult<()> {
     if status == 204 {
         return headers(stream, status, "application/json; charset=utf-8", Some(0));
     }
@@ -212,7 +216,7 @@ fn stream_completion(
     stream: &mut TcpStream,
     content: &str,
     progressive: bool,
-) -> std::io::Result<()> {
+) -> IoResult<()> {
     headers(stream, 200, "text/event-stream; charset=utf-8", None)?;
     if progressive {
         event(
@@ -235,7 +239,7 @@ fn stream_completion(
     stream.write_all(b"data: [DONE]\n\n")
 }
 
-fn event(stream: &mut TcpStream, delta: &Value) -> std::io::Result<()> {
+fn event(stream: &mut TcpStream, delta: &Value) -> IoResult<()> {
     write!(
         stream,
         "data: {}\n\n",
@@ -249,7 +253,7 @@ fn completion(
     body: &Value,
     content: &str,
     progressive: bool,
-) -> std::io::Result<()> {
+) -> IoResult<()> {
     if body["stream"] == true {
         stream_completion(stream, content, progressive)
     } else {
@@ -387,13 +391,13 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
                 return respond(stream, 400, json!({"error":"Missing scenario"}))
                     .map_err(|error| error.to_string());
             };
-            if super::fixture_client::FixtureScenario::parse(next).is_err() {
+            if FixtureScenario::parse(next).is_err() {
                 return respond(stream, 400, json!({"error":"Unknown scenario"}))
                     .map_err(|error| error.to_string());
             }
             state.scenario = next.to_owned();
             state.records.clear();
-            state.images = super::image_fixture::ImageFixture::default();
+            state.images = ImageFixture::default();
             json!({"scenario": state.scenario.clone()})
         }
         ("POST", "/v1/chat/completions") => {

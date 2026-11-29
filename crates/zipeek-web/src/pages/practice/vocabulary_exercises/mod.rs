@@ -18,19 +18,20 @@ mod character;
 mod character_builder;
 mod mosaic;
 mod progress;
-mod type_pinyin;
+mod type_exercise;
+mod type_assessment;
 mod vocabulary;
 mod word_mosaics;
 
 use character_builder::CharacterBuilder;
 use progress::{ProgressAction, SessionProgress, VocabularyRoundResult};
-use type_pinyin::TypePinyin;
+use type_exercise::TypeExercise;
 pub(crate) use vocabulary::load_words;
 use word_mosaics::WordMosaics;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VocabularyExerciseMode {
-    TypePinyin,
+    TypeExercise,
     CharacterBuilder,
     WordMosaics,
 }
@@ -38,7 +39,7 @@ pub enum VocabularyExerciseMode {
 impl VocabularyExerciseMode {
     fn title(self) -> &'static str {
         match self {
-            Self::TypePinyin => "Type pinyin",
+            Self::TypeExercise => "Type exercise",
             Self::CharacterBuilder => "Character builder",
             Self::WordMosaics => "Word mosaics",
         }
@@ -47,7 +48,7 @@ impl VocabularyExerciseMode {
     fn words_per_round(self) -> usize {
         match self {
             Self::WordMosaics => 8,
-            Self::TypePinyin | Self::CharacterBuilder => 1,
+            Self::TypeExercise | Self::CharacterBuilder => 1,
         }
     }
 }
@@ -75,7 +76,7 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
     let exercise_options = props.exercise_options;
 
     let mode = match exercise_options {
-        VocabularyExerciseOptions::TypePinyin(_) => VocabularyExerciseMode::TypePinyin,
+        VocabularyExerciseOptions::TypeExercise(_) => VocabularyExerciseMode::TypeExercise,
         VocabularyExerciseOptions::CharacterBuilder(_) => VocabularyExerciseMode::CharacterBuilder,
         VocabularyExerciseOptions::WordMosaics => VocabularyExerciseMode::WordMosaics,
     };
@@ -154,7 +155,13 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
         };
     };
 
-    let words = words.clone();
+    let words = match exercise_options {
+        VocabularyExerciseOptions::TypeExercise(options) => words.iter()
+            .filter(|word| type_assessment::valid_word(word, options))
+            .cloned()
+            .collect::<Vec<_>>(),
+        _ => words.clone(),
+    };
     let width = mode.words_per_round();
 
     if words.len() < width {
@@ -288,9 +295,9 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
             </CharacterBuilder>
         },
 
-        VocabularyExerciseOptions::TypePinyin(options) => html! {
-            <TypePinyin
-                key={format!("pinyin-{index}-{}", progress.round)}
+        VocabularyExerciseOptions::TypeExercise(options) => html! {
+            <TypeExercise
+                key={format!("type-{index}-{}", progress.round)}
                 word={words[index].clone()}
                 options={options}
                 on_completed={on_round_completed}
@@ -307,7 +314,7 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
                         </Link<Route>>
                     }
                 }}
-            </TypePinyin>
+            </TypeExercise>
         },
 
         VocabularyExerciseOptions::WordMosaics => {

@@ -1,3 +1,7 @@
+use std::error::Error as StdError;
+use std::io::Error as IoError;
+use crate::sha256_hex;
+
 use std::io::ErrorKind;
 use std::process::id;
 
@@ -14,7 +18,7 @@ use sha2::{Digest, Sha256};
 static NEXT_STAGE: AtomicU64 = AtomicU64::new(0);
 
 pub(super) fn hash(bytes: &[u8]) -> String {
-    crate::sha256_hex(bytes)
+    sha256_hex(bytes)
 }
 
 pub(super) fn write(path: &Path, bytes: &[u8]) -> Result<(), ArtifactError> {
@@ -44,7 +48,7 @@ pub(super) fn hash_file(path: &Path) -> Result<(usize, String), ArtifactError> {
     Ok((length, hex::encode(digest.finalize())))
 }
 
-pub(super) fn io(operation: &'static str, path: &Path, source: std::io::Error) -> ArtifactError {
+pub(super) fn io(operation: &'static str, path: &Path, source: IoError) -> ArtifactError {
     ArtifactError::Io {
         operation,
         path: path.to_owned(),
@@ -137,13 +141,13 @@ mod tests {
     use super::*;
     use std::time::{SystemTime, UNIX_EPOCH};
 
-    fn output_path() -> Result<PathBuf, Box<dyn std::error::Error>> {
+    fn output_path() -> Result<PathBuf, Box<dyn StdError>> {
         let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
         Ok(temp_dir().join(format!("zipeek-stage-{}-{nonce}", id())))
     }
 
     #[test]
-    fn staging_is_removed_when_unpublished() -> Result<(), Box<dyn std::error::Error>> {
+    fn staging_is_removed_when_unpublished() -> Result<(), Box<dyn StdError>> {
         let output = output_path()?;
         let path = {
             let stage = StagedArtifact::create(&output)?;
@@ -157,7 +161,7 @@ mod tests {
     }
 
     #[test]
-    fn streamed_checksum_matches_in_memory_digest() -> Result<(), Box<dyn std::error::Error>> {
+    fn streamed_checksum_matches_in_memory_digest() -> Result<(), Box<dyn StdError>> {
         let output = output_path()?;
         let contents = vec![b'a'; 170_000];
         write(&output, &contents)?;
@@ -168,7 +172,7 @@ mod tests {
     }
 
     #[test]
-    fn publishing_moves_complete_stage() -> Result<(), Box<dyn std::error::Error>> {
+    fn publishing_moves_complete_stage() -> Result<(), Box<dyn StdError>> {
         let output = output_path()?;
         let mut stage = StagedArtifact::create(&output)?;
         write(&stage.path().join("hanzi.duckdb"), b"fixture")?;

@@ -1,3 +1,4 @@
+use web_sys::console::error_1;
 use std::cell::Cell;
 use gloo::timers::callback::Timeout;
 use std::{cell::RefCell, rc::Rc};
@@ -107,7 +108,7 @@ pub(super) fn use_record_reference(
                                 }
                                 Ok(prepared) => local_speech::dispose_matching_audio(&prepared),
                                 Err(error) if pending.get() => {
-                                    web_sys::console::error_1(&error);
+                                    error_1(&error);
                                     reference_status.set(ReferenceStatus::Failed);
                                 }
                                 Err(_) => {}

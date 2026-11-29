@@ -1,3 +1,4 @@
+use std::error::Error as StdError;
 use std::{
     fs, io,
     path::Path,
@@ -53,7 +54,7 @@ import('./pedagogy_wasm.js').then(async ({ default: init, start_worker }) => {
 });
 "#;
 
-pub fn pedagogy_worker(root: &Path) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+pub fn pedagogy_worker(root: &Path) -> Result<(), Box<dyn StdError + Send + Sync>> {
     let output_dir = root.join("crates/zipeek-web/static/pedagogy-worker");
     ensure_worker_bootstrap(&output_dir)?;
     let wasm = root.join("target/wasm32-unknown-unknown/release/pedagogy_worker.wasm");
@@ -122,9 +123,9 @@ pub fn pedagogy_worker(root: &Path) -> Result<(), Box<dyn std::error::Error + Se
         })();
         if let Err(error) = publish_result {
             remove_outputs(&output_dir)?;
-            return Err(Box::new(error) as Box<dyn std::error::Error + Send + Sync>);
+            return Err(Box::new(error) as Box<dyn StdError + Send + Sync>);
         }
-        Ok::<(), Box<dyn std::error::Error + Send + Sync>>(())
+        Ok::<(), Box<dyn StdError + Send + Sync>>(())
     })();
 
     let cleanup_result = fs::remove_dir_all(&staging);

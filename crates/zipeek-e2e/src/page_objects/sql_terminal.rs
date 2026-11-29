@@ -1,3 +1,5 @@
+use crate::e2e_ensure;
+use crate::e2e_ensure_eq;
 use std::collections::BTreeMap;
 
 use thirtyfour::WebDriver;
@@ -28,13 +30,13 @@ pub async fn select_one(driver: &WebDriver, sql: &str) -> HarnessResult<BTreeMap
     let result = driver.query_single(RESULTS).await?;
     let headers = result.find_all_css("thead th").await?;
     let rows = result.find_all_css("tbody tr").await?;
-    crate::e2e_ensure_eq!(rows.len(), 1, "SQL query must return exactly one row: {sql}");
+    e2e_ensure_eq!(rows.len(), 1, "SQL query must return exactly one row: {sql}");
     let cells = rows[0].find_all_css("td").await?;
-    crate::e2e_ensure_eq!(headers.len(), cells.len(), "SQL result columns and values must align");
+    e2e_ensure_eq!(headers.len(), cells.len(), "SQL result columns and values must align");
     let mut values = BTreeMap::new();
     for (header, cell) in headers.iter().zip(cells) {
         let key = header.text().await?;
-        crate::e2e_ensure!(values.insert(key.clone(), cell.text().await?).is_none(), "Duplicate SQL result column {key}");
+        e2e_ensure!(values.insert(key.clone(), cell.text().await?).is_none(), "Duplicate SQL result column {key}");
     }
     Ok(values)
 }
@@ -42,7 +44,7 @@ pub async fn select_one(driver: &WebDriver, sql: &str) -> HarnessResult<BTreeMap
 pub async fn rejected(driver: &WebDriver, sql: &str) -> HarnessResult<String> {
     submit(driver, sql).await?;
     let error = driver.query_single(ERROR).await?.text().await?;
-    crate::e2e_ensure!(!error.trim().is_empty(), "Rejected SQL needs actionable feedback");
-    crate::e2e_ensure!(driver.find_all_css(RESULTS).await?.is_empty(), "Rejected SQL must not display stale successful rows");
+    e2e_ensure!(!error.trim().is_empty(), "Rejected SQL needs actionable feedback");
+    e2e_ensure!(driver.find_all_css(RESULTS).await?.is_empty(), "Rejected SQL must not display stale successful rows");
     Ok(error)
 }

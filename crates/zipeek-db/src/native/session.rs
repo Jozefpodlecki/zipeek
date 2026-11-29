@@ -1,3 +1,6 @@
+use super::GeneratorDatabase;
+
+use std::error::Error as StdError;
 use super::{Connection, Parameters, Transaction};
 use thiserror::Error;
 
@@ -19,7 +22,7 @@ impl<'a> DatabaseSession<'a> {
         Self { connection }
     }
 
-    pub fn from_database(database: &'a super::GeneratorDatabase) -> Self {
+    pub fn from_database(database: &'a GeneratorDatabase) -> Self {
         Self::new(database.connection())
     }
 
@@ -48,7 +51,7 @@ mod tests {
     use crate::native::GeneratorDatabase;
 
     #[test]
-    fn errors_preserve_failing_statement() -> Result<(), Box<dyn std::error::Error>> {
+    fn errors_preserve_failing_statement() -> Result<(), Box<dyn StdError>> {
         let database = GeneratorDatabase::open()?;
         let session = DatabaseSession::from_database(&database);
         let error = session

@@ -1,3 +1,6 @@
+use super::senses::source_glosses;
+use super::validation::valid_cedict_reading;
+
 use std::str::from_utf8;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -124,7 +127,7 @@ pub fn expand_with_cedict(
     let mut expansion = CedictExpansion::default();
     let mut seen_characters = BTreeSet::new();
     for ((simplified, pinyin), candidates) in &index.readings {
-        if simplified.trim().is_empty() || !super::validation::valid_cedict_reading(pinyin) {
+        if simplified.trim().is_empty() || !valid_cedict_reading(pinyin) {
             continue;
         }
         for candidate in candidates {
@@ -168,7 +171,7 @@ pub fn expand_with_cedict(
         let Some(english) = english else {
             continue;
         };
-        let source_glosses = super::senses::source_glosses(&candidate.glosses);
+        let source_glosses = source_glosses(&candidate.glosses);
         for (position, (source_gloss_order, gloss)) in source_glosses.into_iter().enumerate() {
             imported.senses.push(SourceSense {
                 word_id: id,

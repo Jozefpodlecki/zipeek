@@ -1,3 +1,4 @@
+use gloo::net::http::Request;
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use futures::{
@@ -38,7 +39,7 @@ fn parse_bundle(json: &str) -> Result<ReferenceBundle, String> {
 }
 
 async fn fetch_bundle() -> Result<Rc<ReferenceBundle>, String> {
-    let response = gloo::net::http::Request::get("hanzi-strokes/characters.json")
+    let response = Request::get("hanzi-strokes/characters.json")
         .send()
         .await
         .map_err(|error| format!("Could not load stroke references: {error}"))?;

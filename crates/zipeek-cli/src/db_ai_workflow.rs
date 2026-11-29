@@ -1,3 +1,5 @@
+use std::process::ExitCode;
+
 use std::fs::{remove_file, rename, write};
 use std::process::id;
 
@@ -285,12 +287,12 @@ fn run_inner(smoke_only: bool) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-pub fn run(smoke_only: bool) -> std::process::ExitCode {
+pub fn run(smoke_only: bool) -> ExitCode {
     match run_inner(smoke_only) {
-        Ok(()) => std::process::ExitCode::SUCCESS,
+        Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("AI database workflow failed: {error}");
-            std::process::ExitCode::FAILURE
+            ExitCode::FAILURE
         }
     }
 }

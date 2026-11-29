@@ -1,3 +1,5 @@
+use super::ranking::score;
+
 use std::rc::Rc;
 
 use crate::services::word_sets::WordSetId;
@@ -146,7 +148,7 @@ impl Reducible for WriteHanziState {
                         if next.mode == VocabularyMode::Sets && !next.query.trim().is_empty() {
                             words
                                 .iter()
-                                .filter(|word| super::ranking::score(word, &next.query) > 0)
+                                .filter(|word| score(word, &next.query) > 0)
                                 .count()
                         } else {
                             words.len()

@@ -1,3 +1,5 @@
+use gloo::events::EventListener;
+
 use web_sys::Window;
 
 use gloo::timers::callback::Timeout;
@@ -13,7 +15,7 @@ pub(super) fn use_resize_epoch(window: Window) -> u64 {
         let epoch = epoch.clone();
         let counter = counter.clone();
         use_effect_with((), move |_| {
-            let listener = gloo::events::EventListener::new(&window, "resize", move |_| {
+            let listener = EventListener::new(&window, "resize", move |_| {
                 let next = {
                     let mut value = counter.borrow_mut();
                     *value = value.wrapping_add(1);

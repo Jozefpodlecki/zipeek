@@ -1,3 +1,5 @@
+use zipeek_pedagogy::grammar::pinyin::example_pinyin;
+
 use super::progress::CourseProgressStore;
 use super::grammar_ai_example::GrammarAiExample;
 use super::grammar_expansion::expanded_course;
@@ -96,7 +98,7 @@ fn expanded_lesson_content(props: &ExpandedLessonContentProps) -> Html {
     let question_index = learning_step.point_index;
     let point = &course.points[question_index];
     let example_pinyin =
-        zipeek_pedagogy::grammar::pinyin::example_pinyin(props.region, question_index);
+        example_pinyin(props.region, question_index);
     let can_continue = grammar_learning_flow::can_advance(
         learning_step,
         practice.revealed[question_index],
@@ -170,7 +172,7 @@ fn expanded_lesson_content(props: &ExpandedLessonContentProps) -> Html {
                                             <button type="button" data-grammar-choice={choice.to_string()} data-grammar-choice-state={if picked {if correct_locked {"correct"} else {"incorrect"}} else {"unselected"}} lang="zh-Hans" aria-pressed={picked.to_string()} disabled={correct_locked} onclick={choose}
                                                 class="min-h-12 min-w-0 flex-1 rounded-xl px-4 py-3 text-left text-lg font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default">
                                                 <span class="block">{course.points[choice].example}</span>
-                                                if let Some(pinyin) = zipeek_pedagogy::grammar::pinyin::example_pinyin(props.region, choice) {
+                                                if let Some(pinyin) = example_pinyin(props.region, choice) {
                                                     <span lang="zh-Latn" class="mt-1 block text-sm font-normal text-muted">{pinyin}</span>
                                                 }
                                             </button>

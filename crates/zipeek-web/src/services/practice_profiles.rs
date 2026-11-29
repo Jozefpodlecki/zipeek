@@ -309,7 +309,7 @@ mod tests {
         let mut options = PracticeExerciseOptions::default();
         options.character_builder.answer_policy = AnswerPolicy::RetryUntilCorrect;
         options.character_builder.automatic_check = true;
-        options.type_pinyin.show_hint = true;
+        options.type_exercise.show_hint = true;
         let profile = PracticeProfile::capture(" Reading drill ", false, &draft, options).unwrap();
         let saved = decode(&serde_json::to_string(&vec![profile.clone()]).unwrap()).unwrap();
         let (restored, settings, advanced) = saved[0].restore().unwrap();

@@ -1,3 +1,5 @@
+use zipeek_hanzi_writing::Point;
+
 use yew::prelude::*;
 use zipeek_hanzi_writing::Stroke;
 
@@ -39,7 +41,7 @@ pub(super) fn replay_median_path(stroke: &Stroke) -> Option<String> {
     Some(path)
 }
 
-fn preview_endpoint(stroke: &Stroke, fraction: f64) -> Option<zipeek_hanzi_writing::Point> {
+fn preview_endpoint(stroke: &Stroke, fraction: f64) -> Option<Point> {
     let first = stroke.points.first()?;
     let total = stroke
         .points
@@ -57,7 +59,7 @@ fn preview_endpoint(stroke: &Stroke, fraction: f64) -> Option<zipeek_hanzi_writi
         }
         if remaining <= distance {
             let ratio = remaining / distance;
-            return zipeek_hanzi_writing::Point::new(
+            return Point::new(
                 pair[0].x + (pair[1].x - pair[0].x) * ratio,
                 pair[0].y + (pair[1].y - pair[0].y) * ratio,
             )

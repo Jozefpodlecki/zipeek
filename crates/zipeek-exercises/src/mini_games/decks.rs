@@ -64,6 +64,8 @@ pub fn sentence_rounds<'a>(words: impl IntoIterator<Item = &'a str>) -> Vec<usiz
 
 #[cfg(test)]
 mod tests {
+    use super::super::NavigatorAction;
+    use super::super::NavigatorState;
     use super::*;
 
     #[test]
@@ -90,10 +92,10 @@ mod tests {
             vec!["向左走", "向前走", "向右走", "向后走"],
         ] {
             let rounds = navigator_rounds(vocabulary);
-            let mut state = super::super::NavigatorState::from_rounds(rounds.clone());
+            let mut state = NavigatorState::from_rounds(rounds.clone());
             assert_eq!(state.rounds, rounds);
             for index in rounds {
-                state.apply(super::super::NavigatorAction::Move(
+                state.apply(NavigatorAction::Move(
                     super::NAVIGATION_ROUTE[index],
                 ));
             }

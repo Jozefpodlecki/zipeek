@@ -1,0 +1,161 @@
+use yew::prelude::*;
+use zipeek_core::Word;
+
+use super::super::{
+    feedback::{ExercisePrimaryAction, ExerciseReview, FeedbackVerdict},
+    instruction::InstructionIcon,
+    surface::ExerciseSurface,
+};
+use crate::{
+    components::input::{ChineseInputMode, ChineseTextInput},
+    models::{AnswerPolicy, TypeExerciseOptions, TypedAnswerKind},
+    services::practice_session_store::{AssessmentEvidence, ExerciseVerdict},
+};
+
+use super::{
+    answer::{AnswerAction, AnswerPhase, AnswerState},
+    progress::VocabularyRoundResult,
+    type_assessment,
+};
+
+#[derive(Properties, PartialEq)]
+pub(super) struct TypeExerciseProps {
+    pub word: Word,
+    pub options: TypeExerciseOptions,
+    pub on_completed: Callback<VocabularyRoundResult>,
+    #[prop_or_default]
+    pub children: Children,
+}
+
+#[function_component(TypeExercise)]
+pub(super) fn type_exercise(props: &TypeExerciseProps) -> Html {
+    let answer = use_reducer(AnswerState::default);
+    let input = use_state(String::new);
+    let reviewed = matches!(answer.phase, AnswerPhase::Reviewed { .. });
+    let kind = props.options.answer_kind;
+    let correct = type_assessment::correct(&props.word, kind, input.trim());
+    let retry = props.options.answer_policy == AnswerPolicy::RetryUntilCorrect;
+    let expected = type_assessment::answer(&props.word, kind).unwrap_or_default();
+    let prompt = type_assessment::prompt(&props.word, props.options.prompt_kind).unwrap_or_default();
+    let placeholder = if props.options.show_hint {
+        expected.to_owned()
+    } else {
+        format!("Type {}", kind.label().to_lowercase())
+    };
+
+    let on_input = {
+        let input = input.clone();
+        let answer = answer.clone();
+        Callback::from(move |value: String| {
+            input.set(value);
+            answer.dispatch(AnswerAction::Edit);
+        })
+    };
+    let on_check = {
+        let answer = answer.clone();
+        let input = input.clone();
+        Callback::from(move |_| {
+            answer.dispatch(AnswerAction::Submit { correct, retry });
+            if !correct && retry {
+                input.set(String::new());
+            }
+        })
+    };
+    let on_commit = {
+        let answer = answer.clone();
+        let input = input.clone();
+        let word = props.word.clone();
+        Callback::from(move |value: String| {
+            if reviewed {
+                return;
+            }
+            let correct = type_assessment::correct(&word, kind, &value);
+            answer.dispatch(AnswerAction::Submit { correct, retry });
+            if !correct && retry {
+                input.set(String::new());
+            }
+        })
+    };
+    let on_continue = {
+        let on_completed = props.on_completed.clone();
+        let answer = answer.clone();
+        let target = props.word.simplified.clone();
+        let hint_visible = props.options.show_hint;
+        Callback::from(move |_| {
+            if let AnswerPhase::Reviewed { correct } = answer.phase {
+                let attempts = answer.attempts.clamp(1, u16::MAX as u32) as u16;
+                let mistakes = answer.mistakes.min(u16::MAX as u32) as u16;
+                let verdict = if !correct {
+                    ExerciseVerdict::Incorrect
+                } else if mistakes > 0 || hint_visible {
+                    ExerciseVerdict::PartiallyCorrect
+                } else {
+                    ExerciseVerdict::Correct
+                };
+                on_completed.emit(VocabularyRoundResult {
+                    correct,
+                    attempts: answer.attempts,
+                    mistakes: answer.mistakes,
+                    item_evidence: vec![AssessmentEvidence {
+                        capability: type_assessment::capability(kind),
+                        target: target.clone(),
+                        verdict,
+                        attempts,
+                        mistakes,
+                        hints: u16::from(hint_visible),
+                        assisted: hint_visible,
+                    }],
+                });
+            }
+        })
+    };
+
+    let mode = match kind {
+        TypedAnswerKind::Pinyin => ChineseInputMode::Pinyin,
+        TypedAnswerKind::Hanzi | TypedAnswerKind::ChineseMeaning => ChineseInputMode::Hanzi,
+        TypedAnswerKind::EnglishGloss => ChineseInputMode::Latin,
+    };
+    let label = kind.label();
+    html! {
+        <div
+            class="w-full text-center"
+            data-exercise="type"
+            data-component="type-exercise"
+            data-answer-kind={kind.id()}
+            data-prompt-kind={props.options.prompt_kind.id()}
+        >
+            <ExerciseSurface icon={InstructionIcon::Write} instruction={format!("Type the {} for the displayed cue.", label.to_lowercase())}>
+                <p class="text-5xl font-semibold" lang={if props.options.prompt_kind == crate::models::TypePromptKind::Hanzi {"zh-Hans"} else if props.options.prompt_kind == crate::models::TypePromptKind::Pinyin {"zh-Latn-pinyin"} else {"en"}}>{prompt}</p>
+                <label for="type-answer" class="block text-left text-sm font-semibold">{label}</label>
+                <ChineseTextInput
+                    id="type-answer"
+                    aria_label={label}
+                    {mode}
+                    value={(*input).clone()}
+                    on_change={on_input}
+                    on_commit={Some(on_commit)}
+                    placeholder={placeholder}
+                    disabled={reviewed}
+                />
+                {if answer.retry_notice {
+                    html! { <p role="status" data-practice-retry-notice="">{"Try again"}</p> }
+                } else { Html::default() }}
+                {if let AnswerPhase::Reviewed { correct } = answer.phase {
+                    html! {
+                        <div data-exercise-continue="">
+                            <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue}>
+                                {if correct { Html::default() } else { html! { <p>{format!("Accepted answer: {expected}")}</p> } }}
+                            </ExerciseReview>
+                        </div>
+                    }
+                } else { Html::default() }}
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    {for props.children.iter()}
+                    {if !reviewed {
+                        html! { <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={input.trim().is_empty()} vocabulary=true /> }
+                    } else { Html::default() }}
+                </div>
+            </ExerciseSurface>
+        </div>
+    }
+}

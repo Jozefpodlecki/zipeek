@@ -1,3 +1,5 @@
+use js_sys::Object;
+use wasm_bindgen_futures::JsFuture;
 use crate::load_module;
 use js_sys::{Array, Function, Promise, Reflect, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue, prelude::wasm_bindgen};
@@ -84,7 +86,7 @@ fn construct(module: &JsValue, constructor: &str, args: &Array) -> Result<JsValu
 
 impl DuckDbModule {
     pub async fn load(url: &str) -> Result<Self, JsValue> {
-        Ok(crate::load_module(url).await?.unchecked_into())
+        Ok(load_module(url).await?.unchecked_into())
     }
 
     pub fn open_options(&self, path: &str, mode: AccessMode) -> Result<JsValue, JsValue> {
@@ -93,7 +95,7 @@ impl DuckDbModule {
         if access_mode.is_undefined() {
             return Err(JsValue::from_str("DuckDB access mode is unavailable"));
         }
-        let options = js_sys::Object::new();
+        let options = Object::new();
         Reflect::set(
             &options,
             &JsValue::from_str("path"),
@@ -126,6 +128,6 @@ impl DuckDbPreparedStatement {
             .map_err(|_| JsValue::from_str("Prepared statement query method is not callable"))?;
         let result = query.apply(self.as_ref(), parameters)?;
         let promise = result.dyn_into::<Promise>()?;
-        wasm_bindgen_futures::JsFuture::from(promise).await
+        JsFuture::from(promise).await
     }
 }

@@ -1,13 +1,16 @@
-use web_sys::HtmlInputElement;
-use crate::pages::practice::feedback::ContinueExerciseKind;
 use std::rc::Rc;
+
+use yew::prelude::*;
+use zipeek_exercises::spot_mistake::{self, MistakePrompt};
 
 use super::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
 use super::instruction::InstructionIcon;
 use super::surface::ExerciseSurface;
-use crate::services::practice_session_store::{ExerciseAssessment, ExerciseVerdict};
-use yew::prelude::*;
-use zipeek_exercises::spot_mistake::{self, MistakePrompt};
+use crate::{
+    components::input::{ChineseInputMode, ChineseTextInput},
+    pages::practice::feedback::ContinueExerciseKind,
+    services::practice_session_store::{ExerciseAssessment, ExerciseVerdict},
+};
 
 #[derive(Properties, PartialEq)]
 pub struct SpotMistakeProps {
@@ -28,7 +31,8 @@ struct SpotAnswer {
 enum SpotAction {
     Reset,
     Select(usize),
-    Edit(String, bool),
+    Edit(String),
+    Composition(bool),
     Check,
 }
 
@@ -40,10 +44,8 @@ impl Reducible for SpotAnswer {
         match action {
             SpotAction::Reset => next = Self::default(),
             SpotAction::Select(index) if !next.checked => next.selected = Some(index),
-            SpotAction::Edit(value, composing) if !next.checked => {
-                next.replacement = value;
-                next.composing = composing;
-            }
+            SpotAction::Edit(value) if !next.checked => next.replacement = value,
+            SpotAction::Composition(composing) => next.composing = composing,
             SpotAction::Check
                 if next.selected.is_some()
                     && !next.replacement.trim().is_empty()
@@ -69,16 +71,16 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
     let verdict = spot_mistake::grade(prompt, answer.selected, &answer.replacement);
     let on_input = {
         let answer = answer.clone();
-        Callback::from(move |event: InputEvent| {
-            let field: HtmlInputElement = event.target_unchecked_into();
-            answer.dispatch(SpotAction::Edit(field.value(), event.is_composing()));
+        Callback::from(move |value: String| {
+            answer.dispatch(SpotAction::Edit(value));
         })
     };
-    let on_keydown = Callback::from(move |event: KeyboardEvent| {
-        if event.key() == "Enter" && (event.is_composing() || event.key_code() == 229) {
-            event.prevent_default();
-        }
-    });
+    let on_composition = {
+        let answer = answer.clone();
+        Callback::from(move |composing: bool| {
+            answer.dispatch(SpotAction::Composition(composing));
+        })
+    };
     let on_check = {
         let answer = answer.clone();
         Callback::from(move |event: SubmitEvent| {
@@ -129,10 +131,15 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
             </div>
             <form onsubmit={on_check} class="space-y-3">
                 <label for="spot-mistake-repair" class="block font-medium">{"Replacement Chinese phrase"}</label>
-                <input id="spot-mistake-repair" type="text" lang="zh-CN" autocomplete="off"
-                    class="w-full rounded-lg border border-line bg-raised px-4 py-3 text-ink"
-                    value={answer.replacement.clone()} oninput={on_input} onkeydown={on_keydown}
-                    disabled={answer.checked} />
+                <ChineseTextInput
+                    id="spot-mistake-repair"
+                    aria_label="Replacement Chinese phrase"
+                    mode={ChineseInputMode::Hanzi}
+                    value={answer.replacement.clone()}
+                    on_change={on_input}
+                    on_composition={Some(on_composition)}
+                    disabled={answer.checked}
+                />
                 {if !answer.checked { html! {
                     <ExerciseSubmitAction label="Check answer" kind={ContinueExerciseKind::SpotMistake}
                         disabled={answer.selected.is_none() || answer.replacement.trim().is_empty() || answer.composing} />

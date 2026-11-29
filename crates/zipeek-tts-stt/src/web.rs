@@ -1,3 +1,7 @@
+use crate::audio_codec::wav_to_mp3;
+use crate::audio_codec::wav_to_ogg_opus;
+use crate::live_stt::upgrade;
+
 use std::env::var;
 use std::str::from_utf8;
 
@@ -26,7 +30,7 @@ pub fn router(speech: Speech) -> Router {
         .route("/v1/capabilities", get(capabilities))
         .route("/v1/tts", post(synthesize).options(preflight))
         .route("/v1/stt", post(transcribe).options(preflight))
-        .route("/v1/stt/live", get(crate::live_stt::upgrade))
+        .route("/v1/stt/live", get(upgrade))
         .layer(DefaultBodyLimit::max(MAX_AUDIO_BYTES.max(MAX_TEXT_BYTES)))
         .layer(middleware::from_fn(browser_bridge))
         .with_state(Arc::new(speech))
@@ -334,7 +338,7 @@ async fn synthesize(
         Ok(wav) => match requested_format {
             "opus" => {
                 let encoded =
-                    tokio::task::spawn_blocking(move || crate::audio_codec::wav_to_ogg_opus(&wav))
+                    tokio::task::spawn_blocking(move || wav_to_ogg_opus(&wav))
                         .await;
                 match encoded {
                     Ok(Ok(opus)) => (
@@ -353,7 +357,7 @@ async fn synthesize(
             }
             "mp3" => {
                 let encoded =
-                    tokio::task::spawn_blocking(move || crate::audio_codec::wav_to_mp3(&wav)).await;
+                    tokio::task::spawn_blocking(move || wav_to_mp3(&wav)).await;
                 match encoded {
                     Ok(Ok(mp3)) => (
                         [

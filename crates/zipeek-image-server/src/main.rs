@@ -1,7 +1,8 @@
+use std::error::Error as StdError;
 use zipeek_image_server::{ImageServer, options_from_env};
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
+async fn main() -> Result<(), Box<dyn StdError>> {
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()

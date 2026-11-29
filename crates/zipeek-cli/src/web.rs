@@ -1,3 +1,5 @@
+use std::path::Path;
+
 #[cfg(test)]
 use crate::archive::Result;
 #[cfg(test)]
@@ -53,12 +55,12 @@ mod inputs;
 mod install;
 mod prepare;
 
-pub fn verify_all(root: &std::path::Path) -> crate::archive::Result<()> {
+pub fn verify_all(root: &Path) -> crate::archive::Result<()> {
     fingerprint::verify_all(root)?;
     backgrounds::verify(root)
 }
 
-pub fn verify_desktop(root: &std::path::Path) -> crate::archive::Result<()> {
+pub fn verify_desktop(root: &Path) -> crate::archive::Result<()> {
     fingerprint::verify(root, Asset::Summary)?;
     backgrounds::verify(root)
 }

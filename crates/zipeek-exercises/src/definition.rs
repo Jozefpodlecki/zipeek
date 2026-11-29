@@ -116,12 +116,12 @@ pub const CHARACTER_HUNT: ExerciseDefinition = ExerciseDefinition {
     verdict_authority: VerdictAuthority::Deterministic,
 };
 
-pub const TYPE_PINYIN: ExerciseDefinition = ExerciseDefinition {
-    id: "type-pinyin",
+pub const TYPE_EXERCISE: ExerciseDefinition = ExerciseDefinition {
+    id: "type",
     version: 1,
-    description: "Type the pinyin reading for the displayed Chinese word.",
-    visible_input_contract: "A Chinese word and its English meaning; no reading is exposed before checking.",
-    learner_output_contract: "The typed pinyin reading, using tone marks or tone numbers.",
+    description: "Type a configured Pinyin, Hanzi, or dictionary meaning answer for a vocabulary cue.",
+    visible_input_contract: "A configured Hanzi, Pinyin, or English-meaning cue; the requested answer remains hidden until checking unless hints are enabled.",
+    learner_output_contract: "A typed answer in the configured representation, assessed against the selected dictionary word.",
     verdict_authority: VerdictAuthority::Deterministic,
 };
 pub const CHARACTER_BUILDER: ExerciseDefinition = ExerciseDefinition {
@@ -233,7 +233,7 @@ pub const TEST_EXERCISE: ExerciseDefinition = ExerciseDefinition {
 };
 
 pub const DEFINITIONS: &[ExerciseDefinition] = &[
-    TYPE_PINYIN,
+    TYPE_EXERCISE,
     CHARACTER_BUILDER,
     WORD_MOSAICS,
     MATCHING,
@@ -260,7 +260,7 @@ pub const DEFINITIONS: &[ExerciseDefinition] = &[
 pub const PRACTICE_PLAYLIST_ORDER: [&str; 19] = [
     "matching",
     "multiple-choice",
-    "type-pinyin",
+    "type",
     "character-builder",
     "word-mosaics",
     "character-hunt",
@@ -283,7 +283,7 @@ pub const PRACTICE_PLAYLIST_ORDER: [&str; 19] = [
 pub const PRACTICE_PLAYLIST_ORDER: [&str; 20] = [
     "matching",
     "multiple-choice",
-    "type-pinyin",
+    "type",
     "character-builder",
     "word-mosaics",
     "character-hunt",
@@ -319,7 +319,7 @@ pub fn supports_endless_session_host(id: &str) -> bool {
         id,
         "matching"
             | "multiple-choice"
-            | "type-pinyin"
+            | "type"
             | "character-builder"
             | "word-mosaics"
             | "character-hunt"
@@ -330,7 +330,7 @@ pub fn supports_resumable_session_host(id: &str) -> bool {
     (cfg!(debug_assertions) && id == "test-exercise")
         || matches!(
             id,
-            "type-pinyin"
+            "type"
                 | "character-builder"
                 | "word-mosaics"
                 | "fill-blank"
@@ -396,7 +396,7 @@ mod tests {
                     id,
                     "matching"
                         | "multiple-choice"
-                        | "type-pinyin"
+                        | "type"
                         | "character-builder"
                         | "word-mosaics"
                         | "character-hunt"

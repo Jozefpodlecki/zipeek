@@ -1,3 +1,7 @@
+use crate::speech_wav::encode_mono_pcm16;
+
+use js_sys::global;
+
 use web_sys::Window;
 
 use super::{error::SpeechError, media::AudioDecoder};
@@ -33,7 +37,7 @@ pub(super) fn invoke(
 }
 
 pub(super) fn new_object(name: &str, values: &[JsValue]) -> Result<JsValue, JsValue> {
-    let constructor = property(&js_sys::global(), name)?
+    let constructor = property(&global(), name)?
         .dyn_into::<Function>()
         .map_err(|_| JsValue::from_str(&format!("Missing browser constructor: {name}")))?;
     let arguments = Array::new();
@@ -142,7 +146,7 @@ pub(super) async fn decode_audio(data: ArrayBuffer) -> Result<Vec<u8>, JsValue> 
                 *sample += samples[index] / channels as f32;
             }
         }
-        crate::speech_wav::encode_mono_pcm16(&mono, sample_rate)
+        encode_mono_pcm16(&mono, sample_rate)
             .map_err(|_| JsValue::from(SpeechError::InvalidAudio))
     }
     .await;
@@ -151,7 +155,7 @@ pub(super) async fn decode_audio(data: ArrayBuffer) -> Result<Vec<u8>, JsValue> 
 }
 
 pub(super) fn tauri_available() -> bool {
-    property(&js_sys::global(), "__TAURI__")
+    property(&global(), "__TAURI__")
         .ok()
         .is_some_and(|value| value.is_object() && !value.is_null())
 }
@@ -187,7 +191,7 @@ async fn native_speech_response(
     let args = Object::new();
     assign(&args, "operation", &JsValue::from_str(operation))?;
     assign(&args, "bytes", &bytes.into())?;
-    let tauri = property(&js_sys::global(), "__TAURI__")?;
+    let tauri = property(&global(), "__TAURI__")?;
     let core = property(&tauri, "core")?;
     let reply = wait(invoke(
         &core,

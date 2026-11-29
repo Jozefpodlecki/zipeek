@@ -1,3 +1,7 @@
+use std::error::Error as StdError;
+use std::fs::metadata;
+use super::png::encode_rgb8;
+
 use std::{
     future::Future,
     path::{Path, PathBuf},
@@ -27,7 +31,7 @@ impl SdxlBackend {
         for path in REQUIRED_FILES {
             let full = model_root.join(path);
             let metadata =
-                std::fs::metadata(&full).map_err(|source| SdxlSetupError::MissingFile {
+                metadata(&full).map_err(|source| SdxlSetupError::MissingFile {
                     path: full.clone(),
                     source,
                 })?;
@@ -64,7 +68,7 @@ impl SdxlBackend {
         prompt: &str,
         width: usize,
         height: usize,
-    ) -> Result<GeneratedImage, Box<dyn std::error::Error + Send + Sync>> {
+    ) -> Result<GeneratedImage, Box<dyn StdError + Send + Sync>> {
         let device = Device::new_cuda(0)?;
         let dtype = DType::F16;
         let config = stable_diffusion::StableDiffusionConfig::sdxl(None, Some(height), Some(width));
@@ -72,7 +76,7 @@ impl SdxlBackend {
 
         let chunk_count = ["clip/tokenizer.json", "clip2/tokenizer.json"]
             .iter()
-            .map(|path| -> Result<usize, Box<dyn std::error::Error + Send + Sync>> {
+            .map(|path| -> Result<usize, Box<dyn StdError + Send + Sync>> {
                 let tokenizer = Tokenizer::from_file(self.file(path))?;
                 let tokens = tokenizer.encode(prompt, true)?;
                 let content = tokens.len().saturating_sub(2);
@@ -153,7 +157,7 @@ impl SdxlBackend {
             .contiguous()?
             .flatten_all()?
             .to_vec1::<u8>()?;
-        let bytes = super::png::encode_rgb8(width as u32, height as u32, &pixels)?;
+        let bytes = encode_rgb8(width as u32, height as u32, &pixels)?;
         Ok(GeneratedImage {
             bytes,
             media_type: "image/png",
@@ -219,7 +223,7 @@ fn encode_text(
     dtype: DType,
     guided: bool,
     chunk_count: usize,
-) -> Result<Tensor, Box<dyn std::error::Error + Send + Sync>> {
+) -> Result<Tensor, Box<dyn StdError + Send + Sync>> {
     let tokenizer = Tokenizer::from_file(tokenizer_path)?;
     let pad_token = clip_config.pad_with.as_deref().unwrap_or("<|endoftext|>");
     let pad = *tokenizer
@@ -286,17 +290,19 @@ impl ImageBackend for SdxlBackend {
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
+
     use std::env::var_os;
     use std::iter::once;
     use super::*;
     #[test]
     fn missing_model_files_are_reported_without_cuda_initialization() {
-        let missing = std::env::temp_dir().join("zipeek-sdxl-missing-model");
+        let missing = temp_dir().join("zipeek-sdxl-missing-model");
         assert!(SdxlBackend::new(missing, 20).is_err());
     }
     #[test]
     fn model_error_reports_missing_file_path() {
-        let missing = std::env::temp_dir().join("zipeek-sdxl-missing-test");
+        let missing = temp_dir().join("zipeek-sdxl-missing-test");
         let error = SdxlBackend::new(missing, 20).err().expect("missing assets");
         assert!(matches!(error, SdxlSetupError::MissingFile { .. }));
         assert!(

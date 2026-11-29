@@ -1,3 +1,5 @@
+use super::bootstrap::capture_database_boundary;
+
 use std::time::Duration;
 use zipeek_e2e::ChromeDevTools;
 use zipeek_e2e::page_objects::sql_terminal;
@@ -49,7 +51,7 @@ pub async fn dictionary_failure_retry_and_real_read_only_queries(
         "[data-database-state=\"failed\"]",
     )
     .await?;
-    super::bootstrap::capture_database_boundary(&ctx, "failed").await?;
+    capture_database_boundary(&ctx, "failed").await?;
     let clear = driver.execute(zipeek_e2e::js_scripts::platform::DATABASE_DICTIONARY_FAILURE_RETRY_AND_REAL_READ_ONLY_QUERIES_02, vec![]).await?;
     ChromeDevTools::new(&driver)
         .blocked_urls(clear.json())

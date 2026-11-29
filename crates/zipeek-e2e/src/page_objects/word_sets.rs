@@ -1,3 +1,6 @@
+use crate::e2e_ensure;
+use crate::page_objects::browser::saved_word_sets;
+
 use crate::HarnessResult;
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
@@ -15,7 +18,7 @@ pub async fn create(driver: &WebDriver, name: &str) -> HarnessResult<()> {
     driver
         .query_first_named(SELECTED, "Word Sets - create")
         .await?;
-    crate::e2e_ensure!(
+    e2e_ensure!(
         persisted_set_names(driver)
             .await?
             .iter()
@@ -34,7 +37,7 @@ pub async fn selected_set_label(driver: &WebDriver) -> WebDriverResult<String> {
 }
 
 pub async fn persisted_set_names(driver: &WebDriver) -> HarnessResult<Vec<String>> {
-    let sets = crate::page_objects::browser::saved_word_sets(driver).await?;
+    let sets = saved_word_sets(driver).await?;
     sets.iter()
         .map(|set| {
             set.get("name")

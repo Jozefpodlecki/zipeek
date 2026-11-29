@@ -1,3 +1,4 @@
+use crate::structured_schema::reading_draft;
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::ai_narrative::{
     MAX_PASSAGE_SENTENCES, MIN_PASSAGE_SENTENCES, ReadingComprehension, ReadingQuestionType,
@@ -134,7 +135,7 @@ mod tests {
             )
             .is_err()
         );
-        let schema = crate::structured_schema::reading_draft();
+        let schema = reading_draft();
         assert!(schema["properties"].get("correct_answer").is_some());
         assert!(schema["properties"].get("correct_index").is_none());
     }

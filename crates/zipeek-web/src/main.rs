@@ -1,4 +1,7 @@
+use web_sys::window;
+
 #[cfg(target_arch = "wasm32")]
+use std::error::Error as StdError;
 use web_sys::Window;
 
 #[cfg(target_arch = "wasm32")]
@@ -17,9 +20,9 @@ use yew::Renderer;
 use zipeek_web::*;
 
 #[cfg(target_arch = "wasm32")]
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn StdError>> {
     console_error_panic_hook::set_once();
-    let window = web_sys::window().ok_or("Browser window unavailable")?;
+    let window = window().ok_or("Browser window unavailable")?;
     let document = window.document();
     if mount_reset_if_requested(window.clone()).map_err(|message| {
         show_fatal_error(document.as_ref(), &message);
@@ -40,7 +43,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn start_application(window: Window) -> Result<(), Box<dyn std::error::Error>> {
+fn start_application(window: Window) -> Result<(), Box<dyn StdError>> {
     let environment = AppEnvironment::new(window)?;
     let level = environment
         .try_get_log_level_from_local_storage("RUST_LOG")

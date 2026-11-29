@@ -271,7 +271,7 @@ mod tests {
             invalid_records: 2,
             invalid_ids: vec!["broken-one".into(), "broken-two".into()],
         };
-        let next = super::reminder_inventory(&Ok(snapshot));
+        let next = reminder_inventory(&Ok(snapshot));
         assert!(next.stored.is_none());
         assert_eq!(next.invalid_records, 2);
         assert!(

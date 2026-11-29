@@ -1,3 +1,5 @@
+use gloo::timers::callback::Interval;
+
 use web_sys::Document;
 
 use gloo::timers::callback::Timeout;
@@ -49,7 +51,7 @@ pub(super) fn use_cloud_lifecycle(
         let session = session.clone();
         use_effect_with(playing, move |running| {
             let interval = if *running {
-                Some(gloo::timers::callback::Interval::new(1000, move || {
+                Some(Interval::new(1000, move || {
                     session.dispatch(CloudAction::Tick);
                 }))
             } else {

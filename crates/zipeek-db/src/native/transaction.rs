@@ -1,3 +1,6 @@
+use super::StatementError;
+
+use std::error::Error as StdError;
 use super::{Connection, DatabaseSession, Parameters};
 
 pub struct Transaction<'a> {
@@ -20,7 +23,7 @@ impl<'a> Transaction<'a> {
         self.session.connection()
     }
 
-    pub fn execute(&self, query: &str) -> Result<(), super::StatementError> {
+    pub fn execute(&self, query: &str) -> Result<(), StatementError> {
         self.session.execute(query)
     }
 
@@ -56,7 +59,7 @@ mod tests {
     use super::*;
     use crate::native::GeneratorDatabase;
 
-    fn count(connection: &Connection) -> Result<i64, Box<dyn std::error::Error>> {
+    fn count(connection: &Connection) -> Result<i64, Box<dyn StdError>> {
         let mut result =
             connection.query("SELECT count(*) FROM transaction_test", Parameters::None)?;
         let chunk = result.next_chunk()?.ok_or("missing count")?;
@@ -71,7 +74,7 @@ mod tests {
     }
 
     #[test]
-    fn dropping_uncommitted_transaction_rolls_back() -> Result<(), Box<dyn std::error::Error>> {
+    fn dropping_uncommitted_transaction_rolls_back() -> Result<(), Box<dyn StdError>> {
         let database = GeneratorDatabase::open()?;
         let connection = database.connection();
         connection.execute(
@@ -87,7 +90,7 @@ mod tests {
     }
 
     #[test]
-    fn failed_statement_does_not_commit_earlier_writes() -> Result<(), Box<dyn std::error::Error>> {
+    fn failed_statement_does_not_commit_earlier_writes() -> Result<(), Box<dyn StdError>> {
         let database = GeneratorDatabase::open()?;
         let connection = database.connection();
         connection.execute(
@@ -108,7 +111,7 @@ mod tests {
     }
 
     #[test]
-    fn committed_transaction_persists_changes() -> Result<(), Box<dyn std::error::Error>> {
+    fn committed_transaction_persists_changes() -> Result<(), Box<dyn StdError>> {
         let database = GeneratorDatabase::open()?;
         let connection = database.connection();
         connection.execute(

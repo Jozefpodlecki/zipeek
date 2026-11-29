@@ -1,3 +1,7 @@
+use std::error::Error as StdError;
+use crate::recognition_state::allowed_image;
+use crate::recognition_state::canvas_point;
+
 use js_sys::Reflect;
 
 use std::{cell::RefCell, fmt, rc::Rc};
@@ -62,7 +66,7 @@ impl fmt::Display for RecognitionWorkspaceError {
     }
 }
 
-impl std::error::Error for RecognitionWorkspaceError {}
+impl StdError for RecognitionWorkspaceError {}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RecognitionInputKind {
@@ -189,7 +193,7 @@ impl Drawing {
 
     fn point(&self, event: &PointerEvent) -> Option<CanvasPoint> {
         let rect = self.canvas.get_bounding_client_rect();
-        crate::recognition_state::canvas_point(
+        canvas_point(
             f64::from(event.client_x()),
             f64::from(event.client_y()),
             rect.left(),
@@ -249,7 +253,7 @@ async fn install_image(
 ) -> Result<(), RecognitionWorkspaceError> {
     let kind = file.type_();
     if !file.size().is_finite()
-        || !crate::recognition_state::allowed_image(&kind, file.size() as u64)
+        || !allowed_image(&kind, file.size() as u64)
     {
         return Err(RecognitionWorkspaceError::UnsupportedImage);
     }

@@ -1,3 +1,11 @@
+use super::canvas_input::canvas_pointer_handlers;
+use super::lifecycle::use_assist_completion;
+use super::lifecycle::use_replay_completion;
+use super::lifecycle::use_resize_epoch;
+use super::standalone::standalone_header;
+use super::standalone::target_summary;
+use super::stroke_loading::load;
+
 use wasm_bindgen_futures::spawn_local;
 
 use super::super::canvas::paint;
@@ -45,7 +53,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
     let canvas = use_node_ref();
     let state = use_reducer(WritingState::default);
     let retry_epoch = use_state(|| 0u64);
-    let resize_epoch = super::lifecycle::use_resize_epoch(environment.window.clone());
+    let resize_epoch = use_resize_epoch(environment.window.clone());
     let (character, pinyin, meaning) = if let Some((character, pinyin, meaning)) = &props.selected {
         (character.as_str(), pinyin.as_str(), meaning.as_str())
     } else {
@@ -71,7 +79,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                 let character = character.clone();
                 let state = state.clone();
                 spawn_local(async move {
-                    let result = super::stroke_loading::load(&character).await;
+                    let result = load(&character).await;
                     if pending.get() {
                         state.dispatch(WritingAction::Load { character, result });
                     }
@@ -80,8 +88,8 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
             },
         );
     }
-    super::lifecycle::use_replay_completion(state.clone());
-    super::lifecycle::use_assist_completion(state.clone());
+    use_replay_completion(state.clone());
+    use_assist_completion(state.clone());
     let completed_character = state.character == character
         && matches!(&state.study, Some(Ok(study)) if study.session.is_complete());
     {
@@ -168,7 +176,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
         });
     }
     let pointer =
-        super::canvas_input::canvas_pointer_handlers(canvas.clone(), state.clone(), enabled);
+        canvas_pointer_handlers(canvas.clone(), state.clone(), enabled);
     let on_workspace_action = {
         let state = state.clone();
         Callback::from(move |action: WorkspaceAction| match action {
@@ -212,12 +220,12 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
         Html::default()
     };
     let writing_page_header = if props.selected.is_none() {
-        super::standalone::standalone_header()
+        standalone_header()
     } else {
         Html::default()
     };
     let empty_character_workspace = if props.selected.is_none() {
-        super::standalone::target_summary(character, pinyin, meaning)
+        target_summary(character, pinyin, meaning)
     } else {
         Html::default()
     };

@@ -1,3 +1,5 @@
+use zipeek_core::Hsk2Level;
+
 mod support;
 
 use std::collections::BTreeSet;
@@ -295,7 +297,7 @@ fn supplied_views_cannot_cross_hsk_systems_or_change_rows() {
     ));
     let mut words = support::words();
     words[0].hsk3_level = None;
-    words[0].hsk2_level = Some(zipeek_core::Hsk2Level::One);
+    words[0].hsk2_level = Some(Hsk2Level::One);
     assert!(matches!(
         build(
             &support::pool(&words),

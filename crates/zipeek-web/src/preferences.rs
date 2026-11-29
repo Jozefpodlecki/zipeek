@@ -1,3 +1,6 @@
+use crate::services::image_generation::DEFAULT_URL;
+use crate::services::image_generation::validate_api_url;
+
 use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 use web_sys::Storage;
@@ -332,11 +335,11 @@ impl PreferencesService {
     pub(crate) fn image_server_url(&self) -> String {
         self.read()
             .image_server_url
-            .unwrap_or_else(|| crate::services::image_generation::DEFAULT_URL.to_owned())
+            .unwrap_or_else(|| DEFAULT_URL.to_owned())
     }
 
     pub(crate) fn set_image_server_url(&self, url: &str) -> Result<(), String> {
-        let url = crate::services::image_generation::validate_api_url(url)
+        let url = validate_api_url(url)
             .map_err(str::to_owned)?;
         self.update(|settings| {
             settings.image_server_url = Some(url.to_owned());

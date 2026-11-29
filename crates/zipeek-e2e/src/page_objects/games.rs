@@ -1,3 +1,4 @@
+use crate::e2e_ensure_eq;
 use crate::HarnessResult;
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
@@ -48,7 +49,7 @@ pub async fn assert_mini_game_progress(
         .await?
         .text()
         .await?;
-    crate::e2e_ensure_eq!(
+    e2e_ensure_eq!(
         visible,
         format!("{completed} / {total}"),
         "Game progress must match accepted rounds"
@@ -62,7 +63,7 @@ pub async fn assert_mini_game_mistakes(driver: &WebDriver, mistakes: u32) -> Har
         .await?
         .text()
         .await?;
-    crate::e2e_ensure_eq!(
+    e2e_ensure_eq!(
         visible,
         format!("{mistakes} mistakes"),
         "Invalid choices must count exactly once"
@@ -75,7 +76,7 @@ pub const MINI_GAME_VOCABULARY: &str = "[aria-label='Game vocabulary']";
 pub async fn assert_game_vocabulary_picker(driver: &WebDriver, path: &str) -> HarnessResult<()> {
     driver.query_single(MINI_GAME_VOCABULARY).await?;
     let starter = driver.query_single(&format!("a[href='#{}']", path)).await?;
-    crate::e2e_ensure_eq!(starter.text().await?, "Starter");
+    e2e_ensure_eq!(starter.text().await?, "Starter");
     driver
         .query_single("[data-vocabulary-hsk] summary")
         .await?
@@ -87,7 +88,7 @@ pub async fn assert_game_vocabulary_picker(driver: &WebDriver, path: &str) -> Ha
             path
         ))
         .await?;
-    crate::e2e_ensure_eq!(level.text().await?, "HSK 3.0 · 1");
+    e2e_ensure_eq!(level.text().await?, "HSK 3.0 · 1");
     Ok(())
 }
 
@@ -97,7 +98,7 @@ pub async fn assert_mini_game_source(driver: &WebDriver, name: &str) -> HarnessR
         .await?
         .text()
         .await?;
-    crate::e2e_ensure_eq!(
+    e2e_ensure_eq!(
         visible,
         name,
         "Game must identify the active vocabulary source"

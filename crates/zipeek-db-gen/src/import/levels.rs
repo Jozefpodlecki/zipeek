@@ -1,3 +1,4 @@
+use std::fmt::Debug;
 use zipeek_core::{Hsk2Level, Hsk3Level, HskSystem};
 
 use super::{
@@ -62,7 +63,7 @@ pub(super) fn memberships(
     (old, new)
 }
 
-pub(super) fn merge<T: Ord + Copy + std::fmt::Debug>(
+pub(super) fn merge<T: Ord + Copy + Debug>(
     current: &mut Option<T>,
     incoming: Option<T>,
     system: &str,

@@ -1,3 +1,5 @@
+use crate::sentence_transformation::item_for_seed;
+
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
@@ -34,7 +36,7 @@ impl NarrativeSettings {
             return Err("Dialogue length must be 5 to 10 turns");
         }
         if self.grammar_pattern_index > 0
-            && crate::sentence_transformation::item_for_seed(0, self.grammar_pattern_index)
+            && item_for_seed(0, self.grammar_pattern_index)
                 .is_none()
         {
             return Err("Select an available grammar pattern");

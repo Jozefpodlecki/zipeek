@@ -1,3 +1,10 @@
+use web_sys::console::log_1;
+
+use web_sys::console::error_1;
+use web_sys::console::warn_1;
+use web_sys::console::info_1;
+use zipeek_ai_protocol::image_scene::json_schema;
+
 use serde::Serialize;
 use serde_json::Value;
 use zipeek_ai_client::{AiClient, ResponseFormat};
@@ -21,11 +28,11 @@ impl AiRuntime {
             .map_err(|_| "Could not serialize image scene messages".to_owned())?;
         let schema = ResponseFormat::strict_schema(
             "image_scene",
-            zipeek_ai_protocol::image_scene::json_schema(),
+            json_schema(),
         );
         let native = self.capability.enabled();
         let transport = if native { "desktop" } else { "browser_sse" };
-        web_sys::console::info_1(&format!(
+        info_1(&format!(
         "[ai.scene] start transport={transport} schema=image_scene strict=true output_budget=1024"
     ).into());
         let result = if native {
@@ -59,7 +66,7 @@ impl AiRuntime {
         match &result {
             Ok(text) => {
                 let diagnostic = scene_response_diagnostic(text);
-                web_sys::console::info_1(
+                info_1(
                     &format!(
                         "[ai.scene] completed transport={transport} {diagnostic} chars={}",
                         text.chars().count()
@@ -69,7 +76,7 @@ impl AiRuntime {
             }
             Err(error) => {
                 let category = scene_error_category(error);
-                web_sys::console::warn_1(
+                warn_1(
                     &format!("[ai.scene] failed transport={transport} category={category}").into(),
                 );
             }
@@ -84,22 +91,22 @@ impl AiRuntime {
 
     pub(crate) fn log_scene_validation(&self, attempt: u8, raw: &str, category: &str) {
         let diagnostic = scene_response_diagnostic(raw);
-        web_sys::console::error_1(&format!(
+        error_1(&format!(
         "[ai.scene] validation_failed attempt={attempt} category={category} {diagnostic} chars={}",
         raw.chars().count()
     ).into());
         if self.scene_json_debug_enabled() {
             match serde_json::from_str::<Value>(raw.trim()) {
                 Ok(value @ Value::Object(_)) if raw.len() <= 2048 => {
-                    web_sys::console::warn_1(
+                    warn_1(
                         &"[ai.scene] debug JSON follows (may contain selected vocabulary)".into(),
                     );
-                    web_sys::console::log_1(
+                    log_1(
                         &serde_wasm_bindgen::to_value(&value).unwrap_or_default(),
                     );
                 }
                 _ => {
-                    web_sys::console::warn_1(&"[ai.scene] debug JSON unavailable: non-JSON, reasoning, or oversized response".into());
+                    warn_1(&"[ai.scene] debug JSON unavailable: non-JSON, reasoning, or oversized response".into());
                 }
             }
         }

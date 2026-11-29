@@ -1,3 +1,5 @@
+use super::lesson::chinese_characters;
+
 use super::progress::CourseProgressStore;
 use super::workspace::CourseWorkspace;
 use super::{catalog::PINYIN_LESSONS, progress, track_navigation::{CourseTrack, CourseTrackNavigation}};
@@ -90,7 +92,7 @@ pub fn pinyin_course_page() -> Html {
                         <h3 class="text-sm font-bold text-ink">{"Listen and notice"}</h3>
                         <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                             {for lesson.examples.iter().take(3).map(|(example, detail)| {
-                                let chinese = super::lesson::chinese_characters(example);
+                                let chinese = chinese_characters(example);
                                 html! {
                                     <div class="min-w-0 rounded-lg border border-line bg-raised p-2">
                                         <div class="flex items-center justify-between gap-1">

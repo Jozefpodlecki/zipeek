@@ -1,3 +1,6 @@
+use crate::services::practice_session_store::ExerciseConfiguration;
+
+use chrono::Duration as ChronoDuration;
 use crate::models::StrokeAssistance;
 use crate::models::WritingGuidance;
 use zipeek_exercises::definition::DEFINITIONS;
@@ -199,7 +202,7 @@ fn new_session_requires_empty_valid_inventory() {
 fn inventory_decoder_preserves_completed_sessions_for_history_retry() {
     let mut completed = PracticeSession::new(
         "123e4567-e89b-72d3-a456-426614174155".to_owned(),
-        &["type-pinyin".to_owned()].into_iter().collect(),
+        &["type".to_owned()].into_iter().collect(),
         1,
         42,
         BTreeMap::from([("source".to_owned(), "hsk:3:1".to_owned())]),
@@ -211,7 +214,7 @@ fn inventory_decoder_preserves_completed_sessions_for_history_retry() {
         .unwrap();
     completed
         .stamp_completed_at(
-            (completed.created_at + chrono::Duration::seconds(10)).timestamp_millis() as u64,
+            (completed.created_at + ChronoDuration::seconds(10)).timestamp_millis() as u64,
         )
         .unwrap();
     let raw = serde_json::to_string(&completed).unwrap();
@@ -563,7 +566,7 @@ fn unverified_uuid_steps_never_accept_scores_even_from_saved_sessions() {
         "spot-mistake",
         "write-hanzi",
         "listening-choice",
-        "type-pinyin",
+        "type",
         "matching",
         "multiple-choice",
     ] {
@@ -766,7 +769,7 @@ fn completed_record_removal_rejects_changed_payload_and_incomplete_record() {
 fn answer_preferences_survive_session_serialization() {
     let mut saved = PracticeSession::new(
         uuid::Uuid::now_v7().to_string(),
-        &["character-builder".to_owned(), "type-pinyin".to_owned()]
+        &["character-builder".to_owned(), "type".to_owned()]
             .into_iter()
             .collect(),
         4,
@@ -780,8 +783,8 @@ fn answer_preferences_survive_session_serialization() {
         options.answer_policy = AnswerPolicy::RetryUntilCorrect;
         options.audio = AudioPreference::Manual;
     }
-    if let Some(ExerciseConfiguration::TypePinyin(options)) =
-        saved.exercise_configurations.get_mut("type-pinyin")
+    if let Some(ExerciseConfiguration::TypeExercise(options)) =
+        saved.exercise_configurations.get_mut("type")
     {
         options.answer_policy = AnswerPolicy::Advance;
     }
@@ -791,7 +794,7 @@ fn answer_preferences_survive_session_serialization() {
     let builder = restored.exercise_configurations["character-builder"]
         .vocabulary_options()
         .unwrap();
-    let pinyin = restored.exercise_configurations["type-pinyin"]
+    let pinyin = restored.exercise_configurations["type"]
         .vocabulary_options()
         .unwrap();
     assert!(builder.retry_incorrect());
@@ -1013,7 +1016,7 @@ fn session_ids_require_canonical_uuid_v7() {
 fn shared_configurations_are_referenced_not_copied_into_steps() {
     let saved = PracticeSession::new(
         uuid::Uuid::now_v7().to_string(),
-        &["type-pinyin".to_owned()].into_iter().collect(),
+        &["type".to_owned()].into_iter().collect(),
         20,
         42,
         BTreeMap::from([("source".to_owned(), "hsk:3:1".to_owned())]),
@@ -1025,10 +1028,10 @@ fn shared_configurations_are_referenced_not_copied_into_steps() {
         saved
             .steps
             .iter()
-            .all(|step| step.configuration_id == "type-pinyin")
+            .all(|step| step.configuration_id == "type")
     );
     let json = serde_json::to_value(&saved).unwrap();
-    assert!(json["exercise_configurations"]["type-pinyin"].is_object());
+    assert!(json["exercise_configurations"]["type"].is_object());
     assert!(
         json["steps"]
             .as_array()
@@ -1043,7 +1046,7 @@ fn shared_configurations_are_referenced_not_copied_into_steps() {
 fn step_start_and_finish_times_round_trip_as_iso_datetimes() {
     let mut saved = PracticeSession::new(
         uuid::Uuid::now_v7().to_string(),
-        &["type-pinyin".to_owned()].into_iter().collect(),
+        &["type".to_owned()].into_iter().collect(),
         1,
         42,
         BTreeMap::from([("source".to_owned(), "hsk:3:1".to_owned())]),
@@ -1057,7 +1060,7 @@ fn step_start_and_finish_times_round_trip_as_iso_datetimes() {
         .unwrap();
     saved
         .stamp_completed_at(
-            (saved.created_at + chrono::Duration::seconds(1)).timestamp_millis() as u64,
+            (saved.created_at + ChronoDuration::seconds(1)).timestamp_millis() as u64,
         )
         .unwrap();
     let json = serde_json::to_value(&saved).unwrap();
@@ -1100,7 +1103,7 @@ fn write_hanzi_configuration_is_part_of_validated_session() {
         BTreeMap::from([("source".to_owned(), "hsk:3:1".to_owned())]),
     )
     .unwrap();
-    let crate::services::practice_session_store::ExerciseConfiguration::WriteHanzi(options) =
+    let ExerciseConfiguration::WriteHanzi(options) =
         session
             .exercise_configurations
             .get_mut("write-hanzi")
@@ -1157,7 +1160,7 @@ fn listening_configuration_is_validated_and_round_trips() {
 fn stored_session_rejects_inverted_completion_and_step_timestamps() {
     let mut completed = PracticeSession::new(
         "123e4567-e89b-72d3-a456-426614174176".to_owned(),
-        &["type-pinyin".to_owned()].into_iter().collect(),
+        &["type".to_owned()].into_iter().collect(),
         1,
         42,
         BTreeMap::from([("source".to_owned(), "hsk:3:1".to_owned())]),
@@ -1169,13 +1172,13 @@ fn stored_session_rejects_inverted_completion_and_step_timestamps() {
         .unwrap();
     assert!(completed.validate().is_ok());
     let start = completed.started_at.unwrap();
-    completed.completed_at = Some(start - chrono::Duration::seconds(1));
+    completed.completed_at = Some(start - ChronoDuration::seconds(1));
     assert_eq!(
         completed.validate(),
         Err(PracticeSessionError::InvalidStoredSession)
     );
     completed.completed_at = None;
-    completed.steps[0].finished_at = Some(completed.created_at - chrono::Duration::seconds(1));
+    completed.steps[0].finished_at = Some(completed.created_at - ChronoDuration::seconds(1));
     assert_eq!(
         completed.validate(),
         Err(PracticeSessionError::InvalidStoredSession)
@@ -1190,7 +1193,7 @@ mod completion_timestamp_tests {
     fn timestamp_is_once_only_and_survives_roundtrip() {
         let mut session = PracticeSession::new(
             "123e4567-e89b-72d3-a456-426614174001".to_owned(),
-            &["type-pinyin".to_owned()].into_iter().collect(),
+            &["type".to_owned()].into_iter().collect(),
             1,
             27,
             BTreeMap::from([("source".to_owned(), "hsk:3:1".to_owned())]),
@@ -1208,17 +1211,17 @@ mod completion_timestamp_tests {
         );
         session
             .stamp_completed_at(
-                (session.created_at + chrono::Duration::seconds(10)).timestamp_millis() as u64,
+                (session.created_at + ChronoDuration::seconds(10)).timestamp_millis() as u64,
             )
             .unwrap();
         session
             .stamp_completed_at(
-                (session.created_at + chrono::Duration::seconds(10)).timestamp_millis() as u64,
+                (session.created_at + ChronoDuration::seconds(10)).timestamp_millis() as u64,
             )
             .unwrap();
         assert_eq!(
             session.stamp_completed_at(
-                (session.created_at + chrono::Duration::seconds(11)).timestamp_millis() as u64
+                (session.created_at + ChronoDuration::seconds(11)).timestamp_millis() as u64
             ),
             Err(PracticeSessionError::InvalidResult)
         );
@@ -1449,7 +1452,7 @@ fn quiz_and_sentence_builder_assessments_are_valid_and_round_trip() {
 
 #[test]
 fn vocabulary_exercise_assessments_preserve_real_attempt_counts() {
-    for exercise in ["type-pinyin", "character-builder", "word-mosaics"] {
+    for exercise in ["type", "character-builder", "word-mosaics"] {
         let mut session = PracticeSession::new(
             uuid::Uuid::now_v7().to_string(),
             &[exercise.to_owned()].into_iter().collect(),
@@ -1484,7 +1487,7 @@ fn vocabulary_exercise_assessments_preserve_real_attempt_counts() {
 fn mixed_endless_replenishment_is_replayable_and_restorable() {
     let selected = [
         "matching".to_owned(),
-        "type-pinyin".to_owned(),
+        "type".to_owned(),
         "word-mosaics".to_owned(),
     ]
     .into_iter()
@@ -1514,7 +1517,7 @@ fn mixed_endless_replenishment_is_replayable_and_restorable() {
         session
             .steps
             .iter()
-            .any(|step| step.exercise_id == "type-pinyin")
+            .any(|step| step.exercise_id == "type")
     );
     assert!(
         session

@@ -307,6 +307,8 @@ pub(crate) fn browse_search_form() -> Html {
 
 #[cfg(test)]
 mod tests {
+    use zipeek_core::HskSystem;
+
     use super::*;
     #[test]
     fn hsk_selector_rejects_invalid_levels() {
@@ -320,7 +322,7 @@ mod tests {
     #[test]
     fn browse_filter_catalog_matches_canonical_hsk_levels() {
         let choices = filter_choices();
-        for system in zipeek_core::HskSystem::ALL {
+        for system in HskSystem::ALL {
             for level in system.levels() {
                 let value = format!("{}:{}", system.code(), level.as_i32());
                 let choice = choices

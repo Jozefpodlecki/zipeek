@@ -1,3 +1,5 @@
+use std::fs::metadata;
+
 use crate::{candle_stt::QwenAsrAssets, candle_tts::KokoroAssets};
 use std::path::{Path, PathBuf};
 
@@ -50,7 +52,7 @@ impl QwenTtsAssets {
             "tokenizer_config.json",
             "preprocessor_config.json",
         ] {
-            let metadata = std::fs::metadata(self.root.join(name))
+            let metadata = metadata(self.root.join(name))
                 .map_err(|_| "Qwen3-TTS model asset missing")?;
             if !metadata.is_file() || metadata.len() == 0 {
                 return Err("Qwen3-TTS model asset empty or not a regular file");
@@ -62,7 +64,7 @@ impl QwenTtsAssets {
             "config.json",
             "preprocessor_config.json",
         ] {
-            let metadata = std::fs::metadata(codec.join(name))
+            let metadata = metadata(codec.join(name))
                 .map_err(|_| "Qwen3-TTS speech-tokenizer file missing")?;
             if !metadata.is_file() || metadata.len() == 0 {
                 return Err("Qwen3-TTS speech-tokenizer file empty or not a regular file");

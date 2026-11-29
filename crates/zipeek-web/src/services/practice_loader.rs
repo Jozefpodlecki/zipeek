@@ -1,3 +1,5 @@
+use super::practice_filter_source::decode;
+
 use std::iter::once;
 
 use zipeek_core::round::CandidatePool;
@@ -61,7 +63,7 @@ pub async fn prepare_practice(
     let filters = parsed
         .dictionary_source
         .as_deref()
-        .map(super::practice_filter_source::decode)
+        .map(decode)
         .transpose()
         .map_err(PracticeLoadError::Filter)?;
     let mut ids = parsed.exclusions.clone();

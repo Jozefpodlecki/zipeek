@@ -1,3 +1,21 @@
+use crate::db_gen::Command as DbGenCommand;
+use crate::db_gen::run_cli as run_db_gen_cli;
+use zipeek_geo_assets::BuildOptions as GeoBuildOptions;
+use zipeek_geo_assets::FetchOptions as GeoFetchOptions;
+use zipeek_geo_assets::areacity::BuildOptions as AreacityBuildOptions;
+use zipeek_geo_assets::areacity::FetchOptions as AreacityFetchOptions;
+use zipeek_geo_assets::areacity::audit as audit_areacity;
+use zipeek_geo_assets::areacity::build as build_areacity;
+use zipeek_geo_assets::areacity::fetch as fetch_areacity;
+use zipeek_geo_assets::build as build_geoboundaries;
+use zipeek_geo_assets::fetch as fetch_geoboundaries;
+
+use std::io::Error as IoError;
+use chrono::NaiveDate;
+use chrono::NaiveTime;
+use std::process::ExitCode;
+use std::path::Path;
+
 use std::env::var_os;
 use std::fs::read_dir;
 use std::io::ErrorKind;
@@ -60,7 +78,7 @@ pub enum Command {
 
     DbGen {
         #[command(subcommand)]
-        command: crate::db_gen::Command,
+        command: DbGenCommand,
     },
 
     DbGenerate {
@@ -248,12 +266,12 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
         Command::DesktopSidecars { release } => desktop_sidecars::stage(&root, release)
             .map_err(|error| CliError::command("desktop-sidecars", error.into())),
         Command::DbGen { command } => {
-            if crate::db_gen::run_cli(command) == std::process::ExitCode::SUCCESS {
+            if run_db_gen_cli(command) == ExitCode::SUCCESS {
                 Ok(())
             } else {
                 Err(CliError::command(
                     "db-gen",
-                    std::io::Error::other("generator command failed").into(),
+                    IoError::other("generator command failed").into(),
                 ))
             }
         }
@@ -295,31 +313,31 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
                 force,
             } => {
                 match provider.as_str() {
-                    "areacity" => zipeek_geo_assets::areacity::fetch(
-                        zipeek_geo_assets::areacity::FetchOptions { output, force },
+                    "areacity" => fetch_areacity(
+                        AreacityFetchOptions { output, force },
                     )
                     .await
                     .map_err(|error| {
-                        CliError::command("geo fetch", std::io::Error::other(error).into())
+                        CliError::command("geo fetch", IoError::other(error).into())
                     }),
                     "geoboundaries" => {
-                        zipeek_geo_assets::fetch(zipeek_geo_assets::FetchOptions { output, force })
+                        fetch_geoboundaries(GeoFetchOptions { output, force })
                             .await
                             .map_err(|error| {
-                                CliError::command("geo fetch", std::io::Error::other(error).into())
+                                CliError::command("geo fetch", IoError::other(error).into())
                             })
                     }
                     _ => Err(CliError::command(
                         "geo fetch",
-                        std::io::Error::other(format!("Unknown geography provider {provider}"))
+                        IoError::other(format!("Unknown geography provider {provider}"))
                             .into(),
                     )),
                 }
             }
             GeoCommand::Audit { provider, input } => match provider.as_str() {
                 "areacity" => {
-                    let report = zipeek_geo_assets::areacity::audit(&input).map_err(|error| {
-                        CliError::command("geo audit", std::io::Error::other(error).into())
+                    let report = audit_areacity(&input).map_err(|error| {
+                        CliError::command("geo audit", IoError::other(error).into())
                     })?;
                     println!(
                         "{}",
@@ -330,7 +348,7 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
                 }
                 _ => Err(CliError::command(
                     "geo audit",
-                    std::io::Error::other(format!("Unknown geography provider {provider}")).into(),
+                    IoError::other(format!("Unknown geography provider {provider}")).into(),
                 )),
             },
             GeoCommand::Build {
@@ -348,14 +366,14 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
                     let input = input.ok_or_else(|| {
                         CliError::command(
                             "geo build",
-                            std::io::Error::other("--input is required for AreaCity").into(),
+                            IoError::other("--input is required for AreaCity").into(),
                         )
                     })?;
-                    let report = zipeek_geo_assets::areacity::build(
-                        &zipeek_geo_assets::areacity::BuildOptions { input, output },
+                    let report = build_areacity(
+                        &AreacityBuildOptions { input, output },
                     )
                     .map_err(|error| {
-                        CliError::command("geo build", std::io::Error::other(error).into())
+                        CliError::command("geo build", IoError::other(error).into())
                     })?;
                     println!(
                         "AreaCity assets: {} provinces, {} playable prefectures",
@@ -369,46 +387,46 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
                     }
                     Ok(())
                 }
-                "geoboundaries" => zipeek_geo_assets::build(&zipeek_geo_assets::BuildOptions {
+                "geoboundaries" => build_geoboundaries(&GeoBuildOptions {
                     provinces: provinces.ok_or_else(|| {
                         CliError::command(
                             "geo build",
-                            std::io::Error::other("--provinces is required").into(),
+                            IoError::other("--provinces is required").into(),
                         )
                     })?,
                     prefectures,
                     catalog: catalog.ok_or_else(|| {
                         CliError::command(
                             "geo build",
-                            std::io::Error::other("--catalog is required").into(),
+                            IoError::other("--catalog is required").into(),
                         )
                     })?,
                     output,
                     source: source.ok_or_else(|| {
                         CliError::command(
                             "geo build",
-                            std::io::Error::other("--source is required").into(),
+                            IoError::other("--source is required").into(),
                         )
                     })?,
                     version: version.ok_or_else(|| {
                         CliError::command(
                             "geo build",
-                            std::io::Error::other("--version is required").into(),
+                            IoError::other("--version is required").into(),
                         )
                     })?,
                     attribution: attribution.ok_or_else(|| {
                         CliError::command(
                             "geo build",
-                            std::io::Error::other("--attribution is required").into(),
+                            IoError::other("--attribution is required").into(),
                         )
                     })?,
                 })
                 .map_err(|error| {
-                    CliError::command("geo build", std::io::Error::other(error).into())
+                    CliError::command("geo build", IoError::other(error).into())
                 }),
                 _ => Err(CliError::command(
                     "geo build",
-                    std::io::Error::other(format!("Unknown geography provider {provider}")).into(),
+                    IoError::other(format!("Unknown geography provider {provider}")).into(),
                 )),
             },
         },
@@ -438,7 +456,7 @@ fn latest_download_release() -> Result<PathBuf, CliError> {
         .ok_or_else(|| {
             CliError::release_discovery(
                 PathBuf::from("Downloads"),
-                std::io::Error::new(
+                IoError::new(
                     ErrorKind::NotFound,
                     "USERPROFILE or HOME is not set; pass an explicit ZIP path",
                 )
@@ -485,12 +503,12 @@ fn release_key(name: &str) -> Option<(u64, bool, String)> {
     let hour = timestamp[..2].parse::<u32>().ok()?;
     let minute = timestamp[2..4].parse::<u32>().ok()?;
     let second = timestamp[4..6].parse::<u32>().ok()?;
-    chrono::NaiveDate::from_ymd_opt(year, month, day)?;
-    chrono::NaiveTime::from_hms_opt(hour, minute, second)?;
+    NaiveDate::from_ymd_opt(year, month, day)?;
+    NaiveTime::from_hms_opt(hour, minute, second)?;
     Some((number, checkpoint, format!("{date}-{timestamp}")))
 }
 
-fn latest_release_in(downloads: &std::path::Path) -> archive::Result<PathBuf> {
+fn latest_release_in(downloads: &Path) -> archive::Result<PathBuf> {
     let mut matches = Vec::new();
     for entry in read_dir(downloads)? {
         let entry = entry?;
@@ -869,7 +887,7 @@ mod geo_command_tests {
 
     #[test]
     fn geo_errors_keep_their_source() {
-        let error = CliError::command("geo fetch", std::io::Error::other("download failed").into());
+        let error = CliError::command("geo fetch", IoError::other("download failed").into());
         assert_eq!(error.to_string(), "geo fetch failed");
         assert_eq!(
             std::error::Error::source(&error).unwrap().to_string(),

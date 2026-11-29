@@ -1,3 +1,5 @@
+use super::frontend::MAX_FRAMES;
+
 use super::{frontend::CHUNK_FRAMES, stem::projected_token_count};
 
 pub const TOKENS_PER_CHUNK: usize = 13;
@@ -21,7 +23,7 @@ pub fn encoder_attention_windows(valid_frames: usize) -> Result<Vec<EncoderWindo
     if valid_frames == 0 {
         return Err(LayoutError::Empty);
     }
-    if valid_frames > super::frontend::MAX_FRAMES {
+    if valid_frames > MAX_FRAMES {
         return Err(LayoutError::TooLong);
     }
     let frames_per_window = CHUNK_FRAMES * CHUNKS_PER_ATTENTION_WINDOW;

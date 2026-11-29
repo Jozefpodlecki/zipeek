@@ -4,6 +4,7 @@ Use [AGENTS](../AGENTS.md) as the sole authoritative agent and contributor guide
 
 | Topic | Maintained document |
 | --- | --- |
+| Shared Chinese text input, native IME ownership and exercise integration | [Chinese text input](architecture/modules/chinese-text-input.md) |
 | Browser speech typed API, lifecycle and error handling | [Browser speech architecture](architecture/modules/browser-speech.md) |
 | Coding standards and approved agent workflow | [Agent guide](../AGENTS.md), [Coding standards](engineering/coding-standards.md), [Release rules](build-deployment/release-naming.md) |
 | Current implementation, proven passes and unverified gates | [Current](project-management/current.md) |

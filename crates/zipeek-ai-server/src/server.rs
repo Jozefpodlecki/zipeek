@@ -1,3 +1,7 @@
+use std::io::Result as IoResult;
+use std::io::Error as IoError;
+use crate::realtime::upgrade;
+
 use std::{net::SocketAddr, sync::Arc};
 
 use crate::completion::completions;
@@ -49,7 +53,7 @@ impl AiServer {
         Ok(self)
     }
 
-    pub async fn run(self, address: SocketAddr) -> std::io::Result<RunningAiServer> {
+    pub async fn run(self, address: SocketAddr) -> IoResult<RunningAiServer> {
         let listener = tokio::net::TcpListener::bind(address).await?;
         let address = listener.local_addr()?;
         let (shutdown, receiver) = tokio::sync::oneshot::channel();
@@ -72,7 +76,7 @@ impl AiServer {
             .route("/health", get(health))
             .route("/v1/models", get(models))
             .route("/v1/chat/completions", post(completions))
-            .route("/v1/realtime", get(crate::realtime::upgrade))
+            .route("/v1/realtime", get(upgrade))
             .layer(middleware::from_fn_with_state(self.clone(), cors))
             .with_state(self)
     }
@@ -81,7 +85,7 @@ impl AiServer {
 pub struct RunningAiServer {
     address: SocketAddr,
     shutdown: Option<tokio::sync::oneshot::Sender<()>>,
-    task: Option<tokio::task::JoinHandle<std::io::Result<()>>>,
+    task: Option<tokio::task::JoinHandle<IoResult<()>>>,
 }
 
 impl RunningAiServer {
@@ -93,12 +97,12 @@ impl RunningAiServer {
         format!("http://{}", self.address)
     }
 
-    pub async fn stop(mut self) -> std::io::Result<()> {
+    pub async fn stop(mut self) -> IoResult<()> {
         if let Some(shutdown) = self.shutdown.take() {
             let _ = shutdown.send(());
         }
         if let Some(task) = self.task.take() {
-            task.await.map_err(std::io::Error::other)??;
+            task.await.map_err(IoError::other)??;
         }
         Ok(())
     }

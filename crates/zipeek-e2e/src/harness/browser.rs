@@ -9,7 +9,7 @@ use thirtyfour::prelude::*;
 use super::HarnessResult;
 
 fn visible_browser_requested(value: Option<&OsStr>) -> bool {
-    value == Some(std::ffi::OsStr::new("1"))
+    value == Some(OsStr::new("1"))
 }
 
 async fn configure_timeouts(driver: &WebDriver) -> WebDriverResult<()> {
@@ -78,10 +78,10 @@ mod tests {
     #[test]
     fn visible_browser_is_explicit_opt_in() {
         assert!(!visible_browser_requested(None));
-        assert!(!visible_browser_requested(Some(std::ffi::OsStr::new(
+        assert!(!visible_browser_requested(Some(OsStr::new(
             "true"
         ))));
-        assert!(!visible_browser_requested(Some(std::ffi::OsStr::new("0"))));
-        assert!(visible_browser_requested(Some(std::ffi::OsStr::new("1"))));
+        assert!(!visible_browser_requested(Some(OsStr::new("0"))));
+        assert!(visible_browser_requested(Some(OsStr::new("1"))));
     }
 }

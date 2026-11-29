@@ -1,3 +1,5 @@
+use super::pos_mapping::normalize;
+
 use super::{
     ImportDiagnostic,
     diagnostics::{ImportDiagnosticKind as Kind, record},
@@ -22,7 +24,7 @@ pub(super) fn validate_entry(
     let mut pos = Vec::new();
     let mut unknown = Vec::new();
     for code in &source.pos {
-        match super::pos_mapping::normalize(code) {
+        match normalize(code) {
             Ok(value) => pos.push(value),
             Err(_) => unknown.push(code.as_str()),
         }

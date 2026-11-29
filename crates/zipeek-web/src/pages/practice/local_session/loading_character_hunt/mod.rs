@@ -1,3 +1,5 @@
+use web_sys::console::warn_1;
+use web_sys::console::debug_1;
 mod board;
 mod state;
 
@@ -38,19 +40,19 @@ pub(super) fn loading_character_hunt(props: &LoadingCharacterHuntProps) -> Html 
                     let selected = match load_words(&dictionary, &vocabulary, false).await {
                         Ok(words) => targets_from_words(words),
                         Err(error) => {
-                            web_sys::console::warn_1(
+                            warn_1(
                                 &format!("[practice.waiting_hunt] selected_pool_failed reason={error} fallback=hsk2_level1").into(),
                             );
                             Vec::new()
                         }
                     };
                     if selected.len() >= 2 {
-                        web_sys::console::debug_1(
+                        debug_1(
                             &format!("[practice.waiting_hunt] selected_pool_ready candidates={}", selected.len()).into(),
                         );
                         return Ok(selected);
                     }
-                    web_sys::console::debug_1(
+                    debug_1(
                         &format!("[practice.waiting_hunt] selected_pool_insufficient candidates={} fallback=hsk2_level1", selected.len()).into(),
                     );
                     let fallback = word_queries
@@ -61,7 +63,7 @@ pub(super) fn loading_character_hunt(props: &LoadingCharacterHuntProps) -> Html 
                     if targets.len() < 2 {
                         Err("Dictionary has too few single-character words for Character Hunt".to_owned())
                     } else {
-                        web_sys::console::debug_1(
+                        debug_1(
                             &format!("[practice.waiting_hunt] fallback_ready candidates={}", targets.len()).into(),
                         );
                         Ok(targets)
@@ -70,7 +72,7 @@ pub(super) fn loading_character_hunt(props: &LoadingCharacterHuntProps) -> Html 
                 .await;
                 if pending.get() {
                     if let Err(error) = &result {
-                        web_sys::console::warn_1(
+                        warn_1(
                             &format!(
                                 "[practice.waiting_hunt] dictionary_load_failed reason={error}"
                             )

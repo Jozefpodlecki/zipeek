@@ -3,6 +3,8 @@
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
 
+use std::error::Error as StdError;
+use std::io::Result as IoResult;
 use std::path::PathBuf;
 
 mod api;
@@ -88,11 +90,11 @@ pub(crate) fn is_default_dev_origin(origin: &str) -> bool {
 pub struct ImageServer {
     address: SocketAddr,
     shutdown: Option<oneshot::Sender<()>>,
-    task: Option<JoinHandle<std::io::Result<()>>>,
+    task: Option<JoinHandle<IoResult<()>>>,
 }
 
 impl ImageServer {
-    pub async fn run(options: ImageServerOptions) -> Result<Self, Box<dyn std::error::Error>> {
+    pub async fn run(options: ImageServerOptions) -> Result<Self, Box<dyn StdError>> {
         if !options.address.ip().is_loopback() {
             return Err("Image server requires a loopback address".into());
         }
@@ -145,7 +147,7 @@ impl ImageServer {
         format!("http://{}", self.address)
     }
 
-    pub async fn stop(mut self) -> Result<(), Box<dyn std::error::Error>> {
+    pub async fn stop(mut self) -> Result<(), Box<dyn StdError>> {
         if let Some(sender) = self.shutdown.take() {
             let _ = sender.send(());
         }
@@ -164,12 +166,14 @@ impl Drop for ImageServer {
     }
 }
 
-pub fn options_from_env() -> Result<ImageServerOptions, Box<dyn std::error::Error>> {
+pub fn options_from_env() -> Result<ImageServerOptions, Box<dyn StdError>> {
     Ok(Config::from_env()?.into())
 }
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
+
     use super::*;
 
     #[test]
@@ -208,7 +212,7 @@ mod tests {
 
     #[tokio::test]
     async fn rejects_non_loopback_bind_and_zero_queue_capacity() {
-        let data_dir = std::env::temp_dir().join("zipeek-image-server-rejected-options");
+        let data_dir = temp_dir().join("zipeek-image-server-rejected-options");
         let options =
             ImageServerOptions::placeholder("0.0.0.0:0".parse().unwrap(), data_dir.clone());
         assert!(ImageServer::run(options).await.is_err());

@@ -1,3 +1,5 @@
+use super::rows::table_rows;
+
 use js_sys::Array;
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::JsValue;
@@ -177,8 +179,8 @@ async fn verify_latest_locked(
             .query(TABLE_EXISTS)
             .await
             .map_err(|error| js_error("Checking simulator table", error))?;
-        let found = js_sys::Array::from(
-            &super::rows::table_rows(&result)
+        let found = Array::from(
+            &table_rows(&result)
                 .map_err(|error| js_error("Reading simulator table list", error))?,
         )
         .length()
@@ -192,7 +194,7 @@ async fn verify_latest_locked(
             .await
             .map_err(|error| js_error("Reading latest persisted simulator session", error))?;
         let rows: Vec<StoredCheckpoint> = serde_wasm_bindgen::from_value(
-            super::rows::table_rows(&result)
+            table_rows(&result)
                 .map_err(|error| js_error("Decoding simulator checkpoint", error))?,
         )
         .map_err(|error| DbError::Decode(error.to_string()))?;

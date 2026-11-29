@@ -1,3 +1,5 @@
+use super::recovery::MAX_CLASSIFICATION_ATTEMPTS;
+
 use std::io::ErrorKind;
 use std::{
     fs,
@@ -32,7 +34,7 @@ impl DeferredSense {
             gloss: sense.gloss.clone(),
             model: model.to_owned(),
             prompt_version: classification::PROMPT_VERSION.to_owned(),
-            attempts: super::recovery::MAX_CLASSIFICATION_ATTEMPTS,
+            attempts: MAX_CLASSIFICATION_ATTEMPTS,
             error: error.to_string(),
             timestamp_unix_seconds: SystemTime::now()
                 .duration_since(UNIX_EPOCH)

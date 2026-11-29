@@ -1,3 +1,12 @@
+use super::ai::AiRuntime;
+use super::practice_session_store::ExerciseReadiness;
+use super::practice_session_store::PracticeSession;
+use super::practice_session_store::PracticeSessionStore;
+
+use super::practice_filter_source::encode;
+
+use zipeek_exercises::definition::needs_generated_content;
+
 use super::practice_session_store::ExerciseConfiguration;
 use super::practice_session_store::SessionMode;
 use crate::models::PracticeExerciseOptions;
@@ -23,10 +32,10 @@ fn personal_set_ids<'a>(
 }
 
 pub(crate) fn create_session(
-    ai_client: &super::ai::AiRuntime,
+    ai_client: &AiRuntime,
     draft: &PracticeDraft,
     sets: &Result<Vec<UserWordSet>, String>,
-    store: &super::practice_session_store::PracticeSessionStore,
+    store: &PracticeSessionStore,
     exercise_options: PracticeExerciseOptions,
     debug_load_ms: u32,
 ) -> Result<String, String> {
@@ -38,7 +47,7 @@ pub(crate) fn create_session(
     if draft
         .exercise_ids
         .iter()
-        .any(|id| zipeek_exercises::definition::needs_generated_content(id))
+        .any(|id| needs_generated_content(id))
         && ai_client.configuration().model.trim().is_empty()
     {
         return Err(
@@ -72,7 +81,7 @@ pub(crate) fn create_session(
     let uuid = uuid::Uuid::now_v7();
     let session_id = uuid.to_string();
     let seed = u64::from_le_bytes(uuid.as_bytes()[..8].try_into().expect("eight UUID bytes"));
-    let mut session = super::practice_session_store::PracticeSession::new(
+    let mut session = PracticeSession::new(
         session_id.clone(),
         &draft.exercise_ids,
         count,
@@ -86,10 +95,10 @@ pub(crate) fn create_session(
     {
         *duration_ms = debug_load_ms;
     }
-    if let Some(ExerciseConfiguration::TypePinyin(options)) =
-        session.exercise_configurations.get_mut("type-pinyin")
+    if let Some(ExerciseConfiguration::TypeExercise(options)) =
+        session.exercise_configurations.get_mut("type")
     {
-        *options = exercise_options.type_pinyin;
+        *options = exercise_options.type_exercise;
     }
     if let Some(ExerciseConfiguration::CharacterBuilder(options)) =
         session.exercise_configurations.get_mut("character-builder")
@@ -185,7 +194,7 @@ pub(crate) fn create_session(
     if exercise_options.matching_ai_generated {
         for step in &mut session.steps {
             if step.exercise_id == "matching" {
-                step.readiness = super::practice_session_store::ExerciseReadiness::NeedsGeneration;
+                step.readiness = ExerciseReadiness::NeedsGeneration;
             }
         }
         session.queue_generation(2);
@@ -212,7 +221,7 @@ pub(crate) fn session_vocabulary_query(
         VocabularySource::Dictionary(filters) => {
             query.insert(
                 "source".to_owned(),
-                super::practice_filter_source::encode(filters),
+                encode(filters),
             );
         }
         VocabularySource::PersonalSet { reference } => {

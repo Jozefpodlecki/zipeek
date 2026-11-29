@@ -1,17 +1,15 @@
-use web_sys::HtmlInputElement;
 use std::rc::Rc;
+
+use yew::prelude::*;
+use zipeek_exercises::{audio_dictation, fill_blank};
 
 use super::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
 use super::instruction::InstructionIcon;
 use super::surface::ExerciseSurface;
-use yew::prelude::*;
-use zipeek_exercises::{audio_dictation, fill_blank};
-
 use crate::{
+    components::input::{ChineseInputMode, ChineseTextInput},
     hooks::use_app_environment,
-    services::{
-                practice_session_store::{ExerciseAssessment, ExerciseVerdict},
-    },
+    services::practice_session_store::{ExerciseAssessment, ExerciseVerdict},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,7 +38,8 @@ struct AuthoredAnswer {
 
 enum AuthoredAction {
     Reset,
-    Edit(String, bool),
+    Edit(String),
+    Composition(bool),
     Check { requires_playback: bool },
     PlaybackSucceeded,
     PlaybackFailed(String),
@@ -53,10 +52,8 @@ impl Reducible for AuthoredAnswer {
         let mut next = (*self).clone();
         match action {
             AuthoredAction::Reset => next = Self::default(),
-            AuthoredAction::Edit(value, composing) if !next.checked => {
-                next.input = value;
-                next.composing = composing;
-            }
+            AuthoredAction::Edit(value) if !next.checked => next.input = value,
+            AuthoredAction::Composition(composing) => next.composing = composing,
             AuthoredAction::Check { requires_playback }
                 if !next.checked
                     && !next.composing
@@ -96,16 +93,16 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
     };
     let on_input = {
         let answer = answer.clone();
-        Callback::from(move |event: InputEvent| {
-            let field: HtmlInputElement = event.target_unchecked_into();
-            answer.dispatch(AuthoredAction::Edit(field.value(), event.is_composing()));
+        Callback::from(move |value: String| {
+            answer.dispatch(AuthoredAction::Edit(value));
         })
     };
-    let on_keydown = Callback::from(move |event: KeyboardEvent| {
-        if event.key() == "Enter" && (event.is_composing() || event.key_code() == 229) {
-            event.prevent_default();
-        }
-    });
+    let on_composition = {
+        let answer = answer.clone();
+        Callback::from(move |composing: bool| {
+            answer.dispatch(AuthoredAction::Composition(composing));
+        })
+    };
     let on_check = {
         let answer = answer.clone();
         Callback::from(move |event: SubmitEvent| {
@@ -191,15 +188,13 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                 <label class="block font-medium" for="authored-hanzi-response">
                     {if is_dictation { "Your Hanzi transcription" } else { "Missing Chinese word" }}
                 </label>
-                <input
+                <ChineseTextInput
                     id="authored-hanzi-response"
-                    type="text"
-                    lang="zh-CN"
-                    autocomplete="off"
-                    class="w-full rounded-lg border border-line bg-raised px-4 py-3 text-ink"
+                    aria_label={if is_dictation { "Your Hanzi transcription" } else { "Missing Chinese word" }}
+                    mode={ChineseInputMode::Hanzi}
                     value={answer.input.clone()}
-                    oninput={on_input}
-                    onkeydown={on_keydown}
+                    on_change={on_input}
+                    on_composition={Some(on_composition)}
                     disabled={answer.checked}
                 />
                 {if !answer.checked {

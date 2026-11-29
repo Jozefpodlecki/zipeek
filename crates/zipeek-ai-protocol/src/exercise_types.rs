@@ -4,6 +4,8 @@ pub use zipeek_exercises::definition::{
 
 #[cfg(test)]
 mod tests {
+    use zipeek_exercises::definition::PRACTICE_PLAYLIST_ORDER;
+
     use super::*;
     use std::collections::HashSet;
 
@@ -20,7 +22,7 @@ mod tests {
             VerdictAuthority::TranslationEvaluator
         );
         let definition_ids: HashSet<_> = DEFINITIONS.iter().map(|item| item.id).collect();
-        let playlist_ids: HashSet<_> = zipeek_exercises::definition::PRACTICE_PLAYLIST_ORDER
+        let playlist_ids: HashSet<_> = PRACTICE_PLAYLIST_ORDER
             .into_iter()
             .collect();
         assert_eq!(
@@ -30,7 +32,7 @@ mod tests {
         );
         assert_eq!(
             playlist_ids.len(),
-            zipeek_exercises::definition::PRACTICE_PLAYLIST_ORDER.len(),
+            PRACTICE_PLAYLIST_ORDER.len(),
             "duplicate playlist entry"
         );
         assert_eq!(

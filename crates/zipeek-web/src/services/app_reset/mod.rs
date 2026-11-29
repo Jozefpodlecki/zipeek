@@ -1,3 +1,5 @@
+use zipeek_services::ServiceFactory;
+
 pub(crate) mod browser;
 mod policy;
 mod view;
@@ -82,7 +84,7 @@ async fn reset_data(window: &Window, native: bool) -> Result<(), String> {
     let directory = browser::private_directory(&window.navigator()).await?;
     browser::clear_private_data(&directory).await?;
     if native {
-        zipeek_services::ServiceFactory::create(window)
+        ServiceFactory::create(window)
             .map_err(|error| error.to_string())?
             .database()
             .reset_personal_data()

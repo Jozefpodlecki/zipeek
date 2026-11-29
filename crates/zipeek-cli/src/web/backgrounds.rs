@@ -1,3 +1,4 @@
+use std::ops::Range;
 use crate::archive::Result;
 use std::{fs, path::Path};
 
@@ -51,7 +52,7 @@ fn base64_encode(bytes: &[u8]) -> String {
     encoded
 }
 
-fn embedded_image_range(html: &str) -> Result<std::ops::Range<usize>> {
+fn embedded_image_range(html: &str) -> Result<Range<usize>> {
     let marker = html
         .find(IMAGE_MARKER)
         .ok_or("Missing app-background image in index.html")?;

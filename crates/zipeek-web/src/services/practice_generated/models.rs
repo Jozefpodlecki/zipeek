@@ -1,3 +1,5 @@
+use zipeek_ai_protocol::parse_sentence_for_vocabulary;
+
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use zipeek_ai_protocol::{Sentence, SentenceVocabulary, matching::validate_matching_words};
@@ -78,7 +80,7 @@ impl GeneratedInstance {
                     "chinese": sentence.chinese.clone(),
                     "english": sentence.english.clone(),
                 });
-                let expected = zipeek_ai_protocol::parse_sentence_for_vocabulary(
+                let expected = parse_sentence_for_vocabulary(
                     &pair.to_string(),
                     &vocabulary,
                     direction,

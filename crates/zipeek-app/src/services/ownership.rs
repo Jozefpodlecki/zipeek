@@ -1,5 +1,11 @@
+use super::registry::ServiceKey;
+
+use std::io::Result as IoResult;
+use std::path::Path;
+
 #[cfg(windows)]
 mod windows {
+    use std::process::id as process_id;
     use super::super::registry::ServiceKey;
     use serde::{Deserialize, Serialize};
     use std::{
@@ -183,8 +189,8 @@ mod windows {
             pid,
             creation_time: process.creation_time()?,
             executable: actual,
-            owner_pid: std::process::id(),
-            owner_creation_time: RecoveredProcess::open(std::process::id())?.creation_time()?,
+            owner_pid: process_id(),
+            owner_creation_time: RecoveredProcess::open(process_id())?.creation_time()?,
         };
         let parent = path
             .parent()
@@ -224,7 +230,7 @@ mod windows {
                 return None;
             }
         };
-        if record.owner_pid != std::process::id() {
+        if record.owner_pid != process_id() {
             match RecoveredProcess::open_with_access(
                 record.owner_pid,
                 PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE,
@@ -275,19 +281,19 @@ pub(super) use windows::{RecoveredProcess, forget, recover, remember};
 
 #[cfg(not(windows))]
 pub(in crate::services) fn remember(
-    _: super::registry::ServiceKey,
+    _: ServiceKey,
     _: u32,
-    _: &std::path::Path,
-) -> std::io::Result<()> {
+    _: &Path,
+) -> IoResult<()> {
     Ok(())
 }
 #[cfg(not(windows))]
-pub(in crate::services) fn forget(_: super::registry::ServiceKey) {}
+pub(in crate::services) fn forget(_: ServiceKey) {}
 
 #[cfg(not(windows))]
 pub(in crate::services) fn recover(
-    _: super::registry::ServiceKey,
-    _: &std::path::Path,
+    _: ServiceKey,
+    _: &Path,
 ) -> Option<()> {
     None
 }

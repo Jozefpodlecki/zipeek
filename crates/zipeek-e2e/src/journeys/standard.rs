@@ -1,3 +1,4 @@
+use crate::e2e_ensure;
 use crate::learner::TranslationPage;
 
 use super::capture_journey_step;
@@ -352,7 +353,7 @@ pub async fn final_provider_exercises(ctx: &ScenarioContext, seed: u64) -> Harne
     driver.query_first(page_objects::image_vocabulary::ANSWERS).await?.click().await?;
     driver.click(page_objects::image_vocabulary::CHECK).await?;
     let verdict = driver.query_single(page_objects::image_vocabulary::VERDICT).await?.attr("data-practice-feedback-verdict").await?;
-    crate::e2e_ensure!(matches!(verdict.as_deref(), Some("correct" | "incorrect")), "Picture exercise must grade its response");
+    e2e_ensure!(matches!(verdict.as_deref(), Some("correct" | "incorrect")), "Picture exercise must grade its response");
     ctx.assert_ai_request_kind("image-scene").await?;
     capture_journey_step(ctx, "practice-image-scored", seed, "standard").await?;
 

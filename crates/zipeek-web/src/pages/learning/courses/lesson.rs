@@ -1,3 +1,5 @@
+use super::pinyin_reference::groups_for;
+
 use super::progress::CourseProgressStore;
 use super::catalog::PINYIN_LESSONS;
 use super::pinyin_practice::{PINYIN_CHECKS, grade};
@@ -123,11 +125,11 @@ fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
                 <section class="space-y-3 rounded-2xl border border-line bg-surface p-5 sm:p-7" aria-label="Pinyin explanation">
                     <h2 class="text-lg font-bold">{"Learn the sounds"}</h2>
                     <p class="leading-7">{lesson.explanation}</p>
-                    {if super::pinyin_reference::groups_for(index).is_empty() { Html::default() } else { html! {
+                    {if groups_for(index).is_empty() { Html::default() } else { html! {
                         <details class="rounded-xl border border-line bg-raised p-3" aria-label="Pinyin sound reference">
                             <summary class="cursor-pointer text-sm font-semibold">{"Sound reference"}</summary>
                             <div class="mt-3 grid gap-2 sm:grid-cols-2">
-                            {for super::pinyin_reference::groups_for(index).iter().map(|group| html! {
+                            {for groups_for(index).iter().map(|group| html! {
                                 <div class="rounded-lg border border-line bg-raised p-3">
                                     <h3 class="font-semibold">{group.label}</h3>
                                     <p class="mt-2 font-semibold text-accent">{group.symbols}</p>

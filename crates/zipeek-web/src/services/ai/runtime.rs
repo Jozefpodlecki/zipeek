@@ -1,3 +1,5 @@
+use zipeek_services::ServiceError;
+
 use web_sys::Storage;
 use zipeek_browser::ai_configuration::AiConfigurationStore;
 use zipeek_services::ai::AiService;
@@ -30,7 +32,7 @@ impl AiRuntime {
         &self,
         endpoint: &str,
         key: &str,
-    ) -> Result<Vec<String>, zipeek_services::ServiceError> {
+    ) -> Result<Vec<String>, ServiceError> {
         self.capability.models(endpoint, key).await
     }
 

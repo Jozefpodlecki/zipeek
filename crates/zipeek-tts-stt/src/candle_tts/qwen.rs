@@ -1,3 +1,5 @@
+use crate::candle_tts::waveform::encode_mono_pcm16_wav;
+
 use std::{
     path::Path,
     sync::atomic::{AtomicBool, Ordering},
@@ -145,7 +147,7 @@ impl QwenTtsEngine {
         on_progress(TtsProgress::EncodingWav {
             samples: samples.len(),
         });
-        let wav = crate::candle_tts::waveform::encode_mono_pcm16_wav(&samples, 24_000)
+        let wav = encode_mono_pcm16_wav(&samples, 24_000)
             .map_err(|error| format!("Qwen3-TTS WAV encoding failed: {error:?}"))?;
         on_progress(TtsProgress::Finished {
             wav_bytes: wav.len(),
@@ -168,24 +170,26 @@ pub fn synthesize_mandarin_with_progress(
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
+
     use super::*;
 
     #[test]
     fn missing_model_is_not_synthesized() {
-        let root = std::env::temp_dir().join("zipeek-qwen-tts-missing-model");
+        let root = temp_dir().join("zipeek-qwen-tts-missing-model");
         assert!(synthesize_mandarin(&root, "你好世界", "cpu").is_err());
     }
 
     #[test]
     fn refuses_invalid_mandarin_input() {
-        let root = std::env::temp_dir().join("zipeek-qwen-tts-missing-model");
+        let root = temp_dir().join("zipeek-qwen-tts-missing-model");
         assert!(synthesize_mandarin(&root, "", "cpu").is_err());
         assert!(synthesize_mandarin(&root, "你好\n世界", "cpu").is_err());
     }
 
     #[test]
     fn progress_api_rejects_invalid_input_before_reporting_work() {
-        let root = std::env::temp_dir().join("zipeek-qwen-tts-missing-model");
+        let root = temp_dir().join("zipeek-qwen-tts-missing-model");
         let mut events = Vec::new();
         let result = synthesize_mandarin_with_progress(&root, "", "cpu", |event| {
             events.push(event);

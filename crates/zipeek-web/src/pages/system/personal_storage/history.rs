@@ -1,3 +1,6 @@
+use crate::services::learning_history::erase as erase_learning_history;
+use crate::services::practice_observations::erase as erase_observations;
+
 use crate::hooks::use_app_environment;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlTextAreaElement;
@@ -46,8 +49,8 @@ pub(super) fn personal_learning_history_panel() -> Html {
             let mounted = mounted.clone();
             spawn_local(async move {
                 let result = async {
-                    crate::services::learning_history::erase(&database, &document).await?;
-                    crate::services::practice_observations::erase(&storage)
+                    erase_learning_history(&database, &document).await?;
+                    erase_observations(&storage)
                 }
                 .await;
                 *in_flight.borrow_mut() = false;

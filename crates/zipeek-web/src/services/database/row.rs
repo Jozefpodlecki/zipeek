@@ -1,3 +1,5 @@
+use zipeek_core::PartOfSpeechError;
+
 use serde::Deserialize;
 use zipeek_core::HskLevelError;
 use zipeek_core::{Word, WordId};
@@ -48,7 +50,7 @@ impl TryFrom<WordRow> for Word {
             .filter(|token| !token.is_empty())
             .map(str::parse)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|error: zipeek_core::PartOfSpeechError| invalid(error.to_string()))?;
+            .map_err(|error: PartOfSpeechError| invalid(error.to_string()))?;
         Ok(Word {
             id,
             simplified: row.simplified,
@@ -66,6 +68,8 @@ impl TryFrom<WordRow> for Word {
 
 #[cfg(test)]
 mod tests {
+    use zipeek_core::Hsk3Level;
+    use zipeek_core::PartOfSpeech;
     use super::*;
 
     fn fixture() -> serde_json::Value {
@@ -77,13 +81,13 @@ mod tests {
         let word = Word::try_from(serde_json::from_value::<WordRow>(fixture()).unwrap()).unwrap();
         assert_eq!(word.pinyin, "xué xí");
         assert_eq!(word.english.as_deref(), Some("to study|to learn"));
-        assert_eq!(word.hsk3_level, Some(zipeek_core::Hsk3Level::SevenToNine));
+        assert_eq!(word.hsk3_level, Some(Hsk3Level::SevenToNine));
         assert_eq!((word.hsk2_level, word.frequency), (None, None));
         assert_eq!(
             word.part_of_speech,
             [
-                zipeek_core::PartOfSpeech::Noun,
-                zipeek_core::PartOfSpeech::Verb
+                PartOfSpeech::Noun,
+                PartOfSpeech::Verb
             ]
         );
     }

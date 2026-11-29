@@ -1,3 +1,16 @@
+use super::launch::LaunchRequest;
+use super::launch::start;
+
+use super::ai_readiness::use_ai_readiness;
+use super::image_readiness::use_image_readiness;
+use super::profiles::use_profile_controls;
+use super::speech_readiness::start_gate_message;
+use super::speech_readiness::use_speech_readiness;
+use super::validation::evaluate;
+use super::validation::needs_local_tts;
+
+use zipeek_exercises::definition::needs_generated_content;
+
 use zipeek_exercises::practice_draft::HskBand;
 
 use super::{route_source, session_recovery::PracticeSessionRecovery};
@@ -53,7 +66,7 @@ pub fn practice_setup() -> Html {
         let hsk_defaults = environment.preferences.read().hsk_defaults;
         use_reducer(move || route_source::initial_practice_flow(preselected_source, hsk_defaults))
     };
-    let profiles = super::profiles::use_profile_controls(flow.clone());
+    let profiles = use_profile_controls(flow.clone());
     let draft = &flow.draft;
     let on_path = {
         let flow = flow.clone();
@@ -113,22 +126,22 @@ pub fn practice_setup() -> Html {
         })
     };
     let selected_variants = draft.active_formats();
-    let (image_readiness, on_retry_image) = super::image_readiness::use_image_readiness(
+    let (image_readiness, on_retry_image) = use_image_readiness(
         draft.has_exercise("image-vocabulary"),
         environment.preferences.image_server_url(),
         environment.services.image(),
     );
     let ai_handle = use_ai_service();
-    let ai_readiness = super::ai_readiness::use_ai_readiness(
+    let ai_readiness = use_ai_readiness(
         draft
             .exercise_ids
             .iter()
-            .any(|id| zipeek_exercises::definition::needs_generated_content(id)),
+            .any(|id| needs_generated_content(id)),
         ai_handle,
         environment.ai.clone(),
     );
-    let needs_tts = super::validation::needs_local_tts(&selected_variants);
-    let speech_readiness = super::speech_readiness::use_speech_readiness(needs_tts);
+    let needs_tts = needs_local_tts(&selected_variants);
+    let speech_readiness = use_speech_readiness(needs_tts);
     let speech_status = &speech_readiness.status;
     let local_enabled = speech_readiness.local_enabled;
     let personal_reference = match &draft.vocabulary {
@@ -147,7 +160,7 @@ pub fn practice_setup() -> Html {
         Ok(inventory) => !inventory.sessions.is_empty() || inventory.invalid_records > 0,
         Err(_) => true,
     };
-    let eligibility = super::validation::evaluate(
+    let eligibility = evaluate(
         draft,
         &image_readiness,
         &personal_sets,
@@ -158,14 +171,14 @@ pub fn practice_setup() -> Html {
     );
     let speech_ready = !needs_tts || matches!(&**speech_status, Some(Ok(())));
     let can_start = eligibility.can_start && speech_ready;
-    let start_gate_message = super::speech_readiness::start_gate_message(
+    let start_gate_message = start_gate_message(
         eligibility.can_start,
         eligibility.message,
         needs_tts,
         &**speech_status,
     );
     let on_retry_speech = speech_readiness.on_retry.clone();
-    let on_start_any = super::launch::start(super::launch::LaunchRequest {
+    let on_start_any = start(LaunchRequest {
         ai_client: environment.ai.clone(),
         navigator: navigator.clone(),
         draft: (*draft).clone(),

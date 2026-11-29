@@ -1,3 +1,6 @@
+use super::diagnostics::status;
+use super::diagnostics::trace;
+
 use super::{controller::use_ai_settings_controller, state::AiProvider};
 use crate::hooks::use_app_environment;
 use yew::prelude::*;
@@ -146,8 +149,8 @@ pub(crate) fn ai_translation_settings() -> Html {
                         {"Save"}
                     </button>
                 </div>
-                {super::diagnostics::status(state)}
-                {super::diagnostics::trace(state)}
+                {status(state)}
+                {trace(state)}
             </div>
         </section>
     }

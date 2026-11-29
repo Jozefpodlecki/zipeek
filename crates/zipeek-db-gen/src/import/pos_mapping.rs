@@ -1,6 +1,8 @@
+use zipeek_core::PartOfSpeechError;
+
 use zipeek_core::PartOfSpeech;
 
-pub(super) fn normalize(code: &str) -> Result<PartOfSpeech, zipeek_core::PartOfSpeechError> {
+pub(super) fn normalize(code: &str) -> Result<PartOfSpeech, PartOfSpeechError> {
     match code.to_ascii_lowercase().as_str() {
         "qv" | "qt" => Ok(PartOfSpeech::Classifier),
         "mq" => Ok(PartOfSpeech::Numeral),

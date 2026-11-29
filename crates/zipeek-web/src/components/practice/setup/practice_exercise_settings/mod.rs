@@ -5,6 +5,7 @@ mod listening;
 mod matching;
 mod narrative;
 mod transformation;
+mod type_exercise;
 mod translation;
 mod writing;
 
@@ -17,7 +18,7 @@ use self::{
     answer::AnswerSettings, hunt::HuntSettings, image::ImageSettings, listening::ListeningSettings,
     matching::MatchingSettings, narrative::NarrativeSettingsPanel,
     transformation::TransformationSettings, translation::TranslationSettings,
-    writing::WritingSettings,
+    writing::WritingSettings, type_exercise::TypeSettings,
 };
 
 #[derive(Properties, PartialEq)]
@@ -110,7 +111,10 @@ pub(crate) fn practice_exercise_settings(props: &PracticeExerciseSettingsProps) 
                 </section>
             }
         },
-        "character-builder" | "type-pinyin" => {
+        "type" => html! {
+            <TypeSettings options={flow.exercise_options.type_exercise} on_action={on_action} />
+        },
+        "character-builder" => {
             flow.exercise_options.for_exercise(flow.active_tab)
                 .map(|options| html! { <AnswerSettings options={options} on_action={on_action} /> })
                 .unwrap_or_default()

@@ -1,3 +1,4 @@
+use web_sys::console::error_1;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -116,7 +117,7 @@ pub(super) fn live_panel() -> Html {
                     }
                     Ok(_) => {}
                     Err(error) if *mounted.borrow() && *generation.borrow() == request => {
-                        web_sys::console::error_1(&error);
+                        error_1(&error);
                         phase.set(LivePhase::Failed(
                             "Could not start microphone streaming".into(),
                         ));

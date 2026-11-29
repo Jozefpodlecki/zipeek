@@ -1,3 +1,7 @@
+use std::error::Error as StdError;
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
 use serde::Serialize;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -15,8 +19,8 @@ pub enum ServiceError {
     TaskFailure(String),
 }
 
-impl std::fmt::Display for ServiceError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for ServiceError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::UnknownService(message)
             | Self::StateTransition(message)
@@ -32,4 +36,4 @@ impl std::fmt::Display for ServiceError {
     }
 }
 
-impl std::error::Error for ServiceError {}
+impl StdError for ServiceError {}

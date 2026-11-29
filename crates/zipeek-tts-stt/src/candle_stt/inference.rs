@@ -1,3 +1,7 @@
+use super::QwenAsrAssets;
+
+use super::decoder::TEXT_WIDTH;
+
 use std::{
     path::Path,
     sync::atomic::{AtomicBool, Ordering},
@@ -26,7 +30,7 @@ pub struct QwenAsrEngine {
 impl QwenAsrEngine {
     pub fn load(checkpoint: &Path, device: &Device) -> Result<Self, String> {
         probe_qwen_asr_checkpoint(checkpoint, device)?;
-        let assets = super::QwenAsrAssets::from_checkpoint(checkpoint);
+        let assets = QwenAsrAssets::from_checkpoint(checkpoint);
         let vocabulary = QwenVocabulary::load(&assets.vocabulary)?;
         let files = [checkpoint];
         let vb = unsafe { VarBuilder::from_mmaped_safetensors(&files, DType::F32, device) }
@@ -84,7 +88,7 @@ impl QwenAsrEngine {
         let (audio_count, audio_width) = audio_embeddings
             .dims2()
             .map_err(|error| format!("invalid audio encoder output: {error}"))?;
-        if audio_width != super::decoder::TEXT_WIDTH {
+        if audio_width != TEXT_WIDTH {
             return Err("Qwen3-ASR audio and text widths disagree".into());
         }
         let prompt = asr_prompt(audio_count)?;
@@ -144,6 +148,7 @@ pub fn transcribe_pcm(
 
 #[cfg(test)]
 mod tests {
+    use crate::speech::decode_pcm16_wav;
     use std::env::var_os;
     use super::*;
     #[test]
@@ -156,7 +161,7 @@ mod tests {
         let checkpoint = var_os("ZIPEEK_CANDLE_STT_MODEL")
             .expect("set ZIPEEK_CANDLE_STT_MODEL to Qwen3-ASR model.safetensors");
         let wav = include_bytes!("../../tests/fixtures/mandarin_nihao_shijie.wav");
-        let samples = crate::speech::decode_pcm16_wav(wav).unwrap();
+        let samples = decode_pcm16_wav(wav).unwrap();
         let result = transcribe_pcm(Path::new(&checkpoint), &samples, &Device::Cpu).unwrap();
         assert!(!result.is_empty());
         println!("Qwen3-ASR transcription: {result}");

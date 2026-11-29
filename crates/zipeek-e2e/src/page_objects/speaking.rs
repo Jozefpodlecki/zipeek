@@ -1,3 +1,4 @@
+use crate::e2e_ensure_eq;
 use crate::HarnessResult;
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
@@ -17,12 +18,12 @@ pub async fn choose(driver: &WebDriver, index: usize) -> HarnessResult<()> {
     })?;
     choice.click().await?;
     let selected = driver.find_all_css(CHOICE).await?;
-    crate::e2e_ensure_eq!(
+    e2e_ensure_eq!(
         selected.iter().count(),
         choices.len(),
         "Speaking targets must not disappear after selection"
     );
-    crate::e2e_ensure_eq!(
+    e2e_ensure_eq!(
         selected
             .get(index)
             .ok_or("Speaking target disappeared after selection")?
@@ -38,7 +39,7 @@ pub async fn choose(driver: &WebDriver, index: usize) -> HarnessResult<()> {
             pressed += 1;
         }
     }
-    crate::e2e_ensure_eq!(pressed, 1, "Only one speaking target may be selected");
+    e2e_ensure_eq!(pressed, 1, "Only one speaking target may be selected");
     Ok(())
 }
 

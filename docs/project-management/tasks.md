@@ -1,3 +1,39 @@
+## R710 configurable Type exercise (WIP)
+
+- [x] Consolidate the vocabulary typing exercise under one `type` ID, with configured prompt and answer kinds.
+- [x] Reuse shared `ChineseTextInput`, `PracticeCheckbox`, and typed-callback `PracticeChoice` components.
+- [x] Keep answer scoring in pure functions and state transitions in existing reducers; validate session options.
+- [x] Update exercise registry, setup controls, session serialization and E2E selectors to the new current format.
+- [ ] Run Rustfmt, locked native/WASM builds, unit tests, Clippy and browser IME/E2E flows; resolve diagnostics before release acceptance.
+- [ ] Evaluate true semantic Chinese synonym assessment only if dictionary-backed definitions or an approved scoring design are added.
+
+## R710 shared Chinese input (2026-11-29)
+
+- [x] Implement one reusable Yew Chinese text input with local composition reducer and controlled answer callbacks.
+- [x] Integrate existing Hanzi authored exercises and Spot Mistake, plus Pinyin-reading practice.
+- [x] Add reducer tests and document native IME ownership, accessibility and E2E selectors.
+- [ ] Run native and WASM compilation, Rustfmt and Clippy; fix diagnostics.
+- [ ] Browser-test Microsoft Pinyin and mobile IME composition, Enter candidate selection, resets, focus, disabled fields and retry.
+- [ ] Migrate additional eligible text-answer exercises after checking their existing E2E selector contracts, especially Sentence Transformation.
+- [ ] Add optional built-in Pinyin-to-Hanzi suggestions only after a separate approval and provider design; native OS IME is the baseline.
+
+## R709 residual qualified-path cleanup (20261129-173736 UTC)
+
+- [x] Review 236 carried-forward qualified-path matches and import the unambiguous implementation types/functions.
+- [ ] Verify the new R709 checkpoint using Rustfmt, native/WASM Cargo checks, Clippy and relevant browser tests before release acceptance.
+
+## R709 final explicit-import audit (20261129-173258 UTC)
+
+- [x] Normalize non-ambiguous remaining qualified paths with explicit imports and aliases.
+- [x] Retain intentional namespaces, macro definitions, visibility paths and collision-prone references.
+- [ ] Run Rustfmt, native/WASM Cargo checks, Clippy and relevant browser E2E; resolve diagnostics before release acceptance.
+
+## R709 application import normalization (20261129-171850 UTC)
+
+- [x] Review and shorten non-ambiguous application-qualified paths in the R709 source checkpoint.
+- [ ] Run Rustfmt and Cargo native/WASM checks; resolve import visibility, unused-import and name-collision diagnostics.
+- [ ] Verify representative Yew workflows and E2E selectors after successful compilation.
+
 ## R706 live speech module split and next web refactor opportunities (2026-11-29)
 
 - [x] Split live speech by capture ownership, WebSocket transport, protocol decoding, PCM packetizing and connection coordination while retaining public exports.

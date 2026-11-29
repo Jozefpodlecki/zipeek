@@ -1,3 +1,5 @@
+use zipeek_exercises::practice_queue::requires_generation;
+
 use zipeek_exercises::definition::definition as exercise_definition;
 
 use std::collections::BTreeSet;
@@ -50,9 +52,9 @@ impl PracticeSession {
                                 "image-vocabulary",
                                 ExerciseConfiguration::ImageVocabulary(options),
                             ) => !options.valid(),
+                            ("type", ExerciseConfiguration::TypeExercise(options)) => !options.valid(),
                             ("listening-choice", ExerciseConfiguration::ListeningChoice(_))
                             | ("write-hanzi", ExerciseConfiguration::WriteHanzi(_))
-                            | ("type-pinyin", ExerciseConfiguration::TypePinyin(_))
                             | ("character-builder", ExerciseConfiguration::CharacterBuilder(_))
                             | ("sentence-builder", ExerciseConfiguration::SentenceBuilder(_)) => {
                                 false
@@ -70,7 +72,7 @@ impl PracticeSession {
                                 !(2..=7).contains(pair_count)
                                     || formats.is_empty()
                                     || formats.iter().any(|format| {
-                                        zipeek_core::practice::ExerciseVariant::from_seed_token(
+                                        ExerciseVariant::from_seed_token(
                                             format,
                                         )
                                         .is_none_or(|variant| variant.is_mcq())
@@ -91,7 +93,7 @@ impl PracticeSession {
                                     || *pair_count != 4
                                     || formats.is_empty()
                                     || formats.iter().any(|format| {
-                                        zipeek_core::practice::ExerciseVariant::from_seed_token(
+                                        ExerciseVariant::from_seed_token(
                                             format,
                                         )
                                         .is_none_or(|variant| !variant.is_mcq())
@@ -114,7 +116,7 @@ impl PracticeSession {
                                 "matching"
                                     | "multiple-choice"
                                     | "write-hanzi"
-                                    | "type-pinyin"
+                                    | "type"
                                     | "character-builder"
                                     | "sentence-builder"
                                     | "sentence-translation"
@@ -145,7 +147,7 @@ impl PracticeSession {
         }
         for (index, step) in self.steps.iter().enumerate() {
             let needs_generation =
-                zipeek_exercises::practice_queue::requires_generation(&step.exercise_id)
+                requires_generation(&step.exercise_id)
                     || (step.exercise_id == "matching"
                         && matches!(
                             self.exercise_configurations.get("matching"),

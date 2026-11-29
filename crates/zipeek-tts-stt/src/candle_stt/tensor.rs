@@ -1,3 +1,7 @@
+use std::error::Error as StdError;
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
 use candle_core::{Device, Tensor};
 
 use super::frontend::{self, FrontendError, MEL_BINS};
@@ -8,8 +12,8 @@ pub enum FeatureTensorError {
     Tensor(candle_core::Error),
 }
 
-impl std::fmt::Display for FeatureTensorError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for FeatureTensorError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::Audio(error) => write!(formatter, "invalid ASR audio input: {error:?}"),
             Self::Tensor(error) => write!(formatter, "Candle ASR input tensor: {error}"),
@@ -17,7 +21,7 @@ impl std::fmt::Display for FeatureTensorError {
     }
 }
 
-impl std::error::Error for FeatureTensorError {}
+impl StdError for FeatureTensorError {}
 
 pub struct QwenAudioInput {
     pub features: Tensor,

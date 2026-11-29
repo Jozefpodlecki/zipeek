@@ -47,7 +47,7 @@ impl ExerciseDefinition for QuizDefinition {
                         _ => None,
                     }).unwrap_or(true)}
                     generated_words={step.generated_instance.as_ref().and_then(|raw|
-                        crate::services::practice_generated::GeneratedInstance::decode(raw, "matching").ok()
+                        GeneratedInstance::decode(raw, "matching").ok()
                     ).and_then(|instance| match instance {
                         GeneratedInstance::Matching { words } => Some(words),
                         _ => None,

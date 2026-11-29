@@ -1,3 +1,5 @@
+use super::calendar::local_day_number;
+
 use std::collections::{HashMap, HashSet};
 
 use super::model::{AssessmentObservation, ExerciseAttempt};
@@ -73,7 +75,7 @@ impl EvidenceJournal {
             || attempt.session_id.trim().is_empty()
             || attempt.exercise_instance_id.trim().is_empty()
             || attempt.submitted_at_ms < attempt.started_at_ms
-            || super::calendar::local_day_number(&attempt.learner_local_date).is_err()
+            || local_day_number(&attempt.learner_local_date).is_err()
         {
             return Err(JournalError::InvalidObservation(
                 EvidenceValidity::InvalidIdentity,

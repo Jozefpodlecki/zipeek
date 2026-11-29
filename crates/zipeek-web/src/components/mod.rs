@@ -5,6 +5,7 @@ pub(crate) use hsk_preferences_selector::HskPreferencesSelector;
 pub(crate) mod audio;
 pub(crate) mod browse;
 pub(crate) mod events;
+pub(crate) mod input;
 pub(crate) mod courses;
 pub(crate) mod games;
 pub(crate) mod home;

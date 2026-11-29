@@ -1,3 +1,5 @@
+use js_sys::Array;
+
 use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, PointerEvent};
 use zipeek_hanzi_writing::{CanvasTransform, InkCapture, Point, Stroke};
@@ -53,7 +55,7 @@ pub(crate) fn paint(canvas: &HtmlCanvasElement, ink: &InkCapture) {
     context.set_stroke_style_str("#344766");
     context.set_line_width(1.0);
     context
-        .set_line_dash(&js_sys::Array::of2(&6.into(), &7.into()))
+        .set_line_dash(&Array::of2(&6.into(), &7.into()))
         .ok();
     context.begin_path();
     context.move_to(width / 2.0, 0.0);
@@ -61,7 +63,7 @@ pub(crate) fn paint(canvas: &HtmlCanvasElement, ink: &InkCapture) {
     context.move_to(0.0, height / 2.0);
     context.line_to(width, height / 2.0);
     context.stroke();
-    context.set_line_dash(&js_sys::Array::new()).ok();
+    context.set_line_dash(&Array::new()).ok();
     context.set_stroke_style_str("#79b7ff");
     context.set_line_width((width * 0.013).max(3.0));
     context.set_line_cap("round");

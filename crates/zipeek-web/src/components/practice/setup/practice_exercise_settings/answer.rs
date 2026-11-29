@@ -13,19 +13,9 @@ pub(super) struct AnswerSettingsProps {
 
 #[function_component(AnswerSettings)]
 pub(super) fn answer_settings(props: &AnswerSettingsProps) -> Html {
-    let builder = matches!(
-        props.options,
-        VocabularyExerciseOptions::CharacterBuilder(_)
-    );
     let on_retry = {
         let on_action = props.on_action.clone();
-        Callback::from(move |value| {
-            on_action.emit(if builder {
-                PracticeSetupAction::SetCharacterBuilderRetry(value)
-            } else {
-                PracticeSetupAction::SetTypePinyinRetry(value)
-            })
-        })
+        Callback::from(move |value| on_action.emit(PracticeSetupAction::SetCharacterBuilderRetry(value)))
     };
     let on_audio = {
         let on_action = props.on_action.clone();
@@ -39,19 +29,13 @@ pub(super) fn answer_settings(props: &AnswerSettingsProps) -> Html {
             on_action.emit(PracticeSetupAction::SetCharacterBuilderAutoCheck(value));
         })
     };
-    let on_hint = {
-        let on_action = props.on_action.clone();
-        Callback::from(move |value| {
-            on_action.emit(PracticeSetupAction::SetTypePinyinHint(value));
-        })
-    };
+
     html! {
         <PracticeAnswerSettings
             options={props.options}
             on_retry_incorrect={on_retry}
             on_show_audio={on_audio}
             on_auto_check={on_auto}
-            on_pinyin_hint={on_hint}
         />
     }
 }

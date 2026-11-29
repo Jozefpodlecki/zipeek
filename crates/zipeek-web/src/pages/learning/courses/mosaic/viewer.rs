@@ -1,3 +1,5 @@
+use zipeek_pedagogy::grammar::pinyin::example_pinyin;
+
 use super::super::curriculum::authored_grammar_region;
 use super::super::grammar_expansion::expanded_course;
 use super::super::grammar_plan::planned_title;
@@ -91,7 +93,7 @@ fn grammar_pattern_preview(props: &GrammarPatternPreviewProps) -> Html {
     let count = points.len();
     let index = (*current).min(count.saturating_sub(1));
     let point = points.get(index);
-    let pinyin = zipeek_pedagogy::grammar::pinyin::example_pinyin(props.selected, index);
+    let pinyin = example_pinyin(props.selected, index);
     let previous = {
         let current = current.clone();
         Callback::from(move |_: MouseEvent| current.set(index.saturating_sub(1)))

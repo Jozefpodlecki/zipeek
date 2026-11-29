@@ -80,7 +80,7 @@ fn supports_assessment(exercise_id: &str) -> bool {
             | "matching"
             | "multiple-choice"
             | "sentence-builder"
-            | "type-pinyin"
+            | "type"
             | "character-builder"
             | "word-mosaics"
     )
@@ -293,7 +293,7 @@ mod tests {
         ];
         for id in bad_ids {
             let json = format!(
-                r#"{{"schema_version":2,"session_id":"{id}","completed_at_ms":1700000000000,"steps":[{{"step_id":"{id}:0","exercise_id":"type-pinyin","outcome":"completed"}}]}}"#
+                r#"{{"schema_version":2,"session_id":"{id}","completed_at_ms":1700000000000,"steps":[{{"step_id":"{id}:0","exercise_id":"type","outcome":"completed"}}]}}"#
             );
             let mut summary = PracticeOutcomeSummary::default();
             assert!(summary.include(id, &json).is_err());
@@ -315,7 +315,7 @@ mod tests {
         for exercise in [
             "matching",
             "multiple-choice",
-            "type-pinyin",
+            "type",
             "speaking",
             "sentence-transformation",
         ] {
@@ -345,7 +345,7 @@ mod tests {
     #[test]
     fn requires_v2_timestamp_and_rejects_legacy_evidence() {
         let steps = format!(
-            r#"[{{"step_id":"{ID}:0","exercise_id":"type-pinyin","outcome":"completed"}}]"#
+            r#"[{{"step_id":"{ID}:0","exercise_id":"type","outcome":"completed"}}]"#
         );
         let good = format!(
             r#"{{"schema_version":2,"session_id":"{ID}","completed_at_ms":1700000000000,"steps":{steps}}}"#
@@ -383,7 +383,7 @@ mod tests {
     #[test]
     fn counter_overflow_does_not_partially_mutate_summary() {
         let json = format!(
-            r#"{{"schema_version":2,"session_id":"{ID}","completed_at_ms":1700000000000,"steps":[{{"step_id":"{ID}:0","exercise_id":"type-pinyin","outcome":"completed"}}]}}"#
+            r#"{{"schema_version":2,"session_id":"{ID}","completed_at_ms":1700000000000,"steps":[{{"step_id":"{ID}:0","exercise_id":"type","outcome":"completed"}}]}}"#
         );
         let mut summary = PracticeOutcomeSummary {
             completed_steps: u64::MAX,

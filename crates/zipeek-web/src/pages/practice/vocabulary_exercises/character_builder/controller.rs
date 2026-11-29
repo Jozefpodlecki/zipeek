@@ -1,3 +1,5 @@
+use super::drag::use_pointer_drag;
+
 use super::super::{character::builder_bank, progress::VocabularyRoundResult};
 use super::{
     CharacterBuilderProps,
@@ -127,7 +129,7 @@ pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
             });
         })
     };
-    super::drag::use_pointer_drag(
+    use_pointer_drag(
         &environment.document,
         &state,
         &pointer_drag,

@@ -1,3 +1,10 @@
+use js_sys::Date;
+use web_sys::HtmlAudioElement;
+
+use web_sys::Navigator;
+
+use js_sys::global;
+
 use web_sys::Window;
 
 mod browser_api;
@@ -88,7 +95,7 @@ fn valid_origin(origin: &str) -> bool {
 #[derive(Clone)]
 struct SpeechEnvironment {
     window: Window,
-    navigator: web_sys::Navigator,
+    navigator: Navigator,
     http: browser_api::SpeechHttp,
 }
 
@@ -234,11 +241,11 @@ pub fn microphone_auto_stop_tick() -> bool {
     };
     let mut samples = vec![0.0_f32; 512];
     analyser.get_float_time_domain_data(&mut samples);
-    let now_ms = property(&js_sys::global(), "performance")
+    let now_ms = property(&global(), "performance")
         .ok()
         .and_then(|clock| invoke(&clock, "now", &[]).ok())
         .and_then(|time| time.as_f64())
-        .unwrap_or_else(js_sys::Date::now);
+        .unwrap_or_else(Date::now);
     let should_stop = LOCAL.with(|cell| {
         let mut state = cell.borrow_mut();
         state
@@ -559,7 +566,7 @@ pub fn download_recorded_wav(wav: &[u8]) -> Result<(), JsValue> {
     let blob = wav_blob(wav)?;
     let url = Url::create_object_url_with_blob(&blob)?;
     let result = (|| {
-        let document = property(&js_sys::global(), "document")?;
+        let document = property(&global(), "document")?;
         let anchor = invoke(&document, "createElement", &[JsValue::from_str("a")])?;
         assign(&anchor, "href", &JsValue::from_str(&url))?;
         assign(
@@ -578,7 +585,7 @@ pub fn download_recorded_wav(wav: &[u8]) -> Result<(), JsValue> {
         let cleanup_url = url.clone();
         let cleanup = Closure::once_into_js(move || revoke(&cleanup_url));
         if invoke(
-            &js_sys::global(),
+            &global(),
             "setTimeout",
             &[cleanup, JsValue::from_f64(1000.0)],
         )
@@ -863,6 +870,8 @@ async fn capture(
 
 #[cfg(test)]
 mod tests {
+    use web_sys::BlobPropertyBag;
+
     use super::*;
 
     #[test]
@@ -1001,7 +1010,7 @@ async fn prepare_audio_with_limit(
         let peaks = waveform_peaks(&pcm, 32);
         let parts = Array::new();
         parts.push(&raw);
-        let options = web_sys::BlobPropertyBag::new();
+        let options = BlobPropertyBag::new();
         options.set_type("audio/wav");
         let blob = Blob::new_with_u8_array_sequence_and_options(&parts, &options)?;
         let url = ObjectUrl::from_blob(&blob)?;
@@ -1042,7 +1051,7 @@ pub fn dispose_matching_audio(audio: &MatchingAudio) {
 pub async fn play_matching_audio(audio: &MatchingAudio) -> Result<(), JsValue> {
     require_enabled()?;
     cancel();
-    let element = web_sys::HtmlAudioElement::new_with_src(&audio.url)?;
+    let element = HtmlAudioElement::new_with_src(&audio.url)?;
     LOCAL.with(|cell| cell.borrow_mut().playback.audio = Some(element.clone()));
     JsFuture::from(element.play()?).await?;
     Ok(())

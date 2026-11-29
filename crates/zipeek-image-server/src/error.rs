@@ -1,3 +1,8 @@
+use std::error::Error as StdError;
+use std::io::Error as IoError;
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
 use std::path::PathBuf;
 
 use axum::{
@@ -74,14 +79,14 @@ pub enum SdxlSetupError {
     InvalidSteps(usize),
     MissingFile {
         path: PathBuf,
-        source: std::io::Error,
+        source: IoError,
     },
     NotAFile(PathBuf),
     EmptyFile(PathBuf),
 }
 
-impl std::fmt::Display for SdxlSetupError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for SdxlSetupError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::InvalidSteps(steps) => write!(
                 f,
@@ -98,8 +103,8 @@ impl std::fmt::Display for SdxlSetupError {
     }
 }
 
-impl std::error::Error for SdxlSetupError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl StdError for SdxlSetupError {
+    fn source(&self) -> Option<&(dyn StdError + 'static)> {
         match self {
             Self::MissingFile { source, .. } => Some(source),
             _ => None,

@@ -1,5 +1,10 @@
 #![allow(dead_code)]
 
+use std::io::Result as IoResult;
+use std::io::Error as IoError;
+use std::f64::consts::PI;
+use std::str::from_utf8;
+
 use std::io::ErrorKind;
 use std::{
     io::{Read, Write},
@@ -97,7 +102,7 @@ impl Server {
         headers: &[(&str, &str)],
         body: &[u8],
         timeout: Duration,
-    ) -> std::io::Result<Reply> {
+    ) -> IoResult<Reply> {
         let mut stream = TcpStream::connect_timeout(&self.address, timeout)?;
         stream.set_read_timeout(Some(timeout))?;
         stream.set_write_timeout(Some(timeout))?;
@@ -126,13 +131,13 @@ impl Drop for Server {
     }
 }
 
-fn parse_http(raw: &[u8]) -> std::io::Result<Reply> {
-    let invalid = || std::io::Error::new(ErrorKind::InvalidData, "invalid HTTP response");
+fn parse_http(raw: &[u8]) -> IoResult<Reply> {
+    let invalid = || IoError::new(ErrorKind::InvalidData, "invalid HTTP response");
     let end = raw
         .windows(4)
         .position(|part| part == b"\r\n\r\n")
         .ok_or_else(invalid)?;
-    let head = std::str::from_utf8(&raw[..end]).map_err(|_| invalid())?;
+    let head = from_utf8(&raw[..end]).map_err(|_| invalid())?;
     let mut lines = head.split("\r\n");
     let first = lines.next().ok_or_else(invalid)?;
     let status = first
@@ -170,16 +175,16 @@ fn parse_http(raw: &[u8]) -> std::io::Result<Reply> {
     })
 }
 
-fn parse_chunks(mut raw: &[u8]) -> std::io::Result<Vec<u8>> {
+fn parse_chunks(mut raw: &[u8]) -> IoResult<Vec<u8>> {
     let invalid =
-        || std::io::Error::new(ErrorKind::InvalidData, "invalid chunked response");
+        || IoError::new(ErrorKind::InvalidData, "invalid chunked response");
     let mut output = Vec::new();
     loop {
         let end = raw
             .windows(2)
             .position(|part| part == b"\r\n")
             .ok_or_else(invalid)?;
-        let length = std::str::from_utf8(&raw[..end])
+        let length = from_utf8(&raw[..end])
             .map_err(|_| invalid())?
             .split(';')
             .next()
@@ -216,7 +221,7 @@ pub fn voiced_wav() -> Vec<u8> {
     wav.extend_from_slice(&u32::try_from(samples * 2).unwrap().to_le_bytes());
     for sample in 0..samples {
         let value = (6000.0
-            * (2.0 * std::f64::consts::PI * 440.0 * sample as f64 / sample_rate as f64).sin())
+            * (2.0 * PI * 440.0 * sample as f64 / sample_rate as f64).sin())
             as i16;
         wav.extend_from_slice(&value.to_le_bytes());
     }

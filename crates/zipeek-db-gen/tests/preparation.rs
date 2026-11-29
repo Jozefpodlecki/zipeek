@@ -1,3 +1,6 @@
+use std::env::temp_dir;
+use std::process::id;
+
 use std::io::ErrorKind;
 use zipeek_db::native::Parameters;
 
@@ -18,9 +21,9 @@ struct Fixture {
 
 impl Fixture {
     fn copy() -> Result<Self, Box<dyn Error>> {
-        let directory = std::env::temp_dir().join(format!(
+        let directory = temp_dir().join(format!(
             "zipeek-input-test-{}-{}",
-            std::process::id(),
+            id(),
             NEXT_FIXTURE.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir(&directory)?;

@@ -1,3 +1,8 @@
+use super::catalog::PINYIN_LESSONS;
+use super::curriculum::authored_grammar_region;
+use super::grammar_expansion::expanded_course_by_id;
+use super::grammar_learning_flow::step_count;
+
 use super::curriculum_registry::GRAMMAR_REGISTRY;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,7 +30,7 @@ pub struct GrammarAssessmentRecord {
 
 impl CourseProgress {
     pub fn mark_pinyin_passed(&mut self, slug: &str) -> Result<(), String> {
-        if !super::catalog::PINYIN_LESSONS
+        if !PINYIN_LESSONS
             .iter()
             .any(|lesson| lesson.slug == slug)
         {
@@ -44,11 +49,11 @@ impl CourseProgress {
         let authored_total = GRAMMAR_REGISTRY
             .iter()
             .find(|item| item.id == course)
-            .and_then(|entry| super::curriculum::authored_grammar_region(entry.region))
+            .and_then(|entry| authored_grammar_region(entry.region))
             .map(|(course, checks)| course.points.len() + checks.len() + 2);
         let expected_total = authored_total.or_else(|| {
-            super::grammar_expansion::expanded_course_by_id(course)
-                .map(|item| super::grammar_learning_flow::step_count(item.points.len()))
+            expanded_course_by_id(course)
+                .map(|item| step_count(item.points.len()))
         });
         if expected_total != Some(total) || step >= total {
             return Err("Invalid grammar checkpoint".to_owned());
@@ -85,7 +90,7 @@ impl CourseProgress {
 
     pub fn validated(&self) -> bool {
         self.pinyin_passed.iter().all(|slug| {
-            super::catalog::PINYIN_LESSONS
+            PINYIN_LESSONS
                 .iter()
                 .any(|lesson| lesson.slug == slug)
         }) && self.grammar_steps.iter().all(|(id, step)| {
@@ -93,12 +98,12 @@ impl CourseProgress {
                 .iter()
                 .any(|entry| {
                     entry.id == id
-                        && super::curriculum::authored_grammar_region(entry.region).is_some_and(
+                        && authored_grammar_region(entry.region).is_some_and(
                             |(course, checks)| *step < course.points.len() + checks.len() + 2,
                         )
                 })
-                || super::grammar_expansion::expanded_course_by_id(id).is_some_and(|course| {
-                    *step < super::grammar_learning_flow::step_count(course.points.len())
+                || expanded_course_by_id(id).is_some_and(|course| {
+                    *step < step_count(course.points.len())
                 })
         }) && self.grammar_assessments.iter().all(|(id, score)| {
             GRAMMAR_REGISTRY

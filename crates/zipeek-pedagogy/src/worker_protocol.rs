@@ -1,3 +1,4 @@
+use std::fmt::Debug;
 use crate::{
     AnalysisRequest, EvidenceJournal, RecognitionProjection, RunOutcome, WorkerCoordinator,
     WorkerError, WorkerHealth,
@@ -79,7 +80,7 @@ impl WorkerEndpoint {
     pub fn handle<J>(&mut self, message: WorkerMessage, journal: &J) -> WorkerResponse
     where
         J: EvidenceJournal,
-        J::Error: std::fmt::Debug,
+        J::Error: Debug,
     {
         let result = self.dispatch(
             message.version,
@@ -103,7 +104,7 @@ impl WorkerEndpoint {
     ) -> Result<WorkerReply, ProtocolError>
     where
         J: EvidenceJournal,
-        J::Error: std::fmt::Debug,
+        J::Error: Debug,
     {
         if version != WORKER_PROTOCOL_VERSION {
             return Err(ProtocolError::UnsupportedVersion(version));

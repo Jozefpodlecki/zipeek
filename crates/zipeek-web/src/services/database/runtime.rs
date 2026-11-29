@@ -154,19 +154,19 @@ impl Database {
     }
 }
 
-fn adapt_error(error: zipeek_db::wasm::DbError) -> DbError {
+fn adapt_error(error: WasmDbError) -> DbError {
     match error {
-        zipeek_db::wasm::DbError::Operation { operation, message } => {
+        WasmDbError::Operation { operation, message } => {
             DbError::Operation { operation, message }
         }
-        zipeek_db::wasm::DbError::Decode(message) => DbError::Decode(message),
+        WasmDbError::Decode(message) => DbError::Decode(message),
         WasmDbError::Evidence(error) => DbError::Decode(error.to_string()),
-        zipeek_db::wasm::DbError::DuckDb(error) => DbError::Operation {
+        WasmDbError::DuckDb(error) => DbError::Operation {
             operation: "DuckDB operation",
             message: error.to_string(),
         },
-        zipeek_db::wasm::DbError::Manifest(error) => DbError::Manifest(error.to_string()),
-        zipeek_db::wasm::DbError::Bundle(error) => DbError::Operation {
+        WasmDbError::Manifest(error) => DbError::Manifest(error.to_string()),
+        WasmDbError::Bundle(error) => DbError::Operation {
             operation: "Resolving DuckDB browser assets",
             message: error.to_string(),
         },

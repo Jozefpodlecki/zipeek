@@ -17,6 +17,9 @@ pub(crate) enum ExerciseVerdict {
 pub(crate) enum AssessmentCapability {
     CharacterSequenceConstruction,
     PinyinReading,
+    HanziTyping,
+    EnglishGlossRecall,
+    ChineseMeaningRecall,
     VocabularyMeaningMatching,
 }
 
@@ -144,6 +147,9 @@ mod tests {
     fn new_observational_capabilities_do_not_claim_knowledge_dimensions() {
         for capability in [
             AssessmentCapability::PinyinReading,
+            AssessmentCapability::HanziTyping,
+            AssessmentCapability::EnglishGlossRecall,
+            AssessmentCapability::ChineseMeaningRecall,
             AssessmentCapability::VocabularyMeaningMatching,
         ] {
             let evidence = AssessmentEvidence {

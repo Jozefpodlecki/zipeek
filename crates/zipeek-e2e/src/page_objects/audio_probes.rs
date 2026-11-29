@@ -1,3 +1,5 @@
+use crate::js_scripts::practice::REQUEST_CAPTURE_DATA;
+
 use crate::harness::browser_scripts::READ_SPEECH_EVENTS;
 use crate::js_scripts::practice::SPEAKING_MICROPHONE_REQUESTS;
 use crate::js_scripts::practice::SPEAKING_TRACK_STOP_COUNTS;
@@ -190,7 +192,7 @@ pub async fn capture_counts(driver: &WebDriver) -> WebDriverResult<CaptureCounts
 pub async fn wait_for_capture_data(driver: &WebDriver, previous_bytes: u64) -> HarnessResult<()> {
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {
-        let bytes = driver.execute(crate::js_scripts::practice::REQUEST_CAPTURE_DATA, vec![]).await?.convert::<u64>()?;
+        let bytes = driver.execute(REQUEST_CAPTURE_DATA, vec![]).await?.convert::<u64>()?;
         if bytes > previous_bytes { return Ok(()); }
         if Instant::now() >= deadline {
             return Err(format!("MediaRecorder produced no new bytes within 10 seconds; previous={previous_bytes}, actual={bytes}").into());

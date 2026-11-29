@@ -1,3 +1,7 @@
+use super::candidates_from_dictionary;
+
+use super::toggle_selection;
+
 use std::collections::BTreeSet;
 
 use super::{ImageQuestionError, ImageQuestionMode, VisualWord, prepare};
@@ -233,7 +237,7 @@ fn configured_grids_reject_invalid_dimensions_and_counts() {
     });
     let current = BTreeSet::from([1]);
     assert_eq!(
-        super::toggle_selection(&current, mode, 2),
+        toggle_selection(&current, mode, 2),
         BTreeSet::from([2])
     );
     let mode = ImageQuestionMode::Grid(ImageVocabularyOptions {
@@ -241,7 +245,7 @@ fn configured_grids_reject_invalid_dimensions_and_counts() {
         correct_count: 2,
     });
     let current = BTreeSet::from([1, 2]);
-    assert_eq!(super::toggle_selection(&current, mode, 3), current);
+    assert_eq!(toggle_selection(&current, mode, 3), current);
 }
 
 #[test]
@@ -306,7 +310,7 @@ fn dictionary_visual_candidates_require_concrete_nouns() {
         make(4, "subordinate", PartOfSpeech::Noun),
         make(5, "camera", PartOfSpeech::Noun),
     ];
-    let candidates = super::candidates_from_dictionary(&words);
+    let candidates = candidates_from_dictionary(&words);
     assert_eq!(
         candidates
             .iter()

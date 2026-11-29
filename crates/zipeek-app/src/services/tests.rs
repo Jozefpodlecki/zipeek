@@ -1,3 +1,4 @@
+use super::registry::ServicePhase;
 use super::{
     NativeServices, ServiceError,
     health::{HEALTH_TIMEOUT, health_ready_at},
@@ -188,7 +189,7 @@ fn healthy_external_service_is_reused_without_claiming_ownership() {
     let status = services
         .start_blocking("image")
         .expect("healthy external is reusable");
-    assert_eq!(status.phase, super::registry::ServicePhase::External);
+    assert_eq!(status.phase, ServicePhase::External);
     assert!(status.healthy);
     assert!(!status.owned);
     worker.join().expect("health probe worker");

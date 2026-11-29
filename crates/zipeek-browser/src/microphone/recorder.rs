@@ -1,3 +1,4 @@
+use web_sys::RecordingState;
 use js_sys::{Array, Function};
 use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
@@ -89,7 +90,7 @@ impl MicrophoneRecorder {
         }
         state.status(RecordingPhase::Processing);
         if let Some(recorder) = state.recorder.clone() {
-            if recorder.state() == web_sys::RecordingState::Recording {
+            if recorder.state() == RecordingState::Recording {
                 if recorder.stop().is_err() {
                     state.release_capture();
                     state.fail("Could not stop recording. Please try again.");
@@ -102,7 +103,7 @@ impl MicrophoneRecorder {
         let mut state = self.0.borrow_mut();
         state.generation += 1;
         if let Some(recorder) = state.recorder.take() {
-            if recorder.state() == web_sys::RecordingState::Recording {
+            if recorder.state() == RecordingState::Recording {
                 let _ = recorder.stop();
             }
             recorder.set_ondataavailable(None);

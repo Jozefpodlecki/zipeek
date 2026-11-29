@@ -1,3 +1,5 @@
+use web_sys::Node;
+
 use web_sys::Element;
 use web_sys::KeyboardEvent;
 
@@ -31,7 +33,7 @@ pub(super) fn header_dragon(props: &HeaderDragonProps) -> Html {
                         .zip(
                             event
                                 .target()
-                                .and_then(|target| target.dyn_into::<web_sys::Node>().ok()),
+                                .and_then(|target| target.dyn_into::<Node>().ok()),
                         )
                         .is_some_and(|(element, target)| element.contains(Some(&target)));
                     if !inside {

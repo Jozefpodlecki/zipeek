@@ -1,3 +1,4 @@
+use gloo::net::http::Request;
 use zipeek_services::image::ImageService;
 
 pub(crate) const DEFAULT_URL: &str = "http://127.0.0.1:1431";
@@ -55,7 +56,7 @@ pub(crate) async fn require_image_backend(
         image.health().await.map_err(|error| error.to_string())?
     } else {
         let base = validate_api_url(api_url).map_err(str::to_owned)?;
-        let response = gloo::net::http::Request::get(&format!("{base}/health"))
+        let response = Request::get(&format!("{base}/health"))
             .send()
             .await
             .map_err(|error| error.to_string())?;

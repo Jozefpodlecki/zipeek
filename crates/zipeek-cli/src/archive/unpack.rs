@@ -1,3 +1,5 @@
+use std::error::Error as StdError;
+use std::fs::write;
 use std::fs::create_dir_all;
 use std::path::PathBuf;
 
@@ -232,7 +234,7 @@ async fn restore(root: &Path, stage: &Path, archive: &Path) -> Result<()> {
         for file in collect(stage, stage).await? {
             install_source_file(root, stage, &backup, &file, &mut copied_files).await?;
         }
-        Ok::<(), Box<dyn std::error::Error + Send + Sync>>(())
+        Ok::<(), Box<dyn StdError + Send + Sync>>(())
     }
     .await;
     if let Err(error) = installation {
@@ -306,6 +308,9 @@ async fn rollback(
 
 #[cfg(test)]
 mod tests {
+    use std::io::Write;
+    use crate::archive::pack as pack_archive;
+
     use std::fs::{create_dir_all, read_to_string, remove_dir_all};
     use std::path::PathBuf;
     use std::env::temp_dir;
@@ -637,9 +642,9 @@ mod tests {
                 "crates/zipeek-web/static/hanzi-strokes/characters.json",
                 SimpleFileOptions::default(),
             )?;
-            std::io::Write::write_all(&mut writer, b"archived")?;
+            Write::write_all(&mut writer, b"archived")?;
             writer.start_file("README.md", SimpleFileOptions::default())?;
-            std::io::Write::write_all(&mut writer, b"retained")?;
+            Write::write_all(&mut writer, b"retained")?;
             writer.finish()?;
         }
         let stage = parent.join("stage");
@@ -668,7 +673,7 @@ mod tests {
         let stage = parent.join("stage");
         create_dir_all(&root)?;
         create_dir_all(&stage)?;
-        std::fs::write(root.join("Cargo.toml"), "[workspace]")?;
+        write(root.join("Cargo.toml"), "[workspace]")?;
         assert!(validate_source_stage(&root, &stage).is_err());
         for required in [
             "Cargo.toml",
@@ -679,7 +684,7 @@ mod tests {
         ] {
             let path = stage.join(required);
             create_dir_all(path.parent().ok_or("invalid fixture path")?)?;
-            std::fs::write(path, "fixture")?;
+            write(path, "fixture")?;
         }
         validate_source_stage(&root, &stage)?;
         remove_dir_all(parent)?;
@@ -731,7 +736,7 @@ mod tests {
         tokio::fs::write(root.join("Cargo.toml"), "[workspace]").await?;
         tokio::fs::write(root.join("README.md"), "old version").await?;
         let archive = root.join("target/incomplete.zip");
-        crate::archive::pack(&root, &archive).await?;
+        pack_archive(&root, &archive).await?;
         tokio::fs::write(root.join("README.md"), "local changes").await?;
 
         assert!(unpack(&root, &archive).await.is_err());
@@ -778,7 +783,7 @@ mod tests {
         tokio::fs::create_dir_all(&web_scripts).await?;
         tokio::fs::write(web_scripts.join("arrow.mjs"), "export const ready = true;").await?;
         let zip = root.join("target/clean.zip");
-        crate::archive::pack(&root, &zip).await?;
+        pack_archive(&root, &zip).await?;
         tokio::fs::write(web_scripts.join("prepare-duckdb.cjs"), "outdated").await?;
         unpack(&root, &zip).await?;
         assert!(!tokio::fs::try_exists(web_scripts.join("prepare-duckdb.cjs")).await?);
@@ -805,7 +810,7 @@ mod tests {
             tokio::fs::write(path.join(filename), "current").await?;
         }
         let archive = root.join("target/managed.zip");
-        crate::archive::pack(&root, &archive).await?;
+        pack_archive(&root, &archive).await?;
 
         tokio::fs::write(crate_root.join("src/obsolete.rs"), "stale").await?;
         tokio::fs::write(crate_root.join("js/transport.js"), "stale").await?;
@@ -841,7 +846,7 @@ mod tests {
         tokio::fs::write(source.join("lib.rs"), "original").await?;
         tokio::fs::write(source.join("stale.rs"), "stale").await?;
         let zip = root.join("target/check.zip");
-        crate::archive::pack(&root, &zip).await?;
+        pack_archive(&root, &zip).await?;
         tokio::fs::remove_file(source.join("stale.rs")).await?;
         tokio::fs::write(source.join("lib.rs"), "edited").await?;
         unpack(&root, &zip).await?;

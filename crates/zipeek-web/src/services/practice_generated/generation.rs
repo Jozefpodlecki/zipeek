@@ -1,3 +1,10 @@
+use zipeek_ai_protocol::image_scene::messages as image_scene_messages;
+use zipeek_ai_protocol::image_scene::validate_scene;
+
+use web_sys::console::info_1;
+use zipeek_ai_protocol::generation_messages_for_vocabulary;
+use zipeek_ai_protocol::parse_sentence_for_vocabulary;
+
 use zipeek_ai_protocol::structured_schema::matching as matching_schema;
 use zipeek_exercises::sentence_transformation::item_for_seed;
 use zipeek_ai_protocol::structured_schema::story_sentences;
@@ -223,17 +230,17 @@ pub(crate) async fn prepare(
                 .complete(
                     &config.url,
                     &config.model,
-                    zipeek_ai_protocol::generation_messages_for_vocabulary(&set, direction),
+                    generation_messages_for_vocabulary(&set, direction),
                 )
                 .await?;
             let sentence =
-                zipeek_ai_protocol::parse_sentence_for_vocabulary(&raw, &set, direction)?;
+                parse_sentence_for_vocabulary(&raw, &set, direction)?;
             GeneratedInstance::SentenceTranslation { sentence }
         }
         "image-vocabulary" => {
             let words = load_words(dictionary, vocabulary, false).await?;
             let candidates = candidates_from_dictionary(&words);
-            web_sys::console::info_1(
+            info_1(
                 &format!(
                     "[ai.scene] eligible_visual_words={} requested_choices={} depicted_subjects={}",
                     candidates.len(),
@@ -252,13 +259,13 @@ pub(crate) async fn prepare(
                     attempt_seed,
                 )
                 .map_err(|error| error.to_string())?;
-                let messages = zipeek_ai_protocol::image_scene::messages(&question);
+                let messages = image_scene_messages(&question);
                 let scene_raw = ai_client
                     .complete_scene(&config.url, &config.model, messages)
                     .await?;
-                match zipeek_ai_protocol::image_scene::validate_scene(&question, &scene_raw) {
+                match validate_scene(&question, &scene_raw) {
                     Ok((scene, prompt)) => {
-                        web_sys::console::info_1(
+                        info_1(
                             &format!(
                                 "[ai.scene] validated attempt={} contract=scene_lines subjects={}",
                                 attempt + 1,

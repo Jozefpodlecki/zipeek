@@ -1,3 +1,7 @@
+use std::panic::AssertUnwindSafe;
+use std::panic::catch_unwind;
+use std::thread::sleep;
+
 #[cfg(test)]
 use crate::harness::artifacts::run_directory;
 use std::fs;
@@ -182,7 +186,7 @@ impl OwnedProcess {
             {
                 return Ok(());
             }
-            std::thread::sleep(backoff.min(deadline.saturating_duration_since(Instant::now())));
+            sleep(backoff.min(deadline.saturating_duration_since(Instant::now())));
             backoff = (backoff * 2).min(Duration::from_secs(2));
         }
     }
@@ -205,7 +209,7 @@ impl OwnedProcess {
             if Instant::now() >= deadline {
                 return Err(format!("Build timed out; see {}", self.log.display()).into());
             }
-            std::thread::sleep(Duration::from_millis(100));
+            sleep(Duration::from_millis(100));
         }
     }
 }
@@ -457,7 +461,7 @@ mod tests {
 
     #[test]
     fn missing_web_layout_fails_before_launching_trunk() {
-        let root = std::env::temp_dir().join("zipeek-e2e-nonexistent-web-layout");
+        let root = temp_dir().join("zipeek-e2e-nonexistent-web-layout");
         assert!(
             verify_web_prerequisites(&root)
                 .unwrap_err()
@@ -526,7 +530,7 @@ mod tests {
         let output = run_directory("unwind")?;
         let process = sleeper(&output, "hang")?;
         let pid = process.child.id();
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        let result = catch_unwind(AssertUnwindSafe(move || {
             let _guard = process;
             panic!("intentional unwind");
         }));

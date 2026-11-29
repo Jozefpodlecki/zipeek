@@ -52,6 +52,8 @@ where
 
 #[cfg(test)]
 mod tests {
+    use std::io::Error as IoError;
+
     use std::sync::{
         Arc,
         atomic::{AtomicUsize, Ordering},
@@ -117,7 +119,7 @@ mod tests {
         let outcome = runtime.block_on(classify_with_recovery(1, 1, || {
             counter.fetch_add(1, Ordering::SeqCst);
             async {
-                Err(ClassificationError::Io(std::io::Error::other(
+                Err(ClassificationError::Io(IoError::other(
                     "disk unavailable",
                 )))
             }

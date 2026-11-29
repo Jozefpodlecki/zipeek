@@ -1,3 +1,8 @@
+use std::error::Error as StdError;
+use crate::audio_codec::decode_for_stt;
+use crate::candle_stt::tensor::pcm_to_qwen_audio_input;
+use crate::candle_stt::weights::probe_qwen_asr_checkpoint;
+
 use std::env::{current_dir, var_os};
 use std::env::current_exe;
 use std::env::var;
@@ -68,7 +73,7 @@ impl fmt::Display for SpeechError {
     }
 }
 
-impl std::error::Error for SpeechError {}
+impl StdError for SpeechError {}
 
 impl From<io::Error> for SpeechError {
     fn from(error: io::Error) -> Self {
@@ -314,7 +319,7 @@ impl Speech {
         &self,
         device: &candle_core::Device,
     ) -> Result<(), SpeechError> {
-        crate::candle_stt::weights::probe_qwen_asr_checkpoint(&self.candle_stt_model, device)
+        probe_qwen_asr_checkpoint(&self.candle_stt_model, device)
             .map_err(SpeechError::ModelLoad)
     }
 
@@ -445,7 +450,7 @@ impl Speech {
             .try_acquire_owned()
             .map_err(|_| SpeechError::Busy)?;
         let samples =
-            tokio::task::spawn_blocking(move || crate::audio_codec::decode_for_stt(&audio, format))
+            tokio::task::spawn_blocking(move || decode_for_stt(&audio, format))
                 .await
                 .map_err(|error| {
                     SpeechError::Codec(format!("audio decode worker failed: {error}"))
@@ -506,7 +511,7 @@ pub fn prepare_stt_audio_input(
             "audio contains no audible speech signal",
         ));
     }
-    crate::candle_stt::tensor::pcm_to_qwen_audio_input(&samples, device)
+    pcm_to_qwen_audio_input(&samples, device)
         .map_err(|error| SpeechError::Inference(error.to_string()))
 }
 

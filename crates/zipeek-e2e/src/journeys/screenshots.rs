@@ -1,3 +1,4 @@
+use std::fs::OpenOptions;
 use std::fs::create_dir_all;
 use crate::{HarnessResult, ScenarioContext};
 use serde_json::json;
@@ -24,7 +25,7 @@ pub async fn capture_journey_step(
         "url": ctx.driver.current_url().await?.to_string(),
     });
     writeln!(
-        std::fs::OpenOptions::new()
+        OpenOptions::new()
             .append(true)
             .create(true)
             .open(folder.join("manifest.jsonl"))?,

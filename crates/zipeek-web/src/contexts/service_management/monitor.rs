@@ -1,3 +1,5 @@
+use std::cell::RefCell;
+
 use std::{cell::Cell, rc::Rc};
 
 use futures::future::{AbortHandle, Abortable};
@@ -72,7 +74,7 @@ pub(super) fn use_service_handle(
             move |(managed, endpoint, _, _)| {
                 let active = Rc::new(Cell::new(true));
                 let in_flight = Rc::new(Cell::new(false));
-                let pending = Rc::new(std::cell::RefCell::new(None::<AbortHandle>));
+                let pending = Rc::new(RefCell::new(None::<AbortHandle>));
                 let schedule = Rc::new(ProbeSchedule::default());
                 let managed = *managed;
                 let endpoint = endpoint.clone();

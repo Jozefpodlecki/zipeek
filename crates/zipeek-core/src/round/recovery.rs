@@ -47,6 +47,7 @@ pub(crate) fn seed_filter(word: &Word) -> Option<PracticeFilter> {
 
 #[cfg(test)]
 mod tests {
+    use crate::Hsk3Level;
     use super::*;
     use rand::{Rng, SeedableRng};
 
@@ -56,7 +57,7 @@ mod tests {
             simplified: "一".to_owned(),
             pinyin: "yī".to_owned(),
             english: Some("one".to_owned()),
-            hsk3_level: eligible.then_some(crate::Hsk3Level::One),
+            hsk3_level: eligible.then_some(Hsk3Level::One),
             hsk2_level: None,
             part_of_speech: vec![],
             traditional: None,

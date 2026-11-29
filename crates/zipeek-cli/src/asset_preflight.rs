@@ -235,6 +235,7 @@ fn invalid(message: impl Into<String>) -> io::Error {
 
 #[cfg(test)]
 mod tests {
+    use crate::docs::build as build_docs;
     use std::env::temp_dir;
     use std::process::id;
     use std::thread::current;
@@ -311,7 +312,7 @@ mod tests {
             "import('./pedagogy_wasm.js').then(({start_worker}) => start_worker());",
         )
         .unwrap();
-        crate::docs::build(&root).unwrap();
+        build_docs(&root).unwrap();
         root
     }
     #[test]
@@ -388,7 +389,7 @@ mod tests {
                 .to_string()
                 .contains("stale")
         );
-        crate::docs::build(&root).unwrap();
+        build_docs(&root).unwrap();
         let index = root.join("crates/zipeek-web/static/docs/index.json");
         let mut entries: serde_json::Value =
             serde_json::from_slice(&fs::read(&index).unwrap()).unwrap();

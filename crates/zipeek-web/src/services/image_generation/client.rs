@@ -1,3 +1,6 @@
+use super::require_image_backend;
+use super::validate_api_url;
+
 use gloo::timers::callback::Timeout;
 use gloo::net::http::Request;
 use gloo::net::http::Response;
@@ -31,8 +34,8 @@ pub(crate) async fn generate(
             .await
             .map_err(|error| error.to_string());
     }
-    super::require_image_backend(image, api_url).await?;
-    let base = super::validate_api_url(api_url).map_err(str::to_owned)?;
+    require_image_backend(image, api_url).await?;
+    let base = validate_api_url(api_url).map_err(str::to_owned)?;
     let response = Request::post(&format!("{base}/v1/images"))
         .json(&ImageGenerationRequest {
             prompt,

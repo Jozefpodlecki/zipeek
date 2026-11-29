@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use aimux_core::generate::{GenerateTextOptions, GenerateTextResult, stream_text};
 use aimux_core::language_model::LanguageModel;
 use aimux_core::message::ModelMessage;
@@ -153,6 +154,7 @@ impl LlmClient {
 
 #[cfg(test)]
 mod tests {
+    use crate::llm::classification::classification_output;
     use std::io::{Read, Write};
     use std::net::TcpListener;
     use std::thread;
@@ -199,7 +201,7 @@ mod tests {
             }
             let body = String::from_utf8_lossy(&request).into_owned();
             let full_text = chunks.concat();
-            let sequence = std::cell::Cell::new(1u64);
+            let sequence = Cell::new(1u64);
             let mut events = String::new();
             let mut emit = |event: serde_json::Value| {
                 let event_type = event["type"].as_str().unwrap();
@@ -330,7 +332,7 @@ mod tests {
                 "mock-classifier",
                 "苹果: apple (fruit)",
                 "Reply with JSON",
-                crate::llm::classification::classification_output(false),
+                classification_output(false),
                 2048,
             ))
             .unwrap();

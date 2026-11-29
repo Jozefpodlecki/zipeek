@@ -1,3 +1,5 @@
+use crate::models::WritingGuidance;
+
 use super::*;
 
 #[test]
@@ -65,12 +67,12 @@ fn configuration_tabs_are_selected_only_from_enabled_exercises() {
         .reduce(PracticeSetupAction::SelectTab("translation"));
     assert!(invalid == matching);
 
-    let pinyin = matching.reduce(PracticeSetupAction::ToggleExercise("type-pinyin"));
-    assert_eq!(pinyin.active_tab, "type-pinyin");
+    let pinyin = matching.reduce(PracticeSetupAction::ToggleExercise("type"));
+    assert_eq!(pinyin.active_tab, "type");
     let back = pinyin.reduce(PracticeSetupAction::SelectTab("matching"));
     assert_eq!(back.active_tab, "matching");
     let removed = back.reduce(PracticeSetupAction::ToggleExercise("matching"));
-    assert_eq!(removed.active_tab, "type-pinyin");
+    assert_eq!(removed.active_tab, "type");
 }
 
 #[test]
@@ -78,17 +80,17 @@ fn exercise_settings_remain_independent_when_switching_configuration_tab() {
     let initial = Rc::new(PracticeSetupFlow::with_source(None));
     let matching = initial.reduce(PracticeSetupAction::ToggleExercise("matching"));
     let matching = matching.reduce(PracticeSetupAction::SetMatchingPairs(6));
-    let pinyin = matching.reduce(PracticeSetupAction::ToggleExercise("type-pinyin"));
-    let pinyin = pinyin.reduce(PracticeSetupAction::SetTypePinyinHint(true));
+    let pinyin = matching.reduce(PracticeSetupAction::ToggleExercise("type"));
+    let pinyin = pinyin.reduce(PracticeSetupAction::SetTypeExerciseHint(true));
     let matching = pinyin.reduce(PracticeSetupAction::SelectTab("matching"));
     assert_eq!(matching.exercise_options.matching_pairs, 6);
-    assert!(matching.exercise_options.type_pinyin.show_hint);
+    assert!(matching.exercise_options.type_exercise.show_hint);
 }
 
 #[test]
 fn transformation_setup_rejects_unavailable_patterns_and_supports_all_answer_modes() {
     use zipeek_exercises::sentence_transformation::AnswerMode;
-    let initial = std::rc::Rc::new(PracticeSetupFlow::with_source(None));
+    let initial = Rc::new(PracticeSetupFlow::with_source(None));
     let selected = initial.reduce(PracticeSetupAction::SetTransformationPattern(2));
     assert_eq!(
         selected
@@ -153,7 +155,7 @@ fn writing_word_prompt_options_are_independent() {
     assert!(!options.show_meaning);
     assert!(!options.playable_audio);
     assert!(options.animation);
-    assert_eq!(options.guidance, crate::models::WritingGuidance::StartCue);
+    assert_eq!(options.guidance, WritingGuidance::StartCue);
 }
 
 #[test]
@@ -206,7 +208,7 @@ fn listening_configuration_is_independent_from_writing() {
 
 #[test]
 fn narrative_sentence_count_and_turns_are_independent() {
-    let initial = std::rc::Rc::new(PracticeSetupFlow::with_source(None));
+    let initial = Rc::new(PracticeSetupFlow::with_source(None));
     let passage = initial.reduce(PracticeSetupAction::SetPassageSentences(10));
     assert_eq!(passage.exercise_options.narrative.passage_sentences, 10);
     assert_eq!(passage.exercise_options.narrative.dialogue_turns, 7);

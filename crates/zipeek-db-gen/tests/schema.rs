@@ -1,7 +1,11 @@
+use zipeek_db_gen::prepare;
+
+use std::error::Error as StdError;
+use std::path::Path;
 use zipeek_db::native::{Connection, Parameters};
 use zipeek_db_gen::{database::GeneratorDatabase, schema::create_schema};
 
-fn scalar(connection: &Connection, query: &str) -> Result<String, Box<dyn std::error::Error>> {
+fn scalar(connection: &Connection, query: &str) -> Result<String, Box<dyn StdError>> {
     let mut result = connection.query(query, Parameters::None)?;
     let chunk = result.next_chunk()?.ok_or("missing result chunk")?;
     let reader = chunk.get_vector_at::<String>(0)?.reader()?;
@@ -13,7 +17,7 @@ fn scalar(connection: &Connection, query: &str) -> Result<String, Box<dyn std::e
         .to_owned())
 }
 
-fn fixture() -> Result<GeneratorDatabase, Box<dyn std::error::Error>> {
+fn fixture() -> Result<GeneratorDatabase, Box<dyn StdError>> {
     let database = GeneratorDatabase::open()?;
     create_schema(database.connection())?;
     database
@@ -24,7 +28,7 @@ fn fixture() -> Result<GeneratorDatabase, Box<dyn std::error::Error>> {
 
 #[test]
 fn schema_has_exact_columns_types_nullability_and_only_two_explicit_indexes()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let database = fixture()?;
     let connection = database.connection();
     assert_eq!(
@@ -53,7 +57,7 @@ fn schema_has_exact_columns_types_nullability_and_only_two_explicit_indexes()
 
 #[test]
 fn required_fields_primary_key_and_display_key_are_enforced()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let database = fixture()?;
     for query in [
         "INSERT INTO words (id,simplified,pinyin) VALUES (1,'另','lìng')",
@@ -79,7 +83,7 @@ fn required_fields_primary_key_and_display_key_are_enforced()
 
 #[test]
 fn source_text_independent_memberships_and_missing_metadata_survive_sql_storage()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let database = fixture()?;
     let connection = database.connection();
     assert_eq!(
@@ -121,10 +125,10 @@ fn source_text_independent_memberships_and_missing_metadata_survive_sql_storage(
 }
 
 #[test]
-fn preparation_includes_the_empty_words_schema() -> Result<(), Box<dyn std::error::Error>> {
-    let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+fn preparation_includes_the_empty_words_schema() -> Result<(), Box<dyn StdError>> {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/inputs/MANIFEST.toml");
-    let prepared = zipeek_db_gen::prepare(&manifest)?;
+    let prepared = prepare(&manifest)?;
     assert_eq!(
         scalar(
             prepared.database().connection(),
@@ -137,7 +141,7 @@ fn preparation_includes_the_empty_words_schema() -> Result<(), Box<dyn std::erro
 
 #[test]
 fn identity_candidates_cannot_claim_unapproved_verified_status()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let database = fixture()?;
     let connection = database.connection();
     assert!(connection.execute(
@@ -153,7 +157,7 @@ fn identity_candidates_cannot_claim_unapproved_verified_status()
 
 #[test]
 fn distinct_polyphonic_character_readings_are_supported_by_schema()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     use zipeek_db::native::Parameters;
     use zipeek_db_gen::{database::GeneratorDatabase, schema::create_schema};
 
@@ -174,7 +178,7 @@ fn distinct_polyphonic_character_readings_are_supported_by_schema()
 }
 
 #[test]
-fn sense_qualifiers_reject_orphans_and_unsupported_codes() -> Result<(), Box<dyn std::error::Error>>
+fn sense_qualifiers_reject_orphans_and_unsupported_codes() -> Result<(), Box<dyn StdError>>
 {
     let database = fixture()?;
     let connection = database.connection();

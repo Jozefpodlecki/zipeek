@@ -1,9 +1,12 @@
+use std::str::Utf8Error;
+use zipeek_db::native::Error as NativeDbError;
+
 use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum ImportError {
     #[error("CC-CEDICT is not UTF-8: {0}")]
-    CedictUtf8(#[source] std::str::Utf8Error),
+    CedictUtf8(#[source] Utf8Error),
     #[error("invalid CC-CEDICT line {line}: {reason}; input: {original:?}")]
     CedictLine {
         line: usize,
@@ -35,11 +38,11 @@ pub enum ImportError {
     Insert {
         word_id: Option<i32>,
         #[source]
-        source: zipeek_db::native::Error,
+        source: NativeDbError,
     },
     #[error("HSK insertion failed ({original}); rollback also failed: {rollback}")]
     Rollback {
         original: Box<ImportError>,
-        rollback: zipeek_db::native::Error,
+        rollback: NativeDbError,
     },
 }

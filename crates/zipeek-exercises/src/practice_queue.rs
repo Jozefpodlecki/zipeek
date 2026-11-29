@@ -1,3 +1,5 @@
+use crate::definition::needs_generated_content;
+
 use std::cmp::Reverse;
 use std::collections::BTreeSet;
 
@@ -33,7 +35,7 @@ fn weight(id: &str) -> usize {
 }
 
 pub fn requires_generation(id: &str) -> bool {
-    crate::definition::needs_generated_content(id)
+    needs_generated_content(id)
 }
 
 fn mix_seed(seed: u64, ordinal: usize) -> u64 {
@@ -131,6 +133,8 @@ pub fn endless_step(
 
 #[cfg(test)]
 mod tests {
+    use crate::definition::supports_resumable_session_host;
+
     use super::*;
 
     fn selected(names: &[&str]) -> BTreeSet<String> {
@@ -190,7 +194,7 @@ mod tests {
         }
         assert!(steps.iter().all(|step| {
             step.preparation == Preparation::Local
-                && crate::definition::supports_resumable_session_host(step.exercise_id)
+                && supports_resumable_session_host(step.exercise_id)
         }));
     }
 
@@ -232,7 +236,7 @@ mod tests {
         .unwrap();
         assert!(planned.iter().all(|step| {
             step.preparation == Preparation::AiGenerated
-                && crate::definition::supports_resumable_session_host(step.exercise_id)
+                && supports_resumable_session_host(step.exercise_id)
         }));
         assert_eq!(planned.len(), 8);
     }
@@ -316,7 +320,7 @@ mod tests {
             "audio-dictation",
             "sentence-builder",
             "spot-mistake",
-            "type-pinyin",
+            "type",
         ]);
         let first = schedule(&exercises, 5, 17).unwrap();
         let replay = schedule(&exercises, 5, 17).unwrap();

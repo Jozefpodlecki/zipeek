@@ -1,3 +1,5 @@
+use super::prepared::execute_prepared;
+
 use std::rc::Rc;
 
 use js_sys::{Array, Object, Reflect};
@@ -169,7 +171,7 @@ impl DuckDb {
                 .map_err(|error| DbError::Decode(error.to_string()))?;
             arguments.push(&value);
         }
-        let rows = super::prepared::execute_prepared(
+        let rows = execute_prepared(
             &self.session.0.connection,
             sql,
             &arguments,

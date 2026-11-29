@@ -1,3 +1,4 @@
+use std::io::Result as IoResult;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
@@ -149,7 +150,7 @@ impl JobCoordinator {
         Some(job)
     }
 
-    pub async fn get_image(&self, id: Uuid) -> std::io::Result<Option<(StoredImage, Vec<u8>)>> {
+    pub async fn get_image(&self, id: Uuid) -> IoResult<Option<(StoredImage, Vec<u8>)>> {
         self.store.get(id).await
     }
 }

@@ -1,3 +1,7 @@
+use std::io::Result as IoResult;
+use std::sync::MutexGuard;
+use super::ownership::RecoveredProcess;
+
 use super::{ServiceError, health::health_ready, ownership};
 use serde::Serialize;
 use std::process::ExitStatus;
@@ -126,7 +130,7 @@ pub(super) struct ManagedProcess {
 pub(super) enum ManagedChild {
     Spawned(Child),
     #[cfg(windows)]
-    Recovered(super::ownership::RecoveredProcess),
+    Recovered(RecoveredProcess),
 }
 
 impl ManagedChild {
@@ -137,21 +141,21 @@ impl ManagedChild {
             Self::Recovered(child) => child.id(),
         }
     }
-    pub(super) fn try_wait(&mut self) -> std::io::Result<Option<ExitStatus>> {
+    pub(super) fn try_wait(&mut self) -> IoResult<Option<ExitStatus>> {
         match self {
             Self::Spawned(child) => child.try_wait(),
             #[cfg(windows)]
             Self::Recovered(child) => child.try_wait(),
         }
     }
-    pub(super) fn kill(&mut self) -> std::io::Result<()> {
+    pub(super) fn kill(&mut self) -> IoResult<()> {
         match self {
             Self::Spawned(child) => child.kill(),
             #[cfg(windows)]
             Self::Recovered(child) => child.kill(),
         }
     }
-    pub(super) fn wait(&mut self) -> std::io::Result<ExitStatus> {
+    pub(super) fn wait(&mut self) -> IoResult<ExitStatus> {
         match self {
             Self::Spawned(child) => child.wait(),
             #[cfg(windows)]
@@ -188,7 +192,7 @@ impl Default for NativeServices {
 }
 
 impl NativeServices {
-    pub(super) fn lock(&self) -> Result<std::sync::MutexGuard<'_, Registry>, ServiceError> {
+    pub(super) fn lock(&self) -> Result<MutexGuard<'_, Registry>, ServiceError> {
         self.0
             .registry
             .lock()

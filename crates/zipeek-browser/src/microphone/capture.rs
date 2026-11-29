@@ -1,3 +1,5 @@
+use web_sys::MediaStreamTrack;
+
 use std::{cell::RefCell, rc::Weak};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
@@ -136,7 +138,7 @@ pub(super) async fn start_capture(
 
 pub(super) fn stop_tracks(stream: &MediaStream) {
     for track in stream.get_tracks().iter() {
-        if let Ok(track) = track.dyn_into::<web_sys::MediaStreamTrack>() {
+        if let Ok(track) = track.dyn_into::<MediaStreamTrack>() {
             track.stop();
         }
     }

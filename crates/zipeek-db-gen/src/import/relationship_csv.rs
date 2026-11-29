@@ -1,3 +1,4 @@
+use std::error::Error as StdError;
 use std::path::Path;
 
 use zipeek_db::native::{Connection, Parameters};
@@ -128,6 +129,7 @@ fn import_from_path(
 
 #[cfg(test)]
 mod tests {
+    use crate::search::count as count_search;
     use std::env::temp_dir;
     use std::process::id;
     use std::{
@@ -153,7 +155,7 @@ mod tests {
 
     #[test]
     fn relationship_import_preserves_ambiguous_and_missing_endpoints()
-    -> Result<(), Box<dyn std::error::Error>> {
+    -> Result<(), Box<dyn StdError>> {
         let db = GeneratorDatabase::open()?;
         let connection = db.connection();
         create_schema(connection)?;
@@ -174,7 +176,7 @@ mod tests {
         let imported = import_from_path(connection, &path, 4);
         let _ = fs::remove_file(&path);
         imported?;
-        let count = |query: &'static str| crate::search::count(connection, query);
+        let count = |query: &'static str| count_search(connection, query);
         assert_eq!(count("SELECT count(*) FROM word_relations")?, 4);
         assert_eq!(
             count(
@@ -210,7 +212,7 @@ mod tests {
     }
 
     #[test]
-    fn relationship_import_rejects_truncated_inputs() -> Result<(), Box<dyn std::error::Error>> {
+    fn relationship_import_rejects_truncated_inputs() -> Result<(), Box<dyn StdError>> {
         let db = GeneratorDatabase::open()?;
         let connection = db.connection();
         create_schema(connection)?;

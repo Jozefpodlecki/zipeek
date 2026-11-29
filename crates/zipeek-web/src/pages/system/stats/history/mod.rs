@@ -118,7 +118,7 @@ mod tests {
         assert!(
             page.records
                 .iter()
-                .any(|session| session.activity_id == "type-pinyin")
+                .any(|session| session.activity_id == "type")
         );
         let summary = query_activity(
             &sessions,

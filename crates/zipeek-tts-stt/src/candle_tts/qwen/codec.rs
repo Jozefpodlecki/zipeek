@@ -1,3 +1,7 @@
+use super::codec_transformer::AudioDecoderTransformer;
+use super::codec_vocoder::SpeechVocoder;
+
+use std::result::Result as StdResult;
 use std::{fs, path::Path};
 
 use candle_core::{DType, Device, Module, Result, Tensor};
@@ -24,13 +28,13 @@ pub struct SpeechDecoderConfig {
 }
 
 impl SpeechDecoderConfig {
-    pub fn from_directory(root: &Path) -> std::result::Result<Self, String> {
+    pub fn from_directory(root: &Path) -> StdResult<Self, String> {
         let text = fs::read_to_string(root.join("speech_tokenizer/config.json"))
             .map_err(|error| format!("Qwen3-TTS speech tokenizer config: {error}"))?;
         Self::from_json(&text)
     }
 
-    pub fn from_json(text: &str) -> std::result::Result<Self, String> {
+    pub fn from_json(text: &str) -> StdResult<Self, String> {
         let root: Value = serde_json::from_str(text)
             .map_err(|error| format!("Qwen3-TTS speech tokenizer configuration: {error}"))?;
         let config = root
@@ -43,7 +47,7 @@ impl SpeechDecoderConfig {
                 .and_then(|value| usize::try_from(value).ok())
                 .ok_or_else(|| format!("invalid speech decoder parameter: {name}"))
         };
-        let vector = |name: &str| -> std::result::Result<Vec<usize>, String> {
+        let vector = |name: &str| -> StdResult<Vec<usize>, String> {
             config
                 .get(name)
                 .and_then(Value::as_array)
@@ -206,8 +210,8 @@ pub struct SpeechCodebookDecoder {
     semantic: CodebookBranch,
     residual: CodebookBranch,
     pre_conv: CausalConv,
-    transformer: super::codec_transformer::AudioDecoderTransformer,
-    vocoder: super::codec_vocoder::SpeechVocoder,
+    transformer: AudioDecoderTransformer,
+    vocoder: SpeechVocoder,
 }
 
 impl SpeechCodebookDecoder {
@@ -224,11 +228,11 @@ impl SpeechCodebookDecoder {
         let quantizer = vb.pp("quantizer");
         let pre_conv =
             CausalConv::load(config.codebook_dim, config.latent_dim, 3, vb.pp("pre_conv"))?;
-        let transformer = super::codec_transformer::AudioDecoderTransformer::load(
+        let transformer = AudioDecoderTransformer::load(
             &config,
             vb.pp("pre_transformer"),
         )?;
-        let vocoder = super::codec_vocoder::SpeechVocoder::load(&config, vb.clone())?;
+        let vocoder = SpeechVocoder::load(&config, vb.clone())?;
         Ok(Self {
             semantic: CodebookBranch::load(
                 quantizer.pp("rvq_first"),

@@ -757,13 +757,14 @@ static GRAMMAR_PINYIN: [&[Option<&str>]; 100] = [
 ];
 #[cfg(test)]
 mod tests {
+    use crate::grammar::course;
     use super::*;
 
     #[test]
     fn matches_every_authored_course_and_point() {
         let mut count = 0;
         for region in 1..=100 {
-            let course = crate::grammar::course(region).expect("grammar course must exist");
+            let course = course(region).expect("grammar course must exist");
             assert_eq!(GRAMMAR_PINYIN[region - 1].len(), course.points.len());
             for (point_index, pinyin) in GRAMMAR_PINYIN[region - 1].iter().enumerate() {
                 assert!(

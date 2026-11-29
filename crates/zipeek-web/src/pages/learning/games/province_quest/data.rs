@@ -1,3 +1,4 @@
+use gloo::net::http::Request;
 use zipeek_exercises::province_quest::{GeoDataset, validate_dataset};
 
 pub async fn load_map(difficulty_is_hard: bool) -> Result<GeoDataset, String> {
@@ -7,7 +8,7 @@ pub async fn load_map(difficulty_is_hard: bool) -> Result<GeoDataset, String> {
         "provinces.json"
     };
     let url = format!("province-quest/{file_name}");
-    let response = gloo::net::http::Request::get(&url)
+    let response = Request::get(&url)
         .send()
         .await
         .map_err(|error| format!("Could not load map asset: {error}"))?;

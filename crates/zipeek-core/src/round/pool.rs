@@ -1,3 +1,5 @@
+use crate::HskLevel;
+
 use std::collections::BTreeSet;
 
 use super::BuildError;
@@ -96,8 +98,8 @@ impl CandidatePool {
         for (view, words) in self.views() {
             for word in words {
                 let level = match filter.level {
-                    crate::HskLevel::Hsk2(_) => word.hsk2_level.map(|level| level.as_i32()),
-                    crate::HskLevel::Hsk3(_) => word.hsk3_level.map(|level| level.as_i32()),
+                    HskLevel::Hsk2(_) => word.hsk2_level.map(|level| level.as_i32()),
+                    HskLevel::Hsk3(_) => word.hsk3_level.map(|level| level.as_i32()),
                 };
                 let distance = if view == CandidateView::Strict { 0 } else { 1 };
                 let level_matches =

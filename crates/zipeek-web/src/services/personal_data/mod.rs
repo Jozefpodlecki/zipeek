@@ -1,3 +1,10 @@
+use super::database::backend::DatabaseBackend;
+
+use std::error::Error as StdError;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
+use super::database::backend::selected;
+
 use std::fmt::Display;
 use chrono::{SecondsFormat, Utc};
 use zipeek_db::wasm::PersonalDbProbe;
@@ -95,7 +102,7 @@ pub async fn probe_personal_duckdb(
     database: &DatabaseService,
     document: &Document,
 ) -> Result<String, String> {
-    if super::database::backend::selected()? == super::database::backend::DatabaseBackend::Native {
+    if selected()? == DatabaseBackend::Native {
         let rows = database
             .history_rows()
             .await
@@ -119,7 +126,7 @@ pub enum PersonalDeletionError {
 }
 
 impl Display for PersonalDeletionError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::InvalidSelection(message) => {
                 write!(formatter, "Deletion selection is invalid: {message}")
@@ -135,7 +142,7 @@ impl Display for PersonalDeletionError {
     }
 }
 
-impl std::error::Error for PersonalDeletionError {}
+impl StdError for PersonalDeletionError {}
 
 pub fn validate_deletion(names: &[String]) -> Result<Vec<PersonalCategory>, PersonalDeletionError> {
     if names.is_empty() {

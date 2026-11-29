@@ -1,3 +1,4 @@
+use zipeek_ai_client::ChatMessage;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::mpsc;
@@ -405,7 +406,7 @@ async fn optional_strict_json_schema_is_serialized_in_streaming_request() {
     );
     let reply = client
         .complete_with_format(
-            vec![zipeek_ai_client::ChatMessage::user("Say hello")],
+            vec![ChatMessage::user("Say hello")],
             "",
             Some(&schema),
             |_| {},

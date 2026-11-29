@@ -36,6 +36,7 @@ pub(super) fn reset_personal_database(
 
 #[cfg(test)]
 mod tests {
+    use super::super::execute_json;
     use std::time::SystemTime;
     use std::env::temp_dir;
     use std::path::PathBuf;
@@ -82,7 +83,7 @@ mod tests {
         reset_personal_database(&mut connections, Some(&path)).unwrap();
         let reopened = open_personal_connection(&path).unwrap();
         assert!(
-            super::super::execute_json(&reopened, "SELECT * FROM personal.practice_sessions", &[])
+            execute_json(&reopened, "SELECT * FROM personal.practice_sessions", &[])
                 .unwrap()
                 .is_empty()
         );

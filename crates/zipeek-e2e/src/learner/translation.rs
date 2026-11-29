@@ -1,3 +1,5 @@
+use crate::page_objects::settings::select_section;
+
 use crate::js_scripts::translation::TRANSLATION_CONFIGURE_ENDPOINT_01;
 use crate::js_scripts::translation::TRANSLATION_CONFIGURE_ENDPOINT_02;
 use crate::js_scripts::translation::TRANSLATION_OPEN_FROM_PRACTICE_WITH_COUNT_01;
@@ -92,7 +94,7 @@ impl<'a> TranslationPage<'a> {
         let driver = &self.context.driver;
         let previous_url = driver.current_url().await?;
         driver.goto(self.context.url("/#/settings")).await?;
-        crate::page_objects::settings::select_section(driver, Section::Ai).await?;
+        select_section(driver, Section::Ai).await?;
         let updated = driver
             .execute_async(
                 TRANSLATION_CONFIGURE_ENDPOINT_01,

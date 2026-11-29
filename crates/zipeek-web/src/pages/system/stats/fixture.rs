@@ -37,8 +37,8 @@ pub(super) const SAMPLE_ACTIVITIES: [SampleActivity; 24] = [
         can_show_score: true,
     },
     SampleActivity {
-        id: "type-pinyin",
-        title: "Type Pinyin",
+        id: "type",
+        title: "Type exercise",
         category: "Practice",
         can_show_score: true,
     },
@@ -209,7 +209,7 @@ pub(super) const SAMPLE_SESSIONS: [SampleSession; 72] = [
     SampleSession {
         id: "session-003",
         date: "2026-09-12",
-        activity_id: "type-pinyin",
+        activity_id: "type",
         observed: 8,
         correct: Some(6),
         focus: "朋友",
@@ -401,7 +401,7 @@ pub(super) const SAMPLE_SESSIONS: [SampleSession; 72] = [
     SampleSession {
         id: "session-027",
         date: "2026-10-15",
-        activity_id: "type-pinyin",
+        activity_id: "type",
         observed: 11,
         correct: Some(9),
         focus: "知道",
@@ -593,7 +593,7 @@ pub(super) const SAMPLE_SESSIONS: [SampleSession; 72] = [
     SampleSession {
         id: "session-051",
         date: "2026-11-10",
-        activity_id: "type-pinyin",
+        activity_id: "type",
         observed: 14,
         correct: Some(12),
         focus: "旅行",
@@ -770,12 +770,14 @@ pub(super) const SAMPLE_SESSIONS: [SampleSession; 72] = [
 
 #[cfg(test)]
 mod tests {
+    use zipeek_exercises::definition::DEFINITIONS;
+
     use super::*;
     use std::collections::HashSet;
 
     #[test]
     fn all_registered_practice_types_have_demo_history() {
-        let registered: HashSet<_> = zipeek_exercises::definition::DEFINITIONS
+        let registered: HashSet<_> = DEFINITIONS
             .iter()
             .map(|definition| definition.id)
             .collect();
@@ -785,7 +787,7 @@ mod tests {
             .map(|activity| activity.id)
             .collect();
         assert_eq!(registered, fixture);
-        for definition in zipeek_exercises::definition::DEFINITIONS {
+        for definition in DEFINITIONS {
             let sample = SAMPLE_ACTIVITIES
                 .iter()
                 .find(|activity| activity.id == definition.id)

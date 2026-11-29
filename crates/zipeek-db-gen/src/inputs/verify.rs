@@ -1,3 +1,5 @@
+use crate::sha256_hex;
+
 use std::{
     collections::BTreeSet,
     fs,
@@ -153,7 +155,7 @@ fn verify_file(
             });
         }
     }
-    let actual = crate::sha256_hex(&bytes);
+    let actual = sha256_hex(&bytes);
     if !actual.eq_ignore_ascii_case(&pinned.sha256) {
         return Err(InputError::ChecksumMismatch {
             path,

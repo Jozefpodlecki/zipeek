@@ -1,3 +1,7 @@
+use super::reset;
+
+use super::reload_at;
+
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::Window;
@@ -31,9 +35,9 @@ pub fn reset_runner(props: &Props) -> Html {
                 error.set(None);
                 let active_request = active.clone();
                 spawn_local(async move {
-                    let result = super::reset(&window, native).await;
+                    let result = reset(&window, native).await;
                     if active_request.get() {
-                        let result = result.and_then(|()| super::reload_at(&window, "#/"));
+                        let result = result.and_then(|()| reload_at(&window, "#/"));
                         if let Err(message) = result {
                             error.set(Some(message));
                             running.set(false);
@@ -62,7 +66,7 @@ pub fn reset_runner(props: &Props) -> Html {
             if *pending.borrow() {
                 return;
             }
-            if let Err(message) = super::reload_at(&window, "#/settings?section=reset") {
+            if let Err(message) = reload_at(&window, "#/settings?section=reset") {
                 error.set(Some(message));
             }
         })

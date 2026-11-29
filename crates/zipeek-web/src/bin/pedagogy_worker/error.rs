@@ -1,3 +1,7 @@
+use std::error::Error as StdError;
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -62,13 +66,13 @@ impl WorkerRuntimeError {
     }
 }
 
-impl std::fmt::Display for WorkerRuntimeError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for WorkerRuntimeError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         formatter.write_str(self.message())
     }
 }
 
-impl std::error::Error for WorkerRuntimeError {}
+impl StdError for WorkerRuntimeError {}
 
 #[cfg(test)]
 mod tests {

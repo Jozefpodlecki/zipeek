@@ -1,3 +1,5 @@
+use crate::schema::create_schema;
+
 use std::path::Path;
 
 use thiserror::Error;
@@ -40,7 +42,7 @@ impl PreparedGeneration {
 pub fn prepare(manifest_path: &Path) -> Result<PreparedGeneration, GeneratorError> {
     let inputs = verify(manifest_path)?;
     let database = GeneratorDatabase::open()?;
-    crate::schema::create_schema(database.connection())?;
+    create_schema(database.connection())?;
     Ok(PreparedGeneration { inputs, database })
 }
 

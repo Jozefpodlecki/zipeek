@@ -1,3 +1,7 @@
+use chrono::DateTime;
+
+use zipeek_exercises::practice_queue::endless_step;
+
 use chrono::Utc;
 
 use std::collections::BTreeSet;
@@ -111,7 +115,7 @@ impl PracticeSession {
     }
 
     pub fn stamp_completed_at(&mut self, unix_ms: u64) -> Result<(), PracticeSessionError> {
-        let timestamp = chrono::DateTime::from_timestamp_millis(
+        let timestamp = DateTime::from_timestamp_millis(
             i64::try_from(unix_ms).map_err(|_| PracticeSessionError::InvalidResult)?,
         )
         .ok_or(PracticeSessionError::InvalidResult)?;
@@ -144,7 +148,7 @@ impl PracticeSession {
             && self.steps.len() + upcoming.len() < 1_000
         {
             let ordinal = self.steps.len() + upcoming.len();
-            let scheduled = zipeek_exercises::practice_queue::endless_step(
+            let scheduled = endless_step(
                 &selected,
                 ordinal,
                 self.scheduling_seed,

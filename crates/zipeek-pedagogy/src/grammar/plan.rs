@@ -109,6 +109,8 @@ pub fn planned_title(region: usize) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::curriculum::authored_grammar_region;
+    use super::super::expansion::expanded_course;
     use std::collections::BTreeSet;
     use super::*;
     #[test]
@@ -121,9 +123,9 @@ mod tests {
         let mut total = 0;
         for region in 1..=100 {
             let course = if region <= 5 {
-                super::super::curriculum::authored_grammar_region(region).map(|(course, _)| course)
+                authored_grammar_region(region).map(|(course, _)| course)
             } else {
-                super::super::expansion::expanded_course(region)
+                expanded_course(region)
             }
             .unwrap_or_else(|| panic!("Missing authored Grammar course for region {region}"));
             assert_eq!(course.id, format!("grammar-{region}"));

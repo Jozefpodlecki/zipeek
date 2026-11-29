@@ -1,3 +1,5 @@
+use std::env::join_paths;
+use std::env::split_paths;
 use std::env::var_os;
 use std::env::current_exe;
 use std::path::PathBuf;
@@ -70,8 +72,8 @@ fn configure_duckdb_runtime(command: &mut Command, root: &Path) -> Result<()> {
     if let Some(directory) = cached_duckdb_directory(root)? {
         let existing = var_os("PATH").unwrap_or_default();
         let mut paths = vec![directory];
-        paths.extend(std::env::split_paths(&existing));
-        command.env("PATH", std::env::join_paths(paths)?);
+        paths.extend(split_paths(&existing));
+        command.env("PATH", join_paths(paths)?);
     }
     Ok(())
 }

@@ -1,3 +1,4 @@
+use crate::e2e_ensure_eq;
 use std::{any::Any, future::Future, panic::AssertUnwindSafe, time::Duration};
 
 use futures_util::FutureExt;
@@ -89,7 +90,7 @@ mod tests {
     #[tokio::test]
     async fn assertion_errors_keep_their_type_and_success_keeps_its_value() {
         let result: HarnessResult<()> = bounded_execution("scenario", Duration::from_secs(1), async {
-            crate::e2e_ensure_eq!(1, 2, "original failure");
+            e2e_ensure_eq!(1, 2, "original failure");
             Ok(())
         }).await;
         assert!(matches!(result, Err(HarnessError::Assertion(_))));

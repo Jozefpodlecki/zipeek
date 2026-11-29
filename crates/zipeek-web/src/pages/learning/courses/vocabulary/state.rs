@@ -1,3 +1,5 @@
+use super::word_explorer::PAGE_SIZE;
+
 use std::rc::Rc;
 use yew::Reducible;
 use zipeek_core::Word;
@@ -116,7 +118,7 @@ impl Reducible for VocabularyState {
                 next.page = next.page.saturating_sub(1);
             }
             VocabularyAction::NextPage => {
-                if next.page + 1 < next.page_count(super::word_explorer::PAGE_SIZE) {
+                if next.page + 1 < next.page_count(PAGE_SIZE) {
                     next.page += 1;
                 }
             }

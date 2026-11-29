@@ -1,3 +1,5 @@
+use super::CharacterReading;
+
 use std::collections::BTreeMap;
 
 use zipeek_core::{Word, WordId};
@@ -19,7 +21,7 @@ pub struct HskImport {
     pub diagnostics: Vec<ImportDiagnostic>,
     pub source_entries: usize,
     pub rejected_entries: usize,
-    pub character_readings: Vec<super::CharacterReading>,
+    pub character_readings: Vec<CharacterReading>,
 }
 
 pub fn parse_hsk(bytes: &[u8]) -> Result<HskImport, ImportError> {

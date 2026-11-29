@@ -3,6 +3,9 @@
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
 
+use std::error::Error as StdError;
+use std::io::Result as IoResult;
+use std::io::Error as IoError;
 use std::io::ErrorKind;
 use std::{
     net::{IpAddr, Ipv4Addr, SocketAddr},
@@ -82,22 +85,22 @@ fn valid_base_path(path: &str) -> bool {
             }))
 }
 
-fn validate_base_path(path: &str) -> std::io::Result<()> {
+fn validate_base_path(path: &str) -> IoResult<()> {
     if valid_base_path(path) {
         Ok(())
     } else {
-        Err(std::io::Error::new(
+        Err(IoError::new(
             ErrorKind::InvalidInput,
             format!("invalid base path: {path}"),
         ))
     }
 }
 
-pub fn validate_root(root: &Path) -> Result<PathBuf, std::io::Error> {
+pub fn validate_root(root: &Path) -> Result<PathBuf, IoError> {
     let root = root.canonicalize()?;
     let index = root.join("index.html");
     if !index.is_file() {
-        return Err(std::io::Error::new(
+        return Err(IoError::new(
             ErrorKind::NotFound,
             format!("missing Trunk build index: {}", index.display()),
         ));
@@ -114,7 +117,7 @@ pub fn app(root: PathBuf, base_path: &str) -> Router {
     }
 }
 
-pub async fn serve(config: ServerConfig) -> Result<(), Box<dyn std::error::Error>> {
+pub async fn serve(config: ServerConfig) -> Result<(), Box<dyn StdError>> {
     validate_base_path(&config.base_path)?;
     let root = validate_root(&config.root)?;
     let listener = TcpListener::bind(config.address).await?;
@@ -134,11 +137,11 @@ pub async fn serve(config: ServerConfig) -> Result<(), Box<dyn std::error::Error
 pub struct StaticServer {
     address: SocketAddr,
     shutdown: Option<tokio::sync::oneshot::Sender<()>>,
-    task: Option<tokio::task::JoinHandle<std::io::Result<()>>>,
+    task: Option<tokio::task::JoinHandle<IoResult<()>>>,
 }
 
 impl StaticServer {
-    pub async fn run(config: ServerConfig) -> std::io::Result<Self> {
+    pub async fn run(config: ServerConfig) -> IoResult<Self> {
         validate_base_path(&config.base_path)?;
         let root = validate_root(&config.root)?;
         let listener = TcpListener::bind(config.address).await?;
@@ -166,12 +169,12 @@ impl StaticServer {
         format!("http://{}", self.address)
     }
 
-    pub async fn stop(mut self) -> std::io::Result<()> {
+    pub async fn stop(mut self) -> IoResult<()> {
         if let Some(sender) = self.shutdown.take() {
             let _ = sender.send(());
         }
         if let Some(task) = self.task.take() {
-            task.await.map_err(std::io::Error::other)??;
+            task.await.map_err(IoError::other)??;
         }
         Ok(())
     }
@@ -220,7 +223,7 @@ mod tests {
     #[tokio::test]
     async fn owned_server_rejects_missing_assets() {
         let config = ServerConfig {
-            root: std::env::temp_dir().join("zipeek-no-such-dist-root"),
+            root: temp_dir().join("zipeek-no-such-dist-root"),
             address: "127.0.0.1:0".parse().unwrap(),
             base_path: "/".to_owned(),
         };

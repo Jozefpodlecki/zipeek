@@ -1,3 +1,6 @@
+use super::learning_history::commit;
+use super::notifications::Notifications;
+
 use crate::preferences::Preferences;
 use zipeek_services::database::DatabaseService;
 
@@ -27,7 +30,7 @@ pub(crate) fn recording_preference(storage: &Storage) -> Result<RecordingPrefere
 
 pub(crate) fn set_recording_preference(
     storage: &Storage,
-    notifications: &super::notifications::Notifications,
+    notifications: &Notifications,
     enabled: bool,
 ) -> Result<(), String> {
     PreferencesStore::new(storage).update(|preferences| {
@@ -104,7 +107,7 @@ pub(crate) async fn finalize_completed(
         .map_err(|error| format!("Invalid completed session: {error:?}"))?;
     let preference = recording_preference(&storage)?;
     if preference == RecordingPreference::Enabled {
-        super::learning_history::commit(&database, &document, &session.id, &evidence)
+        commit(&database, &document, &session.id, &evidence)
             .await
             .map_err(|error| format!("Learning history was not committed: {error}"))?;
     }
@@ -122,11 +125,14 @@ pub(crate) async fn finalize_completed(
 
 #[cfg(test)]
 mod tests {
+    use crate::preferences::Preferences;
+    use chrono::Duration as ChronoDuration;
+
     use super::*;
     use std::collections::{BTreeMap, BTreeSet};
 
     fn session() -> PracticeSession {
-        let exercises = BTreeSet::from(["type-pinyin".to_owned()]);
+        let exercises = BTreeSet::from(["type".to_owned()]);
         PracticeSession::new(
             "123e4567-e89b-72d3-a456-426614174001".to_owned(),
             &exercises,
@@ -141,7 +147,7 @@ mod tests {
     fn recording_is_off_without_explicit_consent() {
         assert!(!Preferences::default().learning_history_enabled);
         assert!(
-            !crate::preferences::Preferences::parse(r#"{"preset":"jade"}"#)
+            !Preferences::parse(r#"{"preset":"jade"}"#)
                 .unwrap()
                 .learning_history_enabled
         );
@@ -158,7 +164,7 @@ mod tests {
         );
         finished
             .stamp_completed_at(
-                (finished.created_at + chrono::Duration::seconds(10)).timestamp_millis() as u64,
+                (finished.created_at + ChronoDuration::seconds(10)).timestamp_millis() as u64,
             )
             .unwrap();
         let evidence = encode_evidence(&finished).unwrap();
@@ -194,11 +200,11 @@ mod tests {
         finished.complete(&id, ExerciseOutcome::Completed).unwrap();
         finished
             .stamp_completed_at(
-                (finished.created_at + chrono::Duration::seconds(10)).timestamp_millis() as u64,
+                (finished.created_at + ChronoDuration::seconds(10)).timestamp_millis() as u64,
             )
             .unwrap();
         let evidence = encode_evidence(&finished).unwrap();
-        assert!(evidence.contains("type-pinyin"));
+        assert!(evidence.contains("type"));
         assert!(evidence.contains("completed"));
         assert!(!evidence.contains("秘密"));
         assert!(!evidence.contains("vocabulary"));

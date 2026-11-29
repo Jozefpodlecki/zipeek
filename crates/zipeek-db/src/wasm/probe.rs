@@ -1,3 +1,5 @@
+use js_sys::global;
+use wasm_bindgen_futures::JsFuture;
 use js_sys::Function;
 
 use js_sys::{Array, Object, Promise, Reflect};
@@ -18,7 +20,7 @@ const PROBE_LOCK_NAME: &str = "zipeek-personal-db-r119-probe";
 async fn with_probe_lock(callback: &Function) -> Result<JsValue, JsValue> {
     use super::browser_api::{args, call, method, property};
 
-    let global = js_sys::global();
+    let global = global();
     let secure = property(&global, "isSecureContext")?.as_bool() == Some(true);
     let navigator = property(&global, "navigator")?;
     let storage = property(&navigator, "storage")?;
@@ -64,7 +66,7 @@ async fn with_probe_lock(callback: &Function) -> Result<JsValue, JsValue> {
     )?
     .dyn_into::<Promise>()
     .map_err(|_| JsValue::from_str("Web Locks request did not return a promise"))?;
-    wasm_bindgen_futures::JsFuture::from(requested).await
+    JsFuture::from(requested).await
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

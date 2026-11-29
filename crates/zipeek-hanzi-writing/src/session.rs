@@ -212,7 +212,7 @@ mod tests {
         let second = stroke((0.1, 0.8), (0.9, 0.8));
         let mut session = WritingSession::new(vec![first, second]).unwrap();
         let invalid = Stroke {
-            points: vec![crate::Point {
+            points: vec![Point {
                 x: f64::NAN,
                 y: 0.0,
             }],

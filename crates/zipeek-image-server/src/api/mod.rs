@@ -1,3 +1,5 @@
+use crate::is_default_dev_origin;
+
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Path, State, rejection::JsonRejection},
@@ -101,7 +103,7 @@ async fn local_browser_cors(
         .get(header::ORIGIN)
         .and_then(|header| header.to_str().ok())
         .filter(|value| {
-            crate::is_default_dev_origin(value)
+            is_default_dev_origin(value)
                 || allowed_origins
                     .iter()
                     .any(|allowed| allowed.as_str() == *value)

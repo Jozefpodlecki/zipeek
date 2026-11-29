@@ -80,11 +80,11 @@ const EXERCISES: [ExerciseConfig; 19] = [
         tab: "listening",
     },
     ExerciseConfig {
-        id: "type-pinyin",
-        title: "Type pinyin",
-        description: "Type a word's Mandarin reading.",
+        id: "type",
+        title: "Type exercise",
+        description: "Type pinyin, Hanzi, or a dictionary meaning using configurable prompts.",
         icon: IconData::LUCIDE_KEYBOARD,
-        tab: "type-pinyin",
+        tab: "type",
     },
     ExerciseConfig {
         id: "character-builder",

@@ -1,3 +1,5 @@
+use super::Difficulty;
+
 use std::collections::HashSet;
 
 use super::{GeoDataset, MapCoverage, RegionKind};
@@ -66,9 +68,9 @@ pub fn validate_dataset(dataset: &GeoDataset, hard: bool) -> Result<(), Vec<Data
     }
     let coverage = MapCoverage::from_dataset(dataset);
     if !coverage.playable(if hard {
-        super::Difficulty::Hard
+        Difficulty::Hard
     } else {
-        super::Difficulty::Easy
+        Difficulty::Easy
     }) {
         issues.push(DatasetIssue::IncompleteCoverage);
     }

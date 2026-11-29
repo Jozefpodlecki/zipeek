@@ -1,3 +1,4 @@
+use std::io::Result as IoResult;
 use std::{collections::BTreeSet, io::Write, net::TcpStream};
 
 use serde_json::{Value, json};
@@ -20,12 +21,12 @@ impl ImageFixture {
         method: &str,
         path: &str,
         body: &Value,
-    ) -> Option<std::io::Result<()>> {
+    ) -> Option<IoResult<()>> {
         let path = path.strip_prefix(PREFIX)?;
         Some(self.respond(stream, method, path, body))
     }
 
-    fn respond(&mut self, stream: &mut TcpStream, method: &str, path: &str, body: &Value) -> std::io::Result<()> {
+    fn respond(&mut self, stream: &mut TcpStream, method: &str, path: &str, body: &Value) -> IoResult<()> {
         match (method, path) {
             ("OPTIONS", _) => respond(stream, 204, json!({})),
             ("GET", "/health") => respond(stream, 200, json!({"status":"ok", "backend":"sdxl"})),

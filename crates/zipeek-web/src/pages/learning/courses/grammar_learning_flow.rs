@@ -1,3 +1,4 @@
+use std::ops::Deref;
 use std::rc::Rc;
 pub use zipeek_exercises::grammar_learning::{
     LearningPhase, PracticeAction, can_advance, choice_indices, step_at, step_count,
@@ -6,7 +7,7 @@ pub use zipeek_exercises::grammar_learning::{
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PracticeState(pub zipeek_exercises::grammar_learning::PracticeState);
 
-impl std::ops::Deref for PracticeState {
+impl Deref for PracticeState {
     type Target = zipeek_exercises::grammar_learning::PracticeState;
 
     fn deref(&self) -> &Self::Target {

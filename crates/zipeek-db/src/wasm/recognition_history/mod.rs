@@ -1,3 +1,6 @@
+use super::duckdb_api::DuckDbConnection;
+use super::prepared::execute_prepared;
+
 use js_sys::Array;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -69,7 +72,7 @@ use queries::*;
 use validation::{single_hanzi, valid_attempt_id, validate_batch};
 
 async fn recognition_rows(
-    connection: &super::duckdb_api::DuckDbConnection,
+    connection: &DuckDbConnection,
 ) -> Result<Vec<RecognitionRecord>, DbError> {
     let metadata = connection
         .query(TABLE_EXISTS)
@@ -121,7 +124,7 @@ async fn append_locked(document: &Document, entries: &[RecognitionRecord]) -> Re
                     let params = Array::new();
                     params.push(&JsValue::from_str(&entry.attempt_id));
                     params.push(&JsValue::from_str(&entry.evidence_json));
-                    super::prepared::execute_prepared(
+                    execute_prepared(
                         &session.connection,
                         INSERT_EVIDENCE,
                         &params,
@@ -149,7 +152,7 @@ async fn append_locked(document: &Document, entries: &[RecognitionRecord]) -> Re
         for entry in entries {
             let params = Array::new();
             params.push(&JsValue::from_str(&entry.attempt_id));
-            let result = super::prepared::execute_prepared(
+            let result = execute_prepared(
                 &reopened.connection,
                 VERIFY_EVIDENCE,
                 &params,

@@ -1,3 +1,5 @@
+use zipeek_exercises::crossword::normalize_pinyin;
+
 use web_sys::Document;
 
 use gloo::timers::callback::Timeout;
@@ -111,7 +113,7 @@ pub(super) fn use_crossword_pinyin(
             let Some(game) = session.game.as_ref() else {
                 return;
             };
-            let (base, typed_tone) = zipeek_exercises::crossword::normalize_pinyin(&pinyin_input);
+            let (base, typed_tone) = normalize_pinyin(&pinyin_input);
             let explicit_tone = pinyin_input
                 .chars()
                 .last()
@@ -170,7 +172,7 @@ pub(super) fn use_crossword_pinyin(
         .game
         .as_ref()
         .map(|game| {
-            let (base, _) = zipeek_exercises::crossword::normalize_pinyin(&pinyin_input);
+            let (base, _) = normalize_pinyin(&pinyin_input);
             let mut found = game
                 .pinyin_tiles()
                 .into_iter()

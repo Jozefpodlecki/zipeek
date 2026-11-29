@@ -88,7 +88,7 @@ fn parse_response(bytes: &[u8], max_body: usize) -> Result<(u16, Vec<u8>), Strin
         return Err("Native response headers too large".into());
     }
     let headers =
-        std::str::from_utf8(&bytes[..split]).map_err(|_| "Invalid native response headers")?;
+        from_utf8(&bytes[..split]).map_err(|_| "Invalid native response headers")?;
     let status = headers
         .lines()
         .next()

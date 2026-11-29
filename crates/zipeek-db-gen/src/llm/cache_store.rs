@@ -98,6 +98,8 @@ pub fn checkpoint(cache: &Path, record: &CachedClassification) -> Result<(), Cla
 
 #[cfg(test)]
 mod tests {
+    use super::super::classification::read_cache as read_classification_cache;
+    use super::super::classification::write_cache as write_classification_cache;
     use std::time::SystemTime;
     use std::process::id;
     use std::time::UNIX_EPOCH;
@@ -152,11 +154,11 @@ mod tests {
         let cache = root.join("cache.jsonl");
         fs::create_dir_all(&root).unwrap();
         let legacy = fixture();
-        super::super::classification::write_cache(&cache, &[legacy.clone()]).unwrap();
+        write_classification_cache(&cache, &[legacy.clone()]).unwrap();
         let mut additional = fixture();
         additional.sense_order = 2;
         checkpoint(&cache, &additional).unwrap();
-        let records = super::super::classification::read_cache(&cache).unwrap();
+        let records = read_classification_cache(&cache).unwrap();
         assert_eq!(records.len(), 2);
         assert!(records.contains(&legacy));
         assert!(records.contains(&additional));

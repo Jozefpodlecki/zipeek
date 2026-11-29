@@ -1,3 +1,4 @@
+use std::error::Error as StdError;
 use zipeek_db::native::{Connection, Parameters};
 
 use crate::artifact::ArtifactError;
@@ -101,7 +102,7 @@ mod tests {
 
     #[test]
     fn populated_keys_normalize_pinyin_and_keep_original_word_ids()
-    -> Result<(), Box<dyn std::error::Error>> {
+    -> Result<(), Box<dyn StdError>> {
         let database = GeneratorDatabase::open()?;
         let connection = database.connection();
         create_schema(connection)?;
@@ -136,7 +137,7 @@ mod tests {
     }
 
     #[test]
-    fn search_documents_include_real_senses() -> Result<(), Box<dyn std::error::Error>> {
+    fn search_documents_include_real_senses() -> Result<(), Box<dyn StdError>> {
         let database = GeneratorDatabase::open()?;
         let connection = database.connection();
         create_schema(connection)?;

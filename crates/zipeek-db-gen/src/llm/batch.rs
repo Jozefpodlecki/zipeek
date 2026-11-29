@@ -1,3 +1,9 @@
+use super::cache_store::checkpoint;
+use super::failure_report::path_for;
+
+use super::failure_report::write as write_failure_report;
+use super::recovery::MAX_CLASSIFICATION_ATTEMPTS;
+
 use std::path::PathBuf;
 
 use super::failure_report::DeferredSense;
@@ -52,7 +58,7 @@ where
     let mut deferred_senses = Vec::new();
     let mut failures = Vec::new();
     let mut attempted = 0;
-    super::failure_report::write(cache_path, &failures)?;
+    write_failure_report(cache_path, &failures)?;
     for (word, sense) in pending.into_iter().take(limit) {
         attempted += 1;
         match classify(word.clone(), sense.clone()).await {
@@ -80,7 +86,7 @@ where
                     "classification deferred after bounded retries");
                 failures.push(DeferredSense::new(&sense, model, &error));
                 deferred_senses.push((word, sense));
-                super::failure_report::write(cache_path, &failures)?;
+                write_failure_report(cache_path, &failures)?;
                 log_progress(
                     started,
                     total,
@@ -115,7 +121,7 @@ where
                     !(failure.word_id == sense.word_id.as_i32()
                         && failure.sense_order == sense.sense_order)
                 });
-                super::failure_report::write(cache_path, &failures)?;
+                write_failure_report(cache_path, &failures)?;
                 tracing::info!(
                     word_id = sense.word_id.as_i32(),
                     sense_order = sense.sense_order,
@@ -132,17 +138,17 @@ where
                     failure.word_id == sense.word_id.as_i32()
                         && failure.sense_order == sense.sense_order
                 }) {
-                    failure.attempts += super::recovery::MAX_CLASSIFICATION_ATTEMPTS;
+                    failure.attempts += MAX_CLASSIFICATION_ATTEMPTS;
                     failure.error = error.to_string();
                 }
-                super::failure_report::write(cache_path, &failures)?;
+                write_failure_report(cache_path, &failures)?;
                 unresolved += 1;
             }
             Err(error) => return Err(error),
         }
     }
     if unresolved != 0 {
-        tracing::warn!(deferred = unresolved, report = %super::failure_report::path_for(cache_path).display(),
+        tracing::warn!(deferred = unresolved, report = %path_for(cache_path).display(),
             "classification incomplete; installed database must not change");
     }
     Ok(BatchSummary {
@@ -165,7 +171,7 @@ fn save_record(
         ));
     }
     record.validate(sense)?;
-    super::cache_store::checkpoint(cache_path, &record)?;
+    checkpoint(cache_path, &record)?;
     Ok(())
 }
 
@@ -276,7 +282,7 @@ where
         .map(|chunk| chunk.to_vec())
         .collect();
     let mut failures = Vec::new();
-    super::failure_report::write(cache_path, &failures)?;
+    write_failure_report(cache_path, &failures)?;
     tracing::info!(
         reused,
         pending = remaining,
@@ -332,7 +338,7 @@ where
                     let (_, sense) = &chunk[0];
                     failures.push(DeferredSense::new(sense, model, &error));
                     unresolved.push((sense.word_id.as_i32(), sense.sense_order));
-                    super::failure_report::write(cache_path, &failures)?;
+                    write_failure_report(cache_path, &failures)?;
                 }
             }
             Err(error) => return Err(error),
@@ -351,7 +357,7 @@ where
         "batched classification throughput"
     );
     if !unresolved.is_empty() {
-        tracing::warn!(deferred = unresolved.len(), report = %super::failure_report::path_for(cache_path).display(),
+        tracing::warn!(deferred = unresolved.len(), report = %path_for(cache_path).display(),
             "classification incomplete; installed database must not change");
     }
     Ok(BatchSummary {
@@ -366,5 +372,5 @@ where
 mod tests;
 
 pub fn failure_report_path(cache: &Path) -> PathBuf {
-    super::failure_report::path_for(cache)
+    path_for(cache)
 }

@@ -1,3 +1,9 @@
+use super::FixtureClient;
+use std::ffi::OsStr;
+use std::fs::write;
+
+use std::path::Path;
+
 use std::env::var_os;
 use std::fs::{create_dir_all, read, read_to_string};
 use std::process::id;
@@ -21,14 +27,14 @@ pub fn valid_artifact_name(value: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
 }
 
-pub fn setup_failure(directory: &std::path::Path, name: &str, error: &HarnessError) {
+pub fn setup_failure(directory: &Path, name: &str, error: &HarnessError) {
     eprintln!("Harness setup failed: {error}");
-    if let Err(write_error) = std::fs::write(directory.join(name), error.to_string()) {
+    if let Err(write_error) = write(directory.join(name), error.to_string()) {
         eprintln!("Setup diagnostic write failed: {write_error}");
     }
 }
 
-pub fn suite_start_failure(directory: &std::path::Path, error: &HarnessError) -> HarnessResult<()> {
+pub fn suite_start_failure(directory: &Path, error: &HarnessError) -> HarnessResult<()> {
     let result = json!({
         "schema": "zipeek-e2e-suite-v1",
         "passed": 0,
@@ -36,11 +42,11 @@ pub fn suite_start_failure(directory: &std::path::Path, error: &HarnessError) ->
         "infrastructure_failures": [error.to_string()],
         "scenarios": [],
     });
-    std::fs::write(
+    write(
         directory.join("suite.json"),
         serde_json::to_vec_pretty(&result).map_err(|error| error.to_string())?,
     )?;
-    std::fs::write(
+    write(
         directory.join("summary.txt"),
         format!("Suite startup failed: {error}"),
     )?;
@@ -61,7 +67,7 @@ pub fn run_directory(suite: &str) -> HarnessResult<PathBuf> {
 
 pub async fn diagnostics(context: &ScenarioContext) {
     if var_os("ZIPEEK_E2E_CAPTURE_AI_REQUESTS").as_deref()
-        == Some(std::ffi::OsStr::new("1"))
+        == Some(OsStr::new("1"))
     {
         capture_ai_requests(context).await;
     }
@@ -69,11 +75,11 @@ pub async fn diagnostics(context: &ScenarioContext) {
 }
 
 async fn capture_ai_requests(context: &ScenarioContext) {
-    let result = super::FixtureClient::from_ai_url(&context.ai_url);
+    let result = FixtureClient::from_ai_url(&context.ai_url);
     match result {
         Ok(client) => match client.requests().await {
             Ok(records) => {
-                if let Err(error) = std::fs::write(
+                if let Err(error) = write(
                     context.artifacts.join("ai-fixture-requests.json"),
                     records.to_string(),
                 ) {
@@ -94,7 +100,7 @@ async fn capture_browser_diagnostics(context: &ScenarioContext) {
     {
         Ok(result) => match result.convert::<String>() {
             Ok(text) => {
-                if let Err(error) = std::fs::write(context.artifacts.join("browser.json"), text) {
+                if let Err(error) = write(context.artifacts.join("browser.json"), text) {
                     eprintln!("Diagnostic write failed: {error}");
                 }
             }
@@ -144,7 +150,7 @@ pub async fn failure(context: &ScenarioContext, message: &str) {
 }
 
 pub fn case_result(
-    directory: &std::path::Path,
+    directory: &Path,
     status: &str,
     phase: &str,
     error: Option<&str>,
@@ -236,7 +242,7 @@ pub fn case_result(
         "execution_status": if assertion_status == "passed" { "passed" } else { "failed" },
         "failure_screenshot": directory.join("failure.png").is_file(),
     });
-    std::fs::write(
+    write(
         directory.join("scenario.json"),
         serde_json::to_vec_pretty(&result).map_err(|error| error.to_string())?,
     )?;
@@ -245,7 +251,7 @@ pub fn case_result(
 }
 
 fn write_agent_feedback(
-    directory: &std::path::Path,
+    directory: &Path,
     result: &serde_json::Value,
 ) -> HarnessResult<()> {
     let scenario = result["scenario"].as_str().unwrap_or("unknown");
@@ -308,7 +314,7 @@ fn write_agent_feedback(
         }
     }
     report.push_str("\nThis report is based on recorded assertions and artifacts. Video frames have not been interpreted automatically.\n");
-    std::fs::write(directory.join("agent-feedback.md"), report)?;
+    write(directory.join("agent-feedback.md"), report)?;
     Ok(())
 }
 

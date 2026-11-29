@@ -1,3 +1,78 @@
+## R711 WIP - Unicode radical source integration (2026-11-29)
+
+- Pinned Unicode 17.0.0 `CJKRadicals.txt`, `Unihan.zip`, extracted `Unihan_IRGSources.txt` and Unicode License V3 in the existing generator source manifest.
+- Added generator import for radicals, alternate radical forms, character associations and total stroke counts, and a deterministic source preparation script.
+- Removed the editorial `sense_curations` overlay table. Classifier tables remain unpopulated until source-specific parsing is implemented.
+- Static source and Unicode-content checks only. Cargo, DuckDB generation and WASM tests were not run.
+
+## R711 WIP - Classifier and Unicode radical schema preparation (2026-11-29)
+
+- Extended the regenerable DuckDB schema with classifiers, attested word/sense classifier links, variant-preserving Unicode radical forms, radical-stroke metadata, and optional curated sense presentation.
+- Documented exact version-pinned Unicode and candidate classifier inputs with licence/provenance checks. No external data was ingested; no database was regenerated.
+- Manual CC-CEDICT editorial work remains in a separate agent session. Native DuckDB, Rust and WASM validation pending.
+
+## R710 WIP: Hanzi Writing workspace architecture (2026-11-29, unverified)
+
+- Consolidated Hanzi Writing action adapters into `practice/commands.rs`, with typed target selection and unchanged reducer dispatch behavior.
+- Added `practice/view_state.rs` for pure, character-scoped status, feedback, progress and E2E counter derivation.
+- Consolidated assistance configuration and epoch-timer hooks in `practice/lifecycle.rs`; moved canvas paint/resize effect into `practice/canvas_input.rs`.
+- Reused one reducer reset helper for Select, Loading, Load, Undo and Clear while retaining epoch invalidation and original session transition semantics.
+- Added unit tests for stale character presentation, active progress and cancellation of pending assistance/replay on loading.
+- No dependencies, browser storage formats, routes, or user-facing controls changed intentionally. ZIP integrity and source-diff checks only; Cargo, Rustfmt, WASM and browser E2E not run.
+
+## R710 WIP: build fixes and ten Yew presentation boundaries (2026-11-29)
+
+- Corrected production imports for `ExerciseInstance` in `zipeek-ai-protocol::prompts::exercise_simulation` and `BTreeMap` in `zipeek-tts-stt::candle_streaming_stt::zipformer32`, resolving the two E0425 diagnostics in the user-supplied native build log. Compilation of this checkpoint remains unverified.
+- Refactored ten Yew component areas: Tone Detective, Cloud Match, Market Bargain, Image Server Settings, Sentence Translator, Personal Backup, Crossword, Write Hanzi, Vocabulary Exercise, and Vocabulary Explorer.
+- Extracted six typed/presentational subcomponents within those areas: `ToneDetectiveWelcome`, `CloudMatchNavigation`, `ImageServiceFeedback`, `BackupExportActions`, `WriteHanziRouteStatus`, and `VocabularySearchSuggestions`.
+- Added or clarified `data-component`, `data-state`, and selected `data-action` markers for lifecycle and E2E assertions while preserving existing legacy selectors and callback ownership.
+- No dependency changes, schema changes, or intentional gameplay, persistence, or assessment behavior changes.
+- ZIP layout and modified-file contents are statically verifiable; native/WASM compilation, Clippy, Rustfmt and browser E2E are **not run** in this environment. Confirm corrected native build and full browser workflow before accepting.
+
+## R710 WIP - Configurable Type exercise (2026-11-29)
+
+- Consolidated `TypePinyin` into `TypeExercise` (`type`) with typed prompt and answer options for Pinyin, Hanzi, English gloss and dictionary-backed Chinese meaning.
+- Reused `ChineseTextInput`, existing Practice checkbox controls and a new shared `PracticeChoice` radio control. Assessment is pure and keyed by answer representation; Yew remains responsible for retry/review and session progress.
+- Updated the Practice setup reducer, registry, session options/validation, dictionary evidence ID, and E2E selectors. Existing `type-pinyin` sessions and saved profiles are intentionally not migrated under `AGENTS.md` policy.
+- Added unit tests for configuration validity, glossary comparisons and prompt isolation, and selector-oriented E2E changes. Builds, Rustfmt, Clippy, and browser tests have not run in this environment.
+
+## R710 WIP - Native-IME-safe shared Chinese input (2026-11-29, unverified)
+
+- Added reusable typed `ChineseTextInput` (Hanzi/Pinyin modes, single-line/multiline, controlled text, optional Enter commit and composition notifications). Local reducer owns only the IME draft/composition state; no global context or provider added.
+- Reused it in authored Hanzi fill-blank/dictation, Spot Mistake and Type Pinyin, preserving feature-owned scoring and retry behavior. Added stable widget selectors and native reducer tests.
+- Retained native Windows/mobile IME candidate rendering; no built-in candidate engine or new dependencies. Enabled `web-sys/CompositionEvent` for typed callbacks.
+- Rustfmt, native/WASM checks, Clippy and browser E2E not run in this environment. R709 accumulated compiler verification also remains outstanding.
+
+## R709 WIP - Residual qualified-path cleanup (20261129-173736 UTC; unverified)
+
+- Reviewed the 236 matches from the previous final-audit inventory and shortened 153 unambiguous implementation references in 84 Rust files.
+- Imported ordinary application functions, enum types, test utilities, browser types and standard-library symbols at module or test-module scope. Aliased overlapping GeoAssets and AI-protocol functions.
+- Left 83 previous-inventory matches unchanged where an existing name, scope, macro, or intentional namespace makes a direct import inappropriate. These are not all violations.
+- No dependency or intentional behavior changes. Source inspection and archive integrity are the only verification available here; Cargo, Rustfmt, native/WASM compilation, Clippy and browser E2E were not run.
+
+## R709 WIP - Explicit import final audit (20261129-173258 UTC, unverified)
+
+- Shortened 223 qualified expressions in 87 Rust source files without dependency changes.
+- Used explicit aliases for `std::error::Error`, `std::io::Error`, `std::io::Result`, and other ambiguous symbols.
+- Kept namespace-oriented API calls, macro definitions, visibility expressions and conflicting or scoped paths qualified.
+- Static source/ZIP verification only. Rustfmt, native/WASM compilation, Clippy and browser E2E checks remain outstanding.
+
+## R709 WIP - Application-level explicit imports (20261129-171850 UTC; unverified)
+
+- Normalized 132 qualified references across 78 Rust files, covering course-progress and practice-setup functions, Hanzi Writing UI helpers, browser interop types, DB-generation utilities, E2E page objects, and other application boundaries.
+- Used module-level imports for non-ambiguous implementation references. Deliberately retained `serde_json` namespace calls, error/result type qualifications, module visibility paths, and test-only references when importing at production scope would be inappropriate.
+- Did not modify dependencies or intentionally alter game logic, persisted formats, or browser behaviors.
+- Import normalization is source-reviewed only. Run `cargo fmt --all --check`, native workspace checks, targeted WASM checks, and browser E2E tests before calling this checkpoint verified.
+- Full archive: `zipeek-R709-WIP-explicit-import-application-boundaries-20261129-171850.zip`.
+
+## R709 WIP: application and standard-library explicit-import continuation (20261129-171223 UTC)
+
+- Continued from `zipeek-R708-WIP-explicit-import-stdlib-continuation-20261129-170205.zip`; R708 remains a build-unverified WIP rather than an accepted release.
+- Shortened 128 qualified implementation expressions across 60 distinct Rust files. Imported individual functions, enums, types and constants at module scope, including test-local imports where needed.
+- Normalized remaining call sites involving `zipeek_exercises`, `zipeek_ai_protocol`, course-pedagogy helpers, database prepared queries, filesystem/path APIs, and browser interop utilities.
+- Retained fully qualified paths for namespace-oriented serialization and logging, error-trait/type disambiguation, visibility restrictions, and locations with potential symbol collisions. No dependency or intentional behavior changes.
+- Static source/diff, import-scope and ZIP integrity checks only. Rustfmt, Cargo native/WASM compilation, Clippy and browser E2E were not run in this environment. Verify before accepting R709.
+
 ## R707 WIP: Word Spotlight header and Browse focus selectors (2026-11-29)
 
 - Extracted Word Spotlight Hanzi, traditional variant, pinyin and copy/listen controls into the typed `WordSpotlightHeader` component. The parent still owns clipboard effects, mounted-state guards and word loading.
@@ -280,3 +355,13 @@ This checkpoint shortens repeated qualified paths for course progress, environme
 - Normalized unambiguous filesystem, environment, time, path, I/O error-kind and collection imports in 71 Rust files.
 - Avoided import-name collisions and preserved remaining qualified references where the short name was already owned by a different symbol.
 - No dependency changes or intentional behavior changes. Rustfmt, native/WASM compilation and browser E2E remain unverified in this delivery environment.
+
+## R709 WIP targeted import coverage (20261129-172831 UTC)
+
+- Shortened 177 implementation-path occurrences across 73 Rust files, retaining intentional qualified error and I/O namespaces.
+- Corrected nested module and test-scoped imports and retained the prior source/asset layout.
+- No dependencies or behavior changes intended. Rustfmt, native/WASM compilation, Clippy, and browser E2E remain unverified.
+
+## R711 WIP - Lexical knowledge schema foundation
+
+Added schema-only tables for source provenance, radicals/forms, character component relationships, character stroke references, expressions and examples; documented input-contract and licensing decisions. No new input sources, generated DuckDB artifacts, or runtime consumers are changed. Schema execution and browser verification have not run.

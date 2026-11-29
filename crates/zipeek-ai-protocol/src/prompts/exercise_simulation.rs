@@ -1,3 +1,5 @@
+use zipeek_exercises::session::ExerciseInstance;
+
 pub const VERSION: &str = "exercise-simulator-v2";
 
 pub const SYSTEM: &str = r#"You are a simulated learner participating in a Zipeek exercise test.
@@ -24,14 +26,13 @@ OUTPUT
 - If a valid answer is impossible, return a contract-compatible empty answer when supported.
 - Do not include a scoring judgment or a reasoning transcript."#;
 
-pub fn user(instance: &zipeek_exercises::session::ExerciseInstance) -> String {
+pub fn user(instance: &ExerciseInstance) -> String {
     instance.learner_context()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zipeek_exercises::session::ExerciseInstance;
 
     #[test]
     fn learner_prompt_contains_definition_and_only_visible_instance_content() {

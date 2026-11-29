@@ -1,13 +1,16 @@
+use super::practice::CONTINUE;
+use super::practice::QUICK_PATH;
+
 use zipeek_e2e::page_objects::{self, WebDriverActions, selectors::practice};
 
 use thirtyfour::prelude::*;
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
 
 mod selectors {
-    pub const QUICK: &str = super::practice::QUICK_PATH;
+    pub const QUICK: &str = QUICK_PATH;
     pub const EXERCISE: &str = super::practice::EXERCISE;
     pub const CHARACTER_BUILDER: &str = super::practice::CHARACTER_BUILDER;
-    pub const CONTINUE_SETUP: &str = super::practice::CONTINUE;
+    pub const CONTINUE_SETUP: &str = CONTINUE;
     pub const RETRY_OPTION: &str = "[data-practice-retry-incorrect]";
     pub const AUDIO_OPTION: &str = "[data-practice-show-audio]";
     pub const HINT_OPTION: &str = "[data-practice-pinyin-hint]";
@@ -130,21 +133,28 @@ async fn per_exercise_configuration_is_isolated(ctx: ScenarioContext) -> Harness
         .await?;
 
     config::toggle_exercise(driver, "character-builder").await?;
-    config::toggle_exercise(driver, "type-pinyin").await?;
+    config::toggle_exercise(driver, "type").await?;
     let selected = config::selected_exercises(driver).await?;
     zipeek_e2e::e2e_ensure!(selected.contains(&"character-builder".to_owned()));
-    zipeek_e2e::e2e_ensure!(selected.contains(&"type-pinyin".to_owned()));
+    zipeek_e2e::e2e_ensure!(selected.contains(&"type".to_owned()));
     driver
         .query_single(config::CONFIGURE_EXERCISES)
         .await?
         .click()
         .await?;
 
-    config::select_tab(driver, config::TYPE_PINYIN_TAB).await?;
+    config::select_tab(driver, config::TYPE_TAB).await?;
+    driver.query_single("[data-component='practice-type-settings']").await?;
+    driver.query_single("[data-type-answer-options] [data-practice-choice='hanzi']").await?.click().await?;
+    driver.query_single("[data-type-prompt-options] [data-practice-choice='english-meaning']:checked").await?;
+    driver.query_single("[data-type-answer-options] [data-practice-choice='english-gloss']").await?.click().await?;
+    driver.query_single("[data-type-prompt-options] [data-practice-choice='hanzi']:checked").await?;
+    driver.query_single("[data-type-answer-options] [data-practice-choice='pinyin']").await?.click().await?;
+    driver.query_single("[data-type-prompt-options] [data-practice-choice='hanzi']:checked").await?;
     zipeek_e2e::e2e_ensure!(!config::checkbox_checked(driver, config::RETRY).await?);
     zipeek_e2e::e2e_ensure!(
         driver.find_all_css(config::AUDIO).await?.is_empty(),
-        "Type pinyin does not support an audio-button preference"
+        "Type exercise does not support an audio-button preference"
     );
     config::set_checkbox(driver, config::RETRY, true).await?;
     config::set_checkbox(driver, selectors::HINT_OPTION, true).await?;
@@ -152,17 +162,17 @@ async fn per_exercise_configuration_is_isolated(ctx: ScenarioContext) -> Harness
     config::select_tab(driver, config::CHARACTER_BUILDER_TAB).await?;
     zipeek_e2e::e2e_ensure!(
         !config::checkbox_checked(driver, config::RETRY).await?,
-        "Type pinyin retry must not affect Character Builder"
+        "Type exercise retry must not affect Character Builder"
     );
     zipeek_e2e::e2e_ensure!(!config::checkbox_checked(driver, config::AUDIO).await?);
     config::set_checkbox(driver, config::RETRY, true).await?;
     config::set_checkbox(driver, config::AUDIO, true).await?;
     config::set_checkbox(driver, selectors::AUTO_CHECK_OPTION, true).await?;
 
-    config::select_tab(driver, config::TYPE_PINYIN_TAB).await?;
+    config::select_tab(driver, config::TYPE_TAB).await?;
     zipeek_e2e::e2e_ensure!(
         config::checkbox_checked(driver, config::RETRY).await?,
-        "Type pinyin retry preference should survive tab switching"
+        "Type exercise retry preference should survive tab switching"
     );
     zipeek_e2e::e2e_ensure!(
         config::checkbox_checked(driver, selectors::HINT_OPTION).await?,
@@ -197,17 +207,17 @@ async fn retry_incorrect_pinyin_without_advancing(ctx: ScenarioContext) -> Harne
         .await?
         .click()
         .await?;
-    let type_pinyin = driver
-        .query_single("[data-practice-exercise='type-pinyin']")
+    let type_exercise = driver
+        .query_single("[data-practice-exercise='type']")
         .await?;
-    if type_pinyin.attr("aria-pressed").await?.as_deref() != Some("true") {
-        type_pinyin.click().await?;
+    if type_exercise.attr("aria-pressed").await?.as_deref() != Some("true") {
+        type_exercise.click().await?;
     }
     let choices = driver.find_all_css(selectors::EXERCISE).await?;
     for choice in choices {
         let exercise = choice.attr("data-practice-exercise").await?;
         let selected = choice.attr("aria-pressed").await?.as_deref() == Some("true");
-        if exercise.as_deref() != Some("type-pinyin") && selected {
+        if exercise.as_deref() != Some("type") && selected {
             choice.click().await?;
         }
     }
@@ -216,34 +226,34 @@ async fn retry_incorrect_pinyin_without_advancing(ctx: ScenarioContext) -> Harne
         .await?
         .click()
         .await?;
-    config::select_tab(driver, config::TYPE_PINYIN_TAB).await?;
+    config::select_tab(driver, config::TYPE_TAB).await?;
     config::set_checkbox(driver, config::RETRY, true).await?;
     config::set_checkbox(driver, selectors::HINT_OPTION, true).await?;
     advance(driver).await?;
     advance(driver).await?;
     driver.query_single(selectors::START).await?.click().await?;
-    driver.query_single("[data-exercise='type-pinyin']").await?;
+    driver.query_single("[data-exercise='type']").await?;
 
     let input = driver
-        .query_single("[data-exercise='type-pinyin'] input[aria-label='Pinyin reading']")
+        .query_single("[data-exercise='type'] input[aria-label='Pinyin reading']")
         .await?;
     let hint = input.attr("placeholder").await?.unwrap_or_default();
     zipeek_e2e::e2e_ensure!(
-        !hint.is_empty() && hint != "Type pinyin with tone marks or tone numbers",
+        !hint.is_empty() && hint != "Type pinyin reading",
         "Pinyin hint should provide the configured reading"
     );
     input.send_keys("zzzzzz-invalid-pinyin").await?;
     driver
-        .query_single("[data-exercise='type-pinyin'] [data-exercise-check]")
+        .query_single("[data-exercise='type'] [data-exercise-check]")
         .await?
         .click()
         .await?;
     driver
-        .query_single("[data-exercise='type-pinyin'] [data-practice-retry-notice]")
+        .query_single("[data-exercise='type'] [data-practice-retry-notice]")
         .await?;
     zipeek_e2e::e2e_ensure!(
         driver
-            .find_all_css("[data-exercise='type-pinyin'] [data-exercise-continue]")
+            .find_all_css("[data-exercise='type'] [data-exercise-continue]")
             .await?
             .is_empty(),
         "Retry policy must not advance or display Continue after a wrong answer"
@@ -255,13 +265,13 @@ async fn retry_incorrect_pinyin_without_advancing(ctx: ScenarioContext) -> Harne
     );
     driver.refresh().await?;
     let input = driver
-        .query_single("[data-exercise='type-pinyin'] input[aria-label='Pinyin reading']")
+        .query_single("[data-exercise='type'] input[aria-label='Pinyin reading']")
         .await?;
     zipeek_e2e::e2e_ensure_eq!(
         input.attr("placeholder").await?.as_deref(),
         Some(hint.as_str())
     );
-    ctx.checkpoint("type-pinyin-retry-without-advance").await?;
+    ctx.checkpoint("type-retry-without-advance").await?;
     Ok(())
 }
 
@@ -634,7 +644,7 @@ async fn practice_answer_options() -> HarnessResult<()> {
         .await?;
     harness
         .run(
-            "type_pinyin_retry_stays_on_round",
+            "type_exercise_retry_stays_on_round",
             retry_incorrect_pinyin_without_advancing,
         )
         .await?;

@@ -1,3 +1,6 @@
+use std::env::temp_dir;
+use std::process::id;
+
 use std::fs;
 use std::{net::SocketAddr, sync::Arc};
 
@@ -34,7 +37,7 @@ async fn request(address: SocketAddr, method: &str, path: &str, body: &str) -> S
 
 #[tokio::test]
 async fn static_server_has_owned_lifecycle() {
-    let root = std::env::temp_dir().join(format!("zipeek-e2e-static-{}", std::process::id()));
+    let root = temp_dir().join(format!("zipeek-e2e-static-{}", id()));
     fs::create_dir_all(&root).unwrap();
     fs::write(root.join("index.html"), "static e2e probe").unwrap();
     let config = ServerConfig {
@@ -52,7 +55,7 @@ async fn static_server_has_owned_lifecycle() {
 
 #[tokio::test]
 async fn placeholder_image_server_has_owned_lifecycle() {
-    let dir = std::env::temp_dir().join(format!("zipeek-e2e-image-{}", std::process::id()));
+    let dir = temp_dir().join(format!("zipeek-e2e-image-{}", id()));
     let options = ImageServerOptions::placeholder("127.0.0.1:0".parse().unwrap(), dir.clone());
     let server = ImageServer::run(options).await.unwrap();
     let health = request(server.address(), "GET", "/health", "").await;
@@ -72,7 +75,7 @@ async fn placeholder_image_server_has_owned_lifecycle() {
 
 #[tokio::test]
 async fn image_server_accepts_a_complete_scene_prompt_and_rejects_oversized_prompts() {
-    let dir = std::env::temp_dir().join(format!("zipeek-e2e-image-prompt-{}", std::process::id()));
+    let dir = temp_dir().join(format!("zipeek-e2e-image-prompt-{}", id()));
     let server = ImageServer::run(ImageServerOptions::placeholder(
         "127.0.0.1:0".parse().unwrap(),
         dir.clone(),
@@ -119,7 +122,7 @@ async fn image_server_accepts_a_complete_scene_prompt_and_rejects_oversized_prom
 
 #[tokio::test]
 async fn image_fixture_allows_only_the_configured_browser_origin() {
-    let dir = std::env::temp_dir().join(format!("zipeek-e2e-image-cors-{}", std::process::id()));
+    let dir = temp_dir().join(format!("zipeek-e2e-image-cors-{}", id()));
     let mut options = ImageServerOptions::placeholder("127.0.0.1:0".parse().unwrap(), dir.clone());
     options.allowed_origins = vec!["http://127.0.0.1:31415".to_owned()];
     let server = ImageServer::run(options).await.unwrap();
@@ -158,7 +161,7 @@ fn ai_server_fixture_is_available_to_e2e() {
 #[tokio::test]
 async fn static_server_serves_assets_and_releases_its_port() {
     let root =
-        std::env::temp_dir().join(format!("zipeek-e2e-static-assets-{}", std::process::id()));
+        temp_dir().join(format!("zipeek-e2e-static-assets-{}", id()));
     fs::create_dir_all(root.join("assets")).unwrap();
     fs::write(root.join("index.html"), "<html>e2e app</html>").unwrap();
     fs::write(root.join("assets/app.js"), "window.e2eReady = true;").unwrap();
@@ -187,7 +190,7 @@ async fn static_server_serves_assets_and_releases_its_port() {
 #[tokio::test]
 async fn static_server_rejects_missing_build_root() {
     let root =
-        std::env::temp_dir().join(format!("zipeek-e2e-static-no-index-{}", std::process::id()));
+        temp_dir().join(format!("zipeek-e2e-static-no-index-{}", id()));
     fs::create_dir_all(&root).unwrap();
     let failure = StaticServer::run(ServerConfig {
         root: root.clone(),

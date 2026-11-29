@@ -1,3 +1,5 @@
+use crate::pages::practice::instruction::InstructionIcon;
+
 use crate::pages::practice::feedback::ContinueExerciseKind;
 use yew::prelude::*;
 use zipeek_core::Word;
@@ -74,7 +76,7 @@ pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
     );
     html! {
         <div class={element_classes_1} data-exercise="character-builder" data-auto-check={props.options.automatic_check.to_string()}>
-            <ExerciseSurface icon={crate::pages::practice::instruction::InstructionIcon::Arrange} instruction="">
+            <ExerciseSurface icon={InstructionIcon::Arrange} instruction="">
             <h2 class="text-3xl font-bold">{concise_prompt_meaning(&props.word).unwrap_or_default()}</h2>
             <selected_characters::SelectedCharacters
                 state={state.clone()} bank={bank.clone()} word={props.word.clone()} words={props.words.clone()}

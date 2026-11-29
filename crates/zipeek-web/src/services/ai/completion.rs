@@ -1,3 +1,6 @@
+use zipeek_ai_protocol::evaluation_json_schema;
+use zipeek_ai_protocol::sentence_pair_json_schema;
+
 use super::{AiRuntime, native_ai};
 use zipeek_ai_client::{AiClient, ResponseFormat, StreamUpdate};
 
@@ -162,12 +165,12 @@ impl AiRuntime {
         let (name, schema_value) = if evaluation {
             (
                 "translation_evaluation",
-                zipeek_ai_protocol::evaluation_json_schema(),
+                evaluation_json_schema(),
             )
         } else {
             (
                 "sentence_pair",
-                zipeek_ai_protocol::sentence_pair_json_schema(),
+                sentence_pair_json_schema(),
             )
         };
         let schema = ResponseFormat::strict_schema(name, schema_value);

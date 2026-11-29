@@ -1,3 +1,7 @@
+use std::io::Result as IoResult;
+use std::io::Error as IoError;
+use std::path::Path;
+
 use serde::Serialize;
 use std::{
     env,
@@ -43,13 +47,13 @@ pub(super) fn record_details(
 }
 
 fn write_record(
-    path: &std::path::Path,
+    path: &Path,
     model: &str,
     word_ids: &[(i32, i32)],
     response: &str,
     error: &str,
     diagnostics: &str,
-) -> std::io::Result<()> {
+) -> IoResult<()> {
     if let Some(parent) = path.parent().filter(|dir| !dir.as_os_str().is_empty()) {
         fs::create_dir_all(parent)?;
     }
@@ -64,7 +68,7 @@ fn write_record(
         error: error.to_owned(),
         diagnostics: diagnostics.to_owned(),
     };
-    let mut bytes = serde_json::to_vec(&record).map_err(std::io::Error::other)?;
+    let mut bytes = serde_json::to_vec(&record).map_err(IoError::other)?;
     bytes.push(b'\n');
     let mut file = OpenOptions::new().create(true).append(true).open(path)?;
     file.write_all(&bytes)?;

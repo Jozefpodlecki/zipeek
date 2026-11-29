@@ -1,3 +1,6 @@
+use web_sys::console::error_1;
+use js_sys::global;
+
 use js_sys::Reflect;
 
 use std::{cell::RefCell, rc::Rc};
@@ -29,10 +32,10 @@ fn respond(scope: &DedicatedWorkerGlobalScope, runtime: &mut WorkerRuntime, data
     match serde_wasm_bindgen::to_value(&reply) {
         Ok(value) => {
             if let Err(error) = scope.post_message(&value) {
-                web_sys::console::error_1(&error);
+                error_1(&error);
             }
         }
-        Err(error) => web_sys::console::error_1(&JsValue::from_str(&format!(
+        Err(error) => error_1(&JsValue::from_str(&format!(
             "could not encode worker response: {error}"
         ))),
     }
@@ -40,7 +43,7 @@ fn respond(scope: &DedicatedWorkerGlobalScope, runtime: &mut WorkerRuntime, data
 
 #[wasm_bindgen]
 pub fn start_worker(pending: Array) -> Result<(), JsValue> {
-    let scope: DedicatedWorkerGlobalScope = js_sys::global().dyn_into()?;
+    let scope: DedicatedWorkerGlobalScope = global().dyn_into()?;
     let runtime = Rc::new(RefCell::new(WorkerRuntime::default()));
     let event_scope = scope.clone();
     let event_runtime = Rc::clone(&runtime);

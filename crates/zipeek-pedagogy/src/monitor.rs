@@ -1,3 +1,5 @@
+use std::mem::take;
+
 use std::collections::BTreeMap;
 
 use crate::WORKER_PROTOCOL_VERSION;
@@ -185,7 +187,7 @@ impl HealthMonitor {
             return Vec::new();
         }
         self.closed = true;
-        std::mem::take(&mut self.pending)
+        take(&mut self.pending)
             .into_keys()
             .map(|correlation_id| Resolution {
                 correlation_id,

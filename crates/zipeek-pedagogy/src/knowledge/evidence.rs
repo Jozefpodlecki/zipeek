@@ -1,3 +1,5 @@
+use super::KnowledgeCategory;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::{AssessmentEvent, AssessmentOutcome, KnowledgeDimension, KnowledgeEntityId};
@@ -78,7 +80,7 @@ pub fn validate_evidence(
         {
             return Err(EvidenceValidationError::InvalidDimension);
         }
-        if target.entity.category == super::KnowledgeCategory::Hanzi
+        if target.entity.category == KnowledgeCategory::Hanzi
             && target.dimension == KnowledgeDimension::Pronunciation
         {
             if authorization.required_readings.is_empty() {

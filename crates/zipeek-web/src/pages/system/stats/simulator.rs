@@ -1,7 +1,9 @@
+use super::data::GrammarRecord;
+
 use std::collections::HashMap;
 
 use std::collections::BTreeSet;
-pub(super) fn demo_grammar_catalog() -> Vec<super::data::GrammarRecord> {
+pub(super) fn demo_grammar_catalog() -> Vec<GrammarRecord> {
     let source =
         include_str!("../../../../../../docs/learning-practice/GRAMMAR_TEACHING_INDEX.tsv");
     source
@@ -20,7 +22,7 @@ pub(super) fn demo_grammar_catalog() -> Vec<super::data::GrammarRecord> {
             if teaching_id.is_empty() || pattern.is_empty() {
                 return None;
             }
-            Some(super::data::GrammarRecord {
+            Some(GrammarRecord {
                 id: teaching_id.to_owned(),
                 pattern: pattern.to_owned(),
                 description: if kind == "unclassified" {

@@ -1,3 +1,6 @@
+use super::duckdb_api::DuckDbConnection;
+use super::prepared::execute_prepared;
+
 use js_sys::Array;
 use serde::Deserialize;
 use wasm_bindgen::JsValue;
@@ -135,7 +138,7 @@ impl PersonalLearningHistory {
 }
 
 async fn history_table_exists(
-    connection: &super::duckdb_api::DuckDbConnection,
+    connection: &DuckDbConnection,
 ) -> Result<bool, DbError> {
     let tables = connection
         .query(HISTORY_TABLE_EXISTS)
@@ -149,7 +152,7 @@ async fn history_table_exists(
 }
 
 async fn history_rows(
-    connection: &super::duckdb_api::DuckDbConnection,
+    connection: &DuckDbConnection,
 ) -> Result<HistoryRows, DbError> {
     let result = connection
         .query(READ_HISTORY_ROWS)
@@ -264,7 +267,7 @@ async fn commit_locked(document: &Document, id: &str, evidence: &str) -> Result<
         let params = Array::new();
         params.push(&JsValue::from_str(id));
         params.push(&JsValue::from_str(evidence));
-        super::prepared::execute_prepared(
+        execute_prepared(
             connection,
             INSERT_PRACTICE_SESSION,
             &params,
@@ -284,7 +287,7 @@ async fn commit_locked(document: &Document, id: &str, evidence: &str) -> Result<
     let verified = async {
         let params = Array::new();
         params.push(&JsValue::from_str(id));
-        let result = super::prepared::execute_prepared(
+        let result = execute_prepared(
             &reopened.connection,
             VERIFY_PRACTICE_SESSION,
             &params,

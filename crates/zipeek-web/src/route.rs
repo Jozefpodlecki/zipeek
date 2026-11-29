@@ -1,3 +1,5 @@
+use crate::pages::courses::authored_grammar_title_for_slug;
+
 use yew::*;
 use yew_router::{Routable, prelude::Redirect};
 
@@ -178,7 +180,7 @@ impl Route {
             Self::PinyinCourse => "Pinyin & Pronunciation",
             Self::CourseLesson { .. } => "Pinyin lesson",
             Self::GrammarLesson { slug } => {
-                crate::pages::courses::authored_grammar_title_for_slug(slug)
+                authored_grammar_title_for_slug(slug)
                     .unwrap_or("Grammar lesson")
             }
             Self::GrammarExpanded { .. } => "Grammar lesson",

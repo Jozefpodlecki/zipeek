@@ -1,3 +1,16 @@
+use crate::db_ai_workflow::run as run_db_ai_workflow;
+use zipeek_db_gen::artifact::generate_with_cache;
+use zipeek_db_gen::llm::batch::failure_report_path;
+use zipeek_db_gen::llm::batch::plan as plan_batch;
+use zipeek_db_gen::llm::batch::run_with_client;
+use zipeek_db_gen::llm::classification::classify;
+use zipeek_db_gen::llm::classification::classify_many;
+use zipeek_db_gen::llm::classification::read_cache as read_classification_cache;
+
+use std::error::Error as StdError;
+use std::path::absolute;
+use zipeek_core::Word;
+
 use zipeek_db_gen::import::SourceSense;
 use zipeek_db_gen::llm::LlmClient;
 use zipeek_db_gen::llm::LlmClientConfig;
@@ -161,7 +174,7 @@ pub fn run_cli(command: Command) -> ExitCode {
             smoke,
             classify_only: _,
         } => {
-            return crate::db_ai_workflow::run(smoke);
+            return run_db_ai_workflow(smoke);
         }
         Command::Check => {}
     }
@@ -220,7 +233,7 @@ fn classify_live(
         eprintln!("Model and endpoint must be nonempty; timeout and limit must be positive");
         return ExitCode::FAILURE;
     }
-    let result = (|| -> Result<_, Box<dyn std::error::Error>> {
+    let result = (|| -> Result<_, Box<dyn StdError>> {
         let prepared = prepare(manifest)?;
         let imported = import_primary(&prepared)?;
         let runtime = tokio::runtime::Builder::new_current_thread()
@@ -232,7 +245,7 @@ fn classify_live(
             first_chunk_timeout_ms: timeout_ms,
             max_retries: retries,
         });
-        Ok(runtime.block_on(zipeek_db_gen::llm::batch::run_with_client(
+        Ok(runtime.block_on(run_with_client(
             &client,
             model,
             &imported.words,
@@ -250,7 +263,7 @@ fn classify_live(
                 summary.generated,
                 summary.remaining,
                 summary.deferred,
-                zipeek_db_gen::llm::batch::failure_report_path(cache).display(),
+                failure_report_path(cache).display(),
                 cache.display()
             );
             ExitCode::SUCCESS
@@ -263,10 +276,10 @@ fn classify_live(
 }
 
 fn smoke_sample(
-    words: &[zipeek_core::Word],
+    words: &[Word],
     senses: &[SourceSense],
     size: usize,
-) -> Result<Vec<(zipeek_core::Word, SourceSense)>, Box<dyn std::error::Error>> {
+) -> Result<Vec<(Word, SourceSense)>, Box<dyn StdError>> {
     use std::collections::BTreeMap;
     if size == 0 || size > 100 || senses.len() < size {
         return Err("AI smoke batch size must be 1..=100 and fit the imported senses".into());
@@ -299,7 +312,7 @@ fn ai_smoke(
         eprintln!("Model and endpoint must be nonempty; timeout positive; batch size 1..=100");
         return ExitCode::FAILURE;
     }
-    let result = (|| -> Result<_, Box<dyn std::error::Error>> {
+    let result = (|| -> Result<_, Box<dyn StdError>> {
         let prepared = prepare(manifest)?;
         let imported = import_primary(&prepared)?;
         let sample = smoke_sample(&imported.words, &imported.senses, batch_size)?;
@@ -313,14 +326,14 @@ fn ai_smoke(
             max_retries: retries,
         });
         let (first_word, first_sense) = &sample[0];
-        let single = runtime.block_on(zipeek_db_gen::llm::classification::classify(
+        let single = runtime.block_on(classify(
             &client,
             model,
             first_word,
             first_sense,
         ))?;
         tracing::info!(batch_size, "AI smoke submitting real dictionary senses");
-        let batch = runtime.block_on(zipeek_db_gen::llm::classification::classify_many(
+        let batch = runtime.block_on(classify_many(
             &client, model, &sample,
         ))?;
         Ok((single, batch.len()))
@@ -343,7 +356,7 @@ fn ai_smoke(
 }
 
 fn import_cedict_classifications(manifest: &Path, output: &Path) -> ExitCode {
-    let result = (|| -> Result<_, Box<dyn std::error::Error>> {
+    let result = (|| -> Result<_, Box<dyn StdError>> {
         let prepared = prepare(manifest)?;
         let imported = import_primary(&prepared)?;
         let data = manifest.parent().ok_or("missing data directory")?;
@@ -378,11 +391,11 @@ fn import_cedict_classifications(manifest: &Path, output: &Path) -> ExitCode {
 }
 
 fn classification_plan(manifest: &Path, model: &str, cache: &Path) -> ExitCode {
-    let result = (|| -> Result<_, Box<dyn std::error::Error>> {
+    let result = (|| -> Result<_, Box<dyn StdError>> {
         let prepared = prepare(manifest)?;
         let imported = import_primary(&prepared)?;
-        let cached = zipeek_db_gen::llm::classification::read_cache(cache)?;
-        Ok(zipeek_db_gen::llm::batch::plan(
+        let cached = read_classification_cache(cache)?;
+        Ok(plan_batch(
             &imported.words,
             &imported.senses,
             cached,
@@ -407,7 +420,7 @@ fn classification_plan(manifest: &Path, model: &str, cache: &Path) -> ExitCode {
 }
 
 fn generate_artifact(manifest: &Path, directory: &Path, cache: Option<&Path>) -> ExitCode {
-    let directory = match std::path::absolute(directory) {
+    let directory = match absolute(directory) {
         Ok(directory) => directory,
         Err(error) => {
             eprintln!(
@@ -418,7 +431,7 @@ fn generate_artifact(manifest: &Path, directory: &Path, cache: Option<&Path>) ->
         }
     };
     println!("Output directory: {}", directory.display());
-    match zipeek_db_gen::artifact::generate_with_cache(manifest, &directory, cache) {
+    match generate_with_cache(manifest, &directory, cache) {
         Ok(report) => {
             tracing::info!(path = %directory.display(), rows = report.rows,
                 size_bytes = report.files[0].size_bytes, sha256 = %report.files[0].sha256,

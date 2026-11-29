@@ -1,3 +1,6 @@
+use super::fts::create;
+use super::fts::verify;
+
 use crate::database::Transaction;
 use std::path::Path;
 
@@ -69,7 +72,7 @@ fn build(
     if read_snapshot(connection)? != expected {
         return Err(ArtifactError::LogicalMismatch { stage: "writing" });
     }
-    super::fts::create(connection)?;
+    create(connection)?;
     tracing::info!("Checkpointing artifact database");
     session.execute("CHECKPOINT")?;
     session.execute("USE memory")?;
@@ -99,7 +102,7 @@ pub fn verify_database(path: &Path) -> Result<LogicalSnapshot, ArtifactError> {
     session.execute("USE artifact")?;
     let snapshot = read_snapshot(connection)?;
     search::verify(connection)?;
-    super::fts::verify(connection)?;
+    verify(connection)?;
     session.execute("USE memory")?;
     session.execute("DETACH artifact")?;
     Ok(snapshot)

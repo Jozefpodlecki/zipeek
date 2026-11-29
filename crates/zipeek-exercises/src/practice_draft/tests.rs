@@ -1,3 +1,4 @@
+use zipeek_core::HskSystem;
 use crate::character_hunt::Difficulty;
 use crate::definition::PRACTICE_PLAYLIST_ORDER;
 
@@ -101,7 +102,7 @@ fn hsk_systems_do_not_conflate_advanced_levels() {
 
 #[test]
 fn draft_hsk_bands_follow_the_shared_system_catalog() {
-    for system in zipeek_core::HskSystem::ALL {
+    for system in HskSystem::ALL {
         for level in system.levels() {
             let band = HskBand::from_level(*level);
             assert_eq!(HskBand::new(band.system, band.level), Ok(band));
@@ -242,7 +243,7 @@ fn matching_defaults_to_hanzi_meaning_and_preserves_column_order() {
 #[test]
 fn vocabulary_exercises_have_distinct_configuration_tabs_and_remain_standalone() {
     for (id, expected_tab) in [
-        ("type-pinyin", "type-pinyin"),
+        ("type", "type"),
         ("character-builder", "character-builder"),
         ("word-mosaics", "word-mosaics"),
         ("fill-blank", "fill-blank"),
@@ -283,7 +284,7 @@ fn all_exercises_can_coexist_in_a_draft() {
 fn local_vocabulary_session_support_requires_fixed_count_and_hosted_types() {
     let mut draft = PracticeDraft::default();
     draft.exercise_ids = [
-        "type-pinyin".to_owned(),
+        "type".to_owned(),
         "character-builder".to_owned(),
         "word-mosaics".to_owned(),
     ]
@@ -316,7 +317,7 @@ fn authored_practice_modes_share_resumable_sessions_without_fake_scoring() {
         "sentence-builder",
         "sentence-transformation",
         "spot-mistake",
-        "type-pinyin",
+        "type",
     ] {
         draft.toggle_exercise(id).unwrap();
     }

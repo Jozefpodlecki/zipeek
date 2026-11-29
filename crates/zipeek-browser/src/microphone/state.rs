@@ -1,3 +1,5 @@
+use super::capture::stop_tracks;
+
 use js_sys::{Array, Function};
 use wasm_bindgen::{JsValue, closure::Closure};
 use web_sys::{AnalyserNode, AudioContext, BlobEvent, MediaRecorder, MediaStream, Url, Window};
@@ -84,7 +86,7 @@ impl State {
             self.window.clear_timeout_with_handle(deadline);
         }
         if let Some(stream) = self.stream.take() {
-            super::capture::stop_tracks(&stream);
+            stop_tracks(&stream);
         }
         if let Some(context) = self.context.take() {
             let _ = context.close();

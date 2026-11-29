@@ -1,3 +1,8 @@
+use crate::GeneratorError;
+
+use std::io::Error as IoError;
+use zipeek_db::native::Error as NativeDbError;
+
 use crate::database::DbError;
 use crate::database::StatementError;
 use crate::import::ImportError;
@@ -12,7 +17,7 @@ pub enum ArtifactError {
     #[error(transparent)]
     Classification(#[from] ClassificationError),
     #[error(transparent)]
-    Preparation(#[from] crate::GeneratorError),
+    Preparation(#[from] GeneratorError),
     #[error(transparent)]
     Database(#[from] DbError),
     #[error(transparent)]
@@ -22,7 +27,7 @@ pub enum ArtifactError {
         operation: &'static str,
         path: PathBuf,
         #[source]
-        source: std::io::Error,
+        source: IoError,
     },
     #[error("artifact output {path} already exists; use a fresh output directory")]
     ExistingOutput { path: PathBuf },
@@ -32,12 +37,12 @@ pub enum ArtifactError {
     Query {
         query: String,
         #[source]
-        source: zipeek_db::native::Error,
+        source: NativeDbError,
     },
     #[error("artifact write failed ({original}); rollback also failed: {rollback}")]
     Rollback {
         original: Box<ArtifactError>,
-        rollback: zipeek_db::native::Error,
+        rollback: NativeDbError,
     },
     #[error("artifact query {query} returned a NULL or missing result")]
     MissingValue { query: &'static str },

@@ -1,3 +1,7 @@
+use crate::e2e_ensure;
+use crate::e2e_ensure_eq;
+use super::round::mcq_correct_index;
+
 use crate::HarnessResult;
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
@@ -17,9 +21,9 @@ pub async fn option(driver: &WebDriver, index: usize) -> WebDriverResult<WebElem
 
 pub async fn answer(driver: &WebDriver, correct: bool) -> HarnessResult<()> {
     ready(driver).await?;
-    let correct_index = super::round::mcq_correct_index(driver).await?;
+    let correct_index = mcq_correct_index(driver).await?;
     let options = driver.find_all_css(OPTION_SELECTOR).await?;
-    crate::e2e_ensure_eq!(
+    e2e_ensure_eq!(
         options.len(),
         3,
         "MCQ must expose exactly three options before answering"
@@ -40,9 +44,9 @@ pub async fn answer(driver: &WebDriver, correct: bool) -> HarnessResult<()> {
 
 pub async fn assert_answer_locked(driver: &WebDriver) -> HarnessResult<()> {
     let options = driver.find_all_css(OPTION_SELECTOR).await?;
-    crate::e2e_ensure_eq!(options.len(), 3, "MCQ should render exactly three answers");
+    e2e_ensure_eq!(options.len(), 3, "MCQ should render exactly three answers");
     for (index, option) in options.iter().enumerate() {
-        crate::e2e_ensure!(
+        e2e_ensure!(
             !option.is_enabled().await?,
             "MCQ option {index} remained enabled after submitting an answer"
         );
@@ -50,7 +54,7 @@ pub async fn assert_answer_locked(driver: &WebDriver) -> HarnessResult<()> {
     let pressed = driver
         .find_all_css("[data-mcq-option][aria-pressed='true']")
         .await?;
-    crate::e2e_ensure_eq!(
+    e2e_ensure_eq!(
         pressed.len(),
         1,
         "Exactly one MCQ choice should be selected"
@@ -58,12 +62,12 @@ pub async fn assert_answer_locked(driver: &WebDriver) -> HarnessResult<()> {
     let correct_markers = driver
         .find_all_css("[data-mcq-answer-marker='correct']")
         .await?;
-    crate::e2e_ensure_eq!(
+    e2e_ensure_eq!(
         correct_markers.len(),
         1,
         "MCQ feedback must identify exactly one correct answer"
     );
-    crate::e2e_ensure!(
+    e2e_ensure!(
         driver
             .find_css("[data-mcq-answer-feedback]")
             .await?

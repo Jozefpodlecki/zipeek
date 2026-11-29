@@ -1,14 +1,18 @@
+use std::io::Error as IoError;
+use super::assertions::AssertionFailure;
+use std::time::SystemTimeError;
+
 use std::{error::Error, fmt};
 
 #[derive(Debug)]
 pub enum HarnessError {
-    Io(std::io::Error),
+    Io(IoError),
     Browser(Box<thirtyfour::error::WebDriverError>),
     DevTools(Box<thirtyfour::cdp::CdpError>),
     Task(tokio::task::JoinError),
-    Clock(std::time::SystemTimeError),
+    Clock(SystemTimeError),
     Lifecycle(String),
-    Assertion(super::assertions::AssertionFailure),
+    Assertion(AssertionFailure),
 }
 
 impl fmt::Display for HarnessError {
@@ -39,8 +43,8 @@ impl Error for HarnessError {
     }
 }
 
-impl From<std::io::Error> for HarnessError {
-    fn from(error: std::io::Error) -> Self {
+impl From<IoError> for HarnessError {
+    fn from(error: IoError) -> Self {
         Self::Io(error)
     }
 }
@@ -63,8 +67,8 @@ impl From<tokio::task::JoinError> for HarnessError {
     }
 }
 
-impl From<std::time::SystemTimeError> for HarnessError {
-    fn from(error: std::time::SystemTimeError) -> Self {
+impl From<SystemTimeError> for HarnessError {
+    fn from(error: SystemTimeError) -> Self {
         Self::Clock(error)
     }
 }
@@ -81,8 +85,8 @@ impl From<&str> for HarnessError {
     }
 }
 
-impl From<super::assertions::AssertionFailure> for HarnessError {
-    fn from(failure: super::assertions::AssertionFailure) -> Self {
+impl From<AssertionFailure> for HarnessError {
+    fn from(failure: AssertionFailure) -> Self {
         Self::Assertion(failure)
     }
 }
@@ -100,7 +104,7 @@ mod tests {
 
     #[test]
     fn assertion_errors_preserve_expected_and_actual_values() {
-        let failure = super::super::assertions::AssertionFailure {
+        let failure = super::AssertionFailure {
             kind: super::super::assertions::AssertionKind::Equal,
             expression: "page == 2",
             actual: "1".to_owned(),

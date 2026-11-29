@@ -1,3 +1,5 @@
+use zipeek_pedagogy::grammar::pinyin::example_pinyin;
+
 use super::progress::CourseProgressStore;
 #[cfg(test)]
 use crate::pages::learning::courses::curriculum::AUTHORED_GRAMMAR_SLUGS;
@@ -115,7 +117,7 @@ fn grammar_lesson(props: &GrammarLessonProps) -> Html {
                             <p class="leading-8">{point.explanation}</p>
                             <div class="space-y-2 rounded-xl border border-line bg-raised p-5">
                                 <p lang="zh-Hans" class="text-2xl font-semibold leading-relaxed">{point.example}</p>
-                                if let Some(pinyin) = zipeek_pedagogy::grammar::pinyin::example_pinyin(course_order, current) {
+                                if let Some(pinyin) = example_pinyin(course_order, current) {
                                     <p lang="zh-Latn" class="text-sm leading-6 text-muted">{pinyin}</p>
                                 }
                                 <div class="flex items-center justify-between gap-3">

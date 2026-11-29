@@ -1,3 +1,4 @@
+use std::thread::Builder;
 use std::{
     path::PathBuf,
     sync::{
@@ -139,7 +140,7 @@ impl TtsWorker {
         let (sender, mut receiver) = mpsc::channel(1);
         let status = Status::new(installed);
         let worker_status = status.clone();
-        std::thread::Builder::new()
+        Builder::new()
             .name("zipeek-qwen-tts".into())
             .spawn(move || {
                 let mut engine: Option<QwenTtsEngine> = None;
@@ -302,7 +303,7 @@ impl SttWorker {
         let (sender, mut receiver) = mpsc::channel(1);
         let status = Status::new(installed);
         let worker_status = status.clone();
-        std::thread::Builder::new()
+        Builder::new()
             .name("zipeek-qwen-stt".into())
             .spawn(move || {
                 let mut engine: Option<QwenAsrEngine> = None;

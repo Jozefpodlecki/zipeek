@@ -1,3 +1,5 @@
+use std::env::VarError;
+
 use std::env::var;
 use candle_core::{DType, Device, Tensor};
 
@@ -11,7 +13,7 @@ impl DevicePreference {
     pub fn from_env() -> Result<Self, &'static str> {
         match var("ZIPEEK_CANDLE_DEVICE").as_deref() {
             Ok("cpu") => Ok(Self::Cpu),
-            Ok("cuda") | Err(std::env::VarError::NotPresent) => Ok(Self::Cuda(0)),
+            Ok("cuda") | Err(VarError::NotPresent) => Ok(Self::Cuda(0)),
             _ => Err("ZIPEEK_CANDLE_DEVICE must be cpu or cuda"),
         }
     }

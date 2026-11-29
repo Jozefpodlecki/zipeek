@@ -1,3 +1,5 @@
+use std::mem::take;
+
 use std::str::from_utf8;
 
 use serde::Deserialize;
@@ -65,7 +67,7 @@ impl SseDecoder {
                     "AI streamed an excessively large event".to_owned(),
                 ));
             }
-            let mut line = std::mem::take(&mut self.pending);
+            let mut line = take(&mut self.pending);
             line.pop();
             if line.last() == Some(&b'\r') {
                 line.pop();

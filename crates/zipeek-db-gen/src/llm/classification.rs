@@ -1,3 +1,18 @@
+use super::LlmError;
+use super::cache_store::read_checkpoints;
+use super::recovery::classify_with_recovery;
+use zipeek_ai_protocol::prompts::classification::TAXONOMY_VERSION as PROTOCOL_TAXONOMY_VERSION;
+use zipeek_ai_protocol::prompts::classification::batch_system;
+use zipeek_ai_protocol::prompts::classification::batch_user;
+use zipeek_ai_protocol::prompts::classification::single_system;
+use zipeek_ai_protocol::prompts::classification::single_user;
+
+use std::io::Error as IoError;
+use crate::sha256_hex;
+
+use super::rejected_response::record_details;
+use zipeek_db::native::Error as NativeDbError;
+
 use std::collections::BTreeMap;
 
 use crate::database::Transaction;
@@ -16,27 +31,27 @@ use zipeek_core::Word;
 use super::LlmClient;
 
 pub const PROMPT_VERSION: &str = VERSION;
-pub const TAXONOMY_VERSION: u32 = zipeek_ai_protocol::prompts::classification::TAXONOMY_VERSION;
+pub const TAXONOMY_VERSION: u32 = PROTOCOL_TAXONOMY_VERSION;
 
 #[derive(Debug, Error)]
 pub enum ClassificationError {
     #[error("classification cache I/O: {0}")]
-    Io(#[from] std::io::Error),
+    Io(#[from] IoError),
     #[error("classification JSON: {0}")]
     Json(#[from] serde_json::Error),
     #[error("invalid classification: {0}")]
     Invalid(String),
     #[error("classification database write: {0}")]
-    Database(#[from] zipeek_db::native::Error),
+    Database(#[from] NativeDbError),
     #[error(
         "classification cache application failed ({original}); rollback also failed: {rollback}"
     )]
     Rollback {
         original: Box<ClassificationError>,
-        rollback: zipeek_db::native::Error,
+        rollback: NativeDbError,
     },
     #[error("classification model: {0}")]
-    Model(#[from] super::LlmError),
+    Model(#[from] LlmError),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -67,7 +82,7 @@ fn digest(sense: &SourceSense) -> String {
         sense.source_ref,
         sense.source_gloss_order,
     ]);
-    crate::sha256_hex(input.to_string().as_bytes())
+    sha256_hex(input.to_string().as_bytes())
 }
 
 #[cfg(test)]
@@ -213,7 +228,7 @@ pub async fn classify_many(
         .iter()
         .map(|(word, sense)| prompt_input(word, sense))
         .collect();
-    let prompt = zipeek_ai_protocol::prompts::classification::batch_user(&inputs);
+    let prompt = batch_user(&inputs);
     let response = client
         .complete_classification(
             model,
@@ -228,7 +243,7 @@ pub async fn classify_many(
         .map_err(ClassificationError::Invalid)
         .and_then(|output| parse_batch_response(&output, items))
         .map_err(|error| {
-            super::rejected_response::record_details(
+            record_details(
                 model,
                 &items
                     .iter()
@@ -300,7 +315,7 @@ impl CachedClassification {
 }
 
 pub fn system_prompt() -> String {
-    zipeek_ai_protocol::prompts::classification::batch_system()
+    batch_system()
 }
 
 fn prompt_input<'a>(word: &'a Word, sense: &'a SourceSense) -> ClassificationInput<'a> {
@@ -315,7 +330,7 @@ fn prompt_input<'a>(word: &'a Word, sense: &'a SourceSense) -> ClassificationInp
 }
 
 pub fn prompt(word: &Word, sense: &SourceSense) -> String {
-    zipeek_ai_protocol::prompts::classification::single_user(&prompt_input(word, sense))
+    single_user(&prompt_input(word, sense))
 }
 
 pub async fn classify(
@@ -332,7 +347,7 @@ pub async fn classify(
     if model.trim().is_empty() {
         return Err(ClassificationError::Invalid("model is empty".into()));
     }
-    let labels = super::recovery::classify_with_recovery(
+    let labels = classify_with_recovery(
         sense.word_id.as_i32(),
         sense.sense_order,
         || async {
@@ -340,7 +355,7 @@ pub async fn classify(
                 .complete_classification(
                     model,
                     &prompt(word, sense),
-                    &zipeek_ai_protocol::prompts::classification::single_system(),
+                    &single_system(),
                     classification_output(false),
                     batch_token_budget(1),
                 )
@@ -350,7 +365,7 @@ pub async fn classify(
                 .map_err(ClassificationError::Invalid)
                 .and_then(|output| parse_model_response(&output))
                 .map_err(|error| {
-                    super::rejected_response::record_details(
+                    record_details(
                         model,
                         &[(sense.word_id.as_i32(), sense.sense_order)],
                         &text,
@@ -397,7 +412,7 @@ pub fn read_cache(path: &Path) -> Result<Vec<CachedClassification>, Classificati
             ClassificationError::Invalid(format!("cache line {}: {error}", index + 1))
         })?);
     }
-    result.extend(super::cache_store::read_checkpoints(path)?);
+    result.extend(read_checkpoints(path)?);
     Ok(result)
 }
 

@@ -1,3 +1,6 @@
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
 use super::super::fixture::EvidenceStatus;
 use super::super::sections::DashboardTab;
 use super::{GrammarRecords, SessionRecords, WordRecords};
@@ -9,8 +12,8 @@ pub(in super::super) enum DataError {
     RequestFailed(String),
 }
 
-impl std::fmt::Display for DataError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for DataError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::Unavailable => formatter.write_str("Statistics data is unavailable."),
             Self::RejectedProjection => {

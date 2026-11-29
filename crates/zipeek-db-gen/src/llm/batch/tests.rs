@@ -1,3 +1,7 @@
+use std::io::Error as IoError;
+use std::process::id as process_id;
+use crate::llm::cache_store::records_directory;
+
 use std::env::temp_dir;
 
 use super::*;
@@ -45,7 +49,7 @@ fn malformed_batch_splits_and_saves_each_sense() {
     }
     let path = temp_dir().join(format!(
         "zipeek-batched-{}-{}.jsonl",
-        std::process::id(),
+        process_id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
@@ -109,7 +113,7 @@ fn malformed_batch_splits_and_saves_each_sense() {
     assert_eq!(batch_calls.load(Ordering::SeqCst), 3);
     assert_eq!(classification::read_cache(&path).unwrap().len(), 4);
     fs::remove_file(&path).unwrap();
-    fs::remove_dir_all(crate::llm::cache_store::records_directory(&path)).unwrap();
+    fs::remove_dir_all(records_directory(&path)).unwrap();
 }
 
 #[test]
@@ -142,7 +146,7 @@ fn successful_inference_is_saved_and_reused() {
     let (words, senses) = fixtures();
     let path = temp_dir().join(format!(
         "zipeek-batch-{}-{}.jsonl",
-        std::process::id(),
+        process_id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
@@ -198,7 +202,7 @@ fn successful_inference_is_saved_and_reused() {
     assert_eq!(second.generated, 0);
     assert_eq!(calls.load(Ordering::SeqCst), 1);
     fs::remove_file(&path).unwrap();
-    fs::remove_dir_all(crate::llm::cache_store::records_directory(&path)).unwrap();
+    fs::remove_dir_all(records_directory(&path)).unwrap();
 }
 
 #[test]
@@ -210,7 +214,7 @@ fn deferred_sense_does_not_block_later_senses_and_report_is_cleared_on_resume() 
     senses.push(next);
     let path = temp_dir().join(format!(
         "zipeek-deferred-{}-{}.jsonl",
-        std::process::id(),
+        process_id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
@@ -285,7 +289,7 @@ fn deferred_sense_does_not_block_later_senses_and_report_is_cleared_on_resume() 
     assert_eq!(second.deferred, 0);
     assert!(!report.exists());
     fs::remove_file(&path).unwrap();
-    fs::remove_dir_all(crate::llm::cache_store::records_directory(&path)).unwrap();
+    fs::remove_dir_all(records_directory(&path)).unwrap();
 }
 
 #[test]
@@ -293,7 +297,7 @@ fn transport_error_stops_immediately() {
     let (words, senses) = fixtures();
     let path = temp_dir().join(format!(
         "zipeek-transport-{}-{}.jsonl",
-        std::process::id(),
+        process_id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
@@ -309,7 +313,7 @@ fn transport_error_stops_immediately() {
         &path,
         "local",
         1,
-        |_word, _sense| async { Err(ClassificationError::Io(std::io::Error::other("disk error"))) },
+        |_word, _sense| async { Err(ClassificationError::Io(IoError::other("disk error"))) },
     ));
     assert!(matches!(result, Err(ClassificationError::Io(_))));
     assert!(!path.exists());
@@ -324,7 +328,7 @@ fn failed_inference_preserves_successful_checkpoint_for_resume() {
     senses.push(another);
     let path = temp_dir().join(format!(
         "zipeek-resume-{}-{}.jsonl",
-        std::process::id(),
+        process_id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
@@ -388,5 +392,5 @@ fn failed_inference_preserves_successful_checkpoint_for_resume() {
     assert_eq!(next.remaining, 0);
     assert_eq!(classification::read_cache(&path).unwrap().len(), 2);
     fs::remove_file(&path).unwrap();
-    fs::remove_dir_all(crate::llm::cache_store::records_directory(&path)).unwrap();
+    fs::remove_dir_all(records_directory(&path)).unwrap();
 }

@@ -1,3 +1,7 @@
+use super::context::use_loaded_section;
+use super::data::SectionPayload;
+use super::state::DashboardPreset;
+
 #[cfg(test)]
 use crate::pages::system::stats::data::demo_sessions_for_tests;
 #[cfg(test)]
@@ -237,10 +241,10 @@ impl Default for TileSelection {
 }
 
 impl TileSelection {
-    pub fn preset(preset: super::state::DashboardPreset) -> Self {
+    pub fn preset(preset: DashboardPreset) -> Self {
         let mut next = Self::default();
         match preset {
-            super::state::DashboardPreset::Focused => {}
+            DashboardPreset::Focused => {}
             DashboardPreset::Activity => {
                 next.visible.extend([
                     TileId::ActiveDates,
@@ -248,7 +252,7 @@ impl TileSelection {
                     TileId::GameSessions,
                 ]);
             }
-            super::state::DashboardPreset::Detailed => {
+            DashboardPreset::Detailed => {
                 next.visible.extend(TileId::ALL);
             }
         }
@@ -282,8 +286,8 @@ pub(super) struct ExtraTilesProps {
 
 #[function_component(ExtraTiles)]
 pub(super) fn extra_tiles(props: &ExtraTilesProps) -> Html {
-    let loaded = super::context::use_loaded_section();
-    let super::data::SectionPayload::Overview { words, sessions } = loaded.as_ref() else {
+    let loaded = use_loaded_section();
+    let SectionPayload::Overview { words, sessions } = loaded.as_ref() else {
         unreachable!("Overview projection expected")
     };
     let visible = props

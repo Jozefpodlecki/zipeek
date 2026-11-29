@@ -1,3 +1,4 @@
+use std::fmt::Debug;
 use std::collections::HashMap;
 
 use std::collections::{HashSet, VecDeque};
@@ -170,7 +171,7 @@ impl WorkerCoordinator {
     pub fn run_next<J>(&mut self, journal: &J, now_utc_ms: i64) -> RunOutcome
     where
         J: EvidenceJournal,
-        J::Error: std::fmt::Debug,
+        J::Error: Debug,
     {
         if !self.enabled {
             return RunOutcome::Disabled;

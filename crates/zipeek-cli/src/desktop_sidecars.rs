@@ -1,3 +1,7 @@
+use crate::database::hash_file as hash_dictionary_file;
+use crate::database::installed_native_dictionary;
+
+use std::env::consts::EXE_SUFFIX;
 use std::env::var_os;
 use std::{
     fs,
@@ -28,7 +32,7 @@ fn host_triple(output: &str) -> io::Result<&str> {
 
 fn stage_paths(root: &Path, release: bool, triple: &str) -> [(PathBuf, PathBuf); 3] {
     let profile = if release { "release" } else { "debug" };
-    let exe = std::env::consts::EXE_SUFFIX;
+    let exe = EXE_SUFFIX;
     let source_dir = root.join("target").join(profile);
     let destination_dir = root.join("crates/zipeek-app/binaries");
     SERVERS.map(|server| {
@@ -97,7 +101,7 @@ pub fn stage(root: &Path, release: bool) -> io::Result<()> {
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
     let triple = host_triple(&output)?;
     let paths = stage_paths(root, release, triple);
-    let dictionary = crate::database::installed_native_dictionary(root)
+    let dictionary = installed_native_dictionary(root)
         .map_err(|error| io::Error::other(error.to_string()))?;
     for (source, _) in &paths {
         let metadata = fs::metadata(source).map_err(|error| {
@@ -123,7 +127,7 @@ pub fn stage(root: &Path, release: bool) -> io::Result<()> {
     if !files_match(&dictionary.path, &installed_dictionary)? {
         let staged = dictionary_dir.join("hanzi.duckdb.staging");
         fs::copy(&dictionary.path, &staged)?;
-        let staged_hash = crate::database::hash_file(&staged)
+        let staged_hash = hash_dictionary_file(&staged)
             .map_err(|error| io::Error::other(error.to_string()))?;
         if staged_hash.0 != dictionary.size_bytes || staged_hash.1 != dictionary.sha256 {
             return Err(io::Error::other(

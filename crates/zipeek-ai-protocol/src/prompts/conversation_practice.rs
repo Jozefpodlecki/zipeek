@@ -1,3 +1,4 @@
+use crate::structured_schema::conversation_draft;
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::ai_narrative::{
     ConversationPractice, DialogueTurn, MAX_DIALOGUE_TURNS, MIN_DIALOGUE_TURNS,
@@ -145,7 +146,7 @@ mod tests {
             )
             .is_err()
         );
-        let schema = crate::structured_schema::conversation_draft();
+        let schema = conversation_draft();
         assert!(
             schema["properties"]["turns"]["items"]["properties"]
                 .get("correct_index")

@@ -1,3 +1,5 @@
+use crate::services::database::backend::initialize;
+
 use crate::appearance::AppearanceManager;
 use crate::services::ai::AiRuntime;
 use crate::services::database::backend::DatabaseBackend;
@@ -164,7 +166,7 @@ impl AppEnvironment {
         } else {
             DatabaseBackend::Browser
         };
-        crate::services::database::backend::initialize(backend)
+        initialize(backend)
             .map_err(AppEnvironmentError::DatabaseBackend)?;
 
         let ai = AiRuntime::new(

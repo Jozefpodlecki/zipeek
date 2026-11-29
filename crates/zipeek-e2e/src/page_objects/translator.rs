@@ -1,3 +1,5 @@
+use crate::HarnessResult;
+use crate::e2e_ensure_eq;
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
 
@@ -7,7 +9,7 @@ pub const INPUT: &str = "[data-translation-source]";
 pub const SUBMIT: &str = "[data-translate-submit]";
 pub const CLEAR: &str = "button[aria-label='Clear sentence']";
 
-pub async fn choose_direction(driver: &WebDriver, index: usize) -> crate::HarnessResult<()> {
+pub async fn choose_direction(driver: &WebDriver, index: usize) -> HarnessResult<()> {
     let choices = driver.find_all_css(DIRECTION).await?;
     let choice = choices.get(index).ok_or_else(|| {
         format!(
@@ -19,12 +21,12 @@ pub async fn choose_direction(driver: &WebDriver, index: usize) -> crate::Harnes
     let selected = driver
         .find_all_css(&format!("{DIRECTION}[aria-selected='true']"))
         .await?;
-    crate::e2e_ensure_eq!(
+    e2e_ensure_eq!(
         selected.len(),
         1,
         "Exactly one translation direction must be selected"
     );
-    crate::e2e_ensure_eq!(
+    e2e_ensure_eq!(
         driver
             .find_all_css(DIRECTION)
             .await?

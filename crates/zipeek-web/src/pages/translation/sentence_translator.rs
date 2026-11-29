@@ -1,3 +1,4 @@
+use wasm_bindgen_futures::JsFuture;
 mod controls;
 mod insights;
 mod results;
@@ -193,7 +194,7 @@ pub fn sentence_translator_page() -> Html {
             state.dispatch(TranslatorAction::CopyStatus("Copying…".to_owned()));
             let ai_client = ai_client.clone();
             spawn_local(async move {
-                let message = wasm_bindgen_futures::JsFuture::from(clipboard.write_text(&text))
+                let message = JsFuture::from(clipboard.write_text(&text))
                     .await
                     .map(|_| "Copied translation to clipboard.")
                     .unwrap_or("Clipboard is unavailable or permission denied. Select and copy the translation manually.");

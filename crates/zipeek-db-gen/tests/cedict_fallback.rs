@@ -1,3 +1,5 @@
+use std::error::Error as StdError;
+use zipeek_core::normalize_for_comparison;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -15,7 +17,7 @@ const CEDICT: &[u8] = include_bytes!("fixtures/fallback/cedict.u8");
 
 #[test]
 fn fallback_only_fills_empty_primary_glosses_and_preserves_every_other_field()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let mut imported = parse_hsk(PRIMARY)?;
     let original = imported.words.clone();
     let summary = apply_cedict_fallback(&mut imported, CEDICT)?;
@@ -74,7 +76,7 @@ fn fallback_only_fills_empty_primary_glosses_and_preserves_every_other_field()
 
 #[test]
 fn fallback_is_deterministic_and_never_replaces_primary_glosses()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let mut first = parse_hsk(PRIMARY)?;
     let mut second = first.clone();
     assert_eq!(
@@ -96,7 +98,7 @@ fn fallback_is_deterministic_and_never_replaces_primary_glosses()
 
 #[test]
 fn display_tone_marks_can_match_without_rewriting_the_source_pinyin()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let mut imported = parse_hsk(PRIMARY)?;
     let word = imported
         .words
@@ -138,7 +140,7 @@ fn malformed_fallback_data_reports_the_source_line_and_reason() {
 }
 
 #[test]
-fn empty_fallback_retains_null_and_does_not_drop_readings() -> Result<(), Box<dyn std::error::Error>>
+fn empty_fallback_retains_null_and_does_not_drop_readings() -> Result<(), Box<dyn StdError>>
 {
     let mut imported = parse_hsk(PRIMARY)?;
     let before = imported.words.clone();
@@ -151,7 +153,7 @@ fn empty_fallback_retains_null_and_does_not_drop_readings() -> Result<(), Box<dy
 
 #[test]
 fn verified_pipeline_applies_fallback_before_sql_insertion()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let manifest =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fallback/MANIFEST.toml");
     let prepared = prepare(&manifest)?;
@@ -176,7 +178,7 @@ fn verified_pipeline_applies_fallback_before_sql_insertion()
 
 #[test]
 fn preserved_cedict_snapshot_parses_all_pinned_rows_and_keeps_primary_output()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/MANIFEST.toml");
     let prepared = prepare(&manifest)?;
     let cedict = prepared
@@ -202,7 +204,7 @@ fn preserved_cedict_snapshot_parses_all_pinned_rows_and_keeps_primary_output()
 
 #[test]
 fn non_hsk_cedict_entries_become_searchable_words_with_source_senses()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     use zipeek_db_gen::import::expand_with_cedict;
 
     let mut imported = parse_hsk(PRIMARY)?;
@@ -244,7 +246,7 @@ fn non_hsk_cedict_entries_become_searchable_words_with_source_senses()
 
 #[test]
 fn cedict_expansion_is_deterministic_and_does_not_duplicate_hsk_readings()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     use zipeek_db_gen::import::expand_with_cedict;
 
     let source = b"\xe8\xa1\x8c \xe8\xa1\x8c [xing2] /to walk/\n\xe6\x90\x96\xe6\xbb\x9a\xe6\xa8\x82 \xe6\x91\x87\xe6\xbb\x9a\xe4\xb9\x90 [yao2 gun3 yue4] /rock music/\n";
@@ -260,7 +262,7 @@ fn cedict_expansion_is_deterministic_and_does_not_duplicate_hsk_readings()
         .map(|word| {
             (
                 word.simplified.as_str(),
-                zipeek_core::normalize_for_comparison(
+                normalize_for_comparison(
                     word.pinyin_numeric.as_deref().unwrap_or(&word.pinyin),
                 ),
             )
@@ -272,7 +274,7 @@ fn cedict_expansion_is_deterministic_and_does_not_duplicate_hsk_readings()
 
 #[test]
 fn fallback_preparation_provides_individual_meaning_metadata_tables()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let manifest =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fallback/MANIFEST.toml");
     let prepared = prepare(&manifest)?;

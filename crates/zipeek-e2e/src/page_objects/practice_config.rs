@@ -1,10 +1,11 @@
+use crate::HarnessResult;
 use super::{WebDriverActions, selectors::practice};
 use thirtyfour::prelude::*;
 
 pub const QUICK_PATH: &str = "[data-practice-path='quick']";
 pub const CONFIGURE_EXERCISES: &str = "[data-practice-exercise-stage='configure']";
 pub const CHARACTER_BUILDER_TAB: &str = "[data-practice-config-tab='character-builder']";
-pub const TYPE_PINYIN_TAB: &str = "[data-practice-config-tab='type-pinyin']";
+pub const TYPE_TAB: &str = "[data-practice-config-tab='type']";
 pub const RETRY: &str = "[data-practice-retry-incorrect]";
 pub const AUDIO: &str = "[data-practice-show-audio]";
 
@@ -51,7 +52,7 @@ pub async fn checkbox_checked(driver: &WebDriver, selector: &str) -> WebDriverRe
         .await
 }
 
-pub async fn selected_exercises(driver: &WebDriver) -> crate::HarnessResult<Vec<String>> {
+pub async fn selected_exercises(driver: &WebDriver) -> HarnessResult<Vec<String>> {
     let mut selected = Vec::new();
     for element in driver.find_all_css(practice::SELECTED_EXERCISES).await? {
         if let Some(exercise) = element.attr("data-practice-exercise").await? {

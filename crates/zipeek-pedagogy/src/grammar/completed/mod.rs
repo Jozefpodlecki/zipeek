@@ -17,6 +17,7 @@ pub fn completed_course(region: usize) -> Option<&'static GrammarCourse> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::plan::planned_title;
     use super::*;
     use std::collections::BTreeSet;
 
@@ -30,7 +31,7 @@ mod tests {
             assert_eq!(course.id, format!("grammar-{region}"));
             assert_eq!(
                 course.title,
-                super::super::plan::planned_title(region).unwrap()
+                planned_title(region).unwrap()
             );
             assert!((5..=6).contains(&course.points.len()));
             for point in course.points {

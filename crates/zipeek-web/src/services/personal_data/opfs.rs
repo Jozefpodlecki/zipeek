@@ -1,3 +1,6 @@
+use super::backup::MAX_IMPORT_BYTES;
+use super::backup::parse;
+
 use crate::services::word_sets::WordSetId;
 
 use js_sys::{Array, Function, Object, Promise, Reflect};
@@ -92,7 +95,7 @@ async fn read_file(root: &JsValue, name: &str) -> Result<String, PersonalDataErr
         let size = property(&file, "size")?.as_f64().ok_or_else(|| {
             PersonalDataError::Opfs("Private snapshot size is unavailable".into())
         })?;
-        if !size.is_finite() || size < 0.0 || size > super::backup::MAX_IMPORT_BYTES as f64 {
+        if !size.is_finite() || size < 0.0 || size > MAX_IMPORT_BYTES as f64 {
             return Err(PersonalDataError::InvalidBackup(
                 "Backup exceeds the 2 MB limit".into(),
             ));
@@ -214,7 +217,7 @@ impl OpfsStore {
     }
 
     pub async fn save(&self, contents: &str) -> Result<String, PersonalDataError> {
-            super::backup::parse(contents)?;
+            parse(contents)?;
             let root = directory(&self.navigator).await?;
             write_file(&root, SNAPSHOT_FILE, contents).await?;
             Ok("Private browser snapshot saved. Keep a downloaded backup for device loss.".to_owned())
@@ -223,7 +226,7 @@ impl OpfsStore {
     pub async fn read(&self) -> Result<String, PersonalDataError> {
             let root = directory(&self.navigator).await?;
             let contents = read_file(&root, SNAPSHOT_FILE).await?;
-            super::backup::parse(&contents)?;
+            parse(&contents)?;
             Ok(contents)
         }
 

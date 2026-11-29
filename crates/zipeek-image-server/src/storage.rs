@@ -1,3 +1,5 @@
+use std::io::Result as IoResult;
+use std::io::Error as IoError;
 use std::io::ErrorKind;
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, sync::Arc};
@@ -18,18 +20,18 @@ pub struct StoredImage {
 }
 
 impl ImageStore {
-    pub async fn new(root: PathBuf) -> Result<Self, std::io::Error> {
+    pub async fn new(root: PathBuf) -> Result<Self, IoError> {
         tokio::fs::create_dir_all(&root).await?;
         Ok(Self {
             root: Arc::new(root),
         })
     }
 
-    fn extension(media_type: &str) -> std::io::Result<&'static str> {
+    fn extension(media_type: &str) -> IoResult<&'static str> {
         match media_type {
             "image/png" => Ok("png"),
             "image/svg+xml" => Ok("svg"),
-            _ => Err(std::io::Error::new(
+            _ => Err(IoError::new(
                 ErrorKind::InvalidInput,
                 "unsupported image media type",
             )),
@@ -40,7 +42,7 @@ impl ImageStore {
         self.root.join(format!("{id}.{extension}"))
     }
 
-    pub async fn put(&self, image: &StoredImage, data: &[u8]) -> std::io::Result<()> {
+    pub async fn put(&self, image: &StoredImage, data: &[u8]) -> IoResult<()> {
         let mut file = tokio::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -49,19 +51,19 @@ impl ImageStore {
         use tokio::io::AsyncWriteExt;
         file.write_all(data).await?;
         file.flush().await?;
-        let metadata = serde_json::to_vec_pretty(image).map_err(std::io::Error::other)?;
+        let metadata = serde_json::to_vec_pretty(image).map_err(IoError::other)?;
         tokio::fs::write(self.path(image.id, "json"), metadata).await?;
         Ok(())
     }
 
-    pub async fn get(&self, id: Uuid) -> std::io::Result<Option<(StoredImage, Vec<u8>)>> {
+    pub async fn get(&self, id: Uuid) -> IoResult<Option<(StoredImage, Vec<u8>)>> {
         let metadata = match tokio::fs::read(self.path(id, "json")).await {
             Ok(bytes) => bytes,
             Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(e),
         };
         let image: StoredImage =
-            serde_json::from_slice(&metadata).map_err(std::io::Error::other)?;
+            serde_json::from_slice(&metadata).map_err(IoError::other)?;
         let data = tokio::fs::read(self.path(id, Self::extension(&image.media_type)?)).await?;
         Ok(Some((image, data)))
     }

@@ -1,3 +1,6 @@
+use crate::HarnessResult;
+use crate::page_objects::browser::wait_for_hash_route;
+
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
 
@@ -17,14 +20,14 @@ fn region_id_for_slug(slug: &str) -> &'static str {
     }
 }
 
-pub async fn open_lesson(driver: &WebDriver, slug: &str) -> crate::HarnessResult<()> {
+pub async fn open_lesson(driver: &WebDriver, slug: &str) -> HarnessResult<()> {
     if !driver.is_present(PINYIN).await? {
         driver
             .query_named("a[href*='/courses/pinyin']", "Courses - open pinyin course")
             .await?
             .click()
             .await?;
-        crate::page_objects::browser::wait_for_hash_route(driver, "/courses/pinyin").await?;
+        wait_for_hash_route(driver, "/courses/pinyin").await?;
     }
 
     let region = region_id_for_slug(slug);
@@ -45,7 +48,7 @@ pub async fn open_lesson(driver: &WebDriver, slug: &str) -> crate::HarnessResult
         .click()
         .await?;
 
-    crate::page_objects::browser::wait_for_hash_route(driver, &format!("/courses/pinyin/{slug}"))
+    wait_for_hash_route(driver, &format!("/courses/pinyin/{slug}"))
         .await?;
     driver.query_named(LESSON, "Courses - open lesson").await?;
     Ok(())

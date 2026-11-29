@@ -1,3 +1,5 @@
+use zipeek_services::ServiceError;
+
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -64,7 +66,7 @@ pub(crate) fn desktop_lifecycle(props: &Props) -> Html {
                         })
                         .await?;
                     if task_cancelled.get() {
-                        return Ok::<(), zipeek_services::ServiceError>(());
+                        return Ok::<(), ServiceError>(());
                     }
                     *task_subscription.borrow_mut() = Some(listener);
                     let current = service.status().await?;

@@ -84,7 +84,7 @@ fn exercise_label(id: &str) -> &str {
         "listening-choice" => "Listening",
         "image-vocabulary" => "Picture vocabulary",
         "character-hunt" => "Character Hunt",
-        "type-pinyin" => "Type pinyin",
+        "type" => "Type exercise",
         "character-builder" => "Character builder",
         "word-mosaics" => "Word mosaics",
         "fill-blank" => "Fill in the Blank",

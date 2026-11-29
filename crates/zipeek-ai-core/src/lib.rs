@@ -228,7 +228,7 @@ mod tests {
             impl Wake for Noop {
                 fn wake(self: Arc<Self>) {}
             }
-            let waker = Waker::from(std::sync::Arc::new(Noop));
+            let waker = Waker::from(Arc::new(Noop));
             let mut cx = Context::from_waker(&waker);
             assert_eq!(
                 future.as_mut().poll(&mut cx),
@@ -250,7 +250,7 @@ mod tests {
             impl Wake for Noop {
                 fn wake(self: Arc<Self>) {}
             }
-            let waker = Waker::from(std::sync::Arc::new(Noop));
+            let waker = Waker::from(Arc::new(Noop));
             let mut cx = Context::from_waker(&waker);
             assert_eq!(future.as_mut().poll(&mut cx), Poll::Ready(Ok(())));
         }

@@ -1,3 +1,5 @@
+use crate::HskSystem;
+
 use super::*;
 use crate::{Hsk3Level, Word, WordId};
 
@@ -45,7 +47,7 @@ fn levels_default_in_selected_system_without_broadening() {
         let query = ParsedPracticeQuery::from_pairs([("hsk", system), ("level", entered)]);
         assert_eq!(query.filter.level.as_i32(), expected);
         assert_eq!(
-            query.filter.level.system() == crate::HskSystem::Hsk2,
+            query.filter.level.system() == HskSystem::Hsk2,
             system == "2.0"
         );
     }
@@ -53,12 +55,12 @@ fn levels_default_in_selected_system_without_broadening() {
 
 #[test]
 fn parsed_practice_levels_match_system_metadata() {
-    for system in crate::HskSystem::ALL {
+    for system in HskSystem::ALL {
         for level in system.levels() {
             let query = ParsedPracticeQuery::from_pairs([
                 (
                     "hsk",
-                    if system == crate::HskSystem::Hsk2 {
+                    if system == HskSystem::Hsk2 {
                         "2.0"
                     } else {
                         "3.0"

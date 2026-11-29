@@ -1,3 +1,4 @@
+use std::fs::read_to_string;
 use chrono::Utc;
 
 use serde_json::{Value, json};
@@ -283,6 +284,8 @@ pub fn pack(
 
 #[cfg(test)]
 mod tests {
+    use std::fs::File;
+
     use std::fs::{create_dir_all, read_dir, remove_dir_all, write};
     use std::env::temp_dir;
     use std::process::id;
@@ -345,7 +348,7 @@ mod tests {
         assert_eq!(clean(&root).unwrap(), 2);
         assert!(evidence.is_dir());
         assert_eq!(
-            std::fs::read_to_string(root.join("target/keep.txt")).unwrap(),
+            read_to_string(root.join("target/keep.txt")).unwrap(),
             "keep"
         );
         assert_eq!(clean(&root).unwrap(), 0);
@@ -403,7 +406,7 @@ mod tests {
         }
         let output = root.join("export.zip");
         pack(&root, None, Some(&output), false, None, true, false).unwrap();
-        let mut archive = zip::ZipArchive::new(std::fs::File::open(output).unwrap()).unwrap();
+        let mut archive = zip::ZipArchive::new(File::open(output).unwrap()).unwrap();
         assert!(archive.by_name("root-one/sample/scenario.json").is_ok());
         assert!(archive.by_name("root-two/sample/scenario.json").is_ok());
         let mut manifest = String::new();
@@ -449,7 +452,7 @@ mod tests {
                 || name == format!("zipeek-e2e-all-{after}.zip"),
             "unexpected evidence archive name: {name}"
         );
-        let mut archive = zip::ZipArchive::new(std::fs::File::open(&archives[0]).unwrap()).unwrap();
+        let mut archive = zip::ZipArchive::new(File::open(&archives[0]).unwrap()).unwrap();
         assert!(
             archive
                 .by_name("root-one/sample/video/recording.mp4")
@@ -482,7 +485,7 @@ mod tests {
         write(unrelated.join("failure.txt"), "must not export").unwrap();
         let output = root.join("evidence.zip");
         pack(&root, None, Some(&output), false, None, true, false).unwrap();
-        let mut archive = zip::ZipArchive::new(std::fs::File::open(output).unwrap()).unwrap();
+        let mut archive = zip::ZipArchive::new(File::open(output).unwrap()).unwrap();
         assert!(archive.by_name("root-one/scenario/summary.txt").is_ok());
         assert!(archive.by_name("other-folder/failure.txt").is_err());
         drop(archive);
@@ -510,7 +513,7 @@ mod tests {
         write(case.join("video/recording.mp4"), vec![3; 1024]).unwrap();
         let output = root.join("compact.zip");
         pack(&root, None, Some(&output), false, None, true, false).unwrap();
-        let mut archive = zip::ZipArchive::new(std::fs::File::open(&output).unwrap()).unwrap();
+        let mut archive = zip::ZipArchive::new(File::open(&output).unwrap()).unwrap();
         assert!(archive.by_name("root-evidence/broken/failure.txt").is_ok());
         assert!(archive.by_name("root-evidence/trunk.log").is_ok());
         assert!(
@@ -537,7 +540,7 @@ mod tests {
         drop(archive);
         let videos = root.join("with-videos.zip");
         pack(&root, None, Some(&videos), false, None, true, true).unwrap();
-        let mut archive = zip::ZipArchive::new(std::fs::File::open(videos).unwrap()).unwrap();
+        let mut archive = zip::ZipArchive::new(File::open(videos).unwrap()).unwrap();
         assert!(
             archive
                 .by_name("root-evidence/broken/video/recording.mp4")

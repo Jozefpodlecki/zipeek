@@ -1,3 +1,4 @@
+use crate::structured_schema::story_sentences;
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::ai_narrative::{
     MAX_PASSAGE_SENTENCES, MIN_PASSAGE_SENTENCES, StoryBuilder, StoryGap,
@@ -205,7 +206,7 @@ mod tests {
         assert_eq!(parsed, generated());
         assert!(serde_json::from_str::<StorySentences>(r#"{"sentences":[],"gaps":[]}"#).is_err());
         assert_eq!(
-            crate::structured_schema::story_sentences()["required"],
+            story_sentences()["required"],
             serde_json::json!(["sentences"])
         );
     }

@@ -1,3 +1,4 @@
+use std::io::copy as io_copy;
 use std::io::ErrorKind;
 use std::time::SystemTime;
 use std::process::id;
@@ -292,7 +293,7 @@ fn compress_candidate(root: &Path, candidate: &Path) -> Result<()> {
         let mut reader = fs::File::open(&source)?;
         let writer = fs::File::create(&temporary)?;
         let mut encoder = flate2::write::GzEncoder::new(writer, flate2::Compression::best());
-        std::io::copy(&mut reader, &mut encoder)?;
+        io_copy(&mut reader, &mut encoder)?;
         encoder.finish()?.sync_all()?;
         let (size, sha256) = hash_file(&temporary)?;
         let files = manifest["files"]

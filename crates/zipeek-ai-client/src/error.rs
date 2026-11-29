@@ -1,15 +1,19 @@
+use std::error::Error as StdError;
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
 use serde_json::Value;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AiClientError(pub String);
 
-impl std::fmt::Display for AiClientError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for AiClientError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         self.0.fmt(formatter)
     }
 }
 
-impl std::error::Error for AiClientError {}
+impl StdError for AiClientError {}
 
 fn status_explanation(status: reqwest::StatusCode) -> &'static str {
     match status.as_u16() {

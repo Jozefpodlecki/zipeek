@@ -1,5 +1,7 @@
 #![allow(unused)]
 #![allow(unused_imports)]
+use std::error::Error as StdError;
+use std::io::Error as IoError;
 use std::str::from_utf8;
 
 use std::{
@@ -18,7 +20,7 @@ const MAX_HEADER_BYTES: usize = 16 * 1024;
 #[derive(Debug)]
 pub enum SpeechClientError {
     InvalidInput(&'static str),
-    Transport(std::io::Error),
+    Transport(IoError),
     Protocol(&'static str),
     Service { status: u16, message: String },
 }
@@ -35,10 +37,10 @@ impl fmt::Display for SpeechClientError {
     }
 }
 
-impl std::error::Error for SpeechClientError {}
+impl StdError for SpeechClientError {}
 
-impl From<std::io::Error> for SpeechClientError {
-    fn from(error: std::io::Error) -> Self {
+impl From<IoError> for SpeechClientError {
+    fn from(error: IoError) -> Self {
         Self::Transport(error)
     }
 }

@@ -1,3 +1,5 @@
+use super::completed::completed_course;
+
 use super::curriculum::{GrammarCourse, GrammarPoint};
 
 include!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/generated/grammar_expansion_data.rs"));
@@ -5,7 +7,7 @@ include!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/generated/grammar_expansion_d
 pub fn expanded_course(region: usize) -> Option<&'static GrammarCourse> {
     match region {
         6..=20 => EXPANDED_COURSES.get(region - 6),
-        21..=100 => super::completed::completed_course(region),
+        21..=100 => completed_course(region),
         _ => None,
     }
 }

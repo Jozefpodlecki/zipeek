@@ -1,3 +1,6 @@
+use std::ffi::OsStr;
+use crate::page_objects::browser::navigate_hash;
+
 use std::env::{var, var_os};
 use std::io::ErrorKind;
 use std::time::{Duration, SystemTime};
@@ -62,7 +65,7 @@ impl ScenarioContext {
     }
 
     pub async fn navigate_in_app(&self, route: AppRoute) -> HarnessResult<()> {
-        crate::page_objects::browser::navigate_hash(&self.driver, &route.hash_path()).await
+        navigate_hash(&self.driver, &route.hash_path()).await
     }
 
     pub async fn checkpoint_visible(&self, label: &str, selector: &str) -> HarnessResult<()> {
@@ -74,7 +77,7 @@ impl ScenarioContext {
     }
 
     pub async fn checkpoint(&self, label: &str) -> HarnessResult<()> {
-        if var_os("ZIPEEK_E2E_RECORD").as_deref() == Some(std::ffi::OsStr::new("0")) {
+        if var_os("ZIPEEK_E2E_RECORD").as_deref() == Some(OsStr::new("0")) {
             return Ok(());
         }
         if !valid_checkpoint_label(label) {

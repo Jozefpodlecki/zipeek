@@ -1,3 +1,5 @@
+use web_sys::console::error_1;
+use web_sys::console::error_2;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use web_sys::{ErrorEvent, PromiseRejectionEvent, Window};
@@ -11,12 +13,12 @@ impl BrowserErrorMonitor {
     pub(crate) fn new(window: &Window) -> Self {
         let error = EventListener::new(window, "error", move |event| {
             if let Some(event) = event.dyn_ref::<ErrorEvent>() {
-                web_sys::console::error_1(&format!("Fatal: {}", event.message()).into());
+                error_1(&format!("Fatal: {}", event.message()).into());
             }
         });
         let rejection = EventListener::new(window, "unhandledrejection", move |event| {
             if let Some(event) = event.dyn_ref::<PromiseRejectionEvent>() {
-                web_sys::console::error_2(&"Unhandled rejection:".into(), &event.reason());
+                error_2(&"Unhandled rejection:".into(), &event.reason());
             }
         });
         Self {

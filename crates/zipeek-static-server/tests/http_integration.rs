@@ -1,3 +1,6 @@
+use std::env::temp_dir;
+use std::process::id;
+
 use std::fs::{create_dir, create_dir_all, remove_dir_all};
 use std::io::ErrorKind;
 use std::{
@@ -26,9 +29,9 @@ impl SiteFixture {
             .duration_since(UNIX_EPOCH)
             .expect("clock must be after Unix epoch")
             .as_nanos();
-        let root = std::env::temp_dir().join(format!(
+        let root = temp_dir().join(format!(
             "zipeek-static-integration-{}-{nonce}-{}",
-            std::process::id(),
+            id(),
             NEXT_FIXTURE.fetch_add(1, Ordering::Relaxed),
         ));
         create_dir(&root).unwrap();

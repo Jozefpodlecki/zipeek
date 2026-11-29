@@ -1,3 +1,5 @@
+use js_sys::global;
+
 use js_sys::{Array, Function, Object, Reflect};
 use wasm_bindgen::{JsCast, JsValue};
 
@@ -16,7 +18,7 @@ pub(super) fn call(object: &JsValue, name: &str, args: &Array) -> Result<JsValue
 }
 
 pub(super) fn constructor(name: &str, args: &Array) -> Result<Object, JsValue> {
-    let target = property(&js_sys::global(), name)?
+    let target = property(&global(), name)?
         .dyn_into::<Function>()
         .map_err(|_| JsValue::from_str(&format!("Browser constructor unavailable: {name}")))?;
     Reflect::construct(&target, args)?

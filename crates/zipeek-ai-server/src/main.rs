@@ -1,3 +1,4 @@
+use std::error::Error as StdError;
 use std::env::args;
 
 use std::{io, net::SocketAddr, sync::Arc};
@@ -30,7 +31,7 @@ fn bind_address(args: impl IntoIterator<Item = String>) -> io::Result<SocketAddr
 }
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
+async fn main() -> Result<(), Box<dyn StdError>> {
     let address = bind_address(args().skip(1))?;
     let config = LocalModelConfig::from_environment()
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;

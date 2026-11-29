@@ -1,3 +1,6 @@
+use super::speech_controller::SpeechSettingsController;
+use super::speech_controller::use_speech_settings_controller;
+
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -67,7 +70,7 @@ mod meter_tests {
 
 #[function_component(SpeechSettings)]
 pub(super) fn speech_settings() -> Html {
-    let super::speech_controller::SpeechSettingsController {
+    let SpeechSettingsController {
         local,
         tts_feedback,
         stt_feedback,
@@ -82,7 +85,7 @@ pub(super) fn speech_settings() -> Html {
         on_stop_recording,
         on_stt_test,
         on_cancel,
-    } = super::speech_controller::use_speech_settings_controller();
+    } = use_speech_settings_controller();
     html! {
         <section data-settings-speech="" class="rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-8 space-y-6">
             <div class="space-y-2">

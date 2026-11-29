@@ -1,3 +1,4 @@
+use std::sync::atomic::Ordering;
 use std::sync::atomic::AtomicBool;
 
 use candle_core::Tensor;
@@ -45,12 +46,12 @@ impl<E: StreamingFeatureEncoder, P: TokenPredictor> StreamingAsrPipeline<E, P> {
         if self.finalized {
             return Err("streaming ASR pipeline already finalized".into());
         }
-        if cancelled.load(std::sync::atomic::Ordering::Relaxed) {
+        if cancelled.load(Ordering::Relaxed) {
             return Err("streaming ASR inference cancelled".into());
         }
         self.pcm.push(packet)?;
         while let Some(chunk) = self.pcm.take_chunk() {
-            if cancelled.load(std::sync::atomic::Ordering::Relaxed) {
+            if cancelled.load(Ordering::Relaxed) {
                 return Err("streaming ASR inference cancelled".into());
             }
             let frames = self.features.accept(&chunk)?;
@@ -68,7 +69,7 @@ impl<E: StreamingFeatureEncoder, P: TokenPredictor> StreamingAsrPipeline<E, P> {
         if self.finalized {
             return Err("streaming ASR pipeline already finalized".into());
         }
-        if cancelled.load(std::sync::atomic::Ordering::Relaxed) {
+        if cancelled.load(Ordering::Relaxed) {
             return Err("streaming ASR inference cancelled".into());
         }
         let last_samples = self.pcm.finish();

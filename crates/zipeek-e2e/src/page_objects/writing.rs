@@ -1,3 +1,4 @@
+use crate::e2e_ensure_eq;
 use std::time::Duration;
 use crate::HarnessResult;
 use crate::page_objects::WebDriverActions;
@@ -18,12 +19,12 @@ pub async fn select_source(driver: &WebDriver, index: usize) -> HarnessResult<()
     })?;
     choice.click().await?;
     let selected = driver.find_all_css(ACTIVE_SOURCE).await?;
-    crate::e2e_ensure_eq!(
+    e2e_ensure_eq!(
         selected.len(),
         1,
         "Exactly one writing vocabulary source must be active"
     );
-    crate::e2e_ensure_eq!(
+    e2e_ensure_eq!(
         driver
             .find_all_css(SOURCES)
             .await?

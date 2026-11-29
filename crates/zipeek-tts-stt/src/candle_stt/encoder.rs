@@ -159,6 +159,9 @@ impl QwenAsrAudioEncoder {
 
 #[cfg(test)]
 mod tests {
+    use super::super::stem::projected_token_count;
+    use super::super::tensor::pcm_to_qwen_audio_input;
+    use super::super::weights::probe_qwen_asr_checkpoint;
     use std::env::var_os;
     use std::path::PathBuf;
     use super::*;
@@ -219,7 +222,7 @@ mod tests {
                 assert!(window.token_end - window.token_start <= 104);
                 next = window.token_end;
             }
-            assert_eq!(next, super::super::stem::projected_token_count(frames));
+            assert_eq!(next, projected_token_count(frames));
         }
     }
 
@@ -231,7 +234,7 @@ mod tests {
         );
         let checkpoint = PathBuf::from(checkpoint);
         let device = candle_core::Device::Cpu;
-        super::super::weights::probe_qwen_asr_checkpoint(&checkpoint, &device).unwrap();
+        probe_qwen_asr_checkpoint(&checkpoint, &device).unwrap();
         let files = [checkpoint.as_path()];
         let vb = unsafe {
             candle_nn::VarBuilder::from_mmaped_safetensors(&files, candle_core::DType::F32, &device)
@@ -239,12 +242,12 @@ mod tests {
         .unwrap();
         let model = QwenAsrAudioEncoder::load(vb).unwrap();
         let input =
-            super::super::tensor::pcm_to_qwen_audio_input(&vec![0.0; 16_000 / 2], &device).unwrap();
+            pcm_to_qwen_audio_input(&vec![0.0; 16_000 / 2], &device).unwrap();
         let result = model.forward(&input).unwrap();
         assert_eq!(
             result.dims(),
             &[
-                super::super::stem::projected_token_count(input.valid_frames),
+                projected_token_count(input.valid_frames),
                 AUDIO_OUTPUT_WIDTH
             ]
         );

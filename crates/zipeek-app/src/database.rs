@@ -1,3 +1,9 @@
+use std::error::Error as StdError;
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
+use std::fs::metadata;
+
 use std::env::var_os;
 use std::fs::create_dir_all;
 use std::io::ErrorKind;
@@ -24,8 +30,8 @@ pub enum DatabaseError {
     Operation(String),
 }
 
-impl std::fmt::Display for DatabaseError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for DatabaseError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::WorkerUnavailable => formatter.write_str("Native database worker exited"),
             Self::TaskFailure(message) | Self::Operation(message) => formatter.write_str(message),
@@ -33,7 +39,7 @@ impl std::fmt::Display for DatabaseError {
     }
 }
 
-impl std::error::Error for DatabaseError {}
+impl StdError for DatabaseError {}
 
 enum Request {
     Open(mpsc::Sender<Result<DatabaseInfo, String>>),
@@ -62,7 +68,7 @@ impl NativeDatabase {
         let path = self.personal_path.as_ref().ok_or_else(|| {
             DatabaseError::Operation("Native personal database directory unavailable".into())
         })?;
-        let metadata = match std::fs::metadata(path) {
+        let metadata = match metadata(path) {
             Ok(metadata) => Some(metadata),
             Err(error) if error.kind() == ErrorKind::NotFound => None,
             Err(error) => return Err(DatabaseError::Operation(error.to_string())),

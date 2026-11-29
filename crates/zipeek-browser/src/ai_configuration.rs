@@ -1,3 +1,4 @@
+use js_sys::Array;
 use std::{cell::RefCell, rc::Rc};
 
 use js_sys::{JSON, Reflect};
@@ -41,7 +42,7 @@ impl AiConfigurationStore {
             .map_err(|_| "Browser storage unavailable".to_owned())?
             .unwrap_or_else(|| "{}".to_owned());
         let document = JSON::parse(&content).map_err(|_| "Invalid settings document".to_owned())?;
-        if !document.is_object() || js_sys::Array::is_array(&document) || document.is_null() {
+        if !document.is_object() || Array::is_array(&document) || document.is_null() {
             return Err("Invalid settings document".to_owned());
         }
         Ok((storage, document))

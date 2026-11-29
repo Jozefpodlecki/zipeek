@@ -1,3 +1,5 @@
+use zipeek_exercises::definition::needs_generated_content;
+
 use super::ai_readiness::AiReadiness;
 use crate::contexts::service_management::ServiceAvailability;
 use zipeek_core::practice::ExerciseVariant;
@@ -50,7 +52,7 @@ pub(super) fn evaluate(
         && draft
             .exercise_ids
             .iter()
-            .any(|id| zipeek_exercises::definition::needs_generated_content(id));
+            .any(|id| needs_generated_content(id));
     let needs_image = draft.has_exercise("image-vocabulary");
     let missing_image = needs_image && *image_readiness != ServiceAvailability::Available;
     let supported = draft.supports_local_vocabulary_session();

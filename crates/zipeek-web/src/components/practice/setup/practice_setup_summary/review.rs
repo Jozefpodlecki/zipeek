@@ -130,7 +130,7 @@ fn exercise_icon(id: &str) -> IconData {
         }
         "conversation-practice" => IconData::LUCIDE_MESSAGE_CIRCLE,
         "speaking" | "listening-choice" => IconData::LUCIDE_VOLUME_2,
-        "type-pinyin" | "audio-dictation" => IconData::LUCIDE_KEYBOARD,
+        "type" | "audio-dictation" => IconData::LUCIDE_KEYBOARD,
         "character-builder" | "sentence-builder" | "sentence-transformation" => {
             IconData::LUCIDE_LAYERS
         }

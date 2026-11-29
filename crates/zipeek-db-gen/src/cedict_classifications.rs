@@ -1,3 +1,6 @@
+use std::error::Error as StdError;
+use crate::sha256_hex;
+
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -68,17 +71,17 @@ pub fn import(
     words: &[Word],
     senses: &[SourceSense],
     cache: &Path,
-) -> Result<Summary, Box<dyn std::error::Error>> {
+) -> Result<Summary, Box<dyn StdError>> {
     let manifest: Manifest = serde_json::from_slice(&fs::read(manifest_path)?)?;
     if manifest.taxonomy_version != classification::TAXONOMY_VERSION {
         return Err("CC-CEDICT export taxonomy does not match db-gen".into());
     }
-    let checksum = crate::sha256_hex(&fs::read(cedict_source)?);
+    let checksum = sha256_hex(&fs::read(cedict_source)?);
     if checksum != manifest.source_sha256 {
         return Err("CC-CEDICT export source checksum mismatch".into());
     }
     let export_bytes = fs::read(export)?;
-    if crate::sha256_hex(&export_bytes) != manifest.export_sha256 {
+    if sha256_hex(&export_bytes) != manifest.export_sha256 {
         return Err("CC-CEDICT classification export checksum mismatch".into());
     }
     let data: Vec<GlossClassification> = serde_json::from_slice(&export_bytes)?;
@@ -189,6 +192,9 @@ pub fn import(
 
 #[cfg(test)]
 mod tests {
+    use crate::sha256_hex;
+    use std::process::id as process_id;
+
     use std::time::SystemTime;
     use std::env::temp_dir;
     use std::time::UNIX_EPOCH;
@@ -198,7 +204,7 @@ mod tests {
         use zipeek_core::WordId;
         let path = temp_dir().join(format!(
             "zipeek-cedict-import-{}-{}",
-            std::process::id(),
+            process_id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()
@@ -222,8 +228,8 @@ mod tests {
         fs::write(
             &manifest,
             serde_json::json!({
-                "source_sha256": crate::sha256_hex(b"test source"),
-                "export_sha256": crate::sha256_hex(&fs::read(&export).unwrap()),
+                "source_sha256": sha256_hex(b"test source"),
+                "export_sha256": sha256_hex(&fs::read(&export).unwrap()),
                 "taxonomy_version": classification::TAXONOMY_VERSION, "senses": 1
             })
             .to_string(),

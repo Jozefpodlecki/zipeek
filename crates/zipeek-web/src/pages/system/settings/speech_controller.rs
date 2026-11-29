@@ -1,3 +1,5 @@
+use web_sys::console::error_1;
+use web_sys::console::error_2;
 use wasm_bindgen_futures::spawn_local;
 
 use gloo::timers::callback::Interval;
@@ -18,7 +20,7 @@ pub(super) enum RecordingPhase {
 }
 
 fn speech_error(error: JsValue, operation: &str) -> String {
-    web_sys::console::error_2(&JsValue::from_str(operation), &error);
+    error_2(&JsValue::from_str(operation), &error);
     let detail = error.as_string().unwrap_or_default().to_ascii_lowercase();
     if detail.contains("failed to fetch") || detail.contains("networkerror") {
         "Cannot reach the speech service. Check that it is running and try again.".into()
@@ -174,7 +176,7 @@ pub(super) fn use_speech_settings_controller() -> SpeechSettingsController {
                         .speak(VOICE_SAMPLE, "zh-CN")
                         .map(|_| "".to_owned())
                         .map_err(|error| {
-                            web_sys::console::error_1(&JsValue::from_str(&format!("{error:?}")));
+                            error_1(&JsValue::from_str(&format!("{error:?}")));
                             "Browser voice test failed. Check your browser's speech settings."
                                 .to_owned()
                         }),
@@ -253,7 +255,7 @@ pub(super) fn use_speech_settings_controller() -> SpeechSettingsController {
                     recording_phase_out.set(RecordingPhase::Idle);
                 });
                 if let Err(error) = browser_stt::test_mandarin(&window, finished) {
-                    web_sys::console::error_1(&JsValue::from_str(&error));
+                    error_1(&JsValue::from_str(&error));
                     feedback.set(Some(Err(
                         "Microphone could not start. Check browser permissions.".into(),
                     )));

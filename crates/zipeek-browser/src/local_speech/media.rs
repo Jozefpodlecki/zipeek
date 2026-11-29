@@ -1,3 +1,5 @@
+use web_sys::MediaStreamTrack;
+
 use js_sys::Function;
 
 use js_sys::{Array, ArrayBuffer, Uint8Array};
@@ -33,7 +35,7 @@ impl Drop for RecordingDeadline {
 
 pub(super) fn stop_tracks(stream: &MediaStream) {
     for track in stream.get_tracks().iter() {
-        if let Ok(track) = track.dyn_into::<web_sys::MediaStreamTrack>() {
+        if let Ok(track) = track.dyn_into::<MediaStreamTrack>() {
             track.stop();
         }
     }

@@ -1,3 +1,5 @@
+use zipeek_exercises::crossword::Direction;
+
 use yew::prelude::*;
 use zipeek_exercises::crossword::Crossword;
 
@@ -52,7 +54,7 @@ pub(crate) fn crossword_clues(props: &CrosswordCluesProps) -> Html {
                             <span
                                 class="sr-only"
                             >
-                                {format!("Clue {}, {}", number, if clue.direction == zipeek_exercises::crossword::Direction::Across { "across" } else { "down" })}
+                                {format!("Clue {}, {}", number, if clue.direction == Direction::Across { "across" } else { "down" })}
                             </span>
                             <span
                                 class="block text-sm font-medium leading-snug"

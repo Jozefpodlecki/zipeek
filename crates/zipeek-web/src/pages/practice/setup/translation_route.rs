@@ -1,10 +1,12 @@
+use crate::services::practice_filter_source::encode;
+
 use zipeek_exercises::practice_draft::{TranslationDirection, VocabularySource};
 
 pub(super) fn source(vocabulary: &VocabularySource) -> String {
     match vocabulary {
         VocabularySource::PersonalSet { reference } => format!("saved:{reference}"),
         VocabularySource::Dictionary(filters) => {
-            crate::services::practice_filter_source::encode(filters)
+            encode(filters)
         }
     }
 }

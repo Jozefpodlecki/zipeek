@@ -23,7 +23,7 @@ use zipeek_exercises::practice_draft::{
 use crate::{
     components::practice::setup::practice_flow_navigation::PracticeStep,
     models::{
-        AnswerPolicy, AudioPreference, ListeningHintVisibility, PracticeExerciseOptions,
+        AnswerPolicy, AudioPreference, ListeningHintVisibility, PracticeExerciseOptions, TypeExerciseOptions, TypePromptKind, TypedAnswerKind,
         WritingGuidance,
     },
 };
@@ -33,7 +33,7 @@ pub(crate) const QUICK_EXERCISES: [&str; 8] = [
     "listening-choice",
     "matching",
     "multiple-choice",
-    "type-pinyin",
+    "type",
     "character-builder",
     "word-mosaics",
     "character-hunt",
@@ -105,12 +105,14 @@ pub(crate) enum PracticeSetupAction {
     SetHuntDifficulty(HuntDifficulty),
     StartFailed(bool),
     SetCharacterBuilderRetry(bool),
-    SetTypePinyinRetry(bool),
+    SetTypeExerciseRetry(bool),
     SetCharacterBuilderAudio(bool),
     SetCharacterBuilderAutoCheck(bool),
     SetSentenceBuilderAutoCheck(bool),
     SetSentenceBuilderRetry(bool),
-    SetTypePinyinHint(bool),
+    SetTypeExerciseHint(bool),
+    SetTypePromptKind(TypePromptKind),
+    SetTypeAnswerKind(TypedAnswerKind),
 }
 
 impl PracticeSetupFlow {
@@ -399,8 +401,8 @@ impl Reducible for PracticeSetupFlow {
                     AnswerPolicy::Advance
                 };
             }
-            PracticeSetupAction::SetTypePinyinRetry(value) => {
-                next.exercise_options.type_pinyin.answer_policy = if value {
+            PracticeSetupAction::SetTypeExerciseRetry(value) => {
+                next.exercise_options.type_exercise.answer_policy = if value {
                     AnswerPolicy::RetryUntilCorrect
                 } else {
                     AnswerPolicy::Advance
@@ -415,8 +417,17 @@ impl Reducible for PracticeSetupFlow {
             PracticeSetupAction::SetCharacterBuilderAutoCheck(value) => {
                 next.exercise_options.character_builder.automatic_check = value;
             }
-            PracticeSetupAction::SetTypePinyinHint(value) => {
-                next.exercise_options.type_pinyin.show_hint = value;
+            PracticeSetupAction::SetTypeAnswerKind(kind) => {
+                next.exercise_options.type_exercise = next.exercise_options.type_exercise.with_answer_kind(kind);
+            }
+            PracticeSetupAction::SetTypePromptKind(kind) => {
+                let options = &mut next.exercise_options.type_exercise;
+                if (TypeExerciseOptions { prompt_kind: kind, ..*options }).valid() {
+                    options.prompt_kind = kind;
+                }
+            }
+            PracticeSetupAction::SetTypeExerciseHint(value) => {
+                next.exercise_options.type_exercise.show_hint = value;
             }
             PracticeSetupAction::SetCharacterBuilderAudio(value) => {
                 next.exercise_options.character_builder.audio = if value {

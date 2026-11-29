@@ -1,3 +1,6 @@
+use crate::contract_schema::named_format;
+use crate::contract_schema::schema_for;
+
 use axum::{
     Json,
     http::StatusCode,
@@ -82,9 +85,9 @@ pub(super) fn validate_request(
                 .and_then(|schema| schema.get("name"))
                 .and_then(Value::as_str)
                 .unwrap_or_default();
-            let format = crate::contract_schema::named_format(name)
+            let format = named_format(name)
                 .ok_or_else(|| "unsupported response_format schema name".to_owned())?;
-            let expected = crate::contract_schema::schema_for(&format)
+            let expected = schema_for(&format)
                 .ok_or_else(|| "unsupported structured output format".to_owned())?;
             if !valid_structured_format(value, name, &expected) {
                 return Err("response_format does not match the required strict schema".into());
@@ -217,7 +220,7 @@ mod tests {
                 GenerationFormat::ConversationPractice,
             ),
         ] {
-            let schema = crate::contract_schema::schema_for(&format).unwrap();
+            let schema = schema_for(&format).unwrap();
             let mut request = completion("loaded");
             request.response_format = Some(json!({
                 "type":"json_schema", "json_schema": {

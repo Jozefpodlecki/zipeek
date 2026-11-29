@@ -1,3 +1,8 @@
+use crate::EvidenceError;
+
+use super::bundle::BaseBundleError;
+use super::manifest::DictionaryManifestError;
+
 use js_sys::Reflect;
 
 use thiserror::Error;
@@ -30,7 +35,7 @@ pub enum DbError {
     #[error(transparent)]
     DuckDb(#[from] DuckDbError),
     #[error(transparent)]
-    Evidence(#[from] crate::EvidenceError),
+    Evidence(#[from] EvidenceError),
     #[error("{operation}: {message}")]
     Operation {
         operation: &'static str,
@@ -39,9 +44,9 @@ pub enum DbError {
     #[error("Cannot decode database response: {0}")]
     Decode(String),
     #[error(transparent)]
-    Manifest(#[from] super::manifest::DictionaryManifestError),
+    Manifest(#[from] DictionaryManifestError),
     #[error(transparent)]
-    Bundle(#[from] super::bundle::BaseBundleError),
+    Bundle(#[from] BaseBundleError),
 }
 
 pub(super) fn js_error(operation: &'static str, value: JsValue) -> DbError {

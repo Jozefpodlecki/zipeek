@@ -1,3 +1,4 @@
+use web_sys::console::error_1;
 use zipeek_browser::local_speech::configure_origin;
 
 use web_sys::Document;
@@ -27,7 +28,7 @@ pub fn setup(environment: &AppEnvironment) {
 }
 
 pub fn show_fatal_error(document: Option<&Document>, message: &str) {
-    web_sys::console::error_1(&message.into());
+    error_1(&message.into());
     let Some(document) = document else {
         return;
     };

@@ -1,3 +1,5 @@
+use crate::definition::supports_resumable_session_host;
+
 use crate::character_hunt::Difficulty;
 use crate::definition::PRACTICE_PLAYLIST_ORDER;
 
@@ -43,7 +45,7 @@ impl PracticeDraft {
             && self
                 .exercise_ids
                 .iter()
-                .all(|id| crate::definition::supports_resumable_session_host(id))
+                .all(|id| supports_resumable_session_host(id))
     }
 
     pub fn supports_local_vocabulary_session(&self) -> bool {
@@ -51,7 +53,7 @@ impl PracticeDraft {
             && self
                 .exercise_ids
                 .iter()
-                .all(|id| crate::definition::supports_resumable_session_host(id))
+                .all(|id| supports_resumable_session_host(id))
             && (self.translation_session_only()
                 || matches!(self.length, SessionLength::Endless)
                 || self.length.resumable_rounds().is_some())
@@ -160,7 +162,7 @@ impl PracticeDraft {
             ("listening-choice", "listening"),
             ("image-vocabulary", "image"),
             ("character-hunt", "hunt"),
-            ("type-pinyin", "type-pinyin"),
+            ("type", "type"),
             ("character-builder", "character-builder"),
             ("word-mosaics", "word-mosaics"),
             ("fill-blank", "fill-blank"),
@@ -232,7 +234,7 @@ impl PracticeDraft {
                     | "listening-choice"
                     | "image-vocabulary"
                     | "character-hunt"
-                    | "type-pinyin"
+                    | "type"
                     | "character-builder"
                     | "word-mosaics"
                     | "fill-blank"

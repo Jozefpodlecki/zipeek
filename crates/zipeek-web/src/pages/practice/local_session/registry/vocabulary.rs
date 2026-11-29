@@ -9,7 +9,7 @@ pub(super) struct VocabularyDefinition;
 
 impl ExerciseDefinition for VocabularyDefinition {
     fn ids(&self) -> &'static [&'static str] {
-        &["type-pinyin", "character-builder", "word-mosaics"]
+        &["type", "character-builder", "word-mosaics"]
     }
 
     fn render(&self, context: &ExerciseRenderContext<'_>) -> Html {
@@ -28,12 +28,12 @@ impl ExerciseDefinition for VocabularyDefinition {
                 }
                 VocabularyExerciseOptions::WordMosaics
             }
-            "type-pinyin" | "character-builder" => {
+            "type" | "character-builder" => {
                 let config = saved.exercise_configurations.get(&step.configuration_id);
                 let valid = matches!(
                     (step.exercise_id.as_str(), config),
-                    ("type-pinyin", Some(crate::services::practice_session_store::ExerciseConfiguration::TypePinyin(_)))
-                        | ("character-builder", Some(crate::services::practice_session_store::ExerciseConfiguration::CharacterBuilder(_)))
+                    ("type", Some(ExerciseConfiguration::TypeExercise(_)))
+                        | ("character-builder", Some(ExerciseConfiguration::CharacterBuilder(_)))
                 );
                 if !valid {
                     return html! { <p role="alert">{"Vocabulary exercise configuration is missing or invalid."}</p> };

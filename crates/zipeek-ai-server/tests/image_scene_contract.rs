@@ -1,3 +1,12 @@
+use zipeek_ai_protocol::sentence_analysis::messages as sentence_analysis_messages;
+
+use std::path::Path;
+use std::process::id;
+use std::str::from_utf8;
+use zipeek_ai_protocol::evaluation_json_schema;
+use zipeek_ai_protocol::sentence_analysis::json_schema as sentence_analysis_schema;
+use zipeek_ai_protocol::sentence_pair_json_schema;
+
 use zipeek_ai_protocol::structured_schema::story_sentences;
 use zipeek_ai_protocol::structured_schema::reading_draft;
 use zipeek_ai_protocol::structured_schema::conversation_draft;
@@ -105,7 +114,7 @@ fn decode_chunked(mut bytes: &[u8]) -> Result<Vec<u8>, String> {
             .windows(2)
             .position(|window| window == b"\r\n")
             .ok_or("incomplete chunk size")?;
-        let size = std::str::from_utf8(&bytes[..end])
+        let size = from_utf8(&bytes[..end])
             .map_err(|error| error.to_string())?
             .split(';')
             .next()
@@ -148,7 +157,7 @@ async fn completion(address: SocketAddr, body: &str, streaming: bool) -> Result<
         .windows(4)
         .position(|window| window == b"\r\n\r\n")
         .ok_or("HTTP response missing header separator")?;
-    let headers = std::str::from_utf8(&data[..split]).map_err(|error| error.to_string())?;
+    let headers = from_utf8(&data[..split]).map_err(|error| error.to_string())?;
     let body_bytes = &data[split + 4..];
     let body_bytes = if headers
         .to_ascii_lowercase()
@@ -407,13 +416,13 @@ async fn spawn_real_server_with_context(context: u32) -> (ServerProcess, SocketA
     let model = env::var_os("ZIPEEK_AI_MODEL_PATH")
         .expect("set ZIPEEK_AI_MODEL_PATH to a real GGUF file; test launches its own AI server");
     assert!(
-        std::path::Path::new(&model).is_file(),
+        Path::new(&model).is_file(),
         "ZIPEEK_AI_MODEL_PATH is not an existing model file"
     );
     let address = available_loopback_address();
     let diagnostics_path = env::temp_dir().join(format!(
         "zipeek-ai-server-contract-{}-{}.stderr.log",
-        std::process::id(),
+        id(),
         address.port()
     ));
     let diagnostics = File::create(&diagnostics_path).expect("create AI server diagnostic log");
@@ -517,12 +526,12 @@ async fn generated_translation_json(
     let (name, schema) = if evaluation {
         (
             "translation_evaluation",
-            zipeek_ai_protocol::evaluation_json_schema(),
+            evaluation_json_schema(),
         )
     } else {
         (
             "sentence_pair",
-            zipeek_ai_protocol::sentence_pair_json_schema(),
+            sentence_pair_json_schema(),
         )
     };
     let body = serde_json::json!({
@@ -593,7 +602,7 @@ async fn check_translation_and_evaluation(server: &mut ServerProcess, address: S
 async fn check_sentence_analysis_schema_support(server: &mut ServerProcess, address: SocketAddr) {
     let body = serde_json::json!({
         "model": "local-gguf",
-        "messages": zipeek_ai_protocol::sentence_analysis::messages("我明天去图书馆。", "zh-en"),
+        "messages": sentence_analysis_messages("我明天去图书馆。", "zh-en"),
         "stream": false,
         "temperature": 0.2,
         "max_tokens": 512,
@@ -602,7 +611,7 @@ async fn check_sentence_analysis_schema_support(server: &mut ServerProcess, addr
             "json_schema": {
                 "name": "sentence_analysis",
                 "strict": true,
-                "schema": zipeek_ai_protocol::sentence_analysis::json_schema()
+                "schema": sentence_analysis_schema()
             }
         }
     })

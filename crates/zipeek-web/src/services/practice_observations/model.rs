@@ -1,3 +1,5 @@
+use super::super::practice_session_store::valid_session_id;
+
 use zipeek_exercises::definition::supports_resumable_session_host;
 use serde::{Deserialize, Serialize};
 
@@ -40,7 +42,7 @@ impl PracticeObservation {
     }
 
     pub fn validate(&self) -> Result<(), String> {
-        if !super::super::practice_session_store::valid_session_id(&self.session_id)
+        if !valid_session_id(&self.session_id)
             || !self.step_id.starts_with(&format!("{}:", self.session_id))
             || !self.step_id[self.session_id.len() + 1..]
                 .chars()
@@ -81,6 +83,9 @@ impl PracticeObservation {
                     item.capability,
                     AssessmentCapability::CharacterSequenceConstruction
                         | AssessmentCapability::PinyinReading
+                        | AssessmentCapability::HanziTyping
+                        | AssessmentCapability::EnglishGlossRecall
+                        | AssessmentCapability::ChineseMeaningRecall
                         | AssessmentCapability::VocabularyMeaningMatching
                 )),
             _ => false,

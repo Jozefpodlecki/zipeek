@@ -1,3 +1,8 @@
+use chrono::NaiveDate;
+
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
 use std::array::from_fn;
 
 use std::{future::Future, pin::Pin};
@@ -41,8 +46,8 @@ pub(super) enum QueryError {
     InconsistentPage,
 }
 
-impl std::fmt::Display for QueryError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for QueryError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::InvalidPageSize => formatter.write_str("Invalid Statistics page size"),
             Self::InvalidOffset => formatter.write_str("Statistics page offset is too large"),
@@ -174,7 +179,7 @@ pub(super) const RECENT_DAYS: [&str; 7] = [
 ];
 
 pub(super) fn is_week_date(value: &str) -> bool {
-    chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").is_ok()
+    NaiveDate::parse_from_str(value, "%Y-%m-%d").is_ok()
 }
 
 pub(super) fn activity_week_dates(weeks_before_latest: usize) -> [String; 7] {

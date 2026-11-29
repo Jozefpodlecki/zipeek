@@ -1,3 +1,10 @@
+use zipeek_ai_client::ResponseFormat;
+
+use zipeek_ai_protocol::sentence_analysis::messages;
+use zipeek_ai_protocol::sentence_analysis::parse;
+
+use zipeek_ai_protocol::sentence_analysis::json_schema as sentence_analysis_schema;
+
 use zipeek_ai_protocol::sentence_analysis::repair_messages;
 
 use super::completion::structured_request_rejected;
@@ -120,16 +127,16 @@ impl AiRuntime {
             return Err("Configure an AI model in Settings before translating".to_owned());
         }
 
-        let messages = zipeek_ai_protocol::sentence_analysis::messages(source, direction);
+        let messages = messages(source, direction);
         let mut count = 0_usize;
         let mut last_report = 0_usize;
         let mut last_reasoning_report = 0_usize;
         on_progress("Generating translation and analysis", 0);
         let client =
             AiClient::new(&configured.url, &configured.model).map_err(|error| error.to_string())?;
-        let schema = zipeek_ai_client::ResponseFormat::strict_schema(
+        let schema = ResponseFormat::strict_schema(
             "sentence_analysis",
-            zipeek_ai_protocol::sentence_analysis::json_schema(),
+            sentence_analysis_schema(),
         );
         let native_result = if self.capability.enabled() {
             Some(
@@ -212,7 +219,7 @@ impl AiRuntime {
         };
 
         on_progress("Validating generated analysis", count);
-        match zipeek_ai_protocol::sentence_analysis::parse(&raw, source, direction) {
+        match parse(&raw, source, direction) {
             Ok(analysis) => Ok(TranslationOutcome {
                 text: analysis.translation.clone(),
                 analysis: Some(analysis),
@@ -242,7 +249,7 @@ impl AiRuntime {
                     )
                     .await
                     .and_then(|reply| {
-                        zipeek_ai_protocol::sentence_analysis::parse(&reply, source, direction)
+                        parse(&reply, source, direction)
                     });
                 match repair_result {
                     Ok(analysis) => Ok(TranslationOutcome {

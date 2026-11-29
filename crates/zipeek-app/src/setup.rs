@@ -1,9 +1,10 @@
+use std::error::Error as StdError;
 use tauri::{App, Manager};
 
 use crate::database::NativeDatabase;
 use crate::services::{NativeServices, ai::NativeAi, image::NativeImage, speech::NativeSpeech};
 
-pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+pub fn setup(app: &mut App) -> Result<(), Box<dyn StdError>> {
     app.manage(NativeServices::new());
     app.manage(NativeDatabase::new(&app.handle()));
     app.manage(NativeAi::new());

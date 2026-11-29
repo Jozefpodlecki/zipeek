@@ -1,3 +1,5 @@
+use crate::e2e_ensure;
+use crate::e2e_ensure_eq;
 use thirtyfour::WebDriver;
 
 use crate::{HarnessResult, ScenarioContext, page_objects::{WebDriverActions, selectors::practice}};
@@ -43,12 +45,12 @@ impl<'a> PracticeSetup<'a> {
         for tile in driver.find_all_css(practice::EXERCISE).await? {
             let id = tile.attr("data-practice-exercise").await?.ok_or("Exercise tile has no identity")?;
             let pressed = tile.attr("aria-pressed").await?;
-            crate::e2e_ensure!(matches!(pressed.as_deref(), Some("true" | "false")), "Exercise tile {id} has invalid selection state");
+            e2e_ensure!(matches!(pressed.as_deref(), Some("true" | "false")), "Exercise tile {id} has invalid selection state");
             if (pressed.as_deref() == Some("true")) != (id == exercise.key()) { tile.click().await?; }
         }
         let selected = driver.find_all_css(practice::SELECTED_EXERCISES).await?;
-        crate::e2e_ensure_eq!(selected.len(), 1, "Choose exactly one exercise");
-        crate::e2e_ensure_eq!(selected[0].attr("data-practice-exercise").await?.as_deref(), Some(exercise.key()));
+        e2e_ensure_eq!(selected.len(), 1, "Choose exactly one exercise");
+        e2e_ensure_eq!(selected[0].attr("data-practice-exercise").await?.as_deref(), Some(exercise.key()));
         Ok(())
     }
 
@@ -66,7 +68,7 @@ impl<'a> PracticeSetup<'a> {
         driver.click("[data-practice-start]:not([disabled])").await?;
         driver.query_single(marker).await?;
         let url = driver.current_url().await?.to_string();
-        crate::e2e_ensure!(url.contains("#/practice/session/"), "Exercise must enter a saved UUID session: {url}");
+        e2e_ensure!(url.contains("#/practice/session/"), "Exercise must enter a saved UUID session: {url}");
         Ok(url)
     }
 

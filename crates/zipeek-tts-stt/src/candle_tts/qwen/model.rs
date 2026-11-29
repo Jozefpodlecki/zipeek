@@ -472,6 +472,8 @@ impl QwenTtsCodePredictor {
 
 #[cfg(test)]
 mod tests {
+    use std::env::temp_dir;
+
     use super::{QwenTtsTalker, select_acoustic_token};
     use candle_core::{Device, Tensor};
 
@@ -492,7 +494,7 @@ mod tests {
 
     #[test]
     fn checkpoint_loader_rejects_missing_config() {
-        let root = std::env::temp_dir().join("zipeek-nonexistent-qwen3-tts-checkpoint");
+        let root = temp_dir().join("zipeek-nonexistent-qwen3-tts-checkpoint");
         assert!(QwenTtsTalker::load(&root, &candle_core::Device::Cpu).is_err());
     }
 }

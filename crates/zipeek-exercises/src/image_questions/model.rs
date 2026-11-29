@@ -1,3 +1,7 @@
+use std::error::Error as StdError;
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
@@ -90,8 +94,8 @@ pub enum ImageQuestionError {
     InvalidQuestion,
 }
 
-impl std::fmt::Display for ImageQuestionError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for ImageQuestionError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         let text = match self {
             Self::NotEnoughVisualWords => {
                 "Not enough distinct, visually depictable words in this Word Set"
@@ -104,7 +108,7 @@ impl std::fmt::Display for ImageQuestionError {
     }
 }
 
-impl std::error::Error for ImageQuestionError {}
+impl StdError for ImageQuestionError {}
 
 impl ImageQuestion {
     pub fn validate(&self) -> Result<(), ImageQuestionError> {

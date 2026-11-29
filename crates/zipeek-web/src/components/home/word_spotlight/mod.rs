@@ -1,3 +1,5 @@
+use zipeek_browser::clipboard::copy_hanzi;
+
 use js_sys::encode_uri_component;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -106,7 +108,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                         let mounted = mounted.clone();
                         spawn_local(async move {
                             let copied =
-                                zipeek_browser::clipboard::copy_hanzi(&clipboard, &hanzi).await;
+                                copy_hanzi(&clipboard, &hanzi).await;
                             if !*mounted.borrow() {
                                 return;
                             }

@@ -1,3 +1,5 @@
+use zipeek_core::practice::ExerciseVariant;
+
 use super::*;
 
 fn words() -> Vec<QuizWord> {
@@ -161,7 +163,7 @@ fn matching_round_size_is_configurable_but_multiple_choice_is_four() {
         let result = prepare_for_format_with_count(
             &words(),
             41,
-            zipeek_core::practice::ExerciseVariant::MatchingHanziMeaning,
+            ExerciseVariant::MatchingHanziMeaning,
             count,
         )
         .unwrap();
@@ -171,7 +173,7 @@ fn matching_round_size_is_configurable_but_multiple_choice_is_four() {
             prepare_for_format_with_count(
                 &words(),
                 41,
-                zipeek_core::practice::ExerciseVariant::MatchingHanziMeaning,
+                ExerciseVariant::MatchingHanziMeaning,
                 count
             )
             .unwrap()
@@ -182,7 +184,7 @@ fn matching_round_size_is_configurable_but_multiple_choice_is_four() {
             prepare_for_format_with_count(
                 &words(),
                 41,
-                zipeek_core::practice::ExerciseVariant::MatchingHanziMeaning,
+                ExerciseVariant::MatchingHanziMeaning,
                 count
             ),
             Err(QuizError::InvalidSelection)
@@ -192,7 +194,7 @@ fn matching_round_size_is_configurable_but_multiple_choice_is_four() {
         prepare_for_format_with_count(
             &words(),
             41,
-            zipeek_core::practice::ExerciseVariant::MultipleChoiceHanziMeaning,
+            ExerciseVariant::MultipleChoiceHanziMeaning,
             5
         ),
         Err(QuizError::InvalidSelection)

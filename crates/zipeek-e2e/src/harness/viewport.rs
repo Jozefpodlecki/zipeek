@@ -1,3 +1,5 @@
+use super::browser_scripts::READ_VIEWPORT_SIZE;
+
 use thirtyfour::WebDriver;
 
 use super::{BrowserKind, ChromeDevTools, HarnessResult};
@@ -100,7 +102,7 @@ impl<'a> BrowserViewport<'a> {
     async fn measure(&self) -> HarnessResult<ViewportSize> {
         let inner = self
             .driver
-            .execute(super::browser_scripts::READ_VIEWPORT_SIZE, vec![])
+            .execute(READ_VIEWPORT_SIZE, vec![])
             .await?
             .convert::<Vec<u32>>()?;
         match inner.as_slice() {

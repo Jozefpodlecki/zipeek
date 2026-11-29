@@ -1,3 +1,6 @@
+use web_sys::console::error_1;
+use super::reference::use_record_reference;
+
 use std::cell::Cell;
 use gloo::timers::callback::Interval;
 use std::rc::Rc;
@@ -13,7 +16,7 @@ use super::state::{Playback, RecordAction, RecordState, RecordingId, RecordingSt
 use crate::hooks::use_word_query_service;
 
 fn public_error(error: JsValue) -> String {
-    web_sys::console::error_1(&error);
+    error_1(&error);
     let message = error.as_string().unwrap_or_default().to_ascii_lowercase();
     if message.contains("permission") || message.contains("notallowed") {
         "Microphone permission was denied. Allow access and try again.".into()
@@ -139,7 +142,7 @@ pub(super) fn use_record_controller() -> RecordController {
         });
     }
     let reference =
-        super::reference::use_record_reference(state.clone(), *retry_epoch, audio.clone());
+        use_record_reference(state.clone(), *retry_epoch, audio.clone());
     let reference_waveform = reference.waveform;
     let reference_status = reference.status;
     let reading_glyphs = reference.glyphs;

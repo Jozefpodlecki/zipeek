@@ -1,3 +1,9 @@
+use crate::services::practice_observations::reconcile_progress;
+use js_sys::Object;
+
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
+use std::fmt::Debug;
 use crate::services::notifications::Notifications;
 
 use super::codec::decode_stored_session;
@@ -19,13 +25,13 @@ pub(crate) struct PracticeSessionStore {
 
 impl PartialEq for PracticeSessionStore {
     fn eq(&self, other: &Self) -> bool {
-        js_sys::Object::is(self.storage.as_ref(), other.storage.as_ref())
+        Object::is(self.storage.as_ref(), other.storage.as_ref())
             && self.notifications == other.notifications
     }
 }
 
-impl std::fmt::Debug for PracticeSessionStore {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Debug for PracticeSessionStore {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         formatter
             .debug_struct("PracticeSessionStore")
             .finish_non_exhaustive()
@@ -137,7 +143,7 @@ impl PracticeSessionStore {
 
     pub fn record_progress(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
         self.save(session)?;
-        crate::services::practice_observations::reconcile_progress(&self.storage, session)
+        reconcile_progress(&self.storage, session)
     }
 
     pub fn remove_completed(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {

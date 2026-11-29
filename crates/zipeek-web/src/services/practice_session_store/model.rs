@@ -1,10 +1,12 @@
+use crate::models::default_matching_pinyin;
+
 use crate::models::SentenceTransformationOptions;
 use zipeek_exercises::ai_narrative::NarrativeSettings;
 use zipeek_exercises::image_questions::ImageVocabularyOptions;
 
 use super::assessment::ExerciseOutcome;
 use crate::models::{
-    CharacterBuilderOptions, ListeningChoiceOptions, SentenceBuilderOptions, TypePinyinOptions,
+    CharacterBuilderOptions, ListeningChoiceOptions, SentenceBuilderOptions, TypeExerciseOptions,
     VocabularyExerciseOptions, WriteHanziOptions,
 };
 use chrono::{DateTime, Utc};
@@ -28,7 +30,7 @@ pub(crate) enum ExerciseConfiguration {
     CharacterBuilder(CharacterBuilderOptions),
     SentenceBuilder(SentenceBuilderOptions),
     ImageVocabulary(ImageVocabularyOptions),
-    TypePinyin(TypePinyinOptions),
+    TypeExercise(TypeExerciseOptions),
     WriteHanzi(WriteHanziOptions),
     ListeningChoice(ListeningChoiceOptions),
     Quiz {
@@ -37,7 +39,7 @@ pub(crate) enum ExerciseConfiguration {
         pair_count: u8,
         #[serde(default)]
         ai_generated: bool,
-        #[serde(default = "crate::models::default_matching_pinyin")]
+        #[serde(default = "default_matching_pinyin")]
         show_pinyin: bool,
     },
     SentenceTranslation {
@@ -59,7 +61,7 @@ impl ExerciseConfiguration {
             "test-exercise" => Self::TestExercise { duration_ms: 5_000 },
             "character-builder" => Self::CharacterBuilder(CharacterBuilderOptions::default()),
             "sentence-builder" => Self::SentenceBuilder(SentenceBuilderOptions::default()),
-            "type-pinyin" => Self::TypePinyin(TypePinyinOptions::default()),
+            "type" => Self::TypeExercise(TypeExerciseOptions::default()),
             "write-hanzi" => Self::WriteHanzi(WriteHanziOptions::default()),
             "listening-choice" => Self::ListeningChoice(ListeningChoiceOptions::default()),
             "image-vocabulary" => Self::ImageVocabulary(ImageVocabularyOptions::default()),
@@ -95,7 +97,7 @@ impl ExerciseConfiguration {
             Self::CharacterBuilder(options) => {
                 Some(VocabularyExerciseOptions::CharacterBuilder(*options))
             }
-            Self::TypePinyin(options) => Some(VocabularyExerciseOptions::TypePinyin(*options)),
+            Self::TypeExercise(options) => Some(VocabularyExerciseOptions::TypeExercise(*options)),
             _ => None,
         }
     }
@@ -192,7 +194,7 @@ pub(super) fn resumable_scores_supported(exercise_id: &str) -> bool {
             | "matching"
             | "multiple-choice"
             | "sentence-builder"
-            | "type-pinyin"
+            | "type"
             | "character-builder"
             | "word-mosaics"
     )

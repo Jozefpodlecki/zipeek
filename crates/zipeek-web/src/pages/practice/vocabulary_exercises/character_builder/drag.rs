@@ -1,3 +1,5 @@
+use super::super::character::place_tile;
+
 use super::{
     reducer::BuilderAction,
     state::{BuilderPhase, BuilderState},
@@ -79,7 +81,7 @@ pub(super) fn use_pointer_drag(
                                 .get_attribute("data-character-slot")
                                 .and_then(|slot| slot.parse::<usize>().ok())
                             {
-                                let next = super::super::character::place_tile(
+                                let next = place_tile(
                                     &state.selection,
                                     drag.tile,
                                     available,
