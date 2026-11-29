@@ -1,3 +1,5 @@
+use crate::services::practice_generated::GeneratedInstance;
+
 use super::*;
 
 impl PracticeSession {
@@ -89,12 +91,7 @@ impl PracticeSession {
         if !matches!(&step.readiness, ExerciseReadiness::Generating) {
             return Err(PracticeSessionError::NotReady);
         }
-        if crate::services::practice_generated::GeneratedInstance::decode(
-            &instance,
-            &step.exercise_id,
-        )
-        .is_err()
-        {
+        if GeneratedInstance::decode(&instance, &step.exercise_id).is_err() {
             return Err(PracticeSessionError::InvalidResult);
         }
         step.generated_instance = Some(instance);

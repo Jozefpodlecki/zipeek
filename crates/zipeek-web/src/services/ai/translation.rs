@@ -1,22 +1,24 @@
 use super::completion::structured_request_rejected;
 use super::native_ai;
 use super::{AiConfiguration, AiConnectionTrace, AiRuntime, AiTraceMessage, TranslationOutcome};
+use zipeek_ai_client::{
+    AiClient, StreamUpdate, TranslationDirection, translation_messages, validate_source,
+};
 
 impl AiRuntime {
     pub(crate) async fn translate(&self, source: &str, direction: &str) -> Result<String, String> {
         let configured = self.configuration();
-        let client = zipeek_ai_client::AiClient::new(&configured.url, &configured.model)
-            .map_err(|error| error.to_string())?;
-        let direction = zipeek_ai_client::TranslationDirection::try_from(direction)
-            .map_err(|error| error.to_string())?;
+        let client =
+            AiClient::new(&configured.url, &configured.model).map_err(|error| error.to_string())?;
+        let direction =
+            TranslationDirection::try_from(direction).map_err(|error| error.to_string())?;
         if self.capability.enabled() {
-            let source =
-                zipeek_ai_client::validate_source(source).map_err(|error| error.to_string())?;
+            let source = validate_source(source).map_err(|error| error.to_string())?;
             return self
                 .native_or_web_complete(
                     &configured.url,
                     &configured.model,
-                    zipeek_ai_client::translation_messages(source, direction),
+                    translation_messages(source, direction),
                 )
                 .await;
         }
@@ -39,8 +41,7 @@ impl AiRuntime {
                 text.chars().count()
             ));
         }
-        let client =
-            zipeek_ai_client::AiClient::new(url, model).map_err(|error| error.to_string())?;
+        let client = AiClient::new(url, model).map_err(|error| error.to_string())?;
         client
             .test_connection(&self.api_key_for_request())
             .await
@@ -57,11 +58,10 @@ impl AiRuntime {
     where
         F: FnMut(&'static str, usize),
     {
-        let direction = zipeek_ai_client::TranslationDirection::try_from(direction)
-            .map_err(|error| error.to_string())?;
-        let source =
-            zipeek_ai_client::validate_source(source).map_err(|error| error.to_string())?;
-        let messages = zipeek_ai_client::translation_messages(source, direction);
+        let direction =
+            TranslationDirection::try_from(direction).map_err(|error| error.to_string())?;
+        let source = validate_source(source).map_err(|error| error.to_string())?;
+        let messages = translation_messages(source, direction);
         let mut chars = 0_usize;
         let mut previous = 0_usize;
         let mut reasoning_report = 0_usize;
@@ -72,21 +72,21 @@ impl AiRuntime {
             on_progress("Generating plain translation", text.chars().count());
             return Ok(text);
         }
-        let client = zipeek_ai_client::AiClient::new(&configured.url, &configured.model)
-            .map_err(|error| error.to_string())?;
+        let client =
+            AiClient::new(&configured.url, &configured.model).map_err(|error| error.to_string())?;
         client
             .complete_with_updates(
                 messages,
                 &self.api_key_for_request(),
                 |update| match update {
-                    zipeek_ai_client::StreamUpdate::Content(delta) => {
+                    StreamUpdate::Content(delta) => {
                         chars += delta.chars().count();
                         if chars.saturating_sub(previous) >= 32 {
                             previous = chars;
                             on_progress("Generating plain translation", chars);
                         }
                     }
-                    zipeek_ai_client::StreamUpdate::Reasoning { received_chars } => {
+                    StreamUpdate::Reasoning { received_chars } => {
                         if chars == 0 && received_chars.saturating_sub(reasoning_report) >= 128 {
                             reasoning_report = received_chars;
                             on_progress("Model reasoning (preparing response)", received_chars);
@@ -123,8 +123,8 @@ impl AiRuntime {
         let mut last_report = 0_usize;
         let mut last_reasoning_report = 0_usize;
         on_progress("Generating translation and analysis", 0);
-        let client = zipeek_ai_client::AiClient::new(&configured.url, &configured.model)
-            .map_err(|error| error.to_string())?;
+        let client =
+            AiClient::new(&configured.url, &configured.model).map_err(|error| error.to_string())?;
         let schema = zipeek_ai_client::ResponseFormat::strict_schema(
             "sentence_analysis",
             zipeek_ai_protocol::sentence_analysis::json_schema(),
@@ -155,14 +155,14 @@ impl AiRuntime {
                     &self.api_key_for_request(),
                     Some(&schema),
                     |update| match update {
-                        zipeek_ai_client::StreamUpdate::Content(delta) => {
+                        StreamUpdate::Content(delta) => {
                             count += delta.chars().count();
                             if count.saturating_sub(last_report) >= 128 {
                                 last_report = count;
                                 on_progress("Generating translation and analysis", count);
                             }
                         }
-                        zipeek_ai_client::StreamUpdate::Reasoning { received_chars } => {
+                        StreamUpdate::Reasoning { received_chars } => {
                             if count == 0
                                 && received_chars.saturating_sub(last_reasoning_report) >= 128
                             {
@@ -324,8 +324,7 @@ impl AiRuntime {
                 reply: reply.chars().take(600).collect(),
             });
         }
-        let client =
-            zipeek_ai_client::AiClient::new(url, model).map_err(|error| error.to_string())?;
+        let client = AiClient::new(url, model).map_err(|error| error.to_string())?;
         let text = client
             .connection_details(&self.api_key_for_request())
             .await

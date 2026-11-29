@@ -1,3 +1,4 @@
+use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::cloud_match::CloudGame;
@@ -14,7 +15,7 @@ pub(crate) fn cloud_pause_overlay(props: &CloudPauseOverlayProps) -> Html {
     {
         let resume_button = resume_button.clone();
         use_effect_with((), move |_| {
-            if let Some(button) = resume_button.cast::<web_sys::HtmlElement>() {
+            if let Some(button) = resume_button.cast::<HtmlElement>() {
                 let _ = button.focus();
             }
         });
@@ -24,7 +25,7 @@ pub(crate) fn cloud_pause_overlay(props: &CloudPauseOverlayProps) -> Html {
         Callback::from(move |event: KeyboardEvent| {
             if event.key() == "Tab" {
                 event.prevent_default();
-                if let Some(button) = resume_button.cast::<web_sys::HtmlElement>() {
+                if let Some(button) = resume_button.cast::<HtmlElement>() {
                     let _ = button.focus();
                 }
             }

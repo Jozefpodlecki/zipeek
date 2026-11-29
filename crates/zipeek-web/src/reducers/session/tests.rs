@@ -1,3 +1,5 @@
+use zipeek_exercises::session::SessionStatus;
+
 use super::*;
 
 use crate::reducers::matching::Side;
@@ -121,10 +123,7 @@ fn mixed_fixed_rounds_keep_shared_stats_and_weighted_required_items() {
                     mistakes: 2,
                 }
             );
-            assert_eq!(
-                domain.status,
-                zipeek_exercises::session::SessionStatus::Completed
-            );
+            assert_eq!(domain.status, SessionStatus::Completed);
             let repeated = state
                 .clone()
                 .reduce(SessionAction::Finish(current.clone(), 9000));

@@ -1,5 +1,6 @@
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use std::fs;
 use std::{
     collections::BTreeSet,
     fs,
@@ -574,25 +575,25 @@ mod tests {
                 .as_nanos()
         ));
         let bundle = root.join("crates/zipeek-web/static");
-        std::fs::create_dir_all(&bundle)?;
+        fs::create_dir_all(&bundle)?;
         let name = "hanzi-20261124-214934.duckdb";
         let path = bundle.join(name);
-        std::fs::write(&path, b"test dictionary")?;
+        fs::write(&path, b"test dictionary")?;
         let (size, digest) = super::hash_file(&path)?;
         let mut report = serde_json::json!({"engine":"v2.0.0","storage_compatibility":"v2.0.0","files":[{"path":name,"size_bytes":size,"sha256":digest}]});
         let manifest = bundle.join("hanzi.manifest.json");
-        std::fs::write(&manifest, serde_json::to_vec(&report)?)?;
+        fs::write(&manifest, serde_json::to_vec(&report)?)?;
         assert_eq!(super::installed_native_dictionary(&root)?.path, path);
-        std::fs::write(&path, b"tampered dictionary")?;
+        fs::write(&path, b"tampered dictionary")?;
         assert!(super::installed_native_dictionary(&root).is_err());
         report["files"][0]["path"] = "../outside.duckdb".into();
-        std::fs::write(&manifest, serde_json::to_vec(&report)?)?;
+        fs::write(&manifest, serde_json::to_vec(&report)?)?;
         assert!(super::installed_native_dictionary(&root).is_err());
         let duplicate = report["files"][0].clone();
         report["files"].as_array_mut().unwrap().push(duplicate);
-        std::fs::write(&manifest, serde_json::to_vec(&report)?)?;
+        fs::write(&manifest, serde_json::to_vec(&report)?)?;
         assert!(super::installed_native_dictionary(&root).is_err());
-        std::fs::remove_dir_all(root)?;
+        fs::remove_dir_all(root)?;
         Ok(())
     }
 

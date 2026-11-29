@@ -1,3 +1,4 @@
+use std::fs;
 use std::{net::SocketAddr, sync::Arc};
 
 use tokio::{
@@ -34,8 +35,8 @@ async fn request(address: SocketAddr, method: &str, path: &str, body: &str) -> S
 #[tokio::test]
 async fn static_server_has_owned_lifecycle() {
     let root = std::env::temp_dir().join(format!("zipeek-e2e-static-{}", std::process::id()));
-    std::fs::create_dir_all(&root).unwrap();
-    std::fs::write(root.join("index.html"), "static e2e probe").unwrap();
+    fs::create_dir_all(&root).unwrap();
+    fs::write(root.join("index.html"), "static e2e probe").unwrap();
     let config = ServerConfig {
         root: root.clone(),
         address: "127.0.0.1:0".parse().unwrap(),
@@ -46,7 +47,7 @@ async fn static_server_has_owned_lifecycle() {
     assert!(reply.starts_with("HTTP/1.1 200"), "{reply}");
     assert!(reply.contains("static e2e probe"));
     server.stop().await.unwrap();
-    std::fs::remove_dir_all(root).unwrap();
+    fs::remove_dir_all(root).unwrap();
 }
 
 #[tokio::test]
@@ -66,7 +67,7 @@ async fn placeholder_image_server_has_owned_lifecycle() {
     .await;
     assert!(invalid.starts_with("HTTP/1.1 400"), "{invalid}");
     server.stop().await.unwrap();
-    std::fs::remove_dir_all(dir).unwrap();
+    fs::remove_dir_all(dir).unwrap();
 }
 
 #[tokio::test]
@@ -113,7 +114,7 @@ async fn image_server_accepts_a_complete_scene_prompt_and_rejects_oversized_prom
     assert!(rejected.starts_with("HTTP/1.1 400"), "{rejected}");
 
     server.stop().await.unwrap();
-    std::fs::remove_dir_all(dir).unwrap();
+    fs::remove_dir_all(dir).unwrap();
 }
 
 #[tokio::test]
@@ -145,7 +146,7 @@ async fn image_fixture_allows_only_the_configured_browser_origin() {
     .await;
     assert!(!other.contains("access-control-allow-origin:"), "{other}");
     server.stop().await.unwrap();
-    std::fs::remove_dir_all(dir).unwrap();
+    fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
@@ -158,9 +159,9 @@ fn ai_server_fixture_is_available_to_e2e() {
 async fn static_server_serves_assets_and_releases_its_port() {
     let root =
         std::env::temp_dir().join(format!("zipeek-e2e-static-assets-{}", std::process::id()));
-    std::fs::create_dir_all(root.join("assets")).unwrap();
-    std::fs::write(root.join("index.html"), "<html>e2e app</html>").unwrap();
-    std::fs::write(root.join("assets/app.js"), "window.e2eReady = true;").unwrap();
+    fs::create_dir_all(root.join("assets")).unwrap();
+    fs::write(root.join("index.html"), "<html>e2e app</html>").unwrap();
+    fs::write(root.join("assets/app.js"), "window.e2eReady = true;").unwrap();
 
     let server = StaticServer::run(ServerConfig {
         root: root.clone(),
@@ -180,14 +181,14 @@ async fn static_server_serves_assets_and_releases_its_port() {
     assert!(missing.starts_with("HTTP/1.1 404"), "{missing}");
     server.stop().await.unwrap();
     assert!(tokio::net::TcpStream::connect(address).await.is_err());
-    std::fs::remove_dir_all(root).unwrap();
+    fs::remove_dir_all(root).unwrap();
 }
 
 #[tokio::test]
 async fn static_server_rejects_missing_build_root() {
     let root =
         std::env::temp_dir().join(format!("zipeek-e2e-static-no-index-{}", std::process::id()));
-    std::fs::create_dir_all(&root).unwrap();
+    fs::create_dir_all(&root).unwrap();
     let failure = StaticServer::run(ServerConfig {
         root: root.clone(),
         address: "127.0.0.1:0".parse().unwrap(),
@@ -195,7 +196,7 @@ async fn static_server_rejects_missing_build_root() {
     })
     .await;
     assert!(failure.is_err());
-    std::fs::remove_dir_all(root).unwrap();
+    fs::remove_dir_all(root).unwrap();
 }
 
 #[tokio::test]

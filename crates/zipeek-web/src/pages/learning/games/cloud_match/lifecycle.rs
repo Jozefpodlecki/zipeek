@@ -55,5 +55,4 @@ pub(super) fn use_cloud_lifecycle(
             move || drop(interval)
         });
     }
-
 }

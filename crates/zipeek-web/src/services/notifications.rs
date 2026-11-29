@@ -52,6 +52,60 @@ impl fmt::Debug for Notifications {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SpeechNotification {
+    BrowserFallback,
+    Unavailable,
+}
+
+type SpeechListener = dyn Fn(SpeechNotification);
+
+#[derive(Clone, Default)]
+pub(crate) struct SpeechNotifications(Rc<RefCell<Vec<Weak<SpeechListener>>>>);
+
+pub(crate) struct SpeechSubscription {
+    _listener: Rc<SpeechListener>,
+}
+
+impl SpeechNotifications {
+    pub fn subscribe(&self, listener: impl Fn(SpeechNotification) + 'static) -> SpeechSubscription {
+        let listener: Rc<SpeechListener> = Rc::new(listener);
+        let mut listeners = self.0.borrow_mut();
+        listeners.retain(|item| item.strong_count() > 0);
+        listeners.push(Rc::downgrade(&listener));
+        SpeechSubscription {
+            _listener: listener,
+        }
+    }
+
+    pub fn publish(&self, notification: SpeechNotification) {
+        let listeners = {
+            let mut listeners = self.0.borrow_mut();
+            listeners.retain(|item| item.strong_count() > 0);
+            listeners.clone()
+        };
+        for listener in listeners {
+            if let Some(listener) = listener.upgrade() {
+                listener(notification);
+            }
+        }
+    }
+}
+
+impl PartialEq for SpeechNotifications {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl fmt::Debug for SpeechNotifications {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("SpeechNotifications")
+            .finish_non_exhaustive()
+    }
+}
+
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct Revision(pub u64);
 
@@ -68,12 +122,28 @@ pub(crate) struct AppNotifications {
     pub configuration: Notifications,
     pub recording: Notifications,
     pub sessions: Notifications,
+    pub speech: SpeechNotifications,
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::cell::Cell;
+
+    #[test]
+    fn typed_speech_notifications_deliver_and_unsubscribe() {
+        let notifications = SpeechNotifications::default();
+        let received = Rc::new(RefCell::new(Vec::new()));
+        let target = received.clone();
+        let subscription = notifications.subscribe(move |event| target.borrow_mut().push(event));
+        notifications.publish(SpeechNotification::BrowserFallback);
+        drop(subscription);
+        notifications.publish(SpeechNotification::Unavailable);
+        assert_eq!(
+            *received.borrow(),
+            vec![SpeechNotification::BrowserFallback]
+        );
+    }
 
     #[test]
     fn delivery_stops_when_subscription_is_dropped() {

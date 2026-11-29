@@ -9,6 +9,7 @@ use std::{
     cell::{Cell, RefCell},
     rc::Rc,
 };
+use web_sys::HtmlElement;
 use yew::prelude::*;
 use zipeek_exercises::cloud_match::{CloudGame, CloudSide};
 
@@ -95,7 +96,7 @@ pub(crate) fn field(props: &CloudFieldProps) -> Html {
             };
             let live = Rc::new(Cell::new(true));
             let frame = Rc::new(RefCell::new(None));
-            if let Some(arena) = root.cast::<web_sys::HtmlElement>() {
+            if let Some(arena) = root.cast::<HtmlElement>() {
                 let dom = Rc::new(CloudDom::bind(arena, &world.borrow()));
                 dom.paint(&world.borrow());
                 world.borrow_mut().activate();
@@ -115,7 +116,7 @@ pub(crate) fn field(props: &CloudFieldProps) -> Html {
         Callback::from(move |chosen: (CloudSide, i32)| {
             if let Some(first) = selected {
                 if first.0 != chosen.0 && first.1 == chosen.1 {
-                    if let Some(arena) = root.cast::<web_sys::HtmlElement>() {
+                    if let Some(arena) = root.cast::<HtmlElement>() {
                         exit::celebrate(&arena, first, chosen);
                     }
                 }

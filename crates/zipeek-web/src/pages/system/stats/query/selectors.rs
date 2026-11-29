@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::BTreeSet;
 
 fn search_term(search: &str) -> Result<String, QueryError> {
     if search.len() > MAX_QUERY_LENGTH {
@@ -207,7 +208,7 @@ pub(in super::super) async fn matching_word_ids(
             break;
         }
     }
-    if ids.iter().collect::<std::collections::BTreeSet<_>>().len() != ids.len() {
+    if ids.iter().collect::<BTreeSet<_>>().len() != ids.len() {
         return Err(QueryError::InconsistentPage);
     }
     Ok(ids)
@@ -237,7 +238,7 @@ pub(in super::super) async fn matching_grammar_ids(
             break;
         }
     }
-    if ids.iter().collect::<std::collections::BTreeSet<_>>().len() != ids.len() {
+    if ids.iter().collect::<BTreeSet<_>>().len() != ids.len() {
         return Err(QueryError::InconsistentPage);
     }
     Ok(ids)

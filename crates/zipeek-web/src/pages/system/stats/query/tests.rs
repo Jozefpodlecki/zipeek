@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::BTreeSet;
 
 #[cfg(test)]
 mod tests {
@@ -256,7 +257,7 @@ mod tests {
         let last = query_words(&rows, &word_query(99, 100)).unwrap();
         assert_eq!((first.total, first.page_count()), (10_000, 100));
         assert_eq!(last.records.len(), 100);
-        let mut ids = std::collections::BTreeSet::new();
+        let mut ids = BTreeSet::new();
         for item in first
             .records
             .iter()
@@ -320,10 +321,7 @@ mod tests {
         let query = word_query(2, 10);
         let ids = futures::executor::block_on(matching_word_ids(&source, query, 250)).unwrap();
         assert_eq!(ids.len(), 240);
-        assert_eq!(
-            ids.len(),
-            ids.iter().collect::<std::collections::BTreeSet<_>>().len()
-        );
+        assert_eq!(ids.len(), ids.iter().collect::<BTreeSet<_>>().len());
         let grammar_query = GrammarQuery {
             search: "Region 100".to_owned(),
             region: GrammarRegion::All,
@@ -336,10 +334,7 @@ mod tests {
         assert!(grammar_ids.len() <= 250);
         assert_eq!(
             grammar_ids.len(),
-            grammar_ids
-                .iter()
-                .collect::<std::collections::BTreeSet<_>>()
-                .len()
+            grammar_ids.iter().collect::<BTreeSet<_>>().len()
         );
     }
 

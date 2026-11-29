@@ -1,3 +1,5 @@
+use zipeek_exercises::character_hunt::Difficulty;
+
 use super::{
     ExerciseConfiguration, ExerciseOutcome, ExerciseReadiness, PracticeSession,
     PracticeSessionError, resumable_scores_supported, valid_session_id,
@@ -126,7 +128,7 @@ impl PracticeSession {
                 .all(|(key, value)| match key.as_str() {
                     "source" | "set_ids" => !value.is_empty() && value.len() <= 16_384,
                     "difficulty" => {
-                        zipeek_exercises::character_hunt::Difficulty::parse(value).is_some()
+                        Difficulty::parse(value).is_some()
                             && self
                                 .steps
                                 .iter()

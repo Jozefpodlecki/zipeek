@@ -3,10 +3,10 @@ use serde::Deserialize;
 use wasm_bindgen::JsValue;
 use web_sys::Document;
 
-use super::error::js_error;
-use super::rows::table_rows;
-use super::personal_storage::{PersonalDatabase, finish_session, run_transaction};
 use super::DbError;
+use super::error::js_error;
+use super::personal_storage::{PersonalDatabase, finish_session, run_transaction};
+use super::rows::table_rows;
 use crate::{PracticeOutcomeSummary, contracts::HistoryRow};
 
 const MAX_EVIDENCE_BYTES: usize = 512 * 1024;
@@ -46,7 +46,8 @@ impl HistoryRows {
             return Err(DbError::Decode("Too many Practice history records".into()));
         }
         PracticeOutcomeSummary::from_evidence_rows(
-            rows.iter().map(|row| (row.session_id.as_str(), row.evidence.as_str())),
+            rows.iter()
+                .map(|row| (row.session_id.as_str(), row.evidence.as_str())),
         )?;
         Ok(Self(rows))
     }
@@ -70,63 +71,94 @@ pub struct PersonalLearningHistory {
 
 impl PersonalLearningHistory {
     pub fn new(document: Document) -> Self {
-        Self { lock: HistoryLock::new(document.clone()), document }
+        Self {
+            lock: HistoryLock::new(document.clone()),
+            document,
+        }
     }
 
     pub async fn recorded_outcome_summary(&self) -> Result<PracticeOutcomeSummary, DbError> {
         let document = self.document.clone();
-        self.lock.run("Summarizing Practice learning history", move || async move {
-            summary_locked(&document).await
-        }).await
+        self.lock
+            .run(
+                "Summarizing Practice learning history",
+                move || async move { summary_locked(&document).await },
+            )
+            .await
     }
 
     pub async fn recorded_rows(&self) -> Result<HistoryRows, DbError> {
         let document = self.document.clone();
-        self.lock.run("Reading personal learning history", move || async move {
-            rows_locked(&document).await
-        }).await
+        self.lock
+            .run("Reading personal learning history", move || async move {
+                rows_locked(&document).await
+            })
+            .await
     }
 
     pub async fn recorded_session_count(&self) -> Result<u64, DbError> {
         let document = self.document.clone();
-        self.lock.run("Reading personal learning history", move || async move {
-            count_locked(&document).await
-        }).await
+        self.lock
+            .run("Reading personal learning history", move || async move {
+                count_locked(&document).await
+            })
+            .await
     }
 
     pub async fn erase(&self) -> Result<(), DbError> {
         let document = self.document.clone();
-        self.lock.run("Deleting personal learning history", move || async move {
-            erase_locked(&document).await
-        }).await
+        self.lock
+            .run("Deleting personal learning history", move || async move {
+                erase_locked(&document).await
+            })
+            .await
     }
 
     pub async fn commit(&self, session_id: &str, evidence: &str) -> Result<(), DbError> {
-        if !valid_identifier(session_id) || evidence.len() > MAX_EVIDENCE_BYTES || evidence.is_empty() {
-            return Err(DbError::Decode("Invalid learning evidence identifier or size".into()));
+        if !valid_identifier(session_id)
+            || evidence.len() > MAX_EVIDENCE_BYTES
+            || evidence.is_empty()
+        {
+            return Err(DbError::Decode(
+                "Invalid learning evidence identifier or size".into(),
+            ));
         }
         let document = self.document.clone();
         let session_id = session_id.to_owned();
         let evidence = evidence.to_owned();
-        self.lock.run("Committing personal learning history", move || async move {
-            commit_locked(&document, &session_id, &evidence).await
-        }).await
+        self.lock
+            .run("Committing personal learning history", move || async move {
+                commit_locked(&document, &session_id, &evidence).await
+            })
+            .await
     }
 }
 
-async fn history_table_exists(connection: &super::duckdb_api::DuckDbConnection) -> Result<bool, DbError> {
-    let tables = connection.query(HISTORY_TABLE_EXISTS).await
+async fn history_table_exists(
+    connection: &super::duckdb_api::DuckDbConnection,
+) -> Result<bool, DbError> {
+    let tables = connection
+        .query(HISTORY_TABLE_EXISTS)
+        .await
         .map_err(|error| js_error("Checking learning history table", error))?;
-    Ok(Array::from(&table_rows(&tables)
-        .map_err(|error| js_error("Reading history table metadata", error))?).length() != 0)
+    Ok(Array::from(
+        &table_rows(&tables).map_err(|error| js_error("Reading history table metadata", error))?,
+    )
+    .length()
+        != 0)
 }
 
-async fn history_rows(connection: &super::duckdb_api::DuckDbConnection) -> Result<HistoryRows, DbError> {
-    let result = connection.query(READ_HISTORY_ROWS).await
+async fn history_rows(
+    connection: &super::duckdb_api::DuckDbConnection,
+) -> Result<HistoryRows, DbError> {
+    let result = connection
+        .query(READ_HISTORY_ROWS)
+        .await
         .map_err(|error| js_error("Reading Practice history", error))?;
     let rows: Vec<HistoryRow> = serde_wasm_bindgen::from_value(
-        table_rows(&result).map_err(|error| js_error("Decoding Practice history", error))?
-    ).map_err(|error| DbError::Decode(error.to_string()))?;
+        table_rows(&result).map_err(|error| js_error("Decoding Practice history", error))?,
+    )
+    .map_err(|error| DbError::Decode(error.to_string()))?;
     HistoryRows::validated(rows)
 }
 
@@ -139,9 +171,13 @@ async fn summary_locked(document: &Document) -> Result<PracticeOutcomeSummary, D
         }
         let rows = history_rows(connection).await?;
         PracticeOutcomeSummary::from_evidence_rows(
-            rows.as_slice().iter().map(|row| (row.session_id.as_str(), row.evidence.as_str())),
-        ).map_err(DbError::from)
-    }.await;
+            rows.as_slice()
+                .iter()
+                .map(|row| (row.session_id.as_str(), row.evidence.as_str())),
+        )
+        .map_err(DbError::from)
+    }
+    .await;
     finish_session(session, summarized).await
 }
 
@@ -153,7 +189,8 @@ async fn rows_locked(document: &Document) -> Result<HistoryRows, DbError> {
             return Ok(HistoryRows(Vec::new()));
         }
         history_rows(connection).await
-    }.await;
+    }
+    .await;
     finish_session(session, fetched).await
 }
 
@@ -169,14 +206,20 @@ async fn count_locked(document: &Document) -> Result<u64, DbError> {
             .await
             .map_err(|error| js_error("Counting Practice history records", error))?;
         let rows: Vec<StoredSessionCount> = serde_wasm_bindgen::from_value(
-            table_rows(&result).map_err(|error| js_error("Reading Practice history count", error))?
-        ).map_err(|error| DbError::Decode(error.to_string()))?;
+            table_rows(&result)
+                .map_err(|error| js_error("Reading Practice history count", error))?,
+        )
+        .map_err(|error| DbError::Decode(error.to_string()))?;
         let [row] = rows.as_slice() else {
-            return Err(DbError::Decode("Unexpected Practice history count response".into()));
+            return Err(DbError::Decode(
+                "Unexpected Practice history count response".into(),
+            ));
         };
-        row.session_count.parse::<u64>()
+        row.session_count
+            .parse::<u64>()
             .map_err(|_| DbError::Decode("Invalid Practice history count".into()))
-    }.await;
+    }
+    .await;
     finish_session(session, counted).await
 }
 
@@ -185,14 +228,21 @@ async fn erase_locked(document: &Document) -> Result<(), DbError> {
     let connection = &session.connection;
     let erased = async {
         run_transaction(connection, "Deleting personal learning history", async {
-            connection.query(DROP_PRACTICE_SESSIONS).await
+            connection
+                .query(DROP_PRACTICE_SESSIONS)
+                .await
                 .map_err(|error| js_error("Erasing learning history", error))?;
-            connection.query(DROP_RECOGNITION_EVIDENCE).await
+            connection
+                .query(DROP_RECOGNITION_EVIDENCE)
+                .await
                 .map_err(|error| js_error("Erasing recognition evidence", error))?;
-            connection.query(DROP_PERSISTENCE_SIMULATOR).await
+            connection
+                .query(DROP_PERSISTENCE_SIMULATOR)
+                .await
                 .map_err(|error| js_error("Erasing simulator checkpoints", error))?;
             Ok::<(), DbError>(())
-        }).await?;
+        })
+        .await?;
         connection
             .query(CHECKPOINT_DATABASE)
             .await
@@ -207,7 +257,10 @@ async fn commit_locked(document: &Document, id: &str, evidence: &str) -> Result<
     let (database, session) = PersonalDatabase::open(document).await?;
     let connection = &session.connection;
     let written = async {
-        connection.query(CREATE_PRACTICE_SESSIONS).await.map_err(|error| js_error("Creating learning history table", error))?;
+        connection
+            .query(CREATE_PRACTICE_SESSIONS)
+            .await
+            .map_err(|error| js_error("Creating learning history table", error))?;
         let params = Array::new();
         params.push(&JsValue::from_str(id));
         params.push(&JsValue::from_str(evidence));
@@ -216,11 +269,15 @@ async fn commit_locked(document: &Document, id: &str, evidence: &str) -> Result<
             INSERT_PRACTICE_SESSION,
             &params,
             "Saving learning history session",
-        ).await?;
-        connection.query(CHECKPOINT_DATABASE)
-            .await.map_err(|error| js_error("Checkpointing learning history", error))?;
+        )
+        .await?;
+        connection
+            .query(CHECKPOINT_DATABASE)
+            .await
+            .map_err(|error| js_error("Checkpointing learning history", error))?;
         Ok::<(), DbError>(())
-    }.await;
+    }
+    .await;
     finish_session(session, written).await?;
 
     let reopened = database.connect().await?;

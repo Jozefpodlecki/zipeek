@@ -1,3 +1,4 @@
+use crate::HarnessResult;
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
 
@@ -41,7 +42,7 @@ pub async fn assert_mini_game_progress(
     driver: &WebDriver,
     completed: usize,
     total: usize,
-) -> crate::HarnessResult<()> {
+) -> HarnessResult<()> {
     let visible = driver
         .query_single(MINI_GAME_PROGRESS)
         .await?
@@ -55,10 +56,7 @@ pub async fn assert_mini_game_progress(
     Ok(())
 }
 
-pub async fn assert_mini_game_mistakes(
-    driver: &WebDriver,
-    mistakes: u32,
-) -> crate::HarnessResult<()> {
+pub async fn assert_mini_game_mistakes(driver: &WebDriver, mistakes: u32) -> HarnessResult<()> {
     let visible = driver
         .query_single(MINI_GAME_MISTAKES)
         .await?
@@ -74,10 +72,7 @@ pub async fn assert_mini_game_mistakes(
 
 pub const MINI_GAME_VOCABULARY: &str = "[aria-label='Game vocabulary']";
 
-pub async fn assert_game_vocabulary_picker(
-    driver: &WebDriver,
-    path: &str,
-) -> crate::HarnessResult<()> {
+pub async fn assert_game_vocabulary_picker(driver: &WebDriver, path: &str) -> HarnessResult<()> {
     driver.query_single(MINI_GAME_VOCABULARY).await?;
     let starter = driver.query_single(&format!("a[href='#{}']", path)).await?;
     crate::e2e_ensure_eq!(starter.text().await?, "Starter");
@@ -96,7 +91,7 @@ pub async fn assert_game_vocabulary_picker(
     Ok(())
 }
 
-pub async fn assert_mini_game_source(driver: &WebDriver, name: &str) -> crate::HarnessResult<()> {
+pub async fn assert_mini_game_source(driver: &WebDriver, name: &str) -> HarnessResult<()> {
     let visible = driver
         .query_single("[data-game-source]")
         .await?

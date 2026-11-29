@@ -1,3 +1,5 @@
+use zipeek_services::image::ImageService;
+
 use std::{cell::Cell, rc::Rc};
 
 use futures::future::{AbortHandle, Abortable};
@@ -25,7 +27,7 @@ struct ProbeKey {
 pub(super) fn use_image_readiness(
     needed: bool,
     endpoint: String,
-    image: zipeek_services::image::ImageService,
+    image: ImageService,
 ) -> (ServiceAvailability, Callback<MouseEvent>) {
     let service = use_image_service();
     let revision = use_state_eq(|| 0_u64);

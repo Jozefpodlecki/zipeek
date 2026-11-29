@@ -1,33 +1,25 @@
 use super::{ToastKind, ToastMessage};
+use crate::{hooks::use_app_environment, services::notifications::SpeechNotification};
 use yew::prelude::*;
 
 #[hook]
 pub(super) fn use_speech_events(publish: Callback<ToastMessage>) {
-    let window = crate::hooks::use_app_environment().window;
-    {
+    let notifications = use_app_environment().notifications.speech.clone();
+    use_effect_with((notifications, publish), move |(notifications, publish)| {
         let publish = publish.clone();
-        use_effect_with((), move |_| {
-            let listeners = {
-                let fallback = publish.clone();
-                let unavailable = publish.clone();
-                (
-                    gloo::events::EventListener::new(
-                        &window,
-                        "zipeek:speech-browser-fallback",
-                        move |_| {
-                            fallback.emit(ToastMessage { text: "Local pronunciation unavailable. Trying browser speech instead.".to_owned(), kind: ToastKind::Success });
-                        },
-                    ),
-                    gloo::events::EventListener::new(
-                        &window,
-                        "zipeek:speech-unavailable",
-                        move |_| {
-                            unavailable.emit(ToastMessage { text: "Mandarin audio could not play. Check your browser speech voices or audio settings.".to_owned(), kind: ToastKind::Error });
-                        },
-                    ),
-                )
+        let subscription = notifications.subscribe(move |notification| {
+            let (text, kind) = match notification {
+                SpeechNotification::BrowserFallback => (
+                    "Local pronunciation unavailable. Trying browser speech instead.",
+                    ToastKind::Success,
+                ),
+                SpeechNotification::Unavailable => (
+                    "Mandarin audio could not play. Check your browser speech voices or audio settings.",
+                    ToastKind::Error,
+                ),
             };
-            move || drop(listeners)
+            publish.emit(ToastMessage { text: text.to_owned(), kind });
         });
-    }
+        move || drop(subscription)
+    });
 }

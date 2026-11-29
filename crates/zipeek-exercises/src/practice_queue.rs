@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::collections::BTreeSet;
 
 use crate::definition::{PRACTICE_PLAYLIST_ORDER, definition};
@@ -73,7 +74,7 @@ pub fn schedule(
     let mut remainders: Vec<usize> = (0..ids.len()).collect();
     remainders.sort_by_key(|&i| {
         (
-            std::cmp::Reverse(count * weight(ids[i]) % total_weight),
+            Reverse(count * weight(ids[i]) % total_weight),
             (i + (seed as usize % ids.len())) % ids.len(),
         )
     });
@@ -94,7 +95,7 @@ pub fn schedule(
                 (
                     allocations[i] * count / original[i],
                     allocations[i],
-                    std::cmp::Reverse(i),
+                    Reverse(i),
                 )
             })
             .expect("validated allocations must cover every slot");

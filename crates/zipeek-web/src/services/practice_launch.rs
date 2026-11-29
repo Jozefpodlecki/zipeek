@@ -1,3 +1,10 @@
+use super::practice_session_store::ExerciseConfiguration;
+use super::practice_session_store::SessionMode;
+use crate::models::PracticeExerciseOptions;
+use zipeek_exercises::practice_draft::MatchingColumnOrder;
+use zipeek_exercises::practice_draft::PracticeDraft;
+use zipeek_exercises::practice_draft::TranslationDirection;
+
 use std::collections::HashMap;
 
 use zipeek_exercises::practice_draft::{SessionLength, VocabularySource};
@@ -17,11 +24,10 @@ fn personal_set_ids<'a>(
 
 pub(crate) fn create_session(
     ai_client: &super::ai::AiRuntime,
-    draft: &zipeek_exercises::practice_draft::PracticeDraft,
+    draft: &PracticeDraft,
     sets: &Result<Vec<UserWordSet>, String>,
-    storage: &web_sys::Storage,
-    notifications: &super::notifications::Notifications,
-    exercise_options: crate::models::PracticeExerciseOptions,
+    store: &super::practice_session_store::PracticeSessionStore,
+    exercise_options: PracticeExerciseOptions,
     debug_load_ms: u32,
 ) -> Result<String, String> {
     #[cfg(not(debug_assertions))]
@@ -75,23 +81,22 @@ pub(crate) fn create_session(
     )
     .map_err(|error| format!("Cannot prepare local session: {error:?}"))?;
     #[cfg(debug_assertions)]
-    if let Some(super::practice_session_store::ExerciseConfiguration::TestExercise {
-        duration_ms,
-    }) = session.exercise_configurations.get_mut("test-exercise")
+    if let Some(ExerciseConfiguration::TestExercise { duration_ms }) =
+        session.exercise_configurations.get_mut("test-exercise")
     {
         *duration_ms = debug_load_ms;
     }
-    if let Some(super::practice_session_store::ExerciseConfiguration::TypePinyin(options)) =
+    if let Some(ExerciseConfiguration::TypePinyin(options)) =
         session.exercise_configurations.get_mut("type-pinyin")
     {
         *options = exercise_options.type_pinyin;
     }
-    if let Some(super::practice_session_store::ExerciseConfiguration::CharacterBuilder(options)) =
+    if let Some(ExerciseConfiguration::CharacterBuilder(options)) =
         session.exercise_configurations.get_mut("character-builder")
     {
         *options = exercise_options.character_builder;
     }
-    if let Some(super::practice_session_store::ExerciseConfiguration::SentenceBuilder(options)) =
+    if let Some(ExerciseConfiguration::SentenceBuilder(options)) =
         session.exercise_configurations.get_mut("sentence-builder")
     {
         *options = exercise_options.sentence_builder;
@@ -99,17 +104,17 @@ pub(crate) fn create_session(
     if !exercise_options.image_vocabulary.valid() {
         return Err("Choose a valid Picture Vocabulary grid and answer count".to_owned());
     }
-    if let Some(super::practice_session_store::ExerciseConfiguration::ImageVocabulary(options)) =
+    if let Some(ExerciseConfiguration::ImageVocabulary(options)) =
         session.exercise_configurations.get_mut("image-vocabulary")
     {
         *options = exercise_options.image_vocabulary;
     }
-    if let Some(super::practice_session_store::ExerciseConfiguration::ListeningChoice(options)) =
+    if let Some(ExerciseConfiguration::ListeningChoice(options)) =
         session.exercise_configurations.get_mut("listening-choice")
     {
         *options = exercise_options.listening_choice;
     }
-    if let Some(super::practice_session_store::ExerciseConfiguration::WriteHanzi(options)) =
+    if let Some(ExerciseConfiguration::WriteHanzi(options)) =
         session.exercise_configurations.get_mut("write-hanzi")
     {
         *options = exercise_options.write_hanzi;
@@ -121,9 +126,7 @@ pub(crate) fn create_session(
     {
         return Err("Select an available Sentence Transformation pattern".to_owned());
     }
-    if let Some(super::practice_session_store::ExerciseConfiguration::SentenceTransformation(
-        options,
-    )) = session
+    if let Some(ExerciseConfiguration::SentenceTransformation(options)) = session
         .exercise_configurations
         .get_mut("sentence-transformation")
     {
@@ -138,40 +141,37 @@ pub(crate) fn create_session(
         "reading-comprehension",
         "conversation-practice",
     ] {
-        if let Some(super::practice_session_store::ExerciseConfiguration::Narrative(options)) =
+        if let Some(ExerciseConfiguration::Narrative(options)) =
             session.exercise_configurations.get_mut(id)
         {
             *options = exercise_options.narrative;
         }
     }
     let direction = match draft.translation.direction {
-        zipeek_exercises::practice_draft::TranslationDirection::ChineseToEnglish => "zh-to-en",
-        zipeek_exercises::practice_draft::TranslationDirection::EnglishToChinese => "en-to-zh",
-        zipeek_exercises::practice_draft::TranslationDirection::Mixed => "mixed",
+        TranslationDirection::ChineseToEnglish => "zh-to-en",
+        TranslationDirection::EnglishToChinese => "en-to-zh",
+        TranslationDirection::Mixed => "mixed",
     }
     .to_owned();
-    if let Some(super::practice_session_store::ExerciseConfiguration::SentenceTranslation {
-        direction: stored,
-    }) = session
+    if let Some(ExerciseConfiguration::SentenceTranslation { direction: stored }) = session
         .exercise_configurations
         .get_mut("sentence-translation")
     {
         *stored = direction;
     }
     session.session_mode = if endless {
-        super::practice_session_store::SessionMode::Endless
+        SessionMode::Endless
     } else {
-        super::practice_session_store::SessionMode::Fixed
+        SessionMode::Fixed
     };
     session
         .configure_quiz_formats(
             &draft.matching_formats,
             &draft.multiple_choice_formats,
-            draft.matching_column_order
-                == zipeek_exercises::practice_draft::MatchingColumnOrder::Reversed,
+            draft.matching_column_order == MatchingColumnOrder::Reversed,
         )
         .map_err(|error| format!("Cannot prepare exercise formats: {error:?}"))?;
-    if let Some(super::practice_session_store::ExerciseConfiguration::Quiz {
+    if let Some(ExerciseConfiguration::Quiz {
         pair_count,
         ai_generated,
         show_pinyin,
@@ -197,12 +197,9 @@ pub(crate) fn create_session(
     session
         .validate()
         .map_err(|error| format!("Invalid prepared session: {error:?}"))?;
-    super::practice_session_store::PracticeSessionStore::new(
-        storage.clone(),
-        notifications.clone(),
-    )
-    .create(&session)
-    .map_err(|error| format!("Cannot save local session: {error:?}"))?;
+    store
+        .create(&session)
+        .map_err(|error| format!("Cannot save local session: {error:?}"))?;
     Ok(session_id)
 }
 

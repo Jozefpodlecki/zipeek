@@ -19,6 +19,8 @@ mod loader;
 mod route_placeholder;
 mod settings;
 mod setup_choice;
+mod stage_transition;
+pub(crate) use stage_transition::{AppStageTransition, StageEntrance};
 
 pub(crate) use audio::listen_button::ListenButton;
 pub(crate) use audio::speaking_recorder::SpeakingRecorder;

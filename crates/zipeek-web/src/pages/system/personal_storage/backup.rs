@@ -1,3 +1,4 @@
+use crate::hooks::use_app_environment;
 use crate::services::personal_data::{self, PersonalDataService};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlTextAreaElement;
@@ -10,7 +11,7 @@ pub(super) struct BackupPanelProps {
 
 #[function_component(BackupPanel)]
 pub(super) fn backup_panel(props: &BackupPanelProps) -> Html {
-    let environment = crate::hooks::use_app_environment();
+    let environment = use_app_environment();
     let personal_data = PersonalDataService::new(
         environment.local_storage.clone(),
         environment.document.clone(),

@@ -1,3 +1,7 @@
+use crate::audio_codec::InputFormat;
+use crate::candle_stt::tensor::QwenAudioInput;
+use crate::candle_tts::qwen::NEURAL_WAVEFORM_DECODER_READY;
+
 use crate::{
     candle_stt::{
         QwenAsrAssets,
@@ -274,9 +278,7 @@ impl Speech {
     }
 
     pub fn synthesis_available(&self) -> bool {
-        if self.qwen_tts_checkpoint_present()
-            && crate::candle_tts::qwen::NEURAL_WAVEFORM_DECODER_READY
-        {
+        if self.qwen_tts_checkpoint_present() && NEURAL_WAVEFORM_DECODER_READY {
             self.neural_tts_engine_loaded()
         } else {
             self.espeak_available()
@@ -324,9 +326,7 @@ impl Speech {
                 "Qwen3-TTS checkpoint or eSpeak NG backend is unavailable",
             ));
         }
-        let cache_key = if self.qwen_tts_checkpoint_present()
-            && crate::candle_tts::qwen::NEURAL_WAVEFORM_DECODER_READY
-        {
+        let cache_key = if self.qwen_tts_checkpoint_present() && NEURAL_WAVEFORM_DECODER_READY {
             format!("qwen:{text}")
         } else {
             format!("espeak:{text}")
@@ -344,9 +344,7 @@ impl Speech {
             .clone()
             .try_acquire_owned()
             .map_err(|_| SpeechError::Busy)?;
-        if self.qwen_tts_checkpoint_present()
-            && crate::candle_tts::qwen::NEURAL_WAVEFORM_DECODER_READY
-        {
+        if self.qwen_tts_checkpoint_present() && NEURAL_WAVEFORM_DECODER_READY {
             let cancelled = Arc::new(AtomicBool::new(false));
             let cancellation_guard = CancelOnDrop(Arc::clone(&cancelled));
             let result = tokio::time::timeout(
@@ -428,14 +426,13 @@ impl Speech {
     }
 
     pub async fn transcribe(&self, audio: Vec<u8>) -> Result<String, SpeechError> {
-        self.transcribe_audio(audio, crate::audio_codec::InputFormat::Wav)
-            .await
+        self.transcribe_audio(audio, InputFormat::Wav).await
     }
 
     pub async fn transcribe_audio(
         &self,
         audio: Vec<u8>,
-        format: crate::audio_codec::InputFormat,
+        format: InputFormat,
     ) -> Result<String, SpeechError> {
         let permit = self
             .recognition
@@ -497,7 +494,7 @@ pub fn encode_native_tts_waveform(
 pub fn prepare_stt_audio_input(
     audio: &[u8],
     device: &candle_core::Device,
-) -> Result<crate::candle_stt::tensor::QwenAudioInput, SpeechError> {
+) -> Result<QwenAudioInput, SpeechError> {
     let samples = decode_pcm16_wav(audio)?;
     if samples.iter().all(|sample| sample.abs() <= 1e-6) {
         return Err(SpeechError::Invalid(

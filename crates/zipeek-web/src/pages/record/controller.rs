@@ -140,7 +140,8 @@ pub(super) fn use_record_controller() -> RecordController {
             }
         });
     }
-    let reference = super::reference::use_record_reference(state.clone(), *retry_epoch, audio.clone());
+    let reference =
+        super::reference::use_record_reference(state.clone(), *retry_epoch, audio.clone());
     let reference_waveform = reference.waveform;
     let reference_status = reference.status;
     let reading_glyphs = reference.glyphs;

@@ -3,6 +3,7 @@ use super::super::sections::DashboardTab;
 use super::super::simulator::{demo_sessions, demo_words};
 use super::source::demo_section;
 use super::*;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 use yew::Reducible;
 
@@ -31,7 +32,7 @@ fn all_tabs_produce_typed_projections() {
 #[test]
 fn demo_history_preserves_activity_scoring_and_unique_identities() {
     let rows = demo_sessions_for_tests();
-    let mut ids = std::collections::BTreeSet::new();
+    let mut ids = BTreeSet::new();
     for row in rows.iter() {
         assert!(ids.insert(&row.id));
         assert!(row.started_at.starts_with(&row.date));
@@ -43,8 +44,7 @@ fn demo_history_preserves_activity_scoring_and_unique_identities() {
         assert_eq!(row.correct.is_some(), activity.can_show_score);
         assert!(row.correct.is_none_or(|correct| correct <= row.observed));
     }
-    let activity_ids: std::collections::BTreeSet<_> =
-        rows.iter().map(|item| item.activity_id.as_str()).collect();
+    let activity_ids: BTreeSet<_> = rows.iter().map(|item| item.activity_id.as_str()).collect();
     assert_eq!(activity_ids.len(), SAMPLE_ACTIVITIES.len());
 }
 

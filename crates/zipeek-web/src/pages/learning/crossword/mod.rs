@@ -8,6 +8,7 @@ mod storage;
 mod workflow;
 
 use crate::hooks::use_dictionary;
+use gloo::timers::callback::Timeout;
 use std::collections::HashMap;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -126,7 +127,7 @@ pub fn crossword_page() -> Html {
                 match result {
                     Ok(vocabulary) => {
                         let mounted = mounted.clone();
-                        gloo::timers::callback::Timeout::new(20, move || {
+                        Timeout::new(20, move || {
                             if !*mounted.borrow() {
                                 return;
                             }
@@ -160,7 +161,7 @@ pub fn crossword_page() -> Html {
             let workflow = workflow.clone();
             let session = session.clone();
             let mounted = mounted.clone();
-            gloo::timers::callback::Timeout::new(20, move || {
+            Timeout::new(20, move || {
                 if !*mounted.borrow() {
                     return;
                 }

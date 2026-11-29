@@ -1,3 +1,5 @@
+use crate::route::Route;
+
 use super::{
     ai, appearance, characters, image_server, learning, navigation, practice, reset, services,
     speech,
@@ -38,9 +40,7 @@ pub fn settings_page() -> Html {
             }
             if let Some(navigator) = navigator.as_ref() {
                 let params = HashMap::from([("section", name.clone())]);
-                if let Err(error) =
-                    navigator.push_with_query(&crate::route::Route::Settings, &params)
-                {
+                if let Err(error) = navigator.push_with_query(&Route::Settings, &params) {
                     log::warn!("Could not navigate to settings section: {error}");
                 }
             }

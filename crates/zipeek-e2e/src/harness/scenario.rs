@@ -1,7 +1,18 @@
 use crate::harness::{
     AppRoute, BrowserKind, BrowserViewport, ChromeDevTools, FixtureClient, FixtureScenario,
 };
+use crate::js_scripts::harness::ASSERT_AI_FIXTURE_REQUEST_KIND;
+use crate::js_scripts::harness::ASSERT_IMAGE_FIXTURE_GENERATES_IMAGE;
+use crate::js_scripts::harness::ASSERT_IMAGE_FIXTURE_HEALTH;
+use crate::js_scripts::harness::CONFIGURE_IMAGE_EXERCISE_FIXTURES;
+use crate::js_scripts::harness::CONFIGURE_IMAGE_FIXTURE;
+use crate::js_scripts::harness::FIREFOX_BOOTSTRAP_STORAGE;
+use crate::js_scripts::harness::SCENARIO_WAIT_FOR_DATABASE_01;
+use crate::js_scripts::harness::SCENARIO_WAIT_FOR_DATABASE_02;
+use crate::js_scripts::harness::SCENARIO_WAIT_FOR_DATABASE_03;
 use crate::page_objects::WebDriverActions;
+use crate::page_objects::routes::ROUTES;
+use std::fs;
 use std::{collections::BTreeMap, path::PathBuf};
 
 use thirtyfour::prelude::*;
@@ -40,7 +51,7 @@ impl ScenarioContext {
         let route = AppRoute::from_deep_link(path)?;
         self.driver.goto(route.url(&self.base_url)).await?;
         let route_path = path.split_once('?').map_or(path, |(path, _)| path);
-        let marker = crate::page_objects::routes::ROUTES
+        let marker = ROUTES
             .iter()
             .find(|case| case.path == route_path)
             .map_or("[data-component='app-shell']", |case| case.marker);
@@ -68,8 +79,8 @@ impl ScenarioContext {
             return Err(format!("Invalid evidence checkpoint label: {label}").into());
         }
         let directory = self.artifacts.join("timeline");
-        std::fs::create_dir_all(&directory)?;
-        let index = match std::fs::read_to_string(directory.join("steps.jsonl")) {
+        fs::create_dir_all(&directory)?;
+        let index = match fs::read_to_string(directory.join("steps.jsonl")) {
             Ok(content) => content.lines().count(),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => 0,
             Err(error) => return Err(format!("Cannot read previous E2E timeline: {error}").into()),
@@ -93,7 +104,7 @@ impl ScenarioContext {
         });
         use std::io::Write;
         writeln!(
-            std::fs::OpenOptions::new()
+            fs::OpenOptions::new()
                 .create(true)
                 .append(true)
                 .open(directory.join("steps.jsonl"))?,
@@ -105,10 +116,7 @@ impl ScenarioContext {
     pub async fn configure_image_fixture(&self) -> HarnessResult<()> {
         let applied = self
             .driver
-            .execute(
-                crate::js_scripts::harness::CONFIGURE_IMAGE_FIXTURE,
-                vec![self.image_url.clone().into()],
-            )
+            .execute(CONFIGURE_IMAGE_FIXTURE, vec![self.image_url.clone().into()])
             .await?
             .convert::<bool>()?;
         if !applied {
@@ -122,7 +130,7 @@ impl ScenarioContext {
         let applied = self
             .driver
             .execute(
-                crate::js_scripts::harness::CONFIGURE_IMAGE_EXERCISE_FIXTURES,
+                CONFIGURE_IMAGE_EXERCISE_FIXTURES,
                 vec![self.image_url.clone().into(), self.ai_url.clone().into()],
             )
             .await?
@@ -138,7 +146,7 @@ impl ScenarioContext {
         let observed = self
             .driver
             .execute_async(
-                crate::js_scripts::harness::ASSERT_AI_FIXTURE_REQUEST_KIND,
+                ASSERT_AI_FIXTURE_REQUEST_KIND,
                 vec![requests_url.into(), kind.to_owned().into()],
             )
             .await?
@@ -153,7 +161,7 @@ impl ScenarioContext {
         let reachable = self
             .driver
             .execute_async(
-                crate::js_scripts::harness::ASSERT_IMAGE_FIXTURE_HEALTH,
+                ASSERT_IMAGE_FIXTURE_HEALTH,
                 vec![self.image_url.clone().into()],
             )
             .await?
@@ -172,7 +180,7 @@ impl ScenarioContext {
         let generated = self
             .driver
             .execute_async(
-                crate::js_scripts::harness::ASSERT_IMAGE_FIXTURE_GENERATES_IMAGE,
+                ASSERT_IMAGE_FIXTURE_GENERATES_IMAGE,
                 vec![self.image_url.clone().into()],
             )
             .await?
@@ -278,10 +286,7 @@ impl ScenarioContext {
                     .unwrap_or_else(|_| "unknown".into());
                 let states = self
                     .driver
-                    .execute(
-                        crate::js_scripts::harness::SCENARIO_WAIT_FOR_DATABASE_01,
-                        vec![],
-                    )
+                    .execute(SCENARIO_WAIT_FOR_DATABASE_01, vec![])
                     .await
                     .map(|result| result.json().to_string())
                     .unwrap_or_default();
@@ -301,10 +306,7 @@ impl ScenarioContext {
             .await?;
         let preference = include_str!("../../fixtures/preferences-default.json");
         driver
-            .execute(
-                crate::js_scripts::harness::FIREFOX_BOOTSTRAP_STORAGE,
-                vec![preference.into()],
-            )
+            .execute(FIREFOX_BOOTSTRAP_STORAGE, vec![preference.into()])
             .await?;
         driver.refresh().await?;
         driver
@@ -315,10 +317,7 @@ impl ScenarioContext {
             .await?;
         self.enter_application().await?;
         let mode = driver
-            .execute(
-                crate::js_scripts::harness::SCENARIO_WAIT_FOR_DATABASE_03,
-                vec![],
-            )
+            .execute(SCENARIO_WAIT_FOR_DATABASE_03, vec![])
             .await?
             .convert::<Option<String>>()?;
         if mode.as_deref() != Some("silent") {
@@ -339,10 +338,7 @@ impl ScenarioContext {
             .viewport(1280, 1000, false)
             .await?;
         let media = driver
-            .execute(
-                crate::js_scripts::harness::SCENARIO_WAIT_FOR_DATABASE_02,
-                vec![],
-            )
+            .execute(SCENARIO_WAIT_FOR_DATABASE_02, vec![])
             .await?;
         ChromeDevTools::new(&driver).media(media.json()).await?;
         self.add_init_script(include_str!("../../fixtures/browser_probes/diagnostics.js"))
@@ -373,10 +369,7 @@ impl ScenarioContext {
         first_navigation?;
         self.enter_application().await?;
         let mode = driver
-            .execute(
-                crate::js_scripts::harness::SCENARIO_WAIT_FOR_DATABASE_03,
-                vec![],
-            )
+            .execute(SCENARIO_WAIT_FOR_DATABASE_03, vec![])
             .await?
             .convert::<Option<String>>()?;
         if mode.as_deref() != Some("silent") {

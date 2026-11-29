@@ -169,7 +169,7 @@ pub(crate) fn valid_session_id(id: &str) -> bool {
 }
 
 mod codec;
-mod inventory;
+pub(crate) mod inventory;
 mod persistence;
 
 pub(crate) use persistence::PracticeSessionStore;

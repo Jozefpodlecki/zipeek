@@ -25,7 +25,11 @@ struct IconSetup {
 
 impl Default for IconSetup {
     fn default() -> Self {
-        Self { source: Source::Curated, standard: 3, level: 1 }
+        Self {
+            source: Source::Curated,
+            standard: 3,
+            level: 1,
+        }
     }
 }
 
@@ -290,7 +294,10 @@ mod tests {
             .reduce(IconSetupAction::Standard(2))
             .reduce(IconSetupAction::Level(4))
             .reduce(IconSetupAction::Source(Source::Hsk));
-        assert_eq!((state.standard, state.level, state.source), (2, 4, Source::Hsk));
+        assert_eq!(
+            (state.standard, state.level, state.source),
+            (2, 4, Source::Hsk)
+        );
     }
 
     #[test]

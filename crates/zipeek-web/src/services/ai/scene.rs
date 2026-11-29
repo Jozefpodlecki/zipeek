@@ -1,7 +1,11 @@
+use serde::Serialize;
+use serde_json::Value;
+use zipeek_ai_client::{AiClient, ResponseFormat};
+
 use super::AiRuntime;
 
 impl AiRuntime {
-    pub(crate) async fn complete_scene<M: serde::Serialize>(
+    pub(crate) async fn complete_scene<M: Serialize>(
         &self,
         endpoint: &str,
         model: &str,
@@ -15,7 +19,7 @@ impl AiRuntime {
             .map(serde_json::to_value)
             .collect::<Result<Vec<_>, _>>()
             .map_err(|_| "Could not serialize image scene messages".to_owned())?;
-        let schema = zipeek_ai_client::ResponseFormat::strict_schema(
+        let schema = ResponseFormat::strict_schema(
             "image_scene",
             zipeek_ai_protocol::image_scene::json_schema(),
         );
@@ -40,8 +44,7 @@ impl AiRuntime {
                 .await
                 .map_err(|error| error.to_string())
         } else {
-            let client = zipeek_ai_client::AiClient::new(endpoint, model)
-                .map_err(|error| error.to_string())?;
+            let client = AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
             client
                 .complete_with_budget(
                     messages,
@@ -65,19 +68,7 @@ impl AiRuntime {
                 );
             }
             Err(error) => {
-                let category = if scene_schema_rejected(error) {
-                    "schema_rejected"
-                } else if error.contains("model_mismatch") || error.contains("model unavailable") {
-                    "model_mismatch"
-                } else if error.contains("HTTP 400") || error.contains("HTTP 422") {
-                    "invalid_request"
-                } else if error.contains("token limit") || error.contains("output limit") {
-                    "output_limit"
-                } else if error.contains("timed out") {
-                    "timeout"
-                } else {
-                    "provider_error"
-                };
+                let category = scene_error_category(error);
                 web_sys::console::warn_1(
                     &format!("[ai.scene] failed transport={transport} category={category}").into(),
                 );
@@ -98,8 +89,8 @@ impl AiRuntime {
         raw.chars().count()
     ).into());
         if self.scene_json_debug_enabled() {
-            match serde_json::from_str::<serde_json::Value>(raw.trim()) {
-                Ok(value @ serde_json::Value::Object(_)) if raw.len() <= 2048 => {
+            match serde_json::from_str::<Value>(raw.trim()) {
+                Ok(value @ Value::Object(_)) if raw.len() <= 2048 => {
                     web_sys::console::warn_1(
                         &"[ai.scene] debug JSON follows (may contain selected vocabulary)".into(),
                     );
@@ -112,6 +103,22 @@ impl AiRuntime {
                 }
             }
         }
+    }
+}
+
+fn scene_error_category(error: &str) -> &'static str {
+    if scene_schema_rejected(error) {
+        "schema_rejected"
+    } else if error.contains("model_mismatch") || error.contains("model unavailable") {
+        "model_mismatch"
+    } else if error.contains("HTTP 400") || error.contains("HTTP 422") {
+        "invalid_request"
+    } else if error.contains("token limit") || error.contains("output limit") {
+        "output_limit"
+    } else if error.contains("timed out") {
+        "timeout"
+    } else {
+        "provider_error"
     }
 }
 
@@ -130,15 +137,15 @@ fn scene_response_diagnostic(text: &str) -> String {
             trimmed
                 .split_once("</think>")
                 .is_some_and(|(_, final_text)| {
-                    serde_json::from_str::<serde_json::Value>(final_text.trim()).is_ok()
+                    serde_json::from_str::<Value>(final_text.trim()).is_ok()
                 }),
         );
     }
-    match serde_json::from_str::<serde_json::Value>(trimmed) {
-        Ok(serde_json::Value::Object(object)) => {
+    match serde_json::from_str::<Value>(trimmed) {
+        Ok(Value::Object(object)) => {
             let line_count = object
                 .get("scene_lines")
-                .and_then(serde_json::Value::as_array)
+                .and_then(Value::as_array)
                 .map(|lines| lines.len());
             format!(
                 "response_shape=json_object keys={} scene_lines_count={} unexpected_keys={}",

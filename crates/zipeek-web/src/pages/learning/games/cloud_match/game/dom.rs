@@ -1,16 +1,17 @@
 use super::motion::{CloudId, CloudWorld};
 use std::cell::Cell;
 use wasm_bindgen::JsCast;
+use web_sys::HtmlElement;
 
 pub(super) struct CloudDom {
-    arena: web_sys::HtmlElement,
-    tiles: Vec<(CloudId, web_sys::HtmlElement, Cell<i32>)>,
+    arena: HtmlElement,
+    tiles: Vec<(CloudId, HtmlElement, Cell<i32>)>,
     arena_width: Cell<i32>,
     active_scene: Cell<Option<u8>>,
 }
 
 impl CloudDom {
-    pub fn bind(arena: web_sys::HtmlElement, world: &CloudWorld) -> Self {
+    pub fn bind(arena: HtmlElement, world: &CloudWorld) -> Self {
         let mut tiles = Vec::new();
         for id in world.ids() {
             let side = if id.side == 0 { "left" } else { "right" };
@@ -19,7 +20,7 @@ impl CloudDom {
                 id.pair,
             );
             if let Ok(Some(node)) = arena.query_selector(&selector) {
-                if let Ok(tile) = node.dyn_into::<web_sys::HtmlElement>() {
+                if let Ok(tile) = node.dyn_into::<HtmlElement>() {
                     let width = tile.offset_width();
                     tiles.push((id, tile, Cell::new(width)));
                 }

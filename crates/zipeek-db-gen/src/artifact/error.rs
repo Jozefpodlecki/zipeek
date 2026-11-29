@@ -1,3 +1,8 @@
+use crate::database::DbError;
+use crate::database::StatementError;
+use crate::import::ImportError;
+use crate::llm::classification::ClassificationError;
+
 use std::path::PathBuf;
 
 use thiserror::Error;
@@ -5,13 +10,13 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub enum ArtifactError {
     #[error(transparent)]
-    Classification(#[from] crate::llm::classification::ClassificationError),
+    Classification(#[from] ClassificationError),
     #[error(transparent)]
     Preparation(#[from] crate::GeneratorError),
     #[error(transparent)]
-    Database(#[from] crate::database::DbError),
+    Database(#[from] DbError),
     #[error(transparent)]
-    Import(#[from] crate::import::ImportError),
+    Import(#[from] ImportError),
     #[error("artifact {operation} failed at {path}: {source}")]
     Io {
         operation: &'static str,
@@ -44,8 +49,8 @@ pub enum ArtifactError {
     InvalidNotice { name: String },
 }
 
-impl From<crate::database::StatementError> for ArtifactError {
-    fn from(error: crate::database::StatementError) -> Self {
+impl From<StatementError> for ArtifactError {
+    fn from(error: StatementError) -> Self {
         Self::Query {
             query: error.query,
             source: error.source,

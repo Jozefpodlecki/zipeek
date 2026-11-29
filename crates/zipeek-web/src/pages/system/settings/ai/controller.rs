@@ -1,3 +1,4 @@
+use crate::hooks::use_app_environment;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
@@ -52,7 +53,7 @@ pub(super) struct AiSettingsController {
 
 #[hook]
 pub(super) fn use_ai_settings_controller() -> AiSettingsController {
-    let ai_client = crate::hooks::use_app_environment().ai;
+    let ai_client = use_app_environment().ai;
     let initial = ai_client.configuration();
     let state = use_reducer(move || AiSettingsState::new(initial));
     let request_gate = use_mut_ref(RequestGate::default);
@@ -148,9 +149,7 @@ pub(super) fn use_ai_settings_controller() -> AiSettingsController {
     };
     let on_save = {
         let ai_client = ai_client.clone();
-        let notifications = crate::hooks::use_app_environment()
-            .notifications
-            .configuration;
+        let notifications = use_app_environment().notifications.configuration;
         let state = state.clone();
         let gate = request_gate.clone();
         Callback::from(move |_: MouseEvent| {

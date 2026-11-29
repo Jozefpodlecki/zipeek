@@ -1,6 +1,9 @@
 use super::*;
+use std::fs;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::SystemTime;
+use std::time::UNIX_EPOCH;
 use zipeek_core::WordId;
 
 fn fixtures() -> (Vec<Word>, Vec<SourceSense>) {
@@ -41,8 +44,8 @@ fn malformed_batch_splits_and_saves_each_sense() {
     let path = std::env::temp_dir().join(format!(
         "zipeek-batched-{}-{}.jsonl",
         std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos()
     ));
@@ -103,8 +106,8 @@ fn malformed_batch_splits_and_saves_each_sense() {
     assert_eq!(result.remaining, 0);
     assert_eq!(batch_calls.load(Ordering::SeqCst), 3);
     assert_eq!(classification::read_cache(&path).unwrap().len(), 4);
-    std::fs::remove_file(&path).unwrap();
-    std::fs::remove_dir_all(crate::llm::cache_store::records_directory(&path)).unwrap();
+    fs::remove_file(&path).unwrap();
+    fs::remove_dir_all(crate::llm::cache_store::records_directory(&path)).unwrap();
 }
 
 #[test]
@@ -138,8 +141,8 @@ fn successful_inference_is_saved_and_reused() {
     let path = std::env::temp_dir().join(format!(
         "zipeek-batch-{}-{}.jsonl",
         std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos()
     ));
@@ -192,8 +195,8 @@ fn successful_inference_is_saved_and_reused() {
     assert_eq!(second.reused, 1);
     assert_eq!(second.generated, 0);
     assert_eq!(calls.load(Ordering::SeqCst), 1);
-    std::fs::remove_file(&path).unwrap();
-    std::fs::remove_dir_all(crate::llm::cache_store::records_directory(&path)).unwrap();
+    fs::remove_file(&path).unwrap();
+    fs::remove_dir_all(crate::llm::cache_store::records_directory(&path)).unwrap();
 }
 
 #[test]
@@ -206,8 +209,8 @@ fn deferred_sense_does_not_block_later_senses_and_report_is_cleared_on_resume() 
     let path = std::env::temp_dir().join(format!(
         "zipeek-deferred-{}-{}.jsonl",
         std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos()
     ));
@@ -250,7 +253,7 @@ fn deferred_sense_does_not_block_later_senses_and_report_is_cleared_on_resume() 
     assert_eq!(first.deferred, 1);
     assert_eq!(calls.load(Ordering::SeqCst), 3);
     let report = failure_report_path(&path);
-    let content = std::fs::read_to_string(&report).unwrap();
+    let content = fs::read_to_string(&report).unwrap();
     assert!(content.contains("empty final text"));
     assert!(content.contains("\"attempts\":6"));
     let second = runtime
@@ -279,8 +282,8 @@ fn deferred_sense_does_not_block_later_senses_and_report_is_cleared_on_resume() 
     assert_eq!(second.generated, 1);
     assert_eq!(second.deferred, 0);
     assert!(!report.exists());
-    std::fs::remove_file(&path).unwrap();
-    std::fs::remove_dir_all(crate::llm::cache_store::records_directory(&path)).unwrap();
+    fs::remove_file(&path).unwrap();
+    fs::remove_dir_all(crate::llm::cache_store::records_directory(&path)).unwrap();
 }
 
 #[test]
@@ -289,8 +292,8 @@ fn transport_error_stops_immediately() {
     let path = std::env::temp_dir().join(format!(
         "zipeek-transport-{}-{}.jsonl",
         std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos()
     ));
@@ -320,8 +323,8 @@ fn failed_inference_preserves_successful_checkpoint_for_resume() {
     let path = std::env::temp_dir().join(format!(
         "zipeek-resume-{}-{}.jsonl",
         std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos()
     ));
@@ -382,6 +385,6 @@ fn failed_inference_preserves_successful_checkpoint_for_resume() {
     assert_eq!(next.generated, 1);
     assert_eq!(next.remaining, 0);
     assert_eq!(classification::read_cache(&path).unwrap().len(), 2);
-    std::fs::remove_file(&path).unwrap();
-    std::fs::remove_dir_all(crate::llm::cache_store::records_directory(&path)).unwrap();
+    fs::remove_file(&path).unwrap();
+    fs::remove_dir_all(crate::llm::cache_store::records_directory(&path)).unwrap();
 }

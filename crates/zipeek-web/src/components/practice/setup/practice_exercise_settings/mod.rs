@@ -8,6 +8,7 @@ mod transformation;
 mod translation;
 mod writing;
 
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
 use crate::reducers::practice_setup_flow::{PracticeSetupAction, PracticeSetupFlow};
@@ -49,7 +50,7 @@ pub(crate) fn practice_exercise_settings(props: &PracticeExerciseSettingsProps) 
                 let value = flow.debug_load_ms;
                 let change = on_action.clone();
                 let on_duration = Callback::from(move |event: Event| {
-                    let input: web_sys::HtmlInputElement = event.target_unchecked_into();
+                    let input: HtmlInputElement = event.target_unchecked_into();
                     if let Ok(duration) = input.value().parse::<u32>() {
                         change.emit(PracticeSetupAction::SetDebugLoadMs(duration));
                     }
@@ -88,12 +89,12 @@ pub(crate) fn practice_exercise_settings(props: &PracticeExerciseSettingsProps) 
             let options = flow.exercise_options.sentence_builder;
             let auto_action = on_action.clone();
             let on_auto = Callback::from(move |event: Event| {
-                let input: web_sys::HtmlInputElement = event.target_unchecked_into();
+                let input: HtmlInputElement = event.target_unchecked_into();
                 auto_action.emit(PracticeSetupAction::SetSentenceBuilderAutoCheck(input.checked()));
             });
             let retry_action = on_action.clone();
             let on_retry = Callback::from(move |event: Event| {
-                let input: web_sys::HtmlInputElement = event.target_unchecked_into();
+                let input: HtmlInputElement = event.target_unchecked_into();
                 retry_action.emit(PracticeSetupAction::SetSentenceBuilderRetry(input.checked()));
             });
             html! {

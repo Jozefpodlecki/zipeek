@@ -1,3 +1,5 @@
+use crate::services::practice_session_store::ExerciseConfiguration;
+
 use super::super::super::sentence_builder::SentenceBuilder;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
@@ -18,9 +20,7 @@ impl ExerciseDefinition for SentenceBuilderDefinition {
             .exercise_configurations
             .get(&step.configuration_id)
             .and_then(|config| match config {
-                crate::services::practice_session_store::ExerciseConfiguration::SentenceBuilder(
-                    options,
-                ) => Some(*options),
+                ExerciseConfiguration::SentenceBuilder(options) => Some(*options),
                 _ => None,
             })
         else {

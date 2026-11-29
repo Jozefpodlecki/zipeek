@@ -1,3 +1,5 @@
+use zipeek_db::contracts::HistoryRow;
+
 use super::database::backend::{self, DatabaseBackend};
 use web_sys::Document;
 use zipeek_db::{PracticeOutcomeSummary, wasm::PersonalLearningHistory};
@@ -15,7 +17,8 @@ pub async fn commit(
             .await
             .map_err(|error| error.to_string())
     } else {
-        PersonalLearningHistory::new(document.clone()).commit(session_id, evidence)
+        PersonalLearningHistory::new(document.clone())
+            .commit(session_id, evidence)
             .await
             .map_err(|error| error.to_string())
     }
@@ -24,7 +27,7 @@ pub async fn commit(
 pub async fn recorded_rows(
     database: &DatabaseService,
     document: &Document,
-) -> Result<Vec<zipeek_db::contracts::HistoryRow>, String> {
+) -> Result<Vec<HistoryRow>, String> {
     let rows = if backend::selected()? == DatabaseBackend::Native {
         database
             .history_rows()
@@ -66,7 +69,8 @@ pub async fn summary(
         )
         .map_err(|error| error.to_string())
     } else {
-        PersonalLearningHistory::new(document.clone()).recorded_outcome_summary()
+        PersonalLearningHistory::new(document.clone())
+            .recorded_outcome_summary()
             .await
             .map_err(|error| error.to_string())
     }
@@ -80,7 +84,8 @@ pub async fn count(database: &DatabaseService, document: &Document) -> Result<u6
             .map_err(|error| error.to_string())?
             .len() as u64)
     } else {
-        PersonalLearningHistory::new(document.clone()).recorded_session_count()
+        PersonalLearningHistory::new(document.clone())
+            .recorded_session_count()
             .await
             .map_err(|error| error.to_string())
     }
@@ -93,7 +98,8 @@ pub async fn erase(database: &DatabaseService, document: &Document) -> Result<()
             .await
             .map_err(|error| error.to_string())
     } else {
-        PersonalLearningHistory::new(document.clone()).erase()
+        PersonalLearningHistory::new(document.clone())
+            .erase()
             .await
             .map_err(|error| error.to_string())
     }

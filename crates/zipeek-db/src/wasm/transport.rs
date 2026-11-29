@@ -1,6 +1,7 @@
 use js_sys::{ArrayBuffer, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
+use web_sys::Url;
 use web_sys::{
     AbortSignal, Blob, Document, ReadableStream, Request, RequestCache, RequestInit, Response,
     Window,
@@ -43,7 +44,7 @@ pub async fn download_dictionary(
         .map_err(|e| js_error("Reading document base URI", e))?
         .as_string()
         .ok_or_else(|| DbError::Decode("Document base URI unavailable".to_owned()))?;
-    let manifest_url = web_sys::Url::new_with_base("hanzi.manifest.json", &base_uri)
+    let manifest_url = Url::new_with_base("hanzi.manifest.json", &base_uri)
         .map_err(|e| js_error("Resolving manifest URL", e))?;
     let manifest_bytes = fetch_bytes(
         window,
@@ -60,7 +61,7 @@ pub async fn download_dictionary(
     let artifact = selected.download.clone();
     let original = selected.original.clone();
     let compressed = selected.compressed;
-    let asset_url = web_sys::Url::new_with_base(&artifact.path, &base_uri)
+    let asset_url = Url::new_with_base(&artifact.path, &base_uri)
         .map_err(|e| js_error("Resolving dictionary asset URL", e))?;
     let wire = fetch_bytes(
         window,

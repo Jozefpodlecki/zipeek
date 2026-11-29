@@ -1,3 +1,6 @@
+use crate::services::ai::AiRuntime;
+use crate::services::practice_session_store::PracticeSessionStore;
+
 use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
@@ -14,12 +17,11 @@ use crate::{
 };
 
 pub(super) struct LaunchRequest {
-    pub ai_client: crate::services::ai::AiRuntime,
+    pub ai_client: AiRuntime,
     pub navigator: Navigator,
     pub draft: PracticeDraft,
     pub personal_sets: Result<Vec<UserWordSet>, String>,
-    pub storage: web_sys::Storage,
-    pub notifications: crate::services::notifications::Notifications,
+    pub store: PracticeSessionStore,
     pub exercise_options: PracticeExerciseOptions,
     pub debug_load_ms: u32,
     pub can_start: bool,
@@ -28,7 +30,18 @@ pub(super) struct LaunchRequest {
 }
 
 pub(super) fn start(request: LaunchRequest) -> Callback<MouseEvent> {
-    let LaunchRequest { ai_client, navigator, draft, personal_sets, storage, notifications, exercise_options, debug_load_ms, can_start, needs_tts, flow } = request;
+    let LaunchRequest {
+        ai_client,
+        navigator,
+        draft,
+        personal_sets,
+        store,
+        exercise_options,
+        debug_load_ms,
+        can_start,
+        needs_tts,
+        flow,
+    } = request;
     let pending = Rc::new(Cell::new(false));
     Callback::from(move |_: MouseEvent| {
         if !can_start || pending.replace(true) {
@@ -38,8 +51,7 @@ pub(super) fn start(request: LaunchRequest) -> Callback<MouseEvent> {
         let ai_client = ai_client.clone();
         let draft = draft.clone();
         let personal_sets = personal_sets.clone();
-        let storage = storage.clone();
-        let notifications = notifications.clone();
+        let store = store.clone();
         let flow = flow.clone();
         let pending = pending.clone();
         spawn_local(async move {
@@ -63,8 +75,7 @@ pub(super) fn start(request: LaunchRequest) -> Callback<MouseEvent> {
                     &ai_client,
                     &draft,
                     &personal_sets,
-                    &storage,
-                    &notifications,
+                    &store,
                     exercise_options,
                     debug_load_ms,
                 ) {

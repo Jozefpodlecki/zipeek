@@ -1,4 +1,5 @@
 use wasm_bindgen::JsCast;
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
 use crate::{
@@ -19,7 +20,7 @@ pub(super) fn writing_settings(props: &WritingSettingsProps) -> Html {
         Callback::from(move |event: Event| {
             let Some(input) = event
                 .target()
-                .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+                .and_then(|target| target.dyn_into::<HtmlInputElement>().ok())
             else {
                 return;
             };
@@ -37,7 +38,7 @@ pub(super) fn writing_settings(props: &WritingSettingsProps) -> Html {
         Callback::from(move |event: Event| {
             let Some(input) = event
                 .target()
-                .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+                .and_then(|target| target.dyn_into::<HtmlInputElement>().ok())
             else {
                 return;
             };
@@ -55,7 +56,7 @@ pub(super) fn writing_settings(props: &WritingSettingsProps) -> Html {
         Callback::from(move |event: Event| {
             if let Some(input) = event
                 .target()
-                .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+                .and_then(|target| target.dyn_into::<HtmlInputElement>().ok())
             {
                 on_action.emit(PracticeSetupAction::SetWritingAnimation(input.checked()));
             }
@@ -151,7 +152,7 @@ fn toggle_setting(
     Callback::from(move |event: Event| {
         if let Some(input) = event
             .target()
-            .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+            .and_then(|target| target.dyn_into::<HtmlInputElement>().ok())
         {
             on_action.emit(action(input.checked()));
         }

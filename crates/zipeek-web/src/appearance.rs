@@ -2,7 +2,7 @@ use web_sys::{Document, Storage};
 use yew::prelude::*;
 use zipeek_browser::document::BrowserDocument;
 
-use crate::preferences::PreferencesStore;
+use crate::{preferences::PreferencesStore, theme_motion::begin_theme_transition};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Preset {
@@ -179,10 +179,16 @@ pub fn appearance_provider(props: &AppearanceProviderProps) -> Html {
             update_background(browser_document.document(), *selected);
         });
     }
+    let theme_transition = use_mut_ref(|| None::<gloo::timers::callback::Timeout>);
     let select_preset = {
         let preset = preset.clone();
         let storage = props.storage.clone();
+        let document = props.document.clone();
+        let transition = theme_transition.clone();
         Callback::from(move |new_preset: Preset| {
+            if *preset != new_preset {
+                begin_theme_transition(&document, &transition);
+            }
             if let Err(error) = PreferencesStore::new(&storage).update(|settings| {
                 settings.preset = new_preset.key().to_owned();
             }) {
@@ -193,7 +199,14 @@ pub fn appearance_provider(props: &AppearanceProviderProps) -> Html {
     };
     let preview_preset = {
         let preset = preset.clone();
-        Callback::from(move |new_preset: Preset| preset.set(new_preset))
+        let document = props.document.clone();
+        let transition = theme_transition.clone();
+        Callback::from(move |new_preset: Preset| {
+            if *preset != new_preset {
+                begin_theme_transition(&document, &transition);
+            }
+            preset.set(new_preset);
+        })
     };
     let select_density = {
         let density = density.clone();

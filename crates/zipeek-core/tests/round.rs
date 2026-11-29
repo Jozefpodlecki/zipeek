@@ -1,6 +1,7 @@
 mod support;
 
 use std::collections::BTreeSet;
+use zipeek_core::PartOfSpeech;
 use zipeek_core::{
     Word, WordId,
     practice::{ExerciseVariant, ParsedPracticeQuery, fnv1a64},
@@ -374,9 +375,9 @@ fn dropping_pos_is_the_last_fallback() {
     let mut words = support::words();
     for (index, word) in words.iter_mut().enumerate() {
         word.part_of_speech = vec![if index < 7 {
-            zipeek_core::PartOfSpeech::Noun
+            PartOfSpeech::Noun
         } else {
-            zipeek_core::PartOfSpeech::Verb
+            PartOfSpeech::Verb
         }];
     }
     let mut pool = support::pool(&words);

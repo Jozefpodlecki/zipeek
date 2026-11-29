@@ -122,5 +122,9 @@ pub(super) fn use_record_reference(
             },
         );
     }
-    RecordReference { waveform: reference_waveform, status: reference_status, glyphs: reading_glyphs }
+    RecordReference {
+        waveform: reference_waveform,
+        status: reference_status,
+        glyphs: reading_glyphs,
+    }
 }

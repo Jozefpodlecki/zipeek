@@ -1,3 +1,8 @@
+use zipeek_db_gen::import::SourceSense;
+use zipeek_db_gen::llm::LlmClient;
+use zipeek_db_gen::llm::LlmClientConfig;
+use zipeek_db_gen::llm::batch::MAX_REQUEST_SIZE;
+
 use std::{
     path::{Path, PathBuf},
     process::ExitCode,
@@ -210,7 +215,7 @@ fn classify_live(
         || endpoint.trim().is_empty()
         || timeout_ms == 0
         || limit == 0
-        || !(1..=zipeek_db_gen::llm::batch::MAX_REQUEST_SIZE).contains(&batch_size)
+        || !(1..=MAX_REQUEST_SIZE).contains(&batch_size)
     {
         eprintln!("Model and endpoint must be nonempty; timeout and limit must be positive");
         return ExitCode::FAILURE;
@@ -221,7 +226,7 @@ fn classify_live(
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()?;
-        let client = zipeek_db_gen::llm::LlmClient::new(&zipeek_db_gen::llm::LlmClientConfig {
+        let client = LlmClient::new(&LlmClientConfig {
             base_url: endpoint.to_owned(),
             request_timeout_ms: timeout_ms,
             first_chunk_timeout_ms: timeout_ms,
@@ -259,10 +264,9 @@ fn classify_live(
 
 fn smoke_sample(
     words: &[zipeek_core::Word],
-    senses: &[zipeek_db_gen::import::SourceSense],
+    senses: &[SourceSense],
     size: usize,
-) -> Result<Vec<(zipeek_core::Word, zipeek_db_gen::import::SourceSense)>, Box<dyn std::error::Error>>
-{
+) -> Result<Vec<(zipeek_core::Word, SourceSense)>, Box<dyn std::error::Error>> {
     use std::collections::BTreeMap;
     if size == 0 || size > 100 || senses.len() < size {
         return Err("AI smoke batch size must be 1..=100 and fit the imported senses".into());
@@ -302,7 +306,7 @@ fn ai_smoke(
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()?;
-        let client = zipeek_db_gen::llm::LlmClient::new(&zipeek_db_gen::llm::LlmClientConfig {
+        let client = LlmClient::new(&LlmClientConfig {
             base_url: endpoint.to_owned(),
             request_timeout_ms: timeout_ms,
             first_chunk_timeout_ms: timeout_ms,

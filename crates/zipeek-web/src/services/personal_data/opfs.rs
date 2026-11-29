@@ -1,3 +1,5 @@
+use crate::services::word_sets::WordSetId;
+
 use js_sys::{Array, Function, Object, Promise, Reflect};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
@@ -167,7 +169,7 @@ pub async fn delete(navigator: &Navigator) -> Result<String, PersonalDataError> 
 
 pub async fn probe(navigator: &Navigator) -> Result<String, PersonalDataError> {
     let root = directory(navigator).await?;
-    let token = crate::services::word_sets::WordSetId::generate()
+    let token = WordSetId::generate()
         .map_err(PersonalDataError::Opfs)?
         .to_string();
     let filename = format!("zipeek-opfs-probe-{token}.tmp");

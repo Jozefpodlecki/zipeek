@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::BTreeSet;
 use zipeek_core::WordId;
 
 fn word(id: i64, hanzi: &str) -> Word {
@@ -79,13 +80,8 @@ fn different_instance_seeds_produce_repeatable_but_varied_tile_order() {
     assert_eq!(one, again);
     assert_eq!(one.len(), other.len());
     assert_eq!(
-        one.iter()
-            .copied()
-            .collect::<std::collections::BTreeSet<_>>(),
-        other
-            .iter()
-            .copied()
-            .collect::<std::collections::BTreeSet<_>>()
+        one.iter().copied().collect::<BTreeSet<_>>(),
+        other.iter().copied().collect::<BTreeSet<_>>()
     );
     assert!(one.contains(&'生') && one.contains(&'产'));
 }

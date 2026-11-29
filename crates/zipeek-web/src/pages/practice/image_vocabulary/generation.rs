@@ -1,3 +1,6 @@
+use crate::services::ai::AiRuntime;
+use zipeek_services::image::ImageService;
+
 use zipeek_core::Word;
 use zipeek_exercises::image_questions::{
     ImageQuestion, ImageQuestionMode, candidates_from_dictionary, prepare,
@@ -16,8 +19,8 @@ pub(super) async fn generate(
     words: &[Word],
     mode: ImageQuestionMode,
     api_url: &str,
-    image: &zipeek_services::image::ImageService,
-    ai_client: &crate::services::ai::AiRuntime,
+    image: &ImageService,
+    ai_client: &AiRuntime,
     mut progress: impl FnMut(&'static str, usize),
 ) -> Result<GeneratedQuestion, String> {
     progress("Preparing eligible HSK vocabulary", 0);

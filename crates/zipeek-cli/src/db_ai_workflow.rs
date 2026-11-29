@@ -4,6 +4,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
+use zipeek_db_gen::cedict_classifications::MODEL;
 
 use sha2::{Digest, Sha256};
 
@@ -206,7 +207,7 @@ fn prepare_cedict_cache(
         &[
             "classify-plan".into(),
             "--model".into(),
-            zipeek_db_gen::cedict_classifications::MODEL.into(),
+            MODEL.into(),
             "--cache".into(),
             cache_str.clone(),
         ],

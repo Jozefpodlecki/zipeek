@@ -1,3 +1,4 @@
+use crate::database::Transaction;
 use zipeek_core::{PartOfSpeech, Word};
 use zipeek_db::native::{Connection, Parameters, QueryParameter};
 
@@ -397,10 +398,7 @@ fn insert_senses(connection: &Connection, senses: &[SourceSense]) -> Result<(), 
     Ok(())
 }
 
-fn rollback(
-    transaction: &mut crate::database::Transaction<'_>,
-    original: ImportError,
-) -> Result<(), ImportError> {
+fn rollback(transaction: &mut Transaction<'_>, original: ImportError) -> Result<(), ImportError> {
     match transaction.rollback() {
         Ok(()) => Err(original),
         Err(rollback) => Err(ImportError::Rollback {

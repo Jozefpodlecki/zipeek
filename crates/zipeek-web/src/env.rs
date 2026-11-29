@@ -1,3 +1,10 @@
+use crate::services::ai::AiRuntime;
+use crate::services::notifications::AppNotifications;
+use crate::services::practice_session_store::PracticeSessionStore;
+use zipeek_services::AppServices;
+use zipeek_services::RuntimeKind;
+use zipeek_services::ServiceFactory;
+
 use std::{rc::Rc, str::FromStr};
 
 use log::Level;
@@ -25,9 +32,10 @@ pub struct AppEnvironment {
     pub navigator: Navigator,
     pub(crate) speech: SpeechService,
     pub is_desktop: bool,
-    pub services: zipeek_services::AppServices,
-    pub(crate) ai: crate::services::ai::AiRuntime,
-    pub(crate) notifications: crate::services::notifications::AppNotifications,
+    pub services: AppServices,
+    pub(crate) ai: AiRuntime,
+    pub(crate) notifications: AppNotifications,
+    pub(crate) practice_sessions: PracticeSessionStore,
 }
 
 #[derive(Debug, Error)]
@@ -106,11 +114,12 @@ impl AppEnvironment {
             let _ = root.set_attribute("data-e2e-speech", "silent");
         }
 
-        let speech = SpeechService::new(window.clone(), mode);
+        let notifications = AppNotifications::default();
+        let speech = SpeechService::new(window.clone(), mode, notifications.speech.clone());
 
-        let services = zipeek_services::ServiceFactory::create(&window)
+        let services = ServiceFactory::create(&window)
             .map_err(|error| AppEnvironmentError::CheckFailed(error.to_string()))?;
-        let is_desktop = services.runtime() == zipeek_services::RuntimeKind::Desktop;
+        let is_desktop = services.runtime() == RuntimeKind::Desktop;
         let desktop_assets = document
             .query_selector("meta[name=zipeek-platform][content=desktop]")
             .ok()
@@ -129,11 +138,14 @@ impl AppEnvironment {
         crate::services::database::backend::initialize(backend)
             .map_err(AppEnvironmentError::DatabaseBackend)?;
 
-        let ai = crate::services::ai::AiRuntime::new(
+        let ai = AiRuntime::new(
             services.ai(),
             local_storage.clone(),
             window.session_storage().ok().flatten().as_ref(),
         );
+
+        let practice_sessions =
+            PracticeSessionStore::new(local_storage.clone(), notifications.sessions.clone());
 
         Ok(Self {
             root,
@@ -149,13 +161,14 @@ impl AppEnvironment {
             is_desktop,
             services,
             ai,
-            notifications: Default::default(),
+            notifications,
+            practice_sessions,
         })
     }
 
     pub(crate) fn detect_desktop(window: &Window) -> Result<bool, AppEnvironmentError> {
-        zipeek_services::ServiceFactory::create(window)
-            .map(|services| services.runtime() == zipeek_services::RuntimeKind::Desktop)
+        ServiceFactory::create(window)
+            .map(|services| services.runtime() == RuntimeKind::Desktop)
             .map_err(|error| AppEnvironmentError::CheckFailed(error.to_string()))
     }
 

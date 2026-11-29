@@ -1,7 +1,8 @@
 use crate::page_objects::WebDriverActions;
+use crate::page_objects::selectors::shell::BRAND_LINK;
 use thirtyfour::prelude::*;
 
-pub const BRAND: &str = crate::page_objects::selectors::shell::BRAND_LINK;
+pub const BRAND: &str = BRAND_LINK;
 
 pub async fn brand(driver: &WebDriver) -> WebDriverResult<WebElement> {
     driver.query_named(BRAND, "Home brand link").await

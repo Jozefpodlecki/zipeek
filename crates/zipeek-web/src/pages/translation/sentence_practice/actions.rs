@@ -1,5 +1,6 @@
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
+use zipeek_ai_client::StreamUpdate;
 use zipeek_ai_protocol::{
     evaluation_messages_for_direction, generation_messages_for_vocabulary, parse_evaluation,
     parse_sentence_for_vocabulary,
@@ -115,13 +116,12 @@ fn generate(controller: TranslationController) -> Callback<MouseEvent> {
                         generation_messages_for_vocabulary(&vocabulary, direction),
                         false,
                         |update| {
-                            let reasoning =
-                                matches!(&update, zipeek_ai_client::StreamUpdate::Reasoning { .. });
+                            let reasoning = matches!(&update, StreamUpdate::Reasoning { .. });
                             characters = match update {
-                                zipeek_ai_client::StreamUpdate::Content(delta) => {
+                                StreamUpdate::Content(delta) => {
                                     characters.saturating_add(delta.chars().count())
                                 }
-                                zipeek_ai_client::StreamUpdate::Reasoning { received_chars } => {
+                                StreamUpdate::Reasoning { received_chars } => {
                                     characters.max(received_chars)
                                 }
                             };
@@ -231,13 +231,12 @@ fn evaluate(controller: TranslationController) -> Callback<MouseEvent> {
                     evaluation_messages_for_direction(direction, source, reference, &answer),
                     true,
                     |update| {
-                        let reasoning =
-                            matches!(&update, zipeek_ai_client::StreamUpdate::Reasoning { .. });
+                        let reasoning = matches!(&update, StreamUpdate::Reasoning { .. });
                         characters = match update {
-                            zipeek_ai_client::StreamUpdate::Content(delta) => {
+                            StreamUpdate::Content(delta) => {
                                 characters.saturating_add(delta.chars().count())
                             }
-                            zipeek_ai_client::StreamUpdate::Reasoning { received_chars } => {
+                            StreamUpdate::Reasoning { received_chars } => {
                                 characters.max(received_chars)
                             }
                         };

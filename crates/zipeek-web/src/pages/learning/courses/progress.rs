@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
+use web_sys::Storage;
 
 const STORAGE_KEY: &str = "zipeek.courses.progress.v1";
 
@@ -110,11 +111,11 @@ impl CourseProgress {
 
 #[derive(Clone)]
 pub struct CourseProgressStore {
-    storage: web_sys::Storage,
+    storage: Storage,
 }
 
 impl CourseProgressStore {
-    pub fn new(storage: web_sys::Storage) -> Self {
+    pub fn new(storage: Storage) -> Self {
         Self { storage }
     }
 

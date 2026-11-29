@@ -1,3 +1,5 @@
+use crate::components::WordSpotlight;
+
 use yew::prelude::*;
 
 #[function_component(DailyWordCard)]
@@ -18,7 +20,7 @@ pub fn daily_word_card() -> Html {
                     {"Word of the Day"}
                 </h1>
             </div>
-            <crate::components::WordSpotlight daily={true} />
+            <WordSpotlight daily={true} />
         </section>
     }
 }

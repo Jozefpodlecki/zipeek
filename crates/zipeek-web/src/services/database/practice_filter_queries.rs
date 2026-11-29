@@ -1,7 +1,9 @@
 use super::{Database, DbError};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use zipeek_core::Word;
+use zipeek_core::WordId;
 use zipeek_exercises::practice_draft::DictionaryFilters;
 
 const ELIGIBLE_MEANING: &str = "(SELECT d.definition FROM sense_display AS d WHERE d.word_id = w.id AND d.sense_kind = 'lexical' AND d.definition IS NOT NULL ORDER BY d.sense_order LIMIT 1)";
@@ -24,7 +26,7 @@ impl Database {
 
     pub async fn practice_eligible_words_by_ids(
         &self,
-        ids: &std::collections::BTreeSet<zipeek_core::WordId>,
+        ids: &BTreeSet<WordId>,
     ) -> Result<Vec<Word>, DbError> {
         if ids.is_empty() {
             return Ok(Vec::new());
@@ -61,7 +63,7 @@ impl Database {
     pub async fn practice_exact_pool_for_filters(
         &self,
         filters: &DictionaryFilters,
-        exclusions: &std::collections::BTreeSet<zipeek_core::WordId>,
+        exclusions: &BTreeSet<WordId>,
     ) -> Result<Vec<Word>, DbError> {
         let (predicate, mut parameters) = practice_filter_predicate(filters)?;
         let mut sql = format!(
@@ -273,7 +275,7 @@ fn practice_filter_predicate(filters: &DictionaryFilters) -> Result<(String, Vec
     Ok((sql, parameters))
 }
 
-fn validate_codes(codes: &std::collections::BTreeSet<String>) -> Result<(), DbError> {
+fn validate_codes(codes: &BTreeSet<String>) -> Result<(), DbError> {
     if codes.len() > 64
         || codes.iter().any(|code| {
             code.is_empty()

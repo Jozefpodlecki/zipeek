@@ -1,3 +1,6 @@
+use crate::preferences::Preferences;
+use zipeek_services::database::DatabaseService;
+
 use serde::Serialize;
 use web_sys::{Document, Storage};
 
@@ -93,9 +96,9 @@ pub(crate) enum CompletionDisposition {
 pub(crate) async fn finalize_completed(
     storage: Storage,
     document: Document,
-    database: zipeek_services::database::DatabaseService,
+    database: DatabaseService,
     session: PracticeSession,
-    notifications: super::notifications::Notifications,
+    store: &PracticeSessionStore,
 ) -> Result<CompletionDisposition, String> {
     let evidence = encode_evidence(&session)
         .map_err(|error| format!("Invalid completed session: {error:?}"))?;
@@ -105,13 +108,11 @@ pub(crate) async fn finalize_completed(
             .await
             .map_err(|error| format!("Learning history was not committed: {error}"))?;
     }
-    PracticeSessionStore::new(storage, notifications)
-        .remove_completed(&session)
-        .map_err(|error| {
-            format!(
-                "Learning history handling finished but temporary session cleanup failed: {error:?}"
-            )
-        })?;
+    store.remove_completed(&session).map_err(|error| {
+        format!(
+            "Learning history handling finished but temporary session cleanup failed: {error:?}"
+        )
+    })?;
     Ok(if preference == RecordingPreference::Enabled {
         CompletionDisposition::Recorded
     } else {
@@ -138,7 +139,7 @@ mod tests {
 
     #[test]
     fn recording_is_off_without_explicit_consent() {
-        assert!(!crate::preferences::Preferences::default().learning_history_enabled);
+        assert!(!Preferences::default().learning_history_enabled);
         assert!(
             !crate::preferences::Preferences::parse(r#"{"preset":"jade"}"#)
                 .unwrap()

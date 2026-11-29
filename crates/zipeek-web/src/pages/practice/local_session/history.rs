@@ -1,3 +1,6 @@
+use crate::services::practice_session_store::PracticeSessionStore;
+use zipeek_services::database::DatabaseService;
+
 use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
@@ -14,8 +17,8 @@ pub(super) fn use_history_finalization(
     retry: u32,
     storage: Storage,
     document: Document,
-    database: zipeek_services::database::DatabaseService,
-    notifications: crate::services::notifications::Notifications,
+    database: DatabaseService,
+    store: PracticeSessionStore,
 ) -> UseStateHandle<Option<Result<CompletionDisposition, String>>> {
     let result = use_state(|| None::<Result<CompletionDisposition, String>>);
     {
@@ -30,11 +33,7 @@ pub(super) fn use_history_finalization(
                     let active_for_result = active.clone();
                     spawn_local(async move {
                         let outcome = practice_history::finalize_completed(
-                            storage,
-                            document,
-                            database,
-                            saved,
-                            notifications,
+                            storage, document, database, saved, &store,
                         )
                         .await;
                         if active_for_result.get() {

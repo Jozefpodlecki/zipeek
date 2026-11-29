@@ -1,3 +1,4 @@
+use std::env;
 use std::{
     collections::BTreeSet,
     fs::{self, File},
@@ -398,14 +399,14 @@ fn available_loopback_address() -> SocketAddr {
 }
 
 async fn spawn_real_server_with_context(context: u32) -> (ServerProcess, SocketAddr) {
-    let model = std::env::var_os("ZIPEEK_AI_MODEL_PATH")
+    let model = env::var_os("ZIPEEK_AI_MODEL_PATH")
         .expect("set ZIPEEK_AI_MODEL_PATH to a real GGUF file; test launches its own AI server");
     assert!(
         std::path::Path::new(&model).is_file(),
         "ZIPEEK_AI_MODEL_PATH is not an existing model file"
     );
     let address = available_loopback_address();
-    let diagnostics_path = std::env::temp_dir().join(format!(
+    let diagnostics_path = env::temp_dir().join(format!(
         "zipeek-ai-server-contract-{}-{}.stderr.log",
         std::process::id(),
         address.port()
@@ -448,7 +449,7 @@ async fn spawn_real_server_with_context(context: u32) -> (ServerProcess, SocketA
 #[tokio::test]
 #[ignore = "requires GGUF; starts one AI server, validates web exercise contracts, then stops it"]
 async fn real_gguf_server_matches_web_exercise_contracts() {
-    let selected = std::env::var("ZIPEEK_AI_TEST_CASE").unwrap_or_else(|_| "all".to_owned());
+    let selected = env::var("ZIPEEK_AI_TEST_CASE").unwrap_or_else(|_| "all".to_owned());
     assert!(
         matches!(
             selected.as_str(),

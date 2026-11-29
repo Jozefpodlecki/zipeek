@@ -5,6 +5,7 @@ mod sql;
 mod sql_examples;
 mod sql_terminal;
 
+use crate::preferences::KEY;
 use database_diagnostics::DatabaseDiagnostics;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -44,11 +45,7 @@ pub fn debug_page() -> Html {
     let preferences = PreferencesStore::new(storage).read();
     let preset = Preset::parse(&preferences.preset).unwrap_or(Preset::Lavender);
     let density = Density::parse(&preferences.density).unwrap_or(Density::Grid);
-    let preferences_saved = storage
-        .get_item(crate::preferences::KEY)
-        .ok()
-        .flatten()
-        .is_some();
+    let preferences_saved = storage.get_item(KEY).ok().flatten().is_some();
 
     html! {
         <section

@@ -1,3 +1,7 @@
+use crate::models::AnswerPolicy;
+use crate::reducers::practice_setup_flow::QUICK_EXERCISES;
+use crate::services::word_sets::WordSetId;
+
 use serde::{Deserialize, Serialize};
 use web_sys::Storage;
 use zipeek_core::practice::ExerciseVariant;
@@ -115,10 +119,7 @@ impl PracticeProfile {
             }
         }
         draft.vocabulary = if let Some(reference) = &self.personal_set {
-            if reference
-                .parse::<crate::services::word_sets::WordSetId>()
-                .is_err()
-            {
+            if reference.parse::<WordSetId>().is_err() {
                 return Err("Saved profile references an invalid Word Set".to_owned());
             }
             VocabularySource::PersonalSet {
@@ -166,9 +167,10 @@ impl PracticeProfile {
             return Err("Saved profile requires at least one supported exercise".to_owned());
         }
         if !self.advanced
-            && !draft.exercise_ids.iter().all(|id| {
-                crate::reducers::practice_setup_flow::QUICK_EXERCISES.contains(&id.as_str())
-            })
+            && !draft
+                .exercise_ids
+                .iter()
+                .all(|id| QUICK_EXERCISES.contains(&id.as_str()))
         {
             return Err("Saved Quick profile contains an Advanced exercise".to_owned());
         }
@@ -282,7 +284,7 @@ mod tests {
         let mut draft = PracticeDraft::default();
         draft.exercise_ids.insert("character-builder".to_owned());
         let mut options = PracticeExerciseOptions::default();
-        options.character_builder.answer_policy = crate::models::AnswerPolicy::RetryUntilCorrect;
+        options.character_builder.answer_policy = AnswerPolicy::RetryUntilCorrect;
         options.character_builder.automatic_check = true;
         options.type_pinyin.show_hint = true;
         let profile = PracticeProfile::capture(" Reading drill ", false, &draft, options).unwrap();

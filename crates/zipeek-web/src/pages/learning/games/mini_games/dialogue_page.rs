@@ -3,6 +3,8 @@ use super::{
     setup::GameSetup,
     vocabulary::{GameVocabulary, VocabularyFallback, use_game_vocabulary},
 };
+use crate::hooks::use_app_environment;
+use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::dialogue::{DialogueAction, DialogueRound, DialogueState};
@@ -12,10 +14,10 @@ struct GameController(DialogueState);
 
 impl Reducible for GameController {
     type Action = DialogueAction;
-    fn reduce(self: std::rc::Rc<Self>, action: Self::Action) -> std::rc::Rc<Self> {
+    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         let mut game = self.0.clone();
         game.apply(action);
-        std::rc::Rc::new(Self(game))
+        Rc::new(Self(game))
     }
 }
 
@@ -113,7 +115,7 @@ pub fn dialogue_page() -> Html {
         });
     }
     let on_start = {
-        let ai_client = crate::hooks::use_app_environment().ai;
+        let ai_client = use_app_environment().ai;
         let request = request.clone();
         let view = view.clone();
         let words = words.clone();

@@ -2,6 +2,7 @@ use crate::hooks::use_browse;
 use crate::hooks::use_dictionary;
 use crate::services::database::BrowseRelation;
 use yew::prelude::*;
+use zipeek_core::WordId;
 
 fn relation_label(relation_type: &str) -> &str {
     match relation_type {
@@ -18,7 +19,7 @@ fn relation_label(relation_type: &str) -> &str {
 pub(super) fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
     let dictionary = use_dictionary();
     let browse = use_browse();
-    let result = use_state(|| None::<(zipeek_core::WordId, Result<Vec<BrowseRelation>, String>)>);
+    let result = use_state(|| None::<(WordId, Result<Vec<BrowseRelation>, String>)>);
     {
         let dictionary = dictionary.clone();
         let result = result.clone();
@@ -93,5 +94,5 @@ pub(super) fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
 
 #[derive(Properties, PartialEq)]
 pub(super) struct BrowseWordRelationsProps {
-    pub(super) word_id: zipeek_core::WordId,
+    pub(super) word_id: WordId,
 }

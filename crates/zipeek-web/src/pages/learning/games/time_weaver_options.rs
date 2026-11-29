@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use web_sys::Storage;
 
 const STORAGE_KEY: &str = "zipeek.time_weaver.options.v1";
 
@@ -54,7 +55,7 @@ impl GameOptions {
         matches!(self.question_count, 10 | 15 | 20)
     }
 
-    pub(super) fn load(storage: &web_sys::Storage) -> Self {
+    pub(super) fn load(storage: &Storage) -> Self {
         storage
             .get_item(STORAGE_KEY)
             .ok()
@@ -64,7 +65,7 @@ impl GameOptions {
             .unwrap_or_default()
     }
 
-    pub(super) fn save(self, storage: &web_sys::Storage) {
+    pub(super) fn save(self, storage: &Storage) {
         if !self.valid() {
             return;
         }

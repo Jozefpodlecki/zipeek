@@ -1,3 +1,5 @@
+use crate::services::word_sets::WordSetId;
+
 use crate::hooks::use_word_sets;
 use std::{cell::Cell, collections::BTreeSet, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
@@ -16,7 +18,7 @@ pub fn listening_choice_page() -> Html {
     let dictionary = use_dictionary();
     let sets = use_word_sets();
     let environment = use_app_environment();
-    let selected_set = use_state(|| None::<crate::services::word_sets::WordSetId>);
+    let selected_set = use_state(|| None::<WordSetId>);
     let pool = use_state(|| None::<Result<Vec<Word>, String>>);
     let question = use_state(|| None::<ListeningQuestion>);
     let selected = use_state(|| None::<i32>);

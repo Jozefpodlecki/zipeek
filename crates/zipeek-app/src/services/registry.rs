@@ -1,5 +1,6 @@
 use super::{ServiceError, health::health_ready, ownership};
 use serde::Serialize;
+use std::process::ExitStatus;
 use std::{
     collections::{HashMap, HashSet},
     net::SocketAddr,
@@ -136,7 +137,7 @@ impl ManagedChild {
             Self::Recovered(child) => child.id(),
         }
     }
-    pub(super) fn try_wait(&mut self) -> std::io::Result<Option<std::process::ExitStatus>> {
+    pub(super) fn try_wait(&mut self) -> std::io::Result<Option<ExitStatus>> {
         match self {
             Self::Spawned(child) => child.try_wait(),
             #[cfg(windows)]
@@ -150,7 +151,7 @@ impl ManagedChild {
             Self::Recovered(child) => child.kill(),
         }
     }
-    pub(super) fn wait(&mut self) -> std::io::Result<std::process::ExitStatus> {
+    pub(super) fn wait(&mut self) -> std::io::Result<ExitStatus> {
         match self {
             Self::Spawned(child) => child.wait(),
             #[cfg(windows)]

@@ -290,10 +290,7 @@ async fn interrupted_practice_is_resumable(ctx: ScenarioContext) -> HarnessResul
         .query_single("[data-practice-session-blocked]")
         .await?;
     zipeek_e2e::e2e_ensure!(
-        blocked
-            .text()
-            .await?
-            .contains("Continue practice"),
+        blocked.text().await?.contains("Continue practice"),
         "Existing UUID session must block a second session from Practice setup"
     );
     zipeek_e2e::e2e_ensure!(
@@ -664,7 +661,11 @@ async fn builder_keyboard_and_pointer(ctx: ScenarioContext) -> HarnessResult<()>
     let empty = "[data-character-slot='0'][aria-label^='Empty character']";
     let first = driver.query_first(available).await?;
     first.send_keys(Key::Enter).await?;
-    driver.query_single(filled).await?.send_keys(Key::Enter).await?;
+    driver
+        .query_single(filled)
+        .await?
+        .send_keys(Key::Enter)
+        .await?;
     driver.query_single(empty).await?;
 
     let source = driver.query_first(available).await?;
@@ -690,10 +691,19 @@ async fn builder_keyboard_and_pointer(ctx: ScenarioContext) -> HarnessResult<()>
     "#;
     driver.execute(touch, vec![serde_json::json!(true)]).await?;
     driver.query_single(empty).await?;
-    driver.execute(touch, vec![serde_json::json!(false)]).await?;
+    driver
+        .execute(touch, vec![serde_json::json!(false)])
+        .await?;
     driver.query_single(filled).await?;
-    zipeek_e2e::e2e_ensure_eq!(driver.find_all_css("[data-character-slot][aria-label^='Remove character']").await?.len(), 1);
-    ctx.checkpoint("builder-keyboard-html-drag-touch-cancel").await?;
+    zipeek_e2e::e2e_ensure_eq!(
+        driver
+            .find_all_css("[data-character-slot][aria-label^='Remove character']")
+            .await?
+            .len(),
+        1
+    );
+    ctx.checkpoint("builder-keyboard-html-drag-touch-cancel")
+        .await?;
     driver.refresh().await?;
     driver.query_single(empty).await?;
     Ok(())
@@ -702,7 +712,17 @@ async fn builder_keyboard_and_pointer(ctx: ScenarioContext) -> HarnessResult<()>
 #[tokio::test]
 async fn character_builder_pages() -> HarnessResult<()> {
     let mut harness = Harness::start(SuiteKind::Pages).await?;
-    harness.run("builder_keyboard_drag_touch_and_reset", builder_keyboard_and_pointer).await?;
-    harness.run("builder_automatic_check_pages", character_builder_automatic_check).await?;
+    harness
+        .run(
+            "builder_keyboard_drag_touch_and_reset",
+            builder_keyboard_and_pointer,
+        )
+        .await?;
+    harness
+        .run(
+            "builder_automatic_check_pages",
+            character_builder_automatic_check,
+        )
+        .await?;
     harness.finish().await
 }

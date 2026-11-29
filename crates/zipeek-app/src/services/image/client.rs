@@ -1,3 +1,5 @@
+use zipeek_image_server::protocol::JobStatus;
+
 use serde::de::DeserializeOwned;
 use std::{
     net::{Ipv4Addr, SocketAddr, SocketAddrV4},
@@ -29,9 +31,7 @@ impl ImageClient {
         let job: ImageJob = self.request("POST", "/v1/images", &payload, 202)?;
         if !matches!(
             job.status,
-            zipeek_image_server::protocol::JobStatus::Queued
-                | zipeek_image_server::protocol::JobStatus::Running
-                | zipeek_image_server::protocol::JobStatus::Completed
+            JobStatus::Queued | JobStatus::Running | JobStatus::Completed
         ) {
             return Err(ImageError::InvalidResponse("submitted job status".into()));
         }

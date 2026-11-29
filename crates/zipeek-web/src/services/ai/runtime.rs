@@ -1,21 +1,21 @@
+use web_sys::Storage;
+use zipeek_browser::ai_configuration::AiConfigurationStore;
+use zipeek_services::ai::AiService;
+
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct AiRuntime {
-    pub(super) capability: zipeek_services::ai::AiService,
-    pub(super) store: zipeek_browser::ai_configuration::AiConfigurationStore,
+    pub(super) capability: AiService,
+    pub(super) store: AiConfigurationStore,
     pub(super) scene_json_debug: bool,
 }
 
 use super::AiConfiguration;
 
 impl AiRuntime {
-    pub fn new(
-        capability: zipeek_services::ai::AiService,
-        storage: web_sys::Storage,
-        session: Option<&web_sys::Storage>,
-    ) -> Self {
+    pub fn new(capability: AiService, storage: Storage, session: Option<&Storage>) -> Self {
         Self {
             capability,
-            store: zipeek_browser::ai_configuration::AiConfigurationStore::new(storage),
+            store: AiConfigurationStore::new(storage),
             scene_json_debug: session
                 .and_then(|storage| storage.get_item("zipeek.ai.scene.log_json").ok().flatten())
                 .is_some_and(|value| value == "1"),

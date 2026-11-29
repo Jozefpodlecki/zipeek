@@ -1,3 +1,4 @@
+use std::process::Command;
 use std::{
     path::{Path, PathBuf},
     sync::mpsc,
@@ -84,28 +85,21 @@ impl NativeDatabase {
         }
         #[cfg(target_os = "windows")]
         let result = if path.is_file() {
-            std::process::Command::new("explorer.exe")
+            Command::new("explorer.exe")
                 .arg("/select,")
                 .arg(path)
                 .spawn()
         } else {
-            std::process::Command::new("explorer.exe")
-                .arg(directory)
-                .spawn()
+            Command::new("explorer.exe").arg(directory).spawn()
         };
         #[cfg(target_os = "macos")]
         let result = if path.is_file() {
-            std::process::Command::new("open")
-                .arg("-R")
-                .arg(path)
-                .spawn()
+            Command::new("open").arg("-R").arg(path).spawn()
         } else {
-            std::process::Command::new("open").arg(directory).spawn()
+            Command::new("open").arg(directory).spawn()
         };
         #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-        let result = std::process::Command::new("xdg-open")
-            .arg(directory)
-            .spawn();
+        let result = Command::new("xdg-open").arg(directory).spawn();
         result
             .map(|_| ())
             .map_err(|error| DatabaseError::Operation(error.to_string()))

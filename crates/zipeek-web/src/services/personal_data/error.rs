@@ -1,4 +1,5 @@
 use thiserror::Error;
+use wasm_bindgen::JsValue;
 
 #[derive(Debug, Error)]
 pub enum PersonalDataError {
@@ -18,8 +19,8 @@ pub enum PersonalDataError {
     Browser(String),
 }
 
-impl From<wasm_bindgen::JsValue> for PersonalDataError {
-    fn from(value: wasm_bindgen::JsValue) -> Self {
+impl From<JsValue> for PersonalDataError {
+    fn from(value: JsValue) -> Self {
         Self::Browser(format!("{value:?}"))
     }
 }

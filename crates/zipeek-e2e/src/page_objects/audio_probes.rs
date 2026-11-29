@@ -1,3 +1,7 @@
+use crate::harness::browser_scripts::READ_SPEECH_EVENTS;
+use crate::js_scripts::practice::SPEAKING_MICROPHONE_REQUESTS;
+use crate::js_scripts::practice::SPEAKING_TRACK_STOP_COUNTS;
+use crate::js_scripts::practice::SPEAKING_TRACK_STOP_PROBE;
 use std::time::{Duration, Instant};
 
 use crate::{
@@ -77,7 +81,7 @@ pub async fn wait_for_recorder_phase(driver: &WebDriver, expected: &str) -> Harn
 
 pub async fn speech_events(driver: &WebDriver) -> WebDriverResult<Vec<Value>> {
     driver
-        .execute(crate::harness::browser_scripts::READ_SPEECH_EVENTS, vec![])
+        .execute(READ_SPEECH_EVENTS, vec![])
         .await?
         .convert::<Vec<Value>>()
 }
@@ -112,10 +116,7 @@ pub fn has_speech_cancel(events: &[Value]) -> bool {
 
 pub async fn microphone_requests(driver: &WebDriver) -> WebDriverResult<u64> {
     driver
-        .execute(
-            crate::js_scripts::practice::SPEAKING_MICROPHONE_REQUESTS,
-            vec![],
-        )
+        .execute(SPEAKING_MICROPHONE_REQUESTS, vec![])
         .await?
         .convert::<u64>()
 }
@@ -170,20 +171,14 @@ mod tests {
 
 pub async fn install_capture_probe(driver: &WebDriver) -> WebDriverResult<bool> {
     driver
-        .execute(
-            crate::js_scripts::practice::SPEAKING_TRACK_STOP_PROBE,
-            vec![],
-        )
+        .execute(SPEAKING_TRACK_STOP_PROBE, vec![])
         .await?
         .convert::<bool>()
 }
 
 pub async fn capture_counts(driver: &WebDriver) -> WebDriverResult<CaptureCounts> {
     driver
-        .execute(
-            crate::js_scripts::practice::SPEAKING_TRACK_STOP_COUNTS,
-            vec![],
-        )
+        .execute(SPEAKING_TRACK_STOP_COUNTS, vec![])
         .await?
         .convert::<CaptureCounts>()
 }

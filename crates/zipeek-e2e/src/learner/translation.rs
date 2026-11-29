@@ -1,3 +1,10 @@
+use crate::js_scripts::translation::TRANSLATION_CONFIGURE_ENDPOINT_01;
+use crate::js_scripts::translation::TRANSLATION_CONFIGURE_ENDPOINT_02;
+use crate::js_scripts::translation::TRANSLATION_OPEN_FROM_PRACTICE_WITH_COUNT_01;
+use crate::js_scripts::translation::TRANSLATION_WAIT_FOR_PRACTICE_PROGRESS_01;
+use crate::js_scripts::translation::TRANSLATION_WAIT_FOR_QUESTION_01;
+use crate::page_objects::settings::Section;
+
 use crate::page_objects::WebElementQueryActions;
 use crate::page_objects::{WebDriverActions, selectors::practice};
 use std::time::Duration;
@@ -85,14 +92,10 @@ impl<'a> TranslationPage<'a> {
         let driver = &self.context.driver;
         let previous_url = driver.current_url().await?;
         driver.goto(self.context.url("/#/settings")).await?;
-        crate::page_objects::settings::select_section(
-            driver,
-            crate::page_objects::settings::Section::Ai,
-        )
-        .await?;
+        crate::page_objects::settings::select_section(driver, Section::Ai).await?;
         let updated = driver
             .execute_async(
-                crate::js_scripts::translation::TRANSLATION_CONFIGURE_ENDPOINT_01,
+                TRANSLATION_CONFIGURE_ENDPOINT_01,
                 vec![serde_json::json!(url), serde_json::json!(model)],
             )
             .await?
@@ -102,10 +105,7 @@ impl<'a> TranslationPage<'a> {
         }
         driver.find_css("[data-ai-save]").await?.click().await?;
         let saved = driver
-            .execute(
-                crate::js_scripts::translation::TRANSLATION_CONFIGURE_ENDPOINT_02,
-                vec![],
-            )
+            .execute(TRANSLATION_CONFIGURE_ENDPOINT_02, vec![])
             .await?
             .convert::<serde_json::Value>()?;
         if saved["model"].as_str() != Some(model) || saved["url"].as_str() != Some(url) {
@@ -209,10 +209,7 @@ impl<'a> TranslationPage<'a> {
             return Err(format!("Practice did not create a resumable translation: {url}").into());
         }
         let stored = driver
-            .execute(
-                crate::js_scripts::translation::TRANSLATION_OPEN_FROM_PRACTICE_WITH_COUNT_01,
-                vec![],
-            )
+            .execute(TRANSLATION_OPEN_FROM_PRACTICE_WITH_COUNT_01, vec![])
             .await?
             .convert::<Vec<serde_json::Value>>()?;
         let saved = stored
@@ -416,7 +413,7 @@ impl<'a> TranslationPage<'a> {
             .context
             .driver
             .execute_async(
-                crate::js_scripts::translation::TRANSLATION_WAIT_FOR_PRACTICE_PROGRESS_01,
+                TRANSLATION_WAIT_FOR_PRACTICE_PROGRESS_01,
                 vec![serde_json::json!(label)],
             )
             .await?
@@ -437,7 +434,7 @@ impl<'a> TranslationPage<'a> {
         {
             let question_visible = driver
                 .execute_async(
-                    crate::js_scripts::translation::TRANSLATION_WAIT_FOR_QUESTION_01,
+                    TRANSLATION_WAIT_FOR_QUESTION_01,
                     vec![serde_json::json!(current)],
                 )
                 .await?

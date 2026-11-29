@@ -52,3 +52,7 @@ The `/record` route is composed within `crates/zipeek-web/src/pages/record/`. `m
 | `tile.rs` | Matching tile appearance and accessible state presentation |
 
 The views receive typed props and callbacks; there is no additional global or session context. The registry remains the boundary between exercise-local work and durable session progression. This extraction preserves the established seeded generation, final verdict/mistake semantics, audio lifecycle and public integration surface.
+
+## Practice session capability ownership
+
+`AppEnvironment` constructs a single `PracticeSessionStore` from the application's `localStorage` and session notifications. `use_practice_session_store` retrieves that capability for Yew consumers. Service functions such as session launch and completed-history finalization accept an explicit store argument, with no Yew dependency. `use_practice_session_inventory` owns the Yew subscription to in-app session notifications and browser `storage` events. It memoizes inventory reads by store identity and notification revision, and disposes both listeners when unmounted. The practice session store remains a persistence boundary, not a Yew provider or a global singleton.

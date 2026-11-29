@@ -1,4 +1,5 @@
 use super::{AiRuntime, native_ai};
+use zipeek_ai_client::{AiClient, ResponseFormat, StreamUpdate};
 
 impl AiRuntime {
     pub(super) async fn native_or_web_complete<M: serde::Serialize>(
@@ -8,9 +9,10 @@ impl AiRuntime {
         messages: Vec<M>,
     ) -> Result<String, String> {
         if self.capability.enabled() {
-            let values = serde_json::to_value(&messages)
-                .map_err(|_| "Invalid native AI messages".to_owned())?;
-            let values: Vec<serde_json::Value> = serde_json::from_value(values)
+            let values = messages
+                .into_iter()
+                .map(serde_json::to_value)
+                .collect::<Result<Vec<_>, _>>()
                 .map_err(|_| "Invalid native AI messages".to_owned())?;
             return native_ai::complete(
                 &self.capability,
@@ -23,8 +25,7 @@ impl AiRuntime {
             )
             .await;
         }
-        let client =
-            zipeek_ai_client::AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
+        let client = AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
         client
             .complete(messages, &self.api_key_for_request())
             .await
@@ -58,7 +59,7 @@ impl AiRuntime {
         if model.trim().is_empty() || messages.is_empty() {
             return Err("AI generation requires a selected model and messages".to_owned());
         }
-        let schema = zipeek_ai_client::ResponseFormat::strict_schema(name, schema_value);
+        let schema = ResponseFormat::strict_schema(name, schema_value);
         let result = if self.capability.enabled() {
             native_ai::complete(
                 &self.capability,
@@ -71,8 +72,7 @@ impl AiRuntime {
             )
             .await
         } else {
-            let client = zipeek_ai_client::AiClient::new(endpoint, model)
-                .map_err(|error| error.to_string())?;
+            let client = AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
             client
                 .complete_with_budget(
                     messages.clone(),
@@ -110,8 +110,7 @@ impl AiRuntime {
             )
             .await;
         }
-        let client =
-            zipeek_ai_client::AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
+        let client = AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
         client
             .complete_with_budget(
                 messages,
@@ -132,18 +131,17 @@ impl AiRuntime {
         on_update: F,
     ) -> Result<String, String>
     where
-        F: FnMut(zipeek_ai_client::StreamUpdate),
+        F: FnMut(StreamUpdate),
     {
         if self.capability.enabled() {
             let text = self
                 .native_or_web_complete(endpoint, model, messages)
                 .await?;
             let mut on_update = on_update;
-            on_update(zipeek_ai_client::StreamUpdate::Content(text.clone()));
+            on_update(StreamUpdate::Content(text.clone()));
             return Ok(text);
         }
-        let client =
-            zipeek_ai_client::AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
+        let client = AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
         client
             .complete_with_updates(messages, &self.api_key_for_request(), on_update)
             .await
@@ -159,7 +157,7 @@ impl AiRuntime {
         mut on_update: F,
     ) -> Result<String, String>
     where
-        F: FnMut(zipeek_ai_client::StreamUpdate),
+        F: FnMut(StreamUpdate),
     {
         let (name, schema_value) = if evaluation {
             (
@@ -172,7 +170,7 @@ impl AiRuntime {
                 zipeek_ai_protocol::sentence_pair_json_schema(),
             )
         };
-        let schema = zipeek_ai_client::ResponseFormat::strict_schema(name, schema_value);
+        let schema = ResponseFormat::strict_schema(name, schema_value);
         let result = if self.capability.enabled() {
             native_ai::complete(
                 &self.capability,
@@ -185,12 +183,11 @@ impl AiRuntime {
             )
             .await
             .map(|text| {
-                on_update(zipeek_ai_client::StreamUpdate::Content(text.clone()));
+                on_update(StreamUpdate::Content(text.clone()));
                 text
             })
         } else {
-            let client = zipeek_ai_client::AiClient::new(endpoint, model)
-                .map_err(|error| error.to_string())?;
+            let client = AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
             client
                 .complete_with_budget(
                     messages.clone(),
@@ -229,8 +226,7 @@ impl AiRuntime {
             on_delta(&text);
             return Ok(text);
         }
-        let client =
-            zipeek_ai_client::AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
+        let client = AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
         client
             .complete_streaming(messages, &self.api_key_for_request(), on_delta)
             .await

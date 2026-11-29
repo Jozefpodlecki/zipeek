@@ -1,3 +1,5 @@
+use zipeek_ai_protocol::sentence_analysis::SentenceAnalysis;
+
 use crate::services::database::VerifiedVocabulary;
 use std::rc::Rc;
 use yew::prelude::*;
@@ -22,7 +24,7 @@ pub(super) struct TranslatorState {
     pub(super) source: String,
     pub(super) direction: TranslationDirection,
     pub(super) result: String,
-    pub(super) analysis: Option<zipeek_ai_protocol::sentence_analysis::SentenceAnalysis>,
+    pub(super) analysis: Option<SentenceAnalysis>,
     pub(super) verified: Option<Result<Vec<VerifiedVocabulary>, String>>,
     pub(super) error: String,
     pub(super) analysis_warning: Option<String>,
@@ -61,7 +63,7 @@ pub(super) enum TranslatorAction {
     },
     Resolve {
         text: String,
-        analysis: Option<zipeek_ai_protocol::sentence_analysis::SentenceAnalysis>,
+        analysis: Option<SentenceAnalysis>,
         verified: Option<Result<Vec<VerifiedVocabulary>, String>>,
         warning: Option<String>,
     },

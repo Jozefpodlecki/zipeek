@@ -1,3 +1,6 @@
+use crate::preferences::PreferencesStore;
+use crate::services::notifications::Revision;
+
 mod monitor;
 mod probe;
 mod state;
@@ -93,7 +96,7 @@ pub struct ServiceProviderProps {
 #[function_component(ServiceProvider)]
 pub fn service_provider(props: &ServiceProviderProps) -> Html {
     let environment = use_app_environment();
-    let config_epoch = use_reducer_eq(crate::services::notifications::Revision::default);
+    let config_epoch = use_reducer_eq(Revision::default);
     {
         let config_epoch = config_epoch.clone();
         let notifications = environment.notifications.configuration.clone();
@@ -104,7 +107,7 @@ pub fn service_provider(props: &ServiceProviderProps) -> Html {
             move || drop(listener)
         });
     }
-    let preferences = crate::preferences::PreferencesStore::new(&environment.local_storage).read();
+    let preferences = PreferencesStore::new(&environment.local_storage).read();
     let process = environment.services.process();
     let ai = use_service_handle(
         "ai",

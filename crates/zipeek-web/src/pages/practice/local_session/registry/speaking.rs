@@ -1,3 +1,5 @@
+use crate::pages::translation::speaking::SpeakingPractice;
+
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 
@@ -12,7 +14,7 @@ impl ExerciseDefinition for SpeakingDefinition {
         let step = context.step;
         let on_finish = context.completed_callback();
         html! {
-            <crate::pages::translation::speaking::SpeakingPractice
+            <SpeakingPractice
                 key={step.id.clone()}
                 seed={step.instance_seed}
                 on_completed={Some(on_finish.clone())}

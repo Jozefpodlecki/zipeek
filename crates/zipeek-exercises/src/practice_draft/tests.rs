@@ -1,3 +1,6 @@
+use crate::character_hunt::Difficulty;
+use crate::definition::PRACTICE_PLAYLIST_ORDER;
+
 use super::*;
 use std::collections::BTreeSet;
 use zipeek_core::practice::ExerciseVariant;
@@ -61,13 +64,10 @@ fn standalone_image_and_listening_are_valid_but_not_mixed_session_exercises() {
 #[test]
 fn character_hunt_is_configured_in_the_draft() {
     let mut draft = PracticeDraft::default();
-    assert_eq!(
-        draft.hunt_difficulty,
-        crate::character_hunt::Difficulty::Medium
-    );
+    assert_eq!(draft.hunt_difficulty, Difficulty::Medium);
     draft.toggle_exercise("character-hunt").unwrap();
     assert!(draft.configuration_tabs().contains(&"hunt"));
-    draft.hunt_difficulty = crate::character_hunt::Difficulty::Hardcore;
+    draft.hunt_difficulty = Difficulty::Hardcore;
     assert_eq!(draft.hunt_difficulty.size(), 5);
 }
 
@@ -268,14 +268,14 @@ fn vocabulary_exercises_have_distinct_configuration_tabs_and_remain_standalone()
 #[test]
 fn all_exercises_can_coexist_in_a_draft() {
     let mut draft = PracticeDraft::default();
-    for id in crate::definition::PRACTICE_PLAYLIST_ORDER {
+    for id in PRACTICE_PLAYLIST_ORDER {
         if !draft.has_exercise(id) {
             draft.toggle_exercise(id).unwrap();
         }
     }
     assert_eq!(
         draft.playlist_exercises().len(),
-        crate::definition::PRACTICE_PLAYLIST_ORDER.len()
+        PRACTICE_PLAYLIST_ORDER.len()
     );
 }
 
@@ -386,7 +386,7 @@ fn character_hunt_can_run_in_a_fixed_resumable_mixed_session() {
     let mut draft = PracticeDraft::default();
     draft.exercise_ids.clear();
     draft.toggle_exercise("character-hunt").unwrap();
-    draft.hunt_difficulty = crate::character_hunt::Difficulty::Hardcore;
+    draft.hunt_difficulty = Difficulty::Hardcore;
     assert!(draft.supports_local_vocabulary_session());
     draft.toggle_exercise("matching").unwrap();
     assert!(draft.supports_local_vocabulary_session());

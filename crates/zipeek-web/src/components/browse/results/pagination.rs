@@ -1,3 +1,4 @@
+use crate::reducers::browse::PAGE_SIZE;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -40,7 +41,7 @@ pub(super) fn browse_pagination(props: &BrowsePaginationProps) -> Html {
             >
                 {format!(
                     "Page {} · {} {}",
-                    props.offset / crate::reducers::browse::PAGE_SIZE + 1,
+                    props.offset / PAGE_SIZE + 1,
                     props.visible_count,
                     if props.visible_count == 1 { "word" } else { "words" },
                 )}

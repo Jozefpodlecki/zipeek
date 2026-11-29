@@ -1,4 +1,5 @@
 use super::setup::SimpleGameSetup;
+use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::radical::{QUESTIONS, RadicalAction, RadicalState};
 
@@ -7,10 +8,10 @@ struct GameController(RadicalState);
 
 impl Reducible for GameController {
     type Action = RadicalAction;
-    fn reduce(self: std::rc::Rc<Self>, action: Self::Action) -> std::rc::Rc<Self> {
+    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         let mut game = self.0.clone();
         game.apply(action);
-        std::rc::Rc::new(Self(game))
+        Rc::new(Self(game))
     }
 }
 

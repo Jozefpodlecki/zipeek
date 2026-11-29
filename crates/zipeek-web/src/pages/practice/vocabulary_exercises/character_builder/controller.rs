@@ -5,10 +5,12 @@ use super::{
     reducer::BuilderAction,
     state::{BuilderPhase, BuilderState},
 };
+use crate::hooks::use_app_environment;
 use crate::{
     models::AnswerPolicy,
     services::practice_session_store::{AssessmentCapability, AssessmentEvidence, ExerciseVerdict},
 };
+use gloo::timers::callback::Timeout;
 use std::{cell::RefCell, rc::Rc};
 use yew::prelude::*;
 
@@ -32,7 +34,7 @@ pub(super) struct BuilderController {
 #[hook]
 pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
     let state = use_reducer(BuilderState::default);
-    let environment = crate::hooks::use_app_environment();
+    let environment = use_app_environment();
     let dragged_tile = use_state(|| None::<usize>);
     let pointer_drag = use_mut_ref(|| None::<PointerDrag>);
     let suppress_click = use_mut_ref(|| 0.0_f64);
@@ -51,21 +53,18 @@ pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
     }
     let capacity = props.word.simplified.chars().count();
     let retry = props.options.answer_policy == AnswerPolicy::RetryUntilCorrect;
-    let pending_advance = use_mut_ref(|| None::<gloo::timers::callback::Timeout>);
+    let pending_advance = use_mut_ref(|| None::<Timeout>);
     {
         let state = state.clone();
         let dragged_tile = dragged_tile.clone();
         let pointer_drag = pointer_drag.clone();
         let pending_advance = pending_advance.clone();
-        use_effect_with(
-            (props.word.id, props.seed, props.options),
-            move |_| {
-                pending_advance.borrow_mut().take();
-                pointer_drag.borrow_mut().take();
-                dragged_tile.set(None);
-                state.dispatch(BuilderAction::Reset);
-            },
-        );
+        use_effect_with((props.word.id, props.seed, props.options), move |_| {
+            pending_advance.borrow_mut().take();
+            pointer_drag.borrow_mut().take();
+            dragged_tile.set(None);
+            state.dispatch(BuilderAction::Reset);
+        });
     }
     {
         let pending_advance = pending_advance.clone();
@@ -105,11 +104,8 @@ pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
         use_effect_with(
             (state.phase, props.word.id, props.seed),
             move |(phase, _, _)| {
-                let timer = (*phase == BuilderPhase::RetryDelay).then(|| {
-                    gloo::timers::callback::Timeout::new(500, move || {
-                        state.dispatch(BuilderAction::Retry)
-                    })
-                });
+                let timer = (*phase == BuilderPhase::RetryDelay)
+                    .then(|| Timeout::new(500, move || state.dispatch(BuilderAction::Retry)));
                 move || drop(timer)
             },
         );
@@ -161,9 +157,9 @@ pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
             if state.editable()
                 && let Some(tile) = *dragged_tile
                 && let Some(slot) = state
-                        .selection
-                        .iter()
-                        .position(|selected| *selected == tile)
+                    .selection
+                    .iter()
+                    .position(|selected| *selected == tile)
             {
                 state.dispatch(BuilderAction::Remove(slot));
             }
@@ -205,10 +201,9 @@ pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
                 },
                 _ => return,
             };
-            *pending_advance.borrow_mut() =
-                Some(gloo::timers::callback::Timeout::new(180, move || {
-                    on_completed.emit(result);
-                }));
+            *pending_advance.borrow_mut() = Some(Timeout::new(180, move || {
+                on_completed.emit(result);
+            }));
         })
     };
 

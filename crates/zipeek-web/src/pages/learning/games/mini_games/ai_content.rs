@@ -1,3 +1,6 @@
+use zipeek_exercises::mini_games::dialogue::DialogueState;
+use zipeek_exercises::mini_games::generated_sentence::GeneratedSentenceState;
+
 use serde::Deserialize;
 use serde_json::{Value, json};
 use zipeek_exercises::mini_games::{
@@ -52,8 +55,7 @@ pub fn parse_sentences(raw: &str) -> Result<Vec<GeneratedSentence>, String> {
             order: round.order,
         })
         .collect::<Vec<_>>();
-    zipeek_exercises::mini_games::generated_sentence::GeneratedSentenceState::new(rounds.clone())
-        .map_err(str::to_owned)?;
+    GeneratedSentenceState::new(rounds.clone()).map_err(str::to_owned)?;
     Ok(rounds)
 }
 
@@ -72,8 +74,7 @@ pub fn parse_dialogues(raw: &str) -> Result<Vec<DialogueRound>, String> {
             explanation: round.explanation,
         })
         .collect::<Vec<_>>();
-    zipeek_exercises::mini_games::dialogue::DialogueState::new(rounds.clone())
-        .map_err(str::to_owned)?;
+    DialogueState::new(rounds.clone()).map_err(str::to_owned)?;
     Ok(rounds)
 }
 

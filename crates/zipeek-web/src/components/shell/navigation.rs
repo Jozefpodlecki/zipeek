@@ -1,3 +1,5 @@
+use crate::route::GameId;
+
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
@@ -278,10 +280,7 @@ mod tests {
 
     #[test]
     fn grouped_navigation_entries_follow_their_parent_routes() {
-        assert!(active(
-            Some(&crate::route::GameId::CloudMatch.route()),
-            &Route::Games
-        ));
+        assert!(active(Some(&GameId::CloudMatch.route()), &Route::Games));
         assert!(active(Some(&Route::PinyinCourse), &Route::Courses));
         assert!(active(
             Some(&Route::LocalPracticeSession {
@@ -290,7 +289,7 @@ mod tests {
             &Route::PracticeSetup
         ));
         assert!(!active(
-            Some(&crate::route::GameId::CloudMatch.route()),
+            Some(&GameId::CloudMatch.route()),
             &Route::PracticeSetup
         ));
     }

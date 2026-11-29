@@ -1,3 +1,48 @@
+## R706 WIP — App stage and theme transitions (2026-11-29)
+
+- Added reusable Animato stage transitions for landing/onboarding and the database-ready handoff.
+- Added a first-dashboard entrance when onboarding is completed; no transition on ordinary startup for existing users.
+- Added scoped CSS color interpolation for explicit theme and appearance-preset changes, with reduced-motion handling.
+- Changes are uncompiled and require browser acceptance for keyboard focus, route changes and theme behavior.
+
+## R706 WIP - Explicit imports and AI service cleanup (2026-11-29)
+
+- Normalized additional explicit imports in selected AI, CLI, E2E and data-generator modules while preserving intentional qualification.
+- Removed redundant JSON serialization/deserialization of native AI message arrays in the completion adapter.
+- Isolated scene provider-error classification into a named pure helper without changing its categories.
+- No dependency, schema, endpoint, persistence or UI contract changes intended.
+- As requested, formatting, compilation, tests, linting and archive-validation checks were not performed. Run local Cargo build and provide `build.log` for compiler-driven follow-up.
+
+## R706 WIP - Targeted explicit imports (2026-11-29)
+
+- Normalized 54 repeated, unambiguous type/constant paths into explicit module-level imports across 50 Rust files, with approximately 140 references shortened.
+- Left ambiguous identifiers, enum variants, qualified namespaces, existing imports, and ordinary one-off references unchanged.
+- No intended application behavior, dependencies, database formats, or project asset changes.
+- Validation performed: static replacement/collision screening and full ZIP CRC/inventory verification. Rust formatting, compilation, WASM verification, and Clippy were not run in this environment.
+
+## R706 WIP - Typed speech notifications, CharacterBuilder slots, and monitoring scheduler (2026-11-28)
+
+- Replaced speech status `window.dispatch_event` calls and raw toast DOM listeners with a typed `SpeechNotification` subscription owned by `AppNotifications`. Speech services receive the channel through `AppEnvironment`; toast subscriptions are released on hook cleanup.
+- Extracted individual interactive `CharacterSlot` component from `SelectedCharacters`. The parent prepares slot values and owns reducer dispatch, click suppression, and tile-placement validation. Slot buttons retain keyboard, touch, HTML drag/drop and accessibility attributes.
+- Encapsulated service-monitor polling ticks and backoff counters in `ProbeSchedule` without changing the existing probe schedule or cancellation behavior.
+- Added a unit test checking typed speech notification delivery and unsubscription.
+- Verification: static source inspection and ZIP integrity only. Cargo formatting, WASM compilation, unit tests, and browser interaction testing were not available in this environment.
+
+## R706 explicit imports continuation (2026-11-28)
+
+Converted additional repeated, unambiguous fully qualified type and constant paths to module-level imports across 10 Rust files. Qualified standard-library operations, ambiguous names, and low-value one-off paths were retained. ZIP source checks passed; Rust formatting, compilation, tests, and Clippy were not run in this environment.
+
+## R706 WIP explicit imports follow-up (2026-11-28)
+
+Continued the qualified-path cleanup using explicit module-level imports in targeted Rust modules. The change is intentionally restricted to unambiguous symbols, including web hooks, E2E script constants, and service/domain identifiers. No runtime behavior, public contracts, dependencies, or storage formats were intentionally changed. ZIP structure and unchanged-entry integrity checked; Cargo formatting, compilation, and Clippy remain unverified in this environment.
+
+## R706 WIP: Practice Session Store ownership and inventory subscriptions (2026-11-28)
+
+- Construct `PracticeSessionStore` once in `AppEnvironment` with its local storage and application session notification channel. A focused `use_practice_session_store` hook retrieves the injected capability; non-Yew launch and history functions receive it explicitly.
+- Replace repeated constructor calls in Practice Setup, local Practice session lifecycle, and the recovery reminder. Add `use_practice_session_inventory` to subscribe to in-app session changes and cross-tab browser storage changes, release listeners on unmount, and memoize inventory decoding between notifications.
+- Derive the reminder's recoverable/warning presentation from the shared inventory result rather than maintaining a separate reducer snapshot. Session creation, revision checks, storage keys, and persistence behavior are unchanged.
+- Added a focused reminder inventory test. Existing notification subscription tests remain. Rust formatting, locked WASM compilation, E2E and browser recovery checks were unavailable in this environment. This is an unverified source candidate.
+
 # R706 WIP: Remaining Yew state and lifecycle composition (2026-11-28)
 
 - IconPairs setup now uses one reducer for vocabulary source, HSK standard, and level, so standard changes reset level atomically. Existing board generation and stale-load guards are preserved.
@@ -64,3 +109,7 @@ Recommended local checks: `cargo fmt --all -- --check`, `cargo test --locked -p 
 - Centralized recognition and simulator SQL in domain-specific `queries.rs` modules.
 - Retained Web Locks serialization, typed personal-data services, current SQL semantics, and existing local data layout.
 - Static source and ZIP checks completed; Rust/WASM compilation, browser persistence, transaction rollback, and cross-tab tests remain unverified in this environment.
+
+## R706 WIP: explicit imports cleanup (2026-11-28)
+
+Reviewed fully qualified Rust type paths across the workspace and replaced unambiguous in-body paths with explicit `use` imports in 69 files. Intentionally retained qualified paths where names conflict, the path documents a namespace boundary, or substitutions could alter method or trait resolution. This is a source-level cleanup only; Cargo/rustfmt and tests were unavailable in the packaging environment.

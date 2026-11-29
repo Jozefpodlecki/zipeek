@@ -1,3 +1,5 @@
+use zipeek_exercises::practice_draft::HskBand;
+
 use std::collections::{BTreeSet, HashMap};
 
 use zipeek_core::{Word, WordId};
@@ -52,7 +54,7 @@ impl ImageSource {
             },
             None => 1,
         };
-        if zipeek_exercises::practice_draft::HskBand::new(standard, level).is_err() {
+        if HskBand::new(standard, level).is_err() {
             return Self::Invalid("Unsupported HSK level".to_owned());
         }
         Self::Hsk { standard, level }

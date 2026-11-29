@@ -14,7 +14,7 @@ use yew::prelude::*;
 use yew_router::prelude::*;
 
 use crate::{
-    components::{LandingPage, Navigation},
+    components::{LandingPage, Navigation, StageEntrance},
     hooks::use_app_environment,
     preferences::KEY as PREFERENCES_KEY,
     route::Route,
@@ -93,13 +93,16 @@ pub fn app_shell(props: &AppShellProps) -> Html {
         .any(|key| initial_storage.get_item(key).ok().flatten().is_some())
     });
     let show_welcome = matches!(route.as_ref(), Some(Route::Home)) && !*entered;
+    let entered_from_welcome = use_state(|| false);
     let on_enter = {
         let entered = entered.clone();
+        let entered_from_welcome = entered_from_welcome.clone();
         let storage = environment.local_storage.clone();
         Callback::from(move |_: MouseEvent| {
             if let Err(error) = PreferencesStore::new(&storage).ensure_initialized() {
                 log::warn!("Could not save initial preferences: {error}");
             }
+            entered_from_welcome.set(true);
             entered.set(true);
         })
     };
@@ -338,7 +341,7 @@ pub fn app_shell(props: &AppShellProps) -> Html {
             Classes::new()
         },
     );
-    html! {
+    let shell = html! {
         <div
             data-component="app-shell"
             class={element_classes_1}
@@ -378,5 +381,10 @@ pub fn app_shell(props: &AppShellProps) -> Html {
                 </main>
             </div>
         </div>
+    };
+    if *entered_from_welcome {
+        html! { <StageEntrance>{shell}</StageEntrance> }
+    } else {
+        shell
     }
 }

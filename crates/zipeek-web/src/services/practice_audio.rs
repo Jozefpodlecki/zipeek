@@ -1,12 +1,14 @@
 use super::speech::SpeechService;
+use wasm_bindgen::JsValue;
+use web_sys::Storage;
 
 use crate::preferences::PreferencesStore;
 
-pub(crate) fn autoplay_enabled(storage: &web_sys::Storage) -> bool {
+pub(crate) fn autoplay_enabled(storage: &Storage) -> bool {
     PreferencesStore::new(storage).read().matching_autoplay
 }
 
-pub(crate) fn set_autoplay(storage: &web_sys::Storage, enabled: bool) -> Result<(), String> {
+pub(crate) fn set_autoplay(storage: &Storage, enabled: bool) -> Result<(), String> {
     PreferencesStore::new(storage).update(|settings| settings.matching_autoplay = enabled)
 }
 
@@ -14,11 +16,9 @@ fn valid_speech_text(text: &str) -> bool {
     !text.trim().is_empty() && text.chars().count() <= 128
 }
 
-pub(crate) fn speak(service: &SpeechService, hanzi: &str) -> Result<(), wasm_bindgen::JsValue> {
+pub(crate) fn speak(service: &SpeechService, hanzi: &str) -> Result<(), JsValue> {
     if !valid_speech_text(hanzi) {
-        return Err(wasm_bindgen::JsValue::from_str(
-            "No Mandarin text to pronounce",
-        ));
+        return Err(JsValue::from_str("No Mandarin text to pronounce"));
     }
     service.speak(hanzi, "zh-CN")
 }

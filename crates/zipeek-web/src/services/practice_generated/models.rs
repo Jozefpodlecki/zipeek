@@ -1,8 +1,11 @@
-use std::collections::BTreeSet;
-use zipeek_exercises::translation::TranslationDirection;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use zipeek_ai_protocol::{Sentence, SentenceVocabulary, matching::validate_matching_words};
-use zipeek_exercises::{ai_narrative::{ConversationPractice, ReadingComprehension, StoryBuilder}, local_quiz::QuizWord};
+use zipeek_exercises::translation::TranslationDirection;
+use zipeek_exercises::{
+    ai_narrative::{ConversationPractice, ReadingComprehension, StoryBuilder},
+    local_quiz::QuizWord,
+};
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct GeneratedImageChoice {
@@ -153,4 +156,3 @@ impl GeneratedInstance {
         Ok(instance)
     }
 }
-

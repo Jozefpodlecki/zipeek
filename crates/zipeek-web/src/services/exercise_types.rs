@@ -1,3 +1,5 @@
+use zipeek_core::practice::ParsedPracticeQuery;
+
 use std::collections::{BTreeMap, HashMap};
 use yew_router::prelude::Location;
 use zipeek_core::practice::{ExerciseVariant, NormalizedPracticeQuery};
@@ -103,8 +105,7 @@ mod tests {
             parse_types(Some("not-a-format,hanzi-to-meaning"), current),
             vec![current]
         );
-        let query =
-            zipeek_core::practice::ParsedPracticeQuery::default().normalize(current, |_| None);
+        let query = ParsedPracticeQuery::default().normalize(current, |_| None);
         let before = query.canonical_seed_input(current);
         assert_eq!(
             query_pairs(&query, &[current, ExerciseVariant::MatchingHanziMeaning])["types"],
@@ -116,17 +117,14 @@ mod tests {
     #[test]
     fn word_set_snapshot_survives_mixed_exercise_navigation() {
         let variant = ExerciseVariant::MultipleChoiceHanziMeaning;
-        let parsed = zipeek_core::practice::ParsedPracticeQuery::from_pairs([
-            ("set_ids", "8,3,5"),
-            ("offset", "4"),
-        ]);
+        let parsed = ParsedPracticeQuery::from_pairs([("set_ids", "8,3,5"), ("offset", "4")]);
         let normalized = parsed.normalize(variant, |_| None);
         let pairs = query_pairs(
             &normalized,
             &[variant, ExerciseVariant::MatchingHanziMeaning],
         );
         assert_eq!(pairs.get("set_ids").map(String::as_str), Some("3,5,8"));
-        let replay = zipeek_core::practice::ParsedPracticeQuery::from_pairs(
+        let replay = ParsedPracticeQuery::from_pairs(
             pairs
                 .iter()
                 .map(|(key, value)| (key.as_str(), value.as_str())),

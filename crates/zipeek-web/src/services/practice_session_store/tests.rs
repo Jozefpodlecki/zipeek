@@ -1,3 +1,7 @@
+use crate::models::StrokeAssistance;
+use crate::models::WritingGuidance;
+use zipeek_exercises::definition::DEFINITIONS;
+
 use super::*;
 use crate::models::{AnswerPolicy, AudioPreference};
 
@@ -1104,12 +1108,12 @@ fn write_hanzi_configuration_is_part_of_validated_session() {
     else {
         panic!("Write Hanzi must use its own configuration");
     };
-    options.guidance = crate::models::WritingGuidance::FullGuide;
+    options.guidance = WritingGuidance::FullGuide;
     options.animation = false;
     options.show_pinyin = false;
     options.show_meaning = true;
     options.playable_audio = false;
-    options.assistance = crate::models::StrokeAssistance::AfterFive;
+    options.assistance = StrokeAssistance::AfterFive;
     session.validate().unwrap();
     let restored: PracticeSession =
         serde_json::from_str(&serde_json::to_string(&session).unwrap()).unwrap();
@@ -1664,7 +1668,7 @@ fn mixed_endless_can_finish_before_every_selected_family_appears() {
 
 #[test]
 fn endless_initial_window_is_valid_for_each_registered_exercise() {
-    for definition in zipeek_exercises::definition::DEFINITIONS {
+    for definition in DEFINITIONS {
         let mut session = PracticeSession::new(
             "123e4567-e89b-72d3-a456-426614174001".to_owned(),
             &[definition.id.to_owned()].into_iter().collect(),

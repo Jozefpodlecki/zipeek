@@ -17,38 +17,46 @@ pub(super) fn use_speech_readiness(required: bool) -> SpeechReadiness {
     let local_enabled = local_speech::enabled();
     {
         let status = status.clone();
-        use_effect_with((required, local_enabled, *revision), move |(required, enabled, _)| {
-            let live = Rc::new(Cell::new(true));
-            if !required {
-                status.set(Some(Ok(())));
-            } else if !enabled {
-                status.set(Some(Err(
-                    "Enable Local Mandarin speech in Settings to use audio matching.".to_owned(),
-                )));
-            } else {
-                status.set(None);
-                let live_task = live.clone();
-                spawn_local(async move {
-                    let result = match local_speech::service_capabilities().await {
-                        Ok(capabilities) if capabilities.synthesis => Ok(()),
-                        Ok(_) => Err(
-                            "Local speech is running, but neural TTS is unavailable.".to_owned(),
-                        ),
-                        Err(_) => Err(
-                            "Cannot reach the local speech server at 127.0.0.1:8799.".to_owned(),
-                        ),
-                    };
-                    if live_task.get() {
-                        status.set(Some(result));
-                    }
-                });
-            }
-            move || live.set(false)
-        });
+        use_effect_with(
+            (required, local_enabled, *revision),
+            move |(required, enabled, _)| {
+                let live = Rc::new(Cell::new(true));
+                if !required {
+                    status.set(Some(Ok(())));
+                } else if !enabled {
+                    status.set(Some(Err(
+                        "Enable Local Mandarin speech in Settings to use audio matching."
+                            .to_owned(),
+                    )));
+                } else {
+                    status.set(None);
+                    let live_task = live.clone();
+                    spawn_local(async move {
+                        let result = match local_speech::service_capabilities().await {
+                            Ok(capabilities) if capabilities.synthesis => Ok(()),
+                            Ok(_) => Err("Local speech is running, but neural TTS is unavailable."
+                                .to_owned()),
+                            Err(_) => {
+                                Err("Cannot reach the local speech server at 127.0.0.1:8799."
+                                    .to_owned())
+                            }
+                        };
+                        if live_task.get() {
+                            status.set(Some(result));
+                        }
+                    });
+                }
+                move || live.set(false)
+            },
+        );
     }
     let on_retry = Callback::from({
         let revision = revision.clone();
         move |_: MouseEvent| revision.set((*revision).wrapping_add(1))
     });
-    SpeechReadiness { status, local_enabled, on_retry }
+    SpeechReadiness {
+        status,
+        local_enabled,
+        on_retry,
+    }
 }

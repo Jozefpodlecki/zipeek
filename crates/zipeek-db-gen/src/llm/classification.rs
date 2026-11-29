@@ -1,4 +1,6 @@
+use crate::database::Transaction;
 use std::{collections::BTreeSet, fs, path::Path};
+use zipeek_ai_protocol::prompts::classification::VERSION;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -11,7 +13,7 @@ use zipeek_core::Word;
 
 use super::LlmClient;
 
-pub const PROMPT_VERSION: &str = zipeek_ai_protocol::prompts::classification::VERSION;
+pub const PROMPT_VERSION: &str = VERSION;
 pub const TAXONOMY_VERSION: u32 = zipeek_ai_protocol::prompts::classification::TAXONOMY_VERSION;
 
 #[derive(Debug, Error)]
@@ -522,7 +524,7 @@ pub fn apply_cache(
 }
 
 fn rollback_classification<T>(
-    transaction: &mut crate::database::Transaction<'_>,
+    transaction: &mut Transaction<'_>,
     original: ClassificationError,
 ) -> Result<T, ClassificationError> {
     match transaction.rollback() {

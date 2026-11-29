@@ -27,15 +27,27 @@ pub(super) fn next_probe_ticks(succeeded: bool, prior_failures: u32) -> (u32, u3
     }
 }
 
-fn schedule_next_probe(
-    succeeded: bool,
-    failures: &Cell<u32>,
-    next_poll_tick: &Cell<u32>,
-    ticks: &Cell<u32>,
-) {
-    let (count, delay) = next_probe_ticks(succeeded, failures.get());
-    failures.set(count);
-    next_poll_tick.set(ticks.get().saturating_add(delay));
+#[derive(Default)]
+struct ProbeSchedule {
+    tick: Cell<u32>,
+    next_tick: Cell<u32>,
+    failures: Cell<u32>,
+}
+
+impl ProbeSchedule {
+    fn due(&self) -> bool {
+        self.tick.get() >= self.next_tick.get()
+    }
+
+    fn advance(&self) {
+        self.tick.set(self.tick.get().saturating_add(1));
+    }
+
+    fn complete(&self, succeeded: bool) {
+        let (failures, delay) = next_probe_ticks(succeeded, self.failures.get());
+        self.failures.set(failures);
+        self.next_tick.set(self.tick.get().saturating_add(delay));
+    }
 }
 
 #[hook]
@@ -61,9 +73,7 @@ pub(super) fn use_service_handle(
                 let active = Rc::new(Cell::new(true));
                 let in_flight = Rc::new(Cell::new(false));
                 let pending = Rc::new(std::cell::RefCell::new(None::<AbortHandle>));
-                let ticks = Rc::new(Cell::new(0_u32));
-                let next_poll_tick = Rc::new(Cell::new(0_u32));
-                let failures = Rc::new(Cell::new(0_u32));
+                let schedule = Rc::new(ProbeSchedule::default());
                 let managed = *managed;
                 let endpoint = endpoint.clone();
                 let process = process.clone();
@@ -72,22 +82,15 @@ pub(super) fn use_service_handle(
                     let active = active.clone();
                     let in_flight = in_flight.clone();
                     let pending = pending.clone();
-                    let ticks = ticks.clone();
-                    let next_poll_tick = next_poll_tick.clone();
-                    let failures = failures.clone();
+                    let schedule = schedule.clone();
                     move || {
-                        if !active.get()
-                            || ticks.get() < next_poll_tick.get()
-                            || in_flight.replace(true)
-                        {
+                        if !active.get() || !schedule.due() || in_flight.replace(true) {
                             return;
                         }
                         let active = active.clone();
                         let in_flight = in_flight.clone();
                         let pending = pending.clone();
-                        let ticks = ticks.clone();
-                        let next_poll_tick = next_poll_tick.clone();
-                        let failures = failures.clone();
+                        let schedule = schedule.clone();
                         let endpoint = endpoint.clone();
                         let process = process.clone();
                         let state = state.clone();
@@ -107,24 +110,14 @@ pub(super) fn use_service_handle(
                                         if active.get() {
                                             let succeeded = result.is_ok();
                                             state.dispatch(MonitorAction::NativeStatus(result));
-                                            schedule_next_probe(
-                                                succeeded,
-                                                &failures,
-                                                &next_poll_tick,
-                                                &ticks,
-                                            );
+                                            schedule.complete(succeeded);
                                         }
                                     } else {
                                         let result = probe::check(name, &endpoint).await;
                                         if active.get() {
                                             let succeeded = result.is_ok();
                                             state.dispatch(MonitorAction::BrowserStatus(result));
-                                            schedule_next_probe(
-                                                succeeded,
-                                                &failures,
-                                                &next_poll_tick,
-                                                &ticks,
-                                            );
+                                            schedule.complete(succeeded);
                                         }
                                     }
                                 },
@@ -138,7 +131,7 @@ pub(super) fn use_service_handle(
                 };
                 poll();
                 let interval = Interval::new(POLL_TICK_MS, move || {
-                    ticks.set(ticks.get().saturating_add(1));
+                    schedule.advance();
                     poll();
                 });
                 move || {
@@ -189,5 +182,32 @@ pub(super) fn use_service_handle(
         start: action(true),
         stop: action(false),
         refresh,
+    }
+}
+
+#[cfg(test)]
+mod schedule_tests {
+    use super::ProbeSchedule;
+
+    #[test]
+    fn failure_backoff_and_success_reset_keep_the_original_poll_policy() {
+        let schedule = ProbeSchedule::default();
+        assert!(schedule.due());
+        schedule.complete(false);
+        assert!(!schedule.due());
+        schedule.advance();
+        assert!(schedule.due());
+        schedule.complete(false);
+        schedule.advance();
+        assert!(!schedule.due());
+        schedule.advance();
+        assert!(schedule.due());
+        schedule.complete(true);
+        for _ in 0..5 {
+            schedule.advance();
+            assert!(!schedule.due());
+        }
+        schedule.advance();
+        assert!(schedule.due());
     }
 }

@@ -1,3 +1,5 @@
+use crate::services::practice_session_store::ExerciseConfiguration;
+
 use super::super::super::listening_session::ResumableListeningChoice;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
@@ -19,9 +21,7 @@ impl ExerciseDefinition for ListeningChoiceDefinition {
             .exercise_configurations
             .get(&step.configuration_id)
             .and_then(|config| match config {
-                crate::services::practice_session_store::ExerciseConfiguration::ListeningChoice(
-                    options,
-                ) => Some(*options),
+                ExerciseConfiguration::ListeningChoice(options) => Some(*options),
                 _ => None,
             })
         else {

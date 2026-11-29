@@ -3,6 +3,8 @@
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
 
+use zipeek_exercises::session::ExerciseInstance;
+
 pub mod exercise_types;
 pub mod image_scene;
 pub mod matching;
@@ -174,9 +176,7 @@ pub struct SimulatedAnswer {
     pub reason: String,
 }
 
-pub fn exercise_simulation_messages(
-    instance: &zipeek_exercises::session::ExerciseInstance,
-) -> Vec<serde_json::Value> {
+pub fn exercise_simulation_messages(instance: &ExerciseInstance) -> Vec<serde_json::Value> {
     vec![
         serde_json::json!({"role":"system", "content":prompts::exercise_simulation::SYSTEM}),
         serde_json::json!({"role":"user", "content":prompts::exercise_simulation::user(instance)}),

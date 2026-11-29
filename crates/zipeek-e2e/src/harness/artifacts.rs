@@ -1,3 +1,6 @@
+use crate::js_scripts::harness::ARTIFACTS_CAPTURE_BROWSER_DIAGNOSTICS_01;
+use crate::js_scripts::harness::ARTIFACTS_CAPTURE_FAILURE_STATE;
+use std::fs::OpenOptions;
 use std::{
     path::PathBuf,
     time::{SystemTime, UNIX_EPOCH},
@@ -82,10 +85,7 @@ async fn capture_ai_requests(context: &ScenarioContext) {
 async fn capture_browser_diagnostics(context: &ScenarioContext) {
     match context
         .driver
-        .execute(
-            crate::js_scripts::harness::ARTIFACTS_CAPTURE_BROWSER_DIAGNOSTICS_01,
-            vec![],
-        )
+        .execute(ARTIFACTS_CAPTURE_BROWSER_DIAGNOSTICS_01, vec![])
         .await
     {
         Ok(result) => match result.convert::<String>() {
@@ -103,7 +103,7 @@ async fn capture_browser_diagnostics(context: &ScenarioContext) {
 pub async fn failure(context: &ScenarioContext, message: &str) {
     eprintln!("FAIL {}: {message}", context.artifacts.display());
     use std::io::Write;
-    let write = std::fs::OpenOptions::new()
+    let write = OpenOptions::new()
         .create(true)
         .append(true)
         .open(context.artifacts.join("failure.txt"))
@@ -113,15 +113,12 @@ pub async fn failure(context: &ScenarioContext, message: &str) {
     }
     match context
         .driver
-        .execute(
-            crate::js_scripts::harness::ARTIFACTS_CAPTURE_FAILURE_STATE,
-            vec![],
-        )
+        .execute(ARTIFACTS_CAPTURE_FAILURE_STATE, vec![])
         .await
     {
         Ok(result) => {
             if let Ok(snapshot) = result.convert::<String>() {
-                if let Err(error) = std::fs::OpenOptions::new()
+                if let Err(error) = OpenOptions::new()
                     .create(true)
                     .append(true)
                     .open(context.artifacts.join("failure.txt"))

@@ -1,3 +1,4 @@
+use crate::HarnessResult;
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
 
@@ -24,10 +25,7 @@ impl ImageAnswerMode {
     }
 }
 
-pub async fn choose_image_mode(
-    driver: &WebDriver,
-    mode: ImageAnswerMode,
-) -> crate::HarnessResult<()> {
+pub async fn choose_image_mode(driver: &WebDriver, mode: ImageAnswerMode) -> HarnessResult<()> {
     let action = mode.action();
     let button = driver
         .query_named(
@@ -52,7 +50,7 @@ pub async fn choose_image_mode(
     Ok(())
 }
 
-pub async fn hunt_dimension(driver: &WebDriver) -> crate::HarnessResult<usize> {
+pub async fn hunt_dimension(driver: &WebDriver) -> HarnessResult<usize> {
     let raw = driver
         .query_named("[data-hunt-grid-size]", "Exercises - hunt dimension")
         .await?

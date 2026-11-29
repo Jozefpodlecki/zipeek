@@ -1,3 +1,4 @@
+use crate::HarnessResult;
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
 
@@ -11,7 +12,7 @@ pub async fn ready(driver: &WebDriver) -> WebDriverResult<WebElement> {
     driver.query_named(DATABASE_READY, "Shell - ready").await
 }
 
-pub async fn background_source(driver: &WebDriver) -> crate::HarnessResult<String> {
+pub async fn background_source(driver: &WebDriver) -> HarnessResult<String> {
     let image = driver
         .query_named(BACKGROUND, "Shell - background source")
         .await?;
@@ -22,7 +23,7 @@ pub async fn background_source(driver: &WebDriver) -> crate::HarnessResult<Strin
         .ok_or_else(|| "App background image is missing its src attribute".into())
 }
 
-pub async fn assert_navigation_ready(driver: &WebDriver) -> crate::HarnessResult<()> {
+pub async fn assert_navigation_ready(driver: &WebDriver) -> HarnessResult<()> {
     driver.query_named(HEADER, "Shell - header ready").await?;
     let drawer = driver.query_named(DRAWER, "Shell - drawer ready").await?;
     if !drawer.is_displayed().await? {

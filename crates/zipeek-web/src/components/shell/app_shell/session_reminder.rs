@@ -1,12 +1,13 @@
-use std::rc::Rc;
+use crate::services::practice_session_store::inventory::PracticeSessionInventory;
+
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
 use crate::{
-    hooks::use_app_environment,
+    hooks::{use_practice_session_inventory, use_practice_session_store},
     route::Route,
-    services::practice_session_store::{PracticeSession, PracticeSessionStore},
+    services::practice_session_store::{PracticeSession, PracticeSessionError},
 };
 
 #[derive(Properties, PartialEq)]
@@ -27,82 +28,33 @@ struct ReminderInventory {
     invalid_records: usize,
 }
 
-enum InventoryAction {
-    Recovered {
-        stored: Option<PracticeSession>,
-        invalid_records: usize,
-    },
-    Failed(String),
-}
-
-impl Reducible for ReminderInventory {
-    type Action = InventoryAction;
-
-    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
-        match action {
-            InventoryAction::Recovered { stored, invalid_records } => Rc::new(Self {
-                stored,
-                warning: (invalid_records > 0).then(|| format!(
-                    "{invalid_records} saved practice record(s) could not be restored. The records were not deleted."
-                )),
-                invalid_records,
-            }),
-            InventoryAction::Failed(error) => Rc::new(Self {
-                stored: None,
-                warning: Some(format!("Could not check saved practice: {error}")),
-                invalid_records: 0,
-            }),
-        }
+fn reminder_inventory(
+    result: &Result<PracticeSessionInventory, PracticeSessionError>,
+) -> ReminderInventory {
+    match result {
+        Ok(inventory) => ReminderInventory {
+            stored: inventory.sessions.first().cloned(),
+            warning: (inventory.invalid_records > 0).then(|| format!(
+                "{} saved practice record(s) could not be restored. The records were not deleted.",
+                inventory.invalid_records,
+            )),
+            invalid_records: inventory.invalid_records,
+        },
+        Err(error) => ReminderInventory {
+            stored: None,
+            warning: Some(format!("Could not check saved practice: {error:?}")),
+            invalid_records: 0,
+        },
     }
 }
 
 #[function_component(SessionReminder)]
 pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
-    let environment = use_app_environment();
+    let store = use_practice_session_store();
+    let inventory_snapshot = use_practice_session_inventory();
+    let inventory = reminder_inventory(inventory_snapshot.result.as_ref());
     let dismissed = use_state(|| None::<String>);
-    let inventory = use_reducer_eq(ReminderInventory::default);
     let error = use_state(|| None::<String>);
-    let reload = use_reducer_eq(crate::services::notifications::Revision::default);
-    {
-        let window = environment.window.clone();
-        let notifications = environment.notifications.sessions.clone();
-        let revision = reload.clone();
-        use_effect_with((), move |_| {
-            let on_change = {
-                let revision = revision.clone();
-                notifications.subscribe(move || revision.dispatch(()))
-            };
-            let on_storage = gloo::events::EventListener::new(&window, "storage", move |_| {
-                revision.dispatch(());
-            });
-            move || drop((on_change, on_storage))
-        });
-    }
-
-    {
-        let inventory = inventory.clone();
-        let error = error.clone();
-        let storage = environment.local_storage.clone();
-        let notifications = environment.notifications.sessions.clone();
-        use_effect_with(
-            (props.route.clone(), reload.0),
-            move |_| match PracticeSessionStore::new(storage, notifications.clone())
-                .recoverable_sessions()
-            {
-                Ok(result) => {
-                    inventory.dispatch(InventoryAction::Recovered {
-                        stored: result.sessions.into_iter().next(),
-                        invalid_records: result.invalid_records,
-                    });
-                    error.set(None);
-                }
-                Err(failure) => {
-                    inventory.dispatch(InventoryAction::Failed(format!("{failure:?}")));
-                    error.set(None);
-                }
-            },
-        );
-    }
 
     let current_reminder = reminder_identity(
         inventory.stored.as_ref().map(|session| session.id.as_str()),
@@ -136,17 +88,16 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
     let on_remove_session = {
         let inventory = inventory.clone();
         let error = error.clone();
-        let reload = reload.clone();
-        let storage = environment.local_storage.clone();
-        let notifications = environment.notifications.sessions.clone();
+        let refresh = inventory_snapshot.refresh.clone();
+        let store = store.clone();
         Callback::from(move |_: MouseEvent| {
             let Some(id) = inventory.stored.as_ref().map(|session| session.id.clone()) else {
                 return;
             };
-            match PracticeSessionStore::new(storage.clone(), notifications.clone()).discard(&id) {
+            match store.discard(&id) {
                 Ok(()) => {
                     error.set(None);
-                    reload.dispatch(());
+                    refresh.emit(());
                 }
                 Err(failure) => {
                     error.set(Some(format!(
@@ -159,29 +110,24 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
 
     let on_clear_invalid = {
         let error = error.clone();
-        let reload = reload.clone();
-        let storage = environment.local_storage.clone();
-        let notifications = environment.notifications.sessions.clone();
-        Callback::from(move |_: MouseEvent| {
-            match PracticeSessionStore::new(storage.clone(), notifications.clone())
-                .clear_invalid_sessions()
-            {
-                Ok(_) => {
-                    error.set(None);
-                    reload.dispatch(());
-                }
-                Err(failure) => {
-                    error.set(Some(format!(
-                        "Could not remove broken saved sessions: {failure:?}"
-                    )));
-                }
+        let refresh = inventory_snapshot.refresh.clone();
+        let store = store.clone();
+        Callback::from(move |_: MouseEvent| match store.clear_invalid_sessions() {
+            Ok(_) => {
+                error.set(None);
+                refresh.emit(());
+            }
+            Err(failure) => {
+                error.set(Some(format!(
+                    "Could not remove broken saved sessions: {failure:?}"
+                )));
             }
         })
     };
 
     let on_reload = {
-        let reload = reload.clone();
-        Callback::from(move |_: MouseEvent| reload.dispatch(()))
+        let refresh = inventory_snapshot.refresh.clone();
+        Callback::from(move |_: MouseEvent| refresh.emit(()))
     };
 
     let on_dismiss = {
@@ -309,14 +255,30 @@ mod tests {
 
     #[test]
     fn failed_inventory_discards_stale_recoverable_session() {
-        use super::{InventoryAction, ReminderInventory};
-        use std::rc::Rc;
-        use yew::Reducible;
-        let next = Rc::new(ReminderInventory::default())
-            .reduce(InventoryAction::Failed("unavailable".into()));
+        use super::reminder_inventory;
+        let next = reminder_inventory(&Err(
+            crate::services::practice_session_store::PracticeSessionError::OutOfDate,
+        ));
         assert!(next.stored.is_none());
         assert_eq!(next.invalid_records, 0);
         assert!(next.warning.is_some());
+    }
+
+    #[test]
+    fn invalid_records_are_reported_without_discarding_them() {
+        let snapshot = PracticeSessionInventory {
+            sessions: Vec::new(),
+            invalid_records: 2,
+            invalid_ids: vec!["broken-one".into(), "broken-two".into()],
+        };
+        let next = super::reminder_inventory(&Ok(snapshot));
+        assert!(next.stored.is_none());
+        assert_eq!(next.invalid_records, 2);
+        assert!(
+            next.warning
+                .as_ref()
+                .is_some_and(|warning| warning.contains("2 saved"))
+        );
     }
 
     #[test]

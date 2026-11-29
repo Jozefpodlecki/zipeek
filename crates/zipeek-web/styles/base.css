@@ -52,3 +52,15 @@ button:not([disabled]), [role="button"]:not([disabled]) { cursor: pointer; }
     .practice-round { animation: none; }
     .practice-round-leaving { transition: none; transform: none; }
 }
+
+:root[data-theme-transition] :is(body, main, section, article, aside, header, nav, button, input, textarea, [data-component]) {
+    transition-property: background-color, color, border-color;
+    transition-duration: 240ms;
+    transition-timing-function: ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root[data-theme-transition] :is(body, main, section, article, aside, header, nav, button, input, textarea, [data-component]) {
+        transition-duration: 0ms;
+    }
+}

@@ -1,3 +1,5 @@
+use crate::components::WordSpotlight;
+
 use yew::prelude::*;
 
 #[function_component(Random)]
@@ -21,7 +23,7 @@ pub fn random() -> Html {
                     {"Discover a random Chinese word and expand your vocabulary."}
                 </p>
             </header>
-            <crate::components::WordSpotlight />
+            <WordSpotlight />
         </main>
     }
 }

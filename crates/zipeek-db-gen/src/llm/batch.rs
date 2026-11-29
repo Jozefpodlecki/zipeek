@@ -1,3 +1,4 @@
+use super::failure_report::DeferredSense;
 use std::{collections::VecDeque, future::Future, path::Path, time::Instant};
 
 use zipeek_core::Word;
@@ -75,9 +76,7 @@ where
             {
                 tracing::warn!(word_id = sense.word_id.as_i32(), sense_order = sense.sense_order, %error,
                     "classification deferred after bounded retries");
-                failures.push(super::failure_report::DeferredSense::new(
-                    &sense, model, &error,
-                ));
+                failures.push(DeferredSense::new(&sense, model, &error));
                 deferred_senses.push((word, sense));
                 super::failure_report::write(cache_path, &failures)?;
                 log_progress(
@@ -329,9 +328,7 @@ where
                     split_front(&mut queue, chunk);
                 } else {
                     let (_, sense) = &chunk[0];
-                    failures.push(super::failure_report::DeferredSense::new(
-                        sense, model, &error,
-                    ));
+                    failures.push(DeferredSense::new(sense, model, &error));
                     unresolved.push((sense.word_id.as_i32(), sense.sense_order));
                     super::failure_report::write(cache_path, &failures)?;
                 }

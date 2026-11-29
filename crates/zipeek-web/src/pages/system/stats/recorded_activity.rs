@@ -1,3 +1,5 @@
+use zipeek_db::contracts::HistoryRow;
+
 use std::{cell::Cell, rc::Rc};
 
 use chrono::{DateTime, Utc};
@@ -46,7 +48,7 @@ struct ActivitySnapshot {
     rows: Vec<ActivityRow>,
 }
 
-fn decode_rows(rows: Vec<zipeek_db::contracts::HistoryRow>) -> Result<ActivitySnapshot, String> {
+fn decode_rows(rows: Vec<HistoryRow>) -> Result<ActivitySnapshot, String> {
     let mut result = ActivitySnapshot {
         sessions: rows.len(),
         attempts: 0,
@@ -190,7 +192,7 @@ mod tests {
         let json = format!(
             r#"{{"schema_version":2,"session_id":"{id}","completed_at_ms":1795700000000,"steps":[{{"step_id":"{id}:0","exercise_id":"character-builder","outcome":"completed"}}]}}"#
         );
-        let snapshot = decode_rows(vec![zipeek_db::contracts::HistoryRow {
+        let snapshot = decode_rows(vec![HistoryRow {
             session_id: id.into(),
             evidence: json,
         }])

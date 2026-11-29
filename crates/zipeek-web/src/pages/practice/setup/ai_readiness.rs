@@ -1,3 +1,6 @@
+use crate::hooks::use_app_environment;
+use zipeek_services::process::ServiceStatus;
+
 use std::{cell::Cell, rc::Rc};
 
 use futures::future::{AbortHandle, Abortable};
@@ -25,7 +28,7 @@ pub(super) enum AiReadiness {
 struct DiscoveryKey {
     needed: bool,
     availability: ServiceAvailability,
-    status: Option<zipeek_services::process::ServiceStatus>,
+    status: Option<ServiceStatus>,
     busy: bool,
     model: String,
     endpoint: String,
@@ -49,7 +52,7 @@ pub(super) fn use_ai_readiness(
     handle: ServiceHandle,
     ai_client: AiRuntime,
 ) -> AiReadiness {
-    let environment = crate::hooks::use_app_environment();
+    let environment = use_app_environment();
     let config = ai_client.configuration();
     let revision = use_state_eq(|| 0_u64);
     {

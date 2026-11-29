@@ -1,3 +1,5 @@
+use zipeek_ai_protocol::sentence_analysis::SentenceAnalysis;
+
 #[derive(Clone)]
 pub(crate) struct AiConfiguration {
     pub url: String,
@@ -8,7 +10,7 @@ pub(crate) struct AiConfiguration {
 #[derive(Clone, Debug)]
 pub(crate) struct TranslationOutcome {
     pub text: String,
-    pub analysis: Option<zipeek_ai_protocol::sentence_analysis::SentenceAnalysis>,
+    pub analysis: Option<SentenceAnalysis>,
     pub warning: Option<String>,
 }
 

@@ -1,3 +1,5 @@
+use crate::policy::REPRODUCIBILITY;
+use crate::policy::WASM_PACKAGE;
 use std::{collections::BTreeSet, fs, path::Path};
 
 use chrono::Utc;
@@ -118,8 +120,8 @@ impl ArtifactReport {
             generator_manifest_sha256: files::hash(include_bytes!("../../Cargo.toml")),
             engine: prepared.database().engine_version().to_owned(),
             storage_compatibility: prepared.database().storage_version().to_owned(),
-            wasm_package: crate::policy::WASM_PACKAGE.to_owned(),
-            reproducibility: crate::policy::REPRODUCIBILITY.to_owned(),
+            wasm_package: WASM_PACKAGE.to_owned(),
+            reproducibility: REPRODUCIBILITY.to_owned(),
             source_entries: imported.source_entries,
             rejected_entries: imported.rejected_entries,
             rows: imported.words.len(),

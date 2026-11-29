@@ -2,6 +2,7 @@ use super::assessment::items_for_region;
 use super::assessment_session::AssessmentSession;
 use super::construction_assessment_view::ConstructionAssessment;
 use super::curriculum::authored_grammar_region;
+use crate::hooks::use_app_environment;
 use crate::route::Route;
 use yew::prelude::*;
 use yew_router::prelude::*;
@@ -13,10 +14,9 @@ pub struct GrammarAssessmentProps {
 
 #[function_component(GrammarAssessmentPage)]
 pub fn grammar_assessment_page(props: &GrammarAssessmentProps) -> Html {
-    let course_progress_store = super::progress::CourseProgressStore::new(
-        crate::hooks::use_app_environment().local_storage,
-    );
-    let document = crate::hooks::use_app_environment().document;
+    let course_progress_store =
+        super::progress::CourseProgressStore::new(use_app_environment().local_storage);
+    let document = use_app_environment().document;
     let region = props
         .course
         .strip_prefix("grammar-")

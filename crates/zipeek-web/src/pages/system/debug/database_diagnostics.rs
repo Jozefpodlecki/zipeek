@@ -1,3 +1,7 @@
+use zipeek_db::wasm::PersonalDbProbe;
+use zipeek_db::wasm::PersonalPersistenceSimulator;
+use zipeek_db::wasm::ProbeReport;
+
 use gloo::timers::callback::Interval;
 use std::{cell::Cell, rc::Rc};
 use yew::prelude::*;
@@ -18,7 +22,7 @@ struct DictionaryMetadata {
 pub(super) fn database_diagnostics() -> Html {
     let dictionary = use_dictionary();
     let environment = use_app_environment();
-    let probe = use_state(|| None::<Result<zipeek_db::wasm::ProbeReport, String>>);
+    let probe = use_state(|| None::<Result<ProbeReport, String>>);
     let metadata = use_state(DictionaryMetadata::default);
     {
         let probe = probe.clone();
@@ -29,7 +33,7 @@ pub(super) fn database_diagnostics() -> Html {
             if !is_desktop {
                 let pending = active.clone();
                 wasm_bindgen_futures::spawn_local(async move {
-                    let result = zipeek_db::wasm::PersonalDbProbe::run(&document)
+                    let result = PersonalDbProbe::run(&document)
                         .await
                         .map_err(|error| error.to_string());
                     if pending.get() {
@@ -74,7 +78,10 @@ pub(super) fn database_diagnostics() -> Html {
                             Err(error) => (Err(error.to_string()), Err(error.to_string())),
                         };
                         if pending.get() {
-                            metadata.set(DictionaryMetadata { statistics: Some(result), storage_tags: Some(tags) });
+                            metadata.set(DictionaryMetadata {
+                                statistics: Some(result),
+                                storage_tags: Some(tags),
+                            });
                         }
                     });
                 }
@@ -331,9 +338,8 @@ fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
                     let run_id = run_id.clone();
                     let cycle = completed + 1;
                     wasm_bindgen_futures::spawn_local(async move {
-                        let result =
-                            zipeek_db::wasm::PersonalPersistenceSimulator::new(document)
-                                .save_and_verify(&run_id, cycle)
+                        let result = PersonalPersistenceSimulator::new(document)
+                            .save_and_verify(&run_id, cycle)
                             .await
                             .map(|checkpoint| checkpoint.revision)
                             .map_err(|error| error.to_string());
@@ -380,18 +386,17 @@ fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
             let state = state.clone();
             let mounted = mounted.clone();
             wasm_bindgen_futures::spawn_local(async move {
-                let result =
-                    zipeek_db::wasm::PersonalPersistenceSimulator::new(document)
-                        .verify_latest()
-                        .await
-                        .map(|record| match record {
-                            Some(value) => format!(
-                                "Persisted run {} restored at revision {}/10",
-                                value.run_id, value.revision
-                            ),
-                            None => "No simulator checkpoint has been saved".to_owned(),
-                        })
-                        .map_err(|error| error.to_string());
+                let result = PersonalPersistenceSimulator::new(document)
+                    .verify_latest()
+                    .await
+                    .map(|record| match record {
+                        Some(value) => format!(
+                            "Persisted run {} restored at revision {}/10",
+                            value.run_id, value.revision
+                        ),
+                        None => "No simulator checkpoint has been saved".to_owned(),
+                    })
+                    .map_err(|error| error.to_string());
                 if *mounted.borrow() {
                     state.dispatch(SimulationAction::VerifyFinished {
                         verification_id,

@@ -1,4 +1,5 @@
 use std::{cell::RefCell, rc::Rc};
+use web_sys::Event;
 
 use js_sys::{Function, Object, Promise, Reflect};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
@@ -15,8 +16,8 @@ struct WorkerInspection {
     window: web_sys::Window,
     timer: Option<i32>,
     on_message: Option<Closure<dyn FnMut(MessageEvent)>>,
-    on_error: Option<Closure<dyn FnMut(web_sys::Event)>>,
-    on_message_error: Option<Closure<dyn FnMut(web_sys::Event)>>,
+    on_error: Option<Closure<dyn FnMut(Event)>>,
+    on_message_error: Option<Closure<dyn FnMut(Event)>>,
     on_timeout: Option<Closure<dyn FnMut()>>,
 }
 
@@ -194,7 +195,7 @@ pub async fn inspect_worker(
     let on_error = {
         let monitor = Rc::clone(&monitor);
         let reject = Rc::clone(&reject_cell);
-        Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
+        Closure::<dyn FnMut(Event)>::new(move |_| {
             if !monitor
                 .borrow_mut()
                 .shutdown(MonitorError::WorkerFailed)
@@ -211,7 +212,7 @@ pub async fn inspect_worker(
     let on_message_error = {
         let monitor = Rc::clone(&monitor);
         let reject = Rc::clone(&reject_cell);
-        Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
+        Closure::<dyn FnMut(Event)>::new(move |_| {
             if !monitor
                 .borrow_mut()
                 .shutdown(MonitorError::UnreadableMessage)

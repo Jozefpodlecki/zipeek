@@ -1,3 +1,8 @@
+use crate::models::StrokeAssistance;
+use crate::services::word_sets::WordSetId;
+use zipeek_exercises::sentence_transformation::AnswerMode;
+use zipeek_exercises::sentence_transformation::ITEMS;
+
 use std::rc::Rc;
 
 mod exercise;
@@ -82,7 +87,7 @@ pub(crate) enum PracticeSetupAction {
     SetMatchingShowPinyin(bool),
     SetWritingGuidance(WritingGuidance),
     SetWritingAnimation(bool),
-    SetWritingAssistance(crate::models::StrokeAssistance),
+    SetWritingAssistance(StrokeAssistance),
     SetWritingPinyin(bool),
     SetWritingMeaning(bool),
     SetWritingAudio(bool),
@@ -90,7 +95,7 @@ pub(crate) enum PracticeSetupAction {
     SetListeningMeaning(ListeningHintVisibility),
     SetListeningAutoplay(bool),
     SetTransformationPattern(u8),
-    SetTransformationAnswerMode(zipeek_exercises::sentence_transformation::AnswerMode),
+    SetTransformationAnswerMode(AnswerMode),
     SetLength(SessionLength),
     SetTranslationCount(u16),
     SetTranslationDirection(TranslationDirection),
@@ -137,10 +142,7 @@ impl PracticeSetupFlow {
             .as_deref()
             .and_then(|value| value.strip_prefix("saved:"))
         {
-            if reference
-                .parse::<crate::services::word_sets::WordSetId>()
-                .is_ok()
-            {
+            if reference.parse::<WordSetId>().is_ok() {
                 draft.vocabulary = VocabularySource::PersonalSet {
                     reference: reference.to_owned(),
                 };
@@ -354,7 +356,7 @@ impl Reducible for PracticeSetupFlow {
                 next.exercise_options.listening_choice.autoplay = enabled;
             }
             PracticeSetupAction::SetTransformationPattern(index) => {
-                if usize::from(index) <= zipeek_exercises::sentence_transformation::ITEMS.len() {
+                if usize::from(index) <= ITEMS.len() {
                     next.exercise_options.sentence_transformation.pattern_index = index;
                 }
             }

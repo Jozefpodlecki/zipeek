@@ -1,4 +1,5 @@
 use std::{cell::RefCell, rc::Rc};
+use web_sys::Event;
 
 use futures::channel::oneshot;
 use js_sys::Array;
@@ -59,14 +60,14 @@ pub async fn pick(document: &Document) -> Result<String, PersonalDataError> {
     let pending = Rc::new(RefCell::new(Some(sender)));
     let chosen_input = input.clone();
     let change_sender = pending.clone();
-    let on_change = Closure::wrap(Box::new(move |_: web_sys::Event| {
+    let on_change = Closure::wrap(Box::new(move |_: Event| {
         let file = chosen_input.files().and_then(|files| files.get(0));
         if let Some(sender) = change_sender.borrow_mut().take() {
             let _ = sender.send(file);
         }
     }) as Box<dyn FnMut(_)>);
     let cancel_sender = pending;
-    let on_cancel = Closure::wrap(Box::new(move |_: web_sys::Event| {
+    let on_cancel = Closure::wrap(Box::new(move |_: Event| {
         if let Some(sender) = cancel_sender.borrow_mut().take() {
             let _ = sender.send(None);
         }

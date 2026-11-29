@@ -1,5 +1,6 @@
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::crossword::PinyinTile;
@@ -61,7 +62,7 @@ pub(super) fn use_crossword_pinyin(
                     pinyin_input.set(format!("{}{}", *pinyin_input, key.to_ascii_lowercase()));
                     let pinyin_ref = pinyin_ref.clone();
                     gloo::timers::callback::Timeout::new(0, move || {
-                        if let Some(input) = pinyin_ref.cast::<web_sys::HtmlInputElement>() {
+                        if let Some(input) = pinyin_ref.cast::<HtmlInputElement>() {
                             let _ = input.focus();
                         }
                     })
@@ -76,7 +77,7 @@ pub(super) fn use_crossword_pinyin(
     let on_pinyin_input = {
         let pinyin_input = pinyin_input.clone();
         Callback::from(move |event: InputEvent| {
-            let input: web_sys::HtmlInputElement = event.target_unchecked_into();
+            let input: HtmlInputElement = event.target_unchecked_into();
             pinyin_input.set(input.value());
         })
     };

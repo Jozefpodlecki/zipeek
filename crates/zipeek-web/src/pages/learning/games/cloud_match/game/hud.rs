@@ -1,3 +1,5 @@
+use zipeek_exercises::cloud_match::GameLength;
+
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::cloud_match::CloudGame;
@@ -88,7 +90,7 @@ pub(crate) fn view(
                 >
                     {if round.paused { html! { <Icon data={IconData::LUCIDE_PLAY} width="19" height="19" /> } } else { html! { <Icon data={IconData::LUCIDE_PAUSE} width="19" height="19" /> } }}
                 </button>
-                {if (matches!(round.length, zipeek_exercises::cloud_match::GameLength::Endless) || round.is_continuous()) && !round.finished {
+                {if (matches!(round.length, GameLength::Endless) || round.is_continuous()) && !round.finished {
                     html! {<button type="button" class="rounded-lg border border-sky-200/50 px-3 py-2 text-sm font-semibold text-sky-100"
                         onclick={on_finish_endless}>{"Finish"}</button>}
                 } else { Html::default() }}

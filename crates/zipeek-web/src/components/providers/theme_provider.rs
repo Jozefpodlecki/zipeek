@@ -4,6 +4,7 @@ use crate::{
     appearance::AppearanceProvider,
     reducers::theme::{ThemeAction, ThemeState},
     theme::{Theme, ThemeCommands, ThemeManager},
+    theme_motion::begin_theme_transition,
 };
 
 #[derive(Properties, PartialEq)]
@@ -16,9 +17,16 @@ pub struct ThemeProviderProps {
 pub fn theme_provider(props: &ThemeProviderProps) -> Html {
     let manager = props.manager.clone();
     let theme = use_reducer_eq(move || ThemeState::new(manager.load()));
-    let toggle = use_callback(theme.dispatcher(), |(), dispatch| {
-        dispatch.dispatch(ThemeAction::Toggle)
-    });
+    let transition_timer = use_mut_ref(|| None::<gloo::timers::callback::Timeout>);
+    let toggle = {
+        let dispatcher = theme.dispatcher();
+        let document = props.manager.browser_document().document().clone();
+        let transition_timer = transition_timer.clone();
+        Callback::from(move |()| {
+            begin_theme_transition(&document, &transition_timer);
+            dispatcher.dispatch(ThemeAction::Toggle);
+        })
+    };
     {
         let manager = props.manager.clone();
         use_effect_with(

@@ -1,3 +1,4 @@
+use crate::HarnessResult;
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
 
@@ -6,7 +7,7 @@ pub const SOURCES: &str = "[aria-label='Vocabulary source'] button";
 pub const ACTIVE_SOURCE: &str = "[aria-label='Vocabulary source'] button[aria-pressed='true']";
 pub const SEARCH: &str = "#write-hanzi-search";
 
-pub async fn select_source(driver: &WebDriver, index: usize) -> crate::HarnessResult<()> {
+pub async fn select_source(driver: &WebDriver, index: usize) -> HarnessResult<()> {
     let choices = driver.find_all_css(SOURCES).await?;
     let choice = choices.get(index).ok_or_else(|| {
         format!(
@@ -56,7 +57,7 @@ pub const HANZI_FEEDBACK: &str = "[data-hanzi-feedback='rejected']";
 pub const HANZI_REPLAY: &str = "[data-action='replay-hanzi-strokes']";
 pub const HANZI_RETRY: &str = "[data-action='retry-hanzi-reference']";
 
-pub async fn assessment_phase(driver: &WebDriver) -> crate::HarnessResult<String> {
+pub async fn assessment_phase(driver: &WebDriver) -> HarnessResult<String> {
     let resolved = driver
         .query_wait_first(
             HANZI_ASSESSMENT_RESOLVED,
@@ -70,7 +71,7 @@ pub async fn assessment_phase(driver: &WebDriver) -> crate::HarnessResult<String
         .unwrap_or_default())
 }
 
-pub async fn wait_for_replay_to_finish(driver: &WebDriver) -> crate::HarnessResult<()> {
+pub async fn wait_for_replay_to_finish(driver: &WebDriver) -> HarnessResult<()> {
     let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(40);
     loop {
         if !driver.is_present("[data-hanzi-replay]").await? {

@@ -3,12 +3,12 @@ use serde::{Deserialize, Serialize};
 use wasm_bindgen::JsValue;
 use web_sys::Document;
 
+use super::DbError;
 use super::error::js_error;
 use super::personal_history::HistoryLock;
+use super::personal_storage::{PersonalDatabase, finish_session, run_transaction};
 use super::prepared::execute_prepared;
 use super::session::DbSession;
-use super::personal_storage::{PersonalDatabase, finish_session, run_transaction};
-use super::DbError;
 
 mod queries;
 use queries::*;
@@ -63,9 +63,10 @@ impl PersonalPersistenceSimulator {
     pub async fn verify_latest(&self) -> Result<Option<SimulationCheckpoint>, DbError> {
         let document = self.document.clone();
         self.lock
-            .run("Verifying persisted simulation after reload", move || async move {
-                verify_latest_locked(&document).await
-            })
+            .run(
+                "Verifying persisted simulation after reload",
+                move || async move { verify_latest_locked(&document).await },
+            )
             .await
     }
 }
@@ -126,7 +127,10 @@ async fn save_locked(
 ) -> Result<SimulationCheckpoint, DbError> {
     let (database, session) = PersonalDatabase::open(document).await?;
     let written = async {
-        session.connection.query(CREATE_TABLE).await
+        session
+            .connection
+            .query(CREATE_TABLE)
+            .await
             .map_err(|error| js_error("Creating simulator table", error))?;
         run_transaction(&session.connection, "Writing simulator revision", async {
             let params = Array::new();
@@ -138,13 +142,19 @@ async fn save_locked(
                 UPSERT_CHECKPOINT,
                 &params,
                 "Writing simulator revision",
-            ).await?;
+            )
+            .await?;
             Ok::<(), DbError>(())
-        }).await?;
-        session.connection.query("CHECKPOINT").await
+        })
+        .await?;
+        session
+            .connection
+            .query("CHECKPOINT")
+            .await
             .map_err(|error| js_error("Checkpointing simulated session", error))?;
         Ok::<(), DbError>(())
-    }.await;
+    }
+    .await;
     finish_session(session, written).await?;
     let reopened = database.connect().await?;
     let verified = read_checkpoint(&reopened, run_id).await;
@@ -162,29 +172,50 @@ async fn verify_latest_locked(
 ) -> Result<Option<SimulationCheckpoint>, DbError> {
     let (_, session) = PersonalDatabase::open(document).await?;
     let checked = async {
-        let result = session.connection.query(
-            TABLE_EXISTS
-        ).await.map_err(|error| js_error("Checking simulator table", error))?;
-        let found = js_sys::Array::from(&super::rows::table_rows(&result)
-            .map_err(|error| js_error("Reading simulator table list", error))?).length() != 0;
+        let result = session
+            .connection
+            .query(TABLE_EXISTS)
+            .await
+            .map_err(|error| js_error("Checking simulator table", error))?;
+        let found = js_sys::Array::from(
+            &super::rows::table_rows(&result)
+                .map_err(|error| js_error("Reading simulator table list", error))?,
+        )
+        .length()
+            != 0;
         if !found {
             return Ok(None);
         }
-        let result = session.connection.query(
-            READ_LATEST
-        ).await.map_err(|error| js_error("Reading latest persisted simulator session", error))?;
+        let result = session
+            .connection
+            .query(READ_LATEST)
+            .await
+            .map_err(|error| js_error("Reading latest persisted simulator session", error))?;
         let rows: Vec<StoredCheckpoint> = serde_wasm_bindgen::from_value(
             super::rows::table_rows(&result)
-                .map_err(|error| js_error("Decoding simulator checkpoint", error))?
-        ).map_err(|error| DbError::Decode(error.to_string()))?;
-        let Some(row) = rows.first() else { return Ok(None); };
+                .map_err(|error| js_error("Decoding simulator checkpoint", error))?,
+        )
+        .map_err(|error| DbError::Decode(error.to_string()))?;
+        let Some(row) = rows.first() else {
+            return Ok(None);
+        };
         let revision = u32::try_from(row.revision)
             .map_err(|_| DbError::Decode("Invalid persisted simulator revision".into()))?;
-        if !valid_run_id(&row.run_id) || !(1..=10).contains(&revision) || row.payload != payload(&row.run_id, revision) {
-            return Err(DbError::Decode("Latest simulator checkpoint failed integrity validation".into()));
+        if !valid_run_id(&row.run_id)
+            || !(1..=10).contains(&revision)
+            || row.payload != payload(&row.run_id, revision)
+        {
+            return Err(DbError::Decode(
+                "Latest simulator checkpoint failed integrity validation".into(),
+            ));
         }
-        Ok(Some(SimulationCheckpoint {run_id: row.run_id.clone(), revision, verified_after_reopen: true}))
-    }.await;
+        Ok(Some(SimulationCheckpoint {
+            run_id: row.run_id.clone(),
+            revision,
+            verified_after_reopen: true,
+        }))
+    }
+    .await;
     finish_session(session, checked).await
 }
 

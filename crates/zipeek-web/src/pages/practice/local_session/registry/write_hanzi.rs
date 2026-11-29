@@ -1,3 +1,5 @@
+use crate::services::practice_session_store::ExerciseConfiguration;
+
 use super::super::super::write_hanzi_exercise::WriteHanziExercise;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
@@ -19,9 +21,7 @@ impl ExerciseDefinition for WriteHanziDefinition {
             .exercise_configurations
             .get(&step.configuration_id)
             .and_then(|config| match config {
-                crate::services::practice_session_store::ExerciseConfiguration::WriteHanzi(
-                    options,
-                ) => Some(*options),
+                ExerciseConfiguration::WriteHanzi(options) => Some(*options),
                 _ => None,
             })
         else {

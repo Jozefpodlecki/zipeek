@@ -1,3 +1,5 @@
+use crate::services::word_sets::WordSetId;
+
 use std::collections::HashMap;
 
 pub(super) fn preselected_source(query: Option<&HashMap<String, String>>) -> String {
@@ -6,7 +8,7 @@ pub(super) fn preselected_source(query: Option<&HashMap<String, String>>) -> Str
         .filter(|source| {
             source
                 .strip_prefix("saved:")
-                .and_then(|id| id.parse::<crate::services::word_sets::WordSetId>().ok())
+                .and_then(|id| id.parse::<WordSetId>().ok())
                 .is_some()
         })
         .cloned()

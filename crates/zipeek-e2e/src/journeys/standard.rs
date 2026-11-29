@@ -1,3 +1,5 @@
+use crate::learner::TranslationPage;
+
 use super::capture_journey_step;
 use crate::page_objects::{self, WebDriverActions};
 use crate::{HarnessResult, ScenarioContext};
@@ -361,7 +363,7 @@ pub async fn final_provider_exercises(ctx: &ScenarioContext, seed: u64) -> Harne
     ctx.assert_ai_request_kind("image-scene").await?;
     capture_journey_step(ctx, "practice-image-scored", seed, "standard").await?;
 
-    let translation = crate::learner::TranslationPage::new(ctx);
+    let translation = TranslationPage::new(ctx);
     ctx.configure_ai_fixture("success").await?;
     translation.configure("fixture-model").await?;
     translation

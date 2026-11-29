@@ -1,3 +1,5 @@
+use crate::js_scripts::page_objects::BROWSE_SEARCH_SNAPSHOT_01;
+use crate::js_scripts::page_objects::BROWSE_SET_SEARCH_QUERY_01;
 use crate::page_objects::{WebDriverActions, WebElementQueryActions};
 use std::time::{Duration, Instant};
 
@@ -188,10 +190,7 @@ pub async fn wait_for_at_least_words(driver: &WebDriver, minimum: usize) -> Harn
 
 pub async fn set_search_query(driver: &WebDriver, query: &str) -> HarnessResult<()> {
     let changed = driver
-        .execute(
-            crate::js_scripts::page_objects::BROWSE_SET_SEARCH_QUERY_01,
-            vec![query.into()],
-        )
+        .execute(BROWSE_SET_SEARCH_QUERY_01, vec![query.into()])
         .await?
         .convert::<bool>()?;
     if !changed {
@@ -202,10 +201,7 @@ pub async fn set_search_query(driver: &WebDriver, query: &str) -> HarnessResult<
 
 pub async fn search_snapshot(driver: &WebDriver) -> HarnessResult<serde_json::Value> {
     Ok(driver
-        .execute(
-            crate::js_scripts::page_objects::BROWSE_SEARCH_SNAPSHOT_01,
-            vec![],
-        )
+        .execute(BROWSE_SEARCH_SNAPSHOT_01, vec![])
         .await?
         .convert::<serde_json::Value>()?)
 }

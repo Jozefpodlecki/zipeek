@@ -1,3 +1,5 @@
+use zipeek_core::round::CandidatePool;
+
 use super::database::{Database, DbError};
 use std::collections::BTreeMap;
 use thiserror::Error;
@@ -92,7 +94,7 @@ pub async fn prepare_practice(
         None
     };
     let initial = if let Some(words) = filtered_words {
-        zipeek_core::round::CandidatePool {
+        CandidatePool {
             strict: words.clone(),
             hsk_widened: words.clone(),
             hsk_widened_any_pos: words,

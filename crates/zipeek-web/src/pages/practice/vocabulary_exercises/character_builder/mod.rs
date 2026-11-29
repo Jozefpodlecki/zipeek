@@ -11,6 +11,7 @@ use crate::{
 };
 
 mod character_bank;
+mod character_slot;
 mod controller;
 mod drag;
 mod reducer;

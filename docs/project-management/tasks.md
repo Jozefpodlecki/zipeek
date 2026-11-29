@@ -1,3 +1,44 @@
+## R706 application stage and theme transitions (2026-11-29)
+
+- [x] Introduce reusable Animato stage animation for landing and onboarding.
+- [x] Animate the dictionary-loading to ready handoff and the dashboard after onboarding.
+- [x] Scope CSS colour transitions to explicit theme and preset changes.
+- [ ] Run Rust/WASM compilation and browser acceptance, including reduced motion and keyboard navigation.
+
+## R706 imports and AI service cleanup (2026-11-29)
+
+- [x] Normalize another focused batch of explicit imports in AI, CLI, E2E and generator modules.
+- [x] Remove redundant AI completion message JSON round-trip and extract scene error categorization.
+- [ ] Run local `cargo build` and inspect `build.log`; run formatting and additional checks before acceptance.
+
+## R706 targeted explicit-import follow-up (2026-11-29)
+
+- [x] Review repeated qualified paths across the workspace and convert 54 unambiguous symbols to module-scope imports in 50 Rust files.
+- [x] Preserve intentionally qualified enum variants, ambiguous names, namespace operations, source assets and manifests.
+- [ ] Run `cargo fmt --all -- --check`, locked workspace and WASM builds, and Clippy; resolve any integration errors before acceptance.
+
+## R706 explicit imports continuation (2026-11-28)
+
+- [x] Convert additional repeated, unambiguous type and constant paths to module-scope imports.
+- [ ] Run `cargo fmt --all -- --check`, locked workspace checks and WASM compilation.
+- [ ] Resolve any Clippy unused imports or namespace conflicts discovered by the compiler.
+
+## R706 explicit import cleanup follow-up (2026-11-28)
+
+- [x] Replace additional unambiguous qualified Rust symbols with module-level imports.
+- [x] Preserve qualified paths with ambiguous names or clearer namespace semantics.
+- [ ] Run `cargo fmt --all -- --check` and locked Rust/WASM compilation.
+- [ ] Run workspace Clippy and resolve any import collisions or unused imports.
+
+## R706 Practice session store ownership acceptance (2026-11-28)
+
+- [x] Construct the Practice session capability in the application environment.
+- [x] Replace page-level constructors with a focused store hook and inject the capability into non-Yew operations.
+- [x] Unify session inventory subscriptions, including cross-tab storage changes, with effect cleanup.
+- [x] Remove duplicate recovery inventory reducer state from SessionReminder.
+- [ ] Run locked WASM compilation, Rust formatting and relevant tests.
+- [ ] Verify live browser restore, retry, remove, cross-tab refresh, and unaffected Word Sets behavior.
+
 ## R706 first-batch Yew composition acceptance (2026-11-28)
 
 - [x] Extract Practice Setup speech readiness and retry lifecycle into a focused hook.
@@ -136,3 +177,9 @@
 - [x] Move recognition evidence and persistence simulator into the typed shared Web Locks runner.
 - [x] Inject `Document` through constructors and update persistence diagnostics.
 - [ ] Run locked WASM compilation and database tests, then verify recognition evidence readback, duplicate/conflict handling, simulator reload and Web Locks contention in the browser.
+
+## R706 WIP follow-up acceptance: speech events, character slots, service monitoring (2026-11-28)
+
+- Run locked WASM build and Yew tests after typed speech notifications, `CharacterSlot` extraction, and `ProbeSchedule` consolidation.
+- Validate browser speech fallback and unavailable toasts, CharacterBuilder keyboard/touch/drag/drop and 350 ms click suppression, and service-monitor cancellation/backoff in the running desktop and hosted UI.
+- Review any remaining raw `EventListener` usage individually; genuine DOM listeners may remain.

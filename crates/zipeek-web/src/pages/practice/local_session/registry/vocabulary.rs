@@ -1,3 +1,6 @@
+use crate::models::VocabularyExerciseOptions;
+use crate::services::practice_session_store::ExerciseConfiguration;
+
 use super::super::super::vocabulary_exercises::VocabularyExercisePage;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
@@ -19,11 +22,11 @@ impl ExerciseDefinition for VocabularyDefinition {
             "word-mosaics" => {
                 if !matches!(
                     saved.exercise_configurations.get(&step.configuration_id),
-                    Some(crate::services::practice_session_store::ExerciseConfiguration::Standard)
+                    Some(ExerciseConfiguration::Standard)
                 ) {
                     return html! { <p role="alert">{"Word Mosaics configuration is missing or invalid."}</p> };
                 }
-                crate::models::VocabularyExerciseOptions::WordMosaics
+                VocabularyExerciseOptions::WordMosaics
             }
             "type-pinyin" | "character-builder" => {
                 let config = saved.exercise_configurations.get(&step.configuration_id);

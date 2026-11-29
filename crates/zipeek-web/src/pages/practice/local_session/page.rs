@@ -1,3 +1,6 @@
+use super::frame::ExerciseFrame;
+use crate::services::practice_session_store::ExerciseConfiguration;
+
 use std::{collections::HashMap, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
@@ -7,10 +10,10 @@ use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
 use crate::{
-    hooks::{use_app_environment, use_dictionary},
+    hooks::{use_app_environment, use_dictionary, use_practice_session_store},
     route::Route,
     services::practice_generated,
-    services::practice_session_store::{ExerciseOutcome, ExerciseReadiness, PracticeSessionStore},
+    services::practice_session_store::{ExerciseOutcome, ExerciseReadiness},
 };
 
 use super::super::creature_progress::CreatureProgress;
@@ -80,7 +83,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
 
     let dictionary = use_dictionary();
     let storage = environment.local_storage.clone();
-    let notifications = environment.notifications.sessions.clone();
+    let store = use_practice_session_store();
     let image = environment.services.image();
     let ai_service = environment.ai.clone();
     let session = use_reducer_eq(SessionState::default);
@@ -97,13 +100,9 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
 
     {
         let session = session.clone();
-        let storage = storage.clone();
-        let notifications = notifications.clone();
+        let store = store.clone();
         use_effect_with((props.id.clone(), retries.restore), move |(id, _)| {
-            let result = restore::restore_session(
-                &PracticeSessionStore::new(storage.clone(), notifications.clone()),
-                id,
-            );
+            let result = restore::restore_session(&store, id);
             session.dispatch(SessionAction::Replace(Some(result)));
         });
     }
@@ -114,7 +113,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
         storage.clone(),
         environment.document.clone(),
         environment.services.database(),
-        notifications.clone(),
+        store.clone(),
     );
     let retry_restore = {
         let retries = retries.clone();
@@ -136,7 +135,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
     {
         let state = session.clone();
         let storage = storage.clone();
-        let notifications = notifications.clone();
+        let store = store.clone();
         let dictionary = dictionary.clone();
         let image = image.clone();
         let ai_service = ai_service.clone();
@@ -156,15 +155,14 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                         let exercise_id = next.exercise_id.clone();
                         let seed = next.instance_seed;
                         if let Ok(attempt) = started.start_generation(&step_id) {
-                            let store =
-                                PracticeSessionStore::new(storage.clone(), notifications.clone());
+                            let store = store.clone();
                             if let Err(error) = store.save(&started) {
                                 state.dispatch(SessionAction::Replace(Some(Err(error))));
                             } else {
                                 state.dispatch(SessionAction::Replace(Some(Ok(started.clone()))));
                                 let state = state.clone();
                                 let storage = storage.clone();
-                                let notifications = notifications.clone();
+                                let store = store.clone();
                                 let dictionary = dictionary.clone();
                                 let image = image.clone();
                                 let ai_service = ai_service.clone();
@@ -188,20 +186,32 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                                         .take_while(|step| step.id != step_id)
                                         .filter(|step| step.exercise_id == "sentence-translation")
                                         .count();
-                                    let matching_pairs = started.exercise_configurations.get("matching")
+                                    let matching_pairs = started
+                                        .exercise_configurations
+                                        .get("matching")
                                         .and_then(|config| match config {
-                                            crate::services::practice_session_store::ExerciseConfiguration::Quiz { pair_count, .. } => Some(*pair_count),
+                                            ExerciseConfiguration::Quiz { pair_count, .. } => {
+                                                Some(*pair_count)
+                                            }
                                             _ => None,
                                         });
-                                    let narrative = started.exercise_configurations.get(&exercise_id)
+                                    let narrative = started
+                                        .exercise_configurations
+                                        .get(&exercise_id)
                                         .and_then(|config| match config {
-                                            crate::services::practice_session_store::ExerciseConfiguration::Narrative(settings) => Some(*settings),
+                                            ExerciseConfiguration::Narrative(settings) => {
+                                                Some(*settings)
+                                            }
                                             _ => None,
                                         })
                                         .unwrap_or_default();
-                                    let image_options = started.exercise_configurations.get("image-vocabulary")
+                                    let image_options = started
+                                        .exercise_configurations
+                                        .get("image-vocabulary")
                                         .and_then(|config| match config {
-                                            crate::services::practice_session_store::ExerciseConfiguration::ImageVocabulary(options) => Some(*options),
+                                            ExerciseConfiguration::ImageVocabulary(options) => {
+                                                Some(*options)
+                                            }
                                             _ => None,
                                         })
                                         .unwrap_or_default();
@@ -231,8 +241,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                                     {
                                         return;
                                     }
-                                    let store =
-                                        PracticeSessionStore::new(storage, notifications.clone());
+                                    let store = store.clone();
                                     if let Some(result) = generation::reconcile_generation(
                                         &store,
                                         &started.id,
@@ -252,16 +261,14 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
     }
 
     let on_finish_endless = {
-        let storage = storage.clone();
-        let notifications = notifications.clone();
+        let store = store.clone();
         let session = session.clone();
         Callback::from(move |_: MouseEvent| {
             let Some(Ok(current)) = &session.snapshot else {
                 return;
             };
             session.dispatch(SessionAction::Replace(Some(persistence::finish_endless(
-                &PracticeSessionStore::new(storage.clone(), notifications.clone()),
-                current,
+                &store, current,
             ))));
         })
     };
@@ -308,8 +315,7 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
             // must never complete or retry the next step.
             let on_advance = {
                 let session = session.clone();
-                let storage = storage.clone();
-                let notifications = notifications.clone();
+                let store = store.clone();
                 let step_id = step.id.clone();
                 Callback::from(move |outcome: ExerciseOutcome| {
                     let Some(Ok(current)) = &session.snapshot else {
@@ -319,17 +325,13 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                         return;
                     }
                     session.dispatch(SessionAction::Replace(Some(persistence::complete_step(
-                        &PracticeSessionStore::new(storage.clone(), notifications.clone()),
-                        current,
-                        &step_id,
-                        outcome,
+                        &store, current, &step_id, outcome,
                     ))));
                 })
             };
             let on_retry = {
                 let session = session.clone();
-                let storage = storage.clone();
-                let notifications = notifications.clone();
+                let store = store.clone();
                 let step_id = step.id.clone();
                 Callback::from(move |_: MouseEvent| {
                     let Some(Ok(current)) = &session.snapshot else {
@@ -338,7 +340,6 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                     if !persistence::is_current_step(current, &step_id) {
                         return;
                     }
-                    let store = PracticeSessionStore::new(storage.clone(), notifications.clone());
                     let result = match current.current_step() {
                         Some(step)
                             if step.exercise_id == "image-vocabulary"
@@ -440,14 +441,14 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
                                     content.clone()
                                 } else {
                                     html! {
-                                        <super::frame::ExerciseFrame
+                                        <ExerciseFrame
                                             position={saved.current + 1}
                                             total={saved.steps.len()}
                                             endless={saved.session_mode.is_endless()}
                                             on_finish_endless={if saved.session_mode.is_endless() && saved.current > 0 { Some(on_finish_endless.clone()) } else { None }}
                                         >
                                             {content.clone()}
-                                        </super::frame::ExerciseFrame>
+                                        </ExerciseFrame>
                                     }
                                 }
                             } else {

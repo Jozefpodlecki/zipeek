@@ -1,3 +1,4 @@
+use std::env;
 use std::{
     collections::BTreeSet,
     fs,
@@ -116,7 +117,7 @@ mod tests {
 
     #[test]
     fn atomic_record_checkpoint_is_readable_and_never_overwritten() {
-        let root = std::env::temp_dir().join(format!(
+        let root = env::temp_dir().join(format!(
             "zipeek-record-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
@@ -136,7 +137,7 @@ mod tests {
 
     #[test]
     fn legacy_jsonl_and_new_checkpoints_are_loaded_together() {
-        let root = std::env::temp_dir().join(format!(
+        let root = env::temp_dir().join(format!(
             "zipeek-legacy-record-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
@@ -160,7 +161,7 @@ mod tests {
 
     #[test]
     fn invalid_checkpoint_name_and_temporary_files_fail_closed() {
-        let root = std::env::temp_dir().join(format!(
+        let root = env::temp_dir().join(format!(
             "zipeek-invalid-record-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()

@@ -4,11 +4,11 @@ use std::collections::HashMap;
 use wasm_bindgen::JsValue;
 use web_sys::Document;
 
+use super::DbError;
 use super::error::js_error;
 use super::personal_history::HistoryLock;
-use super::rows::table_rows;
 use super::personal_storage::{PersonalDatabase, finish_session, run_transaction};
-use super::DbError;
+use super::rows::table_rows;
 
 const MAX_BATCH_EVENTS: usize = 256;
 const MAX_EVENT_BYTES: usize = 16 * 1024;
@@ -108,26 +108,39 @@ async fn read_locked(document: &Document) -> Result<Vec<RecognitionRecord>, DbEr
 async fn append_locked(document: &Document, entries: &[RecognitionRecord]) -> Result<(), DbError> {
     let (database, session) = PersonalDatabase::open(document).await?;
     let written = async {
-        session.connection.query(CREATE_TABLE).await
+        session
+            .connection
+            .query(CREATE_TABLE)
+            .await
             .map_err(|error| js_error("Creating recognition evidence table", error))?;
-        run_transaction(&session.connection, "Committing recognition evidence", async {
-            for entry in entries {
-                let params = Array::new();
-                params.push(&JsValue::from_str(&entry.attempt_id));
-                params.push(&JsValue::from_str(&entry.evidence_json));
-                super::prepared::execute_prepared(
-                    &session.connection,
-                    INSERT_EVIDENCE,
-                    &params,
-                    "Inserting recognition evidence",
-                ).await?;
-            }
-            Ok::<(), DbError>(())
-        }).await?;
-        session.connection.query("CHECKPOINT").await
+        run_transaction(
+            &session.connection,
+            "Committing recognition evidence",
+            async {
+                for entry in entries {
+                    let params = Array::new();
+                    params.push(&JsValue::from_str(&entry.attempt_id));
+                    params.push(&JsValue::from_str(&entry.evidence_json));
+                    super::prepared::execute_prepared(
+                        &session.connection,
+                        INSERT_EVIDENCE,
+                        &params,
+                        "Inserting recognition evidence",
+                    )
+                    .await?;
+                }
+                Ok::<(), DbError>(())
+            },
+        )
+        .await?;
+        session
+            .connection
+            .query("CHECKPOINT")
+            .await
             .map_err(|error| js_error("Checkpointing recognition evidence", error))?;
         Ok::<(), DbError>(())
-    }.await;
+    }
+    .await;
     finish_session(session, written).await?;
 
     let reopened = database.connect().await?;

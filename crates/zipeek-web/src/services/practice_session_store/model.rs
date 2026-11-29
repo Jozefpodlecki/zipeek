@@ -1,3 +1,7 @@
+use crate::models::SentenceTransformationOptions;
+use zipeek_exercises::ai_narrative::NarrativeSettings;
+use zipeek_exercises::image_questions::ImageVocabularyOptions;
+
 use super::assessment::ExerciseOutcome;
 use crate::models::{
     CharacterBuilderOptions, ListeningChoiceOptions, SentenceBuilderOptions, TypePinyinOptions,
@@ -23,7 +27,7 @@ pub(crate) enum ExerciseReadiness {
 pub(crate) enum ExerciseConfiguration {
     CharacterBuilder(CharacterBuilderOptions),
     SentenceBuilder(SentenceBuilderOptions),
-    ImageVocabulary(zipeek_exercises::image_questions::ImageVocabularyOptions),
+    ImageVocabulary(ImageVocabularyOptions),
     TypePinyin(TypePinyinOptions),
     WriteHanzi(WriteHanziOptions),
     ListeningChoice(ListeningChoiceOptions),
@@ -39,8 +43,8 @@ pub(crate) enum ExerciseConfiguration {
     SentenceTranslation {
         direction: String,
     },
-    Narrative(zipeek_exercises::ai_narrative::NarrativeSettings),
-    SentenceTransformation(crate::models::SentenceTransformationOptions),
+    Narrative(NarrativeSettings),
+    SentenceTransformation(SentenceTransformationOptions),
     #[cfg(debug_assertions)]
     TestExercise {
         duration_ms: u32,
@@ -58,9 +62,7 @@ impl ExerciseConfiguration {
             "type-pinyin" => Self::TypePinyin(TypePinyinOptions::default()),
             "write-hanzi" => Self::WriteHanzi(WriteHanziOptions::default()),
             "listening-choice" => Self::ListeningChoice(ListeningChoiceOptions::default()),
-            "image-vocabulary" => Self::ImageVocabulary(
-                zipeek_exercises::image_questions::ImageVocabularyOptions::default(),
-            ),
+            "image-vocabulary" => Self::ImageVocabulary(ImageVocabularyOptions::default()),
             "matching" => Self::Quiz {
                 formats: vec!["hanzi-eng".to_owned()],
                 reverse_matching: false,
@@ -76,10 +78,10 @@ impl ExerciseConfiguration {
                 show_pinyin: true,
             },
             "sentence-transformation" => {
-                Self::SentenceTransformation(crate::models::SentenceTransformationOptions::default())
+                Self::SentenceTransformation(SentenceTransformationOptions::default())
             }
             "story-builder" | "reading-comprehension" | "conversation-practice" => {
-                Self::Narrative(zipeek_exercises::ai_narrative::NarrativeSettings::default())
+                Self::Narrative(NarrativeSettings::default())
             }
             "sentence-translation" => Self::SentenceTranslation {
                 direction: default_translation_direction(),

@@ -1,3 +1,13 @@
+use crate::services::ai::AiRuntime;
+use zipeek_ai_protocol::prompts::conversation_practice::ConversationDraft;
+use zipeek_ai_protocol::prompts::conversation_practice::ConversationPlan;
+use zipeek_ai_protocol::prompts::reading_comprehension::ReadingDraft;
+use zipeek_ai_protocol::prompts::reading_comprehension::ReadingPlan;
+use zipeek_ai_protocol::prompts::story_builder::StoryPlan;
+use zipeek_ai_protocol::prompts::story_builder::StorySentences;
+use zipeek_exercises::image_questions::ImageVocabularyOptions;
+use zipeek_services::image::ImageService;
+
 use std::collections::{BTreeSet, HashMap};
 
 use serde::{Deserialize, Serialize};
@@ -18,8 +28,8 @@ use zipeek_exercises::{
     translation::TranslationDirection,
 };
 
-use crate::services::image_generation;
 use super::{GeneratedImageChoice, GeneratedInstance};
+use crate::services::image_generation;
 use crate::{contexts::database::Dictionary, pages::practice::vocabulary_exercises::load_words};
 
 fn sentence_vocabulary(words: &[Word], seed: u64) -> Result<SentenceVocabulary, String> {
@@ -64,19 +74,36 @@ pub(crate) struct GenerationRequest<'a> {
     pub translation_ordinal: usize,
     pub matching_pairs: Option<u8>,
     pub narrative: NarrativeSettings,
-    pub image_options: zipeek_exercises::image_questions::ImageVocabularyOptions,
+    pub image_options: ImageVocabularyOptions,
 }
 
 pub(crate) struct GenerationServices<'a> {
     pub dictionary: &'a Dictionary,
     pub storage: &'a Storage,
-    pub image: &'a zipeek_services::image::ImageService,
-    pub ai_client: &'a crate::services::ai::AiRuntime,
+    pub image: &'a ImageService,
+    pub ai_client: &'a AiRuntime,
 }
 
-pub(crate) async fn prepare(request: GenerationRequest<'_>, services: GenerationServices<'_>) -> Result<String, String> {
-    let GenerationRequest { exercise_id, vocabulary, seed, translation_direction, translation_ordinal, matching_pairs, narrative, image_options } = request;
-    let GenerationServices { dictionary, storage, image, ai_client } = services;
+pub(crate) async fn prepare(
+    request: GenerationRequest<'_>,
+    services: GenerationServices<'_>,
+) -> Result<String, String> {
+    let GenerationRequest {
+        exercise_id,
+        vocabulary,
+        seed,
+        translation_direction,
+        translation_ordinal,
+        matching_pairs,
+        narrative,
+        image_options,
+    } = request;
+    let GenerationServices {
+        dictionary,
+        storage,
+        image,
+        ai_client,
+    } = services;
     let config = ai_client.configuration();
     if config.model.trim().is_empty() {
         return Err("Select an AI model in Settings before preparing this exercise".to_owned());
@@ -113,32 +140,17 @@ pub(crate) async fn prepare(request: GenerationRequest<'_>, services: Generation
             .map(|item| item.target_structure)
             .unwrap_or("natural HSK-level grammar");
             let story_plan = if exercise_id == "story-builder" {
-                Some(zipeek_ai_protocol::prompts::story_builder::StoryPlan::new(
-                    count,
-                    &vocabulary_words,
-                )?)
+                Some(StoryPlan::new(count, &vocabulary_words)?)
             } else {
                 None
             };
             let reading_plan = if exercise_id == "reading-comprehension" {
-                Some(
-                    zipeek_ai_protocol::prompts::reading_comprehension::ReadingPlan::new(
-                        count,
-                        &vocabulary_words,
-                        seed,
-                    )?,
-                )
+                Some(ReadingPlan::new(count, &vocabulary_words, seed)?)
             } else {
                 None
             };
             let conversation_plan = if exercise_id == "conversation-practice" {
-                Some(
-                    zipeek_ai_protocol::prompts::conversation_practice::ConversationPlan::new(
-                        count,
-                        &vocabulary_words,
-                        seed,
-                    )?,
-                )
+                Some(ConversationPlan::new(count, &vocabulary_words, seed)?)
             } else {
                 None
             };
@@ -177,20 +189,19 @@ pub(crate) async fn prepare(request: GenerationRequest<'_>, services: Generation
             }
             match exercise_id {
                 "story-builder" => {
-                    let sentences: zipeek_ai_protocol::prompts::story_builder::StorySentences =
-                        serde_json::from_str(&raw)
-                            .map_err(|_| "Invalid AI story sentences JSON")?;
+                    let sentences: StorySentences = serde_json::from_str(&raw)
+                        .map_err(|_| "Invalid AI story sentences JSON")?;
                     let content = story_plan.expect("story plan").build(sentences)?;
                     GeneratedInstance::StoryBuilder { content }
                 }
                 "reading-comprehension" => {
-                    let draft: zipeek_ai_protocol::prompts::reading_comprehension::ReadingDraft =
+                    let draft: ReadingDraft =
                         serde_json::from_str(&raw).map_err(|_| "Invalid AI reading JSON")?;
                     let content = reading_plan.expect("reading plan").build(draft)?;
                     GeneratedInstance::ReadingComprehension { content }
                 }
                 _ => {
-                    let draft: zipeek_ai_protocol::prompts::conversation_practice::ConversationDraft =
+                    let draft: ConversationDraft =
                         serde_json::from_str(&raw).map_err(|_| "Invalid AI dialogue JSON")?;
                     let content = conversation_plan.expect("conversation plan").build(draft)?;
                     GeneratedInstance::ConversationPractice { content }
@@ -296,7 +307,6 @@ pub(crate) async fn prepare(request: GenerationRequest<'_>, services: Generation
     GeneratedInstance::decode(&raw, exercise_id)?;
     Ok(raw)
 }
-
 
 #[cfg(test)]
 mod tests {

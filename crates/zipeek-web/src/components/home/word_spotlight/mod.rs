@@ -1,3 +1,7 @@
+use crate::hooks::use_app_environment;
+use crate::services::database::BrowseRelation;
+use crate::services::database::DictionaryMeaning;
+
 mod data;
 mod meaning_navigator;
 
@@ -25,9 +29,9 @@ pub struct WordSpotlightProps {
 
 #[function_component(WordSpotlight)]
 pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
-    let ai_client = crate::hooks::use_app_environment().ai;
+    let ai_client = use_app_environment().ai;
     let dictionary = use_dictionary();
-    let environment = crate::hooks::use_app_environment();
+    let environment = use_app_environment();
     let mounted = use_mut_ref(|| true);
     {
         let mounted = mounted.clone();
@@ -38,18 +42,8 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
     }
     let day = chrono::Utc::now().timestamp().div_euclid(86_400) as u32;
     let refresh = use_state(|| 0_u32);
-    let result = use_state(|| {
-        None::<
-            Result<
-                (
-                    Word,
-                    Vec<crate::services::database::DictionaryMeaning>,
-                    Vec<crate::services::database::BrowseRelation>,
-                ),
-                String,
-            >,
-        >
-    });
+    let result =
+        use_state(|| None::<Result<(Word, Vec<DictionaryMeaning>, Vec<BrowseRelation>), String>>);
     let meaning_index = use_state(|| 0_usize);
     {
         let dictionary = dictionary.clone();

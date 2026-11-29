@@ -1,3 +1,5 @@
+use zipeek_browser::charts::ChartInstance;
+
 use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
@@ -25,7 +27,7 @@ pub(super) fn use_activity_chart(
 ) -> UseStateHandle<ChartStatus> {
     let environment = use_app_environment();
     let appearance = use_appearance();
-    let instance = use_mut_ref(|| None::<zipeek_browser::charts::ChartInstance>);
+    let instance = use_mut_ref(|| None::<ChartInstance>);
     let status = use_state(|| ChartStatus::Loading);
     {
         let window = environment.window.clone();

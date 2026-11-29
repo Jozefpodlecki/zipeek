@@ -1,3 +1,4 @@
+use crate::hooks::use_app_environment;
 use crate::services::personal_data::PersonalDataService;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlTextAreaElement;
@@ -12,7 +13,7 @@ pub(super) struct DeletionPanelProps {
 
 #[function_component(DeletionPanel)]
 pub(super) fn deletion_panel(props: &DeletionPanelProps) -> Html {
-    let environment = crate::hooks::use_app_environment();
+    let environment = use_app_environment();
     let personal_data = PersonalDataService::new(
         environment.local_storage.clone(),
         environment.document.clone(),

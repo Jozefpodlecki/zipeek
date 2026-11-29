@@ -1,5 +1,5 @@
 use crate::{
-    components::Loader,
+    components::{Loader, StageEntrance},
     contexts::database::DatabaseStatus,
     hooks::{use_database_commands, use_database_status},
 };
@@ -28,7 +28,7 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
                 data-database-rows={metadata.row_count.to_string()}
                 data-database-engine={metadata.engine}
             >
-                {for props.children.iter()}
+                <StageEntrance>{for props.children.iter()}</StageEntrance>
             </div> }
         }
         DatabaseStatus::Failed(message) => {

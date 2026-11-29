@@ -2,6 +2,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use super::onboarding::OnboardingForm;
+use crate::components::AppStageTransition;
 
 #[derive(Properties, PartialEq)]
 pub(crate) struct LandingProps {
@@ -19,9 +20,25 @@ pub(crate) fn landing_page(props: &LandingProps) -> Html {
         let configuring = configuring.clone();
         Callback::from(move |_: MouseEvent| configuring.set(false))
     };
-    if *configuring {
-        return html! { <OnboardingForm on_enter={props.on_enter.clone()} on_back={on_back} /> };
+    html! {
+        <AppStageTransition stage={if *configuring { "onboarding" } else { "landing" }}>
+            {if *configuring {
+                html! { <OnboardingForm on_enter={props.on_enter.clone()} on_back={on_back} /> }
+            } else {
+                html! { <LandingIntro on_begin={on_begin} /> }
+            }}
+        </AppStageTransition>
     }
+}
+
+#[derive(Properties, PartialEq)]
+struct LandingIntroProps {
+    on_begin: Callback<MouseEvent>,
+}
+
+#[function_component(LandingIntro)]
+fn landing_intro(props: &LandingIntroProps) -> Html {
+    let on_begin = props.on_begin.clone();
     html! {
         <div
             data-component="welcome-landing"

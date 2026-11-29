@@ -1,3 +1,5 @@
+use crate::services::notifications::Notifications;
+
 use super::codec::decode_stored_session;
 use super::inventory::{
     PracticeSessionInventory, completed_removal_allowed, ensure_new_session_allowed,
@@ -12,14 +14,26 @@ use web_sys::Storage;
 #[derive(Clone)]
 pub(crate) struct PracticeSessionStore {
     storage: Storage,
-    notifications: crate::services::notifications::Notifications,
+    notifications: Notifications,
+}
+
+impl PartialEq for PracticeSessionStore {
+    fn eq(&self, other: &Self) -> bool {
+        js_sys::Object::is(self.storage.as_ref(), other.storage.as_ref())
+            && self.notifications == other.notifications
+    }
+}
+
+impl std::fmt::Debug for PracticeSessionStore {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("PracticeSessionStore")
+            .finish_non_exhaustive()
+    }
 }
 
 impl PracticeSessionStore {
-    pub fn new(
-        storage: Storage,
-        notifications: crate::services::notifications::Notifications,
-    ) -> Self {
+    pub fn new(storage: Storage, notifications: Notifications) -> Self {
         Self {
             storage,
             notifications,

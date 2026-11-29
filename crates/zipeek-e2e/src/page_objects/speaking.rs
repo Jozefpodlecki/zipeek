@@ -1,3 +1,4 @@
+use crate::HarnessResult;
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
 
@@ -6,7 +7,7 @@ pub const CHOICE: &str = "[data-action='select-speaking-target']";
 pub const SELECTOR: &str = "[data-component='speaking-target-selector']";
 pub const CONTINUE: &str = "[data-speaking-session-continue]";
 
-pub async fn choose(driver: &WebDriver, index: usize) -> crate::HarnessResult<()> {
+pub async fn choose(driver: &WebDriver, index: usize) -> HarnessResult<()> {
     let choices = driver.find_all_css(CHOICE).await?;
     let choice = choices.get(index).ok_or_else(|| {
         format!(
@@ -41,7 +42,7 @@ pub async fn choose(driver: &WebDriver, index: usize) -> crate::HarnessResult<()
     Ok(())
 }
 
-pub async fn instance_id(driver: &WebDriver) -> crate::HarnessResult<String> {
+pub async fn instance_id(driver: &WebDriver) -> HarnessResult<String> {
     driver
         .query_named(TARGET, "Speaking - instance id")
         .await?

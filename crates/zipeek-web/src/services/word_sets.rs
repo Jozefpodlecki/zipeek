@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::{fmt, str::FromStr};
+use web_sys::Storage;
+use zipeek_pedagogy::curriculum::VOCABULARY_REGIONS;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
@@ -72,7 +74,7 @@ fn find_mut<'a>(
 const KEY: &str = "zipeek.user_word_sets.v1";
 const ACTIVE_SET_KEY: &str = "zipeek.active_dictionary_word_set.v1";
 
-pub fn active_dictionary_set(storage: &web_sys::Storage) -> Option<WordSetId> {
+pub fn active_dictionary_set(storage: &Storage) -> Option<WordSetId> {
     storage
         .get_item(ACTIVE_SET_KEY)
         .ok()
@@ -80,10 +82,7 @@ pub fn active_dictionary_set(storage: &web_sys::Storage) -> Option<WordSetId> {
         .and_then(|value| value.parse().ok())
 }
 
-pub fn set_active_dictionary_set(
-    storage: &web_sys::Storage,
-    id: Option<&WordSetId>,
-) -> Result<(), String> {
+pub fn set_active_dictionary_set(storage: &Storage, id: Option<&WordSetId>) -> Result<(), String> {
     match id {
         Some(id) => storage.set_item(ACTIVE_SET_KEY, id.as_str()),
         None => storage.remove_item(ACTIVE_SET_KEY),
@@ -114,7 +113,7 @@ pub struct UserWordSet {
 }
 
 fn valid_course_source(source: &CourseWordSetSource) -> bool {
-    zipeek_pedagogy::curriculum::VOCABULARY_REGIONS
+    VOCABULARY_REGIONS
         .get(usize::from(source.region_id).saturating_sub(1))
         .is_some_and(|region| {
             region.id == source.region_id
@@ -170,7 +169,7 @@ pub fn decode(raw: &str) -> Result<Vec<UserWordSet>, String> {
     Ok(sets)
 }
 
-pub fn read(storage: &web_sys::Storage) -> Result<Vec<UserWordSet>, String> {
+pub fn read(storage: &Storage) -> Result<Vec<UserWordSet>, String> {
     match storage
         .get_item(KEY)
         .map_err(|_| "Could not read Word Sets")?
@@ -180,7 +179,7 @@ pub fn read(storage: &web_sys::Storage) -> Result<Vec<UserWordSet>, String> {
     }
 }
 
-pub fn write(storage: &web_sys::Storage, sets: &[UserWordSet]) -> Result<(), String> {
+pub fn write(storage: &Storage, sets: &[UserWordSet]) -> Result<(), String> {
     validate(sets)?;
     let raw = serde_json::to_string(sets).map_err(|error| error.to_string())?;
     storage

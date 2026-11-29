@@ -1,3 +1,5 @@
+use zipeek_core::practice::FixedRounds;
+
 use std::rc::Rc;
 use yew::Reducible;
 use zipeek_core::{
@@ -256,7 +258,7 @@ mod tests {
         let mut state = Rc::new(McqState::default());
         for round in 0..5 {
             let mut q = question(&(round % 2).to_string());
-            q.mode = PracticeMode::Fixed(zipeek_core::practice::FixedRounds::Five);
+            q.mode = PracticeMode::Fixed(FixedRounds::Five);
             state = state.reduce(McqAction::Ready(q.clone(), 1000 + round * 100));
             assert_eq!(state.progress.unwrap().completed(), round as u8);
             let premature = state.clone().reduce(McqAction::Finish(q.key.clone(), 2000));

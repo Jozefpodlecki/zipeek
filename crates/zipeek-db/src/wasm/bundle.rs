@@ -1,5 +1,6 @@
 use thiserror::Error;
 use web_sys::Document;
+use web_sys::Url;
 
 #[derive(Debug, Error)]
 pub enum BaseBundleError {
@@ -28,10 +29,10 @@ impl BaseBundle {
             .ok()
             .and_then(|value| value.as_string())
             .ok_or(BaseBundleError::MissingBaseUri)?;
-        let root = web_sys::Url::new_with_base(asset_base, &base_uri)
+        let root = Url::new_with_base(asset_base, &base_uri)
             .map_err(|error| BaseBundleError::InvalidAssetBase(format!("{error:?}")))?;
         let url = |asset: &'static str| -> Result<String, BaseBundleError> {
-            web_sys::Url::new_with_base(asset, &root.href())
+            Url::new_with_base(asset, &root.href())
                 .map(|url| url.href())
                 .map_err(|error| BaseBundleError::InvalidAssetUrl {
                     asset,
@@ -47,7 +48,7 @@ impl BaseBundle {
     }
 
     pub fn module_url(&self, filename: &'static str) -> Result<String, BaseBundleError> {
-        web_sys::Url::new_with_base(filename, &self.base.main_module)
+        Url::new_with_base(filename, &self.base.main_module)
             .map(|url| url.href())
             .map_err(|error| BaseBundleError::InvalidAssetUrl {
                 asset: filename,

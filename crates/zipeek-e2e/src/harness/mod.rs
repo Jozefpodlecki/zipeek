@@ -1,3 +1,4 @@
+use std::fs;
 mod ai_fixture;
 mod artifacts;
 mod assertions;
@@ -13,7 +14,13 @@ mod scenario;
 mod server;
 mod viewport;
 
+use crate::js_scripts::harness::MOD_PROVE_FAILURE_ISOLATION_01;
+use crate::js_scripts::harness::MOD_PROVE_FAILURE_ISOLATION_02;
+use std::future::Future;
+use std::net::SocketAddr;
 use std::path::PathBuf;
+use zipeek_image_server::ImageServer;
+use zipeek_static_server::StaticServer;
 
 use thirtyfour::WebDriver;
 
@@ -35,8 +42,8 @@ pub struct Harness {
     pub adapter_url: String,
     pub ai_url: String,
     pub image_url: String,
-    image_server: Option<zipeek_image_server::ImageServer>,
-    static_server: Option<zipeek_static_server::StaticServer>,
+    image_server: Option<ImageServer>,
+    static_server: Option<StaticServer>,
     pub artifacts: PathBuf,
     servers: Vec<server::OwnedServer>,
     failures: Vec<String>,
@@ -46,7 +53,7 @@ impl Harness {
     pub async fn start(kind: SuiteKind) -> HarnessResult<Self> {
         let browser = BrowserKind::from_environment()?;
         let artifacts = artifacts::run_directory(kind.name())?;
-        std::fs::write(artifacts.join("browser.txt"), browser.as_str())?;
+        fs::write(artifacts.join("browser.txt"), browser.as_str())?;
         println!("e2e artifacts: {}", artifacts.display());
         let output = artifacts.clone();
         let setup = tokio::task::spawn_blocking(move || server::start(kind, &output)).await?;
@@ -65,29 +72,28 @@ impl Harness {
         let static_server = if let Some(dist) = built.dist {
             let config = zipeek_static_server::ServerConfig {
                 root: dist,
-                address: std::net::SocketAddr::from(([127, 0, 0, 1], 0)),
+                address: SocketAddr::from(([127, 0, 0, 1], 0)),
                 base_path: "/".to_owned(),
             };
             Some(
-                zipeek_static_server::StaticServer::run(config)
+                StaticServer::run(config)
                     .await
                     .map_err(|error| format!("Cannot start owned static server: {error}"))?,
             )
         } else {
             None
         };
-        let base_url = static_server.as_ref().map_or_else(
-            || built.adapter_url.clone(),
-            zipeek_static_server::StaticServer::url,
-        );
+        let base_url = static_server
+            .as_ref()
+            .map_or_else(|| built.adapter_url.clone(), StaticServer::url);
         let mut options = zipeek_image_server::ImageServerOptions::placeholder(
-            std::net::SocketAddr::from(([127, 0, 0, 1], 0)),
+            SocketAddr::from(([127, 0, 0, 1], 0)),
             artifacts.join("image-server-data"),
         );
         options
             .allowed_origins
             .push(origin_of(&base_url)?.to_owned());
-        let image_server = zipeek_image_server::ImageServer::run(options)
+        let image_server = ImageServer::run(options)
             .await
             .map_err(|error| format!("Cannot start owned image fixture: {error}"))?;
         let image_url = image_server.url();
@@ -108,7 +114,7 @@ impl Harness {
     pub async fn run<F, Fut>(&mut self, name: &str, scenario: F) -> HarnessResult<()>
     where
         F: FnOnce(ScenarioContext) -> Fut + Send + 'static,
-        Fut: std::future::Future<Output = HarnessResult<()>> + Send + 'static,
+        Fut: Future<Output = HarnessResult<()>> + Send + 'static,
     {
         if let Err(error) = self.run_case(name, scenario).await {
             self.failures.push(format!("{name}: {error}"));
@@ -119,7 +125,7 @@ impl Harness {
     async fn run_case<F, Fut>(&self, name: &str, scenario: F) -> HarnessResult<()>
     where
         F: FnOnce(ScenarioContext) -> Fut + Send + 'static,
-        Fut: std::future::Future<Output = HarnessResult<()>> + Send + 'static,
+        Fut: Future<Output = HarnessResult<()>> + Send + 'static,
     {
         if !artifacts::valid_artifact_name(name) {
             return Err(format!("Invalid E2E scenario name: {name}").into());
@@ -129,7 +135,7 @@ impl Harness {
         }
         println!("SCENARIO {name}");
         let directory = self.artifacts.join(name);
-        std::fs::create_dir_all(&directory)?;
+        fs::create_dir_all(&directory)?;
         let driver = match browser::start(self.browser).await {
             Ok(driver) => driver,
             Err(error) => {
@@ -139,7 +145,7 @@ impl Harness {
             }
         };
         let context = self.context(name, driver.clone())?;
-        std::fs::write(directory.join("browser.txt"), self.browser.as_str())?;
+        fs::write(directory.join("browser.txt"), self.browser.as_str())?;
         let mut recording_error = None;
         let recorder =
             match recorder::VisualRecorder::start(&driver, &directory, self.browser).await {
@@ -180,7 +186,7 @@ impl Harness {
             });
         }
         if let Some(error) = &checkpoint_failure {
-            std::fs::write(directory.join("checkpoint-failure.txt"), error)?;
+            fs::write(directory.join("checkpoint-failure.txt"), error)?;
         }
         artifacts::diagnostics(&context).await;
         if let Err(error) = &primary {
@@ -219,7 +225,7 @@ impl Harness {
                     })
                     .or_else(|| {
                         if evidence_strict {
-                            let video_status = std::fs::read(directory.join("video/status.json"))
+                            let video_status = fs::read(directory.join("video/status.json"))
                                 .ok()
                                 .and_then(|bytes| {
                                     serde_json::from_slice::<serde_json::Value>(&bytes).ok()
@@ -280,7 +286,7 @@ impl Harness {
         } else {
             "not_run"
         };
-        std::fs::write(directory.join("assertion-status.txt"), assertion_status)?;
+        fs::write(directory.join("assertion-status.txt"), assertion_status)?;
         artifacts::case_result(&directory, case_status, case_phase, case_error)?;
         if let Some(error) = primary_error {
             return Err(error.into());
@@ -299,14 +305,14 @@ impl Harness {
         if let Some(error) = strict_checkpoint_error {
             return Err(error.into());
         }
-        std::fs::write(directory.join("passed.txt"), name)?;
+        fs::write(directory.join("passed.txt"), name)?;
         println!("PASS {name}");
         Ok(())
     }
 
     fn context(&self, name: &str, driver: WebDriver) -> HarnessResult<ScenarioContext> {
         let artifacts = self.artifacts.join(name);
-        std::fs::create_dir_all(&artifacts)?;
+        fs::create_dir_all(&artifacts)?;
         Ok(ScenarioContext {
             browser: self.browser,
             driver,
@@ -332,10 +338,7 @@ impl Harness {
                         .await?;
                     let driver = &context.driver;
                     driver
-                        .execute(
-                            crate::js_scripts::harness::MOD_PROVE_FAILURE_ISOLATION_01,
-                            vec![],
-                        )
+                        .execute(MOD_PROVE_FAILURE_ISOLATION_01, vec![])
                         .await?;
                     context.block_urls(&["*hanzi.duckdb"]).await?;
                     assert!(!panic, "deliberate isolation panic");
@@ -357,10 +360,7 @@ impl Harness {
             let clean = context.prepare().await;
             let state = match clean {
                 Ok(()) => driver
-                    .execute(
-                        crate::js_scripts::harness::MOD_PROVE_FAILURE_ISOLATION_02,
-                        vec![],
-                    )
+                    .execute(MOD_PROVE_FAILURE_ISOLATION_02, vec![])
                     .await?
                     .convert::<bool>()?,
                 Err(error) => {
@@ -372,7 +372,7 @@ impl Harness {
             if !state {
                 return Err(format!("State leaked into a fresh browser after {name}").into());
             }
-            std::fs::write(
+            fs::write(
                 context.artifacts.join("passed.txt"),
                 "Fresh browser has independent state",
             )?;
@@ -404,10 +404,10 @@ impl Harness {
         } else {
             self.failures.join("\n")
         };
-        let mut cases = std::fs::read_dir(&self.artifacts)?
+        let mut cases = fs::read_dir(&self.artifacts)?
             .filter_map(Result::ok)
             .filter(|entry| entry.path().is_dir())
-            .filter_map(|entry| std::fs::read(entry.path().join("scenario.json")).ok())
+            .filter_map(|entry| fs::read(entry.path().join("scenario.json")).ok())
             .filter_map(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
             .collect::<Vec<_>>();
         cases.sort_by(|left, right| left["scenario"].as_str().cmp(&right["scenario"].as_str()));
@@ -420,7 +420,7 @@ impl Harness {
             "infrastructure_failures": self.failures.iter().filter(|error| error.starts_with("Server shutdown:")).collect::<Vec<_>>(),
             "reported_failures": &self.failures,
         });
-        std::fs::write(
+        fs::write(
             self.artifacts.join("suite.json"),
             serde_json::to_vec_pretty(&suite).map_err(|error| error.to_string())?,
         )?;
@@ -439,8 +439,8 @@ impl Harness {
                 .collect::<Vec<_>>()
                 .join("\n")
         );
-        std::fs::write(self.artifacts.join("review.md"), review)?;
-        let report = std::fs::write(self.artifacts.join("summary.txt"), &summary);
+        fs::write(self.artifacts.join("review.md"), review)?;
+        let report = fs::write(self.artifacts.join("summary.txt"), &summary);
         if self.failures.is_empty() {
             report?;
             Ok(())

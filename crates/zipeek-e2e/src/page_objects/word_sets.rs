@@ -1,3 +1,4 @@
+use crate::HarnessResult;
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
 
@@ -6,7 +7,7 @@ const CREATE: &str = "[data-create-word-set]";
 const SELECTED: &str =
     "[data-target-word-set][data-selected-word-set-id]:not([data-selected-word-set-id=''])";
 
-pub async fn create(driver: &WebDriver, name: &str) -> crate::HarnessResult<()> {
+pub async fn create(driver: &WebDriver, name: &str) -> HarnessResult<()> {
     let input = driver.query_named(NAME, "Word Sets - create").await?;
     input.clear().await?;
     input.send_keys(name).await?;
@@ -32,7 +33,7 @@ pub async fn selected_set_label(driver: &WebDriver) -> WebDriverResult<String> {
         .await
 }
 
-pub async fn persisted_set_names(driver: &WebDriver) -> crate::HarnessResult<Vec<String>> {
+pub async fn persisted_set_names(driver: &WebDriver) -> HarnessResult<Vec<String>> {
     let sets = crate::page_objects::browser::saved_word_sets(driver).await?;
     sets.iter()
         .map(|set| {

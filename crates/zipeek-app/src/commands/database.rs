@@ -1,3 +1,5 @@
+use crate::database::PersonalStorageInfo;
+
 use serde_json::Value;
 use tauri::{State, command};
 
@@ -54,7 +56,7 @@ pub async fn personal_data_reset(
 #[command]
 pub fn personal_storage_info(
     state: State<'_, NativeDatabase>,
-) -> Result<crate::database::PersonalStorageInfo, CommandError> {
+) -> Result<PersonalStorageInfo, CommandError> {
     Ok(state.personal_storage_info()?)
 }
 

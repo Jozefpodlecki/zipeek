@@ -1,3 +1,8 @@
+use std::env;
+use std::time::Instant;
+use zipeek_tts_stt::candle_tts::qwen::QwenTtsEngine;
+use zipeek_tts_stt::candle_tts::qwen::codec::SpeechCodebookDecoder;
+
 use std::path::Path;
 
 use zipeek_tts_stt::audio_codec::{InputFormat, decode_for_stt, wav_to_mp3, wav_to_ogg_opus};
@@ -6,14 +11,14 @@ use zipeek_tts_stt::candle_tts::qwen::{TtsProgress, synthesize_mandarin_with_pro
 #[test]
 #[ignore = "requires downloaded Qwen3-TTS CustomVoice model and may take significant CPU/GPU time"]
 fn qwen3_tts_generates_actual_non_silent_mandarin_wav() {
-    let model = std::env::var_os("ZIPEEK_QWEN_TTS_MODEL")
+    let model = env::var_os("ZIPEEK_QWEN_TTS_MODEL")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| {
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../models/speech/Qwen3-TTS-12Hz-0.6B-CustomVoice/model.safetensors")
         });
     let model_dir = model.parent().expect("Qwen3-TTS model parent");
-    let device = std::env::var("ZIPEEK_TTS_DEVICE").unwrap_or_else(|_| "cuda".into());
+    let device = env::var("ZIPEEK_TTS_DEVICE").unwrap_or_else(|_| "cuda".into());
     let mut events = Vec::new();
     let wav = synthesize_mandarin_with_progress(model_dir, "你好世界", &device, |event| {
         if let TtsProgress::GeneratingAcousticCodes { frames, .. } = &event {
@@ -82,14 +87,14 @@ fn qwen3_tts_generates_actual_non_silent_mandarin_wav() {
 #[test]
 #[ignore = "requires downloaded Qwen3-TTS CustomVoice checkpoint and CUDA inference"]
 fn qwen3_tts_synthesizes_mandarin_with_punctuation() {
-    let model = std::env::var_os("ZIPEEK_QWEN_TTS_MODEL")
+    let model = env::var_os("ZIPEEK_QWEN_TTS_MODEL")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| {
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../models/speech/Qwen3-TTS-12Hz-0.6B-CustomVoice/model.safetensors")
         });
     let model_dir = model.parent().expect("Qwen3-TTS model parent");
-    let device = std::env::var("ZIPEEK_TTS_DEVICE").unwrap_or_else(|_| "cuda".into());
+    let device = env::var("ZIPEEK_TTS_DEVICE").unwrap_or_else(|_| "cuda".into());
     let wav = zipeek_tts_stt::candle_tts::qwen::synthesize_mandarin(
         model_dir,
         "你好，欢迎学习中文。",
@@ -109,7 +114,7 @@ fn qwen3_tts_synthesizes_mandarin_with_punctuation() {
 #[test]
 #[ignore = "requires downloaded 0.6B CustomVoice checkpoint and substantial memory; probes owned Candle talker and code predictor"]
 fn real_checkpoint_maps_owned_talker_and_predictor() {
-    let path = std::env::var_os("ZIPEEK_QWEN_TTS_MODEL")
+    let path = env::var_os("ZIPEEK_QWEN_TTS_MODEL")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| {
             Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -143,7 +148,7 @@ fn real_checkpoint_maps_owned_talker_and_predictor() {
 #[test]
 #[ignore = "requires downloaded Qwen3-TTS speech tokenizer and substantial memory; executes native 16-codebook decoder"]
 fn real_checkpoint_decodes_acoustic_codes_into_wav_samples() {
-    let path = std::env::var_os("ZIPEEK_QWEN_TTS_MODEL")
+    let path = env::var_os("ZIPEEK_QWEN_TTS_MODEL")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| {
             Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -151,10 +156,8 @@ fn real_checkpoint_decodes_acoustic_codes_into_wav_samples() {
         });
     let root = path.parent().expect("Qwen3-TTS model directory");
     let device = candle_core::Device::Cpu;
-    let decoder = zipeek_tts_stt::candle_tts::qwen::codec::SpeechCodebookDecoder::load(
-        root, &device,
-    )
-    .expect("load native Qwen3-TTS 12 Hz residual quantizer, codec Transformer and vocoder");
+    let decoder = SpeechCodebookDecoder::load(root, &device)
+        .expect("load native Qwen3-TTS 12 Hz residual quantizer, codec Transformer and vocoder");
     let codes = vec![vec![0u32; 16]; 2];
     let wav = decoder
         .decode_waveform(&codes, &device)
@@ -169,24 +172,21 @@ fn real_checkpoint_decodes_acoustic_codes_into_wav_samples() {
 #[test]
 #[ignore = "requires the full Qwen3-TTS CustomVoice checkpoint and CUDA; checks engine reuse"]
 fn qwen3_tts_engine_reuses_weights_and_resets_attention() {
-    let checkpoint = std::env::var_os("ZIPEEK_QWEN_TTS_MODEL")
+    let checkpoint = env::var_os("ZIPEEK_QWEN_TTS_MODEL")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| {
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../models/speech/Qwen3-TTS-12Hz-0.6B-CustomVoice/model.safetensors")
         });
-    let device = std::env::var("ZIPEEK_TTS_DEVICE").unwrap_or_else(|_| "cuda".into());
-    let mut engine = zipeek_tts_stt::candle_tts::qwen::QwenTtsEngine::load(
-        checkpoint.parent().expect("model directory"),
-        &device,
-    )
-    .expect("load persistent neural TTS engine");
-    let first_start = std::time::Instant::now();
+    let device = env::var("ZIPEEK_TTS_DEVICE").unwrap_or_else(|_| "cuda".into());
+    let mut engine = QwenTtsEngine::load(checkpoint.parent().expect("model directory"), &device)
+        .expect("load persistent neural TTS engine");
+    let first_start = Instant::now();
     let first = engine
         .synthesize("你好世界")
         .expect("first neural synthesis");
     let first_elapsed = first_start.elapsed();
-    let warm_start = std::time::Instant::now();
+    let warm_start = Instant::now();
     let second = engine
         .synthesize("你好世界")
         .expect("second neural synthesis");
@@ -253,14 +253,14 @@ fn qwen3_tts_bubian_eos_diagnostic() {
         tokenizer::MandarinBpeTokenizer,
     };
 
-    let checkpoint = std::env::var_os("ZIPEEK_QWEN_TTS_MODEL")
+    let checkpoint = env::var_os("ZIPEEK_QWEN_TTS_MODEL")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| {
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../models/speech/Qwen3-TTS-12Hz-0.6B-CustomVoice/model.safetensors")
         });
     let root = checkpoint.parent().expect("model directory");
-    let device_name = std::env::var("ZIPEEK_TTS_DEVICE").unwrap_or_else(|_| "cuda".into());
+    let device_name = env::var("ZIPEEK_TTS_DEVICE").unwrap_or_else(|_| "cuda".into());
     let device = match device_name.as_str() {
         "cuda" => candle_core::Device::new_cuda(0).expect("initialize CUDA device 0"),
         "cpu" => candle_core::Device::Cpu,

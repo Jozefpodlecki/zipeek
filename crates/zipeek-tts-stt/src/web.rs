@@ -1,3 +1,5 @@
+use crate::audio_codec::InputFormat;
+
 use std::{
     net::{IpAddr, Ipv4Addr, SocketAddr},
     sync::Arc,
@@ -388,7 +390,7 @@ async fn transcribe(
     let format = headers
         .get(header::CONTENT_TYPE)
         .and_then(|value| value.to_str().ok())
-        .and_then(crate::audio_codec::InputFormat::from_content_type);
+        .and_then(InputFormat::from_content_type);
     let Some(format) = format else {
         return error_response(SpeechError::Invalid(
             "expected audio/wav, audio/mpeg, audio/flac or audio/ogg",

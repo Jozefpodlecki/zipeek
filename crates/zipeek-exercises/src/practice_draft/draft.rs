@@ -1,3 +1,6 @@
+use crate::character_hunt::Difficulty;
+use crate::definition::PRACTICE_PLAYLIST_ORDER;
+
 use super::{
     DictionaryFilters, DraftError, HskBand, MatchingColumnOrder, PracticeDraft, SessionLength,
     TranslationDirection, TranslationOptions, VocabularySource,
@@ -15,7 +18,7 @@ impl Default for PracticeDraft {
             matching_column_order: MatchingColumnOrder::default(),
             multiple_choice_formats: vec![ExerciseVariant::MultipleChoiceHanziMeaning],
             translation_count: 5,
-            hunt_difficulty: crate::character_hunt::Difficulty::Medium,
+            hunt_difficulty: Difficulty::Medium,
             translation: TranslationOptions {
                 direction: TranslationDirection::Mixed,
                 use_word_bank: true,
@@ -61,7 +64,7 @@ impl PracticeDraft {
     }
 
     pub fn playlist_exercises(&self) -> Vec<&'static str> {
-        crate::definition::PRACTICE_PLAYLIST_ORDER
+        PRACTICE_PLAYLIST_ORDER
             .into_iter()
             .filter(|id| self.has_exercise(id))
             .collect()

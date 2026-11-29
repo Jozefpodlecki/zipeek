@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use zipeek_db::native::Error;
 
 use sha2::{Digest, Sha256};
 use zipeek_core::Word;
@@ -7,7 +8,7 @@ use zipeek_db::native::{Connection, Parameters, QueryParameter};
 use super::storage::{BULK_ROWS, bulk_sql, report_progress};
 use super::{CharacterReading, ImportError, SourceSense};
 
-fn insert_error(source: zipeek_db::native::Error) -> ImportError {
+fn insert_error(source: Error) -> ImportError {
     ImportError::Insert {
         word_id: None,
         source,

@@ -1,3 +1,4 @@
+use gloo::timers::callback::Timeout;
 use yew::prelude::*;
 
 use super::controller::{WritingAction, WritingState};
@@ -35,10 +36,9 @@ pub(super) fn use_replay_completion(state: UseReducerHandle<WritingState>) {
         let timeout = epoch.map(|epoch| {
             let state = state.clone();
             let duration = count.saturating_mul(850).saturating_add(100);
-            gloo::timers::callback::Timeout::new(
-                duration.min(u32::MAX as usize) as u32,
-                move || state.dispatch(WritingAction::ReplayFinished { epoch }),
-            )
+            Timeout::new(duration.min(u32::MAX as usize) as u32, move || {
+                state.dispatch(WritingAction::ReplayFinished { epoch })
+            })
         });
         move || drop(timeout)
     });
@@ -50,7 +50,7 @@ pub(super) fn use_assist_completion(state: UseReducerHandle<WritingState>) {
     use_effect_with(epoch, move |epoch| {
         let timeout = epoch.map(|epoch| {
             let state = state.clone();
-            gloo::timers::callback::Timeout::new(850, move || {
+            Timeout::new(850, move || {
                 state.dispatch(WritingAction::AssistFinished { epoch });
             })
         });

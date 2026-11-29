@@ -1,3 +1,4 @@
+use std::fs;
 use std::{
     fs::File,
     net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream},
@@ -81,7 +82,7 @@ impl OwnedProcess {
             child,
             log: log.to_owned(),
         };
-        std::fs::write(log.with_extension("pid"), process.child.id().to_string())?;
+        fs::write(log.with_extension("pid"), process.child.id().to_string())?;
         Ok(process)
     }
 
@@ -116,7 +117,7 @@ impl OwnedProcess {
             }
         }
         self.child.wait()?;
-        std::fs::write(
+        fs::write(
             self.log.with_extension("reaped"),
             self.child.id().to_string(),
         )?;
@@ -159,7 +160,7 @@ impl OwnedProcess {
                 return Err(format!(
                     "Server exited with {status}; {}\n{}",
                     self.log.display(),
-                    std::fs::read_to_string(&self.log)?
+                    fs::read_to_string(&self.log)?
                 )
                 .into());
             }
@@ -168,7 +169,7 @@ impl OwnedProcess {
                 return Err(format!(
                     "Server readiness timed out on {address}; {}\n{}",
                     self.log.display(),
-                    std::fs::read_to_string(&self.log)?
+                    fs::read_to_string(&self.log)?
                 )
                 .into());
             }
@@ -194,7 +195,7 @@ impl OwnedProcess {
                     Err(format!(
                         "Build exited with {status}; {}\n{}",
                         self.log.display(),
-                        std::fs::read_to_string(&self.log)?
+                        fs::read_to_string(&self.log)?
                     )
                     .into())
                 };
@@ -239,7 +240,7 @@ fn fixture(dist: &Path, prefix: &str, output: &Path) -> HarnessResult<(OwnedProc
 fn dictionary_asset(root: &Path) -> HarnessResult<(String, u64)> {
     let static_dir = root.join("zipeek-web/static");
     let manifest_path = static_dir.join("hanzi.manifest.json");
-    let manifest_text = std::fs::read_to_string(&manifest_path).map_err(|error| {
+    let manifest_text = fs::read_to_string(&manifest_path).map_err(|error| {
         format!(
             "E2E dictionary preflight: cannot read {}: {error}. Run `cargo make db-generate`, `cargo make db-compress`, and `cargo make db-install`.",
             manifest_path.display()
@@ -299,7 +300,7 @@ fn verify_dictionary_file(
     expected_size: u64,
 ) -> HarnessResult<()> {
     let path = directory.join(filename);
-    let size = std::fs::metadata(&path).map_err(|error| {
+    let size = fs::metadata(&path).map_err(|error| {
         format!(
             "E2E dictionary preflight: {} unavailable: {error}. Run `cargo make db-generate`, `cargo make db-compress`, and `cargo make db-install`.",
             path.display()
@@ -399,32 +400,32 @@ mod tests {
                 .as_nanos()
         ));
         let static_dir = root.join("zipeek-web/static");
-        std::fs::create_dir_all(&static_dir)?;
+        fs::create_dir_all(&static_dir)?;
         let missing = dictionary_asset(&root).unwrap_err().to_string();
         assert!(missing.contains("db-install"), "{missing}");
-        std::fs::write(static_dir.join("hanzi.manifest.json"), "not json")?;
+        fs::write(static_dir.join("hanzi.manifest.json"), "not json")?;
         assert!(
             dictionary_asset(&root)
                 .unwrap_err()
                 .to_string()
                 .contains("invalid")
         );
-        std::fs::write(
+        fs::write(
             static_dir.join("hanzi.manifest.json"),
             r#"{"files":[{"path":"hanzi-test.duckdb.gz","size_bytes":4}]}"#,
         )?;
         let missing = dictionary_asset(&root).unwrap_err().to_string();
         assert!(missing.contains("hanzi-test.duckdb.gz"), "{missing}");
-        std::fs::write(static_dir.join("hanzi-test.duckdb.gz"), b"abc")?;
+        fs::write(static_dir.join("hanzi-test.duckdb.gz"), b"abc")?;
         assert!(
             dictionary_asset(&root)
                 .unwrap_err()
                 .to_string()
                 .contains("3 bytes")
         );
-        std::fs::write(static_dir.join("hanzi-test.duckdb.gz"), b"abcd")?;
+        fs::write(static_dir.join("hanzi-test.duckdb.gz"), b"abcd")?;
         assert_eq!(dictionary_asset(&root)?, ("hanzi-test.duckdb.gz".into(), 4));
-        std::fs::remove_dir_all(root)?;
+        fs::remove_dir_all(root)?;
         Ok(())
     }
 
@@ -433,8 +434,8 @@ mod tests {
         let root =
             std::env::temp_dir().join(format!("zipeek-e2e-db-unsafe-{}", std::process::id()));
         let static_dir = root.join("zipeek-web/static");
-        std::fs::create_dir_all(&static_dir)?;
-        std::fs::write(
+        fs::create_dir_all(&static_dir)?;
+        fs::write(
             static_dir.join("hanzi.manifest.json"),
             r#"{"files":[{"path":"../hanzi-test.duckdb.gz","size_bytes":4}]}"#,
         )?;
@@ -444,7 +445,7 @@ mod tests {
                 .to_string()
                 .contains("invalid dictionary asset name")
         );
-        std::fs::remove_dir_all(root)?;
+        fs::remove_dir_all(root)?;
         Ok(())
     }
 
@@ -470,7 +471,7 @@ mod tests {
         let mut process = OwnedProcess::spawn(&mut command, &output.join("http.log"))?;
         process.http_ready(port, Duration::from_secs(3))?;
         process.stop()?;
-        let log = std::fs::read_to_string(output.join("http.log"))?;
+        let log = fs::read_to_string(output.join("http.log"))?;
         assert!(log.contains("HTTP readiness 404"), "{log}");
         assert!(log.contains("HTTP readiness 200"), "{log}");
         Ok(())
@@ -525,7 +526,7 @@ mod tests {
         }));
         assert!(result.is_err());
         assert_eq!(
-            std::fs::read_to_string(output.join("hang.reaped"))?,
+            fs::read_to_string(output.join("hang.reaped"))?,
             pid.to_string()
         );
         Ok(())

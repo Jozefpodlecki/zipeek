@@ -1,3 +1,5 @@
+use crate::services::ai::AiRuntime;
+
 use std::{cell::RefCell, rc::Rc};
 
 use yew::prelude::*;
@@ -155,7 +157,7 @@ impl TranslationRuntime {
 
 #[derive(Clone)]
 pub(super) struct TranslationController {
-    pub ai: crate::services::ai::AiRuntime,
+    pub ai: AiRuntime,
     pub session: UseReducerHandle<TranslationSession>,
     pub runtime: Rc<RefCell<TranslationRuntime>>,
     pub dictionary: Dictionary,

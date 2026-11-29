@@ -1,3 +1,7 @@
+use gloo::net::http::Request;
+use gloo::net::http::Response;
+use zipeek_services::image::ImageService;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
@@ -16,7 +20,7 @@ struct ImageGenerationRequest<'a> {
 }
 
 pub(crate) async fn generate(
-    image: &zipeek_services::image::ImageService,
+    image: &ImageService,
     api_url: &str,
     prompt: &str,
 ) -> Result<String, String> {
@@ -28,7 +32,7 @@ pub(crate) async fn generate(
     }
     super::require_image_backend(image, api_url).await?;
     let base = super::validate_api_url(api_url).map_err(str::to_owned)?;
-    let response = gloo::net::http::Request::post(&format!("{base}/v1/images"))
+    let response = Request::post(&format!("{base}/v1/images"))
         .json(&ImageGenerationRequest {
             prompt,
             width: 512,
@@ -58,7 +62,7 @@ pub(crate) async fn generate(
         });
         let _ = receiver.await;
         drop(timer);
-        let response = gloo::net::http::Request::get(&format!("{base}/v1/jobs/{}", submitted.id))
+        let response = Request::get(&format!("{base}/v1/jobs/{}", submitted.id))
             .send()
             .await
             .map_err(|e| format!("Could not poll image job: {e}"))?;
@@ -113,7 +117,7 @@ struct ServiceErrorBody {
     code: String,
 }
 
-async fn service_failure(response: gloo::net::http::Response) -> String {
+async fn service_failure(response: Response) -> String {
     let status = response.status();
     match response.json::<ServiceErrorBody>().await {
         Ok(error) => match error.code.as_str() {

@@ -1,3 +1,4 @@
+use crate::database::Transaction;
 use std::path::Path;
 
 use zipeek_db::native::Connection;
@@ -158,7 +159,7 @@ fn copy_dictionary_tables(connection: &Connection) -> Result<(), ArtifactError> 
 }
 
 fn rollback_copy(
-    transaction: &mut crate::database::Transaction<'_>,
+    transaction: &mut Transaction<'_>,
     original: ArtifactError,
 ) -> Result<(), ArtifactError> {
     match transaction.rollback() {

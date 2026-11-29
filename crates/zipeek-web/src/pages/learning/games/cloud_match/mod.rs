@@ -1,12 +1,15 @@
+use crate::services::word_sets::WordSetId;
+use zipeek_exercises::cloud_match::CloudGame;
+
 mod game;
+mod lifecycle;
 mod setup;
 mod vocabulary;
-mod lifecycle;
 
 use game::{CloudAction, CloudSession};
 use game::{CloudPoolKey, CloudPoolResult, current_result};
-use setup::CloudSetupState;
 use lifecycle::use_cloud_lifecycle;
+use setup::CloudSetupState;
 use std::{cell::Cell, rc::Rc};
 
 use crate::hooks::use_dictionary;
@@ -30,7 +33,7 @@ pub fn cloud_match_page() -> Html {
         .and_then(|items| {
             setup
                 .selected_set
-                .parse::<crate::services::word_sets::WordSetId>()
+                .parse::<WordSetId>()
                 .ok()
                 .and_then(|id| crate::services::word_sets::find(items, &id))
                 .or_else(|| {
@@ -93,7 +96,7 @@ pub fn cloud_match_page() -> Html {
         Callback::from(move |_| {
             if let Some(Ok(words)) = current_result(&pool_key, &pool) {
                 let seed = chrono::Utc::now().timestamp_millis() as u64;
-                match zipeek_exercises::cloud_match::CloudGame::new_with_spawn_mode(
+                match CloudGame::new_with_spawn_mode(
                     words.clone(),
                     mode,
                     difficulty,

@@ -1,3 +1,7 @@
+use std::fmt::Display;
+use zipeek_db::wasm::PersonalDbProbe;
+use zipeek_services::database::DatabaseService;
+
 mod backup;
 mod error;
 mod files;
@@ -84,12 +88,12 @@ impl PersonalDataService {
     }
 }
 
-pub fn error_message(error: impl std::fmt::Display) -> String {
+pub fn error_message(error: impl Display) -> String {
     error.to_string()
 }
 
 pub async fn probe_personal_duckdb(
-    database: &zipeek_services::database::DatabaseService,
+    database: &DatabaseService,
     document: &Document,
 ) -> Result<String, String> {
     if super::database::backend::selected()? == super::database::backend::DatabaseBackend::Native {
@@ -102,7 +106,7 @@ pub async fn probe_personal_duckdb(
             rows.len()
         ));
     }
-    zipeek_db::wasm::PersonalDbProbe::run(document)
+    PersonalDbProbe::run(document)
         .await
         .map(|report| report.message())
         .map_err(|error| error.to_string())
@@ -115,7 +119,7 @@ pub enum PersonalDeletionError {
     SnapshotAfterCategories(String),
 }
 
-impl std::fmt::Display for PersonalDeletionError {
+impl Display for PersonalDeletionError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::InvalidSelection(message) => {

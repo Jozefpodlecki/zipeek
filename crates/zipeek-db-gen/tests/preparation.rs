@@ -1,3 +1,5 @@
+use zipeek_db::native::Parameters;
+
 use std::{
     error::Error,
     fs,
@@ -262,7 +264,7 @@ fn prepared_database_exposes_structured_sense_qualifiers() -> Result<(), Box<dyn
     let prepared = prepare(&fixture.manifest())?;
     let mut result = prepared.database().connection().query(
         "SELECT qualifier_kind, qualifier_code, source_annotation FROM sense_qualifiers WHERE word_id = 999",
-        zipeek_db::native::Parameters::None,
+        Parameters::None,
     )?;
     assert!(result.next_chunk()?.is_none());
     Ok(())

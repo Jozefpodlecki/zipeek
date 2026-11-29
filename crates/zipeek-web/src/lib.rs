@@ -36,6 +36,8 @@ mod services;
 mod setup;
 #[cfg(target_arch = "wasm32")]
 pub mod theme;
+#[cfg(target_arch = "wasm32")]
+mod theme_motion;
 
 #[cfg(target_arch = "wasm32")]
 pub use app::*;

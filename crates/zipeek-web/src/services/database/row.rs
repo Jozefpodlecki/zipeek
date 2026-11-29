@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use zipeek_core::HskLevelError;
 use zipeek_core::{Word, WordId};
 
 use super::DbError;
@@ -30,12 +31,12 @@ impl TryFrom<WordRow> for Word {
             .hsk2_level
             .map(TryInto::try_into)
             .transpose()
-            .map_err(|error: zipeek_core::HskLevelError| invalid(error.to_string()))?;
+            .map_err(|error: HskLevelError| invalid(error.to_string()))?;
         let hsk3_level = row
             .hsk3_level
             .map(TryInto::try_into)
             .transpose()
-            .map_err(|error: zipeek_core::HskLevelError| invalid(error.to_string()))?;
+            .map_err(|error: HskLevelError| invalid(error.to_string()))?;
         if row.simplified.trim().is_empty() || row.pinyin.trim().is_empty() {
             return Err(invalid("blank headword or pinyin".to_owned()));
         }

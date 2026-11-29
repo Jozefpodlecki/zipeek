@@ -1,4 +1,5 @@
 use wasm_bindgen::JsCast;
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
 use crate::{
@@ -28,7 +29,7 @@ pub(super) fn listening_settings(props: &ListeningSettingsProps) -> Html {
         Callback::from(move |event: Event| {
             if let Some(input) = event
                 .target()
-                .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+                .and_then(|target| target.dyn_into::<HtmlInputElement>().ok())
             {
                 if let Some(value) = select_visibility(&input.value()) {
                     dispatch.emit(PracticeSetupAction::SetListeningPinyin(value));
@@ -41,7 +42,7 @@ pub(super) fn listening_settings(props: &ListeningSettingsProps) -> Html {
         Callback::from(move |event: Event| {
             if let Some(input) = event
                 .target()
-                .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+                .and_then(|target| target.dyn_into::<HtmlInputElement>().ok())
             {
                 if let Some(value) = select_visibility(&input.value()) {
                     dispatch.emit(PracticeSetupAction::SetListeningMeaning(value));
@@ -54,7 +55,7 @@ pub(super) fn listening_settings(props: &ListeningSettingsProps) -> Html {
         Callback::from(move |event: Event| {
             if let Some(input) = event
                 .target()
-                .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+                .and_then(|target| target.dyn_into::<HtmlInputElement>().ok())
             {
                 dispatch.emit(PracticeSetupAction::SetListeningAutoplay(input.checked()));
             }

@@ -74,14 +74,15 @@ pub(super) async fn run_transaction<T>(
     }
 }
 
-
 pub(super) async fn finish_session<T>(
     session: DbSession,
     result: Result<T, DbError>,
 ) -> Result<T, DbError> {
     let closed = session.close().await;
     if let (Err(error), Err(close_error)) = (&result, &closed) {
-        log::warn!("Personal storage operation failed: {error}; session cleanup also failed: {close_error}");
+        log::warn!(
+            "Personal storage operation failed: {error}; session cleanup also failed: {close_error}"
+        );
     }
     combine_session_result(result, closed)
 }
@@ -112,10 +113,8 @@ mod session_tests {
 
     #[test]
     fn reports_close_error_after_successful_operation() {
-        let result: Result<(), DbError> = combine_session_result(
-            Ok(()),
-            Err(DbError::Decode("close failed".into())),
-        );
+        let result: Result<(), DbError> =
+            combine_session_result(Ok(()), Err(DbError::Decode("close failed".into())));
         assert!(matches!(result, Err(DbError::Decode(message)) if message == "close failed"));
     }
 }

@@ -4,6 +4,7 @@ use super::super::{
     surface::ExerciseSurface,
 };
 use super::order;
+use crate::hooks::use_app_environment;
 use crate::services::{ai, translation_instance::canonical_tile_positions};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -21,7 +22,7 @@ pub(super) struct TranslationPracticeProps {
 
 #[function_component(TranslationPractice)]
 pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
-    let ai_client = crate::hooks::use_app_environment().ai;
+    let ai_client = use_app_environment().ai;
     let selected = use_state(Vec::<usize>::new);
     let evaluation = use_state(|| None::<Result<Evaluation, String>>);
     let evaluating = use_state(|| false);

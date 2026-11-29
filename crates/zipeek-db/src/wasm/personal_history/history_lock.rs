@@ -1,5 +1,10 @@
 use js_sys::{Object, Promise, Reflect};
-use std::{cell::RefCell, future::{Future, poll_fn}, rc::Rc, task::{Poll, Waker}};
+use std::{
+    cell::RefCell,
+    future::{Future, poll_fn},
+    rc::Rc,
+    task::{Poll, Waker},
+};
 use wasm_bindgen::{JsCast, JsValue, prelude::*};
 use wasm_bindgen_futures::{future_to_promise, spawn_local};
 use web_sys::Document;
@@ -48,16 +53,21 @@ impl HistoryLock {
                 Ok(JsValue::UNDEFINED)
             })
         });
-        let completion = Rc::new(RefCell::new(Completion { result: None, waker: None }));
+        let completion = Rc::new(RefCell::new(Completion {
+            result: None,
+            waker: None,
+        }));
         let finished = completion.clone();
         let document = self.document.clone();
         spawn_local(async move {
             let locked = with_history_lock(&document, callback.as_ref().unchecked_ref())
                 .await
                 .map_err(|error| js_error(operation_name, error));
-            let result = locked.and_then(|_| completed.borrow_mut().take().ok_or_else(|| DbError::Decode(
-                "History operation completed without a Rust result".into(),
-            ))?);
+            let result = locked.and_then(|_| {
+                completed.borrow_mut().take().ok_or_else(|| {
+                    DbError::Decode("History operation completed without a Rust result".into())
+                })?
+            });
             let waker = {
                 let mut finished = finished.borrow_mut();
                 finished.result = Some(result);
@@ -75,7 +85,8 @@ impl HistoryLock {
                 completion.waker = Some(context.waker().clone());
                 Poll::Pending
             }
-        }).await
+        })
+        .await
     }
 }
 
@@ -85,7 +96,9 @@ pub(in crate::wasm) async fn with_history_lock(
 ) -> Result<JsValue, JsValue> {
     use super::super::browser_api::{args, call, method, property};
 
-    let window = document.default_view().ok_or_else(|| JsValue::from_str("History document has no window"))?;
+    let window = document
+        .default_view()
+        .ok_or_else(|| JsValue::from_str("History document has no window"))?;
     let global = window.as_ref();
     let secure = property(global, "isSecureContext")?.as_bool() == Some(true);
     let navigator = property(global, "navigator")?;

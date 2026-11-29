@@ -1,12 +1,22 @@
+use crate::HarnessResult;
+use crate::harness::AppRoute;
+use crate::js_scripts::page_objects::BROWSER_ELEMENT_INSIDE_VIEWPORT_01;
+use crate::js_scripts::page_objects::BROWSER_HORIZONTAL_OVERFLOW_PIXELS_01;
+use crate::js_scripts::page_objects::BROWSER_LOCAL_STORAGE_01;
+use crate::js_scripts::page_objects::BROWSER_NAVIGATE_HASH_01;
+use crate::js_scripts::page_objects::BROWSER_NO_HORIZONTAL_OVERFLOW_01;
+use crate::js_scripts::page_objects::BROWSER_PREFERENCE_01;
+use crate::js_scripts::page_objects::BROWSER_REMOVE_LOCAL_STORAGE_01;
+use crate::js_scripts::page_objects::BROWSER_SET_LOCAL_STORAGE_01;
+use crate::js_scripts::page_objects::BROWSER_SET_PREFERENCE_01;
+use crate::js_scripts::page_objects::BROWSER_WAIT_FOR_HASH_ROUTE_01;
+
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
 
 pub async fn set_local_storage(driver: &WebDriver, key: &str, value: &str) -> WebDriverResult<()> {
     driver
-        .execute(
-            crate::js_scripts::page_objects::BROWSER_SET_LOCAL_STORAGE_01,
-            vec![key.into(), value.into()],
-        )
+        .execute(BROWSER_SET_LOCAL_STORAGE_01, vec![key.into(), value.into()])
         .await?;
     Ok(())
 }
@@ -22,20 +32,14 @@ pub async fn seed_default_preferences(driver: &WebDriver) -> WebDriverResult<()>
 
 pub async fn remove_local_storage(driver: &WebDriver, key: &str) -> WebDriverResult<()> {
     driver
-        .execute(
-            crate::js_scripts::page_objects::BROWSER_REMOVE_LOCAL_STORAGE_01,
-            vec![key.into()],
-        )
+        .execute(BROWSER_REMOVE_LOCAL_STORAGE_01, vec![key.into()])
         .await?;
     Ok(())
 }
 
 pub async fn local_storage(driver: &WebDriver, key: &str) -> WebDriverResult<Option<String>> {
     driver
-        .execute(
-            crate::js_scripts::page_objects::BROWSER_LOCAL_STORAGE_01,
-            vec![key.into()],
-        )
+        .execute(BROWSER_LOCAL_STORAGE_01, vec![key.into()])
         .await?
         .convert::<Option<String>>()
 }
@@ -58,21 +62,15 @@ pub async fn focused_element_has_id(driver: &WebDriver, id: &str) -> WebDriverRe
 
 pub async fn no_horizontal_overflow(driver: &WebDriver) -> WebDriverResult<bool> {
     driver
-        .execute(
-            crate::js_scripts::page_objects::BROWSER_NO_HORIZONTAL_OVERFLOW_01,
-            vec![],
-        )
+        .execute(BROWSER_NO_HORIZONTAL_OVERFLOW_01, vec![])
         .await?
         .convert::<bool>()
 }
 
-pub async fn navigate_hash(driver: &WebDriver, route: &str) -> crate::HarnessResult<()> {
-    let target = crate::harness::AppRoute::from_deep_link(route)?.hash_path();
+pub async fn navigate_hash(driver: &WebDriver, route: &str) -> HarnessResult<()> {
+    let target = AppRoute::from_deep_link(route)?.hash_path();
     driver
-        .execute(
-            crate::js_scripts::page_objects::BROWSER_NAVIGATE_HASH_01,
-            vec![format!("#{target}").into()],
-        )
+        .execute(BROWSER_NAVIGATE_HASH_01, vec![format!("#{target}").into()])
         .await?;
     wait_for_hash_route(driver, &target).await?;
     Ok(())
@@ -80,15 +78,12 @@ pub async fn navigate_hash(driver: &WebDriver, route: &str) -> crate::HarnessRes
 
 pub async fn element_inside_viewport(driver: &WebDriver, selector: &str) -> WebDriverResult<bool> {
     driver
-        .execute(
-            crate::js_scripts::page_objects::BROWSER_ELEMENT_INSIDE_VIEWPORT_01,
-            vec![selector.into()],
-        )
+        .execute(BROWSER_ELEMENT_INSIDE_VIEWPORT_01, vec![selector.into()])
         .await?
         .convert::<bool>()
 }
 
-pub async fn saved_word_sets(driver: &WebDriver) -> crate::HarnessResult<Vec<serde_json::Value>> {
+pub async fn saved_word_sets(driver: &WebDriver) -> HarnessResult<Vec<serde_json::Value>> {
     let raw = local_storage(driver, "zipeek.user_word_sets.v1")
         .await?
         .ok_or("Word Sets were not saved to browser storage")?;
@@ -98,10 +93,7 @@ pub async fn saved_word_sets(driver: &WebDriver) -> crate::HarnessResult<Vec<ser
 
 pub async fn horizontal_overflow_pixels(driver: &WebDriver) -> WebDriverResult<i64> {
     driver
-        .execute(
-            crate::js_scripts::page_objects::BROWSER_HORIZONTAL_OVERFLOW_PIXELS_01,
-            vec![],
-        )
+        .execute(BROWSER_HORIZONTAL_OVERFLOW_PIXELS_01, vec![])
         .await?
         .convert::<i64>()
 }
@@ -112,10 +104,7 @@ pub async fn set_preference(
     value: serde_json::Value,
 ) -> WebDriverResult<()> {
     driver
-        .execute(
-            crate::js_scripts::page_objects::BROWSER_SET_PREFERENCE_01,
-            vec![field.into(), value],
-        )
+        .execute(BROWSER_SET_PREFERENCE_01, vec![field.into(), value])
         .await?;
     Ok(())
 }
@@ -125,15 +114,12 @@ pub async fn preference(
     field: &str,
 ) -> WebDriverResult<Option<serde_json::Value>> {
     driver
-        .execute(
-            crate::js_scripts::page_objects::BROWSER_PREFERENCE_01,
-            vec![field.into()],
-        )
+        .execute(BROWSER_PREFERENCE_01, vec![field.into()])
         .await?
         .convert::<Option<serde_json::Value>>()
 }
 
-pub async fn dictionary_row_count(driver: &WebDriver) -> crate::HarnessResult<u32> {
+pub async fn dictionary_row_count(driver: &WebDriver) -> HarnessResult<u32> {
     let element = driver
         .query_named(
             "[data-database-state='ready'][data-database-rows]",
@@ -153,14 +139,11 @@ pub async fn dictionary_row_count(driver: &WebDriver) -> crate::HarnessResult<u3
     Ok(count)
 }
 
-pub async fn wait_for_hash_route(driver: &WebDriver, expected: &str) -> crate::HarnessResult<()> {
+pub async fn wait_for_hash_route(driver: &WebDriver, expected: &str) -> HarnessResult<()> {
     let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
     loop {
         let actual = driver
-            .execute(
-                crate::js_scripts::page_objects::BROWSER_WAIT_FOR_HASH_ROUTE_01,
-                vec![],
-            )
+            .execute(BROWSER_WAIT_FOR_HASH_ROUTE_01, vec![])
             .await?
             .convert::<String>()?;
         if actual.trim_start_matches('#') == expected {
@@ -178,7 +161,7 @@ pub async fn wait_for_hash_route(driver: &WebDriver, expected: &str) -> crate::H
 pub async fn persisted_json(
     driver: &WebDriver,
     key: &str,
-) -> crate::HarnessResult<Option<serde_json::Value>> {
+) -> HarnessResult<Option<serde_json::Value>> {
     let raw = local_storage(driver, key).await?;
     raw.map(|text| {
         serde_json::from_str::<serde_json::Value>(&text)
