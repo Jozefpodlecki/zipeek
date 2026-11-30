@@ -319,9 +319,9 @@ pub fn inspect_file(path: &Path) -> Result<OnnxModelReport, String> {
 mod tests {
     use std::fs::write;
 
+    use super::*;
     use std::fs::{create_dir, read, remove_dir_all};
     use std::time::SystemTime;
-    use super::*;
 
     fn varint(mut value: u64) -> Vec<u8> {
         let mut bytes = Vec::new();
@@ -550,6 +550,9 @@ pub fn export_embedded_initializers(
 
 #[cfg(test)]
 mod export_tests {
+    use std::fs::{create_dir, read, remove_dir_all, write};
+    use std::time::SystemTime;
+
     use super::*;
 
     fn encode_field(id: u64, bytes: &[u8]) -> Vec<u8> {

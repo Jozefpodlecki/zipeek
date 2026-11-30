@@ -13,7 +13,7 @@ pub(super) fn render_result(result: &QueryResult) -> Html {
             html! { <p role="status" class="flex items-center gap-2 text-sm text-muted"><Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16" class="animate-spin motion-reduce:animate-none" />{"Executing query"}</p> }
         }
         QueryResult::Failed(message) => {
-            html! { <p role="alert" data-debug-sql-error="" class="flex items-start gap-2 text-sm text-red-400"><Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="17" height="17" />{message}</p> }
+            html! { <p role="alert" data-debug-sql-error="" class="flex items-start gap-2 text-sm text-foreground"><Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="17" height="17" />{message}</p> }
         }
         QueryResult::Ready(rows) if rows.is_empty() => {
             html! { <p role="status" class="text-sm text-muted">{"No rows returned"}</p> }
@@ -28,8 +28,8 @@ pub(super) fn render_result(result: &QueryResult) -> Html {
                 <div data-debug-sql-results="" class="space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <span role="status" class="text-xs text-muted">{format!("{} rows (limit {MAX_ROWS})", rows.len())}</span>
-                        <a data-debug-sql-export="" href={csv_url} download="zipeek-dictionary-preview.csv" title="Export displayed rows as CSV" class="inline-flex min-h-9 items-center gap-2 rounded-md border border-line px-3 text-xs font-medium hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
-                            <Icon data={IconData::LUCIDE_DOWNLOAD} width="15" height="15" />{"CSV"}
+                        <a data-debug-sql-export="" href={csv_url} download="zipeek-dictionary-preview.csv" title="Export displayed rows as CSV" aria-label="Export displayed rows as CSV" class="inline-flex size-9 items-center justify-center rounded-md border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
+                            <Icon data={IconData::LUCIDE_DOWNLOAD} width="16" height="16" />
                         </a>
                     </div>
                     <div class="overflow-x-auto rounded-md border border-line">

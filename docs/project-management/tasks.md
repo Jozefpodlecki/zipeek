@@ -1,3 +1,64 @@
+## R711 Learning Simulator (approved, staged implementation)
+
+- [x] Add an isolated deterministic historical scenario engine and Diagnostics configuration/preview tab.
+- [x] Implement exact seven-day Hanzi/word recognition distribution and validation with three sessions and ten qualifying credits per day.
+- [ ] Bind simulated identities to actual vocabulary-course, Hanzi, radical and grammar catalogue IDs.
+- [ ] Implement one atomic repeated-run personal DuckDB replacement workflow for browser and native backends, including preservation on failure, clean staging, independent ledger identities and synthetic provenance. No confirmation dialog is required for this development tab.
+- [ ] Integrate generated persistent history into Stats using real evidence projections and distinguish recognition from verified proficiency; remove or migrate independent Stats fixture generation.
+- [ ] Connect course-specific character/radical reveal percentages to validated persisted progress, without changing the approved mosaic geometry.
+- [ ] Add scale/performance tests, timezone policy and award-day edge cases, WASM/native/desktop acceptance and formatting/Clippy verification.
+
+## R711 async generator boundary verification
+
+- [x] Remove nested generator/CLI Tokio runtimes and propagate async through artifact and command entry points.
+- [x] Convert affected integration tests to async.
+- [ ] Run `cargo fmt --all -- --check`, `cargo test --locked -p zipeek-db-gen`, and `cargo test --locked -p zipeek-cli`.
+- [ ] Run strict Clippy and confirm artifact behavior and output determinism.
+
+## R711 artifact integration fixture repair (blocked on verification)
+
+- [x] Correct the stale character-readings SQL-location assertion after query extraction.
+- [ ] Create complete, checksum-verified minimal source fixtures for artifact integration tests without relaxing required-source validation.
+- [ ] Revalidate the zero-row dictionary contract with a genuinely empty CEDICT fixture.
+- [ ] Verify snapshot/table expectations against the current schema and add behavioral assertions rather than Rust-source string matching.
+- [ ] Run `cargo test --locked -p zipeek-db-gen --test artifact` and the full generator release gate on Windows.
+
+## R711 dictionary persistence refactor (approved, WIP)
+
+- [x] Extract named SQL constants, typed derived sense records and persistence repository from dictionary storage.
+- [x] Limit derived display, qualifier and relation allocation to one 256-row source-sense batch.
+- [ ] Run locked dictionary, artifact and full generator tests plus formatting and Clippy checks.
+- [ ] Confirm data and artifact determinism against the previous implementation before acceptance.
+- [ ] Continue with proverb provenance and artifact failure-recovery review.
+
+## R711 database generator persistence review (approved, WIP)
+
+- [x] Move Unicode persistence SQL to named multiline queries and use a focused borrowed connection repository.
+- [x] Make Unicode import transactional with rollback diagnostics and bounded borrowed parameters.
+- [x] Apply the same batching, transaction and repository boundaries to Hanzi Writer references.
+- [x] Add integration regression tests for persistence and rollback/retry behavior.
+- [ ] Run locked generator integration tests, rustfmt and strict Clippy; fix any compiler or behavior regressions.
+- [ ] Profile DuckDB batch throughput before changing the shared 256-row default.
+- [ ] Review proverb and dictionary persistence for further opportunities after measurement; avoid speculative ORM abstractions.
+
+## Remaining synchronous ZIP dependency removal (approved, WIP)
+
+- [x] Convert E2E evidence export to an async ZIP writer module, retain manifest semantics and filtering.
+- [x] Convert Unicode in-memory member extraction to `async_zip`, preserving size, CRC and SHA-256 verification.
+- [x] Replace `zip` use in CLI archive and evidence tests and remove direct manifest dependencies.
+- [ ] Resolve and commit the root Cargo.lock using the configured toolchain and registry.
+- [ ] Run Rustfmt, locked CLI/DB generator tests, strict Clippy, and archive interoperability/regression checks.
+- [ ] Verify remaining transitive dependency graph (`cargo tree -i zip`) before claiming `zip` is fully removed.
+
+## CLI asynchronous source ZIP migration (approved, WIP)
+
+- [x] Convert archive pack/unpack I/O to `async_zip` and Tokio-copy adapters.
+- [x] Replace globally buffered path collection in pack with a deterministic async file cursor.
+- [x] Introduce typed `ArchiveError` for pack/unpack internals; retain existing shared CLI error ABI for other commands.
+- [ ] Regenerate the root `Cargo.lock` with Rust Cargo after obtaining registry access.
+- [ ] Run rustfmt, locked CLI tests and Clippy; resolve any compilation and regression failures.
+- [ ] Test ZIP interoperability, CRC corruption, extraction size limits, path collisions and rollback with current toolchain.
+
 ## Desktop LAN multiplayer (approved, WIP)
 
 - [x] Establish native Tauri multiplayer room lifecycle and typed lobby protocol.
@@ -38,7 +99,7 @@ The approved Tauri shutdown compiler fix and supplied proverb importer are recor
 
 - [x] Read and verify the Unicode Unihan ZIP directly in Rust with a pinned member hash.
 - [x] Remove the Python Unicode input preparation prerequisite and derived manifest entry.
-- [ ] Run locked native Cargo compilation/tests and database-generation commands, then verify radical and stroke row counts.
+- [x] Locked native generator tests, full regeneration/read-only reopening and radical/stroke row-count audit passed on 2026-11-30; see [completed migration](../archive-history/completed/2026-11-30.md#direct-hanzi-writer-json-database-migration).
 
 ## R710 Hanzi Writing workspace refactor (WIP)
 
@@ -438,9 +499,9 @@ R706 WIP: SpeechService now owns browser synthesis, request/cooldown state, utte
 
 - [x] Document existing source inventory, schema relations and generator provenance contract.
 - [x] Define additive empty SQL schema for radicals, components, stroke references, expressions and source provenance.
-- [ ] Confirm remaining radical/decomposition data sources and licence/notice obligations. The supplied proverb corpus and its notices were approved on 2026-11-29.
+- [ ] Select and approve a component-decomposition source and its licence/notice obligations. Unicode radicals are pinned; Hanzi Writer geometry and Arphic attribution were approved and integrated on 2026-11-30. The supplied proverb corpus and notices were approved on 2026-11-29.
 - [ ] Implement typed importers, source coverage checks, CC-CEDICT refinement and deterministic source-linked data snapshots.
-- [ ] Import Hanzi Writer geometry and switch Hanzi Writing and viewer to typed database lookup.
+- [ ] Complete remaining native Tauri stroke-lookup and standalone reference-viewer interaction acceptance. Direct JSON import, native/read-only validation, dictionary installation and root/Pages writing/database acceptance are recorded in [completed work](../archive-history/completed/2026-11-30.md#direct-hanzi-writer-json-database-migration).
 - [ ] Regenerate/install DuckDB through verified CLI; compare compression/load/query metrics.
 - [ ] Validate schema with native generator, WASM, Rust tests, browser E2E, attribution and path checks.
 
@@ -449,6 +510,14 @@ R706 WIP: SpeechService now owns browser synthesis, request/cooldown state, utte
 - [x] Pin Unicode 17.0.0 radical, Unihan and licence inputs in the existing generator manifest.
 - [x] Add deterministic source preparation and radical/stroke-count importer with unit tests.
 - [x] Keep manual CC-CEDICT refinement and classifier population separate from Unicode radical ingestion.
-- [ ] Run native Cargo check/tests and full DuckDB regeneration against pinned Unicode sources.
-- [ ] Verify runtime radical queries and source licence placement in installed artifact.
+- [x] Native generator checks/tests and full DuckDB regeneration against pinned Unicode sources passed on 2026-11-30; counts are in [completed migration](../archive-history/completed/2026-11-30.md#direct-hanzi-writer-json-database-migration).
+- [ ] Browser-verify Courses radical queries. Installed radical counts and Unicode notice placement passed native audit on 2026-11-30.
 - [ ] Implement classifier import from source-attested CC-CEDICT and subsequently reviewed JSONL.
+## Compiler repair follow-up verification (2026-11-30)
+
+- [ ] Resolve existing exercise runtime failures: `cloud_match::tests::unlimited_lives_keep_mistakes_and_finish_after_all_waves`, `practice_draft::tests::local_vocabulary_session_support_requires_fixed_count_and_hosted_types`, and `sentence_builder::tests::session_uses_distinct_prompts_for_twenty_steps`. Compiler repair changes only test imports in the affected domain files.
+- [ ] Resolve existing AI server runtime failures: `completion::tests::complete_stream_emits_stop_and_done`, `llama_cpp::scene_output::tests::grammar_covers_nested_array_objects_and_enum_strings`, and `request::tests::accepts_only_the_exact_image_scene_schema`.
+- [ ] Complete the existing Characters route-matrix coverage gap: `route_matrix_tracks_all_declared_paths` compiles again and fails because `/courses/characters` has no matrix entry. Preserve the assertion.
+- [ ] Reconcile repository-wide Rustfmt drift and Clippy findings in a separately scoped cleanup. `cargo fmt --all -- --check` fails on existing formatting; WASM web Clippy with `-D warnings` stops in core, pedagogy and database dependencies. Compiler repair formats only its affected Rust files.
+
+- [ ] Reconcile existing `settings_diagnostics` Chrome tests with settings font controls and tabbed diagnostics. The normal-permission compiler-repair retry opened Chrome but failed on `[data-hanzi-font-options]` and `[data-duckdb-diagnostics]`; diagnostics remained on Overview while the test expected DuckDB-tab content. Root evidence: `target/e2e/root-27508-1796047150183918300`. SQL inspector interactions and Pages-base browser acceptance remain unverified.

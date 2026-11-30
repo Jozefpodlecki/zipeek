@@ -48,6 +48,13 @@ fn reminder_inventory(
     }
 }
 
+fn progress_percent(current: usize, total: usize) -> usize {
+    if total == 0 {
+        return 0;
+    }
+    current.min(total).saturating_mul(100) / total
+}
+
 #[function_component(SessionReminder)]
 pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
     let store = use_practice_session_store();
@@ -84,6 +91,14 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
         .map(|session| Route::LocalPracticeSession {
             id: session.id.clone(),
         });
+
+    let progress = inventory.stored.as_ref().and_then(|session| {
+        if session.session_mode.is_endless() || session.steps.is_empty() {
+            return None;
+        }
+        let current = session.current.min(session.steps.len());
+        Some((current, session.steps.len(), progress_percent(current, session.steps.len())))
+    });
 
     let on_remove_session = {
         let inventory = inventory.clone();
@@ -142,29 +157,18 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
         <aside
             data-unfinished-session=""
             aria-label="Saved practice session"
-            class="fixed right-5 top-5 z-50 w-[min(26rem,calc(100vw-2rem))] rounded-3xl border border-line bg-surface/95 p-5 shadow-2xl backdrop-blur"
+            class="fixed right-5 top-5 z-50 w-[min(32rem,calc(100vw-2rem))] rounded-3xl border border-line bg-surface/95 p-4 shadow-2xl backdrop-blur"
         >
-            <div class="flex items-start justify-between gap-3">
-                <div class="space-y-1">
-                    <h2 class="text-lg font-bold">{if completed { "Practice results awaiting recovery" } else { "Practice session in progress" }}</h2>
-                    {if let Some(session) = &inventory.stored {
-                        html! { <p class="text-sm text-muted">
-                            {if completed {
-                                "Your completed session is still stored. Recover the results or remove the saved session.".to_owned()
-                            } else {
-                                format!("{} / {}", session.current, session.steps.len())
-                            }}
-                        </p> }
-                    } else {
-                        Html::default()
-                    }}
-                </div>
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-base font-bold">
+                    {if completed { "Practice complete" } else { "Practice in progress" }}
+                </h2>
                 <button
                     type="button"
                     aria-label="Dismiss session reminder"
                     title="Dismiss"
                     onclick={on_dismiss}
-                    class="flex size-9 items-center justify-center rounded-lg text-muted transition hover:bg-raised hover:text-ink"
+                    class="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 >
                     <Icon data={IconData::LUCIDE_X} width="18" height="18" />
                 </button>
@@ -176,68 +180,95 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
                 Html::default()
             }}
 
-            <div class="mt-5 flex items-center justify-between gap-3">
-                <div class="flex flex-wrap gap-2">
-                    {if let Some(resume) = resume {
-                        html! {
-                            <Link<Route>
-                                to={resume}
-                                classes="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-action px-4 py-2 font-semibold text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
-                            >
-                                <Icon data={IconData::LUCIDE_PLAY} width="17" height="17" />
-                                {if completed { "Recover" } else { "Resume" }}
-                            </Link<Route>>
-                        }
-                    } else {
-                        Html::default()
-                    }}
-                </div>
-                <div class="flex items-center gap-2">
-                    {if inventory.invalid_records > 0 {
-                        html! {
-                            <>
-                                <button
-                                    type="button"
-                                    onclick={on_reload.clone()}
-                                    class={icon_button_classes}
-                                    title="Retry checking saved sessions"
-                                    aria-label="Retry checking saved sessions"
-                                    data-practice-recovery-refresh=""
-                                >
-                                    <Icon data={IconData::LUCIDE_REFRESH_CW} width="18" height="18" />
-                                </button>
-                                <button
-                                    type="button"
-                                    onclick={on_clear_invalid.clone()}
-                                    class={icon_button_classes}
-                                    title="Delete broken saved sessions"
-                                    aria-label="Delete broken saved sessions"
-                                    data-practice-recovery-clear-invalid=""
-                                >
-                                    <Icon data={IconData::LUCIDE_TRASH_2} width="18" height="18" />
-                                </button>
-                            </>
-                        }
-                    } else {
-                        Html::default()
-                    }}
-                    {if inventory.stored.is_some() {
-                        html! {
+            <div class="mt-3 flex items-center gap-2.5">
+                {if let Some((current, total, percent)) = progress {
+                    let count = format!("{current} / {total}");
+                    html! {
+                        <div
+                            class="relative h-11 min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-raised"
+                            role="progressbar"
+                            aria-label="Practice progress"
+                            aria-valuemin="0"
+                            aria-valuemax={total.to_string()}
+                            aria-valuenow={current.to_string()}
+                            aria-valuetext={format!("{current} of {total} exercises completed")}
+                            data-practice-reminder-progress=""
+                        >
+                            <div
+                                class="h-full rounded-xl bg-brand-action transition-[width] duration-300"
+                                style={format!("width: {percent}%")}
+                            />
+                            <span class="absolute inset-0 flex items-center justify-center text-sm font-semibold text-ink">
+                                {count}
+                            </span>
+                        </div>
+                    }
+                } else if inventory.stored.is_some() {
+                    html! {
+                        <div class="flex h-11 min-w-0 flex-1 items-center justify-center rounded-xl border border-line bg-raised px-3 text-sm font-medium text-muted">
+                            {"Endless practice"}
+                        </div>
+                    }
+                } else {
+                    Html::default()
+                }}
+                {if let Some(resume) = resume {
+                    html! {
+                        <Link<Route>
+                            to={resume}
+                            classes="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-action text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
+                        >
+                            <Icon data={IconData::LUCIDE_PLAY} width="20" height="20" />
+                            <span class="sr-only">{if completed { "View practice results" } else { "Resume practice" }}</span>
+                        </Link<Route>>
+                    }
+                } else {
+                    Html::default()
+                }}
+                {if inventory.stored.is_some() {
+                    html! {
+                        <button
+                            type="button"
+                            onclick={on_remove_session.clone()}
+                            class={icon_button_classes}
+                            title="Delete saved session"
+                            aria-label="Delete saved session"
+                            data-practice-recovery-discard=""
+                        >
+                            <Icon data={IconData::LUCIDE_TRASH_2} width="19" height="19" />
+                        </button>
+                    }
+                } else {
+                    Html::default()
+                }}
+                {if inventory.invalid_records > 0 {
+                    html! {
+                        <>
                             <button
                                 type="button"
-                                onclick={on_remove_session.clone()}
+                                onclick={on_reload.clone()}
                                 class={icon_button_classes}
-                                title="Delete saved session"
-                                aria-label="Delete saved session"
-                                data-practice-recovery-discard=""
+                                title="Retry checking saved sessions"
+                                aria-label="Retry checking saved sessions"
+                                data-practice-recovery-refresh=""
+                            >
+                                <Icon data={IconData::LUCIDE_REFRESH_CW} width="18" height="18" />
+                            </button>
+                            <button
+                                type="button"
+                                onclick={on_clear_invalid.clone()}
+                                class={icon_button_classes}
+                                title="Delete broken saved sessions"
+                                aria-label="Delete broken saved sessions"
+                                data-practice-recovery-clear-invalid=""
                             >
                                 <Icon data={IconData::LUCIDE_TRASH_2} width="18" height="18" />
                             </button>
-                        }
-                    } else {
-                        Html::default()
-                    }}
-                </div>
+                        </>
+                    }
+                } else {
+                    Html::default()
+                }}
             </div>
 
             {if let Some(message) = &*error {
@@ -251,7 +282,14 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
 
 #[cfg(test)]
 mod tests {
-    use super::reminder_identity;
+    use super::{progress_percent, reminder_identity};
+
+    #[test]
+    fn reminder_progress_is_bounded() {
+        assert_eq!(progress_percent(5, 8), 62);
+        assert_eq!(progress_percent(9, 8), 100);
+        assert_eq!(progress_percent(0, 0), 0);
+    }
 
     #[test]
     fn failed_inventory_discards_stale_recoverable_session() {

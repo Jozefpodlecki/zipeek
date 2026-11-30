@@ -30,6 +30,7 @@ hashbrown = { version = "0.17.1", features = ["serde"] }
 thiserror = { workspace = true }
 animato = { version = "1.7.3", features = ["path", "physics", "color"] }
 zipeek-core = { path = "../zipeek-core" }
+zipeek-simulator = { path = "../zipeek-simulator" }
 zipeek-exercises = { path = "../zipeek-exercises" }
 zipeek-docs = { path = "../zipeek-docs" }
 zipeek-pedagogy = { path = "../zipeek-pedagogy" }
@@ -83,6 +84,9 @@ features = [
     "Url",
     "DedicatedWorkerGlobalScope",
     "MessageEvent",
+    "WebSocket",
+    "Event",
+    "Url",
     "StorageEvent",
     "BroadcastChannel"
 ]

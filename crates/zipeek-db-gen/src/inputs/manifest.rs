@@ -22,6 +22,8 @@ pub(super) struct InputManifest {
 #[derive(Debug, Deserialize)]
 pub(super) struct Source {
     pub name: String,
+    #[serde(default)]
+    pub file_index: bool,
     #[serde(flatten)]
     pub file: PinnedFile,
     pub size_bytes: u64,

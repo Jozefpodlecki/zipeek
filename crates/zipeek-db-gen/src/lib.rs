@@ -6,7 +6,7 @@
 pub mod artifact;
 mod bulk;
 pub mod cedict_classifications;
-pub mod database;
+pub use zipeek_db::native as database;
 mod generator;
 pub mod import;
 pub mod inputs;
@@ -15,6 +15,7 @@ mod policy;
 pub mod proverbs;
 pub mod schema;
 pub mod search;
+pub mod strokes;
 pub mod unicode;
 
 pub use generator::{GeneratorError, PreparedGeneration, import_primary, prepare};

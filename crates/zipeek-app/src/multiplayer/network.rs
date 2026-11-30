@@ -111,7 +111,7 @@ pub async fn host(state: Arc<Mutex<RoomState>>, room_id: &str, title: &str, max_
 }
 
 async fn handle_guest(state: Arc<Mutex<RoomState>>, connection: iroh::endpoint::Connection) -> Result<(), String> {
-    let peer_id = connection.remote_id().map_err(|error| error.to_string())?.to_string();
+    let peer_id = connection.remote_id().to_string();
     let (mut tx, mut rx) = connection.accept_bi().await.map_err(|error| error.to_string())?;
     let raw = rx.read_to_end(4096).await.map_err(|error| error.to_string())?;
     let response = match protocol::decode(&raw)? {

@@ -10,16 +10,16 @@ use zipeek_geo_assets::areacity::fetch as fetch_areacity;
 use zipeek_geo_assets::build as build_geoboundaries;
 use zipeek_geo_assets::fetch as fetch_geoboundaries;
 
-use std::io::Error as IoError;
 use chrono::NaiveDate;
 use chrono::NaiveTime;
-use std::process::ExitCode;
+use std::io::Error as IoError;
 use std::path::Path;
+use std::process::ExitCode;
 
+use chrono::Utc;
 use std::env::var_os;
 use std::fs::read_dir;
 use std::io::ErrorKind;
-use chrono::Utc;
 
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
@@ -176,11 +176,6 @@ pub enum HanziCommand {
         #[arg(long)]
         force: bool,
     },
-    PrepareReferences {
-        input: PathBuf,
-        output: PathBuf,
-        license: PathBuf,
-    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -243,17 +238,7 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
             HanziCommand::Prepare { force } => {
                 let count = hanzi::prepare_from_upstream(&root, force)
                     .map_err(|error| CliError::command("hanzi prepare", error))?;
-                println!("Ready: {count} Hanzi reference assets");
-                Ok(())
-            }
-            HanziCommand::PrepareReferences {
-                input,
-                output,
-                license,
-            } => {
-                let count = hanzi::prepare_references(&input, &output, &license)
-                    .map_err(|error| CliError::command("hanzi prepare-references", error))?;
-                println!("Packaged {count} Hanzi reference assets");
+                println!("Ready: {count} original Hanzi Writer JSON inputs");
                 Ok(())
             }
         },
@@ -266,7 +251,7 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
         Command::DesktopSidecars { release } => desktop_sidecars::stage(&root, release)
             .map_err(|error| CliError::command("desktop-sidecars", error.into())),
         Command::DbGen { command } => {
-            if run_db_gen_cli(command) == ExitCode::SUCCESS {
+            if run_db_gen_cli(command).await == ExitCode::SUCCESS {
                 Ok(())
             } else {
                 Err(CliError::command(
@@ -303,6 +288,7 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
             all,
             !no_videos,
         )
+        .await
         .map_err(|error| CliError::command("pack-e2e", error)),
         Command::DbInstall { require_enrichment } => database::install(&root, require_enrichment)
             .map_err(|error| CliError::command("db-install", error)),
@@ -311,29 +297,18 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
                 provider,
                 output,
                 force,
-            } => {
-                match provider.as_str() {
-                    "areacity" => fetch_areacity(
-                        AreacityFetchOptions { output, force },
-                    )
+            } => match provider.as_str() {
+                "areacity" => fetch_areacity(AreacityFetchOptions { output, force })
                     .await
-                    .map_err(|error| {
-                        CliError::command("geo fetch", IoError::other(error).into())
-                    }),
-                    "geoboundaries" => {
-                        fetch_geoboundaries(GeoFetchOptions { output, force })
-                            .await
-                            .map_err(|error| {
-                                CliError::command("geo fetch", IoError::other(error).into())
-                            })
-                    }
-                    _ => Err(CliError::command(
-                        "geo fetch",
-                        IoError::other(format!("Unknown geography provider {provider}"))
-                            .into(),
-                    )),
-                }
-            }
+                    .map_err(|error| CliError::command("geo fetch", IoError::other(error).into())),
+                "geoboundaries" => fetch_geoboundaries(GeoFetchOptions { output, force })
+                    .await
+                    .map_err(|error| CliError::command("geo fetch", IoError::other(error).into())),
+                _ => Err(CliError::command(
+                    "geo fetch",
+                    IoError::other(format!("Unknown geography provider {provider}")).into(),
+                )),
+            },
             GeoCommand::Audit { provider, input } => match provider.as_str() {
                 "areacity" => {
                     let report = audit_areacity(&input).map_err(|error| {
@@ -369,12 +344,9 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
                             IoError::other("--input is required for AreaCity").into(),
                         )
                     })?;
-                    let report = build_areacity(
-                        &AreacityBuildOptions { input, output },
-                    )
-                    .map_err(|error| {
-                        CliError::command("geo build", IoError::other(error).into())
-                    })?;
+                    let report = build_areacity(&AreacityBuildOptions { input, output }).map_err(
+                        |error| CliError::command("geo build", IoError::other(error).into()),
+                    )?;
                     println!(
                         "AreaCity assets: {} provinces, {} playable prefectures",
                         report.provinces, report.prefectures
@@ -421,9 +393,7 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
                         )
                     })?,
                 })
-                .map_err(|error| {
-                    CliError::command("geo build", IoError::other(error).into())
-                }),
+                .map_err(|error| CliError::command("geo build", IoError::other(error).into())),
                 _ => Err(CliError::command(
                     "geo build",
                     IoError::other(format!("Unknown geography provider {provider}")).into(),
@@ -543,10 +513,10 @@ fn latest_release_in(downloads: &Path) -> archive::Result<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    use std::fs::{create_dir_all, remove_dir_all, write};
-    use std::env::temp_dir;
-    use std::process::id;
     use super::*;
+    use std::env::temp_dir;
+    use std::fs::{create_dir_all, remove_dir_all, write};
+    use std::process::id;
 
     #[test]
     fn clap_parses_subcommands_and_optional_archive() {

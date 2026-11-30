@@ -24,4 +24,5 @@ static/
 /crates/zipeek-web/.desktop-assets/
 /crates/zipeek-web/index.desktop.html
 unicode
+hanzi-writer
 成语及俗语词典.json

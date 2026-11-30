@@ -4,6 +4,14 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum InputError {
+    #[error("Invalid source file index {path}: {source}")]
+    Index {
+        path: PathBuf,
+        #[source]
+        source: serde_json::Error,
+    },
+    #[error("Source file index {path} must contain at least one member")]
+    EmptyIndex { path: PathBuf },
     #[error("Could not read {path}: {source}")]
     Read {
         path: PathBuf,

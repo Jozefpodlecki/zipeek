@@ -1,5 +1,8 @@
-use super::Result;
 use std::path::{Component, Path, PathBuf};
+
+use tokio::fs;
+
+use super::Result;
 
 pub(super) fn ignored(name: &str) -> bool {
     matches!(
@@ -22,6 +25,7 @@ pub(super) fn ignored(name: &str) -> bool {
 fn excluded_review_directory(root: &Path, path: &Path) -> Result<bool> {
     let relative = path.strip_prefix(root)?;
     Ok(relative == Path::new("assets")
+        || relative == Path::new("external/hanzi-writer-data")
         || relative == Path::new("models")
         || relative == Path::new("crates/zipeek-app/binaries")
         || relative == Path::new("crates/zipeek-web/public")
@@ -66,57 +70,68 @@ pub(super) fn safe_relative(name: &str) -> Result<PathBuf> {
     Ok(path.to_owned())
 }
 
-pub(super) async fn collect(root: &Path, directory: &Path) -> Result<Vec<PathBuf>> {
-    let mut stack = vec![directory.to_owned()];
-    let mut files = Vec::new();
+pub(super) struct SourceFiles {
+    root: PathBuf,
+    pending: Vec<PathBuf>,
+}
 
-    while let Some(dir) = stack.pop() {
-        let mut entries = tokio::fs::read_dir(&dir).await?;
+impl SourceFiles {
+    pub(super) fn new(root: &Path) -> Self {
+        Self { root: root.to_owned(), pending: vec![root.to_owned()] }
+    }
 
-        while let Some(entry) = entries.next_entry().await? {
-            let path = entry.path();
-            let name = entry.file_name();
-            let name = name.to_string_lossy();
-
-            if ignored(&name) || is_duckdb_file(&name) {
-                continue;
-            }
-
-            let meta = tokio::fs::symlink_metadata(&path).await?;
-
-            if meta.file_type().is_symlink() {
-                return Err(format!("symlinks are not supported: {}", path.display()).into());
-            }
-
-            if meta.is_dir() {
-                if excluded_review_directory(root, &path)? {
-                    continue;
+    pub(super) async fn next_file(&mut self) -> Result<Option<PathBuf>> {
+        loop {
+            if let Some(path) = self.pending.pop() {
+                let name = path.file_name().ok_or("invalid source path")?.to_string_lossy();
+                if path != self.root && (ignored(&name) || is_duckdb_file(&name)) { continue; }
+                let metadata = fs::symlink_metadata(&path).await?;
+                if metadata.file_type().is_symlink() {
+                    return Err(format!("symlinks are not supported: {}", path.display()).into());
                 }
-                stack.push(path);
-            } else if meta.is_file() {
-                if path.strip_prefix(root)?.components().count() == 1
-                    && path.extension().is_some_and(|ext| ext == "zip")
-                {
-                    continue;
+                if metadata.is_dir() {
+                    if !excluded_review_directory(&self.root, &path)? {
+                        self.pending.extend(read_children(&path).await?);
+                    }
+                } else if metadata.is_file() {
+                    if path.strip_prefix(&self.root)?.components().count() == 1
+                        && path.extension().is_some_and(|ext| ext == "zip") {
+                        continue;
+                    }
+                    return Ok(Some(path));
                 }
-
-                files.push(path);
+            } else {
+                return Ok(None);
             }
         }
     }
+}
 
-    files.sort();
+async fn read_children(directory: &Path) -> Result<Vec<PathBuf>> {
+    let mut entries = fs::read_dir(directory).await?;
+    let mut paths = Vec::new();
+    while let Some(entry) = entries.next_entry().await? {
+        paths.push(entry.path());
+    }
+    paths.sort_by(|a, b| b.cmp(a));
+    Ok(paths)
+}
 
+#[cfg(test)]
+pub(super) async fn collect(root: &Path, _directory: &Path) -> Result<Vec<PathBuf>> {
+    let mut walker = SourceFiles::new(root);
+    let mut files = Vec::new();
+    while let Some(file) = walker.next_file().await? { files.push(file); }
     Ok(files)
 }
 
 #[cfg(test)]
 mod tests {
-    use std::time::SystemTime;
+    use super::*;
     use std::env::temp_dir;
     use std::process::id;
+    use std::time::SystemTime;
     use std::time::UNIX_EPOCH;
-    use super::*;
 
     #[test]
     fn rejects_unsafe_paths() {
@@ -192,15 +207,13 @@ mod tests {
         let root = temp_dir().join(format!(
             "zipeek-hanzi-pack-{}-{}",
             id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)?
-                .as_nanos()
+            SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
         let strokes = root.join("crates/zipeek-web/static/hanzi-strokes");
-        tokio::fs::create_dir_all(&strokes).await?;
-        tokio::fs::write(strokes.join("characters.json"), "{}").await?;
-        tokio::fs::write(strokes.join("manifest.json"), "{}").await?;
-        tokio::fs::write(root.join("crates/zipeek-web/static/keep.txt"), "keep").await?;
+        fs::create_dir_all(&strokes).await?;
+        fs::write(strokes.join("characters.json"), "{}").await?;
+        fs::write(strokes.join("manifest.json"), "{}").await?;
+        fs::write(root.join("crates/zipeek-web/static/keep.txt"), "keep").await?;
         let files = collect(&root, &root).await?;
         let relative: Vec<_> = files
             .iter()
@@ -210,7 +223,7 @@ mod tests {
             relative,
             vec![PathBuf::from("crates/zipeek-web/static/keep.txt")]
         );
-        tokio::fs::remove_dir_all(&root).await?;
+        fs::remove_dir_all(&root).await?;
         Ok(())
     }
 
@@ -233,5 +246,29 @@ mod tests {
                 "non-DuckDB file was excluded: {name}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod stream_tests {
+    use super::SourceFiles;
+    use tokio::fs;
+    use std::{env::temp_dir, path::PathBuf, process::id, time::{SystemTime, UNIX_EPOCH}};
+
+    #[tokio::test]
+    async fn iterator_yields_sorted_paths_without_collecting_whole_tree() -> super::Result<()> {
+        let root = temp_dir().join(format!("zipeek-walk-{}-{}", id(), SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()));
+        fs::create_dir_all(root.join("a/sub")).await?;
+        for name in ["z.txt", "a/sub/last.rs", "a/first.rs", "a/second.rs"] {
+            fs::write(root.join(name), b"source").await?;
+        }
+        let mut files = SourceFiles::new(&root);
+        let mut actual = Vec::new();
+        while let Some(file) = files.next_file().await? {
+            actual.push(file.strip_prefix(&root)?.to_owned());
+        }
+        assert_eq!(actual, ["a/first.rs", "a/second.rs", "a/sub/last.rs", "z.txt"].map(PathBuf::from));
+        fs::remove_dir_all(root).await?;
+        Ok(())
     }
 }

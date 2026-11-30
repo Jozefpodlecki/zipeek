@@ -22,4 +22,5 @@ futures-util = { version = "0.3.34" }
 tokio = { workspace = true }
 zipeek-ai-protocol = { path = "../zipeek-ai-protocol" }
 zipeek-db = { path = "../zipeek-db", features = ["native"] }
-zip = { version = "=9.4.1", default-features = false, features = ["deflate"] }
+
+async_zip = { version = "=0.0.19", default-features = false, features = ["deflate"] }

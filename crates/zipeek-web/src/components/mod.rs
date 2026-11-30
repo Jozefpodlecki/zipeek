@@ -1,3 +1,4 @@
+pub(crate) mod learning_simulator_task;
 mod palette_preview;
 pub(crate) use palette_preview::PalettePreview;
 mod hsk_preferences_selector;

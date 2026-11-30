@@ -1,11 +1,11 @@
-use std::io::copy as io_copy;
 use std::io::ErrorKind;
-use std::time::SystemTime;
+use std::io::copy as io_copy;
 use std::process::id;
+use std::time::SystemTime;
 use std::time::UNIX_EPOCH;
 
-use std::collections::HashSet;
 use chrono::Utc;
+use std::collections::HashSet;
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -27,6 +27,8 @@ const REQUIRED: &[&str] = &[
     "notices/HSK-SOURCE-README.txt",
     "notices/CC-BY-SA-4.0.txt",
     "notices/PROVERBS-NOTICE.md",
+    "notices/ARPHICPL.TXT",
+    "notices/LICENSE.txt",
 ];
 const BROWSE: &[&str] = &[
     "words",
@@ -493,10 +495,6 @@ pub fn install(root: &Path, require_enrichment: bool) -> Result<()> {
         return Err("Dictionary candidate must be inside target/db-workflow/generated".into());
     }
     let (report, database, compressed, files) = validate(root, &candidate, require_enrichment)?;
-    let files: Vec<String> = files
-        .into_iter()
-        .filter(|name| name != "notices/LICENSE.txt")
-        .collect();
     if compressed.is_none() {
         return Err("Dictionary bundle has no verified .duckdb.gz; run cargo make db-compress before installation".into());
     }
@@ -509,9 +507,7 @@ pub fn install(root: &Path, require_enrichment: bool) -> Result<()> {
     let html_path = root.join("crates/zipeek-web/index.html");
     let previous_html = fs::read_to_string(&html_path)?;
     let next_html = update_html(&previous_html, &selected)?;
-    let nonce = SystemTime::now()
-        .duration_since(UNIX_EPOCH)?
-        .as_nanos();
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let unique = format!("{}-{}-{nonce}", stamp, id());
     let stage = work.join("staging").join(&unique);
     let backup = work.join("backups").join(&unique);
@@ -532,10 +528,6 @@ pub fn install(root: &Path, require_enrichment: bool) -> Result<()> {
         }
     }
     let mut report = report;
-    report["files"]
-        .as_array_mut()
-        .ok_or("Malformed artifact entries")?
-        .retain(|item| item["path"].as_str() != Some("notices/LICENSE.txt"));
     for item in report["files"]
         .as_array_mut()
         .ok_or("Malformed artifact entries")?
@@ -582,18 +574,16 @@ pub fn install(root: &Path, require_enrichment: bool) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use std::time::SystemTime;
     use std::env::temp_dir;
     use std::process::id;
+    use std::time::SystemTime;
     use std::time::UNIX_EPOCH;
     #[test]
     fn native_selection_uses_verified_manifest_without_a_browser_gzip() -> super::Result<()> {
         let root = temp_dir().join(format!(
             "zipeek-native-dictionary-{}-{}",
             id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)?
-                .as_nanos()
+            SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
         let bundle = root.join("crates/zipeek-web/static");
         fs::create_dir_all(&bundle)?;
@@ -639,8 +629,7 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let root =
-            temp_dir().join(format!("zipeek-db-install-{}-{unique}", id()));
+        let root = temp_dir().join(format!("zipeek-db-install-{}-{unique}", id()));
         let stage = root.join("stage");
         let dest = root.join("static");
         let backup = root.join("backup");
@@ -691,24 +680,16 @@ mod tests {
     }
 
     #[test]
-    fn install_manifest_excludes_optional_unicode_license_but_keeps_required_notices() {
-        let files = [
-            "hanzi.duckdb",
-            "INPUTS.toml",
-            "notices/HSK-LICENSE.txt",
+    fn installed_bundle_preserves_all_required_data_notices() {
+        for name in [
             "notices/LICENSE.txt",
-        ];
-        let selected: Vec<_> = files
-            .into_iter()
-            .filter(|name| *name != "notices/LICENSE.txt")
-            .collect();
-        assert_eq!(
-            selected,
-            ["hanzi.duckdb", "INPUTS.toml", "notices/HSK-LICENSE.txt"]
-        );
-        assert!(!dictionary_bundle_name("notices/LICENSE.txt"));
-        assert!(dictionary_bundle_name("notices/HSK-LICENSE.txt"));
-        assert!(dictionary_bundle_name("notices/PROVERBS-NOTICE.md"));
+            "notices/ARPHICPL.TXT",
+            "notices/PROVERBS-NOTICE.md",
+            "notices/HSK-LICENSE.txt",
+        ] {
+            assert!(REQUIRED.contains(&name));
+            assert!(dictionary_bundle_name(name));
+        }
     }
 
     #[test]
@@ -717,8 +698,7 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let root =
-            temp_dir().join(format!("zipeek-db-reject-{}-{unique}", id()));
+        let root = temp_dir().join(format!("zipeek-db-reject-{}-{unique}", id()));
         let stage = root.join("stage");
         let dest = root.join("static");
         fs::create_dir_all(stage.join("practice")).unwrap();

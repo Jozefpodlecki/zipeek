@@ -1,6 +1,5 @@
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
-use zipeek_ai_core::GenerationError;
 
 use super::RunningAiServer;
 use std::time::Duration;
@@ -143,13 +142,10 @@ async fn send_with_backend(
     );
     stream.write_all(message.as_bytes()).await.unwrap();
     let mut data = Vec::new();
-    tokio::time::timeout(
-        Duration::from_secs(5),
-        stream.read_to_end(&mut data),
-    )
-    .await
-    .unwrap()
-    .unwrap();
+    tokio::time::timeout(Duration::from_secs(5), stream.read_to_end(&mut data))
+        .await
+        .unwrap()
+        .unwrap();
     task.abort();
     String::from_utf8(data).unwrap()
 }
@@ -386,13 +382,10 @@ async fn websocket_client_with_backend(
     let mut headers = Vec::new();
     loop {
         let mut byte = [0u8; 1];
-        tokio::time::timeout(
-            Duration::from_secs(5),
-            connection.read_exact(&mut byte),
-        )
-        .await
-        .unwrap()
-        .unwrap();
+        tokio::time::timeout(Duration::from_secs(5), connection.read_exact(&mut byte))
+            .await
+            .unwrap()
+            .unwrap();
         headers.push(byte[0]);
         if headers.ends_with(b"\r\n\r\n") {
             break;
@@ -464,7 +457,7 @@ async fn websocket_upgrades_and_delivers_typed_completion() {
     );
     send_ws_text(
         &mut stream,
-        r#"{"type":"start","request_id":"r1","prompt":"hello"}"#,
+        r#"{"type":"start","request_id":"r1","request":{"messages":[{"role":"user","content":"hello"}]}}"#,
     )
     .await;
     let started: ServerFrame = serde_json::from_str(&recv_ws_text(&mut stream).await).unwrap();
@@ -529,7 +522,7 @@ async fn websocket_cancellation_terminates_active_generation() {
     assert!(status.starts_with("HTTP/1.1 101"), "{status}");
     send_ws_text(
         &mut stream,
-        r#"{"type":"start","request_id":"first","prompt":"hello"}"#,
+        r#"{"type":"start","request_id":"first","request":{"messages":[{"role":"user","content":"hello"}]}}"#,
     )
     .await;
     assert_eq!(
@@ -540,7 +533,7 @@ async fn websocket_cancellation_terminates_active_generation() {
     );
     send_ws_text(
         &mut stream,
-        r#"{"type":"start","request_id":"second","prompt":"hello"}"#,
+        r#"{"type":"start","request_id":"second","request":{"messages":[{"role":"user","content":"hello"}]}}"#,
     )
     .await;
     assert_eq!(
@@ -569,7 +562,7 @@ async fn websocket_rejects_empty_successful_generation() {
     assert!(status.starts_with("HTTP/1.1 101"), "{status}");
     send_ws_text(
         &mut stream,
-        r#"{"type":"start","request_id":"empty","prompt":"hello"}"#,
+        r#"{"type":"start","request_id":"empty","request":{"messages":[{"role":"user","content":"hello"}]}}"#,
     )
     .await;
     assert_eq!(
@@ -626,7 +619,7 @@ async fn websocket_cancellation_discards_pending_deltas_and_terminates() {
     assert!(status.starts_with("HTTP/1.1 101"), "{status}");
     send_ws_text(
         &mut stream,
-        r#"{"type":"start","request_id":"r","prompt":"hello"}"#,
+        r#"{"type":"start","request_id":"r","request":{"messages":[{"role":"user","content":"hello"}]}}"#,
     )
     .await;
     assert_eq!(
@@ -746,7 +739,7 @@ async fn websocket_backpressure_is_failure_not_user_cancellation() {
     assert!(status.starts_with("HTTP/1.1 101"), "{status}");
     send_ws_text(
         &mut stream,
-        r#"{"type":"start","request_id":"overflow","prompt":"hello"}"#,
+        r#"{"type":"start","request_id":"overflow","request":{"messages":[{"role":"user","content":"hello"}]}}"#,
     )
     .await;
     assert_eq!(
@@ -813,7 +806,7 @@ async fn websocket_disconnect_cancels_generation_worker() {
     assert!(status.starts_with("HTTP/1.1 101"), "{status}");
     send_ws_text(
         &mut stream,
-        r#"{"type":"start","request_id":"gone","prompt":"hello"}"#,
+        r#"{"type":"start","request_id":"gone","request":{"messages":[{"role":"user","content":"hello"}]}}"#,
     )
     .await;
     assert_eq!(

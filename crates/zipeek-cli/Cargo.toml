@@ -8,10 +8,11 @@ license.workspace = true
 publish = false
 
 [dependencies]
-zip = { version = "9.4.1", default-features = false, features = ["deflate"] }
+async_zip = { version = "=0.0.19", default-features = false, features = ["tokio", "deflate"] }
+tokio-util = { version = "0.7", features = ["compat"] }
 clap = { version = "4.6.7", features = ["derive"] }
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
-tokio = { workspace = true, features = ["macros", "rt-multi-thread", "fs", "sync"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "fs", "sync", "io-util"] }
 chrono = { workspace = true }
 serde_json.workspace = true
 sha2 = { workspace = true }

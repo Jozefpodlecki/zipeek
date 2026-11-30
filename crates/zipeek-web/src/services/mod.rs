@@ -37,6 +37,7 @@ pub(crate) mod practice_generated;
 pub(crate) mod speech;
 
 pub(crate) mod learning_history;
+pub(crate) mod learning_simulator;
 
 pub(crate) mod browser_stt;
 

@@ -2,6 +2,8 @@
 
 ## Ownership and boundaries
 
+Hanzi stroke geometry belongs to the generated read-only dictionary. Original per-character Hanzi Writer JSON files and their licence live under the generator's `data/hanzi-writer/` inputs. `hanzi prepare` verifies or restores those inputs; no combined `hanzi-strokes/characters.json` web asset is produced. Writing and the stroke viewer query individual glyph references through the injected dictionary service. The optional upstream checkout under `external/hanzi-writer-data/` is a preparation cache and is excluded from source snapshots; the pinned generator originals are included.
+
 The browser application consumes, but does not generate, local third-party runtime
 assets. `zipeek-cli web` prepares these files explicitly. npm remains the only
 installer for packages described by `crates/zipeek-web/package-lock.json`.

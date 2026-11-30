@@ -26,9 +26,23 @@ struct SavedStep {
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum SavedOutcome {
+    Assessed(SavedAssessment),
     Completed,
     Skipped,
     Scored { earned: u16, possible: u16 },
+}
+
+#[derive(Deserialize)]
+struct SavedAssessment {
+    verdict: SavedVerdict,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum SavedVerdict {
+    Correct,
+    PartiallyCorrect,
+    Incorrect,
 }
 
 struct ActivityRow {
@@ -68,7 +82,12 @@ fn decode_rows(rows: Vec<HistoryRow>) -> Result<ActivitySnapshot, String> {
         let mut exercises = BTreeSet::new();
         for step in &saved.steps {
             exercises.insert(step.exercise_id.as_str());
-            match step.outcome {
+            match &step.outcome {
+                SavedOutcome::Assessed(assessment) => {
+                    let _ = &assessment.verdict;
+                    completed += 1;
+                    scored += 1;
+                }
                 SavedOutcome::Completed => completed += 1,
                 SavedOutcome::Skipped => skipped += 1,
                 SavedOutcome::Scored { earned, possible } => {
@@ -186,6 +205,32 @@ pub(super) fn recorded_activity() -> Html {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn assessed_practice_outcomes_are_accepted_as_saved_activity() {
+        let id = "123e4567-e89b-72d3-a456-426614174001";
+        let evidence = serde_json::json!({
+            "schema_version": 2,
+            "session_id": id,
+            "completed_at_ms": 1795700000000_i64,
+            "steps": [{
+                "step_id": format!("{id}:0"),
+                "exercise_id": "matching",
+                "outcome": {"assessed": {
+                    "verdict": "correct",
+                    "attempts": 1,
+                    "mistakes": 0,
+                    "hints": 0,
+                    "assisted": false
+                }}
+            }]
+        }).to_string();
+        let activity = decode_rows(vec![HistoryRow {
+            session_id: id.to_owned(), evidence,
+        }]).unwrap();
+        assert_eq!(activity.sessions, 1);
+        assert_eq!(activity.rows[0].scored, 1);
+    }
 
     #[test]
     fn saved_sessions_are_activity_not_mastery() {

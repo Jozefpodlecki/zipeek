@@ -30,6 +30,19 @@ pub enum ImportError {
     IdOverflow { row: usize },
     #[error("required verified source {name:?} is missing from the manifest")]
     MissingSource { name: &'static str },
+    #[error("cannot read relationship source {path}: {source}")]
+    RelationshipSourceIo {
+        path: std::path::PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("relationship source {path} has an invalid CSV header")]
+    RelationshipSourceHeader { path: std::path::PathBuf },
+    #[error("relationship source {path} has unexpected SHA-256 digest {actual}")]
+    RelationshipSourceChecksum {
+        path: std::path::PathBuf,
+        actual: String,
+    },
     #[error("relationship import row count mismatch: expected {expected}, imported {actual}")]
     RelationshipCountMismatch { expected: usize, actual: usize },
     #[error("relationship import produced no valid verification totals")]

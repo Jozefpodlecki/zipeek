@@ -1,20 +1,92 @@
-use std::error::Error as StdError;
-use std::path::Path;
+mod queries;
+
+use std::{
+    error::Error as StdError,
+    fs::File,
+    io::{BufRead, BufReader},
+    path::{Path, PathBuf},
+};
+
+use sha2::{Digest, Sha256};
 
 use zipeek_db::native::{Connection, Parameters};
 
 use super::ImportError;
 
-const BUNDLED_RELATIONSHIPS: &str = include_str!("../../data/relationships.csv");
+const RELATIONSHIP_SOURCE_ROWS: usize = 267_447;
+const RELATIONSHIP_SOURCE_SHA256: &str =
+    "3a1341c6f857481b638b249e4fc41198efa306045d0bf27464ceeecda9091bac";
+const RELATIONSHIP_HEADER: &str = "word,relation,related_word";
+
+pub(super) fn bundled_source_path() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("data/relationships.csv")
+}
 
 pub fn import_relationship_csv(connection: &Connection) -> Result<(), ImportError> {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/relationships.csv");
-    let expected = BUNDLED_RELATIONSHIPS
-        .lines()
-        .skip(1)
-        .filter(|line| !line.is_empty())
-        .count();
+    let file = bundled_source_path();
+    let expected = verify_bundled_source(&file)?;
     import_from_path(connection, &file, expected)
+}
+
+fn verify_bundled_source(path: &Path) -> Result<usize, ImportError> {
+    let file = File::open(path).map_err(|source| ImportError::RelationshipSourceIo {
+        path: path.to_owned(),
+        source,
+    })?;
+    let mut reader = BufReader::new(file);
+    let mut digest = Sha256::new();
+    let mut line = Vec::new();
+    let mut rows = 0;
+
+    let size = reader
+        .read_until(b'\n', &mut line)
+        .map_err(|source| ImportError::RelationshipSourceIo {
+            path: path.to_owned(),
+            source,
+        })?;
+    digest.update(&line);
+    let header = line.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&line);
+    let header = header.strip_suffix(b"\n").unwrap_or(header);
+    let header = header.strip_suffix(b"\r").unwrap_or(header);
+    if size == 0 || header != RELATIONSHIP_HEADER.as_bytes() {
+        return Err(ImportError::RelationshipSourceHeader {
+            path: path.to_owned(),
+        });
+    }
+
+    loop {
+        line.clear();
+        let size = reader
+            .read_until(b'\n', &mut line)
+            .map_err(|source| ImportError::RelationshipSourceIo {
+                path: path.to_owned(),
+                source,
+            })?;
+        if size == 0 {
+            break;
+        }
+        digest.update(&line);
+        if !line.iter().all(u8::is_ascii_whitespace) {
+            rows += 1;
+        }
+    }
+
+    if rows != RELATIONSHIP_SOURCE_ROWS {
+        return Err(ImportError::RelationshipCountMismatch {
+            expected: RELATIONSHIP_SOURCE_ROWS,
+            actual: rows,
+        });
+    }
+
+    let actual = hex::encode(digest.finalize());
+    if actual != RELATIONSHIP_SOURCE_SHA256 {
+        return Err(ImportError::RelationshipSourceChecksum {
+            path: path.to_owned(),
+            actual,
+        });
+    }
+
+    Ok(rows)
 }
 
 fn import_from_path(
@@ -26,40 +98,7 @@ fn import_from_path(
         .to_string_lossy()
         .replace('\\', "/")
         .replace('\'', "''");
-    let sql = format!(
-        r#"
-        INSERT INTO word_relations (
-            relation_id, source_spelling, relation_type, target_spelling,
-            source_word_id, target_word_id, source_resolution, target_resolution
-        )
-        WITH source_entries AS (
-            SELECT trim("word") AS source_spelling, trim("relation") AS relation_type,
-                   trim("related_word") AS target_spelling
-            FROM read_csv('{path}', header = false, skip = 1, auto_detect = false,
-                          delim = ',', quote = '"', escape = '"',
-                          columns = {{'word': 'VARCHAR', 'relation': 'VARCHAR', 'related_word': 'VARCHAR'}})
-        ), spellings AS (
-            SELECT simplified AS spelling, MIN(id) AS unique_id, COUNT(*) AS matches
-            FROM words GROUP BY simplified
-        ), resolved AS (
-            SELECT e.source_spelling, e.relation_type, e.target_spelling,
-                   CASE WHEN s.matches = 1 THEN s.unique_id ELSE NULL END AS source_word_id,
-                   CASE WHEN t.matches = 1 THEN t.unique_id ELSE NULL END AS target_word_id,
-                   CASE WHEN s.matches IS NULL THEN 'missing'
-                        WHEN s.matches = 1 THEN 'resolved' ELSE 'ambiguous' END AS source_resolution,
-                   CASE WHEN t.matches IS NULL THEN 'missing'
-                        WHEN t.matches = 1 THEN 'resolved' ELSE 'ambiguous' END AS target_resolution
-            FROM source_entries e
-            LEFT JOIN spellings s ON s.spelling = e.source_spelling
-            LEFT JOIN spellings t ON t.spelling = e.target_spelling
-        )
-        SELECT row_number() OVER (ORDER BY source_spelling, relation_type, target_spelling),
-               source_spelling, relation_type, target_spelling,
-               source_word_id, target_word_id, source_resolution, target_resolution
-        FROM resolved
-        ORDER BY source_spelling, relation_type, target_spelling
-    "#
-    );
+    let sql = queries::INSERT_RELATIONSHIPS.replace("{path}", &path);
     connection
         .execute(&sql, Parameters::None)
         .map_err(|source| ImportError::Insert {
@@ -67,15 +106,9 @@ fn import_from_path(
             source,
         })?;
 
-    let mut result = connection.query(
-        "SELECT COUNT(*)::VARCHAR, \
-                COUNT(*) FILTER (WHERE source_resolution = 'resolved' AND target_resolution = 'resolved')::VARCHAR, \
-                COUNT(*) FILTER (WHERE (source_resolution = 'ambiguous' OR target_resolution = 'ambiguous') AND source_resolution <> 'missing' AND target_resolution <> 'missing')::VARCHAR, \
-                COUNT(*) FILTER (WHERE (source_resolution = 'missing' OR target_resolution = 'missing') AND source_resolution <> 'ambiguous' AND target_resolution <> 'ambiguous')::VARCHAR, \
-                COUNT(*) FILTER (WHERE (source_resolution = 'missing' AND target_resolution = 'ambiguous') OR (source_resolution = 'ambiguous' AND target_resolution = 'missing'))::VARCHAR \
-         FROM word_relations",
-        Parameters::None,
-    ).map_err(|source| ImportError::Insert { word_id: None, source })?;
+    let mut result = connection
+        .query(queries::RELATIONSHIP_COUNTS, Parameters::None)
+        .map_err(|source| ImportError::Insert { word_id: None, source })?;
     let chunk = result
         .next_chunk()
         .map_err(|source| ImportError::Insert {
@@ -145,12 +178,50 @@ mod tests {
 
     #[test]
     fn relationship_source_is_bundled_with_generator() {
-        assert!(
-            BUNDLED_RELATIONSHIPS
-                .trim_start_matches('\u{feff}')
-                .starts_with("word,relation,related_word")
-        );
-        assert!(BUNDLED_RELATIONSHIPS.lines().count() > 200_000);
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/relationships.csv");
+        assert_eq!(verify_bundled_source(&path).unwrap(), RELATIONSHIP_SOURCE_ROWS);
+    }
+
+    #[test]
+    fn bundled_source_rejects_modified_content() -> Result<(), Box<dyn StdError>> {
+        let path = temp_dir().join(format!(
+            "zipeek-relationships-source-{}-{}.csv",
+            id(),
+            SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos(),
+        ));
+        fs::write(&path, "word,relation,related_word\n猫,synonym,狗\n")?;
+        let result = verify_bundled_source(&path);
+        let _ = fs::remove_file(&path);
+        assert!(matches!(
+            result,
+            Err(ImportError::RelationshipCountMismatch { .. })
+        ));
+        Ok(())
+    }
+
+    #[test]
+    fn bundled_source_rejects_same_length_modification() -> Result<(), Box<dyn StdError>> {
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/relationships.csv");
+        let mut bytes = fs::read(source)?;
+        let index = bytes
+            .windows(b"synonym".len())
+            .position(|window| window == b"synonym")
+            .ok_or("expected synonym relation")?;
+        bytes[index] = b'X';
+
+        let path = temp_dir().join(format!(
+            "zipeek-relationships-tampered-{}-{}.csv",
+            id(),
+            SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos(),
+        ));
+        fs::write(&path, bytes)?;
+        let result = verify_bundled_source(&path);
+        let _ = fs::remove_file(&path);
+        assert!(matches!(
+            result,
+            Err(ImportError::RelationshipSourceChecksum { .. })
+        ));
+        Ok(())
     }
 
     #[test]

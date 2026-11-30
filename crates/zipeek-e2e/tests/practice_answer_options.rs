@@ -1,12 +1,10 @@
-use super::practice::CONTINUE;
-use super::practice::QUICK_PATH;
-
 use zipeek_e2e::page_objects::{self, WebDriverActions, selectors::practice};
 
 use thirtyfour::prelude::*;
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
 
 mod selectors {
+    use super::practice::{CONTINUE, QUICK_PATH};
     pub const QUICK: &str = QUICK_PATH;
     pub const EXERCISE: &str = super::practice::EXERCISE;
     pub const CHARACTER_BUILDER: &str = super::practice::CHARACTER_BUILDER;
@@ -144,13 +142,33 @@ async fn per_exercise_configuration_is_isolated(ctx: ScenarioContext) -> Harness
         .await?;
 
     config::select_tab(driver, config::TYPE_TAB).await?;
-    driver.query_single("[data-component='practice-type-settings']").await?;
-    driver.query_single("[data-type-answer-options] [data-practice-choice='hanzi']").await?.click().await?;
-    driver.query_single("[data-type-prompt-options] [data-practice-choice='english-meaning']:checked").await?;
-    driver.query_single("[data-type-answer-options] [data-practice-choice='english-gloss']").await?.click().await?;
-    driver.query_single("[data-type-prompt-options] [data-practice-choice='hanzi']:checked").await?;
-    driver.query_single("[data-type-answer-options] [data-practice-choice='pinyin']").await?.click().await?;
-    driver.query_single("[data-type-prompt-options] [data-practice-choice='hanzi']:checked").await?;
+    driver
+        .query_single("[data-component='practice-type-settings']")
+        .await?;
+    driver
+        .query_single("[data-type-answer-options] [data-practice-choice='hanzi']")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-type-prompt-options] [data-practice-choice='english-meaning']:checked")
+        .await?;
+    driver
+        .query_single("[data-type-answer-options] [data-practice-choice='english-gloss']")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-type-prompt-options] [data-practice-choice='hanzi']:checked")
+        .await?;
+    driver
+        .query_single("[data-type-answer-options] [data-practice-choice='pinyin']")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-type-prompt-options] [data-practice-choice='hanzi']:checked")
+        .await?;
     zipeek_e2e::e2e_ensure!(!config::checkbox_checked(driver, config::RETRY).await?);
     zipeek_e2e::e2e_ensure!(
         driver.find_all_css(config::AUDIO).await?.is_empty(),
@@ -321,12 +339,7 @@ async fn interrupted_practice_is_resumable(ctx: ScenarioContext) -> HarnessResul
 
     ctx.open_route("/settings").await?;
     let reminder = page_objects::session::reminder(driver).await?;
-    zipeek_e2e::e2e_ensure!(
-        reminder
-            .text()
-            .await?
-            .contains("Practice session in progress")
-    );
+    zipeek_e2e::e2e_ensure!(reminder.text().await?.contains("Practice in progress"));
     page_objects::session::dismiss(driver).await?;
     zipeek_e2e::e2e_ensure!(
         driver

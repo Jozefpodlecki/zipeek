@@ -164,3 +164,7 @@ The user approved compact results, actual reported mistake totals and removal of
 ## Local quiz modularization (2026-11-28)
 
 Approved source modularization retains the saved-session host and single-quiz exercise as distinct owners. See [the ownership record](foundations.md#local-quiz-module-ownership-2026-11-28).
+
+## Direct stroke import approval (2026-11-30)
+
+The user approved direct per-character Hanzi Writer JSON import into DuckDB, source pinning and validation, dictionary-backed writing/reference lookup, removal of the combined browser JSON workflow and focused verification. Decomposition-source selection remains separate. See [the approved scope and data boundary](database-and-artifacts.md#direct-stroke-json-database-import-2026-11-30).

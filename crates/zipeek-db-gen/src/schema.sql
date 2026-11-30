@@ -110,7 +110,7 @@ CREATE TABLE character_components (
 );
 
 CREATE TABLE character_stroke_references (
-    character VARCHAR PRIMARY KEY REFERENCES characters(character),
+    character VARCHAR PRIMARY KEY CHECK (length(character) = 1),
     stroke_count INTEGER NOT NULL CHECK (stroke_count > 0),
     strokes_json VARCHAR NOT NULL,
     medians_json VARCHAR NOT NULL,

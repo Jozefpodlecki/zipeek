@@ -1,19 +1,38 @@
 use std::{collections::BTreeSet, rc::Rc};
 
-use zipeek_core::{HskLevel, Word, WordId};
 use zipeek_ai_protocol::sentence_analysis::VocabularyObservation;
+use zipeek_core::{HskLevel, Word, WordId};
 use zipeek_exercises::practice_draft::DictionaryFilters;
 
-use super::{BrowseRelation, BrowseSearch, Database, DbError, DictionaryMeaning, TextReadingCandidates, VerifiedVocabulary};
+use super::{
+    BrowseRelation, BrowseSearch, Database, DbError, DictionaryMeaning, TextReadingCandidates,
+    VerifiedVocabulary,
+};
 
 #[derive(Clone)]
 pub struct WordQueryService(Rc<Database>);
 
 impl WordQueryService {
+    pub async fn stroke_reference(
+        &self,
+        character: char,
+    ) -> Result<super::GlyphReference, DbError> {
+        self.0.stroke_reference(character).await
+    }
     pub(crate) fn new(database: Database) -> Self {
         Self(Rc::new(database))
     }
 
+    pub async fn simulator_vocabulary(&self, limit: usize) -> Result<Vec<Word>, DbError> {
+        self.0.simulator_vocabulary(limit).await
+    }
+
+    pub async fn simulator_characters(
+        &self,
+        limit: usize,
+    ) -> Result<Vec<super::SimulatorCharacter>, DbError> {
+        self.0.simulator_characters(limit).await
+    }
 
     pub async fn character_region_page(
         &self,
@@ -58,11 +77,19 @@ impl WordQueryService {
         self.0.count_words(exclusions).await
     }
 
-    pub async fn word_at_offset(&self, offset: u32, exclusions: &BTreeSet<WordId>) -> Result<Option<Word>, DbError> {
+    pub async fn word_at_offset(
+        &self,
+        offset: u32,
+        exclusions: &BTreeSet<WordId>,
+    ) -> Result<Option<Word>, DbError> {
         self.0.word_at_offset(offset, exclusions).await
     }
 
-    pub async fn practice_for_filters(&self, filters: &DictionaryFilters, limit: u32) -> Result<Vec<Word>, DbError> {
+    pub async fn practice_for_filters(
+        &self,
+        filters: &DictionaryFilters,
+        limit: u32,
+    ) -> Result<Vec<Word>, DbError> {
         self.0.practice_words_for_filters(filters, limit).await
     }
 
@@ -74,7 +101,10 @@ impl WordQueryService {
         self.0.practice_category_suggestions(prefix).await
     }
 
-    pub async fn verify_sentence_vocabulary(&self, observations: &[VocabularyObservation]) -> Result<Vec<VerifiedVocabulary>, DbError> {
+    pub async fn verify_sentence_vocabulary(
+        &self,
+        observations: &[VocabularyObservation],
+    ) -> Result<Vec<VerifiedVocabulary>, DbError> {
         self.0.verify_sentence_vocabulary(observations).await
     }
 
@@ -90,7 +120,9 @@ impl WordQueryService {
         filters: &DictionaryFilters,
         limit: u32,
     ) -> Result<Vec<Word>, DbError> {
-        self.0.practice_eligible_words_for_filters(filters, limit).await
+        self.0
+            .practice_eligible_words_for_filters(filters, limit)
+            .await
     }
 
     pub async fn by_ids(&self, ids: &BTreeSet<WordId>) -> Result<Vec<Word>, DbError> {
@@ -126,11 +158,7 @@ impl WordQueryService {
         self.0.word_by_id(id).await
     }
 
-    pub async fn game_words_for_hsk(
-        &self,
-        standard: u8,
-        level: u8,
-    ) -> Result<Vec<Word>, DbError> {
+    pub async fn game_words_for_hsk(&self, standard: u8, level: u8) -> Result<Vec<Word>, DbError> {
         self.0.game_words_for_hsk(standard, level).await
     }
 }

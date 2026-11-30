@@ -234,6 +234,8 @@ pub fn shuffled_tile_ids(prompt: &SentencePrompt, seed: u64) -> Vec<usize> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
 
     #[test]

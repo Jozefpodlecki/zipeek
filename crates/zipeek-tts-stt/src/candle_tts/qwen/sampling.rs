@@ -182,6 +182,8 @@ pub fn sample_residual_code(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
 
     #[test]
@@ -211,14 +213,7 @@ mod tests {
             .map(|_| sample_residual_code(&logits, config, &mut second).unwrap())
             .collect::<Vec<_>>();
         assert_eq!(samples_a, samples_b);
-        assert!(
-            samples_a
-                .iter()
-                .copied()
-                .collect::<HashSet<_>>()
-                .len()
-                > 1
-        );
+        assert!(samples_a.iter().copied().collect::<HashSet<_>>().len() > 1);
     }
 
     #[test]

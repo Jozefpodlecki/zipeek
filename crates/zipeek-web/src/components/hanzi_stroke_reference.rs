@@ -2,7 +2,7 @@ use wasm_bindgen_futures::spawn_local;
 
 use std::{cell::Cell, rc::Rc};
 
-use crate::hanzi_references::{self, GlyphReference};
+use crate::{hooks::use_word_query_service, services::database::GlyphReference};
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
@@ -16,6 +16,7 @@ fn next_stroke(current: usize, total: usize) -> usize {
 
 #[function_component(HanziStrokeReference)]
 pub fn hanzi_stroke_reference(props: &HanziStrokeReferenceProps) -> Html {
+    let queries = use_word_query_service();
     let reference = use_state(|| None::<Result<GlyphReference, String>>);
     let visible = use_state(|| 1usize);
     let character = props.character.clone();
@@ -23,7 +24,8 @@ pub fn hanzi_stroke_reference(props: &HanziStrokeReferenceProps) -> Html {
     {
         let reference = reference.clone();
         let visible = visible.clone();
-        use_effect_with(character.clone(), move |character| {
+        use_effect_with((character.clone(), queries), move |(character, queries)| {
+            let queries = queries.clone();
             let alive = Rc::new(Cell::new(true));
             let active = alive.clone();
             visible.set(1);
@@ -38,7 +40,10 @@ pub fn hanzi_stroke_reference(props: &HanziStrokeReferenceProps) -> Html {
                     if characters.next().is_some() {
                         return Err("Select a single character".to_owned());
                     }
-                    let parsed = hanzi_references::load(hanzi).await?;
+                    let parsed = queries
+                        .stroke_reference(hanzi)
+                        .await
+                        .map_err(|error| error.to_string())?;
                     Ok(parsed)
                 }
                 .await;

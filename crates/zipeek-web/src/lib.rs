@@ -4,9 +4,6 @@
 #![allow(unused_imports)]
 
 #[cfg(target_arch = "wasm32")]
-pub mod hanzi_references;
-
-#[cfg(target_arch = "wasm32")]
 mod app;
 #[cfg(target_arch = "wasm32")]
 pub mod appearance;

@@ -1,58 +1,17 @@
 use serde_json::{Map, Value};
 
-pub(super) const MAX_ROWS: usize = 100;
-pub(super) const MAX_QUERY_BYTES: usize = 2_048;
-
-pub(super) fn bounded_select(sql: &str) -> Result<String, &'static str> {
-    let trimmed = sql.trim();
-    if trimmed.is_empty() || trimmed.len() > MAX_QUERY_BYTES {
-        return Err("Enter a SELECT query of at most 2048 bytes");
-    }
-
-    let statement = trimmed.strip_suffix(';').unwrap_or(trimmed).trim_end();
-    let normalized = statement.to_ascii_lowercase();
-    if !normalized.starts_with("select ") && !normalized.starts_with("select\n") {
-        return Err("Only SELECT statements are supported");
-    }
-    if normalized.contains(';') || normalized.contains("--") || normalized.contains("/*") {
-        return Err("Multiple statements and SQL comments are not supported");
-    }
-
-    for token in [
-        "read_csv",
-        "read_json",
-        "read_parquet",
-        "httpfs",
-        "duckdb_extensions",
-        "attach",
-        "install",
-        "load ",
-        "copy ",
-        "export ",
-        "pragma ",
-        " from read_",
-        "sqlite_scan",
-        "postgres_scan",
-        "mysql_scan",
-        "query_table",
-        "getenv(",
-        "current_setting(",
-        "secret",
-    ] {
-        if normalized.contains(token) {
-            return Err("External I/O and administrative SQL are unavailable here");
-        }
-    }
-    Ok(format!(
-        "SELECT * FROM ({statement}) AS debug_preview LIMIT {MAX_ROWS}"
-    ))
-}
+pub(super) use crate::services::database::bounded_select;
+pub(super) use crate::services::database::MAX_ROWS;
 
 pub(super) fn as_csv(rows: &[Map<String, Value>]) -> String {
     let Some(first) = rows.first() else {
         return String::new();
     };
-    let columns: Vec<_> = first.keys().cloned().collect();
+    let columns: Vec<String> = first.keys().cloned().collect();
+    as_csv_with_columns(rows, &columns)
+}
+
+pub(super) fn as_csv_with_columns(rows: &[Map<String, Value>], columns: &[String]) -> String {
     let mut csv = columns
         .iter()
         .map(|column| csv_cell(column))
@@ -122,9 +81,21 @@ mod tests {
             "SELECT * FROM word_relations;;",
             "SELECT * FROM read_csv('a')",
             "SELECT * FROM words -- hi",
+            "SELECT read_text('/tmp/private')",
+            "SELECT * FROM glob('/tmp/*')",
         ] {
             assert!(bounded_select(input).is_err(), "{input}");
         }
+    }
+
+    #[test]
+    fn csv_preserves_explicit_column_order_for_table_previews() {
+        let row = Map::from_iter([
+            ("a".to_owned(), Value::String("first".into())),
+            ("z".to_owned(), Value::String("last".into())),
+        ]);
+        let csv = as_csv_with_columns(&[row], &["z".into(), "a".into()]);
+        assert_eq!(csv, "\"z\",\"a\"\r\n\"last\",\"first\"\r\n");
     }
 
     #[test]

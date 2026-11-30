@@ -7,6 +7,43 @@ use std::{
 };
 
 use super::{InputError, manifest::InputManifest, manifest::PinnedFile};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct FileIndex {
+    files: Vec<IndexedFile>,
+}
+
+#[derive(Deserialize)]
+struct IndexedFile {
+    #[serde(flatten)]
+    file: PinnedFile,
+    size_bytes: u64,
+}
+
+impl FileIndex {
+    fn verify_files(
+        &self,
+        index_path: &Path,
+        seen: &mut BTreeSet<PathBuf>,
+    ) -> Result<Vec<VerifiedFile>, InputError> {
+        if self.files.is_empty() {
+            return Err(InputError::EmptyIndex {
+                path: index_path.to_owned(),
+            });
+        }
+
+        let root = index_path.parent().ok_or_else(|| InputError::InvalidPath {
+            path: index_path.to_owned(),
+            reason: "source index requires a parent directory",
+        })?;
+
+        self.files
+            .iter()
+            .map(|member| verify_file(root, &member.file, Some(member.size_bytes), seen))
+            .collect()
+    }
+}
 
 #[derive(Debug)]
 pub struct VerifiedFile {
@@ -28,9 +65,13 @@ impl VerifiedFile {
 pub struct VerifiedSource {
     name: String,
     file: VerifiedFile,
+    members: Vec<VerifiedFile>,
 }
 
 impl VerifiedSource {
+    pub fn members(&self) -> &[VerifiedFile] {
+        &self.members
+    }
     pub fn name(&self) -> &str {
         &self.name
     }
@@ -55,6 +96,10 @@ impl VerifiedInputs {
         &self.sources
     }
 
+    pub fn source(&self, name: &str) -> Option<&VerifiedSource> {
+        self.sources.iter().find(|source| source.name() == name)
+    }
+
     pub fn notices(&self) -> &[VerifiedFile] {
         &self.notices
     }
@@ -63,6 +108,11 @@ impl VerifiedInputs {
         self.sources
             .iter()
             .map(|source| source.file.bytes.len())
+            .chain(
+                self.sources
+                    .iter()
+                    .flat_map(|source| source.members.iter().map(|file| file.bytes.len())),
+            )
             .chain(self.notices.iter().map(|notice| notice.bytes.len()))
             .sum()
     }
@@ -83,10 +133,21 @@ pub fn verify(manifest_path: &Path) -> Result<VerifiedInputs, InputError> {
     let mut sources = Vec::with_capacity(manifest.inputs.len());
     for source in manifest.inputs {
         let file = verify_file(&root, &source.file, Some(source.size_bytes), &mut seen)?;
+        let members = if source.file_index {
+            let index: FileIndex =
+                serde_json::from_slice(file.bytes()).map_err(|error| InputError::Index {
+                    path: file.path.clone(),
+                    source: error,
+                })?;
+            index.verify_files(file.path(), &mut seen)?
+        } else {
+            Vec::new()
+        };
         tracing::info!(source = %source.name, path = %source.file.path.display(), "Source checksum verified");
         sources.push(VerifiedSource {
             name: source.name,
             file,
+            members,
         });
     }
     let mut notices = Vec::with_capacity(manifest.notices.len());

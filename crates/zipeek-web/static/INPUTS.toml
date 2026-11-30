@@ -4,6 +4,20 @@ duckdb_wasm_package = "@duckdb/duckdb-wasm@1.33.1-dev114.0"
 reproducibility = "logical-content-with-artifact-checksums"
 
 [[inputs]]
+name = "chinese-proverbs"
+path = "chinese_proverbs.csv"
+source_release = "User-supplied Scarborough 1875 and Wikisource revision 2680361 compilation"
+size_bytes = 1628985
+sha256 = "94b026d39616c9f10a3176b9b52f193531dea7965f35369c817e18a14db40d0a"
+license = "CC-BY-SA-4.0 dataset; underlying historical texts public domain"
+transformation = "Original CSV retained; import traditional Chinese and English, normalize whitespace, remove standalone Lit. labels, omit empty rows and deduplicate cleaned pairs"
+notices = ["PROVERBS-NOTICE.md", "CC-BY-SA-4.0.txt"]
+
+[[notices]]
+path = "PROVERBS-NOTICE.md"
+sha256 = "2c071276b3f2b41cb369c0a8b7e8ff476086be8b78ae401c6cdab2aeabfe773a"
+
+[[inputs]]
 name = "hsk-primary"
 path = "hsk-complete-a66fd30.json"
 url = "https://raw.githubusercontent.com/jelleverheyen/hsk-vocabulary/a66fd30b9580da2c2af7eb19e4b9d8099a29c061/complete.json"
@@ -71,3 +85,19 @@ notices = ["unicode/17.0.0/LICENSE.txt"]
 path = "unicode/17.0.0/LICENSE.txt"
 url = "https://www.unicode.org/license.txt"
 sha256 = "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"
+
+[[inputs]]
+name = "hanzi-writer"
+path = "hanzi-writer/source.json"
+file_index = true
+source_release = "hanzi-writer-data 68d10a4b21150cae5e1ebbd223eed289cf32d90c"
+url = "https://github.com/chanind/hanzi-writer-data/tree/68d10a4b21150cae5e1ebbd223eed289cf32d90c"
+size_bytes = 1465041
+sha256 = "5122e6c8146e0746acc997dbd7cdf42483befa56b364a8cf3075cfff8a5d199a"
+license = "Arphic Public License"
+transformation = "Original per-character JSON bytes; ignore upstream aggregate and preserve stroke order, paths and medians"
+notices = ["hanzi-writer/ARPHICPL.TXT"]
+
+[[notices]]
+path = "hanzi-writer/ARPHICPL.TXT"
+sha256 = "50901d54f0878ebd494d9792803f1f44ff56b3ed4e4db8ab86547e850c4d7a78"

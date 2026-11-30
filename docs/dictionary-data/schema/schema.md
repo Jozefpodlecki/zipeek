@@ -40,7 +40,7 @@ Existing `word_senses`, `sense_qualifiers`, `sense_relations`, and `sense_displa
 
 `radicals` stores 214 Kangxi numbers. `radical_forms` preserves Unicode keys such as `90'` without collapsing variants and records the radical symbol and unified ideograph. `character_radicals` stores `kRSUnicode` assignments, exact Unicode source form keys, **signed** residual stroke counts (Unicode permits negative values), provenance, and potentially multiple analyses. `character_stroke_counts` stores Unihan total strokes separately. Character associations are limited to characters already present in the generated `characters` table, rather than claiming Unicode has no data for other CJK codepoints.
 
-These are not etymological decompositions: `character_components` remains a separate graphical relation. `character_stroke_references` is reserved for validated Hanzi Writer stroke paths and medians; Unihan total strokes do not provide drawing geometry.
+These are not etymological decompositions: `character_components` remains a separate graphical relation. `character_stroke_references` stores validated Hanzi Writer stroke paths and medians imported directly from the original per-character JSON files. It has a one-character primary key, a positive stroke count, paths/medians JSON and source attribution. Its glyph inventory is independent of `characters`: radicals and traditional glyphs can have references without appearing in dictionary vocabulary. This preserves geometry coverage without changing the vocabulary-derived character inventory. Unihan total strokes do not provide drawing geometry.
 
 ### Expressions and provenance
 

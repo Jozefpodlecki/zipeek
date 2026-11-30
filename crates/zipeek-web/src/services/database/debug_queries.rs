@@ -4,6 +4,65 @@ use serde_json::{Map, Value};
 
 use super::{Database, DbError, StorageStatistics};
 
+pub(crate) const TABLE_PAGE_SIZE: usize = 50;
+pub(crate) const MAX_ROWS: usize = 100;
+const MAX_QUERY_BYTES: usize = 2_048;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct CatalogTable {
+    pub name: String,
+    pub kind: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct TableColumn {
+    pub name: String,
+    pub data_type: String,
+    pub nullable: bool,
+    pub ordinal: usize,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct TablePreview {
+    pub columns: Vec<String>,
+    pub rows: Vec<Map<String, Value>>,
+    pub has_more: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct TableSort {
+    pub column: String,
+    pub descending: bool,
+}
+
+fn safe_table_name(name: &str) -> Result<&str, DbError> {
+    if name.is_empty()
+        || name.len() > 128
+        || !name.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+    {
+        return Err(DbError::Decode("Invalid table identifier".into()));
+    }
+    Ok(name)
+}
+
+fn field<'a>(row: &'a Map<String, Value>, key: &str) -> Result<&'a str, DbError> {
+    row.get(key)
+        .and_then(Value::as_str)
+        .ok_or_else(|| DbError::Decode(format!("Missing catalogue field: {key}")))
+}
+
+fn table_order_clause(columns: &[TableColumn], sort: Option<&TableSort>) -> Result<String, DbError> {
+    let Some(sort) = sort else {
+        return Ok(String::new());
+    };
+    if !columns.iter().any(|column| column.name == sort.column) {
+        return Err(DbError::Decode("Unknown sort column".into()));
+    }
+    let escaped = sort.column.replace('"', "\"\"");
+    let direction = if sort.descending { "DESC" } else { "ASC" };
+    Ok(format!(" ORDER BY \"{escaped}\" {direction}"))
+}
+
 #[derive(Clone, PartialEq)]
 pub(crate) struct DatabaseDebugService(Rc<Database>);
 
@@ -13,7 +72,77 @@ impl DatabaseDebugService {
     }
 
     pub(crate) async fn select(&self, sql: &str) -> Result<Vec<Map<String, Value>>, DbError> {
-        self.0.debug_select(sql).await
+        let bounded = bounded_select(sql).map_err(|message| DbError::Decode(message.into()))?;
+        self.0.debug_select(&bounded).await
+    }
+
+    pub(crate) async fn list_tables(&self) -> Result<Vec<CatalogTable>, DbError> {
+        let rows = self.0.debug_select(
+            "SELECT table_name, table_type FROM information_schema.tables \
+             WHERE table_schema = 'main' AND table_type IN ('BASE TABLE', 'VIEW') \
+             ORDER BY table_name",
+        ).await?;
+        rows.iter()
+            .map(|row| {
+                Ok(CatalogTable {
+                    name: field(row, "table_name")?.to_owned(),
+                    kind: field(row, "table_type")?.to_owned(),
+                })
+            })
+            .collect()
+    }
+
+    pub(crate) async fn table_columns(&self, table: &str) -> Result<Vec<TableColumn>, DbError> {
+        let table = safe_table_name(table)?;
+        let catalog = self.list_tables().await?;
+        if !catalog.iter().any(|item| item.name == table) {
+            return Err(DbError::Decode("Unknown dictionary table".into()));
+        }
+        let sql = format!(
+            "SELECT column_name, data_type, is_nullable, ordinal_position \
+             FROM information_schema.columns WHERE table_schema = 'main' \
+             AND table_name = '{table}' ORDER BY ordinal_position"
+        );
+        let rows = self.0.debug_select(&sql).await?;
+        rows.iter()
+            .map(|row| {
+                Ok(TableColumn {
+                    name: field(row, "column_name")?.to_owned(),
+                    data_type: field(row, "data_type")?.to_owned(),
+                    nullable: field(row, "is_nullable")? == "YES",
+                    ordinal: row
+                        .get("ordinal_position")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(0) as usize,
+                })
+            })
+            .collect()
+    }
+
+    pub(crate) async fn preview_table(
+        &self,
+        table: &str,
+        page: usize,
+        sort: Option<&TableSort>,
+    ) -> Result<TablePreview, DbError> {
+        let table = safe_table_name(table)?;
+        let columns = self.table_columns(table).await?;
+        let order_clause = table_order_clause(&columns, sort)?;
+        let offset = page
+            .checked_mul(TABLE_PAGE_SIZE)
+            .ok_or_else(|| DbError::Decode("Invalid page".into()))?;
+        let sql = format!(
+            "SELECT * FROM \"{table}\"{order_clause} LIMIT {} OFFSET {offset}",
+            TABLE_PAGE_SIZE + 1,
+        );
+        let mut rows = self.0.debug_select(&sql).await?;
+        let has_more = rows.len() > TABLE_PAGE_SIZE;
+        rows.truncate(TABLE_PAGE_SIZE);
+        Ok(TablePreview {
+            columns: columns.into_iter().map(|column| column.name).collect(),
+            rows,
+            has_more,
+        })
     }
 
     pub(crate) async fn storage_statistics(&self) -> Result<StorageStatistics, DbError> {
@@ -22,5 +151,63 @@ impl DatabaseDebugService {
 
     pub(crate) async fn actual_storage_tags(&self) -> Result<String, DbError> {
         self.0.actual_storage_tags().await
+    }
+}
+
+pub(crate) fn bounded_select(sql: &str) -> Result<String, &'static str> {
+    let trimmed = sql.trim();
+    if trimmed.is_empty() || trimmed.len() > MAX_QUERY_BYTES {
+        return Err("Enter a SELECT query of at most 2048 bytes");
+    }
+    let statement = trimmed.strip_suffix(';').unwrap_or(trimmed).trim_end();
+    let normalized = statement.to_ascii_lowercase();
+    if !normalized.starts_with("select ") && !normalized.starts_with("select\n") {
+        return Err("Only SELECT statements are supported");
+    }
+    if normalized.contains(';') || normalized.contains("--") || normalized.contains("/*") {
+        return Err("Multiple statements and SQL comments are not supported");
+    }
+    for token in [
+        "read_csv", "read_json", "read_parquet", "read_text(", "read_blob(",
+        "parquet_scan", "delta_scan", "iceberg_scan", "glob(", "httpfs",
+        "duckdb_extensions", "attach", "install", "load ", "copy ", "export ",
+        "pragma ", " from read_", "sqlite_scan", "postgres_scan", "mysql_scan",
+        "query_table", "getenv(", "current_setting(", "secret",
+    ] {
+        if normalized.contains(token) {
+            return Err("External I/O and administrative SQL are unavailable here");
+        }
+    }
+    Ok(format!("SELECT * FROM ({statement}) AS debug_preview LIMIT {MAX_ROWS}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_untrusted_table_identifiers() {
+        for name in ["", "a.b", "a\"", "words;DELETE", "quoted'", "abc xyz"] {
+            assert!(safe_table_name(name).is_err());
+        }
+        assert!(safe_table_name("character_radicals").is_ok());
+    }
+
+    #[test]
+    fn sorting_requires_an_actual_catalog_column() {
+        let columns = vec![TableColumn {
+            name: "column_name".into(),
+            data_type: "VARCHAR".into(),
+            nullable: false,
+            ordinal: 1,
+        }];
+        assert_eq!(table_order_clause(&columns, None).unwrap(), "");
+        let valid = TableSort { column: "column_name".into(), descending: true };
+        assert_eq!(
+            table_order_clause(&columns, Some(&valid)).unwrap(),
+            " ORDER BY \"column_name\" DESC",
+        );
+        let invalid = TableSort { column: "name; DROP TABLE words".into(), descending: false };
+        assert!(table_order_clause(&columns, Some(&invalid)).is_err());
     }
 }

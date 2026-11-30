@@ -12,10 +12,14 @@ use crate::{
     },
     inputs::{InputError, VerifiedInputs, verify},
     proverbs::{ProverbImportError, import_proverbs},
+    strokes::{self, StrokeImportError},
+    unicode::{self, UnicodeImportError},
 };
 
 #[derive(Debug, Error)]
 pub enum GeneratorError {
+    #[error(transparent)]
+    Strokes(#[from] StrokeImportError),
     #[error(transparent)]
     Inputs(#[from] InputError),
     #[error(transparent)]
@@ -23,7 +27,7 @@ pub enum GeneratorError {
     #[error(transparent)]
     Import(#[from] ImportError),
     #[error(transparent)]
-    Unicode(#[from] crate::unicode::UnicodeImportError),
+    Unicode(#[from] UnicodeImportError),
     #[error(transparent)]
     Proverbs(#[from] ProverbImportError),
 }
@@ -51,12 +55,10 @@ pub fn prepare(manifest_path: &Path) -> Result<PreparedGeneration, GeneratorErro
     Ok(PreparedGeneration { inputs, database })
 }
 
-pub fn import_primary(prepared: &PreparedGeneration) -> Result<HskImport, GeneratorError> {
+pub async fn import_primary(prepared: &PreparedGeneration) -> Result<HskImport, GeneratorError> {
     let source = prepared
         .inputs
-        .sources()
-        .iter()
-        .find(|source| source.name() == "hsk-primary")
+        .source("hsk-primary")
         .ok_or(ImportError::MissingSource {
             name: "hsk-primary",
         })?;
@@ -64,9 +66,7 @@ pub fn import_primary(prepared: &PreparedGeneration) -> Result<HskImport, Genera
     {
         let fallback = prepared
             .inputs
-            .sources()
-            .iter()
-            .find(|source| source.name() == "cc-cedict-fallback")
+            .source("cc-cedict-fallback")
             .ok_or(ImportError::MissingSource {
                 name: "cc-cedict-fallback",
             })?;
@@ -86,7 +86,9 @@ pub fn import_primary(prepared: &PreparedGeneration) -> Result<HskImport, Genera
     )?;
     tracing::info!("Importing word relationships from the bundled CSV");
     import_relationship_csv(prepared.database.connection())?;
-    crate::unicode::import_unicode(prepared.database.connection(), &prepared.inputs)?;
+    unicode::import_unicode(prepared.database.connection(), &prepared.inputs).await?;
+    let strokes = strokes::import_strokes(prepared.database.connection(), &prepared.inputs)?;
+    tracing::info!(strokes, "Hanzi Writer geometry imported");
     let proverbs = import_proverbs(prepared.database.connection(), &prepared.inputs)?;
     tracing::info!(?proverbs, "Proverbs imported and refined");
     Ok(imported)

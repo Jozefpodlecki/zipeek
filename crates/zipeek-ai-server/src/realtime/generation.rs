@@ -1,0 +1,139 @@
+use std::sync::Arc;
+
+use tokio::sync::{mpsc, OwnedSemaphorePermit};
+use zipeek_ai_core::{
+    ChatMessage, ChatRole, GenerationBackend, GenerationCancellation, GenerationError,
+    GenerationEvent, GenerationFormat, GenerationOptions, GenerationRequest,
+};
+use zipeek_ai_protocol::realtime::{
+    RealtimeFormat, RealtimeGenerationRequest, RealtimeRole,
+};
+
+pub(super) const MAX_DELTA_BYTES: usize = 2 * 1024;
+pub(super) const MAX_OUTPUT_BYTES: usize = 4 * 1024 * 1024;
+
+pub(super) enum WorkerEvent {
+    Content {
+        id: String,
+        text: String,
+    },
+    Finished {
+        id: String,
+        result: Result<(), GenerationError>,
+        completed: bool,
+        has_content: bool,
+    },
+}
+
+fn generation_request(model: String, input: RealtimeGenerationRequest) -> GenerationRequest {
+    let messages = input
+        .messages
+        .into_iter()
+        .map(|message| ChatMessage {
+            role: match message.role {
+                RealtimeRole::System => ChatRole::System,
+                RealtimeRole::User => ChatRole::User,
+                RealtimeRole::Assistant => ChatRole::Assistant,
+            },
+            content: message.content,
+        })
+        .collect();
+    let mut options = GenerationOptions::default();
+    if let Some(tokens) = input.max_output_tokens {
+        options.max_output_tokens = tokens;
+    }
+    if let Some(temperature) = input.temperature {
+        options.temperature = temperature;
+    }
+    let format = match input.format {
+        RealtimeFormat::Text => GenerationFormat::Text,
+        RealtimeFormat::ConversationPractice => GenerationFormat::ConversationPractice,
+        RealtimeFormat::StoryBuilder => GenerationFormat::StoryBuilder,
+        RealtimeFormat::ReadingComprehension => GenerationFormat::ReadingComprehension,
+    };
+    GenerationRequest {
+        model,
+        messages,
+        options,
+        format,
+    }
+}
+
+pub(super) fn spawn_generation(
+    backend: Arc<dyn GenerationBackend>,
+    model: String,
+    sender: mpsc::Sender<WorkerEvent>,
+    request_id: String,
+    input: RealtimeGenerationRequest,
+    cancellation: GenerationCancellation,
+    permit: OwnedSemaphorePermit,
+) {
+    tokio::spawn(async move {
+        let _permit = permit;
+        let request = generation_request(model, input);
+        let mut completed = false;
+        let mut has_content = false;
+        let mut bytes = 0usize;
+        let mut overflow = false;
+        let mut invalid_sequence = false;
+
+        let result = backend
+            .generate(request, cancellation.clone(), &mut |event| {
+                if cancellation.is_cancelled() {
+                    return;
+                }
+
+                match event {
+                    GenerationEvent::Complete if completed => {
+                        invalid_sequence = true;
+                        cancellation.cancel();
+                    }
+                    GenerationEvent::Complete => completed = true,
+                    GenerationEvent::Content(_) if completed => {
+                        invalid_sequence = true;
+                        cancellation.cancel();
+                    }
+                    GenerationEvent::Content(text) => {
+                        has_content |= !text.trim().is_empty();
+                        bytes = bytes.saturating_add(text.len());
+
+                        if text.len() > MAX_DELTA_BYTES || bytes > MAX_OUTPUT_BYTES {
+                            overflow = true;
+                            cancellation.cancel();
+                        } else if sender
+                            .try_send(WorkerEvent::Content {
+                                id: request_id.clone(),
+                                text,
+                            })
+                            .is_err()
+                        {
+                            overflow = true;
+                            cancellation.cancel();
+                        }
+                    }
+                }
+            })
+            .await;
+
+        let result = if invalid_sequence {
+            Err(GenerationError::Backend(
+                "model emitted events after completion".into(),
+            ))
+        } else if overflow {
+            Err(GenerationError::Backend(
+                "realtime output limit or consumer capacity exceeded".into(),
+            ))
+        } else {
+            result
+        };
+
+        let _ = sender
+            .send(WorkerEvent::Finished {
+                id: request_id,
+                result,
+                completed,
+                has_content,
+            })
+            .await;
+    });
+}

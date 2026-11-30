@@ -18,6 +18,7 @@ pub(super) struct QueryTab {
     pub(super) id: u64,
     pub(super) statement: String,
     pub(super) result: Option<QueryResult>,
+    pub(super) generation: u64,
 }
 
 #[derive(Clone, PartialEq)]
@@ -34,6 +35,7 @@ impl Default for WorkspaceState {
                 id: 1,
                 statement: INITIAL_QUERY.to_owned(),
                 result: None,
+                generation: 0,
             }],
         }
     }
@@ -45,7 +47,7 @@ pub(super) enum WorkspaceAction {
     Close(u64),
     Edit(u64, String),
     Begin(u64),
-    Complete(u64, String, Result<Vec<Map<String, Value>>, String>),
+    Complete(u64, u64, String, Result<Vec<Map<String, Value>>, String>),
 }
 
 impl Reducible for WorkspaceState {
@@ -62,6 +64,7 @@ impl Reducible for WorkspaceState {
                     id,
                     statement: String::new(),
                     result: None,
+                    generation: 0,
                 });
                 next.selected = id;
             }
@@ -86,12 +89,14 @@ impl Reducible for WorkspaceState {
             }
             WorkspaceAction::Begin(id) => {
                 if let Some(tab) = next.tabs.iter_mut().find(|tab| tab.id == id) {
+                    tab.generation = tab.generation.saturating_add(1);
                     tab.result = Some(QueryResult::Running);
                 }
             }
-            WorkspaceAction::Complete(id, submitted, outcome) => {
+            WorkspaceAction::Complete(id, generation, submitted, outcome) => {
                 if let Some(tab) = next.tabs.iter_mut().find(|tab| tab.id == id) {
                     if tab.statement == submitted
+                        && tab.generation == generation
                         && matches!(&tab.result, Some(QueryResult::Running))
                     {
                         tab.result = Some(match outcome {
@@ -117,12 +122,12 @@ mod tests {
         state = state.reduce(WorkspaceAction::New(2));
         state = state.reduce(WorkspaceAction::Edit(2, "SELECT 1".into()));
         state = state.reduce(WorkspaceAction::Begin(2));
-        state = state.reduce(WorkspaceAction::Complete(2, "SELECT 1".into(), Ok(vec![])));
+        state = state.reduce(WorkspaceAction::Complete(2, 1, "SELECT 1".into(), Ok(vec![])));
         assert!(matches!(state.tabs[1].result, Some(QueryResult::Ready(_))));
         assert!(state.tabs[0].result.is_none());
         state = state.reduce(WorkspaceAction::Edit(2, "SELECT 2".into()));
         assert!(state.tabs[1].result.is_none());
-        state = state.reduce(WorkspaceAction::Complete(2, "SELECT 1".into(), Ok(vec![])));
+        state = state.reduce(WorkspaceAction::Complete(2, 1, "SELECT 1".into(), Ok(vec![])));
         assert!(state.tabs[1].result.is_none());
     }
 
@@ -144,4 +149,26 @@ mod tests {
         state = state.reduce(WorkspaceAction::Close(10));
         assert_eq!(state.tabs.len(), 1);
     }
+
+    #[test]
+    fn old_completion_cannot_replace_newer_identical_query() {
+        let mut state = Rc::new(WorkspaceState::default());
+        state = state.reduce(WorkspaceAction::Begin(1));
+        state = state.reduce(WorkspaceAction::Begin(1));
+        state = state.reduce(WorkspaceAction::Complete(
+            1,
+            1,
+            INITIAL_QUERY.into(),
+            Err("old request".into()),
+        ));
+        assert!(matches!(state.tabs[0].result, Some(QueryResult::Running)));
+        state = state.reduce(WorkspaceAction::Complete(
+            1,
+            2,
+            INITIAL_QUERY.into(),
+            Ok(vec![]),
+        ));
+        assert!(matches!(state.tabs[0].result, Some(QueryResult::Ready(_))));
+    }
+
 }

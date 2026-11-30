@@ -37,6 +37,7 @@ impl FileChecksum {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ArtifactReport {
+    pub stroke_reference_count: usize,
     pub proverb_count: usize,
     pub created_on: String,
     pub generator_version: String,
@@ -116,6 +117,7 @@ impl ArtifactReport {
             checksums.push(FileChecksum::new(format!("notices/{name}"), notice.bytes()));
         }
         let report = Self {
+            stroke_reference_count: snapshot.stroke_references.len(),
             proverb_count: snapshot.proverbs.len(),
             created_on: Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
             generator_version: env!("CARGO_PKG_VERSION").to_owned(),

@@ -20,29 +20,29 @@ use super::{
     report::ArtifactReportOptions, sql::sql_path,
 };
 
-pub fn generate(manifest: &Path, output: &Path) -> Result<ArtifactReport, ArtifactError> {
-    generate_with_cache(manifest, output, None)
+pub async fn generate(manifest: &Path, output: &Path) -> Result<ArtifactReport, ArtifactError> {
+    generate_with_cache(manifest, output, None).await
 }
 
-pub fn generate_with_cache(
+pub async fn generate_with_cache(
     manifest: &Path,
     output: &Path,
     cache: Option<&Path>,
 ) -> Result<ArtifactReport, ArtifactError> {
     let mut stage = files::StagedArtifact::create(output)?;
-    let report = build(manifest, stage.path(), cache)?;
+    let report = build(manifest, stage.path(), cache).await?;
     stage.publish()?;
     Ok(report)
 }
 
-fn build(
+async fn build(
     manifest: &Path,
     directory: &Path,
     cache: Option<&Path>,
 ) -> Result<ArtifactReport, ArtifactError> {
     tracing::info!("Verifying inputs and preparing in-memory dictionary");
     let prepared = prepare(manifest)?;
-    let imported = import_primary(&prepared)?;
+    let imported = import_primary(&prepared).await?;
     tracing::info!(
         words = imported.words.len(),
         senses = imported.senses.len(),
@@ -111,9 +111,14 @@ pub fn verify_database(path: &Path) -> Result<LogicalSnapshot, ArtifactError> {
 const BULK_COPY_TABLES: &[&str] = &[
     "words",
     "data_sources",
+    "character_stroke_references",
     "proverbs",
     "dictionary_versions",
     "characters",
+    "radicals",
+    "radical_forms",
+    "character_radicals",
+    "character_stroke_counts",
     "character_readings",
     "pinyin_syllable_candidates",
     "vocabulary_identities",
@@ -179,7 +184,13 @@ fn rollback_copy(
 #[cfg(test)]
 mod tests {
     use std::collections::HashSet;
-    use std::{env::temp_dir, error::Error, fs, process::id, time::{SystemTime, UNIX_EPOCH}};
+    use std::{
+        env::temp_dir,
+        error::Error,
+        fs,
+        process::id,
+        time::{SystemTime, UNIX_EPOCH},
+    };
     use zipeek_db::native::Parameters;
 
     use super::*;
@@ -195,7 +206,10 @@ mod tests {
             let session = DatabaseSession::new(connection);
             create_schema(connection)?;
             session.execute("INSERT INTO data_sources VALUES ('test','Supplied source','1',repeat('0',64),'test','test')")?;
-            session.execute("INSERT INTO proverbs VALUES (1,'水有源頭','Rivers have sources.','test')")?;
+            session.execute(
+                "INSERT INTO proverbs VALUES (1,'水有源頭','Rivers have sources.','test')",
+            )?;
+            session.execute("INSERT INTO character_stroke_references VALUES ('⺀', 1, '[\"M 0 0\"]', '[[[0,0],[1,1]]]', 'test')")?;
             let expected = read_snapshot(connection)?;
             session.execute(&format!("ATTACH {} AS artifact", sql_path(&file)?))?;
             session.execute("USE artifact")?;
@@ -205,12 +219,18 @@ mod tests {
             session.execute("CHECKPOINT")?;
             session.execute("USE memory")?;
             session.execute("DETACH artifact")?;
-            session.execute(&format!("ATTACH {} AS artifact (READ_ONLY)", sql_path(&file)?))?;
+            session.execute(&format!(
+                "ATTACH {} AS artifact (READ_ONLY)",
+                sql_path(&file)?
+            ))?;
             session.execute("USE artifact")?;
             assert_eq!(read_snapshot(connection)?, expected);
             session.execute("USE memory")?;
             session.execute("DETACH artifact")?;
-            connection.execute("UPDATE proverbs SET english_translation = 'Changed meaning.'", Parameters::None)?;
+            connection.execute(
+                "UPDATE proverbs SET english_translation = 'Changed meaning.'",
+                Parameters::None,
+            )?;
             assert_ne!(read_snapshot(connection)?, expected);
             Ok(())
         })();

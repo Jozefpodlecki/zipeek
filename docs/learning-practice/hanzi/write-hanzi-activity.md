@@ -6,6 +6,8 @@ Write Hanzi is available as a standalone learning activity and as a Practice exe
 
 ## Writing workspace
 
+Canonical stroke paths and medians are loaded per character from the ready dictionary database through the injected query service. The generator imports the original checksum-pinned Hanzi Writer JSON files; the browser does not download a combined character-reference JSON bundle. Missing or invalid database references retain the explicit unavailable/retry behavior and cannot count as successful writing.
+
 The learner traces characters using pointer or touch input against canonical reference geometry. Show clear success, rejection and reference-loading errors, without accepting a missing or corrupt reference as completed handwriting. Preserve a stable drawing area during completion and responsive resize. Undo, guidance and Watch replay must not leave stale strokes or interfere with active input.
 
 Practice options include guidance (`none`, `start_cue`, `full_guide`), optional stroke-order playback, independent Pinyin and meaning display, and manual word pronunciation when supported. Assistance after repeated failed attempts must be distinguishable from independently accepted strokes. A completed assisted stroke is not automatically mastery evidence.

@@ -530,13 +530,13 @@ fn failed_batch_rolls_back_earlier_inserts_and_preserves_existing_rows()
     Ok(())
 }
 
-#[test]
-fn missing_primary_source_is_a_clear_pipeline_error() -> Result<(), Box<dyn StdError>> {
+#[tokio::test]
+async fn missing_primary_source_is_a_clear_pipeline_error() -> Result<(), Box<dyn StdError>> {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/inputs/MANIFEST.toml");
     let prepared = prepare(&manifest)?;
     assert!(matches!(
-        import_primary(&prepared),
+        import_primary(&prepared).await,
         Err(GeneratorError::Import(ImportError::MissingSource {
             name: "hsk-primary"
         }))
@@ -544,12 +544,12 @@ fn missing_primary_source_is_a_clear_pipeline_error() -> Result<(), Box<dyn StdE
     Ok(())
 }
 
-#[test]
-fn preserved_snapshot_reproduces_rows_ids_diagnostics_and_expected_audit_counts()
+#[tokio::test]
+async fn preserved_snapshot_reproduces_rows_ids_diagnostics_and_expected_audit_counts()
 -> Result<(), Box<dyn StdError>> {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/MANIFEST.toml");
     let prepared = prepare(&manifest)?;
-    let imported = import_primary(&prepared)?;
+    let imported = import_primary(&prepared).await?;
     let primary = prepared
         .inputs()
         .sources()

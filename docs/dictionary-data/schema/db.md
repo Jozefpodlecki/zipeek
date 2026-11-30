@@ -13,19 +13,19 @@ This index describes the **checked-in source and installed manifest**, not an or
 | Native generator engine | `v2.0.0` |
 | Storage compatibility | `v2.0.0` |
 | DuckDB-WASM npm package | `@duckdb/duckdb-wasm@1.33.1-dev114.0` |
-| Read-only database file | `hanzi-20261115-215819.duckdb` |
-| Compressed browser asset | `hanzi-20261115-215819.duckdb.gz` |
+| Read-only database file | `hanzi-20261130-142831.duckdb` |
+| Compressed browser asset | `hanzi-20261130-142831.duckdb.gz` |
 
-The manifest includes checksums, source metadata, table names and generated-time properties. It declares 312,649 character occurrences and 11,846 explicit character readings. The 12,188 distinct HSK source reading keys described in the source audit are not the row count of this expanded dictionary. The original **12,100-row, 10-column HSK-only snapshot** is historical, not the installed database. The `words` compatibility projection remains ten columns, but normalized tables, senses, membership, classifications and identity candidates are part of the generated schema. The checked-in manifest lists the `character_readings` table, although its physical contents remain unverified until the database file is opened. See [schema](schema.md).
+The manifest includes checksums, source metadata, table names and generated-time properties. It declares 312,649 character occurrences and 11,846 explicit character readings. The 12,188 distinct HSK source reading keys described in the source audit are not the row count of this expanded dictionary. The original **12,100-row, 10-column HSK-only snapshot** is historical, not the installed database. The `words` compatibility projection remains ten columns, but normalized tables, senses, membership, classifications and identity candidates are part of the generated schema. The installed artifact was reopened read-only during the 2026-11-30 stroke migration; the audited character inventory has 10,433 rows. Stroke geometry is stored separately in 9,574 `character_stroke_references` rows. The artifact also contains 214 radicals, 246 radical forms, 10,491 character-radical assignments and 10,361 Unihan stroke-count rows. Original stroke paths and median coordinates were compared with the source JSON files and matched. See [schema](schema.md).
 
 
 The generator copies the maintained [artifact attribution notice](artifact-attribution.md) into the published dictionary as `ATTRIBUTION.md`; the notice source is documentation, not Rust code.
 
-## Generated dictionary search index (R706 pending regeneration)
+## Generated dictionary search index
 
 The generator source now defines `word_search_documents` and `word_search_keys`, both keyed by the unchanged `words.id`. Search documents combine English headword glosses with lexical sense definitions. Search keys preserve Hanzi and precompute compact tone-folded pinyin and numeric pinyin. The DuckDB FTS index targets `word_search_documents.english_text` rather than just `words.english`.
 
-**The installed manifest values above still describe the old generated artifact.** The new schema and FTS index must be generated through `cargo run -p zipeek-cli --locked -- db-gen generate --output target/db-workflow/search-r706`, verified after read-only reopen, tested on both native and WASM, and installed through the existing verified installer. No change to the user's personal database is required. Runtime dictionary autocomplete adoption is a separate milestone.
+The 2026-11-30 dictionary was regenerated, checked after read-only reopening and installed through the verified CLI as part of the direct stroke-reference migration. Native FTS verification passed. The focused browser checks cover writing and SQL at root and Pages, not full search or autocomplete acceptance. No personal database was changed.
 
 ## Installer safety
 

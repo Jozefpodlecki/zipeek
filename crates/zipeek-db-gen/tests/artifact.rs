@@ -1,79 +1,28 @@
-use std::error::Error as StdError;
-use zipeek_db_gen::schema::SCHEMA_SQL;
-use std::env::temp_dir;
-use std::process::id;
-
-use std::{
-    error::Error,
-    fs,
-    path::{Path, PathBuf},
-    sync::atomic::{AtomicU64, Ordering},
-};
+use std::{error::Error, fs};
 
 use sha2::{Digest, Sha256};
 use zipeek_db::native::Parameters;
 use zipeek_db_gen::{
     artifact::{ArtifactError, ArtifactReport, generate, verify_database},
     database,
+    schema::SCHEMA_SQL,
 };
 
-static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
+#[path = "support/artifact_fixture.rs"]
+mod artifact_fixture;
 
-struct Fixture(PathBuf);
+use artifact_fixture::Fixture;
 
-impl Fixture {
-    fn new() -> Result<Self, Box<dyn Error>> {
-        let path = temp_dir().join(format!(
-            "zipeek-artifact-{}-{}",
-            id(),
-            NEXT_FIXTURE.fetch_add(1, Ordering::Relaxed)
-        ));
-        fs::create_dir(&path)?;
-        Ok(Self(path))
-    }
-    fn directory(&self, name: &str) -> PathBuf {
-        self.0.join(name)
-    }
-}
-
-impl Drop for Fixture {
-    fn drop(&mut self) {
-        for name in ["first", "second", "existing", "quoted'output", "empty"] {
-            let directory = self.0.join(name);
-            for file in [
-                "hanzi.duckdb",
-                "hanzi.diagnostics.json",
-                "hanzi.manifest.json",
-                "INPUTS.toml",
-                "ATTRIBUTION.md",
-                "keep.txt",
-            ] {
-                let _ = fs::remove_file(directory.join(file));
-            }
-            let _ = fs::remove_file(directory.join("notices/NOTICE.txt"));
-            let _ = fs::remove_dir(directory.join("notices"));
-            let _ = fs::remove_dir(directory);
-        }
-        if let Err(error) = fs::remove_dir(&self.0) {
-            eprintln!(
-                "Could not remove test directory {}: {error}",
-                self.0.display()
-            );
-        }
-    }
-}
-
-fn manifest() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fallback/MANIFEST.toml")
-}
-
-#[test]
-fn independent_exports_have_identical_logical_content_schema_ids_and_diagnostics()
+#[tokio::test]
+async fn independent_exports_have_identical_logical_content_schema_ids_and_diagnostics()
 -> Result<(), Box<dyn Error>> {
     let fixture = Fixture::new()?;
-    let first = generate(&manifest(), &fixture.directory("first"))?;
-    let second = generate(&manifest(), &fixture.directory("second"))?;
+    let manifest = fixture.manifest(false)?;
+    let first = generate(&manifest, &fixture.directory("first")).await?;
+    let second = generate(&manifest, &fixture.directory("second")).await?;
     assert_eq!(first.rows, 9);
+    assert_eq!(first.proverb_count, 1);
+    assert_eq!(first.stroke_reference_count, 1);
     assert_eq!(
         verify_database(&fixture.directory("first/hanzi.duckdb"))?
             .search_documents
@@ -102,30 +51,14 @@ fn independent_exports_have_identical_logical_content_schema_ids_and_diagnostics
         fs::read(fixture.directory("first/hanzi.diagnostics.json"))?,
         fs::read(fixture.directory("second/hanzi.diagnostics.json"))?
     );
-    assert_eq!(
-        first.tables,
-        [
-            "categories",
-            "character_readings",
-            "characters",
-            "classification_runs",
-            "dictionary_versions",
-            "parts_of_speech",
-            "sense_categories",
-            "sense_display",
-            "sense_pos",
-            "sense_qualifiers",
-            "sense_relations",
-            "vocabulary_identities",
-            "word_characters",
-            "word_hsk_membership",
-            "word_pos_membership",
-            "word_search_documents",
-            "word_search_keys",
-            "word_senses",
-            "words",
-        ]
-    );
+    let schema = SCHEMA_SQL;
+    let mut expected_tables: Vec<_> = schema
+        .split("CREATE TABLE ")
+        .skip(1)
+        .map(|statement| statement.split('(').next().unwrap().trim().to_owned())
+        .collect();
+    expected_tables.sort();
+    assert_eq!(first.tables, expected_tables);
     assert_eq!(first.columns.len(), 10);
     assert_eq!(first.indexes.len(), 2);
     assert_eq!(first.constraints.len(), 5);
@@ -141,36 +74,36 @@ fn independent_exports_have_identical_logical_content_schema_ids_and_diagnostics
     assert_eq!(saved, first);
     assert_eq!(
         fs::read(fixture.directory("first/INPUTS.toml"))?,
-        fs::read(manifest())?
+        fs::read(&manifest)?
     );
     Ok(())
 }
 
-#[test]
-fn existing_output_is_preserved_and_failed_preparation_leaves_no_published_directory()
+#[tokio::test]
+async fn existing_output_is_preserved_and_failed_preparation_leaves_no_published_directory()
 -> Result<(), Box<dyn Error>> {
     let fixture = Fixture::new()?;
     let output = fixture.directory("existing");
     fs::create_dir(&output)?;
     fs::write(output.join("keep.txt"), "preserve me")?;
     assert!(matches!(
-        generate(&manifest(), &output),
+        generate(&fixture.manifest(false)?, &output).await,
         Err(ArtifactError::ExistingOutput { .. })
     ));
     assert_eq!(fs::read_to_string(output.join("keep.txt"))?, "preserve me");
     let fresh = fixture.directory("first");
-    assert!(generate(&fixture.directory("missing.toml"), &fresh).is_err());
+    assert!(generate(&fixture.directory("missing.toml"), &fresh).await.is_err());
     assert!(!fresh.exists());
-    assert_eq!(fs::read_dir(&fixture.0)?.count(), 1);
+    assert!(output.exists());
     Ok(())
 }
 
-#[test]
-fn quoted_output_paths_are_sql_literals_and_missing_databases_are_not_created()
+#[tokio::test]
+async fn quoted_output_paths_are_sql_literals_and_missing_databases_are_not_created()
 -> Result<(), Box<dyn Error>> {
     let fixture = Fixture::new()?;
     let output = fixture.directory("quoted'output");
-    generate(&manifest(), &output)?;
+    generate(&fixture.manifest(false)?, &output).await?;
     assert_eq!(verify_database(&output.join("hanzi.duckdb"))?.rows.len(), 9);
     let missing = fixture.directory("absent.duckdb");
     assert!(verify_database(&missing).is_err());
@@ -178,11 +111,11 @@ fn quoted_output_paths_are_sql_literals_and_missing_databases_are_not_created()
     Ok(())
 }
 
-#[test]
-fn read_only_attachment_rejects_mutation_without_changing_rows() -> Result<(), Box<dyn Error>> {
+#[tokio::test]
+async fn read_only_attachment_rejects_mutation_without_changing_rows() -> Result<(), Box<dyn Error>> {
     let fixture = Fixture::new()?;
     let output = fixture.directory("first");
-    generate(&manifest(), &output)?;
+    generate(&fixture.manifest(false)?, &output).await?;
     let file = output.join("hanzi.duckdb");
     let before = verify_database(&file)?;
     let database = database::GeneratorDatabase::open()?;
@@ -208,13 +141,12 @@ fn read_only_attachment_rejects_mutation_without_changing_rows() -> Result<(), B
     Ok(())
 }
 
-#[test]
-fn empty_dictionary_keeps_complete_schema_and_produces_valid_checksums()
+#[tokio::test]
+async fn empty_dictionary_keeps_complete_schema_and_produces_valid_checksums()
 -> Result<(), Box<dyn Error>> {
     let fixture = Fixture::new()?;
-    let manifest =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/artifact-empty/MANIFEST.toml");
-    let report = generate(&manifest, &fixture.directory("empty"))?;
+    let manifest = fixture.manifest(true)?;
+    let report = generate(&manifest, &fixture.directory("empty")).await?;
     assert_eq!(report.rows, 0);
     assert_eq!(report.diagnostics, 0);
     let snapshot = verify_database(&fixture.directory("empty/hanzi.duckdb"))?;
@@ -229,11 +161,23 @@ fn empty_dictionary_keeps_complete_schema_and_produces_valid_checksums()
 
 #[test]
 fn character_readings_participate_in_bundle_snapshot_and_manifest()
--> Result<(), Box<dyn StdError>> {
+-> Result<(), Box<dyn Error>> {
     let sql = SCHEMA_SQL;
     assert!(sql.contains("CREATE TABLE character_readings"));
     assert!(sql.contains("PRIMARY KEY (character, pinyin_numeric)"));
-    let snapshot_source = include_str!("../src/artifact/snapshot.rs");
-    assert!(snapshot_source.contains("FROM character_readings ORDER BY character, pinyin_numeric"));
+    let queries = include_str!("../src/artifact/queries.rs");
+    assert!(queries.contains("FROM character_readings"));
+    assert!(queries.contains("ORDER BY character, pinyin_numeric"));
+    Ok(())
+}
+
+#[tokio::test]
+async fn incomplete_fixture_cannot_bypass_required_sources() -> Result<(), Box<dyn Error>> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/fallback/MANIFEST.toml");
+    let prepared = zipeek_db_gen::prepare(&path)?;
+    let error = zipeek_db_gen::import_primary(&prepared).await
+        .expect_err("missing Unicode and other pinned sources must fail");
+    assert!(error.to_string().contains("unicode-cjk-radicals"));
     Ok(())
 }

@@ -1,4 +1,4 @@
-use crate::hanzi_references::{self, GlyphReference};
+use crate::services::database::{GlyphReference, WordQueryService};
 use zipeek_hanzi_writing::{WritingSession, reference_medians};
 
 #[derive(Clone, PartialEq)]
@@ -32,7 +32,10 @@ impl StrokeStudy {
     }
 }
 
-pub(super) async fn load(character: &str) -> Result<StrokeStudy, String> {
+pub(super) async fn load(
+    queries: &WordQueryService,
+    character: &str,
+) -> Result<StrokeStudy, String> {
     let mut characters = character.chars();
     let hanzi = characters
         .next()
@@ -40,7 +43,12 @@ pub(super) async fn load(character: &str) -> Result<StrokeStudy, String> {
     if characters.next().is_some() {
         return Err("Select one character at a time".to_owned());
     }
-    StrokeStudy::from_asset(hanzi_references::load(hanzi).await?)
+    StrokeStudy::from_asset(
+        queries
+            .stroke_reference(hanzi)
+            .await
+            .map_err(|error| error.to_string())?,
+    )
 }
 
 #[cfg(test)]

@@ -1,4 +1,4 @@
-#[path = "../src/pages/practice/vocabulary_exercises/character.rs"]
+#[path = "../src/pages/practice/vocabulary_exercises/character/mod.rs"]
 mod character;
 
 mod vocabulary {

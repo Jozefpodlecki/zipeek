@@ -12,6 +12,7 @@ members = [
     "crates/zipeek-browser",
     "crates/zipeek-themes",
     "crates/zipeek-web",
+    "crates/zipeek-simulator",
     "crates/zipeek-services",
     "crates/zipeek-db",
     "crates/zipeek-app",
@@ -28,6 +29,7 @@ members = [
 default-members = [
     "crates/zipeek-db-gen",
     "crates/zipeek-core",
+    "crates/zipeek-simulator",
     "crates/zipeek-exercises",
     "crates/zipeek-hanzi-writing",
     "crates/zipeek-ai-core",

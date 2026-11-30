@@ -89,6 +89,8 @@ pub const PREVIEW_TARGETS: &[SpeakingTarget] = &[
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
 
     #[test]

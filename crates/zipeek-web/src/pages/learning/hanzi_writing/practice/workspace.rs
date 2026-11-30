@@ -1,7 +1,7 @@
 use super::canvas_input::{canvas_pointer_handlers, use_writing_canvas};
 use super::commands::use_writing_commands;
-use super::lifecycle::use_writing_assistance;
 use super::lifecycle::use_resize_epoch;
+use super::lifecycle::use_writing_assistance;
 use super::standalone::standalone_header;
 use super::standalone::target_summary;
 use super::stroke_loading::load;
@@ -19,11 +19,11 @@ use std::{cell::Cell, rc::Rc};
 
 use super::board::WritingBoard;
 use super::controller::{WritingAction, WritingState};
-use super::view_state::WritingViewState;
 use super::controls::WritingControls;
 use super::standalone::{HanziTargetPicker, StrokeProgress};
-use super::training_status::HanziTrainingStatus;
 use super::targets::TARGETS;
+use super::training_status::HanziTrainingStatus;
+use super::view_state::WritingViewState;
 
 #[derive(Properties, PartialEq)]
 pub struct HanziWritingProps {
@@ -39,6 +39,7 @@ pub struct HanziWritingProps {
 
 #[function_component(HanziWriting)]
 pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
+    let queries = crate::hooks::use_word_query_service();
     let environment = use_app_environment();
     let is_practice = props.options.is_some();
     let practice_options = props.options.unwrap_or(WriteHanziOptions {
@@ -64,8 +65,9 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
         let selected_target = props.selected.is_none().then_some(state.target);
         let target = state.target;
         use_effect_with(
-            (character.to_owned(), selected_target, *retry_epoch),
-            move |(character, _, _)| {
+            (character.to_owned(), selected_target, *retry_epoch, queries),
+            move |(character, _, _, queries)| {
+                let queries = queries.clone();
                 let alive = Rc::new(Cell::new(true));
                 let pending = alive.clone();
                 state.dispatch(WritingAction::Select {
@@ -78,7 +80,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                 let character = character.clone();
                 let state = state.clone();
                 spawn_local(async move {
-                    let result = load(&character).await;
+                    let result = load(&queries, &character).await;
                     if pending.get() {
                         state.dispatch(WritingAction::Load { character, result });
                     }

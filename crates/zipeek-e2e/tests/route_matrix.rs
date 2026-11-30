@@ -233,7 +233,7 @@ async fn browse_accepts_non_hsk_cedict_words() -> HarnessResult<()> {
 fn route_matrix_tracks_all_declared_paths() {
     use std::collections::BTreeSet;
 
-    let declared: BTreeSet<_> = include_str!("../../zipeek-web/src/route.rs")
+    let declared: BTreeSet<_> = include_str!("../../zipeek-web/src/route/mod.rs")
         .lines()
         .filter_map(|line| {
             line.trim()

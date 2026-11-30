@@ -163,6 +163,8 @@ impl ToneGame {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
 
     #[test]

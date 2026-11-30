@@ -125,7 +125,9 @@ The first planned classifier source is the existing pinned CC-CEDICT corpus. Onl
 
 An optional source for future evaluation is [LinZi open data](https://www.linzi.app/data/), which advertises classifier/noun associations. **It is not approved or incorporated**; inspect the exact downloadable file, provenance, and CC BY-SA 4.0 obligations before pinning it.
 
-Hanzi Writer is the prospective stroke-path/median source. Review its [licensing](https://hanziwriter.org/license.html) and notice requirements before including stroke geometry. [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) offers decomposition and graphics files with differing licenses; neither is an approved input. No decomposition corpus has been selected. Manual CC-CEDICT lexical curation is owned by a separate agent session, not by automated regex-based semantic rewriting.
+Hanzi Writer Data revision `68d10a4b21150cae5e1ebbd223eed289cf32d90c` is the approved geometry source. The generator reads 9,574 original per-character JSON files under `data/hanzi-writer/data/`. `hanzi-writer/source.json` pins every filename, byte count and SHA-256, and is itself pinned in `MANIFEST.toml`; verification checks all original member bytes before import. The original `ARPHICPL.TXT` is pinned and distributed with generated artifacts. Import retains paths, medians and stroke order, omitting unused metadata. `cargo make prepare-hanzi` verifies/replenishes these original inputs from the pinned upstream revision; it does not build a web JSON bundle.
+
+[Make Me a Hanzi](https://github.com/skishore/makemeahanzi) also offers a separate decomposition dictionary with LGPL-3.0-or-later terms. It is not an approved input. Other researched decomposition candidates include [CJK Decomposition](https://github.com/amake/cjk-decomp) and [CJKVI IDS](https://github.com/cjkvi/cjkvi-ids); no decomposition corpus has been selected or imported. Manual CC-CEDICT lexical curation remains separate from automated semantic rewriting.
 
 ## Approved supplied proverb corpus (2026-11-29)
 

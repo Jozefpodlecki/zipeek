@@ -128,12 +128,12 @@ args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "we
 
 [tasks.prepare-hanzi]
 dependencies = ["duckdb-env"]
-description = "Prepare licensed Hanzi reference assets using Rust; sparse-clones the upstream data/ and ARPHICPL.TXT on first run"
+description = "Verify original pinned Hanzi Writer JSON inputs for database generation; fetch the pinned source when needed"
 command = "cargo"
 args = ["run", "--locked", "-p", "zipeek-cli", "--", "hanzi", "prepare"]
 
 [tasks.setup-all]
-description = "Set up web assets, backgrounds and Hanzi references (Rust downloads only licensed upstream data and notice)"
+description = "Set up web assets, backgrounds and original Hanzi Writer database inputs"
 dependencies = ["setup", "prepare-backgrounds", "prepare-hanzi", "docs"]
 
 [tasks.verify-assets]

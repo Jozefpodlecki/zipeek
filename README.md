@@ -83,7 +83,7 @@ The standard suites use a Rust in-process AI fixture and do not need LM Studio. 
 
 The generated dictionary, manifest and notices are under `crates/zipeek-web/static/`. To rebuild it deliberately, consult the [database regeneration guide](docs/dictionary-data/schema/regeneration.md) and use the supported native `db-generate`, `db-compress` and `db-install` tasks. Do not hand-edit the DuckDB file or regenerate it during normal Trunk builds.
 
-`cargo make pack` creates a lightweight source-review ZIP for code handoff, excluding repository-root `assets/`, `crates/zipeek-web/public/`, `crates/zipeek-web/static/hanzi-strokes/`, generated DuckDB payloads and build outputs. It is not a standalone build or deploy package. Keep local application assets when using `cargo make unpack`; the unpacker neither restores nor removes `hanzi-strokes/` (including when reading older archives), and does not remove the other excluded asset directories. The codebase is organized into `crates/zipeek-*` packages; see the [architecture map](docs/architecture/architecture.md).
+`cargo make pack` creates a source-review ZIP for code handoff, excluding repository-root `assets/`, `crates/zipeek-web/public/`, the optional upstream Hanzi Writer checkout, generated DuckDB payloads and build outputs. Original checksum-pinned per-character stroke JSON inputs are included under `crates/zipeek-db-gen/data/hanzi-writer/`; generate and install the current dictionary before running the frontend. Stroke references are stored in DuckDB. Keep separately prepared local application assets when using `cargo make unpack`. The codebase is organized into `crates/zipeek-*` packages; see the [architecture map](docs/architecture/architecture.md).
 
 ## Troubleshooting
 

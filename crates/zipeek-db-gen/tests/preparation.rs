@@ -49,7 +49,7 @@ impl Fixture {
 
 impl Drop for Fixture {
     fn drop(&mut self) {
-        for file in ["MANIFEST.toml", "sample.json", "NOTICE.txt"] {
+        for file in ["MANIFEST.toml", "sample.json", "NOTICE.txt", "index.json"] {
             if let Err(error) = fs::remove_file(self.directory.join(file))
                 && error.kind() != ErrorKind::NotFound
             {
@@ -73,6 +73,8 @@ fn verified_sources_prepare_the_required_database_connection() -> Result<(), Box
     assert_eq!(prepared.database().storage_version(), "v2.0.0");
     assert_eq!(prepared.inputs().sources().len(), 1);
     assert_eq!(prepared.inputs().sources()[0].name(), "fixture-source");
+    assert!(prepared.inputs().source("fixture-source").is_some());
+    assert!(prepared.inputs().source("missing-source").is_none());
     assert_eq!(
         prepared.inputs().sources()[0].file().bytes(),
         fs::read(fixture.directory.join("sample.json"))?
@@ -271,5 +273,52 @@ fn prepared_database_exposes_structured_sense_qualifiers() -> Result<(), Box<dyn
         Parameters::None,
     )?;
     assert!(result.next_chunk()?.is_none());
+    Ok(())
+}
+
+fn indexed_fixture(member: &str) -> Result<Fixture, Box<dyn Error>> {
+    use sha2::{Digest, Sha256};
+    let fixture = Fixture::copy()?;
+    let bytes = fs::read(fixture.directory.join("sample.json"))?;
+    let index = serde_json::to_vec(
+        &serde_json::json!({"files": [{"path": member, "size_bytes": bytes.len(), "sha256": hex::encode(Sha256::digest(&bytes))}]}),
+    )?;
+    fs::write(fixture.directory.join("index.json"), &index)?;
+    let manifest = fs::read_to_string(fixture.manifest())?
+        .replace(
+            "path = \"sample.json\"",
+            "path = \"index.json\"\nfile_index = true",
+        )
+        .replace("size_bytes = 37", &format!("size_bytes = {}", index.len()))
+        .replace(
+            "68ee12fc6ec1c4f134354433fc77b6045aa924ec2dcf7a558a70e9770335a5da",
+            &hex::encode(Sha256::digest(&index)),
+        );
+    fs::write(fixture.manifest(), manifest)?;
+    Ok(fixture)
+}
+
+#[test]
+fn indexed_original_files_are_verified_and_tampering_is_rejected() -> Result<(), Box<dyn Error>> {
+    let fixture = indexed_fixture("sample.json")?;
+    let prepared = prepare(&fixture.manifest())?;
+    assert_eq!(prepared.inputs().sources()[0].members().len(), 1);
+    let mut bytes = fs::read(fixture.directory.join("sample.json"))?;
+    bytes[0] = b'[';
+    fs::write(fixture.directory.join("sample.json"), bytes)?;
+    assert!(matches!(
+        prepare(&fixture.manifest()),
+        Err(GeneratorError::Inputs(InputError::ChecksumMismatch { .. }))
+    ));
+    Ok(())
+}
+
+#[test]
+fn indexed_paths_cannot_escape_the_input_directory() -> Result<(), Box<dyn Error>> {
+    let fixture = indexed_fixture("../sample.json")?;
+    assert!(matches!(
+        prepare(&fixture.manifest()),
+        Err(GeneratorError::Inputs(InputError::InvalidPath { .. }))
+    ));
     Ok(())
 }

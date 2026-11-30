@@ -1,4 +1,5 @@
 mod database_diagnostics;
+mod learning_simulator;
 mod native_storage;
 mod opfs;
 mod sql;
@@ -24,6 +25,38 @@ enum DebugTab {
     Database,
     Sql,
     Opfs,
+    LearningSimulator,
+}
+
+const DEBUG_TABS: [DebugTab; 5] = [
+    DebugTab::Overview,
+    DebugTab::Database,
+    DebugTab::Sql,
+    DebugTab::Opfs,
+    DebugTab::LearningSimulator,
+];
+
+impl DebugTab {
+    const fn label(self, desktop: bool) -> &'static str {
+        match self {
+            Self::Overview => "Overview",
+            Self::Database => "DuckDB",
+            Self::Sql => "SQL terminal",
+            Self::Opfs if desktop => "Personal files",
+            Self::Opfs => "OPFS",
+            Self::LearningSimulator => "Learning Simulator",
+        }
+    }
+
+    const fn icon(self) -> IconData {
+        match self {
+            Self::Overview => IconData::LUCIDE_INFO,
+            Self::Database => IconData::LUCIDE_DATABASE,
+            Self::Sql => IconData::LUCIDE_TERMINAL,
+            Self::Opfs => IconData::LUCIDE_FOLDER,
+            Self::LearningSimulator => IconData::LUCIDE_SLIDERS_HORIZONTAL,
+        }
+    }
 }
 
 #[function_component(DebugPage)]
@@ -53,7 +86,12 @@ pub fn debug_page() -> Html {
     html! {
         <section
             data-component="debug-page"
-            class={classes!("mx-auto", "w-full", "max-w-5xl", "min-h-[36rem]", "space-y-4", "md:h-[calc(100dvh-7rem)]", "md:overflow-hidden", "rounded-xl", "border", "border-line", "bg-surface", "p-6")}
+            class={classes!(
+                "mx-auto", "w-full", "min-h-[36rem]", "rounded-xl", "border",
+                "border-line", "bg-surface", "p-4", "md:p-6",
+                "md:h-[calc(100dvh-7rem)]", "md:overflow-hidden",
+                if matches!(*tab, DebugTab::Sql | DebugTab::LearningSimulator) { "flex max-w-[90rem] flex-col gap-4" } else { "max-w-5xl space-y-4" },
+            )}
         >
             <h2
                 class="flex items-center gap-2 text-2xl font-bold"
@@ -66,12 +104,9 @@ pub fn debug_page() -> Html {
                 {"Development diagnostics"}
             </h2>
             <nav aria-label="Debug sections" role="tablist" data-debug-tabs="" class="flex flex-wrap gap-2 border-b border-line pb-4">
-                {for [
-                    (DebugTab::Overview, "Overview", IconData::LUCIDE_INFO),
-                    (DebugTab::Database, "DuckDB", IconData::LUCIDE_DATABASE),
-                    (DebugTab::Sql, "SQL terminal", IconData::LUCIDE_TERMINAL),
-                    (DebugTab::Opfs, if desktop { "Personal files" } else { "OPFS" }, IconData::LUCIDE_FOLDER),
-                ].into_iter().map(|(choice, label, icon)| {
+                {for DEBUG_TABS.into_iter().map(|choice| {
+                    let label = choice.label(desktop);
+                    let icon = choice.icon();
                     let active = *tab == choice;
                     let tab = tab.clone();
                     let onclick = Callback::from(move |_: MouseEvent| tab.set(choice));
@@ -159,6 +194,7 @@ pub fn debug_page() -> Html {
             } } else { Html::default() }}
             {if *tab == DebugTab::Database { html! { <DatabaseDiagnostics /> } } else { Html::default() }}
             {if *tab == DebugTab::Sql { html! { <sql_terminal::SqlTerminal /> } } else { Html::default() }}
+            {if *tab == DebugTab::LearningSimulator { html! { <learning_simulator::LearningSimulator /> } } else { Html::default() }}
             {if *tab == DebugTab::Opfs { if desktop { html! { <native_storage::NativeStorageInspector /> } } else { html! { <opfs::OpfsInspector /> } } } else { Html::default() }}
         </section>
     }
