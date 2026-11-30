@@ -26,6 +26,7 @@ const REQUIRED: &[&str] = &[
     "notices/HSK-LICENSE.txt",
     "notices/HSK-SOURCE-README.txt",
     "notices/CC-BY-SA-4.0.txt",
+    "notices/PROVERBS-NOTICE.md",
 ];
 const BROWSE: &[&str] = &[
     "words",
@@ -492,6 +493,10 @@ pub fn install(root: &Path, require_enrichment: bool) -> Result<()> {
         return Err("Dictionary candidate must be inside target/db-workflow/generated".into());
     }
     let (report, database, compressed, files) = validate(root, &candidate, require_enrichment)?;
+    let files: Vec<String> = files
+        .into_iter()
+        .filter(|name| name != "notices/LICENSE.txt")
+        .collect();
     if compressed.is_none() {
         return Err("Dictionary bundle has no verified .duckdb.gz; run cargo make db-compress before installation".into());
     }
@@ -527,6 +532,10 @@ pub fn install(root: &Path, require_enrichment: bool) -> Result<()> {
         }
     }
     let mut report = report;
+    report["files"]
+        .as_array_mut()
+        .ok_or("Malformed artifact entries")?
+        .retain(|item| item["path"].as_str() != Some("notices/LICENSE.txt"));
     for item in report["files"]
         .as_array_mut()
         .ok_or("Malformed artifact entries")?
@@ -679,6 +688,27 @@ mod tests {
         );
         assert_eq!(fs::read(&html).unwrap(), b"new html");
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn install_manifest_excludes_optional_unicode_license_but_keeps_required_notices() {
+        let files = [
+            "hanzi.duckdb",
+            "INPUTS.toml",
+            "notices/HSK-LICENSE.txt",
+            "notices/LICENSE.txt",
+        ];
+        let selected: Vec<_> = files
+            .into_iter()
+            .filter(|name| *name != "notices/LICENSE.txt")
+            .collect();
+        assert_eq!(
+            selected,
+            ["hanzi.duckdb", "INPUTS.toml", "notices/HSK-LICENSE.txt"]
+        );
+        assert!(!dictionary_bundle_name("notices/LICENSE.txt"));
+        assert!(dictionary_bundle_name("notices/HSK-LICENSE.txt"));
+        assert!(dictionary_bundle_name("notices/PROVERBS-NOTICE.md"));
     }
 
     #[test]

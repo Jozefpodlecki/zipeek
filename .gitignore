@@ -23,3 +23,5 @@ static/
 /crates/zipeek-web/dist-desktop/
 /crates/zipeek-web/.desktop-assets/
 /crates/zipeek-web/index.desktop.html
+unicode
+成语及俗语词典.json

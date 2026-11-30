@@ -1,6 +1,6 @@
 mod animator;
 
-pub(crate) use animator::{StageAnimation, StageAnimator};
+pub(crate) use animator::{AnimationHandle, StageAnimation, StageAnimator};
 use yew::prelude::*;
 
 use crate::hooks::{use_app_environment, use_performance_clock};

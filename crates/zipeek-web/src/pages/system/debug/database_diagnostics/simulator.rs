@@ -11,9 +11,9 @@ use crate::hooks::use_performance_clock;
 use super::state::{SimulationAction, SimulationPhase, SimulationState};
 
 #[derive(Properties, PartialEq)]
-struct PersistenceSimulatorProps {
-    document: Document,
-    disabled: bool,
+pub(super) struct PersistenceSimulatorProps {
+    pub document: Document,
+    pub disabled: bool,
 }
 
 #[function_component(PersistenceSimulator)]

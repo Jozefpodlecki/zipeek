@@ -60,6 +60,10 @@ impl BrowserDocument {
         &self.document
     }
 
+    pub fn active_element(&self) -> Option<Element> {
+        self.document.active_element()
+    }
+
     pub fn root(&self) -> &Element {
         &self.root
     }

@@ -2,7 +2,7 @@ use super::{
     LocalQuizSessionProps,
     state::{QuizInteractionAction, QuizInteractionState, selected_quiz_format},
 };
-use crate::{hooks::use_dictionary, pages::practice::vocabulary_exercises::load_words};
+use crate::{hooks::use_word_query_service, pages::practice::vocabulary_exercises::load_words};
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -13,10 +13,10 @@ pub(super) fn use_quiz_round(
     props: &LocalQuizSessionProps,
     interaction: UseReducerHandle<QuizInteractionState>,
 ) -> UseStateHandle<Option<Result<QuizRound, String>>> {
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let round = use_state(|| None::<Result<QuizRound, String>>);
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let round = round.clone();
         let interaction = interaction.clone();
         use_effect_with(
@@ -47,7 +47,7 @@ pub(super) fn use_quiz_round(
                                 })
                         })
                     } else {
-                        let loaded = load_words(&dictionary, &vocabulary, true).await;
+                        let loaded = load_words(&word_queries, &vocabulary, true).await;
                         loaded.and_then(|words| {
                             let format = format?;
                             let candidates = words

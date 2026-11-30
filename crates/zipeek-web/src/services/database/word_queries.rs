@@ -15,6 +15,14 @@ impl WordQueryService {
     }
 
 
+    pub async fn character_region_page(
+        &self,
+        region: usize,
+        page: usize,
+    ) -> Result<super::CharacterRegionPage, DbError> {
+        self.0.character_region_page(region, page).await
+    }
+
     pub async fn browse_search(&self, query: &BrowseSearch) -> Result<Vec<Word>, DbError> {
         self.0.browse_search(query).await
     }

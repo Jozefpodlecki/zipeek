@@ -8,7 +8,7 @@ use std::{cell::Cell, collections::HashMap, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::{hooks::{use_dictionary, use_word_query_service}, pages::practice::vocabulary_exercises::load_words};
+use crate::{hooks::{use_word_query_service}, pages::practice::vocabulary_exercises::load_words};
 
 use self::{
     board::HuntBoard,
@@ -22,12 +22,10 @@ pub(super) struct LoadingCharacterHuntProps {
 
 #[function_component(LoadingCharacterHunt)]
 pub(super) fn loading_character_hunt(props: &LoadingCharacterHuntProps) -> Html {
-    let dictionary = use_dictionary();
     let word_queries = use_word_query_service();
     let state = use_reducer_eq(HuntState::default);
 
     {
-        let dictionary = dictionary.clone();
         let word_queries = word_queries.clone();
         let state = state.clone();
         use_effect_with(props.vocabulary.clone(), move |vocabulary| {
@@ -37,7 +35,7 @@ pub(super) fn loading_character_hunt(props: &LoadingCharacterHuntProps) -> Html 
             state.dispatch(HuntAction::Begin(vocabulary.clone()));
             spawn_local(async move {
                 let result = async {
-                    let selected = match load_words(&dictionary, &vocabulary, false).await {
+                    let selected = match load_words(&word_queries, &vocabulary, false).await {
                         Ok(words) => targets_from_words(words),
                         Err(error) => {
                             warn_1(

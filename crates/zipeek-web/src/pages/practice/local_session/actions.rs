@@ -1,0 +1,66 @@
+use yew::prelude::*;
+
+use crate::services::practice_session_store::{
+    ExerciseOutcome, ExerciseReadiness, PracticeSessionStore,
+};
+
+use super::{
+    persistence,
+    state::{SessionAction, SessionState},
+};
+
+pub(super) fn finish_endless(
+    session: UseReducerHandle<SessionState>,
+    store: PracticeSessionStore,
+) -> Callback<MouseEvent> {
+    Callback::from(move |_: MouseEvent| {
+        let Some(Ok(current)) = &session.snapshot else {
+            return;
+        };
+        session.dispatch(SessionAction::Replace(Some(persistence::finish_endless(
+            &store, current,
+        ))));
+    })
+}
+
+pub(super) fn step_callbacks(
+    session: UseReducerHandle<SessionState>,
+    store: PracticeSessionStore,
+    step_id: String,
+) -> (Callback<ExerciseOutcome>, Callback<MouseEvent>) {
+    let on_advance = {
+        let session = session.clone();
+        let store = store.clone();
+        let step_id = step_id.clone();
+        Callback::from(move |outcome: ExerciseOutcome| {
+            let Some(Ok(current)) = &session.snapshot else {
+                return;
+            };
+            if !persistence::is_current_step(current, &step_id) {
+                return;
+            }
+            session.dispatch(SessionAction::Replace(Some(persistence::complete_step(
+                &store, current, &step_id, outcome,
+            ))));
+        })
+    };
+    let on_retry = Callback::from(move |_: MouseEvent| {
+        let Some(Ok(current)) = &session.snapshot else {
+            return;
+        };
+        if !persistence::is_current_step(current, &step_id) {
+            return;
+        }
+        let result = match current.current_step() {
+            Some(step)
+                if step.exercise_id == "image-vocabulary"
+                    && matches!(&step.readiness, ExerciseReadiness::Ready) =>
+            {
+                persistence::regenerate_image(&store, current, &step_id)
+            }
+            _ => persistence::retry_generation(&store, current, &step_id),
+        };
+        session.dispatch(SessionAction::Replace(Some(result)));
+    });
+    (on_advance, on_retry)
+}

@@ -210,7 +210,6 @@ pub fn navigation(props: &NavigationProps) -> Html {
         use_effect_with((), move |_| {
             let reload = {
                 let hidden = hidden.clone();
-                let storage = storage.clone();
                 move || hidden.set(preferences.read().hidden_drawer_items)
             };
             let subscription = notifications.subscribe(reload);

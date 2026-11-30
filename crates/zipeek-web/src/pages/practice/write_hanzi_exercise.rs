@@ -7,7 +7,7 @@ use zipeek_core::Word;
 use zipeek_hanzi_writing::hanzi_characters;
 
 use crate::{
-    components::audio::listen_button::ListenButton, hooks::use_dictionary,
+    components::audio::listen_button::ListenButton, hooks::use_word_query_service,
     models::WriteHanziOptions, pages::learning::hanzi_writing::HanziWriting,
 };
 
@@ -41,13 +41,13 @@ impl CompletionGate {
 
 #[function_component(WriteHanziExercise)]
 pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let loaded = use_state(|| None::<(u64, HashMap<String, String>, Result<Vec<Word>, String>)>);
     let character_index = use_state(|| 0usize);
     let retry_epoch = use_state(|| 0u64);
     let completion_gate = use_mut_ref(CompletionGate::default);
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let loaded = loaded.clone();
         let character_index = character_index.clone();
         let completion_gate = completion_gate.clone();
@@ -62,7 +62,7 @@ pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
                 completion_gate.borrow_mut().last_key = None;
                 loaded.set(None);
                 spawn_local(async move {
-                    let result = load_words(&dictionary, &query, false).await.map(|words| {
+                    let result = load_words(&word_queries, &query, false).await.map(|words| {
                         words
                             .into_iter()
                             .filter(|word| !hanzi_characters(&word.simplified).is_empty())

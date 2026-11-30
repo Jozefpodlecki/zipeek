@@ -28,7 +28,8 @@ impl ExerciseDefinition for QuizDefinition {
                 .exercise_configurations
                 .get(&step.configuration_id)
                 .and_then(|config| match config {
-                    ExerciseConfiguration::Quiz { pair_count, .. } => Some(*pair_count),
+                    ExerciseConfiguration::Matching(options) => Some(options.pair_count),
+                    ExerciseConfiguration::MultipleChoice(_) => Some(4),
                     _ => None,
                 })
             else {
@@ -43,9 +44,13 @@ impl ExerciseDefinition for QuizDefinition {
                     quiz_format={step.quiz_format.clone().unwrap_or_default()}
                     reverse_matching={step.reverse_matching}
                     show_pinyin={saved.exercise_configurations.get(&step.configuration_id).and_then(|config| match config {
-                        ExerciseConfiguration::Quiz { show_pinyin, .. } => Some(*show_pinyin),
+                        ExerciseConfiguration::Matching(options) => Some(options.show_pinyin),
                         _ => None,
                     }).unwrap_or(true)}
+                    play_hanzi_audio={saved.exercise_configurations.get(&step.configuration_id).and_then(|config| match config {
+                        ExerciseConfiguration::Matching(options) => Some(options.play_hanzi_audio),
+                        _ => None,
+                    }).unwrap_or(false)}
                     generated_words={step.generated_instance.as_ref().and_then(|raw|
                         GeneratedInstance::decode(raw, "matching").ok()
                     ).and_then(|instance| match instance {
@@ -55,6 +60,7 @@ impl ExerciseDefinition for QuizDefinition {
                     pair_count={pair_count}
                     on_completed={on_finish.clone()}
                     on_assessed={Some(on_assessed)}
+                    on_ready_change={Some(context.on_hanzi_ready_change.clone())}
                 />
             }
         }

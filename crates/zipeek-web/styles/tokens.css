@@ -1,15 +1,10 @@
 
 @theme {
     --animate-match-shake: match-shake 200ms ease-in-out;
-    --animate-match-dim: match-dim 350ms ease-out;
     @keyframes match-shake {
         0%, 100% { transform: translateX(0); }
         25%, 75% { transform: translateX(-4px); }
         50% { transform: translateX(4px); }
-    }
-    @keyframes match-dim {
-        0%, 50% { background-color: var(--match-success); }
-        100% { background-color: var(--match-rest); }
     }
 }
 
@@ -44,8 +39,6 @@
     --province-map-wrong: #b45309;
     --province-choice-correct: color-mix(in srgb, var(--accent) 14%, var(--raised));
     --province-choice-wrong: color-mix(in srgb, #b45309 13%, var(--raised));
-    --match-success: #d1fae5;
-    --match-rest: #f1f5f9;
     --topbar-height: 3rem;
     --canvas: #f8fafc;
     --surface: rgba(255, 255, 255, .86);
@@ -82,8 +75,6 @@
     --province-map-wrong: #fbbf24;
     --province-choice-correct: color-mix(in srgb, var(--accent) 16%, var(--raised));
     --province-choice-wrong: color-mix(in srgb, #fbbf24 13%, var(--raised));
-    --match-success: #064e3b;
-    --match-rest: #1e293b;
     --canvas: #0b1120;
     --surface: rgba(15, 23, 42, .86);
     --raised: rgba(30, 41, 59, .9);
@@ -186,3 +177,89 @@
 :root.dark[data-theme-preset="lavender"] { --province-map-fill: #59477d; --province-map-stroke: #b6a1e0; }
 :root[data-theme-preset="maple"] { --province-map-fill: #e8bfc4; --province-map-stroke: #9a4b60; }
 :root.dark[data-theme-preset="maple"] { --province-map-fill: #71404e; --province-map-stroke: #e7a3a9; }
+
+:root {
+    --matching-mismatch: #a97592;
+    --matching-reward: var(--accent);
+}
+
+:root.dark {
+    --matching-mismatch: #cc8eae;
+}
+
+:root[data-theme-preset="lavender"] { --matching-mismatch: #a65b9e; }
+:root[data-theme-preset="jade"] { --matching-mismatch: #a37540; }
+:root[data-theme-preset="sunset"] { --matching-mismatch: #8662b0; }
+:root[data-theme-preset="midnight"] { --matching-mismatch: #af7652; }
+:root[data-theme-preset="ink"] { --matching-mismatch: #8c6c9a; }
+:root[data-theme-preset="maple"] { --matching-mismatch: #a6793a; }
+
+:root.dark[data-theme-preset="lavender"] { --matching-mismatch: #cd87c1; }
+:root.dark[data-theme-preset="jade"] { --matching-mismatch: #d6a66e; }
+:root.dark[data-theme-preset="sunset"] { --matching-mismatch: #bea0e4; }
+:root.dark[data-theme-preset="midnight"] { --matching-mismatch: #d6a27e; }
+:root.dark[data-theme-preset="ink"] { --matching-mismatch: #bda0ca; }
+:root.dark[data-theme-preset="maple"] { --matching-mismatch: #d5a565; }
+
+.matching-tile--incorrect {
+    border-color: var(--matching-mismatch);
+    background-color: color-mix(in srgb, var(--matching-mismatch) 18%, var(--raised));
+    color: var(--text);
+}
+
+.matching-tile__incorrect-icon {
+    color: var(--matching-mismatch);
+}
+
+.matching-tile--matched {
+    cursor: default;
+    border-color: color-mix(in srgb, var(--matching-reward) 22%, var(--border));
+    background-color: color-mix(in srgb, var(--matching-reward) 5%, var(--surface));
+    color: var(--muted);
+    opacity: .58;
+    animation: matching-success-settle 760ms ease-out both;
+}
+
+.matching-tile--matched .text-muted {
+    color: var(--muted);
+}
+
+.matching-tile--matched:not(:disabled) {
+    cursor: pointer;
+}
+
+.matching-tile--matched:not(:disabled):hover {
+    opacity: .85;
+}
+
+@keyframes matching-success-settle {
+    0% {
+        border-color: var(--matching-reward);
+        background-color: color-mix(in srgb, var(--matching-reward) 32%, var(--raised));
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--matching-reward) 45%, transparent),
+            0 0 22px 3px color-mix(in srgb, var(--matching-reward) 32%, transparent);
+        opacity: 1;
+        filter: brightness(1.12);
+    }
+    35% {
+        border-color: var(--matching-reward);
+        background-color: color-mix(in srgb, var(--matching-reward) 29%, var(--raised));
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--matching-reward) 29%, transparent),
+            0 0 18px 3px color-mix(in srgb, var(--matching-reward) 25%, transparent);
+        opacity: 1;
+        filter: brightness(1.08);
+    }
+    100% {
+        border-color: color-mix(in srgb, var(--matching-reward) 22%, var(--border));
+        background-color: color-mix(in srgb, var(--matching-reward) 5%, var(--surface));
+        box-shadow: none;
+        opacity: .58;
+        filter: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .matching-tile--matched {
+        animation: none;
+    }
+}

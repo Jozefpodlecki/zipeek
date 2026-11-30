@@ -10,12 +10,6 @@ The product's current interface is the basis for visual decisions. Historical co
 - [Courses mosaic](../../learning-practice/courses/courses-mosaic.md) defines intended course behavior independently of any obsolete illustration.
 - [Interface and platform policy](../foundation/interface-and-platform-policy.md) defines shared appearance and navigation behavior.
 
-## Dictionary Browse concept
+## Dictionary Browse reference
 
-![Dictionary Browse concept](../../dictionary-data/dictionary-browse-mockup.png)
-
-This retained illustration is a concept, not a screenshot or acceptance oracle. Word Sets are managed on their own route; a sidebar shown in an older concept must not override that design.
-
-## Other historical concept images
-
-The retained Dictionary Browse and Word Sets concept assets can offer broad context but are not verified renderings of the current UI. Specific layout and interaction expectations come from maintained specifications and directly observed application screenshots. Do not assert pixel-level parity with an old mockup.
+The obsolete Dictionary Browse mockup and dated proposal illustration have been removed. Use the maintained [Dictionary Browse specification](../../dictionary-data/dictionary-browse.md), [Browse UX requirements](../pages/ux-browse.md), and directly observed screenshots for current layout and interaction decisions. Historical concept artwork is not an acceptance oracle.

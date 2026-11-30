@@ -23,6 +23,28 @@ use results::{VocabularyResults, visible_words};
 use state::{WriteHanziAction, WriteHanziState};
 use workspace::WritingWorkspace;
 
+#[derive(Properties, PartialEq)]
+struct WriteHanziRouteStatusProps {
+    message: String,
+}
+
+#[function_component(WriteHanziRouteStatus)]
+fn write_hanzi_route_status(props: &WriteHanziRouteStatusProps) -> Html {
+    if props.message.is_empty() {
+        return Html::default();
+    }
+    html! {
+        <p
+            role="status"
+            data-component="write-hanzi-route-status"
+            data-write-hanzi-deeplink-status=""
+            class="text-xs text-muted"
+        >
+            {props.message.clone()}
+        </p>
+    }
+}
+
 #[function_component(WriteHanziPage)]
 pub fn write_hanzi_page() -> Html {
     let location = use_location();
@@ -213,23 +235,13 @@ pub fn write_hanzi_page() -> Html {
         Callback::from(move |index| state.dispatch(WriteHanziAction::SelectCharacter(index)))
     };
 
-    let direct_word_status = {
-        if !state.direct_status.is_empty() {
-            html! {
-            <p
-                role="status"
-                data-write-hanzi-deeplink-status=""
-                class="text-xs text-muted"
-            >
-                {state.direct_status.clone()}
-            </p>}
-        } else {
-            Html::default()
-        }
+    let direct_word_status = html! {
+        <WriteHanziRouteStatus message={state.direct_status.clone()} />
     };
     html! {
         <main
             data-component="write-hanzi-page"
+            data-state={if state.results.is_none() { "loading" } else if state.chosen.is_some() { "selected" } else { "searching" }}
             class="mx-auto flex w-full max-w-7xl flex-col gap-3 p-2 sm:p-3 writing-desktop:h-full writing-desktop:min-h-0 writing-desktop:overflow-hidden writing-desktop:!p-0"
         >
             <div
@@ -238,6 +250,7 @@ pub fn write_hanzi_page() -> Html {
                 <section
                     class="min-h-0 min-w-0 rounded-2xl border border-line bg-surface p-3 space-y-3 writing-desktop:flex writing-desktop:flex-col writing-desktop:overflow-hidden"
                     aria-label="Choose vocabulary for writing"
+                    data-component="write-hanzi-vocabulary-source"
                 >
                     <h2
                         class="text-base font-semibold"

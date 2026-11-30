@@ -16,6 +16,8 @@ The [2026-11-28 application licensing decision](process-and-infra.md#application
 
 The [2026-11-28 service factory decision](process-and-infra.md#application-service-factory-and-native-adapter-crate-2026-11-28) approves `zipeek-services` as the native adapter and capability boundary.
 
+The [supplied proverb corpus decision](database-and-artifacts.md#supplied-proverb-corpus-import-2026-11-29) approves the two-column content import, mechanical cleanup, source attribution and generator integration without installing a replacement dictionary as part of this task.
+
 This file is the index. Each earlier decision is elaborated in one of the group files:
 
 | Group file | Decisions |

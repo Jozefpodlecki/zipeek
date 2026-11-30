@@ -11,6 +11,7 @@ use crate::{
         insert_full_dictionary, parse_hsk,
     },
     inputs::{InputError, VerifiedInputs, verify},
+    proverbs::{ProverbImportError, import_proverbs},
 };
 
 #[derive(Debug, Error)]
@@ -21,6 +22,10 @@ pub enum GeneratorError {
     Database(#[from] DbError),
     #[error(transparent)]
     Import(#[from] ImportError),
+    #[error(transparent)]
+    Unicode(#[from] crate::unicode::UnicodeImportError),
+    #[error(transparent)]
+    Proverbs(#[from] ProverbImportError),
 }
 
 #[derive(Debug)]
@@ -81,5 +86,8 @@ pub fn import_primary(prepared: &PreparedGeneration) -> Result<HskImport, Genera
     )?;
     tracing::info!("Importing word relationships from the bundled CSV");
     import_relationship_csv(prepared.database.connection())?;
+    crate::unicode::import_unicode(prepared.database.connection(), &prepared.inputs)?;
+    let proverbs = import_proverbs(prepared.database.connection(), &prepared.inputs)?;
+    tracing::info!(?proverbs, "Proverbs imported and refined");
     Ok(imported)
 }

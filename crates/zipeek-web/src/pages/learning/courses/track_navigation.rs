@@ -6,6 +6,7 @@ use yew_router::prelude::*;
 pub enum CourseTrack {
     Vocabulary,
     Grammar,
+    Characters,
     Pinyin,
 }
 
@@ -23,10 +24,11 @@ pub fn course_track_navigation(props: &CourseTrackNavigationProps) -> Html {
             "Vocabulary",
         ),
         (CourseTrack::Grammar, Route::GrammarCourse, "Grammar"),
+        (CourseTrack::Characters, Route::CharactersCourse, "Characters & Radicals"),
         (CourseTrack::Pinyin, Route::PinyinCourse, "Pinyin"),
     ];
     html! {
-        <nav data-course-tracks="" aria-label="Course tracks" class="grid w-full grid-cols-3 gap-1 rounded-2xl border border-line bg-surface p-1 shadow-sm">
+        <nav data-course-tracks="" aria-label="Course tracks" class="grid w-full grid-cols-2 gap-1 sm:grid-cols-4 rounded-2xl border border-line bg-surface p-1 shadow-sm">
             {for tracks.into_iter().map(|(track, route, label)| {
                 let active = props.active == track;
                 let classes = if active {

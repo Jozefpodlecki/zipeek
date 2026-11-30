@@ -141,7 +141,7 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
                     disabled={answer.checked}
                 />
                 {if !answer.checked { html! {
-                    <ExerciseSubmitAction label="Check answer" kind={ContinueExerciseKind::SpotMistake}
+                    <ExerciseSubmitAction label="Check answer" spot_mistake=true
                         disabled={answer.selected.is_none() || answer.replacement.trim().is_empty() || answer.composing} />
                 }} else { Html::default() }}
             </form>

@@ -25,3 +25,29 @@ See [`schema.sql`](../../../crates/zipeek-db-gen/src/schema.sql) for each key, f
 [`generator.rs`](../../../crates/zipeek-db-gen/src/generator.rs) imports HSK and expands with verified CC-CEDICT. [`artifact/writer.rs`](../../../crates/zipeek-db-gen/src/artifact/writer.rs) copies normalized tables and verifies a reopened snapshot before publication. The installed manifest currently reports **120,970 `words` rows**; see [database index](db.md) for exact installed metadata. Generated artifacts are replaceable read-only data. Personal Word Sets, temporary Practice progress and any future evidence ledger are separate browser-owned data.
 
 Proposals for further FTS, index or learning schema redesign belong in [schema review](review.md) and [personal data](personal-data.md), not here as already-implemented columns.
+
+## Source-backed lexical knowledge model
+
+The generator's current SQL is the authority for exact types, constraints, and foreign keys. The source schema includes `data_sources`, `radicals`, `radical_forms`, `character_radicals`, `character_components`, `character_stroke_references`, `character_stroke_counts`, `classifiers`, `word_classifiers`, `expressions`, and `expression_examples`. These are source definitions, **not** evidence that the installed browser dictionary has been regenerated.
+
+### Classifiers and lexical references
+
+`classifiers` stores written forms, numeric Pinyin, source provenance, and an optional link to a `words` entry. `word_classifiers` links an attested classifier to a word and optionally one `word_senses` meaning. It also retains source ordering, original annotation, and optional usage note. A word classified with part of speech `classifier` does not itself establish which nouns it classifies. The generator must validate explicit CC-CEDICT `CL:` references; noun/classifier pairs must not be guessed from substring patterns. The importer has not yet populated these tables.
+
+Existing `word_senses`, `sense_qualifiers`, `sense_relations`, and `sense_display` own lexical meaning and relationship data. Manual CC-CEDICT refinement happens in a separate session and will enter the regenerated dictionary through a validated lexical input contract. There is no `sense_curations` overlay, schema-version system, or migration layer. The generator will derive full-text search keys and canonical abbreviation groupings from authoritative lexical data; an `abbreviation_of` relation connects shortened to full form, not the reverse.
+
+### Radicals, components, and strokes
+
+`radicals` stores 214 Kangxi numbers. `radical_forms` preserves Unicode keys such as `90'` without collapsing variants and records the radical symbol and unified ideograph. `character_radicals` stores `kRSUnicode` assignments, exact Unicode source form keys, **signed** residual stroke counts (Unicode permits negative values), provenance, and potentially multiple analyses. `character_stroke_counts` stores Unihan total strokes separately. Character associations are limited to characters already present in the generated `characters` table, rather than claiming Unicode has no data for other CJK codepoints.
+
+These are not etymological decompositions: `character_components` remains a separate graphical relation. `character_stroke_references` is reserved for validated Hanzi Writer stroke paths and medians; Unihan total strokes do not provide drawing geometry.
+
+### Expressions and provenance
+
+`proverbs` holds the approved supplied proverb corpus. Its columns are `proverb_id` (positive BIGINT primary key), `traditional` (nonempty text), `english_translation` (nonempty text), and `source_id` (foreign key to `data_sources`). Cleaned Chinese/English pairs are unique; different translations remain separate. IDs are snapshot-local and assigned in sorted Chinese/English order. This table does not require simplified Chinese, pinyin, HSK membership or a matching dictionary word.
+
+`expressions` and `expression_examples` remain reserved for richer structured idiom/expression material. The two-column proverb corpus does not populate them. Do not infer chengyu status from four-character length or add invented examples. `data_sources` ties source-backed rows to input identity and licensing. Proverb source hashes identify the complete supplied CSV; the two source records distinguish Scarborough material from Wikisource text with supplied ChatGPT translations. See [sources](sources.md) for approvals and [regeneration](regeneration.md) for the Rust import pipeline.
+
+### Pending checks
+
+The Rust/SQL schema and input importer must still pass native DuckDB creation, full regeneration, read-only reopening, row counts, browser/WASM loading, and search benchmarking. Verify Unicode variants, supplementary-plane characters, multiple analyses, negative/zero residual strokes, and invalid classifier/sense foreign keys.

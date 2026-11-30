@@ -8,7 +8,7 @@ This page describes the checked-in Rust/Yew implementation. Approved changes tha
 
 ## Database ownership
 
-[`DatabaseProvider`](../../../crates/zipeek-web/src/components/providers/database_provider.rs) owns database state and retry commands. [`DatabaseBoundary`](../../../crates/zipeek-web/src/components/providers/database_boundary.rs) renders loading, ready, and failure states; the failure state includes a retry action. [`route.rs`](../../../crates/zipeek-web/src/route.rs) applies this boundary to database-dependent routes only. Docs, Settings, Stats, courses and several game routes are explicitly exempt, so the approved policy of blocking **the entire application** on essential dictionary failure is **not yet implemented**. A browser test is required before claiming startup recovery is complete.
+[`DatabaseProvider`](../../../crates/zipeek-web/src/components/providers/database_provider.rs) owns database state and retry commands. [`DatabaseBoundary`](../../../crates/zipeek-web/src/components/providers/database_boundary.rs) renders loading, ready, and failure states; the failure state includes a retry action. [`route.rs`](../../../crates/zipeek-web/src/route/mod.rs) applies this boundary to database-dependent routes only. Docs, Settings, Stats, courses and several game routes are explicitly exempt, so the approved policy of blocking **the entire application** on essential dictionary failure is **not yet implemented**. A browser test is required before claiming startup recovery is complete.
 
 ## Navigation and practice shell
 

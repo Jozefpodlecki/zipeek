@@ -107,3 +107,30 @@ packages. No additional data source or runtime dependency is installed by D16.
 - Import rules applied to these sources: [import-rules.md](import-rules.md).
 - PoS mapping applied during import: [pos-mapping.md](pos-mapping.md).
 - Dependency pins used with these sources: [generator-deps.md](generator-deps.md).
+## Unicode radical and stroke-count sources
+
+The generator uses pinned Unicode 17.0.0 inputs under `crates/zipeek-db-gen/data/unicode/17.0.0/`, recorded with size, SHA-256, and notices in the existing `MANIFEST.toml` workflow. The repository-root `unicode/` directory also retains the user-provided original files, but **generator manifest files are the actual inputs**. Do not download the latest moving release during regeneration.
+
+| File | Official source | Role |
+| --- | --- | --- |
+| `CJKRadicals.txt` | https://www.unicode.org/Public/17.0.0/ucd/CJKRadicals.txt | Kangxi radical numbers, symbols, unified ideographs, variant identifiers |
+| `Unihan.zip` | https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip | `kRSUnicode` assignments and `kTotalStrokes`, via `Unihan_IRGSources.txt` |
+| `LICENSE.txt` | https://www.unicode.org/license.txt | Required Unicode copyright and permission notice |
+
+Keep the Unicode 17.0.0 files and its licensing notice with regenerated data as required. The importer verifies the ZIP before opening its named member. Do not confuse residual strokes in `kRSUnicode` with `kTotalStrokes`, and do not treat Unicode radical-stroke analysis as etymology.
+
+## Classifier, component, and expression source policy
+
+The first planned classifier source is the existing pinned CC-CEDICT corpus. Only explicitly attested noun/classifier links may be imported after a validated `CL:` reader is implemented. The classifier schema exists but no classifier import is complete; part of speech alone does not supply associations.
+
+An optional source for future evaluation is [LinZi open data](https://www.linzi.app/data/), which advertises classifier/noun associations. **It is not approved or incorporated**; inspect the exact downloadable file, provenance, and CC BY-SA 4.0 obligations before pinning it.
+
+Hanzi Writer is the prospective stroke-path/median source. Review its [licensing](https://hanziwriter.org/license.html) and notice requirements before including stroke geometry. [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) offers decomposition and graphics files with differing licenses; neither is an approved input. No decomposition corpus has been selected. Manual CC-CEDICT lexical curation is owned by a separate agent session, not by automated regex-based semantic rewriting.
+
+## Approved supplied proverb corpus (2026-11-29)
+
+The user approved importing `crates/zipeek-db-gen/data/chinese_proverbs.csv` into `proverbs`. The checksum-pinned input has 3,036 records: 2,720 Scarborough 1875 records (one empty printed-number placeholder) and 316 Wikisource selections with supplied ChatGPT English translations. Only `traditional_chinese` and `english_translation` supply content; `source_title` is read solely to choose attribution. Other review, page, OCR and comparison fields remain in the original source file.
+
+The source notice is [PROVERBS-NOTICE.md](../../../crates/zipeek-db-gen/data/PROVERBS-NOTICE.md). Keep it and the existing CC BY-SA 4.0 licence with generated and installed artifacts. The [Wikisource revision](https://zh.wikisource.org/w/index.php?title=增廣昔時賢文&oldid=2680361) identifies the historical text as public domain and credits site text under CC BY-SA 4.0. [Scarborough scan identity](https://archive.org/details/cu31924023892981) is recorded from the supplied CSV; the scan metadata could not be independently retrieved during implementation. No ChatGPT translation is attributed to Scarborough.
+
+Refinement is mechanical: collapse whitespace and remove standalone `Lit.` labels with an optional colon or the observed semicolon variant, preserving the literal translation. Omit fully empty records; reject partial/malformed records and unknown source titles. Deduplicate identical cleaned pairs, retaining the first source occurrence; preserve distinct translations. Uncertain Chinese, historical wording and OCR-damaged English are not automatically corrected. Imported rows are not editorially verified material or approved assessment answers.

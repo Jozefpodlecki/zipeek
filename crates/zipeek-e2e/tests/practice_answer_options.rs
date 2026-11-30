@@ -374,6 +374,7 @@ async fn saved_practice_profile_round_trip(ctx: ScenarioContext) -> HarnessResul
     driver.click("[data-practice-exercise='matching']").await?;
     advance(driver).await?;
     advance(driver).await?;
+    driver.click("[data-practice-save-profile] summary").await?;
     driver
         .query_single("#practice-profile-name")
         .await?

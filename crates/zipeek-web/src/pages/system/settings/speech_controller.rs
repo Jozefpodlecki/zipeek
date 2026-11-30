@@ -145,7 +145,6 @@ pub(super) fn use_speech_settings_controller() -> SpeechSettingsController {
         let feedback = tts_feedback.clone();
         let listening = listening.clone();
         let playing = playing.clone();
-        let local = local.clone();
         let speech = environment.speech.clone();
         let epoch = epoch.clone();
         Callback::from(move |_: MouseEvent| {
@@ -154,34 +153,16 @@ pub(super) fn use_speech_settings_controller() -> SpeechSettingsController {
             }
             *epoch.borrow_mut() += 1;
             feedback.set(None);
-            if *local {
-                playing.set(true);
-                let feedback = feedback.clone();
-                let playing = playing.clone();
-                let epoch = epoch.clone();
-                let revision = *epoch.borrow();
-                spawn_local(async move {
-                    let result = local_speech::play(VOICE_SAMPLE)
-                        .await
-                        .map(|_| "".to_owned())
-                        .map_err(|error| speech_error(error, "Voice test"));
-                    if *epoch.borrow() == revision {
-                        feedback.set(Some(result));
-                        playing.set(false);
-                    }
-                });
-            } else {
-                feedback.set(Some(
-                    speech
-                        .speak(VOICE_SAMPLE, "zh-CN")
-                        .map(|_| "".to_owned())
-                        .map_err(|error| {
-                            error_1(&JsValue::from_str(&format!("{error:?}")));
-                            "Browser voice test failed. Check your browser's speech settings."
-                                .to_owned()
-                        }),
-                ));
-            }
+            feedback.set(Some(
+                speech
+                    .speak_mandarin(VOICE_SAMPLE)
+                    .map(|_| "".to_owned())
+                    .map_err(|error| {
+                        error_1(&JsValue::from_str(&format!("{error:?}")));
+                        "Mandarin speech playback is unavailable. Check the speech service and browser settings."
+                            .to_owned()
+                    }),
+            ));
         })
     };
     let on_stop_recording = {

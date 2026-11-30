@@ -154,6 +154,7 @@ impl LlmClient {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
     use crate::llm::classification::classification_output;
     use std::io::{Read, Write};
     use std::net::TcpListener;

@@ -23,6 +23,7 @@ pub mod routes;
 pub mod sentence_builder;
 pub mod speaking;
 pub mod translator;
+pub mod type_exercise;
 pub mod writing;
 
 pub mod driver_ext;

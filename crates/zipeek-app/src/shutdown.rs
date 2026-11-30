@@ -12,6 +12,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
 
 use crate::services::{NativeServices, ServiceError};
+use crate::multiplayer::NativeMultiplayer;
 
 const SHUTDOWN_EVENT: &str = "zipeek-shutdown";
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
@@ -83,12 +84,16 @@ fn request(app: &AppHandle) {
         return;
     }
     let services = app.state::<NativeServices>().inner().clone();
+    let multiplayer = app.state::<NativeMultiplayer>().inner().clone();
     services.begin_shutdown();
     if let Err(error) = app.emit(SHUTDOWN_EVENT, ShutdownPhase::Closing) {
         eprintln!("Unable to show shutdown screen: {error}");
     }
     let app = app.clone();
     thread::spawn(move || {
+        if let Err(error) = tauri::async_runtime::block_on(multiplayer.close_room()) {
+            eprintln!("Multiplayer shutdown failed: {error}");
+        }
         let (sender, receiver) = mpsc::sync_channel(1);
         thread::spawn(move || {
             let _ = sender.send(services.shutdown());

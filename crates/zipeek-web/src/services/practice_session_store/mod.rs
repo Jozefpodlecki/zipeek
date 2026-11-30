@@ -130,29 +130,19 @@ impl PracticeSession {
             step.quiz_format = Some(chosen.seed_token().to_owned());
             step.reverse_matching = step.exercise_id == "matching" && reverse_matching;
         }
-        for (id, variants) in [("matching", matching), ("multiple-choice", multiple_choice)] {
-            if self.exercise_configurations.contains_key(id) {
-                self.exercise_configurations.insert(
-                    id.to_owned(),
-                    ExerciseConfiguration::Quiz {
-                        formats: variants
-                            .iter()
-                            .map(|variant| variant.seed_token().to_owned())
-                            .collect(),
-                        reverse_matching: id == "matching" && reverse_matching,
-                        pair_count: 4,
-                        ai_generated: false,
-                        show_pinyin: true,
-                    },
-                );
-            }
+        if let Some(ExerciseConfiguration::Matching(options)) = self.exercise_configurations.get_mut("matching") {
+            options.formats = matching.iter().map(|variant| variant.seed_token().to_owned()).collect();
+            options.reverse_matching = reverse_matching;
+        }
+        if let Some(ExerciseConfiguration::MultipleChoice(options)) = self.exercise_configurations.get_mut("multiple-choice") {
+            options.formats = multiple_choice.iter().map(|variant| variant.seed_token().to_owned()).collect();
         }
         self.validate()
     }
 
     pub fn translation_direction(&self) -> &str {
         match self.exercise_configurations.get("sentence-translation") {
-            Some(ExerciseConfiguration::SentenceTranslation { direction }) => direction,
+            Some(ExerciseConfiguration::SentenceTranslation(options)) => &options.direction,
             _ => "mixed",
         }
     }

@@ -37,7 +37,6 @@ pub(crate) struct PracticeProfile {
     matching_reversed: bool,
     translation_direction: String,
     translation_word_bank: bool,
-    translation_count: u16,
     hunt_difficulty: String,
     options: PracticeExerciseOptions,
 }
@@ -98,7 +97,6 @@ impl PracticeProfile {
             }
             .to_owned(),
             translation_word_bank: draft.translation.use_word_bank,
-            translation_count: draft.translation_count,
             hunt_difficulty: draft.hunt_difficulty.key().to_owned(),
             options,
         };
@@ -159,7 +157,6 @@ impl PracticeProfile {
             _ => return Err("Saved profile has an invalid translation direction".to_owned()),
         };
         draft.translation.use_word_bank = self.translation_word_bank;
-        draft.translation_count = self.translation_count;
         draft.hunt_difficulty = Difficulty::parse(&self.hunt_difficulty)
             .ok_or_else(|| "Saved profile has an invalid hunt difficulty".to_owned())?;
         draft

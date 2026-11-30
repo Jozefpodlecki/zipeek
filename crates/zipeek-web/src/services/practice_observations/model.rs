@@ -3,7 +3,7 @@ use super::super::practice_session_store::valid_session_id;
 use zipeek_exercises::definition::supports_resumable_session_host;
 use serde::{Deserialize, Serialize};
 
-use crate::services::practice_session_store::{ExerciseOutcome, PracticeStep};
+use crate::services::practice_session_store::{AssessmentCapability, ExerciseOutcome, PracticeStep};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

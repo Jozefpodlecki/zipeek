@@ -1,13 +1,13 @@
-pub(crate) mod practice_builder;
-mod practice_exercise_settings;
-pub(crate) mod practice_exercise_stage_tabs;
-pub(crate) mod practice_exercises_panel;
-pub(crate) mod practice_flow_navigation;
-pub(crate) mod practice_format_settings;
-pub(crate) mod practice_path_selector;
-pub(crate) mod practice_setup_panels;
-pub(crate) mod practice_setup_summary;
-pub(crate) mod practice_vocabulary_source;
+pub(crate) mod builder;
+mod exercise_settings;
+pub(crate) mod exercise_stage_tabs;
+pub(crate) mod exercises_panel;
+pub(crate) mod flow_navigation;
+pub(crate) mod format_settings;
+pub(crate) mod path_selector;
+pub(crate) mod panels;
+pub(crate) mod summary;
+pub(crate) mod vocabulary_source;
 
 mod character_hunt_settings;
-mod practice_answer_settings;
+mod answer_settings;

@@ -146,7 +146,6 @@ pub struct PracticeDraft {
     pub matching_formats: Vec<ExerciseVariant>,
     pub matching_column_order: MatchingColumnOrder,
     pub multiple_choice_formats: Vec<ExerciseVariant>,
-    pub translation_count: u16,
     pub hunt_difficulty: HuntDifficulty,
 }
 
@@ -163,7 +162,6 @@ pub enum DraftError {
     IncompatibleFormat(ExerciseVariant),
     DuplicateExerciseFormat(ExerciseVariant),
     MissingExerciseFormat(String),
-    InvalidTranslationCount(u16),
 }
 
 #[cfg(test)]

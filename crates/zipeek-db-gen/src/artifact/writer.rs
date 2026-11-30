@@ -110,6 +110,8 @@ pub fn verify_database(path: &Path) -> Result<LogicalSnapshot, ArtifactError> {
 
 const BULK_COPY_TABLES: &[&str] = &[
     "words",
+    "data_sources",
+    "proverbs",
     "dictionary_versions",
     "characters",
     "character_readings",
@@ -176,7 +178,47 @@ fn rollback_copy(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+    use std::{env::temp_dir, error::Error, fs, process::id, time::{SystemTime, UNIX_EPOCH}};
+    use zipeek_db::native::Parameters;
+
     use super::*;
+
+    #[test]
+    fn proverbs_and_attribution_survive_bulk_export_and_read_only_reopening()
+    -> Result<(), Box<dyn Error>> {
+        let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+        let file = temp_dir().join(format!("zipeek-proverbs-export-{}-{nonce}.duckdb", id()));
+        let result = (|| -> Result<(), Box<dyn Error>> {
+            let database = GeneratorDatabase::open()?;
+            let connection = database.connection();
+            let session = DatabaseSession::new(connection);
+            create_schema(connection)?;
+            session.execute("INSERT INTO data_sources VALUES ('test','Supplied source','1',repeat('0',64),'test','test')")?;
+            session.execute("INSERT INTO proverbs VALUES (1,'水有源頭','Rivers have sources.','test')")?;
+            let expected = read_snapshot(connection)?;
+            session.execute(&format!("ATTACH {} AS artifact", sql_path(&file)?))?;
+            session.execute("USE artifact")?;
+            create_schema(connection)?;
+            copy_dictionary_tables(connection)?;
+            assert_eq!(read_snapshot(connection)?, expected);
+            session.execute("CHECKPOINT")?;
+            session.execute("USE memory")?;
+            session.execute("DETACH artifact")?;
+            session.execute(&format!("ATTACH {} AS artifact (READ_ONLY)", sql_path(&file)?))?;
+            session.execute("USE artifact")?;
+            assert_eq!(read_snapshot(connection)?, expected);
+            session.execute("USE memory")?;
+            session.execute("DETACH artifact")?;
+            connection.execute("UPDATE proverbs SET english_translation = 'Changed meaning.'", Parameters::None)?;
+            assert_ne!(read_snapshot(connection)?, expected);
+            Ok(())
+        })();
+        if file.exists() {
+            fs::remove_file(&file)?;
+        }
+        result
+    }
 
     #[test]
     fn bulk_copy_includes_all_non_seed_tables_in_dependency_order() {

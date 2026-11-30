@@ -5,6 +5,24 @@
 Generation is explicit and manual. Commands below run from the repository root.
 No source acquisition or database generation runs during application builds.
 
+## Supplied proverb import
+
+The standard generator imports the checksum-pinned `data/chinese_proverbs.csv` into `proverbs` after the existing dictionary and Unicode stages. It stages the verified input bytes for DuckDB's CSV reader, rather than rereading a potentially changed source path. No additional dependency or external AI call is used. The original CSV is unchanged.
+
+`traditional_chinese` becomes `traditional`; `english_translation` keeps its name. Whitespace is normalized and standalone `Lit.` labels are removed while keeping their text. The observed `Lit.;` variant is handled like `Lit.:`. One fully empty placeholder is omitted. Missing one required value, malformed CSV or unknown attribution aborts import; source metadata and proverb insertion share a transaction. Exact cleaned pairs are deduplicated, keeping first-source attribution, and IDs follow sorted Chinese/English pairs. The supplied snapshot yields 3,035 proverbs, with two distinct attribution records.
+
+Artifact export copies both `data_sources` and `proverbs`, includes their content in the logical checksum, compares them after read-only reopening, and records `proverb_count` in the generated manifest. The installer requires `notices/PROVERBS-NOTICE.md`. The richer `expressions` tables and browser UI are separate work.
+
+Focused checks:
+
+```powershell
+cargo test --locked -p zipeek-db-gen --lib
+cargo test --locked -p zipeek-db-gen --test schema --test preparation
+cargo run --locked -p zipeek-cli -- db-gen generate --output target/db-workflow/proverbs-20261129
+```
+
+Generation requires a new output directory. It creates a candidate bundle without changing the installed dictionary. Use the documented verified compression/install workflow when publishing a candidate; no personal learning data is changed.
+
 ## Live AI smoke and offline streaming regression coverage
 
 `cargo make db-ai-smoke` sends one single-sense and one two-sense batch classification request through the
@@ -242,3 +260,11 @@ The Rust workflow now uses a **V6-specific** `<model-hash>-v6.jsonl` cache and a
 ## Source provenance
 
 A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/dictionary-data-schema-regeneration.md). Dated implementation claims in that snapshot are not current build or browser verification.
+
+## Rust-native Unicode import
+
+The normal database commands are `cargo make db-check` and `cargo make db-generate` from the repository root. There is **no Python Unicode preparation step**: `zipeek-db-gen` uses the locked `zip` crate to open the pinned `Unihan.zip` directly in Rust, verifies the `Unihan_IRGSources.txt` member's uncompressed length and SHA-256, and parses its properties in memory. It also verifies and reads `CJKRadicals.txt` from the existing pinned-input manifest. Missing or invalid source data fails the run; do not generate substitute data.
+
+After primary dictionary characters have been created, Unicode import registers the source, imports all canonical radical numbers and variant forms, applies available radical-stroke assignments to in-dictionary characters, and stores Unihan total stroke counts separately. Signed residual counts are valid. CC-CEDICT-derived classifier associations, Hanzi Writer paths, component decomposition and curated lexical JSONL ingestion remain separate pending stages.
+
+The source archive has passed structural validation, not native compilation, database generation, or browser loading. Run `cargo test -p zipeek-db-gen unicode --locked`, `cargo check -p zipeek-db-gen --locked`, `cargo make db-check`, `cargo make db-generate`, and artifact/browser verification on a machine with the configured Rust and native DuckDB toolchain. Do not treat the existing installed dictionary manifest as proof these new tables contain data.

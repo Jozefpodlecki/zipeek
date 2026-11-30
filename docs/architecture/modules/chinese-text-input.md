@@ -26,9 +26,30 @@ The optional single-line Enter-commit callback runs only outside IME composition
 
 The reducer has native Rust tests for composition protection, cancellation, and controlled value replacement. Browser acceptance must cover Windows Microsoft Pinyin and at least one mobile IME, Enter candidate selection, blur/cancel flows, backspace, external reset, disabled states, retry, and both `/` and `/zipeek/` deployment paths. `data-component="chinese-text-input"`, `data-state`, `data-mode`, and `data-chinese-input` are stable component selectors.
 
-No new dependency, service, storage format, or provider was introduced. `web-sys` enables its existing `CompositionEvent` feature to provide strongly typed event callbacks. This checkpoint is not WASM/browser verified.
+No new dependency, service, storage format, or provider was introduced. `web-sys` enables its existing `CompositionEvent` feature to provide strongly typed event callbacks. The Type/Hanzi path has the focused automated browser coverage described below; other consumers retain their own acceptance gates.
 
 ## Type exercise integration (R710)
+
+### Browser regression coverage
+
+`crates/zipeek-e2e/tests/type_hanzi_input.rs` drives the real Practice setup and Type exercise through shared page objects. Both root and Pages suites run four independently isolated Chrome scenarios:
+
+- Native WebDriver Hanzi typing, backspace correction, Tab/Shift+Tab focus, Enter grading, disabled review input, and an empty controlled field on the next round.
+- Chrome DevTools composition start/update and committed insertion, with candidate Enter left unhandled by the widget and no grading until an ordinary committed Enter.
+- Same-turn synthetic composition/input/Enter ordering, duplicate final input, and separate `isComposing` and legacy key-code 229 Enter guards. Exactly one attempt is recorded after submission.
+- A synthetic `insertFromPaste` input event, wrong-answer retry, cleared draft after reload, preserved prompt, and persisted two-attempt/one-mistake evidence after correction.
+
+The tests enable the visible expected-answer hint for deterministic guided input, then verify that the persisted result is assisted and partially correct, with `hanzi_typing` evidence. They do not claim independent recall or learning mastery. Paste-event testing does not read or overwrite the system clipboard. Browser composition simulation does not validate Microsoft Pinyin's candidate UI or a mobile keyboard; those manual checks remain required.
+
+Run the focused journeys with the pinned toolchain and existing browser prerequisites:
+
+```powershell
+cargo test --locked -p zipeek-e2e --test type_hanzi_input -- --test-threads=1 --nocapture
+```
+
+The harness builds WASM separately for `/` and `/zipeek/`, records checkpoints/video, and keeps fresh browser state for every scenario. See the [completed record](../../archive-history/completed/2026-11-30.md) for actual execution evidence and limitations.
+
+### Configuration and assessment
 
 The reusable widget is not an exercise or a grader. `TypeExercise` owns a `TypeExerciseOptions` value containing `TypePromptKind`, `TypedAnswerKind`, answer retry policy, and optional hints. The Practice setup screen uses the existing shared `PracticeCheckbox` and a shared typed-callback `PracticeChoice` radio control. Changing answer kind automatically chooses a valid prompt if the old pair would reveal the answer. The selected configuration is stored with the session and validated before dispatch.
 

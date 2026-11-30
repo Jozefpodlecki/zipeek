@@ -1,12 +1,3 @@
-use js_sys::Date;
-use web_sys::HtmlAudioElement;
-
-use web_sys::Navigator;
-
-use js_sys::global;
-
-use web_sys::Window;
-
 mod browser_api;
 mod error;
 pub mod live;
@@ -18,7 +9,7 @@ use std::{
     rc::Rc,
 };
 
-use js_sys::{Array, ArrayBuffer, Function, Promise, Uint8Array};
+use js_sys::{global, Date, Array, ArrayBuffer, Function, Promise, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 
@@ -27,8 +18,9 @@ use error::SpeechError;
 use media::{AudioDecoder, ObjectUrl, stop_tracks, wav_blob};
 use vad::{SpeechStopDetector, VadConfig};
 use web_sys::{
+    Window, Navigator,
     AbortController, AnalyserNode, AudioContext, Blob, HtmlAudioElement, MediaRecorder,
-    MediaStream, MediaStreamAudioSourceNode, MediaStreamConstraints, BlobEvent, Url,
+    MediaStream, MediaStreamAudioSourceNode, MediaStreamConstraints, BlobEvent, BlobPropertyBag, Url,
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -349,11 +341,22 @@ pub fn select(local: bool) -> Result<(), JsValue> {
 }
 
 fn active(generation: SpeechGeneration) -> bool {
-    enabled() && LOCAL.with(|state| state.borrow().generation == generation)
+    LOCAL.with(|state| {
+        let state = state.borrow();
+        state.trusted_origin
+            && (state.enabled || state.operation == OperationKind::Playback)
+            && state.generation == generation
+    })
 }
 
 fn begin(operation: OperationKind) -> Result<(SpeechGeneration, AbortController), JsValue> {
-    require_enabled()?;
+    if operation == OperationKind::Playback {
+        if !allowed() {
+            return Err(rejected("Local speech synthesis requires a trusted origin"));
+        }
+    } else {
+        require_enabled()?;
+    }
     if operation == OperationKind::Recording
         && LOCAL.with(|state| state.borrow().operation == OperationKind::Recording)
     {
@@ -497,11 +500,22 @@ pub async fn play(text: &str) -> Result<String, JsValue> {
     play_with_waveform(text, |_| {}).await
 }
 
+pub async fn play_trusted_tts(text: &str) -> Result<String, JsValue> {
+    play_impl(text, |_| {}).await
+}
+
 pub async fn play_with_waveform(
     text: &str,
     on_waveform: impl FnOnce(Vec<f32>),
 ) -> Result<String, JsValue> {
     require_enabled()?;
+    play_impl(text, on_waveform).await
+}
+
+async fn play_impl(text: &str, on_waveform: impl FnOnce(Vec<f32>)) -> Result<String, JsValue> {
+    if !allowed() {
+        return Err(rejected("Local speech synthesis requires a trusted origin"));
+    }
     if text.trim().is_empty() || text.len() > 4096 {
         return Err(rejected("Enter a short Mandarin phrase"));
     }

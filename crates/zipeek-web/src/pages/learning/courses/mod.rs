@@ -5,6 +5,7 @@ mod assessment_session;
 mod assessment_view;
 mod authoring;
 mod catalog;
+mod characters;
 mod construction_assessment;
 mod construction_assessment_view;
 mod curriculum_registry;
@@ -28,6 +29,7 @@ mod vocabulary;
 mod workspace;
 
 pub use assessment_view::GrammarAssessmentPage;
+pub use characters::CharactersCoursePage;
 pub use catalog::{COURSES, CourseInfo, Lesson, PINYIN_LESSONS};
 pub use curriculum::authored_grammar_title_for_slug;
 pub use grammar_expansion_lesson::GrammarExpandedLessonPage;

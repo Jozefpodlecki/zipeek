@@ -24,7 +24,7 @@ pub(super) fn excluded_words() -> Html {
     let state = use_reducer_eq(move || ExcludedWordsState::new(exclusions::read_saved(&storage)));
 
     {
-        let words = words.clone()
+        let words = words.clone();
         let state = state.clone();
         use_effect_with(state.ids.clone(), move |ids| {
             let live = Rc::new(Cell::new(true));
@@ -41,7 +41,7 @@ pub(super) fn excluded_words() -> Html {
     }
 
     {
-        let words = words.clone()
+        let words = words.clone();
         let state = state.clone();
         use_effect_with(state.query.clone(), move |query| {
             let live = Rc::new(Cell::new(true));

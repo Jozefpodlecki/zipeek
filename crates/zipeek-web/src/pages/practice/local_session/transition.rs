@@ -10,6 +10,8 @@ use crate::{
 #[derive(Properties, PartialEq)]
 pub(super) struct ExerciseTransitionProps {
     pub step_id: String,
+    #[prop_or_default]
+    pub hold: bool,
     pub children: Children,
 }
 
@@ -21,6 +23,10 @@ pub(super) fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
     let displayed = use_state(|| (props.step_id.clone(), props.children.clone()));
     let latest_children = use_mut_ref(|| props.children.clone());
     *latest_children.borrow_mut() = props.children.clone();
+    let previous_children = use_mut_ref(|| props.children.clone());
+    if displayed.0 == props.step_id && !props.hold {
+        *previous_children.borrow_mut() = props.children.clone();
+    }
     let animating = use_state(|| false);
     let requested = props.step_id.clone();
     let previously_rendered = use_mut_ref(|| props.step_id.clone());
@@ -43,7 +49,11 @@ pub(super) fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
         let region = region.clone();
         let next_content = latest_children.clone();
         let window = environment.window.clone();
-        use_effect_with(requested, move |next_step| {
+        use_effect_with((requested, props.hold), move |(next_step, hold)| {
+            if *hold {
+                animating.set(false);
+                return Box::new(|| {}) as Box<dyn FnOnce()>;
+            }
             if displayed.0 == *next_step {
                 animating.set(false);
                 return Box::new(|| {}) as Box<dyn FnOnce()>;
@@ -69,9 +79,9 @@ pub(super) fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
             Box::new(move || drop(handle)) as Box<dyn FnOnce()>
         });
     }
-    let transitioning = *animating || displayed.0 != props.step_id;
+    let transitioning = props.hold || *animating || displayed.0 != props.step_id;
     let content = if displayed.0 != props.step_id {
-        displayed.1.clone()
+        previous_children.borrow().clone()
     } else {
         props.children.clone()
     };
@@ -83,9 +93,15 @@ pub(super) fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
             aria-label="Exercise content"
             data-practice-exercise-transition=""
             data-stage-motion=""
+            aria-busy={props.hold.to_string()}
             class={classes!("w-full", transitioning.then_some("pointer-events-none"))}
         >
             {for content.iter()}
+            {if props.hold && displayed.0 != props.step_id {
+                html! { <span role="status" class="sr-only">{"Preparing the next exercise"}</span> }
+            } else {
+                Html::default()
+            }}
         </div>
     }
 }

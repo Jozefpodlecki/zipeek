@@ -160,30 +160,17 @@ impl PracticeSession {
                 .get(exercise_id)
                 .ok_or(PracticeSessionError::InvalidStoredSession)?;
             let needs_generation = scheduled.preparation == Preparation::AiGenerated
-                || matches!(
-                    configuration,
-                    ExerciseConfiguration::Quiz {
-                        ai_generated: true,
-                        ..
-                    }
-                ) && exercise_id == "matching";
+                || matches!(configuration, ExerciseConfiguration::Matching(options) if options.ai_generated);
             let (quiz_format, reverse_matching) = match configuration {
-                ExerciseConfiguration::Quiz {
-                    formats,
-                    reverse_matching,
-                    ..
-                } => {
-                    let count = formats.len();
-                    if count == 0 {
-                        return Err(PracticeSessionError::InvalidStoredSession);
-                    }
-                    let chosen = formats
-                        .get((scheduled.instance_seed as usize) % count)
+                ExerciseConfiguration::Matching(options) => {
+                    let chosen = options.formats.get((scheduled.instance_seed as usize) % options.formats.len().max(1))
                         .ok_or(PracticeSessionError::InvalidStoredSession)?;
-                    (
-                        Some(chosen.clone()),
-                        *reverse_matching && exercise_id == "matching",
-                    )
+                    (Some(chosen.clone()), options.reverse_matching)
+                }
+                ExerciseConfiguration::MultipleChoice(options) => {
+                    let chosen = options.formats.get((scheduled.instance_seed as usize) % options.formats.len().max(1))
+                        .ok_or(PracticeSessionError::InvalidStoredSession)?;
+                    (Some(chosen.clone()), false)
                 }
                 _ => (None, false),
             };

@@ -5,6 +5,7 @@ pub mod ai;
 pub mod database;
 pub mod image;
 pub mod lifecycle;
+pub mod multiplayer;
 pub mod process;
 mod tauri;
 
@@ -92,6 +93,9 @@ impl AppServices {
     }
     pub fn image(&self) -> image::ImageService {
         image::ImageService(self.clone())
+    }
+    pub fn multiplayer(&self) -> multiplayer::MultiplayerService {
+        multiplayer::MultiplayerService(self.clone())
     }
     pub fn lifecycle(&self) -> lifecycle::LifecycleService {
         lifecycle::LifecycleService(self.clone())

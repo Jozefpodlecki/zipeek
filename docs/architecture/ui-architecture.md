@@ -56,3 +56,7 @@ The views receive typed props and callbacks; there is no additional global or se
 ## Practice session capability ownership
 
 `AppEnvironment` constructs a single `PracticeSessionStore` from the application's `localStorage` and session notifications. `use_practice_session_store` retrieves that capability for Yew consumers. Service functions such as session launch and completed-history finalization accept an explicit store argument, with no Yew dependency. `use_practice_session_inventory` owns the Yew subscription to in-app session notifications and browser `storage` events. It memoizes inventory reads by store identity and notification revision, and disposes both listeners when unmounted. The practice session store remains a persistence boundary, not a Yew provider or a global singleton.
+
+## Hanzi Writing workspace ownership
+
+Hanzi Writing owns one `WritingState` reducer for session progress, ink, assistance and replay epochs. `WritingCommands` adapts user actions to reducer dispatch without owning state. `WritingViewState` is a pure character-scoped projection, not another persisted or reactive state authority. `use_writing_assistance` coordinates the configured assistance and timed epoch completions; `use_writing_canvas` owns the canvas resize/paint effect while pointer handlers dispatch the same reducer actions. The workspace composes these pieces with existing presentational components. No provider or context is required for this feature-local state.

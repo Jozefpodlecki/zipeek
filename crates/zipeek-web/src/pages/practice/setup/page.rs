@@ -15,14 +15,18 @@ use zipeek_exercises::practice_draft::HskBand;
 
 use super::{route_source, session_recovery::PracticeSessionRecovery};
 use crate::hooks::use_query_params;
+use crate::services::word_sets;
+use crate::route::Route;
+use crate::components::stage_transition::{AnimationHandle, StageAnimation, StageAnimator};
+use crate::hooks::use_performance_clock;
 
 use yew::prelude::*;
 use zipeek_core::{HskLevel, HskSystem};
 use zipeek_exercises::practice_draft::{SessionLength, VocabularySource};
 
 use crate::{
-    components::practice::setup::practice_flow_navigation::{PracticeStartButton, PracticeStep},
-    components::practice::setup::practice_setup_summary::{
+    components::practice::setup::flow_navigation::{PracticeStartButton, PracticeStep},
+    components::practice::setup::summary::{
         LaunchProps, ModeProps, ProfileProps, ReviewProps,
     },
     components::{
@@ -46,6 +50,10 @@ use crate::{
 pub fn practice_setup() -> Html {
     let state = use_reducer_eq(SetupState::default);
     let blocked_feedback = use_state(|| None::<String>);
+    let launching = use_state(|| false);
+    let launch_region = use_node_ref();
+    let launch_animation = use_mut_ref(|| None::<AnimationHandle>);
+    let clock = use_performance_clock();
     let environment = use_app_environment();
     let store = use_practice_session_store();
     let session_inventory = use_practice_session_inventory();
@@ -173,14 +181,32 @@ pub fn practice_setup() -> Html {
     let can_start = eligibility.can_start && speech_ready;
     let start_gate_message = start_gate_message(
         eligibility.can_start,
-        eligibility.message,
+        &eligibility.message,
         needs_tts,
         &**speech_status,
     );
     let on_retry_speech = speech_readiness.on_retry.clone();
+    let on_session_ready = {
+        let navigator = navigator.clone();
+        let region = launch_region.clone();
+        let animation = launch_animation.clone();
+        let window = environment.window.clone();
+        Callback::from(move |id: String| {
+            let navigator = navigator.clone();
+            let animator = StageAnimator::new(clock.clone(), region.clone(), window.clone());
+            let handle = animator.play(
+                StageAnimation::Exit,
+                0.18,
+                None,
+                Some(Box::new(move || navigator.push(&Route::LocalPracticeSession { id }))),
+            );
+            *animation.borrow_mut() = Some(handle);
+        })
+    };
     let on_start_any = start(LaunchRequest {
         ai_client: environment.ai.clone(),
-        navigator: navigator.clone(),
+        on_session_ready,
+        launching: launching.clone(),
         draft: (*draft).clone(),
         personal_sets: (*personal_sets).clone(),
         store: store.clone(),
@@ -191,16 +217,16 @@ pub fn practice_setup() -> Html {
         flow: flow.clone(),
     });
 
+    let on_edit_exercises = {
+        let flow = flow.clone();
+        Callback::from(move |_: MouseEvent| {
+            flow.dispatch(PracticeSetupAction::SelectStep(PracticeStep::Exercises));
+        })
+    };
     let on_length = {
         let flow = flow.clone();
         Callback::from(move |length: SessionLength| {
             flow.dispatch(PracticeSetupAction::SetLength(length));
-        })
-    };
-    let on_count = {
-        let flow = flow.clone();
-        Callback::from(move |count: u16| {
-            flow.dispatch(PracticeSetupAction::SetTranslationCount(count));
         })
     };
     let active_panel = match flow.step {
@@ -242,12 +268,12 @@ pub fn practice_setup() -> Html {
                 review={ReviewProps {
                     draft: (*draft).clone(),
                     variants: selected_variants.clone(),
+                    matching_pairs: flow.exercise_options.matching_pairs,
+                    on_edit_exercises: on_edit_exercises.clone(),
                 }}
                 mode={ModeProps {
                     draft: (*draft).clone(),
-                    plan_rounds: draft.length.resumable_rounds(),
                     on_length: on_length.clone(),
-                    on_count: on_count.clone(),
                 }}
                 profile={ProfileProps {
                     draft: (*draft).clone(),
@@ -344,6 +370,8 @@ pub fn practice_setup() -> Html {
 
     html! {
         <section
+            ref={launch_region}
+            data-stage-motion=""
             data-component="practice-setup-page"
             data-state={flow.step.id()}
             data-practice-setup=""
@@ -364,7 +392,7 @@ pub fn practice_setup() -> Html {
                 on_back={on_back}
                 on_continue={on_continue}
                 start_action={html! {
-                    <PracticeStartButton draft={draft.clone()} can_start={can_start} on_start={on_start_any.clone()} />
+                    <PracticeStartButton draft={draft.clone()} can_start={can_start && !*launching} launching={*launching} on_start={on_start_any.clone()} />
                 }}
             />
             if flow.step == PracticeStep::Exercises {

@@ -14,6 +14,7 @@ use crate::services::performance_clock::PerformanceClock;
 pub(crate) enum StageAnimation {
     Entrance,
     Exchange,
+    Exit,
 }
 
 pub(crate) struct StageAnimator {
@@ -69,7 +70,7 @@ impl StageAnimator {
         let style = element.style();
         let (initial_opacity, initial_offset) = match animation {
             StageAnimation::Entrance => ("0", "8px"),
-            StageAnimation::Exchange => ("1", "0px"),
+            StageAnimation::Exchange | StageAnimation::Exit => ("1", "0px"),
         };
         let _ = style.set_property("--zipeek-stage-opacity", initial_opacity);
         let _ = style.set_property("--zipeek-stage-offset", initial_offset);
@@ -119,6 +120,7 @@ impl AnimationProgress {
 
         let (opacity, offset) = match self.animation {
             StageAnimation::Entrance => (value, 8.0 * (1.0 - value)),
+            StageAnimation::Exit => (1.0 - value, -8.0 * value),
             StageAnimation::Exchange if value < 0.5 => {
                 (1.0 - value * 2.0, -8.0 * value * 2.0)
             }

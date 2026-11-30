@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use candle_core::{DType, Device, Result as CandleResult, Tensor};
 
 use super::onnx_inspect::{Dimension, OnnxModelReport, TensorPort, TensorWeight};

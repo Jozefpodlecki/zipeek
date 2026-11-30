@@ -124,11 +124,9 @@ fn stored_session_validation_rejects_corrupt_completion_and_generation_metadata(
 fn session_serialization_retains_shared_configuration_and_step_references() {
     let mut saved = session();
     let config = saved.exercise_configurations.get_mut("matching").unwrap();
-    if let ExerciseConfiguration::Quiz {
-        reverse_matching, ..
-    } = config
+    if let ExerciseConfiguration::Matching(options) = config
     {
-        *reverse_matching = true;
+        options.reverse_matching = true;
     }
     let raw = serde_json::to_string(&saved).unwrap();
     let loaded = decode_stored_session(&saved.id, &raw).unwrap();
@@ -154,10 +152,10 @@ fn session_serialization_retains_shared_configuration_and_step_references() {
 #[test]
 fn matching_configuration_count_is_validated_and_round_trips() {
     let mut saved = session();
-    if let Some(ExerciseConfiguration::Quiz { pair_count, .. }) =
+    if let Some(ExerciseConfiguration::Matching(options)) =
         saved.exercise_configurations.get_mut("matching")
     {
-        *pair_count = 7;
+        options.pair_count = 7;
     }
     saved.validate().unwrap();
     let raw = serde_json::to_string(&saved).unwrap();
@@ -167,10 +165,10 @@ fn matching_configuration_count_is_validated_and_round_trips() {
             .exercise_configurations,
         saved.exercise_configurations
     );
-    if let Some(ExerciseConfiguration::Quiz { pair_count, .. }) =
+    if let Some(ExerciseConfiguration::Matching(options)) =
         saved.exercise_configurations.get_mut("matching")
     {
-        *pair_count = 8;
+        options.pair_count = 8;
     }
     assert_eq!(
         saved.validate(),
@@ -241,11 +239,11 @@ fn translation_scores_and_direction_survive_serialization() {
         BTreeMap::from([("source".to_owned(), "hsk:3:1".to_owned())]),
     )
     .unwrap();
-    if let Some(ExerciseConfiguration::SentenceTranslation { direction }) = saved
+    if let Some(ExerciseConfiguration::SentenceTranslation(options)) = saved
         .exercise_configurations
         .get_mut("sentence-translation")
     {
-        *direction = "en-to-zh".to_owned();
+        options.direction = "en-to-zh".to_owned();
     }
     let id = saved.current_step().unwrap().id.clone();
     let attempt = saved.start_generation(&id).unwrap();
@@ -275,11 +273,11 @@ fn translation_scores_and_direction_survive_serialization() {
     );
     assert!(decoded.current_step().is_some());
     let mut corrupt = decoded.clone();
-    if let Some(ExerciseConfiguration::SentenceTranslation { direction }) = corrupt
+    if let Some(ExerciseConfiguration::SentenceTranslation(options)) = corrupt
         .exercise_configurations
         .get_mut("sentence-translation")
     {
-        *direction = "unexpected".to_owned();
+        options.direction = "unexpected".to_owned();
     }
     assert_eq!(
         corrupt.validate(),
@@ -1259,10 +1257,10 @@ fn ai_generated_matching_is_queued_saved_and_restored() {
         BTreeMap::from([("source".to_owned(), "hsk:3:1".to_owned())]),
     )
     .unwrap();
-    if let Some(ExerciseConfiguration::Quiz { ai_generated, .. }) =
+    if let Some(ExerciseConfiguration::Matching(options)) =
         saved.exercise_configurations.get_mut("matching")
     {
-        *ai_generated = true;
+        options.ai_generated = true;
     }
     saved.steps[0].readiness = ExerciseReadiness::NeedsGeneration;
     saved.queue_generation(2);
@@ -1554,10 +1552,10 @@ fn endless_replenishment_respects_generated_matching_configuration() {
     )
     .unwrap();
     session.session_mode = SessionMode::Endless;
-    if let Some(ExerciseConfiguration::Quiz { ai_generated, .. }) =
+    if let Some(ExerciseConfiguration::Matching(options)) =
         session.exercise_configurations.get_mut("matching")
     {
-        *ai_generated = true;
+        options.ai_generated = true;
     }
     for step in &mut session.steps {
         step.readiness = ExerciseReadiness::NeedsGeneration;
@@ -1585,10 +1583,10 @@ fn endless_advance_is_atomic_when_scheduler_rejects_configuration() {
     .unwrap();
     saved.session_mode = SessionMode::Endless;
     // A corrupt configuration cannot be used to generate the next step.
-    if let Some(ExerciseConfiguration::Quiz { formats, .. }) =
+    if let Some(ExerciseConfiguration::Matching(options)) =
         saved.exercise_configurations.get_mut("matching")
     {
-        formats.clear();
+        options.formats.clear();
     }
     let initial = saved.clone();
     let id = saved.current_step().unwrap().id.clone();
@@ -1800,7 +1798,7 @@ fn debug_test_exercise_participates_in_normal_session_without_scoring() {
     .unwrap();
     assert!(matches!(
         saved.exercise_configurations.get("test-exercise"),
-        Some(ExerciseConfiguration::TestExercise { duration_ms: 5_000 })
+        Some(ExerciseConfiguration::TestExercise(super::model::TestExerciseConfiguration { duration_ms: 5_000 }))
     ));
     assert!(matches!(
         saved.current_step().unwrap().readiness,
@@ -1814,4 +1812,35 @@ fn debug_test_exercise_participates_in_normal_session_without_scoring() {
         .unwrap();
     assert!(saved.is_completed());
     saved.validate().unwrap();
+}
+
+#[test]
+fn each_exercise_has_a_distinct_configuration_kind() {
+    let mut kinds = std::collections::BTreeSet::new();
+    for definition in DEFINITIONS {
+        let configuration = ExerciseConfiguration::for_exercise(definition.id);
+        let encoded = serde_json::to_value(&configuration).unwrap();
+        let kind = encoded["kind"].as_str().unwrap();
+        assert!(kinds.insert(kind.to_owned()), "duplicate configuration for {}", definition.id);
+    }
+}
+
+#[test]
+fn matching_and_multiple_choice_configurations_cannot_be_interchanged() {
+    let mut saved = PracticeSession::new(
+        "123e4567-e89b-72d3-a456-426614174999".to_owned(),
+        &["matching".to_owned(), "multiple-choice".to_owned()]
+            .into_iter()
+            .collect(),
+        5,
+        42,
+        BTreeMap::from([("source".to_owned(), "hsk:3:1".to_owned())]),
+    )
+    .unwrap();
+    saved.validate().unwrap();
+    let matching = saved.exercise_configurations.remove("matching").unwrap();
+    let multiple_choice = saved.exercise_configurations.remove("multiple-choice").unwrap();
+    saved.exercise_configurations.insert("matching".to_owned(), multiple_choice);
+    saved.exercise_configurations.insert("multiple-choice".to_owned(), matching);
+    assert_eq!(saved.validate(), Err(PracticeSessionError::InvalidStoredSession));
 }

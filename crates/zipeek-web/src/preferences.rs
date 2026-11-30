@@ -2,6 +2,7 @@ use crate::services::image_generation::DEFAULT_URL;
 use crate::services::image_generation::validate_api_url;
 
 use std::collections::BTreeSet;
+use zipeek_exercises::practice_draft::HskBand;
 use serde::{Deserialize, Serialize};
 use web_sys::Storage;
 
@@ -31,7 +32,6 @@ impl HskPreferences {
     pub fn selected_bands(
         &self,
     ) -> BTreeSet<HskBand> {
-        use zipeek_exercises::practice_draft::HskBand;
         self.bands
             .iter()
             .filter_map(|&(system, level)| HskBand::new(system, level).ok())

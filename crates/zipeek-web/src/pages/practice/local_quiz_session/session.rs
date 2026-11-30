@@ -28,7 +28,10 @@ pub struct LocalQuizSessionProps {
     pub pair_count: u8,
     pub generated_words: Option<Vec<QuizWord>>,
     pub show_pinyin: bool,
+    pub play_hanzi_audio: bool,
     pub on_completed: Callback<()>,
+    #[prop_or_default]
+    pub on_ready_change: Option<Callback<bool>>,
     #[prop_or_default]
     pub on_assessed: Option<Callback<ExerciseAssessment>>,
 }
@@ -38,6 +41,21 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
     let interaction = use_reducer_eq(QuizInteractionState::default);
     let round = use_quiz_round(props, interaction.clone());
     let audio = use_matching_audio(props.quiz_format.clone(), (*round).clone());
+    {
+        let on_ready_change = props.on_ready_change.clone();
+        let ready = match &*round {
+            Some(Ok(question)) => match props.mode {
+                LocalQuizMode::Matching => interaction.matched.len() == question.words.len(),
+                LocalQuizMode::MultipleChoice => interaction.selected.is_some(),
+            },
+            _ => false,
+        };
+        use_effect_with(ready, move |ready| {
+            if let Some(callback) = &on_ready_change {
+                callback.emit(*ready);
+            }
+        });
+    }
     {
         let interaction = interaction.clone();
         use_effect_with(
@@ -54,11 +72,34 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
         );
     }
 
+    let on_pick_prompt = {
+        let round = round.clone();
+        let interaction = interaction.clone();
+        Callback::from(move |left_id: i32| {
+            let Some(right_id) = interaction.selected_right else {
+                interaction.dispatch(QuizInteractionAction::PickPrompt(left_id));
+                return;
+            };
+            let Some(Ok(question)) = &*round else {
+                return;
+            };
+            let action = match question.evaluate_pair(&interaction.matched, left_id, right_id) {
+                Ok(PairAttempt::Correct) => QuizInteractionAction::PairCorrect(right_id),
+                Ok(PairAttempt::AlreadyMatched) => QuizInteractionAction::PairAlreadyMatched,
+                Ok(PairAttempt::Incorrect) => QuizInteractionAction::PairIncorrect(left_id, right_id),
+                Err(error) => QuizInteractionAction::PairError(format!(
+                    "Cannot validate this pair: {error:?}"
+                )),
+            };
+            interaction.dispatch(action);
+        })
+    };
     let on_pick_pair = {
         let round = round.clone();
         let interaction = interaction.clone();
         Callback::from(move |right_id: i32| {
             let Some(left_id) = interaction.selected else {
+                interaction.dispatch(QuizInteractionAction::PickAnswer(right_id));
                 return;
             };
             let Some(Ok(question)) = &*round else {
@@ -116,9 +157,11 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
                     seed={props.seed}
                     reverse_matching={props.reverse_matching}
                     show_pinyin={props.show_pinyin}
+                    play_hanzi_audio={props.play_hanzi_audio}
                     interaction={interaction.clone()}
                     audio={audio}
                     on_pick_pair={on_pick_pair}
+                    on_pick_prompt={on_pick_prompt}
                     on_continue={on_continue.clone()}
                 />
             },

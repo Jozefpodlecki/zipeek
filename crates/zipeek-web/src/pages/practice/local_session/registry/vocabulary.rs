@@ -22,7 +22,7 @@ impl ExerciseDefinition for VocabularyDefinition {
             "word-mosaics" => {
                 if !matches!(
                     saved.exercise_configurations.get(&step.configuration_id),
-                    Some(ExerciseConfiguration::Standard)
+                    Some(ExerciseConfiguration::WordMosaics(_))
                 ) {
                     return html! { <p role="alert">{"Word Mosaics configuration is missing or invalid."}</p> };
                 }

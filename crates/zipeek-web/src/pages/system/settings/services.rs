@@ -1,7 +1,7 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::hooks::{use_ai_service, use_app_environment, use_image_service, use_speech_service};
+use crate::hooks::{use_ai_service, use_app_environment, use_image_service, use_local_speech_status};
 
 use super::native_services::NativeServicePanel;
 
@@ -10,7 +10,7 @@ pub(super) fn desktop_services_settings() -> Html {
     let environment = use_app_environment();
     let ai = use_ai_service();
     let image = use_image_service();
-    let speech = use_speech_service();
+    let speech = use_local_speech_status();
 
     if !environment.is_desktop {
         return Html::default();

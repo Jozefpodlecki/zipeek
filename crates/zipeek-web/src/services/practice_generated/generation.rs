@@ -43,7 +43,7 @@ use zipeek_exercises::{
 
 use super::{GeneratedImageChoice, GeneratedInstance};
 use crate::services::image_generation;
-use crate::{contexts::database::Dictionary, pages::practice::vocabulary_exercises::load_words};
+use crate::{services::database::WordQueryService, pages::practice::vocabulary_exercises::load_words};
 
 fn sentence_vocabulary(words: &[Word], seed: u64) -> Result<SentenceVocabulary, String> {
     let mut usable = words
@@ -91,7 +91,7 @@ pub(crate) struct GenerationRequest<'a> {
 }
 
 pub(crate) struct GenerationServices<'a> {
-    pub dictionary: &'a Dictionary,
+    pub word_queries: &'a WordQueryService,
     pub preferences: &'a PreferencesService,
     pub image: &'a ImageService,
     pub ai_client: &'a AiRuntime,
@@ -112,7 +112,7 @@ pub(crate) async fn prepare(
         image_options,
     } = request;
     let GenerationServices {
-        dictionary,
+        word_queries,
         preferences,
         image,
         ai_client,
@@ -137,7 +137,7 @@ pub(crate) async fn prepare(
         }
         "story-builder" | "reading-comprehension" | "conversation-practice" => {
             narrative.validate().map_err(str::to_owned)?;
-            let words = load_words(dictionary, vocabulary, false).await?;
+            let words = load_words(word_queries, vocabulary, false).await?;
             let bank = sentence_vocabulary(&words, seed)?;
             let vocabulary_words = bank.vocabulary.iter().take(18).cloned().collect::<Vec<_>>();
             let count = if exercise_id == "conversation-practice" {
@@ -222,7 +222,7 @@ pub(crate) async fn prepare(
             }
         }
         "sentence-translation" => {
-            let words = load_words(dictionary, vocabulary, false).await?;
+            let words = load_words(word_queries, vocabulary, false).await?;
             let set = sentence_vocabulary(&words, seed)?;
             let direction =
                 configured_translation_direction(translation_direction, translation_ordinal)?;
@@ -238,7 +238,7 @@ pub(crate) async fn prepare(
             GeneratedInstance::SentenceTranslation { sentence }
         }
         "image-vocabulary" => {
-            let words = load_words(dictionary, vocabulary, false).await?;
+            let words = load_words(word_queries, vocabulary, false).await?;
             let candidates = candidates_from_dictionary(&words);
             info_1(
                 &format!(

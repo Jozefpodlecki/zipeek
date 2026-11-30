@@ -90,10 +90,10 @@ pub(crate) fn create_session(
     )
     .map_err(|error| format!("Cannot prepare local session: {error:?}"))?;
     #[cfg(debug_assertions)]
-    if let Some(ExerciseConfiguration::TestExercise { duration_ms }) =
+    if let Some(ExerciseConfiguration::TestExercise(options)) =
         session.exercise_configurations.get_mut("test-exercise")
     {
-        *duration_ms = debug_load_ms;
+        options.duration_ms = debug_load_ms;
     }
     if let Some(ExerciseConfiguration::TypeExercise(options)) =
         session.exercise_configurations.get_mut("type")
@@ -145,15 +145,13 @@ pub(crate) fn create_session(
         .narrative
         .validate()
         .map_err(str::to_owned)?;
-    for id in [
-        "story-builder",
-        "reading-comprehension",
-        "conversation-practice",
-    ] {
-        if let Some(ExerciseConfiguration::Narrative(options)) =
-            session.exercise_configurations.get_mut(id)
-        {
-            *options = exercise_options.narrative;
+    for id in ["story-builder", "reading-comprehension", "conversation-practice"] {
+        let configuration = session.exercise_configurations.get_mut(id);
+        match configuration {
+            Some(ExerciseConfiguration::StoryBuilder(options)) => options.0 = exercise_options.narrative,
+            Some(ExerciseConfiguration::ReadingComprehension(options)) => options.0 = exercise_options.narrative,
+            Some(ExerciseConfiguration::ConversationPractice(options)) => options.0 = exercise_options.narrative,
+            _ => {}
         }
     }
     let direction = match draft.translation.direction {
@@ -162,11 +160,11 @@ pub(crate) fn create_session(
         TranslationDirection::Mixed => "mixed",
     }
     .to_owned();
-    if let Some(ExerciseConfiguration::SentenceTranslation { direction: stored }) = session
+    if let Some(ExerciseConfiguration::SentenceTranslation(options)) = session
         .exercise_configurations
         .get_mut("sentence-translation")
     {
-        *stored = direction;
+        options.direction = direction;
     }
     session.session_mode = if endless {
         SessionMode::Endless
@@ -180,16 +178,11 @@ pub(crate) fn create_session(
             draft.matching_column_order == MatchingColumnOrder::Reversed,
         )
         .map_err(|error| format!("Cannot prepare exercise formats: {error:?}"))?;
-    if let Some(ExerciseConfiguration::Quiz {
-        pair_count,
-        ai_generated,
-        show_pinyin,
-        ..
-    }) = session.exercise_configurations.get_mut("matching")
-    {
-        *pair_count = exercise_options.matching_pairs;
-        *ai_generated = exercise_options.matching_ai_generated;
-        *show_pinyin = exercise_options.matching_show_pinyin;
+    if let Some(ExerciseConfiguration::Matching(options)) = session.exercise_configurations.get_mut("matching") {
+        options.pair_count = exercise_options.matching_pairs;
+        options.ai_generated = exercise_options.matching_ai_generated;
+        options.show_pinyin = exercise_options.matching_show_pinyin;
+        options.play_hanzi_audio = exercise_options.matching_play_hanzi_audio;
     }
     if exercise_options.matching_ai_generated {
         for step in &mut session.steps {

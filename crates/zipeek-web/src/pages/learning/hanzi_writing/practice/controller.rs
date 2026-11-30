@@ -112,6 +112,17 @@ pub(super) enum WritingAction {
     },
 }
 
+impl WritingState {
+    fn clear_transient_writing(&mut self) {
+        self.ink.clear();
+        self.feedback = None;
+        self.rejection_count = 0;
+        self.assist_epoch = None;
+        self.assist_index = None;
+        self.replay_epoch = None;
+    }
+}
+
 impl Reducible for WritingState {
     type Action = WritingAction;
 
@@ -126,37 +137,22 @@ impl Reducible for WritingState {
                 }
                 state.target = target;
                 state.character = character;
+                state.clear_transient_writing();
                 state.study = None;
-                state.feedback = None;
-                state.rejection_count = 0;
-                state.assist_epoch = None;
-                state.assist_index = None;
-                state.ink.clear();
-                state.replay_epoch = None;
             }
             WritingAction::Loading { character } => {
                 if state.character != character {
                     return self;
                 }
-                state.ink.clear();
-                state.feedback = None;
-                state.rejection_count = 0;
-                state.assist_epoch = None;
-                state.assist_index = None;
+                state.clear_transient_writing();
                 state.study = None;
-                state.replay_epoch = None;
             }
             WritingAction::Load { character, result } => {
                 if state.character != character {
                     return self;
                 }
-                state.ink.clear();
-                state.feedback = None;
-                state.rejection_count = 0;
-                state.assist_epoch = None;
-                state.assist_index = None;
+                state.clear_transient_writing();
                 state.study = Some(result);
-                state.replay_epoch = None;
             }
             WritingAction::Begin { pointer, point } => {
                 if !state.ready() || state.ink.begin(pointer, point).is_err() {
@@ -217,23 +213,13 @@ impl Reducible for WritingState {
                 }
             }
             WritingAction::Undo => {
-                state.assist_epoch = None;
-                state.assist_index = None;
-                state.rejection_count = 0;
-                state.feedback = None;
-                state.ink.clear();
-                state.replay_epoch = None;
+                state.clear_transient_writing();
                 if let Some(Ok(study)) = &mut state.study {
                     study.session.undo();
                 }
             }
             WritingAction::Clear => {
-                state.assist_epoch = None;
-                state.assist_index = None;
-                state.rejection_count = 0;
-                state.feedback = None;
-                state.ink.clear();
-                state.replay_epoch = None;
+                state.clear_transient_writing();
                 if let Some(Ok(study)) = &mut state.study {
                     study.session.reset();
                 }
@@ -705,4 +691,27 @@ mod tests {
         assert!(Rc::ptr_eq(&state, &ignored));
         assert!(state.ink.is_drawing());
     }
+    #[test]
+    fn loading_and_selection_cancel_pending_assistance_and_replay() {
+        let mut state = WritingState::default();
+        state.character = "人".to_owned();
+        state.assist_epoch = Some(4);
+        state.assist_index = Some(1);
+        state.replay_epoch = Some(8);
+        state.rejection_count = 3;
+        state.feedback = Some(AttemptFeedback::Assisting);
+        let state = Rc::new(state).reduce(WritingAction::Loading {
+            character: "人".to_owned(),
+        });
+        assert_eq!(state.assist_epoch, None);
+        assert_eq!(state.assist_index, None);
+        assert_eq!(state.replay_epoch, None);
+        assert_eq!(state.rejection_count, 0);
+        assert_eq!(state.feedback, None);
+        let state = state.reduce(WritingAction::AssistFinished { epoch: 4 });
+        assert_eq!(state.assist_epoch, None);
+        let state = state.reduce(WritingAction::ReplayFinished { epoch: 8 });
+        assert_eq!(state.replay_epoch, None);
+    }
+
 }

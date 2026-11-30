@@ -17,7 +17,7 @@ pub fn use_image_service() -> ServiceHandle {
 }
 
 #[hook]
-pub fn use_speech_service() -> ServiceHandle {
+pub fn use_local_speech_status() -> ServiceHandle {
     use_context::<ServiceContext>()
         .expect("ServiceProvider must wrap the application")
         .speech

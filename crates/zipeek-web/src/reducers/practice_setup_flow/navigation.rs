@@ -1,5 +1,5 @@
 use super::{ExerciseStage, PracticeSetupFlow};
-use crate::components::practice::setup::practice_flow_navigation::PracticeStep;
+use crate::components::practice::setup::flow_navigation::PracticeStep;
 
 pub(super) fn select_step(flow: &mut PracticeSetupFlow, step: PracticeStep) -> bool {
     if step.index() > flow.furthest.index() {

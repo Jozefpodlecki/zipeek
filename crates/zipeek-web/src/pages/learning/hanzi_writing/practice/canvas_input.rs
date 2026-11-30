@@ -3,6 +3,7 @@ use super::{
     controller::{WritingAction, WritingState},
 };
 use web_sys::{HtmlCanvasElement, PointerEvent};
+use super::super::canvas::paint;
 use yew::prelude::*;
 
 pub(super) struct CanvasPointerHandlers {
@@ -102,4 +103,25 @@ pub(super) fn canvas_pointer_handlers(
         up,
         cancel,
     }
+}
+
+#[hook]
+pub(super) fn use_writing_canvas(
+    canvas: NodeRef,
+    ink: zipeek_hanzi_writing::InkCapture,
+    resize_epoch: u64,
+    device_pixel_ratio: f64,
+) {
+    use_effect_with((ink, resize_epoch, device_pixel_ratio), move |(ink, _, dpr)| {
+        if let Some(canvas) = canvas.cast::<HtmlCanvasElement>() {
+            let bounds = canvas.get_bounding_client_rect();
+            let side = (bounds.width().max(1.0) * *dpr).round() as u32;
+            let side = side.clamp(1, 2048);
+            if canvas.width() != side || canvas.height() != side {
+                canvas.set_width(side);
+                canvas.set_height(side);
+            }
+            paint(&canvas, ink);
+        }
+    });
 }

@@ -36,12 +36,12 @@ pub(super) fn time_weaver_feedback(props: &TimeWeaverFeedbackProps) -> Html {
             data-state={if props.correct { "correct" } else { "incorrect" }}
             data-time-weaver-review=""
             class={classes!(
-                "mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 sm:p-4",
+                "mt-4", "flex", "flex-wrap", "items-center", "justify-between", "gap-3", "rounded-xl", "border", "p-3", "sm:p-4",
                 panel_class,
             )}
         >
             <div class="min-w-0 space-y-1">
-                <p class={classes!("flex items-center gap-2 text-base font-bold", outcome_class)}>
+                <p class={classes!("flex", "items-center", "gap-2", "text-base", "font-bold", outcome_class)}>
                     <Icon data={outcome_icon} width="19" height="19" />
                     {if props.correct { "Correct!" } else { "Incorrect" }}
                 </p>

@@ -5,20 +5,19 @@ use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use yew_router::prelude::Navigator;
 use zipeek_browser::local_speech;
 use zipeek_exercises::practice_draft::PracticeDraft;
 
 use crate::{
     models::PracticeExerciseOptions,
     reducers::practice_setup_flow::{PracticeSetupAction, PracticeSetupFlow},
-    route::Route,
     services::{practice_launch, word_sets::UserWordSet},
 };
 
 pub(super) struct LaunchRequest {
     pub ai_client: AiRuntime,
-    pub navigator: Navigator,
+    pub on_session_ready: Callback<String>,
+    pub launching: UseStateHandle<bool>,
     pub draft: PracticeDraft,
     pub personal_sets: Result<Vec<UserWordSet>, String>,
     pub store: PracticeSessionStore,
@@ -32,7 +31,8 @@ pub(super) struct LaunchRequest {
 pub(super) fn start(request: LaunchRequest) -> Callback<MouseEvent> {
     let LaunchRequest {
         ai_client,
-        navigator,
+        on_session_ready,
+        launching,
         draft,
         personal_sets,
         store,
@@ -44,10 +44,12 @@ pub(super) fn start(request: LaunchRequest) -> Callback<MouseEvent> {
     } = request;
     let pending = Rc::new(Cell::new(false));
     Callback::from(move |_: MouseEvent| {
-        if !can_start || pending.replace(true) {
+        if !can_start || *launching || pending.replace(true) {
             return;
         }
-        let navigator = navigator.clone();
+        launching.set(true);
+        let on_session_ready = on_session_ready.clone();
+        let launching = launching.clone();
         let ai_client = ai_client.clone();
         let draft = draft.clone();
         let personal_sets = personal_sets.clone();
@@ -80,15 +82,17 @@ pub(super) fn start(request: LaunchRequest) -> Callback<MouseEvent> {
                     debug_load_ms,
                 ) {
                     Ok(id) => {
-                        navigator.push(&Route::LocalPracticeSession { id });
+                        on_session_ready.emit(id);
                         flow.dispatch(PracticeSetupAction::StartFailed(false));
                     }
                     Err(error) => {
                         log::error!("Could not create Practice session: {error}");
+                        launching.set(false);
                         flow.dispatch(PracticeSetupAction::StartFailed(true));
                     }
                 }
             } else {
+                launching.set(false);
                 flow.dispatch(PracticeSetupAction::StartFailed(true));
             }
             pending.set(false);

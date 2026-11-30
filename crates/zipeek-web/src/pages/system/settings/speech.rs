@@ -91,23 +91,23 @@ pub(super) fn speech_settings() -> Html {
             <div class="space-y-2">
                 <h2 class="text-xl font-semibold">{"Mandarin speech"}</h2>
             </div>
-            <fieldset class="space-y-3" aria-label="Speech provider">
+            <fieldset class="space-y-3" aria-label="Microphone provider">
                 <legend class="mb-2 font-semibold">{"Provider"}</legend>
-                <div role="group" aria-label="Speech provider" class="grid gap-3 sm:grid-cols-2">
+                <div role="group" aria-label="Microphone provider" class="grid gap-3 sm:grid-cols-2">
                     <button type="button" data-speech-provider="browser"
                         aria-pressed={(!*local).to_string()}
                         onclick={on_select_browser}
                         class={classes!("min-h-20", "rounded-xl", "border-2", "p-4", "text-left", "transition-colors", "motion-reduce:transition-none", "focus-visible:outline", "focus-visible:outline-2", "focus-visible:outline-accent", if !*local {"border-brand-action bg-accent-soft"} else {"border-line bg-surface hover:bg-raised"})}>
-                        <span class="block font-semibold">{"Browser speech"}</span>
-                        <span class="block text-sm text-muted">{"Browser-provided speech; recognition may use a cloud service."}</span>
+                        <span class="block font-semibold">{"Browser microphone"}</span>
+                        <span class="block text-sm text-muted">{"Browser recognition may use a cloud service. Pronunciation automatically prefers trusted local synthesis when available."}</span>
                     </button>
                     <button type="button" data-speech-provider="local"
                         aria-pressed={(*local).to_string()}
                         disabled={!local_speech::allowed()}
                         onclick={on_select_local}
                         class={classes!("min-h-20", "rounded-xl", "border-2", "p-4", "text-left", "transition-colors", "motion-reduce:transition-none", "focus-visible:outline", "focus-visible:outline-2", "focus-visible:outline-accent", "disabled:cursor-not-allowed", "disabled:opacity-40", if *local {"border-brand-action bg-accent-soft"} else {"border-line bg-surface hover:bg-raised"})}>
-                        <span class="block font-semibold">{"Local Mandarin speech"}</span>
-                        <span class="block text-sm text-muted">{"Qwen3-TTS / Qwen3-ASR on the loopback speech server."}</span>
+                        <span class="block font-semibold">{"Local Mandarin microphone"}</span>
+                        <span class="block text-sm text-muted">{"Use local Qwen3-ASR for microphone recognition. Pronunciation automatically selects local TTS first."}</span>
                     </button>
                 </div>
                 if !local_speech::allowed() { <p class="text-sm text-muted">{"Local speech is available only from the trusted localhost:1420 development app."}</p> }

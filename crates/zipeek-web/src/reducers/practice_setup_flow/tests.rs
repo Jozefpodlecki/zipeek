@@ -235,25 +235,13 @@ fn sentence_builder_auto_check_and_retry_are_independent() {
 }
 
 #[test]
-fn translation_session_length_is_the_same_mode_used_by_the_session_host() {
+fn translation_session_length_uses_the_shared_action() {
     let state = Rc::new(PracticeSetupFlow::with_source(None));
     let state = state.reduce(PracticeSetupAction::ToggleExercise("sentence-translation"));
-    for (count, expected) in [
-        (0, SessionLength::Endless),
-        (5, SessionLength::Fixed(5)),
-        (10, SessionLength::Fixed(10)),
-        (20, SessionLength::Fixed(20)),
-    ] {
-        let selected = state
-            .clone()
-            .reduce(PracticeSetupAction::SetTranslationCount(count));
-        assert_eq!(selected.draft.length, expected);
-        assert_eq!(selected.draft.translation_count, count);
+    for length in [SessionLength::Fixed(5), SessionLength::Fixed(10), SessionLength::Fixed(20), SessionLength::Endless] {
+        let selected = state.clone().reduce(PracticeSetupAction::SetLength(length.clone()));
+        assert_eq!(selected.draft.length, length);
     }
-    let invalid = state
-        .clone()
-        .reduce(PracticeSetupAction::SetTranslationCount(7));
-    assert_eq!(invalid.draft, state.draft);
 }
 
 #[test]

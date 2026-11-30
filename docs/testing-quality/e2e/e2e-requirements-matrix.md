@@ -4,6 +4,7 @@ This is a source-inspection inventory, not a run report. **No test below is mark
 
 | Approved behavior | Related browser test source | Source coverage | Runtime status | Missing evidence or assertion |
 | --- | --- | --- | --- | --- |
+| Type exercise Hanzi widget | `crates/zipeek-e2e/tests/type_hanzi_input.rs`, shared Type page objects and Chinese input scripts | Explicit Hanzi typing/correction, keyboard focus, Enter grading, browser/synthetic composition guards, paste-input event, retry evidence, reload and next-round resets | Eight Chrome scenarios passed at root and Pages; MP4 recordings validated; representative graded/composition checkpoints inspected | Microsoft Pinyin/mobile candidate windows and system clipboard interaction remain manual; guided copying is recorded as assisted, not mastery |
 | Word mosaics selection and match feedback | `crates/zipeek-e2e/tests/suites/practice/word_mosaics.rs` | Partial, legacy feedback and completion with new named checkpoints | Not executed here | Selected-state semantics, red/green states, progressive hints, accessible feedback |
 | Sentence Relay token-level corrections | `crates/zipeek-e2e/tests/ai_game_journeys.rs` | Partial, older generic feedback | Not executed here | Misplaced token hint, drag/reorder, valid alternatives and punctuation |
 | Multiple Choice variants | `crates/zipeek-e2e/tests/suites/practice/mcq.rs`, `fixed_mcq.rs` | Partial | Not executed here | Pinyin defaults, audio autoplay/replay, format-specific answer-leak protection |

@@ -62,6 +62,40 @@ pub struct ServiceStatus {
     pub message: String,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PrepareRoom {
+    pub title: String,
+    pub max_players: u8,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct RoomStatus {
+    pub room_id: Option<String>,
+    pub title: Option<String>,
+    pub max_players: Option<u8>,
+    pub discoverable: bool,
+    pub connected_players: usize,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DiscoveredRoom {
+    pub room_id: String,
+    pub title: String,
+    pub max_players: u8,
+    pub endpoint_id: String,
+    pub addresses: Vec<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JoinRoom {
+    pub room: DiscoveredRoom,
+    pub display_name: String,
+}
+
 macro_rules! command {
     ($name:ident, $literal:literal, $args:ty, $response:ty) => {
         pub struct $name;
@@ -73,6 +107,11 @@ macro_rules! command {
     };
 }
 
+command!(MultiplayerPrepareRoom, "multiplayer_prepare_room", PrepareRoom, RoomStatus);
+command!(MultiplayerCloseRoom, "multiplayer_close_room", (), RoomStatus);
+command!(MultiplayerRoomStatus, "multiplayer_room_status", (), RoomStatus);
+command!(MultiplayerDiscoverRooms, "multiplayer_discover_rooms", (), Vec<DiscoveredRoom>);
+command!(MultiplayerJoinRoom, "multiplayer_join_room", JoinRoom, RoomStatus);
 command!(AiComplete, "ai_complete", Value, String);
 command!(AiModels, "ai_models", Value, Vec<String>);
 command!(ImageHealth, "image_health", Value, String);

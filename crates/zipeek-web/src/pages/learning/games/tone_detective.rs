@@ -6,6 +6,36 @@ use zipeek_exercises::tone_detective::ToneGame;
 
 use crate::hooks::use_app_environment;
 
+#[derive(Properties, PartialEq)]
+struct ToneDetectiveWelcomeProps {
+    on_start: Callback<MouseEvent>,
+}
+
+#[function_component(ToneDetectiveWelcome)]
+fn tone_detective_welcome(props: &ToneDetectiveWelcomeProps) -> Html {
+    html! {
+        <section
+            data-component="tone-detective-welcome"
+            class="mx-auto flex max-w-xl flex-col items-center gap-5 rounded-2xl border border-line bg-surface p-8 text-center"
+        >
+            <Icon data={IconData::LUCIDE_EAR} width="48px" height="48px" />
+            <h2 class="text-2xl font-bold">{"Hear the tone. Find the answer."}</h2>
+            <p class="text-muted">
+                {"Listen to a single Mandarin syllable and identify its tone. Each round has 12 questions covering all four tones. Speech playback uses your browser's Mandarin voice."}
+            </p>
+            <button
+                type="button"
+                data-tone-start=""
+                data-action="start-tone-detective"
+                onclick={props.on_start.clone()}
+                class="rounded-xl bg-brand-action px-6 py-3 font-semibold text-white"
+            >
+                {"Start game"}
+            </button>
+        </section>
+    }
+}
+
 #[function_component(ToneDetectivePage)]
 pub fn tone_detective_page() -> Html {
     let environment = use_app_environment();
@@ -68,29 +98,7 @@ pub fn tone_detective_page() -> Html {
     };
 
     let content = match &*game {
-        None => html! {
-            <section class="mx-auto flex max-w-xl flex-col items-center gap-5 rounded-2xl border border-line bg-surface p-8 text-center">
-                <Icon
-                    data={IconData::LUCIDE_EAR}
-                    width="48px"
-                    height="48px"
-                />
-                <h2 class="text-2xl font-bold">
-                    {"Hear the tone. Find the answer."}
-                </h2>
-                <p class="text-muted">
-                    {"Listen to a single Mandarin syllable and identify its tone. Each round has 12 questions covering all four tones. Speech playback uses your browser's Mandarin voice."}
-                </p>
-                <button
-                    type="button"
-                    data-tone-start=""
-                    onclick={on_new_game.clone()}
-                    class="rounded-xl bg-brand-action px-6 py-3 font-semibold text-white"
-                >
-                    {"Start game"}
-                </button>
-            </section>
-        },
+        None => html! { <ToneDetectiveWelcome on_start={on_new_game.clone()} /> },
         Some(round) if round.finished() => html! {
             <section
                 class="mx-auto flex max-w-xl flex-col items-center gap-5 rounded-2xl border border-line bg-surface p-8 text-center"
@@ -315,6 +323,7 @@ pub fn tone_detective_page() -> Html {
     html! {
         <main
             data-component="tone-detective"
+            data-state={match &*game { None => "setup", Some(round) if round.finished() => "complete", Some(_) => "playing" }}
             class="mx-auto flex w-full max-w-4xl flex-col gap-6 py-5"
         >
             <header class="space-y-2 text-center">

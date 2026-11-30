@@ -7,6 +7,8 @@ use super::{ArtifactError, queries};
 pub struct LogicalSnapshot {
     pub tables: Vec<String>,
     pub rows: Vec<String>,
+    pub data_sources: Vec<String>,
+    pub proverbs: Vec<String>,
     pub search_documents: Vec<String>,
     pub search_keys: Vec<String>,
     pub dictionary_versions: Vec<String>,
@@ -36,6 +38,8 @@ pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, Artifac
     Ok(LogicalSnapshot {
         tables: query_strings(connection, queries::TABLES, false)?,
         rows: query_strings(connection, queries::ROWS, true)?,
+        data_sources: query_strings(connection, queries::DATA_SOURCES, true)?,
+        proverbs: query_strings(connection, queries::PROVERBS, true)?,
         search_documents: query_strings(connection, queries::SEARCH_DOCUMENTS, true)?,
         search_keys: query_strings(connection, queries::SEARCH_KEYS, true)?,
         dictionary_versions: query_strings(connection, queries::DICTIONARY_VERSIONS, true)?,

@@ -1,4 +1,5 @@
 pub mod accessibility;
+pub mod chinese_input;
 pub mod games;
 pub mod harness;
 pub mod learning;

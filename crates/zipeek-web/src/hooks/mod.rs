@@ -17,7 +17,7 @@ pub use database::{use_database_commands, use_database_status, use_dictionary, u
 pub(crate) use database::use_database_debug_service;
 pub(crate) use exclusions::{SavedExclusions, use_saved_exclusions};
 pub(crate) use practice_sessions::{use_practice_session_inventory, use_practice_session_store};
-pub use service_management::{use_ai_service, use_image_service, use_speech_service};
+pub use service_management::{use_ai_service, use_image_service, use_local_speech_status};
 pub use speech::{use_stt_service, use_tts_service};
 pub use theme::{use_theme, use_theme_commands};
 pub(crate) use word_sets::use_word_sets;

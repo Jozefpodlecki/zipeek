@@ -112,11 +112,11 @@ fn profile_tab_button(props: &ProfileTabButtonProps) -> Html {
             aria-selected={props.selected.to_string()}
             tabindex={if props.selected { "0" } else { "-1" }}
             class={classes!(
-                "min-h-11 rounded-lg px-2 text-sm font-semibold",
+                "min-h-11", "rounded-lg", "px-2", "text-sm", "font-semibold",
                 if props.selected {
-                    "bg-brand-action text-white"
+                    classes!("bg-brand-action", "text-white")
                 } else {
-                    "text-muted hover:bg-raised"
+                    classes!("text-muted", "hover:bg-raised")
                 }
             )}
             onclick={on_click}

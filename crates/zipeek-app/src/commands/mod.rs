@@ -1,18 +1,18 @@
-use crate::shutdown::shutdown_force_exit;
-use crate::shutdown::shutdown_status;
+use crate::shutdown;
 
 mod ai;
 mod database;
 mod error;
 mod image;
+mod multiplayer;
 mod services;
 mod speech;
 
 pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static
 {
     tauri::generate_handler![
-        shutdown_status,
-        shutdown_force_exit,
+        shutdown::shutdown_status,
+        shutdown::shutdown_force_exit,
         image::image_generate,
         image::image_health,
         speech::speech_request,
@@ -21,6 +21,11 @@ pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + 
         services::start_service,
         services::stop_service,
         services::service_status,
+        multiplayer::multiplayer_prepare_room,
+        multiplayer::multiplayer_close_room,
+        multiplayer::multiplayer_room_status,
+        multiplayer::multiplayer_discover_rooms,
+        multiplayer::multiplayer_join_room,
         database::database_open,
         database::personal_storage_info,
         database::personal_storage_reveal,

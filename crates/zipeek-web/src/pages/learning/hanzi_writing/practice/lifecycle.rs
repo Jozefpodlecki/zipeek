@@ -6,6 +6,7 @@ use gloo::timers::callback::Timeout;
 use yew::prelude::*;
 
 use super::controller::{WritingAction, WritingState};
+use crate::models::StrokeAssistance;
 
 #[hook]
 pub(super) fn use_resize_epoch(window: Window) -> u64 {
@@ -60,4 +61,19 @@ pub(super) fn use_assist_completion(state: UseReducerHandle<WritingState>) {
         });
         move || drop(timeout)
     });
+}
+
+#[hook]
+pub(super) fn use_writing_assistance(
+    state: UseReducerHandle<WritingState>,
+    assistance: StrokeAssistance,
+) {
+    {
+        let state = state.clone();
+        use_effect_with(assistance, move |assistance| {
+            state.dispatch(WritingAction::ConfigureAssistance(*assistance));
+        });
+    }
+    use_replay_completion(state.clone());
+    use_assist_completion(state);
 }

@@ -1,5 +1,4 @@
 use std::error::Error as StdError;
-use std::fs::write;
 use std::fs::create_dir_all;
 use std::path::PathBuf;
 
@@ -308,6 +307,8 @@ async fn rollback(
 
 #[cfg(test)]
 mod tests {
+    use std::fs::write;
+    use std::time::{SystemTime, UNIX_EPOCH};
     use std::io::Write;
     use crate::archive::pack as pack_archive;
 

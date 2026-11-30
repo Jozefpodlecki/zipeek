@@ -1,3 +1,53 @@
+## Desktop LAN multiplayer (approved, WIP)
+
+- [x] Establish native Tauri multiplayer room lifecycle and typed lobby protocol.
+- [x] Add desktop-only Iroh QUIC transport and mDNS LAN discovery source implementations.
+- [x] Expose host, discover, join and leave/close through typed Tauri service commands.
+- [ ] Resolve dependency graph and regenerate root Cargo.lock with native Cargo.
+- [ ] Compile native desktop crate and run two-PC encrypted LAN discovery/join/disconnect tests.
+- [ ] Implement host approval, lobby UI, ready-state handling and multiplayer Matching.
+
+## Header dragon proportions (approved)
+
+- [x] Generate and integrate a wide transparent dragon without nonuniform scaling.
+- [ ] Verify artwork, header controls and details at desktop/mobile widths and both deployment bases; inspect captured screenshots.
+
+## Type Hanzi input manual acceptance
+
+Automated coverage completed with eight passing root/Pages Chrome scenarios; see [2026-11-30 completed work](../archive-history/completed/2026-11-30.md).
+
+- [ ] Complete Windows Microsoft Pinyin and mobile IME candidate-window acceptance separately from automated event checks.
+
+The approved Tauri shutdown compiler fix and supplied proverb importer are recorded in [2026-11-29 completed work](../archive-history/completed/2026-11-29.md). The proverb candidate is verified separately from dictionary installation and browser acceptance, which remain pending under the existing tasks.
+
+## R711 WASM compile and Courses integration (WIP)
+
+- [x] Correct missing browser `BlobPropertyBag` and `JsCast` imports.
+- [x] Expose focused `BrowserDocument::active_element()` for recognition paste focus inspection.
+- [x] Add Characters & Radicals navigation with existing practice entry points.
+- [x] Add Classifiers grammar entry point to Classifier Market.
+- [ ] Run WASM `cargo build` and browser navigation tests under both `/` and `/zipeek/`.
+- [ ] Verify generated Unicode radical and stroke-count table coverage.
+- [x] Add a database-backed 100-region Characters & Radicals acquisition mosaic, paged explorer, saved study sets and basic reveal/review.
+- [ ] Validate all 100 regions and complete character/radical inventory coverage against regenerated DuckDB.
+- [ ] Integrate acquired Character/Radical sets with the existing exercise session engine, progress scheduling and specialised writing/radical activities.
+- [ ] Author pedagogically sequenced character lessons and radical meanings once approved sources are available.
+- [ ] Import noun-classifier associations before offering data-backed classifier lessons.
+
+## R711 Unicode ZIP ingestion verification (WIP)
+
+- [x] Read and verify the Unicode Unihan ZIP directly in Rust with a pinned member hash.
+- [x] Remove the Python Unicode input preparation prerequisite and derived manifest entry.
+- [ ] Run locked native Cargo compilation/tests and database-generation commands, then verify radical and stroke row counts.
+
+## R710 Hanzi Writing workspace refactor (WIP)
+
+- [x] Keep one authoritative writing reducer and extract typed action callbacks.
+- [x] Extract pure character-scoped view state and a dedicated canvas paint/resize hook.
+- [x] Coordinate assistance settings and timers through one hook; consolidate equivalent reducer reset transitions.
+- [x] Add focused reducer and derived-state tests.
+- [ ] Run Rustfmt, native/WASM builds and focused unit/browser E2E verification; correct any diagnostics before acceptance.
+
 ## R710 configurable Type exercise (WIP)
 
 - [x] Consolidate the vocabulary typing exercise under one `type` ID, with configured prompt and answer kinds.
@@ -383,3 +433,22 @@ R706 WIP: SpeechService now owns browser synthesis, request/cooldown state, utte
 - [ ] Design and implement actual Characters and Radicals curricula, routes, and progression in a separately approved feature batch.
 
 - [ ] Verify the R706 Practice Setup profile reducer and Summary components in WASM: save, update, load, delete, invalid profile name, disabled launch, and navigation.
+
+## R711 lexical knowledge and stroke database regeneration (WIP)
+
+- [x] Document existing source inventory, schema relations and generator provenance contract.
+- [x] Define additive empty SQL schema for radicals, components, stroke references, expressions and source provenance.
+- [ ] Confirm remaining radical/decomposition data sources and licence/notice obligations. The supplied proverb corpus and its notices were approved on 2026-11-29.
+- [ ] Implement typed importers, source coverage checks, CC-CEDICT refinement and deterministic source-linked data snapshots.
+- [ ] Import Hanzi Writer geometry and switch Hanzi Writing and viewer to typed database lookup.
+- [ ] Regenerate/install DuckDB through verified CLI; compare compression/load/query metrics.
+- [ ] Validate schema with native generator, WASM, Rust tests, browser E2E, attribution and path checks.
+
+### R711 Unicode radical import (2026-11-29)
+
+- [x] Pin Unicode 17.0.0 radical, Unihan and licence inputs in the existing generator manifest.
+- [x] Add deterministic source preparation and radical/stroke-count importer with unit tests.
+- [x] Keep manual CC-CEDICT refinement and classifier population separate from Unicode radical ingestion.
+- [ ] Run native Cargo check/tests and full DuckDB regeneration against pinned Unicode sources.
+- [ ] Verify runtime radical queries and source licence placement in installed artifact.
+- [ ] Implement classifier import from source-attested CC-CEDICT and subsequently reviewed JSONL.

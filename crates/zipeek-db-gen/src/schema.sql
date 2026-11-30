@@ -55,6 +55,98 @@ CREATE TABLE characters (
     unicode_scalar INTEGER NOT NULL UNIQUE CHECK (unicode_scalar > 0)
 );
 
+CREATE TABLE data_sources (
+    source_id VARCHAR PRIMARY KEY,
+    source_name VARCHAR NOT NULL,
+    source_version VARCHAR NOT NULL,
+    source_sha256 VARCHAR NOT NULL CHECK (length(source_sha256) = 64),
+    license_id VARCHAR NOT NULL,
+    provenance_uri VARCHAR NOT NULL
+);
+
+CREATE TABLE radicals (
+    radical_number INTEGER PRIMARY KEY CHECK (radical_number BETWEEN 1 AND 214),
+    radical_glyph VARCHAR NOT NULL,
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id)
+);
+
+CREATE TABLE radical_forms (
+    radical_number INTEGER NOT NULL REFERENCES radicals(radical_number),
+    source_radical_key VARCHAR NOT NULL CHECK (length(trim(source_radical_key)) > 0),
+    radical_symbol VARCHAR,
+    unified_ideograph VARCHAR NOT NULL CHECK (length(trim(unified_ideograph)) > 0),
+    form_kind VARCHAR NOT NULL CHECK (form_kind IN ('canonical', 'variant')),
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
+    PRIMARY KEY (radical_number, source_radical_key, source_id)
+);
+
+CREATE TABLE character_radicals (
+    character VARCHAR NOT NULL REFERENCES characters(character),
+    radical_number INTEGER NOT NULL REFERENCES radicals(radical_number),
+    source_radical_key VARCHAR NOT NULL,
+    residual_strokes INTEGER,
+    relation_kind VARCHAR NOT NULL CHECK (relation_kind IN ('dictionary_radical', 'other_radical')),
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
+    PRIMARY KEY (character, radical_number, source_radical_key, relation_kind, source_id)
+);
+
+CREATE INDEX idx_character_radicals_number ON character_radicals (radical_number, residual_strokes);
+
+CREATE TABLE character_stroke_counts (
+    character VARCHAR NOT NULL REFERENCES characters(character),
+    stroke_count INTEGER NOT NULL CHECK (stroke_count > 0),
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
+    PRIMARY KEY (character, source_id)
+);
+
+CREATE TABLE character_components (
+    character VARCHAR NOT NULL REFERENCES characters(character),
+    component_order INTEGER NOT NULL CHECK (component_order > 0),
+    component_glyph VARCHAR NOT NULL,
+    composition_kind VARCHAR NOT NULL,
+    position_code VARCHAR,
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
+    PRIMARY KEY (character, component_order)
+);
+
+CREATE TABLE character_stroke_references (
+    character VARCHAR PRIMARY KEY REFERENCES characters(character),
+    stroke_count INTEGER NOT NULL CHECK (stroke_count > 0),
+    strokes_json VARCHAR NOT NULL,
+    medians_json VARCHAR NOT NULL,
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id)
+);
+
+CREATE TABLE proverbs (
+    proverb_id BIGINT PRIMARY KEY CHECK (proverb_id > 0),
+    traditional VARCHAR NOT NULL CHECK (length(trim(traditional)) > 0),
+    english_translation VARCHAR NOT NULL CHECK (length(trim(english_translation)) > 0),
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
+    UNIQUE (traditional, english_translation)
+);
+
+CREATE TABLE expressions (
+    expression_id BIGINT PRIMARY KEY,
+    simplified VARCHAR NOT NULL,
+    traditional VARCHAR,
+    pinyin VARCHAR,
+    expression_kind VARCHAR NOT NULL CHECK (expression_kind IN ('chengyu', 'yanyu', 'xiehouyu', 'other')),
+    literal_gloss VARCHAR,
+    figurative_gloss VARCHAR,
+    usage_note VARCHAR,
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
+    linked_word_id INTEGER REFERENCES words(id)
+);
+
+CREATE TABLE expression_examples (
+    expression_id BIGINT NOT NULL REFERENCES expressions(expression_id),
+    example_order INTEGER NOT NULL CHECK (example_order > 0),
+    chinese_text VARCHAR NOT NULL,
+    english_translation VARCHAR,
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
+    PRIMARY KEY (expression_id, example_order)
+);
+
 CREATE TABLE character_readings (
     character VARCHAR NOT NULL,
     traditional VARCHAR NOT NULL,
@@ -153,6 +245,33 @@ CREATE TABLE sense_relations (
     PRIMARY KEY (word_id, sense_order, relation_order),
     FOREIGN KEY (word_id, sense_order) REFERENCES word_senses(word_id, sense_order)
 );
+
+CREATE TABLE classifiers (
+    classifier_id BIGINT PRIMARY KEY,
+    simplified VARCHAR NOT NULL CHECK (length(trim(simplified)) > 0),
+    traditional VARCHAR,
+    pinyin_numeric VARCHAR NOT NULL CHECK (length(trim(pinyin_numeric)) > 0),
+    linked_word_id INTEGER REFERENCES words(id),
+    usage_note VARCHAR,
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
+    UNIQUE (simplified, pinyin_numeric, source_id)
+);
+
+CREATE TABLE word_classifiers (
+    relation_id BIGINT PRIMARY KEY,
+    word_id INTEGER NOT NULL REFERENCES words(id),
+    sense_order INTEGER,
+    classifier_id BIGINT NOT NULL REFERENCES classifiers(classifier_id),
+    classifier_order INTEGER NOT NULL CHECK (classifier_order > 0),
+    usage_note VARCHAR,
+    source_annotation VARCHAR,
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
+    FOREIGN KEY (word_id, sense_order) REFERENCES word_senses(word_id, sense_order),
+    UNIQUE (word_id, sense_order, classifier_id, source_id)
+);
+
+CREATE INDEX idx_word_classifiers_word ON word_classifiers (word_id, classifier_order);
+CREATE INDEX idx_word_classifiers_classifier ON word_classifiers (classifier_id);
 
 CREATE TABLE parts_of_speech (
     code VARCHAR PRIMARY KEY,

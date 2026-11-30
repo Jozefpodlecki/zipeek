@@ -341,3 +341,13 @@ implicit network inference. `db-full-dev` additionally starts Trunk.
 ### D08 amendment - approved runtime pin (2026-11-09)
 
 **The user explicitly approved `@duckdb/duckdb-wasm@1.33.1-dev114.0` as the working, exact dependency version.** This supersedes D08's original `1.32.0` pin and the WASM-version clauses repeated in D23. The older text above is retained as historical provenance, **not the active dependency policy**. Continue to prohibit unapproved substitutions, floating tags, or upgrades. This approval does not change the separately pinned native generator engine `v2.0.0` or the required `v1.4.0` storage compatibility. The installed package, generator policy and dictionary manifest already agree with this approved pin; no npm update or database regeneration is implied by the documentation amendment.
+
+## Supplied proverb corpus import (2026-11-29)
+
+The user approved importing the supplied `crates/zipeek-db-gen/data/chinese_proverbs.csv` into `proverbs`, with `traditional` and `english_translation` as the content columns, a numeric `proverb_id`, and `source_id` attribution. Only the two requested source columns supply content; `source_title` selects one of the two supplied attributions. No inferred simplified spelling, pinyin or dictionary-word association is required.
+
+Approved cleanup preserves the original CSV, normalizes whitespace, removes standalone `Lit.` labels while preserving literal translation text, omits fully empty rows, and deduplicates identical cleaned pairs. The observed `Lit.;` punctuation variant is treated like `Lit.:`. Different English translations remain separate; duplicates retain first-source attribution. Unknown sources, partially empty rows and malformed CSV abort import. OCR errors, uncertain Chinese glyphs and historical language are not guessed away.
+
+The supplied corpus combines Scarborough 1875 transcriptions with Wikisource revision 2680361 Chinese text and separately supplied ChatGPT translations. Retain their distinct provenance, pin the input and source notice, and include the notice with dictionary artifacts under the existing dictionary distribution terms. The source notice records editorial limitations and distinguishes generated translations from Scarborough text. No new dependency or AI service call is approved or required.
+
+The approved scope covers the generator, schema, source verification, export/checksum/reopening, focused tests, installer notice handling, documentation and source handoff. Replacing the installed dictionary and browser acceptance remain separate actions. See [sources](../../dictionary-data/schema/sources.md) and [regeneration](../../dictionary-data/schema/regeneration.md).

@@ -97,7 +97,7 @@ fn expanded_lesson_content(props: &ExpandedLessonContentProps) -> Html {
         .expect("A bounded grammar checkpoint always corresponds to a learning step");
     let question_index = learning_step.point_index;
     let point = &course.points[question_index];
-    let example_pinyin =
+    let current_example_pinyin =
         example_pinyin(props.region, question_index);
     let can_continue = grammar_learning_flow::can_advance(
         learning_step,
@@ -117,7 +117,7 @@ fn expanded_lesson_content(props: &ExpandedLessonContentProps) -> Html {
                             <p lang="zh-Hans" class="text-2xl font-semibold">{point.example}</p>
                             <ListenButton hanzi={point.example.to_owned()} compact=true />
                         </div>
-                        if let Some(pinyin) = example_pinyin {
+                        if let Some(pinyin) = current_example_pinyin {
                             <p lang="zh-Latn" class="text-sm leading-6 text-muted">{pinyin}</p>
                         }
                         <p class="text-sm text-muted">{point.translation}</p>
@@ -147,7 +147,7 @@ fn expanded_lesson_content(props: &ExpandedLessonContentProps) -> Html {
                                 <p lang="zh-Hans" class="text-xl font-semibold">{point.example}</p>
                                 <ListenButton hanzi={point.example.to_owned()} compact=true />
                             </div>
-                            if let Some(pinyin) = example_pinyin {
+                            if let Some(pinyin) = current_example_pinyin {
                                 <p lang="zh-Latn" class="text-sm leading-6 text-muted">{pinyin}</p>
                             }
                             <p class="text-xs text-muted">{"Compare your answer with the authored example. Revealing an answer is practice, not a mastery result."}</p>

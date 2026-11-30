@@ -20,6 +20,42 @@ use super::super::{
 
 use super::row::VocabularyRow;
 
+#[derive(Properties, PartialEq)]
+struct VocabularySearchSuggestionsProps {
+    suggestions: Vec<(String, String, String)>,
+    on_choose: Callback<String>,
+}
+
+#[function_component(VocabularySearchSuggestions)]
+fn vocabulary_search_suggestions(props: &VocabularySearchSuggestionsProps) -> Html {
+    html! {
+        <div
+            data-component="vocabulary-search-suggestions"
+            class="absolute left-0 right-0 top-full z-30 mt-1 max-h-48 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-xl"
+            aria-label="Vocabulary search suggestions"
+        >
+            {for props.suggestions.iter().map(|(id, hanzi, meaning)| {
+                let hanzi = hanzi.clone();
+                let on_choose = props.on_choose.clone();
+                let selected = hanzi.clone();
+                let onclick = Callback::from(move |_: MouseEvent| on_choose.emit(selected.clone()));
+                html! {
+                    <button
+                        type="button"
+                        key={id.clone()}
+                        data-action="choose-vocabulary-suggestion"
+                        onclick={onclick}
+                        class="flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-2 text-left text-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                        <span lang="zh-Hans" class="shrink-0 font-semibold">{hanzi}</span>
+                        <span class="truncate text-xs text-muted">{meaning.clone()}</span>
+                    </button>
+                }
+            })}
+        </div>
+    }
+}
+
 #[function_component(VocabularyExplorer)]
 pub(crate) fn vocabulary_explorer() -> Html {
     let dashboard = use_stats_ui().0;
@@ -180,8 +216,17 @@ pub(crate) fn vocabulary_explorer() -> Html {
         let dashboard = dashboard.clone();
         Callback::from(move |id: String| dashboard.dispatch(DashboardAction::ToggleWord(id)))
     };
+    let choose_suggestion = {
+        let dashboard = dashboard.clone();
+        Callback::from(move |hanzi: String| dashboard.dispatch(DashboardAction::WordQuery(hanzi)))
+    };
     html! {
-        <section data-stats-vocabulary-explorer="" class="min-w-0 space-y-3">
+        <section
+            data-component="vocabulary-explorer"
+            data-state={if loading { "loading" } else if failure.is_some() { "error" } else { "ready" }}
+            data-stats-vocabulary-explorer=""
+            class="min-w-0 space-y-3"
+        >
             if loaded_page.is_some() { <span data-stats-query-ready="words" class="sr-only" /> }
             if loading { <div role="status" aria-busy="true" data-stats-query-loading="words" class="rounded-lg border border-line bg-raised p-4 text-sm text-muted">{"Loading vocabulary…"}</div> }
             if let Some(error) = &failure {
@@ -200,16 +245,10 @@ pub(crate) fn vocabulary_explorer() -> Html {
                             class="min-h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent" />
                     </label>
                     if dashboard.word_query.trim().chars().count() >= 2 && !loading && failure.is_none() {
-                        <div class="absolute left-0 right-0 top-full z-30 mt-1 max-h-48 overflow-y-auto rounded-lg border border-line bg-surface p-1 shadow-xl" aria-label="Vocabulary search suggestions">
-                            {for records.iter().filter(|item| item.hanzi != dashboard.word_query).take(5).map(|item| {
-                                let dashboard = dashboard.clone();
-                                let hanzi = item.hanzi.clone();
-                                let onclick = Callback::from(move |_: MouseEvent| dashboard.dispatch(DashboardAction::WordQuery(hanzi.clone())));
-                                html! { <button type="button" key={item.id.clone()} onclick={onclick} class="flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-2 text-left text-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
-                                    <span lang="zh-Hans" class="shrink-0 font-semibold">{item.hanzi.clone()}</span><span class="truncate text-xs text-muted">{item.meaning.clone()}</span>
-                                </button> }
-                            })}
-                        </div>
+                        <VocabularySearchSuggestions
+                            suggestions={records.iter().filter(|item| item.hanzi != dashboard.word_query).take(5).map(|item| (item.id.clone(), item.hanzi.clone(), item.meaning.clone())).collect::<Vec<_>>()}
+                            on_choose={choose_suggestion.clone()}
+                        />
                     }
                 </div>
                 <button type="button" title="Review first" aria-label="Sort review first" aria-pressed={(dashboard.word_sort == WordSort::Review).to_string()}

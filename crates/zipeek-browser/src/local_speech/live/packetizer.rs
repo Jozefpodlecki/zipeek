@@ -69,3 +69,4 @@ mod tests {
         }
         assert!((bytes / 2).abs_diff(16_000) <= 1);
     }
+}

@@ -1,6 +1,6 @@
 # Settings workspace: implemented behavior
 
-The Settings route is [`#/settings`](../../../crates/zipeek-web/src/route.rs). The active panel is managed by [`pages/system/settings/mod.rs`](../../../crates/zipeek-web/src/pages/system/settings/mod.rs) and its seven-tab [`navigation.rs`](../../../crates/zipeek-web/src/pages/system/settings/navigation.rs). This is the current layout, not the earlier five-section the historical source proposal.
+The Settings route is [`#/settings`](../../../crates/zipeek-web/src/route/mod.rs). The active panel is managed by [`pages/system/settings/mod.rs`](../../../crates/zipeek-web/src/pages/system/settings/mod.rs) and its seven-tab [`navigation.rs`](../../../crates/zipeek-web/src/pages/system/settings/navigation.rs). This is the current layout, not the earlier five-section the historical source proposal.
 
 | Tab | Current ownership |
 | --- | --- |

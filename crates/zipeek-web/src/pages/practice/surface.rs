@@ -43,7 +43,7 @@ pub(crate) fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
             class={classes!(
                 "mx-auto", "w-full", "min-w-0", "space-y-4", "rounded-2xl", "border",
                 "border-line", "p-4", "shadow-sm", "sm:p-6",
-                if props.translucent { "bg-surface/90 backdrop-blur-sm" } else { "bg-surface" },
+                if props.translucent { "bg-surface/75 backdrop-blur-md" } else { "bg-surface" },
                 props.size.width_class(),
             )}
             data-practice-exercise-surface=""

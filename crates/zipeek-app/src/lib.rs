@@ -5,6 +5,7 @@
 
 mod commands;
 mod database;
+mod multiplayer;
 mod services;
 mod setup;
 mod shutdown;

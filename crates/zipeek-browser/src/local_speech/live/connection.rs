@@ -63,7 +63,7 @@ impl LiveConnection {
             let packetizer = packetizer.clone();
             let streaming = streaming.clone();
             let on_event = on_event.clone();
-            Closure::<dyn FnMut(MessageEvent)>::new(move |event| {
+            Closure::<dyn FnMut(MessageEvent)>::new(move |event: MessageEvent| {
                 if !streaming.get() {
                     return;
                 }

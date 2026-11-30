@@ -1,6 +1,6 @@
-use super::canvas_input::canvas_pointer_handlers;
-use super::lifecycle::use_assist_completion;
-use super::lifecycle::use_replay_completion;
+use super::canvas_input::{canvas_pointer_handlers, use_writing_canvas};
+use super::commands::use_writing_commands;
+use super::lifecycle::use_writing_assistance;
 use super::lifecycle::use_resize_epoch;
 use super::standalone::standalone_header;
 use super::standalone::target_summary;
@@ -8,19 +8,18 @@ use super::stroke_loading::load;
 
 use wasm_bindgen_futures::spawn_local;
 
-use super::super::canvas::paint;
 use crate::{
     components::hanzi_stroke_reference::HanziStrokeReference,
     hooks::use_app_environment,
     models::{StrokeAssistance, WriteHanziOptions, WritingGuidance},
 };
-use web_sys::HtmlCanvasElement;
 use yew::prelude::*;
 
 use std::{cell::Cell, rc::Rc};
 
 use super::board::WritingBoard;
 use super::controller::{WritingAction, WritingState};
+use super::view_state::WritingViewState;
 use super::controls::WritingControls;
 use super::standalone::{HanziTargetPicker, StrokeProgress};
 use super::training_status::HanziTrainingStatus;
@@ -88,8 +87,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
             },
         );
     }
-    use_replay_completion(state.clone());
-    use_assist_completion(state.clone());
+    use_writing_assistance(state.clone(), practice_options.assistance);
     let completed_character = state.character == character
         && matches!(&state.study, Some(Ok(study)) if study.session.is_complete());
     {
@@ -103,112 +101,29 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
             },
         );
     }
-    {
-        let state = state.clone();
-        use_effect_with(practice_options.assistance, move |assistance| {
-            state.dispatch(WritingAction::ConfigureAssistance(*assistance));
-        });
-    }
     let on_retry = {
         let retry_epoch = retry_epoch.clone();
         Callback::from(move |_: MouseEvent| retry_epoch.set((*retry_epoch).wrapping_add(1)))
     };
 
-    let visible_study = if state.character == character {
-        state.study.clone()
-    } else {
-        None
-    };
-    let study = &visible_study;
-    let visible_feedback = if state.character == character {
-        state.feedback
-    } else {
-        None
-    };
-    let enabled = state.character == character && state.ready();
-    let progress = if state.assist_epoch.is_some() {
-        "Showing this stroke before continuing automatically.".to_owned()
-    } else if state.replay_epoch.is_some() {
-        "Watching stroke order. Your practice progress is unchanged.".to_owned()
-    } else {
-        match study {
-            None => "Loading character stroke data...".to_owned(),
-            Some(Err(error)) => error.clone(),
-            Some(Ok(current)) if current.session.is_complete() => format!(
-                "Character complete. {} handwritten, {} assisted, {} mistakes.",
-                current.session.completed() - current.session.assisted_strokes(),
-                current.session.assisted_strokes(),
-                current.session.mistakes()
-            ),
-            Some(Ok(current)) => {
-                let next = current.session.completed() + 1;
-                match current.session.last_rejection() {
-                    Some(reason) => format!(
-                        "Stroke {next} of {}. {}",
-                        current.session.total(),
-                        reason.message()
-                    ),
-                    None => format!(
-                        "Trace stroke {next} of {} in the highlighted direction.",
-                        current.session.total()
-                    ),
-                }
-            }
-        }
-    };
-
-    {
-        let canvas = canvas.clone();
-        let ink = state.ink.clone();
-        let device_pixel_ratio = environment.window.device_pixel_ratio();
-        use_effect_with((ink, resize_epoch), move |(ink, _)| {
-            if let Some(canvas) = canvas.cast::<HtmlCanvasElement>() {
-                let bounds = canvas.get_bounding_client_rect();
-                let dpr = device_pixel_ratio;
-                let side = (bounds.width().max(1.0) * dpr).round() as u32;
-                let side = side.clamp(1, 2048);
-                if canvas.width() != side || canvas.height() != side {
-                    canvas.set_width(side);
-                    canvas.set_height(side);
-                }
-                paint(&canvas, ink);
-            }
-        });
-    }
-    let pointer =
-        canvas_pointer_handlers(canvas.clone(), state.clone(), enabled);
-    let on_workspace_action = {
-        let state = state.clone();
-        Callback::from(move |action: WorkspaceAction| match action {
-            WorkspaceAction::Replay => state.dispatch(WritingAction::Replay),
-            WorkspaceAction::Undo => state.dispatch(WritingAction::Undo),
-            WorkspaceAction::Clear => state.dispatch(WritingAction::Clear),
-            WorkspaceAction::ToggleGuide => state.dispatch(WritingAction::ToggleGuide),
-            WorkspaceAction::NextCharacter => {
-                let target = (state.target + 1) % TARGETS.len();
-                state.dispatch(WritingAction::Select {
-                    target,
-                    character: TARGETS[target].0.to_owned(),
-                });
-            }
-        })
-    };
-    let on_replay = action_callback(&on_workspace_action, WorkspaceAction::Replay);
-    let on_undo = action_callback(&on_workspace_action, WorkspaceAction::Undo);
-    let on_clear = action_callback(&on_workspace_action, WorkspaceAction::Clear);
-    let on_toggle_guide = action_callback(&on_workspace_action, WorkspaceAction::ToggleGuide);
-    let on_next_character = action_callback(&on_workspace_action, WorkspaceAction::NextCharacter);
-    let on_target = {
-        let state = state.clone();
-        Callback::from(move |index: usize| {
-            if let Some((hanzi, _, _)) = TARGETS.get(index) {
-                state.dispatch(WritingAction::Select {
-                    target: index,
-                    character: (*hanzi).to_owned(),
-                });
-            }
-        })
-    };
+    let view = WritingViewState::derive(&state, character);
+    let study = &view.study;
+    let visible_feedback = view.feedback;
+    let enabled = view.enabled;
+    use_writing_canvas(
+        canvas.clone(),
+        state.ink.clone(),
+        resize_epoch,
+        environment.window.device_pixel_ratio(),
+    );
+    let pointer = canvas_pointer_handlers(canvas.clone(), state.clone(), enabled);
+    let commands = use_writing_commands(state.clone());
+    let on_replay = commands.replay;
+    let on_undo = commands.undo;
+    let on_clear = commands.clear;
+    let on_toggle_guide = commands.toggle_guide;
+    let on_next_character = commands.next_character;
+    let on_target = commands.select_target;
     let stroke_reference_content = if props.selected.is_none() {
         html! { <HanziStrokeReference character={character.to_owned()} /> }
     } else {
@@ -236,15 +151,10 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
     html! {
         <main
             data-component="hanzi-writing-page"
-            data-state={match study {
-                None => "loading",
-                Some(Err(_)) => "error",
-                Some(Ok(current)) if current.session.is_complete() => "complete",
-                Some(Ok(_)) => "ready",
-            }}
+            data-state={view.status}
             data-hanzi-feedback={visible_feedback.map(|feedback| feedback.kind()).unwrap_or("idle")}
-            data-hanzi-strokes-assisted={match study { Some(Ok(current)) => current.session.assisted_strokes().to_string(), _ => "0".to_owned() }}
-            data-hanzi-strokes-completed={match study { Some(Ok(current)) => current.session.completed().to_string(), _ => "0".to_owned() }}
+            data-hanzi-strokes-assisted={view.assisted_strokes.to_string()}
+            data-hanzi-strokes-completed={view.completed_strokes.to_string()}
             class={if props.selected.is_some() {"flex w-full flex-col gap-2"} else {"mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6"}}
         >
             {writing_page_header}
@@ -284,7 +194,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                     />
                     if props.selected.is_some() {
                         <div class="flex min-h-[6.5rem] flex-col items-center justify-center gap-2" data-hanzi-completion-slot="">
-                            if matches!(study, Some(Ok(current)) if current.session.is_complete()) {
+                            if view.complete {
                                 if let Some(Ok(current)) = study {
                                     <p data-hanzi-completion-summary="" class="text-center text-sm text-muted">
                                         {format!("{} handwritten, {} assisted strokes, {} mistakes",
@@ -310,7 +220,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                         </button>
                     }
                     if !is_practice {
-                        <StrokeProgress study={(*study).clone()} replaying={state.replay_epoch.is_some() || state.assist_epoch.is_some()} message={progress.clone()} />
+                        <StrokeProgress study={(*study).clone()} replaying={state.replay_epoch.is_some() || state.assist_epoch.is_some()} message={view.progress.clone()} />
                     } else {
                         <HanziTrainingStatus
                             study={(*study).clone()}
@@ -323,21 +233,4 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
             </div>
         </main>
     }
-}
-
-#[derive(Clone, Copy)]
-enum WorkspaceAction {
-    Replay,
-    Undo,
-    Clear,
-    ToggleGuide,
-    NextCharacter,
-}
-
-fn action_callback(
-    dispatch: &Callback<WorkspaceAction>,
-    action: WorkspaceAction,
-) -> Callback<MouseEvent> {
-    let dispatch = dispatch.clone();
-    Callback::from(move |_: MouseEvent| dispatch.emit(action))
 }

@@ -69,22 +69,41 @@ pub(super) fn header_dragon(props: &HeaderDragonProps) -> Html {
         .ok()
         .is_some_and(|path| path == "/zipeek" || path.starts_with("/zipeek/"));
     let source = if hosted {
-        "/zipeek/practice/header-dragon-unassessed.webp"
+        "/zipeek/practice/header-dragon-wide.png"
     } else {
-        "/practice/header-dragon-unassessed.webp"
+        "/practice/header-dragon-wide.png"
     };
     let toggle = {
         let open = open.clone();
         Callback::from(move |_: MouseEvent| open.set(!*open))
     };
     html! {
-        <div ref={root} data-learning-dragon="" data-evidence-state="unavailable"
-            class="relative flex min-w-0 flex-1 self-center justify-center">
-            <button type="button" onclick={toggle} aria-expanded={open.to_string()}
-                aria-label="Dragon learning progress status" aria-controls="dragon-progress-status"
-                class="flex h-10 w-full max-w-lg min-w-0 items-center justify-center rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-accent">
-                <img src={source} alt="" aria-hidden="true" draggable="false"
-                    class="h-10 w-full object-fill object-center opacity-75 saturate-75" />
+        <div
+            ref={root}
+            data-learning-dragon=""
+            data-evidence-state="unavailable"
+            class="relative flex min-w-0 flex-1 self-center justify-center"
+        >
+            <button
+                type="button"
+                onclick={toggle}
+                aria-expanded={open.to_string()}
+                aria-label="Dragon learning progress status"
+                aria-controls="dragon-progress-status"
+                class="flex h-10 w-full max-w-lg min-w-0 items-center justify-start overflow-hidden rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-accent lg:justify-center"
+            >
+                <svg
+                    viewBox="0 237 2172 233"
+                    width="2172"
+                    height="233"
+                    preserveAspectRatio="xMinYMid meet"
+                    aria-hidden="true"
+                    focusable="false"
+                    data-header-dragon-art=""
+                    class="h-10 w-auto max-w-none shrink-0 opacity-80 saturate-75"
+                >
+                    <image href={source} width="2172" height="724" />
+                </svg>
             </button>
             <div id="dragon-progress-status" role="status" aria-hidden={(!*open).to_string()}
                 class={classes!(

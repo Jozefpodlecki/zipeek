@@ -13,6 +13,18 @@ FROM words
 ORDER BY id
 "#;
 
+pub(super) const DATA_SOURCES: &str = r#"
+SELECT to_json(data_sources)::VARCHAR
+FROM data_sources
+ORDER BY source_id
+"#;
+
+pub(super) const PROVERBS: &str = r#"
+SELECT to_json(proverbs)::VARCHAR
+FROM proverbs
+ORDER BY proverb_id
+"#;
+
 pub(super) const SEARCH_DOCUMENTS: &str = r#"
 SELECT to_json(word_search_documents)::VARCHAR
 FROM word_search_documents

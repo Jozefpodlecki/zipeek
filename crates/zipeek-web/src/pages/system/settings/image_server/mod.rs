@@ -8,6 +8,31 @@ use yew_icons::{Icon, IconData};
 
 use crate::{hooks::use_app_environment, services::image_generation};
 
+#[derive(Properties, PartialEq)]
+struct ImageServiceFeedbackProps {
+    feedback: Feedback,
+}
+
+#[function_component(ImageServiceFeedback)]
+fn image_service_feedback(props: &ImageServiceFeedbackProps) -> Html {
+    let is_error = matches!(&props.feedback, Feedback::Failure(_));
+    let text = match &props.feedback {
+        Feedback::Healthy(message) | Feedback::Failure(message) => message.clone(),
+        Feedback::Saved => "Endpoint saved".to_owned(),
+        Feedback::Reset => "Default endpoint restored".to_owned(),
+    };
+    html! {
+        <p
+            data-component="image-service-feedback"
+            data-state={if is_error { "error" } else { "success" }}
+            class={classes!("mt-4", "text-sm", if is_error { "text-amber-600 dark:text-amber-400" } else { "text-muted" })}
+            role={if is_error { "alert" } else { "status" }}
+        >
+            {text}
+        </p>
+    }
+}
+
 #[function_component(ImageServerSettings)]
 pub fn image_server_settings() -> Html {
     let environment = use_app_environment();
@@ -145,6 +170,8 @@ pub fn image_server_settings() -> Html {
     html! {
         <section
             data-settings-image-server=""
+            data-component="image-server-settings"
+            data-state={match state.task { ImageTask::Idle => "idle", ImageTask::Checking => "checking", ImageTask::Generating => "generating" }}
             class="w-full rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-7"
         >
             <div class="flex items-center gap-3">
@@ -202,6 +229,7 @@ pub fn image_server_settings() -> Html {
                     disabled={state.task == ImageTask::Checking}
                     class={button_class}
                     aria-label="Check image service health"
+                    data-action="check-image-service"
                 >
                     <Icon
                         data={IconData::LUCIDE_REFRESH_CW}
@@ -217,6 +245,7 @@ pub fn image_server_settings() -> Html {
                     disabled={state.task == ImageTask::Generating}
                     class={button_class}
                     aria-label="Generate a test image"
+                    data-action="generate-test-image"
                 >
                     <Icon
                         data={if state.task == ImageTask::Generating { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_WAND_2 }}
@@ -228,17 +257,7 @@ pub fn image_server_settings() -> Html {
                 </button>
             </div>
             if let Some(status) = &state.feedback {
-                <p
-                    class={classes!("mt-4", "text-sm", if matches!(status, Feedback::Failure(_)) { "text-amber-600 dark:text-amber-400" } else { "text-muted" })}
-                    role={if matches!(status, Feedback::Failure(_)) { "alert" } else { "status" }}
-                >
-                    {match status {
-                        Feedback::Healthy(message) => message.clone(),
-                        Feedback::Saved => "Endpoint saved".to_owned(),
-                        Feedback::Reset => "Default endpoint restored".to_owned(),
-                        Feedback::Failure(message) => message.clone(),
-                    }}
-                </p>
+                <ImageServiceFeedback feedback={status.clone()} />
             }
             if let Some(url) = &state.preview {
                 <div class="mt-5 space-y-2">

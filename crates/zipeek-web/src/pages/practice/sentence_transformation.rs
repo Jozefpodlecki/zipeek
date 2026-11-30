@@ -217,7 +217,7 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
                         <button type="button" data-transformation-undo="" onclick={undo} disabled={selected.is_empty()} class="rounded-lg border border-line px-4 py-2 disabled:opacity-40">{"Undo"}</button>
                         <button type="button" data-transformation-reset="" onclick={clear} disabled={selected.is_empty()} class="rounded-lg border border-line px-4 py-2 disabled:opacity-40">{"Reset"}</button>
                     </>}} else {Html::default()}}
-                    <ExercisePrimaryAction label="Check answer" on_activate={check} disabled={!can_check} kind={ContinueExerciseKind::SentenceTransformation} />
+                    <ExercisePrimaryAction label="Check answer" on_activate={check} disabled={!can_check} sentence_transformation=true />
                 </div>
             }} else {html! {
                 <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={continue_session} kind={ContinueExerciseKind::SentenceTransformation}>

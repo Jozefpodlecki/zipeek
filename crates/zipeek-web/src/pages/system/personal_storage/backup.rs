@@ -9,6 +9,48 @@ pub(super) struct BackupPanelProps {
     pub message: UseStateHandle<String>,
 }
 
+#[derive(Properties, PartialEq)]
+struct BackupExportActionsProps {
+    on_export: Callback<MouseEvent>,
+    on_save_snapshot: Callback<MouseEvent>,
+    on_load_snapshot: Callback<MouseEvent>,
+}
+
+#[function_component(BackupExportActions)]
+fn backup_export_actions(props: &BackupExportActionsProps) -> Html {
+    html! {
+        <div data-component="backup-export-actions" class="flex flex-wrap gap-2">
+            <button
+                type="button"
+                data-personal-export=""
+                data-action="download-personal-backup"
+                class="rounded-lg bg-brand-action px-4 py-3 font-semibold text-white"
+                onclick={props.on_export.clone()}
+            >
+                {"Download backup"}
+            </button>
+            <button
+                type="button"
+                data-personal-opfs-snapshot=""
+                data-action="save-personal-snapshot"
+                class="rounded-lg border border-line px-4 py-3"
+                onclick={props.on_save_snapshot.clone()}
+            >
+                {"Save private browser snapshot"}
+            </button>
+            <button
+                type="button"
+                data-personal-load-snapshot=""
+                data-action="load-personal-snapshot"
+                class="rounded-lg border border-line px-4 py-3"
+                onclick={props.on_load_snapshot.clone()}
+            >
+                {"Load private snapshot"}
+            </button>
+        </div>
+    }
+}
+
 #[function_component(BackupPanel)]
 pub(super) fn backup_panel(props: &BackupPanelProps) -> Html {
     let environment = use_app_environment();
@@ -185,8 +227,9 @@ pub(super) fn backup_panel(props: &BackupPanelProps) -> Html {
         })
     };
     html! {
-        <>
-            <div
+        <div data-component="personal-backup-panel" class="space-y-4">
+            <section
+                data-component="personal-backup-export"
                 class="space-y-3 rounded-xl border border-line p-4"
             >
                 <h3
@@ -199,39 +242,19 @@ pub(super) fn backup_panel(props: &BackupPanelProps) -> Html {
                 >
                     {"Downloads a JSON backup of Word Sets, completed Pinyin lessons and excluded words. It does not include exercise histories or writing attempts, which Zipeek does not yet persist."}
                 </p>
-                <div
-                    class="flex flex-wrap gap-2"
-                >
-                    <button
-                        type="button"
-                        data-personal-export=""
-                        class="rounded-lg bg-brand-action px-4 py-3 font-semibold text-white"
-                        onclick={export}
-                    >
-                    {"Download backup"}
-                    </button><button
-                        type="button"
-                        data-personal-opfs-snapshot=""
-                        class="rounded-lg border border-line px-4 py-3"
-                        onclick={save_snapshot}
-                    >
-                        {"Save private browser snapshot"}
-                    </button><button
-                        type="button"
-                        data-personal-load-snapshot=""
-                        class="rounded-lg border border-line px-4 py-3"
-                        onclick={load_snapshot}
-                    >
-                        {"Load private snapshot"}
-                    </button>
-                    </div>
+                <BackupExportActions
+                    on_export={export}
+                    on_save_snapshot={save_snapshot}
+                    on_load_snapshot={load_snapshot}
+                />
                 <p
                     class="text-xs text-muted"
                 >
                     {"A private snapshot stays on this browser and may be erased when site data is cleared. Download backups for protection against losing the device."}
                 </p>
-            </div>
-            <div
+            </section>
+            <section
+                data-component="personal-backup-restore"
                 class="space-y-3 rounded-xl border border-line p-4"
             >
                 <h3
@@ -290,7 +313,7 @@ pub(super) fn backup_panel(props: &BackupPanelProps) -> Html {
                 >
                     {"Replace categories from backup"}
                 </button>
-            </div>
-        </>
+            </section>
+        </div>
     }
 }

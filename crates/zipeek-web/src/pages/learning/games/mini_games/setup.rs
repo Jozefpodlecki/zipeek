@@ -1,3 +1,4 @@
+use std::rc::Rc;
 use yew::prelude::*;
 
 use super::vocabulary_picker::VocabularyPicker;

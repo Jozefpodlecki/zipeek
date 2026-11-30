@@ -24,6 +24,30 @@ use zipeek_exercises::cloud_match::CloudSide;
 
 use crate::hooks::use_app_environment;
 
+#[function_component(CloudMatchNavigation)]
+fn cloud_match_navigation() -> Html {
+    html! {
+        <header class="flex items-center gap-3 border-b border-line pb-3">
+            <a
+                href="#/games"
+                class="grid size-10 shrink-0 scroll-mt-24 place-items-center rounded-lg border border-line text-accent hover:bg-raised"
+                aria-label="All games"
+            >
+                <Icon data={IconData::LUCIDE_ARROW_LEFT} width="20" height="20" />
+            </a>
+            <div>
+                <h1 class="flex items-center gap-2 text-2xl font-bold">
+                    <Icon data={IconData::LUCIDE_CLOUD} width="25" height="25" />
+                    {"Cloud Match"}
+                </h1>
+                <p class="text-sm text-muted">
+                    {"Find matching words as the clouds drift across the sky."}
+                </p>
+            </div>
+        </header>
+    }
+}
+
 #[function_component(CloudMatchPage)]
 pub fn cloud_match_page() -> Html {
     let environment = use_app_environment();
@@ -210,45 +234,13 @@ pub fn cloud_match_page() -> Html {
     let cloud_match_navigation = if in_game {
         Html::default()
     } else {
-        html! {
-            <header
-                class="flex items-center gap-3 border-b border-line pb-3"
-            >
-                <a
-                    href="#/games"
-                    class="grid size-10 shrink-0 scroll-mt-24 place-items-center rounded-lg border border-line text-accent hover:bg-raised"
-                    aria-label="All games"
-                >
-                    <Icon
-                        data={IconData::LUCIDE_ARROW_LEFT}
-                        width="20"
-                        height="20"
-                    />
-                </a>
-                <div>
-                    <h1
-                        class="flex items-center gap-2 text-2xl font-bold"
-                    >
-                        <Icon
-                            data={IconData::LUCIDE_CLOUD}
-                            width="25"
-                            height="25"
-                        />
-                        {"Cloud Match"}
-                    </h1>
-                    <p
-                        class="text-sm text-muted"
-                    >
-                        {"Find matching words as the clouds drift across the sky."}
-                    </p>
-                </div>
-            </header>
-        }
+        html! { <CloudMatchNavigation /> }
     };
 
     html! {
         <main
             data-component="cloud-match"
+            data-state={if in_game { "playing" } else { "setup" }}
             class={if in_game {"fixed inset-0 z-[100] w-full min-h-dvh bg-[#11243d]"} else {"mx-auto flex w-full max-w-6xl flex-col gap-5 py-4"}}
         >
             {cloud_match_navigation}

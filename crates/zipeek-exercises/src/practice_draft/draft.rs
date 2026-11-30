@@ -19,7 +19,6 @@ impl Default for PracticeDraft {
             matching_formats: vec![ExerciseVariant::MatchingHanziMeaning],
             matching_column_order: MatchingColumnOrder::default(),
             multiple_choice_formats: vec![ExerciseVariant::MultipleChoiceHanziMeaning],
-            translation_count: 5,
             hunt_difficulty: Difficulty::Medium,
             translation: TranslationOptions {
                 direction: TranslationDirection::Mixed,
@@ -62,7 +61,6 @@ impl PracticeDraft {
     pub fn translation_session_only(&self) -> bool {
         self.exercise_ids.len() == 1
             && self.has_exercise("sentence-translation")
-            && matches!(self.translation_count, 0 | 5 | 10 | 20)
     }
 
     pub fn playlist_exercises(&self) -> Vec<&'static str> {
@@ -142,9 +140,6 @@ impl PracticeDraft {
         }
         if self.has_exercise("multiple-choice") && self.multiple_choice_formats.is_empty() {
             return Err(DraftError::MissingExerciseFormat("multiple-choice".into()));
-        }
-        if !matches!(self.translation_count, 0 | 5 | 10 | 20) {
-            return Err(DraftError::InvalidTranslationCount(self.translation_count));
         }
         Ok(())
     }

@@ -46,8 +46,8 @@ impl PracticeSession {
                             #[cfg(debug_assertions)]
                             (
                                 "test-exercise",
-                                ExerciseConfiguration::TestExercise { duration_ms },
-                            ) => !(500..=60_000).contains(duration_ms),
+                                ExerciseConfiguration::TestExercise(options),
+                            ) => !(500..=60_000).contains(&options.duration_ms),
                             (
                                 "image-vocabulary",
                                 ExerciseConfiguration::ImageVocabulary(options),
@@ -59,69 +59,37 @@ impl PracticeSession {
                             | ("sentence-builder", ExerciseConfiguration::SentenceBuilder(_)) => {
                                 false
                             }
-                            (
-                                "matching",
-                                ExerciseConfiguration::Quiz {
-                                    formats,
-                                    reverse_matching: _,
-                                    pair_count,
-                                    ai_generated: _,
-                                    show_pinyin: _,
-                                },
-                            ) => {
-                                !(2..=7).contains(pair_count)
-                                    || formats.is_empty()
-                                    || formats.iter().any(|format| {
-                                        ExerciseVariant::from_seed_token(
-                                            format,
-                                        )
-                                        .is_none_or(|variant| variant.is_mcq())
+                            ("matching", ExerciseConfiguration::Matching(options)) => {
+                                !(2..=7).contains(&options.pair_count)
+                                    || options.formats.is_empty()
+                                    || options.formats.iter().any(|format| {
+                                        ExerciseVariant::from_seed_token(format)
+                                            .is_none_or(|variant| variant.is_mcq())
                                     })
                             }
-                            (
-                                "multiple-choice",
-                                ExerciseConfiguration::Quiz {
-                                    formats,
-                                    reverse_matching,
-                                    pair_count,
-                                    ai_generated,
-                                    show_pinyin: _,
-                                },
-                            ) => {
-                                *reverse_matching
-                                    || *ai_generated
-                                    || *pair_count != 4
-                                    || formats.is_empty()
-                                    || formats.iter().any(|format| {
-                                        ExerciseVariant::from_seed_token(
-                                            format,
-                                        )
-                                        .is_none_or(|variant| !variant.is_mcq())
+                            ("multiple-choice", ExerciseConfiguration::MultipleChoice(options)) => {
+                                options.formats.is_empty()
+                                    || options.formats.iter().any(|format| {
+                                        ExerciseVariant::from_seed_token(format)
+                                            .is_none_or(|variant| !variant.is_mcq())
                                     })
                             }
-                            (
-                                "story-builder" | "reading-comprehension" | "conversation-practice",
-                                ExerciseConfiguration::Narrative(options),
-                            ) => options.validate().is_err(),
-                            (
-                                "sentence-translation",
-                                ExerciseConfiguration::SentenceTranslation { direction },
-                            ) => !valid_translation_direction(direction),
+                            ("story-builder", ExerciseConfiguration::StoryBuilder(options)) => options.0.validate().is_err(),
+                            ("reading-comprehension", ExerciseConfiguration::ReadingComprehension(options)) => options.0.validate().is_err(),
+                            ("conversation-practice", ExerciseConfiguration::ConversationPractice(options)) => options.0.validate().is_err(),
+                            ("sentence-translation", ExerciseConfiguration::SentenceTranslation(options)) => {
+                                !valid_translation_direction(&options.direction)
+                            }
                             (
                                 "sentence-transformation",
                                 ExerciseConfiguration::SentenceTransformation(options),
                             ) => !options.valid(),
-                            (_, ExerciseConfiguration::Standard) => matches!(
-                                id.as_str(),
-                                "matching"
-                                    | "multiple-choice"
-                                    | "write-hanzi"
-                                    | "type"
-                                    | "character-builder"
-                                    | "sentence-builder"
-                                    | "sentence-translation"
-                                    | "sentence-transformation"
-                            ),
+                            ("speaking", ExerciseConfiguration::Speaking(_))
+                            | ("character-hunt", ExerciseConfiguration::CharacterHunt(_))
+                            | ("word-mosaics", ExerciseConfiguration::WordMosaics(_))
+                            | ("fill-blank", ExerciseConfiguration::FillBlank(_))
+                            | ("audio-dictation", ExerciseConfiguration::AudioDictation(_))
+                            | ("spot-mistake", ExerciseConfiguration::SpotMistake(_)) => false,
                             _ => true,
                         }
                 })
@@ -151,10 +119,7 @@ impl PracticeSession {
                     || (step.exercise_id == "matching"
                         && matches!(
                             self.exercise_configurations.get("matching"),
-                            Some(ExerciseConfiguration::Quiz {
-                                ai_generated: true,
-                                ..
-                            })
+                            Some(ExerciseConfiguration::Matching(options)) if options.ai_generated
                         ));
             if step.id != format!("{}:{index}", self.id)
                 || step.configuration_id != step.exercise_id
@@ -192,8 +157,8 @@ impl PracticeSession {
                             .exercise_configurations
                             .get(&step.configuration_id)
                             .is_none_or(|configuration| match configuration {
-                                ExerciseConfiguration::Narrative(options) => {
-                                    content.validate(options.passage_sentences).is_err()
+                                ExerciseConfiguration::StoryBuilder(options) => {
+                                    content.validate(options.0.passage_sentences).is_err()
                                 }
                                 _ => true,
                             }),
@@ -201,8 +166,8 @@ impl PracticeSession {
                             .exercise_configurations
                             .get(&step.configuration_id)
                             .is_none_or(|configuration| match configuration {
-                                ExerciseConfiguration::Narrative(options) => {
-                                    content.validate(options.passage_sentences).is_err()
+                                ExerciseConfiguration::ReadingComprehension(options) => {
+                                    content.validate(options.0.passage_sentences).is_err()
                                 }
                                 _ => true,
                             }),
@@ -210,8 +175,8 @@ impl PracticeSession {
                             .exercise_configurations
                             .get(&step.configuration_id)
                             .is_none_or(|configuration| match configuration {
-                                ExerciseConfiguration::Narrative(options) => {
-                                    content.validate(options.dialogue_turns).is_err()
+                                ExerciseConfiguration::ConversationPractice(options) => {
+                                    content.validate(options.0.dialogue_turns).is_err()
                                 }
                                 _ => true,
                             }),

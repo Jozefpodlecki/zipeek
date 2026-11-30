@@ -326,7 +326,11 @@ pub fn market_page() -> Html {
     let progress_percent = market_progress(completed, total);
 
     html! {
-        <main class="mx-auto w-full max-w-3xl px-4 py-8">
+        <main
+            data-component="market-bargain-page"
+            data-state={if !*playing { "setup" } else if state.0.complete() { "complete" } else { "playing" }}
+            class="mx-auto w-full max-w-3xl px-4 py-8"
+        >
             if !*playing {
                 <MarketSetup
                     difficulty={*difficulty}
@@ -346,6 +350,7 @@ pub fn market_page() -> Html {
                         <button
                             type="button"
                             data-market-settings=""
+                            data-action="market-change-settings"
                             onclick={on_setup}
                             title="Change settings"
                             aria-label="Change settings"

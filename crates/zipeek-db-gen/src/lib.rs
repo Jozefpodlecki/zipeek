@@ -4,6 +4,7 @@
 #![allow(unused_imports)]
 
 pub mod artifact;
+mod bulk;
 pub mod cedict_classifications;
 pub mod database;
 mod generator;
@@ -11,8 +12,10 @@ pub mod import;
 pub mod inputs;
 pub mod llm;
 mod policy;
+pub mod proverbs;
 pub mod schema;
 pub mod search;
+pub mod unicode;
 
 pub use generator::{GeneratorError, PreparedGeneration, import_primary, prepare};
 

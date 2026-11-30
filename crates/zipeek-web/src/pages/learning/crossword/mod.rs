@@ -287,6 +287,7 @@ pub fn crossword_page() -> Html {
     html! {
         <section
             data-component="hanzi-crosswords"
+            data-state={if session.game.is_some() { "playing" } else if workflow.loading { "loading" } else { "setup" }}
             class="mx-auto flex w-full flex-col rounded-2xl border border-line bg-surface p-3 lg:fixed lg:inset-0 lg:z-20 lg:box-border lg:!m-0 lg:!h-dvh lg:!w-screen lg:!max-w-none lg:overflow-hidden lg:p-4"
         >
             <header

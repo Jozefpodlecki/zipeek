@@ -6,7 +6,6 @@ use super::state::DashboardPreset;
 use crate::pages::system::stats::data::demo_sessions_for_tests;
 #[cfg(test)]
 use crate::pages::system::stats::data::demo_words_for_tests;
-use crate::pages::system::stats::state::DashboardPreset;
 use std::collections::BTreeSet;
 
 use yew::prelude::*;

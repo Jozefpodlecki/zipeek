@@ -1,4 +1,3 @@
-use crate::models::default_matching_pinyin;
 
 use crate::models::SentenceTransformationOptions;
 use zipeek_exercises::ai_narrative::NarrativeSettings;
@@ -25,6 +24,84 @@ pub(crate) enum ExerciseReadiness {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct MatchingConfiguration {
+    pub formats: Vec<String>,
+    pub reverse_matching: bool,
+    pub pair_count: u8,
+    pub ai_generated: bool,
+    pub show_pinyin: bool,
+    pub play_hanzi_audio: bool,
+}
+
+impl Default for MatchingConfiguration {
+    fn default() -> Self {
+        Self {
+            formats: vec!["hanzi-eng".to_owned()],
+            reverse_matching: false,
+            pair_count: 4,
+            ai_generated: false,
+            show_pinyin: true,
+            play_hanzi_audio: false,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct MultipleChoiceConfiguration {
+    pub formats: Vec<String>,
+}
+
+impl Default for MultipleChoiceConfiguration {
+    fn default() -> Self {
+        Self { formats: vec!["hanzi-to-meaning".to_owned()] }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct SentenceTranslationConfiguration {
+    pub direction: String,
+}
+
+impl Default for SentenceTranslationConfiguration {
+    fn default() -> Self {
+        Self { direction: default_translation_direction() }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct StoryBuilderConfiguration(pub NarrativeSettings);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct ReadingComprehensionConfiguration(pub NarrativeSettings);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct ConversationPracticeConfiguration(pub NarrativeSettings);
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct SpeakingConfiguration;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct CharacterHuntConfiguration;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct WordMosaicsConfiguration;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct FillBlankConfiguration;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct AudioDictationConfiguration;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct SpotMistakeConfiguration;
+
+#[cfg(debug_assertions)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct TestExerciseConfiguration {
+    pub duration_ms: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "settings", rename_all = "snake_case")]
 pub(crate) enum ExerciseConfiguration {
     CharacterBuilder(CharacterBuilderOptions),
@@ -33,62 +110,50 @@ pub(crate) enum ExerciseConfiguration {
     TypeExercise(TypeExerciseOptions),
     WriteHanzi(WriteHanziOptions),
     ListeningChoice(ListeningChoiceOptions),
-    Quiz {
-        formats: Vec<String>,
-        reverse_matching: bool,
-        pair_count: u8,
-        #[serde(default)]
-        ai_generated: bool,
-        #[serde(default = "default_matching_pinyin")]
-        show_pinyin: bool,
-    },
-    SentenceTranslation {
-        direction: String,
-    },
-    Narrative(NarrativeSettings),
+    Matching(MatchingConfiguration),
+    MultipleChoice(MultipleChoiceConfiguration),
+    SentenceTranslation(SentenceTranslationConfiguration),
+    StoryBuilder(StoryBuilderConfiguration),
+    ReadingComprehension(ReadingComprehensionConfiguration),
+    ConversationPractice(ConversationPracticeConfiguration),
     SentenceTransformation(SentenceTransformationOptions),
     #[cfg(debug_assertions)]
-    TestExercise {
-        duration_ms: u32,
-    },
-    Standard,
+    TestExercise(TestExerciseConfiguration),
+    Speaking(SpeakingConfiguration),
+    CharacterHunt(CharacterHuntConfiguration),
+    WordMosaics(WordMosaicsConfiguration),
+    FillBlank(FillBlankConfiguration),
+    AudioDictation(AudioDictationConfiguration),
+    SpotMistake(SpotMistakeConfiguration),
 }
 
 impl ExerciseConfiguration {
     pub fn for_exercise(exercise_id: &str) -> Self {
         match exercise_id {
             #[cfg(debug_assertions)]
-            "test-exercise" => Self::TestExercise { duration_ms: 5_000 },
+            "test-exercise" => Self::TestExercise(TestExerciseConfiguration { duration_ms: 5_000 }),
             "character-builder" => Self::CharacterBuilder(CharacterBuilderOptions::default()),
             "sentence-builder" => Self::SentenceBuilder(SentenceBuilderOptions::default()),
             "type" => Self::TypeExercise(TypeExerciseOptions::default()),
             "write-hanzi" => Self::WriteHanzi(WriteHanziOptions::default()),
             "listening-choice" => Self::ListeningChoice(ListeningChoiceOptions::default()),
             "image-vocabulary" => Self::ImageVocabulary(ImageVocabularyOptions::default()),
-            "matching" => Self::Quiz {
-                formats: vec!["hanzi-eng".to_owned()],
-                reverse_matching: false,
-                pair_count: 4,
-                ai_generated: false,
-                show_pinyin: true,
-            },
-            "multiple-choice" => Self::Quiz {
-                formats: vec!["hanzi-to-meaning".to_owned()],
-                reverse_matching: false,
-                pair_count: 4,
-                ai_generated: false,
-                show_pinyin: true,
-            },
+            "matching" => Self::Matching(MatchingConfiguration::default()),
+            "multiple-choice" => Self::MultipleChoice(MultipleChoiceConfiguration::default()),
             "sentence-transformation" => {
                 Self::SentenceTransformation(SentenceTransformationOptions::default())
             }
-            "story-builder" | "reading-comprehension" | "conversation-practice" => {
-                Self::Narrative(NarrativeSettings::default())
-            }
-            "sentence-translation" => Self::SentenceTranslation {
-                direction: default_translation_direction(),
-            },
-            _ => Self::Standard,
+            "story-builder" => Self::StoryBuilder(StoryBuilderConfiguration(NarrativeSettings::default())),
+            "reading-comprehension" => Self::ReadingComprehension(ReadingComprehensionConfiguration(NarrativeSettings::default())),
+            "conversation-practice" => Self::ConversationPractice(ConversationPracticeConfiguration(NarrativeSettings::default())),
+            "sentence-translation" => Self::SentenceTranslation(SentenceTranslationConfiguration::default()),
+            "speaking" => Self::Speaking(SpeakingConfiguration),
+            "character-hunt" => Self::CharacterHunt(CharacterHuntConfiguration),
+            "word-mosaics" => Self::WordMosaics(WordMosaicsConfiguration),
+            "fill-blank" => Self::FillBlank(FillBlankConfiguration),
+            "audio-dictation" => Self::AudioDictation(AudioDictationConfiguration),
+            "spot-mistake" => Self::SpotMistake(SpotMistakeConfiguration),
+            _ => panic!("Unknown exercise ID: {exercise_id}"),
         }
     }
 

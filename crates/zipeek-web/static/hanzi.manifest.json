@@ -1,7 +1,7 @@
 {
-  "created_on": "2026-11-27T21:13:32Z",
+  "created_on": "2026-11-29T21:46:38Z",
   "generator_version": "0.1.0",
-  "generator_manifest_sha256": "bf8f55d5959bbb3e8f6ecf31fd2b3611e6195ceda4a87ab43041e5708869c5d2",
+  "generator_manifest_sha256": "d3d4c9185d181f206e44c45ea871510fbe15e940bd58cdd2bb88814d0846594e",
   "engine": "v2.0.0",
   "storage_compatibility": "v2.0.0",
   "wasm_package": "@duckdb/duckdb-wasm@1.33.1-dev114.0",
@@ -13,17 +13,27 @@
   "character_occurrences": 312649,
   "character_reading_count": 11846,
   "diagnostics": 10187,
-  "logical_sha256": "329e495bf7ff8f92754818b81f836b889b5ea6596e0a40c3b415029339dcf198",
+  "logical_sha256": "eb013dc8f6db0501c864d7a13cf764f5c5f283978bdda2db4f7dc3abab678dbd",
   "diagnostics_sha256": "38b3e83cffe5911cf7f1d3cbfd0661ddef85ea1c8b13303e0d8ac344c31767e3",
   "tables": [
     "categories",
+    "character_components",
     "character_gloss_candidates",
+    "character_radicals",
     "character_readings",
+    "character_stroke_counts",
+    "character_stroke_references",
     "characters",
     "classification_runs",
+    "classifiers",
+    "data_sources",
     "dictionary_versions",
+    "expression_examples",
+    "expressions",
     "parts_of_speech",
     "pinyin_syllable_candidates",
+    "radical_forms",
+    "radicals",
     "sense_categories",
     "sense_display",
     "sense_pos",
@@ -31,6 +41,7 @@
     "sense_relations",
     "vocabulary_identities",
     "word_characters",
+    "word_classifiers",
     "word_hsk_membership",
     "word_pos_membership",
     "word_relations",
@@ -72,13 +83,23 @@
       "path": "cc-cedict-fallback",
       "size_bytes": 9868269,
       "sha256": "3d8967fe566bc23a74f8ba008d38ac83269a8c7550bd7dc48218fc9bdf284885"
+    },
+    {
+      "path": "unicode-cjk-radicals",
+      "size_bytes": 5491,
+      "sha256": "826f83be25cd18fb8a5015a514704504e1982e840ea14d058bf583e1cc620c83"
+    },
+    {
+      "path": "unicode-unihan-archive",
+      "size_bytes": 8518517,
+      "sha256": "f7a48b2b545acfaa77b2d607ae28747404ce02baefee16396c5d2d7a8ef34b5e"
     }
   ],
   "files": [
     {
-      "path": "hanzi-20261127-222254.duckdb",
+      "path": "hanzi-20261129-222416.duckdb",
       "size_bytes": 152842240,
-      "sha256": "3ec7928e0668dc27a94ea9e0ac9fc07b2c88eced1daf6fd91d872803d99a06c7"
+      "sha256": "1826e5ebf90dda05d3f6430ea6fe0c86aa209cf617b816ee17124a15471a5262"
     },
     {
       "path": "hanzi.diagnostics.json",
@@ -87,8 +108,8 @@
     },
     {
       "path": "INPUTS.toml",
-      "size_bytes": 2008,
-      "sha256": "a96dc0fc0aee64cc161c187ff2bc8a80b66fd74d04da0368268459e74dc9db36"
+      "size_bytes": 2948,
+      "sha256": "b45b135d7d091c5a5c28b0cb252892cba5c597360ae1f29648675b40553e4413"
     },
     {
       "path": "ATTRIBUTION.md",
@@ -111,9 +132,9 @@
       "sha256": "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
     },
     {
-      "path": "hanzi-20261127-222254.duckdb.gz",
-      "size_bytes": 44129059,
-      "sha256": "a5e5122af34e742fd7c2569f92af3ebb559cacae20f733e77d4eed6d6009b40b"
+      "path": "hanzi-20261129-222416.duckdb.gz",
+      "size_bytes": 44136269,
+      "sha256": "b7892b062b745d68a1223ed1d7c56a99cea9ffd4f5feffd2950fa38517552a60"
     }
   ]
 }

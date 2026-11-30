@@ -21,6 +21,10 @@ testing strategy in [testing/TESTING.md](../testing-quality/acceptance/testing.m
 
 ## Rust
 
+### Rust module layout
+
+- Use `mod.rs` as the module root whenever a Rust module has a directory of submodules. Do not pair `name.rs` with `name/` for the same module. Standalone leaf modules remain `name.rs`; crate entry points (`lib.rs` and `main.rs`), Cargo binary roots under `src/bin/`, and data-only directories are not directory module roots.
+
 ### Formatting and lints
 
 - `cargo fmt --all` - mandatory, no exceptions.

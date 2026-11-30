@@ -39,11 +39,11 @@ pub(crate) use practice::session::planned_session_provider::{
 pub(crate) use practice::session::quiz_session_provider::{
     QuizSessionContext, QuizSessionProvider,
 };
-pub(crate) use practice::setup::practice_exercises_panel::PracticeExercisesPanel;
-pub(crate) use practice::setup::practice_flow_navigation::PracticeFlowNavigation;
-pub(crate) use practice::setup::practice_path_selector::PracticePathSelector;
-pub(crate) use practice::setup::practice_setup_panels::PracticeVocabularyPanel;
-pub(crate) use practice::setup::practice_setup_summary::PracticeSetupSummary;
+pub(crate) use practice::setup::exercises_panel::PracticeExercisesPanel;
+pub(crate) use practice::setup::flow_navigation::PracticeFlowNavigation;
+pub(crate) use practice::setup::path_selector::PracticePathSelector;
+pub(crate) use practice::setup::panels::PracticeVocabularyPanel;
+pub(crate) use practice::setup::summary::PracticeSetupSummary;
 
 pub(crate) use providers::browse_provider::BrowseProvider;
 pub use providers::database_boundary::DatabaseBoundary;

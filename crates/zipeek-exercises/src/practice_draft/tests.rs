@@ -196,7 +196,7 @@ fn exercise_settings_are_independent_and_retained_on_deselection() {
 }
 
 #[test]
-fn invalid_family_formats_and_translation_counts_rejected() {
+fn incompatible_family_formats_rejected() {
     let mut draft = PracticeDraft::default();
     draft
         .matching_formats
@@ -210,11 +210,6 @@ fn invalid_family_formats_and_translation_counts_rejected() {
     draft
         .matching_formats
         .retain(|v| *v != ExerciseVariant::MultipleChoiceMeaningHanzi);
-    draft.translation_count = 7;
-    assert_eq!(
-        draft.validate(),
-        Err(DraftError::InvalidTranslationCount(7))
-    );
 }
 
 #[test]
@@ -437,12 +432,11 @@ fn endless_mode_supports_mixed_resumable_exercise_hosts() {
 }
 
 #[test]
-fn translation_only_persists_its_own_finite_or_endless_count() {
+fn translation_only_uses_shared_session_length() {
     let mut draft = PracticeDraft::default();
     draft.exercise_ids = ["sentence-translation".to_owned()].into_iter().collect();
-    for count in [0, 5, 10, 20] {
-        draft.translation_count = count;
-        draft.length = SessionLength::Endless;
+    for length in [SessionLength::Fixed(5), SessionLength::Fixed(10), SessionLength::Fixed(20), SessionLength::Endless] {
+        draft.length = length;
         assert!(draft.translation_session_only());
         assert!(draft.supports_local_vocabulary_session());
         assert_eq!(draft.validate(), Ok(()));

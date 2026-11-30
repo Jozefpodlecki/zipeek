@@ -74,6 +74,7 @@ fn target_value(target: Option<EventTarget>) -> Option<String> {
 pub(crate) fn chinese_text_input(props: &ChineseTextInputProps) -> Html {
     let state = use_reducer(|| ChineseInputState::new(props.value.clone()));
     let composing_now = use_mut_ref(|| false);
+    let input_ref = use_node_ref();
 
     {
         let state = state.clone();
@@ -133,6 +134,27 @@ pub(crate) fn chinese_text_input(props: &ChineseTextInputProps) -> Html {
             }
         })
     };
+    {
+        let input_ref = input_ref.clone();
+        let on_composition_start = on_composition_start.clone();
+        let on_composition_end = on_composition_end.clone();
+        use_effect_with(props.multiline, move |_| {
+            let listeners = input_ref.cast::<web_sys::Element>().map(|element| {
+                let start = gloo::events::EventListener::new(&element, "compositionstart", move |event| {
+                    if let Some(event) = event.dyn_ref::<CompositionEvent>() {
+                        on_composition_start.emit(event.clone());
+                    }
+                });
+                let end = gloo::events::EventListener::new(&element, "compositionend", move |event| {
+                    if let Some(event) = event.dyn_ref::<CompositionEvent>() {
+                        on_composition_end.emit(event.clone());
+                    }
+                });
+                (start, end)
+            });
+            move || drop(listeners)
+        });
+    }
     let on_keydown = {
         let on_commit = props.on_commit.clone();
         let composing_now = composing_now.clone();
@@ -190,13 +212,12 @@ pub(crate) fn chinese_text_input(props: &ChineseTextInputProps) -> Html {
                         autocomplete="off"
                         spellcheck="false"
                         data-chinese-input=""
+                        ref={input_ref.clone()}
                         class={classes.clone()}
                         placeholder={props.placeholder.clone()}
                         value={state.draft.clone()}
                         disabled={props.disabled}
                         oninput={on_input.clone()}
-                        oncompositionstart={on_composition_start.clone()}
-                        oncompositionend={on_composition_end.clone()}
                         onkeydown={on_keydown.clone()}
                     />
                 }
@@ -211,13 +232,12 @@ pub(crate) fn chinese_text_input(props: &ChineseTextInputProps) -> Html {
                         autocomplete="off"
                         spellcheck="false"
                         data-chinese-input=""
+                        ref={input_ref.clone()}
                         class={classes}
                         placeholder={props.placeholder.clone()}
                         value={state.draft.clone()}
                         disabled={props.disabled}
                         oninput={on_input}
-                        oncompositionstart={on_composition_start}
-                        oncompositionend={on_composition_end}
                         onkeydown={on_keydown}
                     />
                 }

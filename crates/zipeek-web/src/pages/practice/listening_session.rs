@@ -8,7 +8,7 @@ use zipeek_core::Word;
 use zipeek_exercises::listening_choice::{ListeningQuestion, ListeningWord, prepare};
 
 use crate::{
-    hooks::{use_app_environment, use_dictionary},
+    hooks::{use_app_environment, use_word_query_service},
     models::ListeningChoiceOptions,
     services::{
                 practice_session_store::{ExerciseAssessment, ExerciseVerdict},
@@ -46,7 +46,7 @@ pub(crate) struct ResumableListeningChoiceProps {
 
 #[function_component(ResumableListeningChoice)]
 pub(crate) fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html {
-    let dictionary = use_dictionary();
+    let word_queries = use_word_query_service();
     let environment = use_app_environment();
     let prepared = use_state(|| None::<Result<ListeningPrompt, String>>);
     let selected = use_state(|| None::<i32>);
@@ -61,7 +61,7 @@ pub(crate) fn resumable_listening_choice(props: &ResumableListeningChoiceProps) 
         });
     }
     {
-        let dictionary = dictionary.clone();
+        let word_queries = word_queries.clone();
         let prepared = prepared.clone();
         let selected = selected.clone();
         let audio_error = audio_error.clone();
@@ -76,7 +76,7 @@ pub(crate) fn resumable_listening_choice(props: &ResumableListeningChoiceProps) 
                 selected.set(None);
                 audio_error.set(String::new());
                 spawn_local(async move {
-                    let result = load_words(&dictionary, &vocabulary, false)
+                    let result = load_words(&word_queries, &vocabulary, false)
                     .await
                     .and_then(|words| {
                         let candidates = words

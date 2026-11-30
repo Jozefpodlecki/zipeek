@@ -1,3 +1,4 @@
+use crate::bulk::{bulk_sql, BULK_ROWS};
 use crate::database::Transaction;
 use zipeek_core::{PartOfSpeech, Word};
 use zipeek_db::native::{Connection, Parameters, QueryParameter};
@@ -83,27 +84,7 @@ fn serialize_part_of_speech(values: &[PartOfSpeech]) -> Option<String> {
     })
 }
 
-pub(super) const BULK_ROWS: usize = 256;
 
-pub(super) fn bulk_sql(prefix: &str, columns: usize, rows: usize) -> String {
-    let mut sql = String::from(prefix);
-    sql.push_str(" VALUES ");
-    for row in 0..rows {
-        if row != 0 {
-            sql.push(',');
-        }
-        sql.push('(');
-        for column in 0..columns {
-            if column != 0 {
-                sql.push(',');
-            }
-            sql.push('$');
-            sql.push_str(&(row * columns + column + 1).to_string());
-        }
-        sql.push(')');
-    }
-    sql
-}
 
 fn insert_batch(connection: &Connection, words: &[Word]) -> Result<(), ImportError> {
     if words.len() < BULK_ROWS {

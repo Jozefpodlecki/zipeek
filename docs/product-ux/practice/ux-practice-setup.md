@@ -36,3 +36,7 @@ Use a single scrollable column without decorative filler, in this order:
    or beside it, shown only when the excluded count is greater than zero.
 
 Do not add audio, example sentences or stroke order to setup.
+
+## Current Practice Summary launch UI (2026-11-30)
+
+The Summary step shows compact, editable exercise rows (format and substantive options), a compact vocabulary selection, and session length controls. Default matching column order and implementation-detail labels do not appear. Profile saving is optional and collapsed by default, with feedback preserved. Start practice keeps Summary visible while preparing the session, animates out after successful creation, and animates the practice entry using the existing Animato stage system. Honor reduced motion.

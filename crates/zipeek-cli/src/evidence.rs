@@ -1,4 +1,3 @@
-use std::fs::read_to_string;
 use chrono::Utc;
 
 use serde_json::{Value, json};
@@ -284,6 +283,8 @@ pub fn pack(
 
 #[cfg(test)]
 mod tests {
+    use chrono::Utc;
+    use std::fs::read_to_string;
     use std::fs::File;
 
     use std::fs::{create_dir_all, read_dir, remove_dir_all, write};

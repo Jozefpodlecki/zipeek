@@ -174,7 +174,7 @@ pub(crate) fn continue_exercise(props: &ContinueExerciseProps) -> Html {
         >
             <button
                 type="button"
-                class="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-action text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 title={label.clone()}
                 aria-label={label}
                 onclick={props.on_continue.clone()}
@@ -183,9 +183,9 @@ pub(crate) fn continue_exercise(props: &ContinueExerciseProps) -> Html {
                 data-exercise-kind={props.kind.key()}
             >
                 <Icon
-                    data={IconData::LUCIDE_PLAY}
-                    width="22"
-                    height="22"
+                    data={IconData::LUCIDE_ARROW_RIGHT}
+                    width="18"
+                    height="18"
                 />
             </button>
         </div>

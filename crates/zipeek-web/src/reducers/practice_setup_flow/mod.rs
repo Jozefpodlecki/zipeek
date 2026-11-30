@@ -21,7 +21,7 @@ use zipeek_exercises::practice_draft::{
 };
 
 use crate::{
-    components::practice::setup::practice_flow_navigation::PracticeStep,
+    components::practice::setup::flow_navigation::PracticeStep,
     models::{
         AnswerPolicy, AudioPreference, ListeningHintVisibility, PracticeExerciseOptions, TypeExerciseOptions, TypePromptKind, TypedAnswerKind,
         WritingGuidance,
@@ -88,6 +88,7 @@ pub(crate) enum PracticeSetupAction {
     SetNarrativeGrammar(u8),
     SetMatchingAiGenerated(bool),
     SetMatchingShowPinyin(bool),
+    SetMatchingPlayHanziAudio(bool),
     SetWritingGuidance(WritingGuidance),
     SetWritingAnimation(bool),
     SetWritingAssistance(StrokeAssistance),
@@ -100,7 +101,6 @@ pub(crate) enum PracticeSetupAction {
     SetTransformationPattern(u8),
     SetTransformationAnswerMode(AnswerMode),
     SetLength(SessionLength),
-    SetTranslationCount(u16),
     SetTranslationDirection(TranslationDirection),
     SetHuntDifficulty(HuntDifficulty),
     StartFailed(bool),
@@ -315,6 +315,9 @@ impl Reducible for PracticeSetupFlow {
             PracticeSetupAction::SetMatchingShowPinyin(enabled) => {
                 next.exercise_options.matching_show_pinyin = enabled;
             }
+            PracticeSetupAction::SetMatchingPlayHanziAudio(enabled) => {
+                next.exercise_options.matching_play_hanzi_audio = enabled;
+            }
             PracticeSetupAction::SetImageGridSize(size) => {
                 let candidate = next.exercise_options.image_vocabulary.with_grid(size);
                 if candidate.valid() {
@@ -375,17 +378,6 @@ impl Reducible for PracticeSetupFlow {
                     return self;
                 }
                 next.draft.length = length;
-            }
-            PracticeSetupAction::SetTranslationCount(count) => {
-                if !matches!(count, 0 | 5 | 10 | 20) {
-                    return self;
-                }
-                next.draft.translation_count = count;
-                next.draft.length = if count == 0 {
-                    SessionLength::Endless
-                } else {
-                    SessionLength::Fixed(count)
-                };
             }
             PracticeSetupAction::SetTranslationDirection(direction) => {
                 next.draft.translation.direction = direction;

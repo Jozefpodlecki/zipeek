@@ -23,6 +23,7 @@ pub(super) fn selected_quiz_format(
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct QuizInteractionState {
     pub(super) selected: Option<i32>,
+    pub(super) selected_right: Option<i32>,
     pub(super) matched: BTreeSet<i32>,
     pub(super) wrong_attempts: u32,
     pub(super) pairing_error: Option<String>,
@@ -33,6 +34,7 @@ pub(super) enum QuizInteractionAction {
     Reset,
     Select(i32),
     PickPrompt(i32),
+    PickAnswer(i32),
     PairCorrect(i32),
     PairAlreadyMatched,
     PairIncorrect(i32, i32),
@@ -51,6 +53,15 @@ impl Reducible for QuizInteractionState {
             QuizInteractionAction::PickPrompt(id) => {
                 if !next.matched.contains(&id) {
                     next.selected = Some(id);
+                    next.selected_right = None;
+                    next.pairing_error = None;
+                    next.last_incorrect = None;
+                }
+            }
+            QuizInteractionAction::PickAnswer(id) => {
+                if !next.matched.contains(&id) {
+                    next.selected_right = Some(id);
+                    next.selected = None;
                     next.pairing_error = None;
                     next.last_incorrect = None;
                 }
@@ -58,21 +69,25 @@ impl Reducible for QuizInteractionState {
             QuizInteractionAction::PairCorrect(id) => {
                 next.matched.insert(id);
                 next.selected = None;
+                next.selected_right = None;
                 next.pairing_error = None;
                 next.last_incorrect = None;
             }
             QuizInteractionAction::PairAlreadyMatched => {
                 next.selected = None;
+                next.selected_right = None;
                 next.pairing_error = Some("This pair has already been matched.".to_owned());
             }
             QuizInteractionAction::PairIncorrect(left, right) => {
                 next.selected = None;
+                next.selected_right = None;
                 next.wrong_attempts = next.wrong_attempts.saturating_add(1);
                 next.pairing_error = Some("Not a match. Try another pair.".to_owned());
                 next.last_incorrect = Some((left, right));
             }
             QuizInteractionAction::PairError(error) => {
                 next.selected = None;
+                next.selected_right = None;
                 next.pairing_error = Some(error);
             }
             QuizInteractionAction::ClearIncorrect => next.last_incorrect = None,
@@ -119,6 +134,30 @@ mod format_tests {
             .reduce(QuizInteractionAction::PickPrompt(2));
         assert_eq!(state.selected, None);
         assert_eq!(state.matched.len(), 1);
+    }
+
+    #[test]
+    fn selecting_answer_first_then_prompt_resets_both_sides_after_match() {
+        let state = Rc::new(QuizInteractionState::default())
+            .reduce(QuizInteractionAction::PickAnswer(20));
+        assert_eq!(state.selected_right, Some(20));
+        assert_eq!(state.selected, None);
+        let state = state.reduce(QuizInteractionAction::PairCorrect(20));
+        assert!(state.matched.contains(&20));
+        assert_eq!(state.selected_right, None);
+        assert_eq!(state.selected, None);
+    }
+
+    #[test]
+    fn switching_columns_clears_previous_selection() {
+        let state = Rc::new(QuizInteractionState::default())
+            .reduce(QuizInteractionAction::PickAnswer(20))
+            .reduce(QuizInteractionAction::PickPrompt(10));
+        assert_eq!(state.selected, Some(10));
+        assert_eq!(state.selected_right, None);
+        let state = state.reduce(QuizInteractionAction::PickAnswer(20));
+        assert_eq!(state.selected, None);
+        assert_eq!(state.selected_right, Some(20));
     }
 
     #[test]

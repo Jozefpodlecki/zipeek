@@ -1,3 +1,154 @@
+## R711 WIP: Speech provider separation
+
+- Split `SpeechService` into browser and local synthesis providers with aggregate local-first Mandarin fallback.
+- Trusted desktop local synthesis can run without enabling microphone or local recognition.
+- Renamed the local speech backend management hook to `use_local_speech_status`.
+- Retained E2E silent mode, request cancellation and fallback notifications.
+- Speech Settings keeps explicit microphone provider selection while pronunciation uses automatic provider selection.
+- Rust/WASM build and browser tests are not run in this environment.
+
+## R711 WIP: Practice session organization and Summary controls
+
+- Extract local-session generation and async request guards into generation_hook.rs.
+- Extract step-bound completion/retry and Endless finishing callbacks into actions.rs.
+- Extract exercise content rendering into content.rs, page layout into layout.rs, and session progress computation into progress.rs.
+- Keep session restoration, history finalization, reducer state, and session storage semantics intact.
+- Restore icon-only Summary launch action with an accessible Start practice label and existing preparing feedback.
+- Remove redundant selected-count and Edit text; keep exercise rows clickable with a disclosure icon.
+- Replace the Save configuration Optional text with a disclosure chevron.
+- Render Endless with an enlarged infinity symbol in both session-length selectors.
+- Static source and ZIP-integrity verification only. Rust, WASM and browser tests not run in this environment.
+
+## R711 WIP: Matching components and WASM compilation corrections
+
+- Split local quiz Matching into matching/mod.rs, matching/board.rs, and matching/waveform.rs; retain the existing two-column selection, audio playback, pairing feedback and Continue behavior.
+- Move waveform_bar to local_quiz_session/utils.rs alongside its existing unit test.
+- Correct Yew 0.23 use_effect_with teardown by returning a closure that drops an optional endless-session interval.
+- Make all Matching tile style branches return yew::Classes, preserving semantic theme feedback tokens.
+- No dependency, database, or persisted-session changes. Source checks only; native Rust and WASM compilation unavailable in this environment.
+
+## R711 WIP: Exercise-specific practice configurations (2026-11-30)
+
+- Give every Practice exercise its own typed `ExerciseConfiguration` variant and configuration struct, including exercises with no adjustable settings.
+- Separate Matching and Multiple Choice settings, and retain each exercise's existing format selection, round options and saved session behavior.
+- Give Story Builder, Reading Comprehension and Conversation Practice distinct typed wrappers around their existing narrative settings.
+- Replace shared Quiz, Narrative and Standard configuration variants; update session creation, validation, generation, launch, rendering and focused tests.
+- Stored sessions using the former shared configuration shapes are not migrated. Existing user sessions in those formats will not decode as the new format.
+- No dependency or database changes. Source checks only; native Rust and WASM compilation not available in the packaging environment.
+
+## R711 WIP: Practice creature feedback and responsive artwork
+
+- Preview Matching and Multiple Choice completion immediately, before Continue advances the persisted session.
+- Keep fixed-session progressive illumination and use temporary Animato glow and small sparkle bursts in Endless mode.
+- Intensify Endless celebration for completed-exercise combinations and milestones without extending the animation indefinitely.
+- Widen horizontal creature artwork responsively on desktop using the existing high-resolution source instead of unnecessary resolution-specific duplicates.
+- Respect reduced-motion preferences and retain the existing creature artwork for every appearance preset.
+
+## R711 WIP: Practice session interaction and visual refinements
+
+- Make the endless-session Finish action visible above the exercise, with confirmation after one completed round.
+- Allow Matching pairs to start from either column, preserving existing pair assessment and optional Hanzi audio playback.
+- Increase matched-tile visual differentiation, use a rectangular labeled Continue action, and make the practice surface slightly translucent.
+- Center the progress creature and exercise as one compact cluster with less wasted vertical space.
+
+## R711 WIP: Practice Summary launch UX (2026-11-30)
+
+- Replaced redundant per-exercise summary tiles and repeated labels with compact editable exercise rows. Matching shows the selected question format, configured pair count and a reversed-column indicator only when enabled.
+- Condensed the vocabulary summary and session-length selector. Removed the three implementation-detail labels from Summary.
+- Collapsed optional profile saving behind a disclosure while retaining existing saving and feedback; updated the affected browser test to open the disclosure before entering a name.
+- The Start practice action displays a preparing state, waits for session creation, then plays an Animato exit before navigation. Practice session entry uses the existing Animato entrance. Reduced-motion preferences bypass both animations.
+- No new dependencies, database changes or saved data format changes. Source integrity and static checks completed; native Rust/WASM builds and browser acceptance tests were unavailable in the packaging environment.
+
+## Type Hanzi input browser coverage (2026-11-30)
+
+- Added focused browser journeys through the real Type exercise for Hanzi typing/correction, Tab focus, Enter grading, review/reset, browser composition and same-turn IME guards, paste-input events, retry evidence and reload. Guided copying remains recorded as assisted, partially correct Hanzi-typing evidence.
+- All eight Chrome scenarios passed: four at `/` and four at `/zipeek/`. All eight MP4s are validated and checkpoints captured. Representative graded-answer and provisional-composition screenshots were inspected. The focused target compiles and the new Rust files pass Rustfmt; diff whitespace checks passed.
+- Fixed one existing WASM E0716 error by removing a temporary borrow in the Characters course page. Both harness WASM builds passed. No dependency, installed database or personal-storage changes.
+- Root evidence: `target/e2e/root-35924-1795996737988212700`. Pages evidence: `target/e2e/pages-20056-1795996791436352600`. Initial restricted driver-download/process-cleanup failures were resolved by running the approved tests with normal browser permissions. Existing unused-import/linker warnings remain.
+- Microsoft Pinyin/mobile candidate windows and real system clipboard behavior were not exercised. Browser composition and paste-event simulation do not establish OS IME conversion, unhinted recall or full-application acceptance. The earlier missing Characters route-matrix case remains outside this batch.
+- Complete source snapshot: `zipeek-source-0.1.0-20261130-000148.zip`. Source files are at the ZIP root and existing working-tree changes are preserved. Generated databases, browser evidence/build outputs and separately acquired inputs are excluded; follow the documented setup steps. This is a routine snapshot, not a numbered accepted release.
+
+## Supplied proverb import (2026-11-29)
+
+- Added `proverbs(proverb_id, traditional, english_translation, source_id)` and integrated the pinned CSV with normal dictionary generation. Only the requested Chinese/English columns supply content; source title selects attribution.
+- Imported 3,035 proverbs, omitted one empty placeholder, normalized whitespace and removed `Lit.` labels from 222 translations while preserving their text. The original CSV is unchanged. Distinct translations remain separate; uncertain OCR is not guessed away.
+- Added deterministic deduplication/IDs, strict input validation, transactional insertion, provenance/notices, artifact copy/checksum/reopening coverage, manifest proverb counts and required installer notice handling. No dependencies changed.
+- Passed 77 generator unit tests, 20 schema/preparation integration tests, six installer tests, focused new-file Rustfmt, diff whitespace and local Markdown links. Existing missing test imports and an unnecessary test Debug bound were corrected to enable these checks.
+- Generated and verified `target/db-workflow/generated/proverbs-20261129-final/hanzi.duckdb`: 120,970 dictionary entries and 3,035 proverbs. Full generation, export comparison and read-only reopening passed; all nine artifact checksums match. The installed dictionary is unchanged. Browser/WASM/full-workspace acceptance and remaining generator integration targets were not run.
+- Included in the current complete source snapshot identified above. Generated candidate databases remain separately available under `target/db-workflow/`.
+
+## Tauri shutdown compiler fix (2026-11-29)
+
+- Registered both shutdown commands through their defining module to resolve Tauri's generated command macros.
+- Passed locked `zipeek-app` Cargo check, focused Rustfmt and focused diff whitespace validation. Runtime, WASM, browser and full workspace acceptance were not run.
+- Included in the current complete source snapshot identified above.
+- No dependency, IPC command name or data format changes.
+
+## R711 WIP: WASM compile fixes after Characters acquisition mosaic
+
+- Corrected missing `HskBand`, `AssessmentCapability`, and `word_sets` imports.
+- Routed vocabulary loading through `WordQueryService` rather than `Dictionary` in session and generation callers.
+- Bound Chinese input IME composition events with NodeRef-backed DOM listeners because Yew 0.23 does not expose the two composition event attributes as typed callbacks.
+- Corrected Character Set acquisition error ownership and selected-set identity comparison.
+- Fixed shadowed `example_pinyin` function, obsolete exercise action props, the practice readiness argument borrow, and private diagnostic component props.
+- No new dependencies or database changes. Native WASM build and tests not executable in the packaging environment; rerun build to verify.
+
+## R711 WIP - Character and radical acquisition mosaic
+
+- Replaced placeholder Characters page with shared CourseWorkspace, 100 selectable mosaic regions and paginated full-dictionary character inventory.
+- Grouped characters by primary Unihan radical, and assigned characters without radicals deterministically to a Unicode scalar group. All 214 Kangxi radical identities are exposed via groups.
+- Added browser-local Character and Radical study-set storage with strict item validation and a lightweight reveal/review practice flow. These are distinct from Word Sets; existing specialized exercises are not yet set-aware.
+- Added typed read-only character/radical queries and tests for region coverage and set identities.
+- No schema, migration, dependency, or generated DuckDB changes. Rust/WASM tests not run in this environment.
+
+## R711 WIP - Browser WASM compile fixes and Courses entry points (2026-11-29)
+
+- Imported `BlobPropertyBag` in browser speech module and `JsCast` in live WebSocket transport.
+- Added `BrowserDocument::active_element()` to preserve the recognition workspace focus abstraction.
+- Added a Characters & Radicals course route and navigation tab linking to existing Radical Forge and Write Hanzi.
+- Added a Grammar Classifiers entry point linking to the existing Classifier Market game.
+- Did not implement data-backed radical or classifier lessons; those require verified queries and classifier association import.
+- Static source checks and source ZIP integrity only. Cargo, WASM and browser tests unavailable in this environment.
+
+## R711 WIP: exclude optional Unicode notice from dictionary web installation
+
+- `db-install` excludes the generated candidate's additional `notices/LICENSE.txt` from the installed web bundle and rewrites the installed manifest accordingly.
+- The generated candidate retains its notice file and its original checksum manifest; source verification is unchanged.
+- Existing mandatory attribution and licence notices remain required and verified; unexpected non-optional artifact paths are still rejected.
+- Removed the unused `std::fs::read_to_string` import from the CLI evidence module.
+- Native Cargo/build and install tests were not run in this environment.
+
+## R711 WIP: enrichment bulk helper import fix
+
+- Fixed native compile error E0603 by importing shared `BULK_ROWS` and `bulk_sql` directly from `crate::bulk` in `import/enrichment.rs`.
+- Kept `report_progress` in `import::storage`, where it belongs.
+- Audited remaining generator imports for the old storage helper path.
+- No schema, dependency, database artifact, or other functionality changes.
+- Cargo compilation remains unverified in this environment.
+
+## R711 WIP: modular Unicode importer and visibility fix
+
+- Moved shared SQL batch helpers to the crate-level `bulk` module, fixing E0603 from accessing private `import::storage`.
+- Split the Unicode importer into archive verification, source parsing, DuckDB writing, and focused tests.
+- Preserved the existing pinned Unicode 17.0.0 source contracts, signed residual strokes, and direct ZIP reading.
+- Kept schema, Rust dependencies, and generated database artifacts unchanged.
+- Cargo and native database generation remain unverified in this environment.
+
+## R711 WIP: Maintained dictionary documentation consolidated
+
+- Consolidated maintained release-named schema and Unicode notes into the topic-owned `schema.md`, `sources.md`, and `regeneration.md`. Retired the redundant R259 pointer; historical audit remains archived.
+- Removed outdated Dictionary Browse mockup and proposal images, their live concept reference, and stale entries from the Docs search index.
+- Restricted `docs/project-management/current.md` to active work, blockers, and next verification rather than accumulated release narratives. No generator behavior, dependencies, or database files changed.
+- Validation: packaged-file, content-reference, and Docs index consistency checks only; Rust toolchain and native/browser checks unavailable.
+
+R711 WIP: Unicode ZIP preparation migrated to Rust (2026-11-29)
+
+- `zipeek-db-gen` now reads `Unihan_IRGSources.txt` directly from the pinned Unicode 17.0.0 ZIP using the `zip` crate already present in `Cargo.lock`. It verifies uncompressed size and SHA-256 before parsing.
+- Removed the Python preparation script, extracted text input, and derived `MANIFEST.toml` entry. No manual preprocessing step is required for `cargo make db-check` or `cargo make db-generate`.
+- Kept verified Unicode source and licence files bundled with the project and retained existing database schema/import logic.
+- Updated the direct dependency list and lockfile package dependencies for existing pinned `zip` 9.4.1. No additional ZIP version introduced.
+- Static checks only. Cargo, Rustfmt, DuckDB database generation, and browser verification not run because the toolchain is unavailable.
+
 ## R711 WIP - Unicode radical source integration (2026-11-29)
 
 - Pinned Unicode 17.0.0 `CJKRadicals.txt`, `Unihan.zip`, extracted `Unihan_IRGSources.txt` and Unicode License V3 in the existing generator source manifest.

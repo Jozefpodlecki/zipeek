@@ -42,11 +42,11 @@ fn hsk_standard_button(props: &HskStandardButtonProps) -> Html {
             type="button"
             aria-pressed={props.selected.to_string()}
             class={classes!(
-                "min-h-10 rounded-lg px-4 text-sm font-semibold",
+                "min-h-10", "rounded-lg", "px-4", "text-sm", "font-semibold",
                 if props.selected {
-                    "bg-brand-action text-white"
+                    classes!("bg-brand-action", "text-white")
                 } else {
-                    "text-muted hover:bg-surface hover:text-ink"
+                    classes!("text-muted", "hover:bg-surface", "hover:text-ink")
                 }
             )}
             onclick={on_click}
@@ -76,11 +76,11 @@ fn hsk_band_button(props: &HskBandButtonProps) -> Html {
             type="button"
             aria-pressed={props.selected.to_string()}
             class={classes!(
-                "min-h-10 rounded-lg border px-4 text-sm",
+                "min-h-10", "rounded-lg", "border", "px-4", "text-sm",
                 if props.selected {
-                    "border-brand-action bg-brand-action text-white"
+                    classes!("border-brand-action", "bg-brand-action", "text-white")
                 } else {
-                    "border-line bg-raised hover:bg-surface"
+                    classes!("border-line", "bg-raised", "hover:bg-surface")
                 }
             )}
             onclick={on_click}

@@ -13,7 +13,7 @@ impl ExerciseDefinition for TestExerciseDefinition {
 
     fn render(&self, context: &ExerciseRenderContext<'_>) -> Html {
         let duration_ms = match context.saved.exercise_configurations.get("test-exercise") {
-            Some(ExerciseConfiguration::TestExercise { duration_ms }) => *duration_ms,
+            Some(ExerciseConfiguration::TestExercise(options)) => options.duration_ms,
             _ => return html! { <p role="alert">{"Invalid debug exercise configuration."}</p> },
         };
         html! {

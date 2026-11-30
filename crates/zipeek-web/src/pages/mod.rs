@@ -20,7 +20,7 @@ pub use translation::{sentence_practice, sentence_translator, speaking};
 
 pub use browse::Browse;
 pub use courses::{
-    AuthoredGrammarLessonPage, CourseLessonPage, CoursesPage, GrammarAssessmentPage,
+    AuthoredGrammarLessonPage, CharactersCoursePage, CourseLessonPage, CoursesPage, GrammarAssessmentPage,
     GrammarExpandedLessonPage, PinyinCoursePage,
 };
 pub use crossword::CrosswordPage;

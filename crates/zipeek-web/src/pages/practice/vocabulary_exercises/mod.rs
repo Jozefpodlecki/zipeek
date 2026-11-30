@@ -120,7 +120,11 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
 
     let Some(Ok(words)) = &*pool else {
         return html! {
-            <main class="mx-auto max-w-4xl rounded-3xl border border-line bg-surface p-8">
+            <main
+                data-component="vocabulary-exercise-status"
+                data-state={if matches!(&*pool, Some(Err(_))) { "error" } else { "loading" }}
+                class="mx-auto max-w-4xl rounded-3xl border border-line bg-surface p-8"
+            >
                 {if in_session {
                     Html::default()
                 } else {
@@ -169,6 +173,7 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
             <main
                 class="mx-auto max-w-3xl rounded-2xl border border-line bg-surface p-8"
                 role="alert"
+                data-component="vocabulary-exercise-unavailable"
             >
                 {format!(
                     "Not enough eligible words for {}. Select another vocabulary source.",
@@ -193,6 +198,7 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
         return html! {
             <main
                 data-component="vocabulary-exercise-completed"
+                data-state="complete"
                 class="mx-auto max-w-3xl space-y-5 rounded-3xl border border-line bg-surface p-8 text-center"
             >
                 <h1 class="text-2xl font-bold">{"Practice complete"}</h1>
@@ -334,7 +340,11 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
     };
 
     html! {
-        <main data-component="vocabulary-exercise" class={if in_session { "mx-auto w-full max-w-4xl" } else { "mx-auto w-full max-w-5xl p-3 sm:p-6" }}>
+        <main
+            data-component="vocabulary-exercise"
+            data-state="active"
+            class={if in_session { "mx-auto w-full max-w-4xl" } else { "mx-auto w-full max-w-5xl p-3 sm:p-6" }}
+        >
             {if !in_session && mode != VocabularyExerciseMode::CharacterBuilder {
                 html! { <h1 class="mb-5 text-2xl font-bold">{mode.title()}</h1> }
             } else { Html::default() }}

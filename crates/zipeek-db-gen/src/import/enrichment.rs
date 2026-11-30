@@ -5,7 +5,8 @@ use sha2::{Digest, Sha256};
 use zipeek_core::Word;
 use zipeek_db::native::{Connection, Parameters, QueryParameter};
 
-use super::storage::{BULK_ROWS, bulk_sql, report_progress};
+use crate::bulk::{BULK_ROWS, bulk_sql};
+use super::storage::report_progress;
 use super::{CharacterReading, ImportError, SourceSense};
 
 fn insert_error(source: Error) -> ImportError {

@@ -12,6 +12,7 @@ pub mod practice_loader;
 pub mod practice_url;
 
 pub(crate) mod word_sets;
+pub(crate) mod character_sets;
 
 pub(crate) mod translation_instance;
 
