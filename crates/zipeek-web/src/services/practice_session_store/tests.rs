@@ -1,4 +1,4 @@
-use crate::services::practice_session_store::ExerciseConfiguration;
+﻿use crate::services::practice_session_store::ExerciseConfiguration;
 
 use chrono::Duration as ChronoDuration;
 use crate::models::StrokeAssistance;
@@ -1696,7 +1696,7 @@ fn construction_evidence_is_validated_without_inventing_mastery_dimension() {
     use super::{AssessmentCapability, AssessmentEvidence, ExerciseAssessment, ExerciseVerdict};
     let mut assessment = ExerciseAssessment::binary(true);
     assessment.item_evidence.push(AssessmentEvidence {
-        capability: AssessmentCapability::CharacterSequenceConstruction,
+        item: None, recognition_validated: false, capability: AssessmentCapability::CharacterSequenceConstruction,
         target: "好".into(),
         verdict: ExerciseVerdict::Correct,
         attempts: 1,
@@ -1844,3 +1844,4 @@ fn matching_and_multiple_choice_configurations_cannot_be_interchanged() {
     saved.exercise_configurations.insert("multiple-choice".to_owned(), matching);
     assert_eq!(saved.validate(), Err(PracticeSessionError::InvalidStoredSession));
 }
+

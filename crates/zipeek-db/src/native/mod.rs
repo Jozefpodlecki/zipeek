@@ -185,3 +185,7 @@ mod tests {
         Ok(())
     }
 }
+pub mod learning;
+
+#[cfg(test)]
+mod learning_tests;

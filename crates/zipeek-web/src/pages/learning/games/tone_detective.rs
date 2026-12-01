@@ -1,3 +1,5 @@
+﻿use crate::services::game_recording::use_game_recording;
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use chrono::Utc;
 
 use yew::prelude::*;
@@ -42,6 +44,7 @@ pub fn tone_detective_page() -> Html {
     let game = use_state(|| None::<ToneGame>);
     let audio_error = use_state(|| None::<String>);
 
+    let recording = use_game_recording(game.is_some(),game.as_ref().filter(|round|round.finished()).map(|round|RecordedGameDetails::ToneDetective {questions:round.total(),correct:round.correct(),missed_tones:round.misses().map(|(prompt,selected)|(prompt.hanzi.to_owned(),selected)).collect()}));
     let on_new_game = {
         let game = game.clone();
         let audio_error = audio_error.clone();
@@ -335,6 +338,8 @@ pub fn tone_detective_page() -> Html {
                 </h1>
             </header>
             {content}
+            {recording}
         </main>
     }
 }
+

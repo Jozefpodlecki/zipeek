@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+﻿use std::collections::BTreeMap;
 
 use chrono::{DateTime, Duration, Utc};
 
@@ -6,8 +6,11 @@ use super::{
     cancellation::CancellationToken,
     catalog::{ActivityDistribution, ActivityPolicy, GrammarPolicy, RadicalPolicy, VocabularyPolicy},
     error::{ScenarioBuildError, ScenarioConfigError},
-    games::{self, GameResult, RandomDraws},
-    projection::QUALIFYING_SESSION_CREDITS,
+    distribution::{StageAllocation, StageDistribution},
+    games::{self, GameResult},
+    learner::LearnerMemory,
+    random::{RandomDomain, SimulationRng},
+    recognition::{RecognitionScheduler, WeightedRecognitionAttempts},
 };
 
 const MAX_ITEMS: usize = 10_000;
@@ -64,9 +67,7 @@ impl ScenarioConfiguration {
         if !(3..=6).contains(&self.months) {
             return Err(ScenarioConfigError::InvalidMonths { months: self.months });
         }
-        if self.stage_weights.iter().map(|value| u16::from(*value)).sum::<u16>() != 100 {
-            return Err(ScenarioConfigError::InvalidStageTotal { total: self.stage_weights.iter().map(|weight| u16::from(*weight)).sum() });
-        }
+        StageDistribution::new(self.stage_weights)?;
         if self.vocabulary_items > MAX_ITEMS || self.hanzi_items > MAX_ITEMS {
             let (subject, requested) = if self.vocabulary_items > MAX_ITEMS {
                 ("Vocabulary", self.vocabulary_items)
@@ -148,104 +149,6 @@ pub struct Scenario {
     pub game_visits: usize,
 }
 
-#[derive(Clone, Copy)]
-struct RandomStream(u64);
-
-impl RandomStream {
-    fn next(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        let mut value = self.0;
-        value = (value ^ (value >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        value = (value ^ (value >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        value ^ (value >> 31)
-    }
-
-    fn bound(&mut self, upper: usize) -> usize {
-        if upper == 0 {
-            return 0;
-        }
-        (self.next() % upper as u64) as usize
-    }
-}
-
-impl RandomDraws for RandomStream {
-    fn range(&mut self, upper: u64) -> u64 {
-        if upper == 0 { 0 } else { self.next() % upper }
-    }
-}
-
-fn allocate_stages(count: usize, weights: [u8; 7]) -> [usize; 7] {
-    let mut result = [0; 7];
-    let mut fractional = [(0_usize, 0_usize); 7];
-    let mut allocated = 0;
-    for (stage, weight) in weights.into_iter().enumerate() {
-        let numerator = count * usize::from(weight);
-        result[stage] = numerator / 100;
-        fractional[stage] = (stage, numerator % 100);
-        allocated += result[stage];
-    }
-    fractional.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
-    for (stage, _) in fractional.into_iter().take(count - allocated) {
-        result[stage] += 1;
-    }
-    result
-}
-
-fn stage_for(index: usize, distribution: [usize; 7]) -> usize {
-    let mut boundary = 0;
-    for (stage, amount) in distribution.into_iter().enumerate() {
-        boundary += amount;
-        if index < boundary {
-            return stage + 1;
-        }
-    }
-    7
-}
-
-fn timeline_day(rng: &mut RandomStream, stage: usize, days: usize) -> usize {
-    if stage == 7 {
-        rng.bound(days - 6)
-    } else {
-        days - stage - rng.bound(3.min(days - stage + 1))
-    }
-}
-
-fn inject_recognition(
-    events: &mut BTreeMap<(usize, usize), Vec<SimulatedAttempt>>,
-    rng: &mut RandomStream,
-    subject: LearningSubject,
-    item_index: usize,
-    stage: usize,
-    days: usize,
-    distribution: &ActivityDistribution,
-) {
-    let first_day = timeline_day(rng, stage, days);
-    for offset in 0..stage {
-        let day = first_day + offset;
-        for (session_slot, successes) in QUALIFYING_SESSION_CREDITS.into_iter().enumerate() {
-            let attempts = events.entry((day, session_slot)).or_default();
-            for _ in 0..successes {
-                attempts.push(SimulatedAttempt {
-                    subject,
-                    item_index,
-                    exercise_id: distribution.choose_recognition(rng.next()).slug(),
-                    correct: true,
-                    qualifying_recognition: true,
-                });
-            }
-        }
-    }
-    if first_day > 0 && rng.bound(3) == 0 {
-        events.entry((first_day - 1, rng.bound(3))).or_default().push(SimulatedAttempt {
-            subject,
-            item_index,
-            exercise_id: distribution.choose_recognition(rng.next()).slug(),
-            correct: false,
-            qualifying_recognition: false,
-        });
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AdvanceOptions {
     pub operation_budget: usize,
@@ -271,12 +174,6 @@ impl AdvanceReport {
     }
 }
 
-#[derive(Clone, Copy)]
-enum OutcomeRule {
-    ExposureBased,
-    RequiredCorrect,
-}
-
 pub struct ScenarioBuilder {
     configuration: ScenarioConfiguration,
     earliest: DateTime<Utc>,
@@ -284,7 +181,9 @@ pub struct ScenarioBuilder {
     days: usize,
     stage_counts: [usize; 7],
     word_stage_counts: [usize; 7],
-    rng: RandomStream,
+    rng: SimulationRng,
+    recognition_rng: SimulationRng,
+    game_rng: SimulationRng,
     events: BTreeMap<(usize, usize), Vec<SimulatedAttempt>>,
     phase: usize,
     index: usize,
@@ -306,16 +205,21 @@ impl ScenarioBuilder {
             .ok_or(ScenarioBuildError::InvalidStartDate)?
             .and_utc()
             - Duration::days(days as i64 - 1);
-        let mut rng = RandomStream(configuration.seed);
+        let mut rng = SimulationRng::seeded(configuration.seed, RandomDomain::Timeline);
+        let recognition_rng = SimulationRng::seeded(configuration.seed, RandomDomain::Recognition);
+        let game_rng = SimulationRng::seeded(configuration.seed, RandomDomain::Games);
         let rotation = rng.bound(configuration.vocabulary_items.max(1));
+        let distribution = StageDistribution::new(configuration.stage_weights)?;
         Ok(Self {
             configuration,
             earliest,
             end,
             days,
-            stage_counts: allocate_stages(configuration.hanzi_items, configuration.stage_weights),
-            word_stage_counts: allocate_stages(configuration.vocabulary_items, configuration.stage_weights),
+            stage_counts: distribution.allocate(configuration.hanzi_items),
+            word_stage_counts: distribution.allocate(configuration.vocabulary_items),
             rng,
+            recognition_rng,
+            game_rng,
             events: BTreeMap::new(),
             phase: 0,
             index: 0,
@@ -356,8 +260,7 @@ impl ScenarioBuilder {
         item_index: usize,
         day: usize,
         slot: usize,
-        exposure: usize,
-        outcome_rule: OutcomeRule,
+        correct: bool,
     ) -> Result<(), ScenarioBuildError> {
         let exercise = self
             .configuration
@@ -366,10 +269,6 @@ impl ScenarioBuilder {
             .ok_or(ScenarioBuildError::NoAvailableExercise {
                 subject: P::DOMAIN.label(),
             })?;
-        let correct = match outcome_rule {
-            OutcomeRule::ExposureBased => self.rng.next() % 100 < P::success_threshold(exposure),
-            OutcomeRule::RequiredCorrect => true,
-        };
         self.events.entry((day, slot)).or_default().push(SimulatedAttempt {
             subject,
             item_index,
@@ -387,9 +286,7 @@ impl ScenarioBuilder {
     ) -> Result<AdvanceReport, ScenarioBuildError> {
         let mut performed = 0;
         while self.phase < 6 && performed < options.operation_budget.max(1) {
-            if cancellation.is_cancelled() {
-                return Err(ScenarioBuildError::Cancelled);
-            }
+            cancellation.ensure_not_cancelled()?;
             let count = match self.phase {
                 0 => self.configuration.vocabulary_items,
                 1 => self.configuration.hanzi_items,
@@ -414,31 +311,37 @@ impl ScenarioBuilder {
                     } else {
                         (LearningSubject::Hanzi, self.stage_counts, self.configuration.hanzi_items)
                     };
-                    let stage = stage_for((index + self.rotation) % total.max(1), distribution);
-                    inject_recognition(&mut self.events, &mut self.rng, subject, index, stage, self.days, &self.configuration.activity_distribution);
+                    let stage = StageAllocation::from_counts(distribution)
+                        .stage_for((index + self.rotation) % total.max(1))?;
+                    RecognitionScheduler::new(
+                        &mut self.recognition_rng,
+                        WeightedRecognitionAttempts(&self.configuration.activity_distribution),
+                    ).schedule(&mut self.events, subject, index, stage, self.days)?;
                 }
                 2 | 3 => {
-                    let observed_day = self.rng.bound(self.days);
-                    let observed_slot = self.rng.bound(SESSIONS_PER_QUALIFYING_DAY);
                     let observations = 1 + self.rng.bound(5);
+                    let first_day = self.rng.bound(self.days.saturating_sub(16).max(1));
+                    let mut memory = LearnerMemory::default();
                     for exposure in 0..observations {
+                        let day = (first_day + exposure * 3 + self.rng.bound(3))
+                            .min(self.days - 1);
+                        let slot = self.rng.bound(SESSIONS_PER_QUALIFYING_DAY);
+                        let correct = memory.practice(day, &mut self.rng);
                         if self.phase == 2 {
                             self.schedule_observation::<RadicalPolicy>(
                                 LearningSubject::Radical,
                                 index,
-                                observed_day,
-                                observed_slot,
-                                exposure,
-                                OutcomeRule::ExposureBased,
+                                day,
+                                slot,
+                                correct,
                             )?;
                         } else {
                             self.schedule_observation::<GrammarPolicy>(
                                 LearningSubject::Grammar,
                                 index,
-                                observed_day,
-                                observed_slot,
-                                exposure,
-                                OutcomeRule::ExposureBased,
+                                day,
+                                slot,
+                                correct,
                             )?;
                         }
                     }
@@ -452,21 +355,20 @@ impl ScenarioBuilder {
                             item_index,
                             index,
                             slot,
-                            0,
-                            OutcomeRule::RequiredCorrect,
+                            true,
                         )?;
                     }
                 }
                 5 => {
-                    if self.rng.bound(4) == 0 {
-                        let game = self.configuration.activity_distribution.choose_game(self.rng.next());
+                    if self.game_rng.bound(4) == 0 {
+                        let game = self.configuration.activity_distribution.choose_game(self.game_rng.next());
                         if let Some(game) = game {
                             let exposure = *self.game_exposure.get(&game).unwrap_or(&0);
-                            let result = games::simulate(game, &mut self.rng, exposure);
+                            let result = games::simulate(game, &mut self.game_rng, exposure);
                             *self.game_exposure.entry(game).or_default() += 1;
                             self.sessions.push(SimulatedSession {
                                 completed_at: self.earliest + Duration::days(index as i64)
-                                    + Duration::hours(11 + self.rng.bound(9) as i64),
+                                    + Duration::hours(11 + self.game_rng.bound(9) as i64),
                                 activity: SimulatedActivity::Game(result),
                             });
                             self.game_visits += 1;
@@ -564,6 +466,47 @@ mod tests {
     }
 
     #[test]
+    fn grammar_and_radical_observations_span_distinct_days() {
+        let configuration = ScenarioConfiguration {
+            vocabulary_items: 0,
+            hanzi_items: 0,
+            radical_items: 25,
+            grammar_items: 25,
+            ..ScenarioConfiguration::default()
+        };
+        let scenario = generate(configuration, end()).unwrap();
+        let distinct_days = |subject, index| {
+            scenario.sessions.iter().filter_map(|session| {
+                let SimulatedActivity::Practice(attempts) = &session.activity else {
+                    return None;
+                };
+                attempts.iter().any(|attempt| attempt.subject == subject && attempt.item_index == index)
+                    .then_some(session.completed_at.date_naive())
+            }).collect::<std::collections::BTreeSet<_>>()
+        };
+        assert!((0..25).any(|index| distinct_days(LearningSubject::Radical, index).len() > 1));
+        assert!((0..25).any(|index| distinct_days(LearningSubject::Grammar, index).len() > 1));
+        verify(&scenario).unwrap();
+    }
+
+    #[test]
+    fn game_history_is_not_perturbed_by_recognition_targets() {
+        let baseline = ScenarioConfiguration::default();
+        let changed = ScenarioConfiguration {
+            hanzi_items: 90,
+            vocabulary_items: 200,
+            stage_weights: [60, 20, 10, 5, 3, 1, 1],
+            ..baseline
+        };
+        let games = |configuration| {
+            generate(configuration, end()).unwrap().sessions.into_iter()
+                .filter(|session| matches!(session.activity, SimulatedActivity::Game(_)))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(games(baseline), games(changed));
+    }
+
+    #[test]
     fn large_exact_target_is_not_reduced_to_a_random_approximation() {
         let configuration = ScenarioConfiguration {
             vocabulary_items: 4000,
@@ -593,9 +536,9 @@ mod tests {
     fn projection_rejects_invalid_game_result() {
         let mut scenario = generate(ScenarioConfiguration::default(), end()).unwrap();
         let result = scenario.sessions.iter_mut().find_map(|session| {
-            if let SimulatedActivity::Game(result) = &mut session.activity { Some(result) } else { None }
+            if let SimulatedActivity::Game(crate::games::GameResult::IconPairs(result)) = &mut session.activity { Some(result) } else { None }
         }).unwrap();
-        result.correct_rounds = result.rounds + 1;
+        result.summary.elapsed_seconds = Some(0);
         assert_eq!(verify(&scenario), Err(ScenarioBuildError::InvalidGameResult));
     }
 
@@ -704,3 +647,6 @@ mod tests {
     }
 
 }
+
+
+

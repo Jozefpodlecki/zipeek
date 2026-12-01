@@ -1,3 +1,4 @@
+﻿use zipeek_pedagogy::learning::LearningItem;
 use crate::pages::practice::feedback::ContinueExerciseKind;
 use crate::services::practice_session_store::{
     AssessmentCapability, AssessmentEvidence, ExerciseVerdict,
@@ -57,7 +58,7 @@ pub(super) fn word_mosaics(props: &WordMosaicsProps) -> Html {
                         .unwrap_or_default()
                         .min(u16::MAX as u32) as u16;
                     AssessmentEvidence {
-                        capability: AssessmentCapability::VocabularyMeaningMatching,
+                        item: Some(LearningItem::Vocabulary(word.id.as_i32())), recognition_validated: false, capability: AssessmentCapability::VocabularyMeaningMatching,
                         target: word.simplified.clone(),
                         verdict: if mistakes == 0 {
                             ExerciseVerdict::Correct
@@ -139,3 +140,5 @@ pub(super) fn word_mosaics(props: &WordMosaicsProps) -> Html {
         </div>
     }
 }
+
+

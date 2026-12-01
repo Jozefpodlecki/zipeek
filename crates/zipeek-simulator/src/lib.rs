@@ -1,8 +1,12 @@
 mod cancellation;
 mod catalog;
 mod error;
+mod distribution;
+mod random;
+mod recognition;
+mod learner;
 mod events;
-mod games;
+pub mod games;
 mod projection;
 mod scenario;
 
@@ -11,6 +15,9 @@ pub use catalog::{
     ActivityDistribution, ActivityPolicy, Exercise, Game, GrammarPolicy, HanziPolicy,
     PracticeDomain, RadicalPolicy, VocabularyPolicy, EXERCISES, GAMES,
 };
+pub use distribution::{StageAllocation, StageDistribution};
+pub use random::{RandomDomain, SimulationRng};
+pub use recognition::{RecognitionAttemptSimulator, RecognitionOutcome, RecognitionScheduler, WeightedRecognitionAttempts};
 pub use error::{ScenarioBuildError, ScenarioConfigError};
 pub use events::{EventSequence, GameCompleted, PracticeCompleted, SimulationEvent, SimulationEventKind};
 pub use games::{GameResult, GameStyle};

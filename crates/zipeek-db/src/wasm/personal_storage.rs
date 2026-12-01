@@ -1,13 +1,11 @@
-use std::future::Future;
-
 use web_sys::Document;
 
-use super::duckdb_api::{AccessMode, DuckDbConnection, DuckDbModule};
+use super::duckdb_api::{AccessMode, DbConnection, DuckDbModule};
 use super::error::js_error;
 use super::session::DbSession;
 use super::{Arrow, BaseBundle, DbError};
 
-pub(super) const PERSONAL_DATABASE_PATH: &str = "opfs://zipeek-personal-learning-v1.duckdb";
+pub(super) const PERSONAL_DATABASE_PATH: &str = "opfs://zipeek-personal-learning.duckdb";
 
 pub(super) struct PersonalDatabase {
     module: DuckDbModule,
@@ -36,41 +34,6 @@ impl PersonalDatabase {
             None,
         )
         .await
-    }
-}
-
-pub(super) async fn run_transaction<T>(
-    connection: &DuckDbConnection,
-    operation_name: &'static str,
-    operation: impl Future<Output = Result<T, DbError>>,
-) -> Result<T, DbError> {
-    connection
-        .query("BEGIN TRANSACTION")
-        .await
-        .map_err(|error| js_error("Beginning personal database transaction", error))?;
-    match operation.await {
-        Ok(value) => {
-            if let Err(error) = connection.query("COMMIT").await {
-                let commit_error = js_error(operation_name, error);
-                if let Err(rollback) = connection.query("ROLLBACK").await {
-                    return Err(DbError::Operation {
-                        operation: operation_name,
-                        message: format!("{commit_error}; rollback failed: {rollback:?}"),
-                    });
-                }
-                return Err(commit_error);
-            }
-            Ok(value)
-        }
-        Err(error) => {
-            if let Err(rollback) = connection.query("ROLLBACK").await {
-                return Err(DbError::Operation {
-                    operation: operation_name,
-                    message: format!("{error}; rollback failed: {rollback:?}"),
-                });
-            }
-            Err(error)
-        }
     }
 }
 
@@ -118,3 +81,4 @@ mod session_tests {
         assert!(matches!(result, Err(DbError::Decode(message)) if message == "close failed"));
     }
 }
+

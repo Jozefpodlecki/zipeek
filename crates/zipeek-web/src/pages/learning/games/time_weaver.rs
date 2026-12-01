@@ -1,3 +1,5 @@
+﻿use crate::services::game_recording::use_game_recording;
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use chrono::Utc;
 
 #[path = "time_weaver_options.rs"]
@@ -217,6 +219,7 @@ pub fn time_weaver_page() -> Html {
     let audio_error = use_state(|| false);
     let game = use_state(|| random_session(15));
     let dragging = use_state(|| None::<DragSource>);
+    let recording = use_game_recording(*started,game.finished().then(||RecordedGameDetails::TimeWeaver {questions:game.total(),correct:game.score(),mode:"date-and-time".into()}));
     let reset = {
         let game = game.clone();
         let started = started.clone();
@@ -389,11 +392,11 @@ pub fn time_weaver_page() -> Html {
 
     if game.finished() {
         return html! {
-            <TimeWeaverCompletion
+            <>{recording}<TimeWeaverCompletion
                 score={game.score()}
                 total={game.total()}
                 on_play_again={reset}
-            />
+            /></>
         };
     }
 
@@ -739,3 +742,4 @@ pub fn time_weaver_page() -> Html {
         </main>
     }
 }
+

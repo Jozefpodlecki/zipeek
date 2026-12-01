@@ -1,9 +1,11 @@
+mod character_sets;
 mod drawer;
 mod excluded_words;
 mod hsk;
 
-use self::{drawer::DrawerPreferences, excluded_words::ExcludedWords, hsk::HskSettings};
+use self::{character_sets::ProfileCharacterSets, drawer::DrawerPreferences, excluded_words::ExcludedWords, hsk::HskSettings};
 use crate::pages::WordSetsPage;
+use crate::components::browse::WordSetsBackupPage;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement, KeyboardEvent};
 use yew::prelude::*;
@@ -11,22 +13,28 @@ use yew::prelude::*;
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ProfileTab {
     WordSets,
+    CharacterSets,
     ExcludedWords,
     Hsk,
     Drawer,
+    Backup,
 }
 
 impl ProfileTab {
-    const ALL: [Self; 4] = [
+    const ALL: [Self; 6] = [
         Self::WordSets,
+        Self::CharacterSets,
         Self::ExcludedWords,
         Self::Hsk,
         Self::Drawer,
+        Self::Backup,
     ];
 
     const fn label(self) -> &'static str {
         match self {
             Self::WordSets => "Word Sets",
+            Self::Backup => "Backup & Restore",
+            Self::CharacterSets => "Character Sets",
             Self::ExcludedWords => "Excluded Words",
             Self::Hsk => "HSK",
             Self::Drawer => "Drawer Menu",
@@ -36,6 +44,8 @@ impl ProfileTab {
     const fn key(self) -> &'static str {
         match self {
             Self::WordSets => "word-sets",
+            Self::Backup => "backup",
+            Self::CharacterSets => "character-sets",
             Self::ExcludedWords => "excluded-words",
             Self::Hsk => "hsk",
             Self::Drawer => "drawer",
@@ -45,6 +55,8 @@ impl ProfileTab {
     const fn id(self) -> &'static str {
         match self {
             Self::WordSets => "profile-tab-word-sets",
+            Self::Backup => "profile-tab-backup",
+            Self::CharacterSets => "profile-tab-character-sets",
             Self::ExcludedWords => "profile-tab-excluded-words",
             Self::Hsk => "profile-tab-hsk",
             Self::Drawer => "profile-tab-drawer",
@@ -53,17 +65,21 @@ impl ProfileTab {
 
     const fn next(self) -> Self {
         match self {
-            Self::WordSets => Self::ExcludedWords,
+            Self::WordSets => Self::CharacterSets,
+            Self::CharacterSets => Self::ExcludedWords,
             Self::ExcludedWords => Self::Hsk,
             Self::Hsk => Self::Drawer,
-            Self::Drawer => Self::WordSets,
+            Self::Drawer => Self::Backup,
+            Self::Backup => Self::WordSets,
         }
     }
 
     const fn previous(self) -> Self {
         match self {
-            Self::WordSets => Self::Drawer,
-            Self::ExcludedWords => Self::WordSets,
+            Self::WordSets => Self::Backup,
+            Self::Backup => Self::Drawer,
+            Self::CharacterSets => Self::WordSets,
+            Self::ExcludedWords => Self::CharacterSets,
             Self::Hsk => Self::ExcludedWords,
             Self::Drawer => Self::Hsk,
         }
@@ -93,7 +109,7 @@ fn profile_tab_button(props: &ProfileTabButtonProps) -> Html {
                 "ArrowRight" => (tab.next(), TabFocusMovement::Next),
                 "ArrowLeft" => (tab.previous(), TabFocusMovement::Previous),
                 "Home" => (ProfileTab::WordSets, TabFocusMovement::First),
-                "End" => (ProfileTab::Drawer, TabFocusMovement::Last),
+                "End" => (ProfileTab::Backup, TabFocusMovement::Last),
                 _ => return,
             };
             event.prevent_default();
@@ -174,7 +190,7 @@ pub fn profile_page() -> Html {
             <div
                 role="tablist"
                 aria-label="Profile settings"
-                class="grid grid-cols-4 gap-1 rounded-xl border border-line bg-surface p-1"
+                class="grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1 sm:grid-cols-3 lg:grid-cols-6"
             >
                 {for ProfileTab::ALL.into_iter().map(|item| html! {
                     <ProfileTabButton
@@ -193,6 +209,8 @@ pub fn profile_page() -> Html {
             >
                 {match *tab {
                     ProfileTab::WordSets => html! { <WordSetsPage /> },
+                    ProfileTab::Backup => html! { <WordSetsBackupPage /> },
+                    ProfileTab::CharacterSets => html! { <ProfileCharacterSets /> },
                     ProfileTab::ExcludedWords => html! { <ExcludedWords /> },
                     ProfileTab::Hsk => html! { <HskSettings /> },
                     ProfileTab::Drawer => html! { <DrawerPreferences /> },

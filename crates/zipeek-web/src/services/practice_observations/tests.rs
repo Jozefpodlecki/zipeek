@@ -1,4 +1,4 @@
-use super::*;
+﻿use super::*;
 use crate::services::practice_session_store::{
     AssessmentCapability, AssessmentEvidence, ExerciseAssessment, ExerciseOutcome, ExerciseVerdict,
 };
@@ -6,7 +6,7 @@ use crate::services::practice_session_store::{
 fn observation() -> PracticeObservation {
     let mut assessment = ExerciseAssessment::binary(true);
     assessment.item_evidence.push(AssessmentEvidence {
-        capability: AssessmentCapability::CharacterSequenceConstruction,
+        item: None, recognition_validated: false, capability: AssessmentCapability::CharacterSequenceConstruction,
         target: "朋友".into(),
         verdict: ExerciseVerdict::Correct,
         attempts: 1,
@@ -62,3 +62,4 @@ fn generic_assessed_result_has_no_authorized_construction_target() {
     assert!(!original.is_construction_only());
     assert!(!original.is_observational_only());
 }
+

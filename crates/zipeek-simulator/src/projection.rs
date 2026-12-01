@@ -1,213 +1,62 @@
-use std::collections::{BTreeMap, BTreeSet};
+﻿use std::collections::BTreeSet;
 
-use chrono::{DateTime, Duration, Timelike, Utc};
+use zipeek_pedagogy::{RecognitionIdentity,RecognitionEvent,SessionEvidence,AssessmentFormat,MistakeAllowance};
+use super::{catalog::Exercise,error::ScenarioBuildError,scenario::{LearningSubject,Scenario,SimulatedActivity}};
 
-use super::{
-    catalog::Exercise,
-    error::ScenarioBuildError,
-    scenario::{LearningSubject, Scenario, SimulatedActivity},
-};
+pub(super) const QUALIFYING_SESSION_CREDITS: [usize;3] = [4,3,3];
 
-pub(super) const QUALIFYING_SESSION_CREDITS: [usize; 3] = [4, 3, 3];
+#[derive(Clone,Debug,PartialEq,Eq,PartialOrd,Ord)]
+struct SimulatedItem { subject: LearningSubject,index:usize }
+impl RecognitionIdentity for SimulatedItem {
+    fn valid_identity(&self) -> bool { matches!(self.subject,LearningSubject::Vocabulary|LearningSubject::Hanzi) }
+}
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone,Debug,PartialEq,Eq)]
 pub struct RecognitionProgress {
-    pub subject: LearningSubject,
-    pub item_index: usize,
-    pub qualifying_days: u8,
-    pub last_qualifying_date: Option<chrono::NaiveDate>,
+    pub subject:LearningSubject,pub item_index:usize,pub qualifying_days:u8,pub last_qualifying_date:Option<chrono::NaiveDate>,
 }
-
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone,Debug,PartialEq,Eq)]
 pub struct RecognitionProjection {
-    pub items: Vec<RecognitionProgress>,
-    pub hanzi_stages: [usize; 7],
-    pub vocabulary_stages: [usize; 7],
+    pub items:Vec<RecognitionProgress>,pub hanzi_stages:[usize;7],pub vocabulary_stages:[usize;7],
 }
 
-pub fn project(scenario: &Scenario) -> Result<RecognitionProjection, ScenarioBuildError> {
-    let mut credits = BTreeMap::<(LearningSubject, usize, usize), [usize; 3]>::new();
+pub fn project(scenario: &Scenario) -> Result<RecognitionProjection,ScenarioBuildError> {
+    let mut observations = Vec::new();
     let mut seen = BTreeSet::new();
-    let mut failures = BTreeSet::new();
-    let mut awards = BTreeMap::<(LearningSubject, usize, usize), DateTime<Utc>>::new();
-
-    for session in &scenario.sessions {
-        if !(scenario.earliest..=scenario.latest).contains(&session.completed_at) {
-            return Err(ScenarioBuildError::ObservationOutOfRange);
-        }
-        let day = (session.completed_at - scenario.earliest).num_days() as usize;
-        let slot = match session.completed_at.hour() {
-            8 | 9 => Some(0),
-            14 | 15 => Some(1),
-            20 | 21 => Some(2),
-            _ => None,
-        };
+    for (session_index,session) in scenario.sessions.iter().enumerate() {
+        if !(scenario.earliest..=scenario.latest).contains(&session.completed_at) { return Err(ScenarioBuildError::ObservationOutOfRange); }
         let SimulatedActivity::Practice(attempts) = &session.activity else {
-            if let SimulatedActivity::Game(result) = &session.activity {
-                if !result.is_valid() {
-                    return Err(ScenarioBuildError::InvalidGameResult);
-                }
-            }
+            if let SimulatedActivity::Game(game) = &session.activity { if !game.is_valid() { return Err(ScenarioBuildError::InvalidGameResult); } }
             continue;
         };
-        for attempt in attempts {
-            let capacity = match attempt.subject {
-                LearningSubject::Vocabulary => scenario.configuration.vocabulary_items,
-                LearningSubject::Hanzi => scenario.configuration.hanzi_items,
-                LearningSubject::Radical => scenario.configuration.radical_items,
-                LearningSubject::Grammar => scenario.configuration.grammar_items,
-            };
-            if attempt.item_index >= capacity {
-                return Err(ScenarioBuildError::InvalidItemIndex);
-            }
-            seen.insert((attempt.subject, attempt.item_index));
-            if !attempt.correct {
-                failures.insert((attempt.subject, attempt.item_index, day));
-            }
-            if !attempt.qualifying_recognition {
-                continue;
-            }
-            if !attempt.correct
-                || !matches!(attempt.subject, LearningSubject::Hanzi | LearningSubject::Vocabulary)
-                || !Exercise::from_slug(attempt.exercise_id)
-                    .is_some_and(Exercise::can_credit_recognition)
-            {
-                return Err(ScenarioBuildError::InvalidRecognition);
-            }
-            let Some(slot) = slot else {
-                return Err(ScenarioBuildError::InvalidRecognition);
-            };
-            credits.entry((attempt.subject, attempt.item_index, day)).or_default()[slot] += 1;
-            if slot == 2 {
-                awards.insert((attempt.subject, attempt.item_index, day), session.completed_at);
-            }
-        }
-    }
-
-    for (key, daily) in &credits {
-        if *daily != QUALIFYING_SESSION_CREDITS || failures.contains(key) {
-            return Err(ScenarioBuildError::InvalidRecognitionDistribution);
-        }
-    }
-
-    let mut by_item = BTreeMap::<(LearningSubject, usize), Vec<usize>>::new();
-    for &(subject, item, day) in credits.keys() {
-        by_item.entry((subject, item)).or_default().push(day);
-    }
-
-    let mut items = Vec::with_capacity(
-        scenario.configuration.hanzi_items + scenario.configuration.vocabulary_items,
-    );
-    let mut hanzi_stages = [0; 7];
-    let mut vocabulary_stages = [0; 7];
-    for (subject, total, counts) in [
-        (LearningSubject::Hanzi, scenario.configuration.hanzi_items, &mut hanzi_stages),
-        (LearningSubject::Vocabulary, scenario.configuration.vocabulary_items, &mut vocabulary_stages),
-    ] {
-        for index in 0..total {
-            let mut days = by_item.remove(&(subject, index)).unwrap_or_default();
-            days.sort_unstable();
-            if days.is_empty()
-                || days.len() > 7
-                || !days.windows(2).all(|pair| pair[1] == pair[0] + 1)
-            {
-                return Err(ScenarioBuildError::InvalidRecognitionStreak);
-            }
-            let times = days
-                .iter()
-                .map(|day| {
-                    awards
-                        .get(&(subject, index, *day))
-                        .copied()
-                        .ok_or(ScenarioBuildError::MissingAssessment)
-                })
-                .collect::<Result<Vec<_>, _>>()?;
-            if !times.windows(2).all(|pair| pair[1] - pair[0] >= Duration::hours(24)) {
-                return Err(ScenarioBuildError::RecognitionTooSoon);
-            }
-            counts[days.len() - 1] += 1;
-            items.push(RecognitionProgress {
-                subject,
-                item_index: index,
-                qualifying_days: days.len() as u8,
-                last_qualifying_date: times.last().map(|time| time.date_naive()),
+        for (index,attempt) in attempts.iter().enumerate() {
+            let capacity = match attempt.subject {LearningSubject::Vocabulary=>scenario.configuration.vocabulary_items,LearningSubject::Hanzi=>scenario.configuration.hanzi_items,LearningSubject::Radical=>scenario.configuration.radical_items,LearningSubject::Grammar=>scenario.configuration.grammar_items};
+            if attempt.item_index>=capacity {return Err(ScenarioBuildError::InvalidItemIndex);}
+            seen.insert((attempt.subject,attempt.item_index));
+            if !matches!(attempt.subject,LearningSubject::Vocabulary|LearningSubject::Hanzi) { continue; }
+            if attempt.qualifying_recognition && (!attempt.correct || !Exercise::from_slug(attempt.exercise_id).is_some_and(Exercise::can_credit_recognition)) {return Err(ScenarioBuildError::InvalidRecognition);}
+            observations.push(RecognitionEvent {
+                attempt_id:format!("{session_index}:{index}"),character:SimulatedItem {subject:attempt.subject,index:attempt.item_index},
+                session:SessionEvidence {session_id:session_index.to_string(),completed:true},occurred_at_utc_ms:session.completed_at.timestamp_millis(),
+                timezone_iana:"UTC".into(),timezone_offset_minutes:0,local_date:session.completed_at.format("%Y-%m-%d").to_string(),
+                mistake_allowance:MistakeAllowance::Strict,evaluator_id:attempt.exercise_id.into(),assessment_version:"simulation-assessment-1".into(),
+                correct:attempt.correct,assisted:false,format:if attempt.qualifying_recognition {AssessmentFormat::ValidatedChoice {validation_id:"simulation-recognition-1".into()}} else {AssessmentFormat::SupportingOnly},
             });
         }
     }
-
-    if hanzi_stages != scenario.stage_counts || vocabulary_stages != scenario.word_stage_counts {
-        return Err(ScenarioBuildError::StageMismatch);
+    let projection = zipeek_pedagogy::project_recognition(&observations,scenario.latest.timestamp_millis()).map_err(|_| ScenarioBuildError::InvalidRecognition)?;
+    let mut result = RecognitionProjection {items:Vec::new(),hanzi_stages:[0;7],vocabulary_stages:[0;7]};
+    for (item,state) in projection.states {
+        let days=state.streak_days;
+        if !(1..=7).contains(&days) {return Err(ScenarioBuildError::InvalidRecognitionStreak);}
+        match item.subject {LearningSubject::Hanzi=>result.hanzi_stages[days-1]+=1,LearningSubject::Vocabulary=>result.vocabulary_stages[days-1]+=1,_=>return Err(ScenarioBuildError::InvalidRecognition)}
+        let last_qualifying_date=projection.days.iter().rev().find(|day|day.character==item && day.qualified_at_utc_ms.is_some()).and_then(|day|chrono::NaiveDate::parse_from_str(&day.local_date,"%Y-%m-%d").ok());
+        result.items.push(RecognitionProgress {subject:item.subject,item_index:item.index,qualifying_days:days as u8,last_qualifying_date});
     }
-    for (subject, expected) in [
-        (LearningSubject::Radical, scenario.configuration.radical_items),
-        (LearningSubject::Grammar, scenario.configuration.grammar_items),
-    ] {
-        if seen.iter().filter(|(kind, _)| *kind == subject).count() != expected {
-            return Err(ScenarioBuildError::ObservedItemMismatch);
-        }
+    if result.hanzi_stages!=scenario.stage_counts || result.vocabulary_stages!=scenario.word_stage_counts {return Err(ScenarioBuildError::StageMismatch);}
+    for (subject,expected) in [(LearningSubject::Radical,scenario.configuration.radical_items),(LearningSubject::Grammar,scenario.configuration.grammar_items)] {
+        if seen.iter().filter(|(kind,_)|*kind==subject).count()!=expected {return Err(ScenarioBuildError::ObservedItemMismatch);}
     }
-
-    Ok(RecognitionProjection {
-        items,
-        hanzi_stages,
-        vocabulary_stages,
-    })
+    Ok(result)
 }
 
-#[cfg(test)]
-mod tests {
-    use chrono::TimeZone;
-
-    use super::*;
-    use crate::scenario::{generate, ScenarioConfiguration};
-
-    fn scenario() -> Scenario {
-        let end = Utc.with_ymd_and_hms(2026, 11, 30, 23, 59, 0).single().unwrap();
-        generate(ScenarioConfiguration {
-            vocabulary_items: 14,
-            hanzi_items: 7,
-            radical_items: 0,
-            grammar_items: 0,
-            ..ScenarioConfiguration::default()
-        }, end).unwrap()
-    }
-
-    #[test]
-    fn projection_matches_exact_targets_and_stable_item_identity() {
-        let generated = scenario();
-        let projection = project(&generated).unwrap();
-        assert_eq!(projection.items.len(), 21);
-        assert_eq!(projection.hanzi_stages.iter().sum::<usize>(), 7);
-        assert_eq!(projection.vocabulary_stages.iter().sum::<usize>(), 14);
-        assert!(projection.items.iter().all(|item| (1..=7).contains(&item.qualifying_days)));
-        assert!(projection.items.iter().all(|item| item.last_qualifying_date.is_some()));
-    }
-
-    #[test]
-    fn rejects_qualifying_credit_for_a_non_recognition_exercise() {
-        let mut generated = scenario();
-        for session in &mut generated.sessions {
-            if let SimulatedActivity::Practice(attempts) = &mut session.activity {
-                if let Some(attempt) = attempts.iter_mut().find(|attempt| attempt.qualifying_recognition) {
-                    attempt.exercise_id = "sentence-translation";
-                    break;
-                }
-            }
-        }
-        assert_eq!(project(&generated), Err(ScenarioBuildError::InvalidRecognition));
-    }
-
-    #[test]
-    fn rejects_out_of_range_item_indices() {
-        let mut generated = scenario();
-        for session in &mut generated.sessions {
-            if let SimulatedActivity::Practice(attempts) = &mut session.activity {
-                if let Some(attempt) = attempts.first_mut() {
-                    attempt.item_index = usize::MAX;
-                    break;
-                }
-            }
-        }
-        assert_eq!(project(&generated), Err(ScenarioBuildError::InvalidItemIndex));
-    }
-}

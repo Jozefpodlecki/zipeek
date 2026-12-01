@@ -16,6 +16,8 @@ The learner assembles the translation, submits it for AI evaluation and sees fee
 
 ## AI and privacy
 
+Local AI (`local-gguf`) uses `/v1/realtime` WebSockets for generation and evaluation in the UUID-backed Practice exercise. Other providers retain HTTP. The application waits for a complete, validated response before showing tiles or evaluation feedback. During evaluation, Cancel evaluation closes the request and clears the answer without scoring; a transport failure offers retry. This does not change the free-text translation utility. See [transport ownership and limits](../../architecture/modules/ai-server.md#sentence-practice-realtime-transport).
+
 Settings -> AI stores the endpoint (`ai_url`) and model (`ai_model`) in the consolidated preferences document (`zipeek.preferences.v1`). The optional API key is held in tab memory, not persisted. Requests go from the learner's browser to the chosen provider and require compatible CORS and transport security. Do not place an administrator API secret in a public browser deployment.
 
 The inspected but browser-unverified source includes an unverified opt-in Practice-outcome writer and recording preference; browser acceptance and portable export are pending. The personal OPFS/DuckDB facilities are not an exercise-outcome store. See [personal data](../../dictionary-data/personal/personal-data-storage.md) and [technical boundary](../../architecture/modules/sentence-exercises.md).
@@ -23,10 +25,10 @@ The inspected but browser-unverified source includes an unverified opt-in Practi
 ## Implementation and tests
 
 - Translation utility: `crates/zipeek-web/src/pages/translation/sentence_translator/`.
-- Standalone generated exercise: `crates/zipeek-web/src/pages/translation/sentence_practice/` (still independently routable).
-- Persisted Practice: `crates/zipeek-web/src/services/practice_launch.rs`, `practice_generated.rs`, `practice_session_store/mod.rs`, and `pages/practice/local_session.rs`.
-- AI config and request client: `crates/zipeek-web/src/services/ai/`, `crates/zipeek-ai/` and `crates/zipeek-ai-client/`.
-- Deterministic and optional live Chrome tests: `crates/zipeek-e2e/tests/translation_fixture.rs` and `ai_learner.rs`.
+- Retained older generated component source: `crates/zipeek-web/src/pages/translation/sentence_practice/`; it is not a registered standalone Practice route.
+- Persisted Practice: `crates/zipeek-web/src/services/practice_launch.rs`, `practice_generated/`, `practice_session_store/mod.rs`, `pages/practice/local_session/` and `pages/practice/generated_session/translation/`.
+- AI config and request clients: `crates/zipeek-web/src/services/ai/`, `crates/zipeek-browser/src/ai_configuration.rs`, `crates/zipeek-browser/src/text_socket.rs` and `crates/zipeek-ai-client/`.
+- Deterministic HTTP and actual server-backed realtime Chrome tests: `crates/zipeek-e2e/tests/translation_fixture.rs` and `translation_realtime.rs`. `ai_learner.rs` is optional live-model acceptance.
 
 See [current validation](../../project-management/current.md) before claiming the latest Practice integration is browser-verified.
 

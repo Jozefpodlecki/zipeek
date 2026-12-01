@@ -1,59 +1,4 @@
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Game {
-    IconPairs,
-    ProvinceQuest,
-    TimeWeaver,
-    ToneDetective,
-    CloudMatch,
-    Crosswords,
-    ClassifierMarket,
-    ListeningNavigator,
-    SentenceRelay,
-    MarketBargain,
-    RadicalForge,
-    DialogueQuest,
-}
-
-impl Game {
-    pub const fn slug(self) -> &'static str {
-        match self {
-            Self::IconPairs => "icon-pairs",
-            Self::ProvinceQuest => "province-quest",
-            Self::TimeWeaver => "time-weaver",
-            Self::ToneDetective => "tone-detective",
-            Self::CloudMatch => "cloud-match",
-            Self::Crosswords => "crosswords",
-            Self::ClassifierMarket => "classifier-market",
-            Self::ListeningNavigator => "listening-navigator",
-            Self::SentenceRelay => "sentence-relay",
-            Self::MarketBargain => "market-bargain",
-            Self::RadicalForge => "radical-forge",
-            Self::DialogueQuest => "dialogue-quest",
-        }
-    }
-
-    pub const fn title(self) -> &'static str {
-        match self {
-            Self::IconPairs => "Icon Pairs",
-            Self::ProvinceQuest => "China Map Challenge",
-            Self::TimeWeaver => "Time Weaver",
-            Self::ToneDetective => "Tone Detective",
-            Self::CloudMatch => "Cloud Match",
-            Self::Crosswords => "Hanzi Crosswords",
-            Self::ClassifierMarket => "Classifier Market",
-            Self::ListeningNavigator => "Listening Navigator",
-            Self::SentenceRelay => "Sentence Relay",
-            Self::MarketBargain => "Market Bargain",
-            Self::RadicalForge => "Radical Forge",
-            Self::DialogueQuest => "Dialogue Quest",
-        }
-    }
-
-    pub fn from_slug(slug: &str) -> Option<Self> {
-        GAMES.iter().copied().find(|game| game.slug() == slug)
-    }
-}
-
+﻿pub use zipeek_pedagogy::learning::games::{Game, GAMES};
 use super::error::ScenarioConfigError;
 
 pub const EXERCISES: [Exercise; 19] = [
@@ -76,21 +21,6 @@ pub const EXERCISES: [Exercise; 19] = [
     Exercise::Speaking,
     Exercise::SpotMistake,
     Exercise::WriteHanzi,
-];
-
-pub const GAMES: [Game; 12] = [
-    Game::IconPairs,
-    Game::ProvinceQuest,
-    Game::TimeWeaver,
-    Game::ToneDetective,
-    Game::CloudMatch,
-    Game::Crosswords,
-    Game::ClassifierMarket,
-    Game::ListeningNavigator,
-    Game::SentenceRelay,
-    Game::MarketBargain,
-    Game::RadicalForge,
-    Game::DialogueQuest,
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -138,6 +68,30 @@ impl Exercise {
             Self::Speaking => "speaking",
             Self::SpotMistake => "spot-mistake",
             Self::WriteHanzi => "write-hanzi",
+        }
+    }
+
+    pub const fn title(self) -> &'static str {
+        match self {
+            Self::Matching => "Matching",
+            Self::MultipleChoice => "Multiple Choice",
+            Self::Type => "Type the Answer",
+            Self::CharacterBuilder => "Character Builder",
+            Self::WordMosaics => "Word Mosaics",
+            Self::SentenceBuilder => "Sentence Builder",
+            Self::ListeningChoice => "Listening Choice",
+            Self::SentenceTranslation => "Sentence Translation",
+            Self::FillBlank => "Fill in the Blank",
+            Self::AudioDictation => "Audio Dictation",
+            Self::CharacterHunt => "Character Hunt",
+            Self::ImageVocabulary => "Image Vocabulary",
+            Self::StoryBuilder => "Story Builder",
+            Self::ReadingComprehension => "Reading Comprehension",
+            Self::ConversationPractice => "Conversation Practice",
+            Self::SentenceTransformation => "Sentence Transformation",
+            Self::Speaking => "Speaking Practice",
+            Self::SpotMistake => "Spot the Mistake",
+            Self::WriteHanzi => "Write Hanzi",
         }
     }
 
@@ -285,7 +239,7 @@ impl ActivityPolicy for GrammarPolicy {
     }
 
     fn success_threshold(exposure: usize) -> u64 {
-        (38 + exposure.saturating_mul(11)).min(88) as u64
+        38usize.saturating_add(exposure.saturating_mul(11)).min(88) as u64
     }
 }
 
@@ -469,3 +423,5 @@ mod tests {
     }
 
 }
+
+

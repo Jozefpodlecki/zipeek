@@ -10,6 +10,22 @@ The server advertises model ID `local-gguf` and retains one loaded model for the
 
 The existing Axum OpenAI-compatible endpoints remain `/health`, `/v1/models`, and `/v1/chat/completions`; generation supports text chat with SSE or JSON output. Structured provider-side JSON Schema is not implemented here; the web translation workflow retains its prompt-enforced fallback when structured requests are rejected. This is a text-only backend, not a vision-capable model. The AI-server crate publishes `AiServer` and `RunningAiServer` from `server.rs`; its `lib.rs` contains only module declarations and exports. The private HTTP unit-test module defines its own deterministic backend so tests do not require a GGUF. There is no `fixture-backend` production Cargo feature or public fixture backend. The E2E crate owns its own `GenerationBackend` stub for server-contract tests, while browser journeys use the independent loopback HTTP fixture managed by the E2E harness. No fixture-mode executable is shipped.
 
+## Sentence Practice realtime transport
+
+UUID-backed Sentence translation uses the text-only `/v1/realtime` WebSocket endpoint when the saved model is `local-gguf`, the identifier advertised by Local AI. The saved endpoint must be loopback HTTP(S) without embedded credentials. Other model identifiers retain the existing HTTP completion path, including the native Tauri adapter for LM Studio. The free-text translator and other generated exercises retain their existing transports.
+
+The realtime request format is `sentence_pair` for generation or `translation_evaluation` for assessment. The server maps these to its existing structured output grammars. Each request has a fresh UUID, a 512-token output budget and temperature 0.2. The browser accumulates matching `started`, `delta` and `completed` frames, bounds individual frames to 16 KiB and translation output to 64 KiB, and then applies the existing sentence/vocabulary or evaluation validator. Partial or failed responses never produce playable tiles or scores. The connection and generation share a 120-second client deadline.
+
+`zipeek-browser::text_socket` owns typed browser bindings and listener cleanup. `zipeek-ai-protocol::realtime_response` owns the pure response sequence and size rules. `zipeek-web::services::ai` owns request orchestration. The Practice generation hook and translation reducer/component own request cancellation and reject stale results. Cancellation, timeout and navigation drop the active future, send a cancellation frame when possible and close the socket. No automatic HTTP retry follows a Local AI realtime failure; the user can retry the exercise. A successful evaluation is scored only through the existing explicit Continue action.
+
+Default allowed origins include the existing port 1420 origins, the configured desktop development port 1421 on localhost/127.0.0.1, and exact Tauri application origins `http://tauri.localhost`, `https://tauri.localhost` and `tauri://localhost`. Origin matching remains exact. Root/Pages E2E instances explicitly authorize their ephemeral browser origin; this does not authorize arbitrary hosted origins on the production server. Native WebView and actual GGUF acceptance remain separate from deterministic Chrome acceptance.
+
+No dependency, settings format, personal-data schema or dictionary change is required. Requests carry the same selected vocabulary, sentence and learner answer as the existing approved AI workflow; keys and learning history are not added to WebSocket messages.
+
+### Realtime verification
+
+`crates/zipeek-e2e/tests/translation_realtime.rs` constructs the production `AiServer` with a test-owned deterministic `GenerationBackend`. It exercises real browser sockets, origin checks, typed generation and evaluation, both translation directions, malformed output, retry, cancellation, navigation and disconnect recovery at both deployment bases. This checks transport and workflow integrity, not real-model translation quality. See [current verification](../../project-management/current.md) and [E2E architecture](../../testing-quality/e2e/e2e-architecture.md).
+
 ## Security and lifecycle
 
 The process only binds to loopback. The server only authorizes known browser origins, including development localhost. The model file and user prompts remain on this computer when Local AI is selected. The model itself is not included in source ZIPs or Tauri bundles. Services settings control process startup; AI settings select the provider and model, without duplicating process actions.

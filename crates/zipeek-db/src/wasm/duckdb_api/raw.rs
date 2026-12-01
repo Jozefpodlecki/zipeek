@@ -1,8 +1,8 @@
-use js_sys::Object;
-use wasm_bindgen_futures::JsFuture;
-use crate::load_module;
-use js_sys::{Array, Function, Promise, Reflect, Uint8Array};
+use js_sys::{Array, Function, Object, Promise, Reflect, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue, prelude::wasm_bindgen};
+use wasm_bindgen_futures::JsFuture;
+
+use crate::load_module;
 
 #[wasm_bindgen]
 extern "C" {
@@ -10,13 +10,13 @@ extern "C" {
     pub type DuckDbModule;
 
     #[wasm_bindgen(typescript_type = "AsyncDuckDB")]
-    pub type AsyncDuckDb;
+    pub type RawAsyncDuckDb;
 
     #[wasm_bindgen(typescript_type = "VoidLogger")]
     pub type VoidLogger;
 
     #[wasm_bindgen(typescript_type = "AsyncDuckDBConnection")]
-    pub type DuckDbConnection;
+    pub type RawDuckDbConnection;
 
     #[wasm_bindgen(typescript_type = "AsyncPreparedStatement")]
     pub type DuckDbPreparedStatement;
@@ -28,35 +28,35 @@ extern "C" {
     ) -> Result<JsValue, JsValue>;
 
     #[wasm_bindgen(method, catch, js_name = instantiate)]
-    pub async fn instantiate(this: &AsyncDuckDb, module_url: &str) -> Result<(), JsValue>;
+    pub async fn instantiate(this: &RawAsyncDuckDb, module_url: &str) -> Result<(), JsValue>;
 
     #[wasm_bindgen(method, catch, js_name = registerFileBuffer)]
     pub async fn register_file_buffer(
-        this: &AsyncDuckDb,
+        this: &RawAsyncDuckDb,
         filename: &str,
         bytes: &Uint8Array,
     ) -> Result<(), JsValue>;
 
     #[wasm_bindgen(method, catch, js_name = open)]
-    pub async fn open(this: &AsyncDuckDb, options: &JsValue) -> Result<(), JsValue>;
+    pub async fn open(this: &RawAsyncDuckDb, options: &JsValue) -> Result<(), JsValue>;
 
     #[wasm_bindgen(method, catch, js_name = connect)]
-    pub async fn connect(this: &AsyncDuckDb) -> Result<DuckDbConnection, JsValue>;
+    pub async fn connect(this: &RawAsyncDuckDb) -> Result<RawDuckDbConnection, JsValue>;
 
     #[wasm_bindgen(method, catch, js_name = terminate)]
-    pub async fn terminate(this: &AsyncDuckDb) -> Result<(), JsValue>;
+    pub async fn terminate(this: &RawAsyncDuckDb) -> Result<(), JsValue>;
 
     #[wasm_bindgen(method, catch, js_name = prepare)]
     pub async fn prepare(
-        this: &DuckDbConnection,
+        this: &RawDuckDbConnection,
         sql: &str,
     ) -> Result<DuckDbPreparedStatement, JsValue>;
 
     #[wasm_bindgen(method, catch, js_name = query)]
-    pub async fn query(this: &DuckDbConnection, sql: &str) -> Result<JsValue, JsValue>;
+    pub async fn query(this: &RawDuckDbConnection, sql: &str) -> Result<JsValue, JsValue>;
 
     #[wasm_bindgen(method, catch, js_name = close)]
-    pub async fn close_connection(this: &DuckDbConnection) -> Result<(), JsValue>;
+    pub async fn close_connection(this: &RawDuckDbConnection) -> Result<(), JsValue>;
 
     #[wasm_bindgen(method, catch, js_name = close)]
     pub async fn close_statement(this: &DuckDbPreparedStatement) -> Result<(), JsValue>;
@@ -113,7 +113,7 @@ impl DuckDbModule {
         &self,
         logger: &VoidLogger,
         worker: &JsValue,
-    ) -> Result<AsyncDuckDb, JsValue> {
+    ) -> Result<RawAsyncDuckDb, JsValue> {
         let args = Array::new();
         args.push(logger.as_ref());
         args.push(worker);

@@ -1,3 +1,5 @@
+﻿use crate::services::game_recording::use_game_recording;
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use std::rc::Rc;
 
 use yew::prelude::*;
@@ -228,6 +230,7 @@ pub fn market_page() -> Html {
     let audio_error = use_state(|| None::<String>);
     let setup_error = use_state(|| None::<String>);
     let environment = use_app_environment();
+    let recording = use_game_recording(*playing,state.0.complete().then(||RecordedGameDetails::MarketBargain {questions:state.0.questions.len(),correct:state.0.step,mistakes:state.0.mistakes,difficulty:state.0.difficulty.label().into(),support:state.0.support.label().into()}));
 
     let on_difficulty = {
         let difficulty = difficulty.clone();
@@ -331,6 +334,7 @@ pub fn market_page() -> Html {
             data-state={if !*playing { "setup" } else if state.0.complete() { "complete" } else { "playing" }}
             class="mx-auto w-full max-w-3xl px-4 py-8"
         >
+            {recording}
             if !*playing {
                 <MarketSetup
                     difficulty={*difficulty}
@@ -444,3 +448,4 @@ pub fn market_page() -> Html {
         </main>
     }
 }
+

@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+﻿use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MistakeAllowance {
@@ -31,9 +31,9 @@ pub struct SessionEvidence {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RecognitionEvent {
+pub struct RecognitionEvent<I = char> {
     pub attempt_id: String,
-    pub character: char,
+    pub character: I,
     pub session: SessionEvidence,
     pub occurred_at_utc_ms: i64,
     pub timezone_iana: String,
@@ -55,8 +55,8 @@ pub enum DailyStatus {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RecognitionState {
-    pub character: char,
+pub struct RecognitionState<I = char> {
+    pub character: I,
     pub streak_days: usize,
     pub acquired_at_utc_ms: Option<i64>,
     pub needs_review: bool,
@@ -67,8 +67,8 @@ pub struct RecognitionState {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DaySummary {
-    pub character: char,
+pub struct DaySummary<I = char> {
+    pub character: I,
     pub local_date: String,
     pub valid_correct: usize,
     pub mistakes: usize,
@@ -78,9 +78,9 @@ pub struct DaySummary {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RecognitionProjection {
-    pub days: Vec<DaySummary>,
-    pub states: BTreeMap<char, RecognitionState>,
+pub struct RecognitionProjection<I: Ord = char> {
+    pub days: Vec<DaySummary<I>>,
+    pub states: BTreeMap<I, RecognitionState<I>>,
     pub accepted_attempts: usize,
     pub supporting_attempts: usize,
 }
@@ -95,3 +95,7 @@ pub enum EvidenceError {
     InconsistentDayPolicy,
 }
 
+
+pub trait RecognitionIdentity: Clone + Ord { fn valid_identity(&self) -> bool; }
+impl RecognitionIdentity for char { fn valid_identity(&self) -> bool { matches!(*self as u32, 0x3400..=0x9fff | 0x20000..=0x323af) } }
+impl RecognitionIdentity for crate::learning::LearningItem { fn valid_identity(&self) -> bool { self.valid() && matches!(self, Self::Hanzi(_) | Self::Vocabulary(_)) } }

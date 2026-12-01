@@ -188,7 +188,7 @@ pub fn word_sets_page() -> Html {
             class="mx-auto flex w-full max-w-7xl flex-col gap-5 py-4"
         >
             <div
-                class="grid items-start gap-4 lg:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)]"
+                class="grid items-start gap-4 lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)]"
             >
                 <WordSetPanel />
                 <section
@@ -196,11 +196,16 @@ pub fn word_sets_page() -> Html {
                     data-word-set-vocabulary=""
                     aria-label="Selected Word Set vocabulary"
                 >
-                    <h2
-                        class="mb-1 text-xl font-semibold"
-                    >
-                        {selected.as_ref().map(|set| format!("{} · {}", set.name, set.word_ids.len())).unwrap_or_default()}
-                    </h2>
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="min-w-0 break-words text-xl font-semibold">
+                            {selected.as_ref().map(|set| set.name.clone()).unwrap_or_else(|| "My vocabulary".to_owned())}
+                        </h2>
+                        {selected.as_ref().map(|set| html! {
+                            <span class="shrink-0 rounded-lg bg-raised px-3 py-1 text-xs font-semibold text-muted">
+                                {format!("{} words", set.word_ids.len())}
+                            </span>
+                        }).unwrap_or_default()}
+                    </div>
                     {if !ids.is_empty() {
                         html! {
                             <label class="mb-3 flex items-center gap-2 rounded-lg border border-line bg-surface px-3">
@@ -210,7 +215,7 @@ pub fn word_sets_page() -> Html {
                             </label>
                         }
                     } else { Html::default() }}
-                    <div data-word-set-scroll="">
+                    <div data-word-set-scroll="" tabindex="0" role="region" aria-label="Words in selected set" class="max-h-[65vh] min-h-0 overflow-y-auto overscroll-contain pr-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
                         {word_set_content}
                     </div>
                 </section>

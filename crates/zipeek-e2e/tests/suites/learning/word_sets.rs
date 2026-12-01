@@ -62,8 +62,9 @@ pub async fn personal_sets_persist_across_navigation_and_backup_rejects_invalid_
     driver
         .query_single(selectors::word_sets::SELECTABLE_OPTION)
         .await?;
+    ctx.open_route("/profile").await?;
     driver
-        .find_css("[data-component='word-set-backup'] summary")
+        .find_css("[data-tab='backup']")
         .await?
         .click()
         .await?;
@@ -89,7 +90,7 @@ pub async fn personal_sets_persist_across_navigation_and_backup_rejects_invalid_
         .click()
         .await?;
     driver
-        .query_single("[data-component='word-set-panel'] [role='alert']")
+        .query_single("[data-component='word-set-backup'] [role='alert']")
         .await?;
     zipeek_e2e::e2e_ensure_eq!(
         zipeek_e2e::page_objects::browser::saved_word_sets(driver).await?,
@@ -174,10 +175,22 @@ pub async fn deleting_personal_set_persists_without_touching_dictionary(
         .await?;
     driver.click(selectors::word_sets::DELETE).await?;
     driver
-        .click_with_text(
-            selectors::word_sets::DELETE,
-            selectors::word_sets::CONFIRM_DELETION,
-        )
+        .query_single("[role='dialog'][aria-modal='true']")
+        .await?;
+    driver
+        .find_css("[data-cancel-delete-word-set]")
+        .await?
+        .click()
+        .await?;
+    zipeek_e2e::e2e_ensure!(
+        driver.find_all_css("[data-confirm-delete-word-set]").await?.is_empty(),
+        "Cancelling deletion must close the confirmation dialog"
+    );
+    driver.click(selectors::word_sets::DELETE).await?;
+    driver
+        .find_css("[data-confirm-delete-word-set]")
+        .await?
+        .click()
         .await?;
     driver.refresh().await?;
     zipeek_e2e::e2e_ensure!(

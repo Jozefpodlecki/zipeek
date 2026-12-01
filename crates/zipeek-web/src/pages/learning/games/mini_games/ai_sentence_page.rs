@@ -1,3 +1,5 @@
+﻿use crate::services::game_recording::use_game_recording;
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use crate::hooks::use_app_environment;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
@@ -42,6 +44,7 @@ struct SentencePlayProps {
 fn sentence_play(props: &SentencePlayProps) -> Html {
     let initial = props.initial.clone();
     let state = use_reducer(move || GameController(initial));
+    let recording = use_game_recording(true,state.0.complete().then(||RecordedGameDetails::SentenceRelay {sentences:state.0.rounds.iter().map(|round|round.order.iter().map(|index|round.tokens[*index].as_str()).collect::<String>()).collect(),mistakes:state.0.mistakes}));
     let on_action = {
         let state = state.clone();
         Callback::from(move |action: GeneratedSentenceAction| state.dispatch(action))
@@ -52,6 +55,7 @@ fn sentence_play(props: &SentencePlayProps) -> Html {
     let on_restart = on_action.reform(|_: MouseEvent| GeneratedSentenceAction::Restart);
     html! {
         <section data-ai-sentence-game="" class="mx-auto flex w-full max-w-3xl flex-col gap-5 rounded-2xl border border-line bg-surface p-5 sm:p-8">
+            {recording}
             <header class="flex items-center justify-between gap-3">
                 <h1 class="text-2xl font-bold">{"Sentence Relay"}</h1>
                 <button type="button" class="rounded-lg border border-line px-3 py-2" onclick={props.on_setup.clone()}>{"Change setup"}</button>
@@ -175,3 +179,4 @@ pub fn sentence_page() -> Html {
         </div>
     }
 }
+

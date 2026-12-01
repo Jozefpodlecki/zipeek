@@ -1,10 +1,28 @@
 use zipeek_ai_protocol::evaluation_json_schema;
 use zipeek_ai_protocol::sentence_pair_json_schema;
 
-use super::{AiRuntime, native_ai};
+use super::{AiRuntime, TranslationTask, native_ai};
 use zipeek_ai_client::{AiClient, ResponseFormat, StreamUpdate};
 
 impl AiRuntime {
+    pub(crate) async fn complete_sentence_exercise(
+        &self,
+        endpoint: &str,
+        model: &str,
+        messages: Vec<serde_json::Value>,
+        task: TranslationTask,
+    ) -> Result<String, String> {
+        if model.trim().is_empty() || messages.is_empty() {
+            return Err("Sentence translation requires a selected AI model and messages".into());
+        }
+        if model == "local-gguf" {
+            self.complete_realtime_translation(endpoint, messages, task)
+                .await
+        } else {
+            self.complete(endpoint, model, messages).await
+        }
+    }
+
     pub(super) async fn native_or_web_complete<M: serde::Serialize>(
         &self,
         endpoint: &str,
@@ -163,15 +181,9 @@ impl AiRuntime {
         F: FnMut(StreamUpdate),
     {
         let (name, schema_value) = if evaluation {
-            (
-                "translation_evaluation",
-                evaluation_json_schema(),
-            )
+            ("translation_evaluation", evaluation_json_schema())
         } else {
-            (
-                "sentence_pair",
-                sentence_pair_json_schema(),
-            )
+            ("sentence_pair", sentence_pair_json_schema())
         };
         let schema = ResponseFormat::strict_schema(name, schema_value);
         let result = if self.capability.enabled() {

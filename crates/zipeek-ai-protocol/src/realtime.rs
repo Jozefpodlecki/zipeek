@@ -24,6 +24,8 @@ pub struct RealtimeMessage {
 pub enum RealtimeFormat {
     #[default]
     Text,
+    SentencePair,
+    TranslationEvaluation,
     ConversationPractice,
     StoryBuilder,
     ReadingComprehension,
@@ -49,14 +51,23 @@ impl RealtimeGenerationRequest {
         if self.messages.iter().any(|message| {
             message.content.trim().is_empty()
                 || message.content.len() > MAX_MESSAGE_BYTES
-                || message.content.chars().any(|character| character.is_control() && character != '\n')
+                || message
+                    .content
+                    .chars()
+                    .any(|character| character.is_control() && character != '\n')
         }) {
             return Err("Invalid realtime conversation message");
         }
-        if self.max_output_tokens.is_some_and(|value| value == 0 || value > 4096) {
+        if self
+            .max_output_tokens
+            .is_some_and(|value| value == 0 || value > 4096)
+        {
             return Err("Invalid realtime output token budget");
         }
-        if self.temperature.is_some_and(|value| !value.is_finite() || !(0.0..=2.0).contains(&value)) {
+        if self
+            .temperature
+            .is_some_and(|value| !value.is_finite() || !(0.0..=2.0).contains(&value))
+        {
             return Err("Invalid realtime temperature");
         }
         Ok(())
@@ -70,8 +81,12 @@ pub enum ClientFrame {
         request_id: String,
         request: RealtimeGenerationRequest,
     },
-    Cancel { request_id: String },
-    Ping { request_id: String },
+    Cancel {
+        request_id: String,
+    },
+    Ping {
+        request_id: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -100,7 +115,9 @@ impl ClientFrame {
         if id.is_empty()
             || id.len() > 64
             || !id.is_ascii()
-            || !id.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+            || !id
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
         {
             return Err("Invalid realtime request identifier");
         }
@@ -142,7 +159,10 @@ mod tests {
         assert_eq!(ClientFrame::parse(&start.encode().unwrap()), Ok(start));
         assert!(ClientFrame::parse(r#"{"type":"ping","request_id":"../x"}"#).is_err());
         assert!(ClientFrame::parse(r#"{"type":"ping","request_id":"ok","extra":1}"#).is_err());
-        assert!(ClientFrame::parse(r#"{"type":"start","request_id":"r","request":{"messages":[]}}"#).is_err());
+        assert!(
+            ClientFrame::parse(r#"{"type":"start","request_id":"r","request":{"messages":[]}}"#)
+                .is_err()
+        );
         let mut invalid = request();
         invalid.temperature = Some(f32::NAN);
         assert!(invalid.validate().is_err());
@@ -158,6 +178,9 @@ mod tests {
             text: "你好".into(),
         };
         let encoded = serde_json::to_string(&response).unwrap();
-        assert_eq!(serde_json::from_str::<ServerFrame>(&encoded).unwrap(), response);
+        assert_eq!(
+            serde_json::from_str::<ServerFrame>(&encoded).unwrap(),
+            response
+        );
     }
 }

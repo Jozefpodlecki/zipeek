@@ -12,6 +12,7 @@ pub mod exercise_types;
 pub mod image_scene;
 pub mod matching;
 pub mod prompts;
+pub mod realtime_response;
 pub mod sentence_analysis;
 pub mod sentence_insights;
 pub mod structured_schema;
@@ -298,11 +299,7 @@ pub fn parse_sentence_for_vocabulary(
         || solution
             .iter()
             .any(|tile| tile.trim().is_empty() || tile.chars().count() > 80)
-        || solution
-            .iter()
-            .collect::<BTreeSet<_>>()
-            .len()
-            < 2
+        || solution.iter().collect::<BTreeSet<_>>().len() < 2
     {
         return Err("Sentence cannot be represented as 3-16 usable answer tiles".to_owned());
     }
@@ -360,8 +357,8 @@ pub fn parse_evaluation(raw: &str) -> Result<Evaluation, String> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
     use super::*;
+    use std::collections::BTreeSet;
 
     const PAIR: &str = r#"{"chinese":"我坐地铁。","english":"I take the subway."}"#;
 
@@ -381,14 +378,7 @@ mod tests {
                 .iter()
                 .all(|word| set.vocabulary.contains(word))
         );
-        assert_eq!(
-            first
-                .vocabulary
-                .iter()
-                .collect::<BTreeSet<_>>()
-                .len(),
-            10
-        );
+        assert_eq!(first.vocabulary.iter().collect::<BTreeSet<_>>().len(), 10);
         assert_eq!(starter_set("travel").unwrap().vocabulary.len(), 7);
     }
 

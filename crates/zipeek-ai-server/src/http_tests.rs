@@ -680,7 +680,8 @@ async fn websocket_can_start_another_request_after_cancellation() {
         send_ws_text(
             &mut stream,
             &serde_json::json!({
-                "type": "start", "request_id": request_id, "prompt": "hello"
+                "type": "start", "request_id": request_id,
+                "request": { "messages": [{ "role": "user", "content": "hello" }] }
             })
             .to_string(),
         )

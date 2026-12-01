@@ -1,4 +1,4 @@
-use crate::services::practice_session_store::{ExerciseOutcome, ExerciseVerdict};
+﻿use crate::services::practice_session_store::{ExerciseOutcome, ExerciseVerdict};
 
 #[derive(Default, Debug, PartialEq, Eq)]
 pub(super) struct SummaryTotals {
@@ -62,7 +62,7 @@ mod tests {
         retried.attempts = 7;
         retried.mistakes = 3;
         retried.item_evidence.push(AssessmentEvidence {
-            capability: AssessmentCapability::VocabularyMeaningMatching,
+            item: None, recognition_validated: false, capability: AssessmentCapability::VocabularyMeaningMatching,
             target: "word".to_owned(),
             verdict: ExerciseVerdict::PartiallyCorrect,
             attempts: 7,
@@ -115,3 +115,4 @@ mod tests {
         assert_eq!(SummaryTotals::from_outcomes(&outcomes).mistakes, 65_535_000);
     }
 }
+

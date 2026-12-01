@@ -1,19 +1,19 @@
-use std::collections::{BTreeMap, HashMap};
+﻿use std::collections::{BTreeMap, HashMap};
 
 use super::evidence::{DAY_MS, DayRecord, eligible, validate};
 use super::model::{DailyStatus, DaySummary, EvidenceError, MistakeAllowance, RecognitionEvent, RecognitionProjection, RecognitionState};
 
 const ACQUISITION_DAYS: usize = 7;
 
-pub fn project_recognition(
-    events: &[RecognitionEvent],
+pub fn project_recognition<I: super::model::RecognitionIdentity>(
+    events: &[RecognitionEvent<I>],
     as_of_utc_ms: i64,
-) -> Result<RecognitionProjection, EvidenceError> {
-    let mut distinct = HashMap::<&str, &RecognitionEvent>::new();
-    let mut day_policies = BTreeMap::<(char, i64), MistakeAllowance>::new();
+) -> Result<RecognitionProjection<I>, EvidenceError> {
+    let mut distinct = HashMap::<&str, &RecognitionEvent<I>>::new();
+    let mut day_policies = BTreeMap::<(I, i64), MistakeAllowance>::new();
     for event in events {
         let day = validate(event)?;
-        match day_policies.insert((event.character, day), event.mistake_allowance) {
+        match day_policies.insert((event.character.clone(), day), event.mistake_allowance) {
             Some(previous) if previous != event.mistake_allowance => {
                 return Err(EvidenceError::InconsistentDayPolicy);
             }
@@ -39,15 +39,15 @@ pub fn project_recognition(
         (a.occurred_at_utc_ms, &a.attempt_id).cmp(&(b.occurred_at_utc_ms, &b.attempt_id))
     });
 
-    let mut states = BTreeMap::<char, RecognitionState>::new();
-    let mut grouped = BTreeMap::<char, BTreeMap<i64, Vec<&RecognitionEvent>>>::new();
+    let mut states = BTreeMap::<I, RecognitionState<I>>::new();
+    let mut grouped = BTreeMap::<I, BTreeMap<i64, Vec<&RecognitionEvent<I>>>>::new();
     let mut supporting_attempts = 0;
     let mut day_summaries = Vec::new();
     for event in ordered.iter().copied() {
         states
-            .entry(event.character)
+            .entry(event.character.clone())
             .or_insert_with(|| RecognitionState {
-                character: event.character,
+                character: event.character.clone(),
                 streak_days: 0,
                 acquired_at_utc_ms: None,
                 needs_review: false,
@@ -62,7 +62,7 @@ pub fn project_recognition(
         }
         let day = validate(event)?;
         grouped
-            .entry(event.character)
+            .entry(event.character.clone())
             .or_default()
             .entry(day)
             .or_default()
@@ -115,7 +115,7 @@ pub fn project_recognition(
                 .local_date
                 .clone();
             day_summaries.push(DaySummary {
-                character,
+                character: character.clone(),
                 local_date: local_date.clone(),
                 valid_correct: record.correct,
                 mistakes: record.mistakes,
@@ -161,3 +161,5 @@ pub fn project_recognition(
         supporting_attempts,
     })
 }
+
+

@@ -1,3 +1,4 @@
+use futures::future::{AbortHandle, Abortable};
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
@@ -31,10 +32,20 @@ pub(super) fn use_exercise_generation(
     let mounted = use_mut_ref(|| true);
     let active_session_id = use_mut_ref(|| session_id.clone());
     let generation_epoch = use_mut_ref(|| 0_u64);
-    *active_session_id.borrow_mut() = session_id;
+    let active_task = use_mut_ref(|| None::<AbortHandle>);
+    *active_session_id.borrow_mut() = session_id.clone();
     {
         let mounted = mounted.clone();
-        use_effect_with((), move |_| move || *mounted.borrow_mut() = false);
+        let active_task = active_task.clone();
+        use_effect_with(session_id, move |_| {
+            *mounted.borrow_mut() = true;
+            move || {
+                *mounted.borrow_mut() = false;
+                if let Some(task) = active_task.borrow_mut().take() {
+                    task.abort();
+                }
+            }
+        });
     }
     {
         let state = session.clone();
@@ -47,118 +58,137 @@ pub(super) fn use_exercise_generation(
         let mounted = mounted.clone();
         let active_session_id = active_session_id.clone();
         let generation_epoch = generation_epoch.clone();
+        let active_task = active_task.clone();
         use_effect_with(session.snapshot.clone(), move |snapshot| {
+            if !matches!(snapshot, Some(Ok(saved)) if saved.completed_at.is_none())
+                && let Some(task) = active_task.borrow_mut().take()
+            {
+                task.abort();
+            }
             if let Some(Ok(saved)) = snapshot {
                 let already_generating = saved
                     .steps
                     .iter()
                     .any(|step| matches!(&step.readiness, ExerciseReadiness::Generating));
-                if !already_generating {
-                    if let Some(next) = saved.pending_generation().next() {
-                        let mut started = saved.clone();
-                        let step_id = next.id.clone();
-                        let exercise_id = next.exercise_id.clone();
-                        let seed = next.instance_seed;
-                        if let Ok(attempt) = started.start_generation(&step_id) {
+                if !already_generating
+                    && saved.completed_at.is_none()
+                    && let Some(next) = saved.pending_generation().next()
+                {
+                    let mut started = saved.clone();
+                    let step_id = next.id.clone();
+                    let exercise_id = next.exercise_id.clone();
+                    let seed = next.instance_seed;
+                    if let Ok(attempt) = started.start_generation(&step_id) {
+                        let store = store.clone();
+                        if let Err(error) = store.save(&started) {
+                            state.dispatch(SessionAction::Replace(Some(Err(error))));
+                        } else {
+                            state.dispatch(SessionAction::Replace(Some(Ok(started.clone()))));
+                            let state = state.clone();
+                            let storage = storage.clone();
                             let store = store.clone();
-                            if let Err(error) = store.save(&started) {
-                                state.dispatch(SessionAction::Replace(Some(Err(error))));
-                            } else {
-                                state.dispatch(SessionAction::Replace(Some(Ok(started.clone()))));
-                                let state = state.clone();
-                                let storage = storage.clone();
-                                let store = store.clone();
-                                let word_queries = word_queries.clone();
-                                let image = image.clone();
-                                let ai_service = ai_service.clone();
-                                let preferences = preferences.clone();
-                                let vocabulary = started
-                                    .vocabulary
-                                    .iter()
-                                    .map(|(key, value)| (key.clone(), value.clone()))
-                                    .collect::<HashMap<_, _>>();
-                                let mounted = mounted.clone();
-                                let active_session_id = active_session_id.clone();
-                                let generation_epoch = generation_epoch.clone();
-                                let revision = {
-                                    let mut epoch = generation_epoch.borrow_mut();
-                                    *epoch = epoch.wrapping_add(1);
-                                    *epoch
-                                };
-                                spawn_local(async move {
-                                    let translation_ordinal = started
-                                        .steps
-                                        .iter()
-                                        .take_while(|step| step.id != step_id)
-                                        .filter(|step| step.exercise_id == "sentence-translation")
-                                        .count();
-                                    let matching_pairs = started
-                                        .exercise_configurations
-                                        .get("matching")
-                                        .and_then(|config| match config {
-                                            ExerciseConfiguration::Matching(options) => {
-                                                Some(options.pair_count)
-                                            }
-                                            _ => None,
-                                        });
-                                    let narrative = started
-                                        .exercise_configurations
-                                        .get(&exercise_id)
-                                        .and_then(|config| match config {
-                                            ExerciseConfiguration::StoryBuilder(settings) => Some(settings.0),
-                                            ExerciseConfiguration::ReadingComprehension(settings) => Some(settings.0),
-                                            ExerciseConfiguration::ConversationPractice(settings) => Some(settings.0),
-                                            _ => None,
-                                        })
-                                        .unwrap_or_default();
-                                    let image_options = started
-                                        .exercise_configurations
-                                        .get("image-vocabulary")
-                                        .and_then(|config| match config {
-                                            ExerciseConfiguration::ImageVocabulary(options) => {
-                                                Some(*options)
-                                            }
-                                            _ => None,
-                                        })
-                                        .unwrap_or_default();
-                                    let result = practice_generated::prepare(
-                                        practice_generated::GenerationRequest {
-                                            exercise_id: &exercise_id,
-                                            vocabulary: &vocabulary,
-                                            seed,
-                                            translation_direction: started.translation_direction(),
-                                            translation_ordinal,
-                                            matching_pairs,
-                                            narrative,
-                                            image_options,
-                                        },
-                                        practice_generated::GenerationServices {
-                                            word_queries: &word_queries,
-                                            preferences: &preferences,
-                                            image: &image,
-                                            ai_client: &ai_service,
-                                        },
-                                    )
-                                    .await;
-                                    if !*mounted.borrow()
-                                        || *generation_epoch.borrow() != revision
-                                        || active_session_id.borrow().as_str()
-                                            != started.id.as_str()
-                                    {
-                                        return;
-                                    }
-                                    let store = store.clone();
-                                    if let Some(result) = generation::reconcile_generation(
-                                        &store,
-                                        &started.id,
-                                        &step_id,
-                                        attempt,
-                                        result,
-                                    ) {
-                                        state.dispatch(SessionAction::Replace(Some(result)));
-                                    }
-                                });
+                            let word_queries = word_queries.clone();
+                            let image = image.clone();
+                            let ai_service = ai_service.clone();
+                            let preferences = preferences.clone();
+                            let vocabulary = started
+                                .vocabulary
+                                .iter()
+                                .map(|(key, value)| (key.clone(), value.clone()))
+                                .collect::<HashMap<_, _>>();
+                            let mounted = mounted.clone();
+                            let active_session_id = active_session_id.clone();
+                            let generation_epoch = generation_epoch.clone();
+                            let revision = {
+                                let mut epoch = generation_epoch.borrow_mut();
+                                *epoch = epoch.wrapping_add(1);
+                                *epoch
+                            };
+                            let (abort, registration) = AbortHandle::new_pair();
+                            if let Some(previous) = active_task.borrow_mut().replace(abort) {
+                                previous.abort();
                             }
+                            let operation = async move {
+                                let translation_ordinal = started
+                                    .steps
+                                    .iter()
+                                    .take_while(|step| step.id != step_id)
+                                    .filter(|step| step.exercise_id == "sentence-translation")
+                                    .count();
+                                let matching_pairs = started
+                                    .exercise_configurations
+                                    .get("matching")
+                                    .and_then(|config| match config {
+                                        ExerciseConfiguration::Matching(options) => {
+                                            Some(options.pair_count)
+                                        }
+                                        _ => None,
+                                    });
+                                let narrative = started
+                                    .exercise_configurations
+                                    .get(&exercise_id)
+                                    .and_then(|config| match config {
+                                        ExerciseConfiguration::StoryBuilder(settings) => {
+                                            Some(settings.0)
+                                        }
+                                        ExerciseConfiguration::ReadingComprehension(settings) => {
+                                            Some(settings.0)
+                                        }
+                                        ExerciseConfiguration::ConversationPractice(settings) => {
+                                            Some(settings.0)
+                                        }
+                                        _ => None,
+                                    })
+                                    .unwrap_or_default();
+                                let image_options = started
+                                    .exercise_configurations
+                                    .get("image-vocabulary")
+                                    .and_then(|config| match config {
+                                        ExerciseConfiguration::ImageVocabulary(options) => {
+                                            Some(*options)
+                                        }
+                                        _ => None,
+                                    })
+                                    .unwrap_or_default();
+                                let result = practice_generated::prepare(
+                                    practice_generated::GenerationRequest {
+                                        exercise_id: &exercise_id,
+                                        vocabulary: &vocabulary,
+                                        seed,
+                                        translation_direction: started.translation_direction(),
+                                        translation_ordinal,
+                                        matching_pairs,
+                                        narrative,
+                                        image_options,
+                                    },
+                                    practice_generated::GenerationServices {
+                                        word_queries: &word_queries,
+                                        preferences: &preferences,
+                                        image: &image,
+                                        ai_client: &ai_service,
+                                    },
+                                )
+                                .await;
+                                if !*mounted.borrow()
+                                    || *generation_epoch.borrow() != revision
+                                    || active_session_id.borrow().as_str() != started.id.as_str()
+                                {
+                                    return;
+                                }
+                                let store = store.clone();
+                                if let Some(result) = generation::reconcile_generation(
+                                    &store,
+                                    &started.id,
+                                    &step_id,
+                                    attempt,
+                                    result,
+                                ) {
+                                    state.dispatch(SessionAction::Replace(Some(result)));
+                                }
+                            };
+                            spawn_local(async move {
+                                let _ = Abortable::new(operation, registration).await;
+                            });
                         }
                     }
                 }

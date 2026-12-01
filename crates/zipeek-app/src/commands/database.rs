@@ -64,3 +64,7 @@ pub fn personal_storage_info(
 pub fn personal_storage_reveal(state: State<'_, NativeDatabase>) -> Result<(), CommandError> {
     Ok(state.reveal_personal_storage()?)
 }
+#[command]
+pub async fn learning_query(query: zipeek_db::learning::queries::LearningQuery, state: State<'_, NativeDatabase>) -> Result<Vec<Value>, CommandError> {
+    Ok(state.learning_query(query).await?)
+}

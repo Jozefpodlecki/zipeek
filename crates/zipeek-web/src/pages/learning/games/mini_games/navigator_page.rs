@@ -1,3 +1,5 @@
+﻿use crate::services::game_recording::use_game_recording;
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::{
@@ -91,6 +93,7 @@ fn game_session(props: &GameSessionProps) -> Html {
         use_reducer(move || NavigatorController(NavigatorState::from_rounds(initial_rounds)));
     let audio_error = use_state(|| None::<String>);
     let environment = use_app_environment();
+    let recording = use_game_recording(true,state.0.complete().then(||RecordedGameDetails::ListeningNavigator {direction_indices:state.0.rounds.clone(),mistakes:state.0.mistakes,final_position:state.0.position}));
     let on_move = {
         let state = state.clone();
         Callback::from(move |direction: Direction| state.dispatch(NavigatorAction::Move(direction)))
@@ -122,6 +125,7 @@ fn game_session(props: &GameSessionProps) -> Html {
     let game = &state.0;
     html! {
         <GameShell source={props.source.clone()} title="Listening Navigator" step={game.step} total={game.total()} mistakes={game.mistakes} notice={game.notice}>
+            {recording}
             if game.complete() {
                 <GameSummary rounds={game.total()} mistakes={game.mistakes} on_restart={on_restart} />
             } else {
@@ -154,3 +158,4 @@ mod tests {
         assert_eq!(reset.0, NavigatorState::default());
     }
 }
+

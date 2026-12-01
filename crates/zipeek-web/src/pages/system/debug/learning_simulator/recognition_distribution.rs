@@ -1,0 +1,82 @@
+use web_sys::HtmlInputElement;
+use yew::prelude::*;
+
+#[derive(Properties, PartialEq)]
+pub(super) struct RecognitionDistributionProps {
+    pub weights: [u8; 7],
+    pub on_change: Callback<(usize, usize)>,
+    pub on_preset: Callback<[u8; 7]>,
+}
+
+const PRESETS: [(&str, [u8; 7]); 3] = [
+    ("Early", [55, 20, 10, 6, 4, 3, 2]),
+    ("Balanced", [15, 15, 15, 15, 15, 15, 10]),
+    ("Advanced", [5, 5, 10, 15, 20, 20, 25]),
+];
+
+#[function_component(RecognitionDistribution)]
+pub(super) fn recognition_distribution(props: &RecognitionDistributionProps) -> Html {
+    html! {
+        <section data-recognition-distribution="" class="space-y-4 rounded-xl border border-line bg-surface p-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="space-y-1">
+                    <h4 class="text-sm font-semibold text-ink">{"Recognition distribution"}</h4>
+                    <p class="text-xs text-muted">{"Share of items at each qualifying day. Editing a day rebalances the others."}</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5" aria-label="Distribution presets">
+                    {for PRESETS.into_iter().map(|(name, weights)| {
+                        let on_preset = props.on_preset.clone();
+                        let onclick = Callback::from(move |_: MouseEvent| on_preset.emit(weights));
+                        let selected = props.weights == weights;
+                        html! {
+                            <button key={name} type="button" {onclick}
+                                aria-pressed={selected.to_string()}
+                                class={classes!(
+                                    "rounded-lg", "border", "px-3", "py-1.5", "text-xs", "font-medium",
+                                    "focus-visible:outline-2", "focus-visible:outline-accent",
+                                    if selected { "border-accent bg-accent-soft text-ink" } else { "border-line text-muted hover:bg-raised hover:text-ink" },
+                                )}>
+                                {name}
+                            </button>
+                        }
+                    })}
+                </div>
+            </div>
+            <div class="flex h-4 w-full overflow-hidden rounded-lg border border-line bg-raised" role="img"
+                aria-label={format!("Recognition distribution by qualifying day: {:?} percent", props.weights)}>
+                {for props.weights.iter().enumerate().map(|(index, weight)| html! {
+                    <div key={index}
+                        style={format!("width: {}%; opacity: {}", weight, 0.35 + index as f64 * 0.095)}
+                        class="min-w-0 border-r border-surface/50 bg-accent last:border-r-0"
+                        title={format!("Day {}: {}%", index + 1, weight)} />
+                })}
+            </div>
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+                {for props.weights.iter().enumerate().map(|(index, weight)| {
+                    let on_change = props.on_change.clone();
+                    let onchange = Callback::from(move |event: Event| {
+                        let element: HtmlInputElement = event.target_unchecked_into();
+                        if let Ok(value) = element.value().parse::<usize>() {
+                            on_change.emit((index, value.min(100)));
+                        }
+                    });
+                    let input_id = format!("recognition-day-{}", index + 1);
+                    html! {
+                        <div key={index} class="rounded-lg border border-line bg-raised p-3">
+                            <label for={input_id.clone()} class="block text-xs font-medium text-muted">{format!("Day {}", index + 1)}</label>
+                            <div class="mt-2 flex items-center gap-1">
+                                <input id={input_id} type="number" min="0" max="100" step="1"
+                                    value={weight.to_string()} {onchange}
+                                    class="w-full min-w-0 rounded-md border border-line bg-surface px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-accent" />
+                                <span class="text-xs text-muted">{"%"}</span>
+                            </div>
+                        </div>
+                    }
+                })}
+            </div>
+            <p class="text-right text-xs tabular-nums text-muted">
+                {format!("Total: {}%", props.weights.iter().map(|value| usize::from(*value)).sum::<usize>())}
+            </p>
+        </section>
+    }
+}

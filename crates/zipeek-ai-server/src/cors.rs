@@ -7,6 +7,9 @@ use axum::{
 };
 
 pub(super) fn valid_origin(origin: &str) -> bool {
+    if origin == "tauri://localhost" {
+        return true;
+    }
     let Some((scheme, authority)) = origin.split_once("://") else {
         return false;
     };
@@ -69,5 +72,10 @@ mod tests {
         }
         assert!(valid_origin("https://example.org"));
         assert!(valid_origin("http://127.0.0.1:1420"));
+        assert!(valid_origin("http://localhost:1421"));
+        assert!(valid_origin("http://tauri.localhost"));
+        assert!(valid_origin("tauri://localhost"));
+        assert!(!valid_origin("tauri://untrusted"));
+        assert!(!valid_origin("tauri://localhost/path"));
     }
 }

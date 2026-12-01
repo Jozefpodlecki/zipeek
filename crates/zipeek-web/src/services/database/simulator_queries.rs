@@ -1,4 +1,4 @@
-use serde::Deserialize;
+﻿use serde::Deserialize;
 use serde_json::json;
 use zipeek_core::Word;
 
@@ -10,6 +10,9 @@ pub struct SimulatorCharacter {
 }
 
 impl Database {
+    pub async fn simulator_radicals(&self,limit:usize)->Result<Vec<super::CourseRadical>,DbError> {
+        self.query("SELECT radical_number,radical_glyph FROM radicals ORDER BY radical_number LIMIT ?",vec![json!(limit)]).await
+    }
     pub async fn simulator_vocabulary(&self, limit: usize) -> Result<Vec<Word>, DbError> {
         self.words(
             r#"
@@ -58,3 +61,4 @@ impl Database {
         .await
     }
 }
+

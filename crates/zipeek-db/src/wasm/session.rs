@@ -1,17 +1,16 @@
 use wasm_bindgen_futures::spawn_local;
 
 use js_sys::Uint8Array;
-use wasm_bindgen::{JsCast, JsValue};
 
 use web_sys::Worker;
 
 use super::DbError;
-use super::duckdb_api::{AccessMode, AsyncDuckDb, DuckDbConnection, DuckDbModule};
+use super::duckdb_api::{AccessMode, DbConnection, DuckDb, DuckDbModule};
 use super::error::js_error;
 
 struct WorkerGuard {
     worker: Option<Worker>,
-    database: Option<AsyncDuckDb>,
+    database: Option<DuckDb>,
 }
 
 impl WorkerGuard {
@@ -30,9 +29,8 @@ impl WorkerGuard {
             .expect("Worker guard must own its worker")
     }
 
-    fn track(&mut self, database: &AsyncDuckDb) {
-        let value: &JsValue = database.as_ref();
-        self.database = Some(value.clone().unchecked_into());
+    fn track(&mut self, database: &DuckDb) {
+        self.database = Some(database.duplicate_for_cleanup());
     }
 
     fn release(mut self) -> Worker {
@@ -63,8 +61,8 @@ impl Drop for WorkerGuard {
 }
 
 pub struct DbSession {
-    pub db: AsyncDuckDb,
-    pub connection: DuckDbConnection,
+    pub db: DuckDb,
+    pub connection: DbConnection,
     worker: Worker,
     closed: bool,
 }
@@ -82,6 +80,7 @@ impl DbSession {
         let db = match module
             .void_logger()
             .and_then(|logger| module.async_duck_db(&logger, worker.worker().as_ref()))
+            .map(DuckDb::from_raw)
         {
             Ok(db) => db,
             Err(error) => {
@@ -158,10 +157,8 @@ impl Drop for DbSession {
         if self.closed {
             return;
         }
-        let connection_value: &JsValue = self.connection.as_ref();
-        let connection: DuckDbConnection = connection_value.clone().unchecked_into();
-        let db_value: &JsValue = self.db.as_ref();
-        let db: AsyncDuckDb = db_value.clone().unchecked_into();
+        let connection = self.connection.duplicate_for_cleanup();
+        let db = self.db.duplicate_for_cleanup();
         let worker = self.worker.clone();
         spawn_local(async move {
             if let Err(error) = connection.close_connection().await {

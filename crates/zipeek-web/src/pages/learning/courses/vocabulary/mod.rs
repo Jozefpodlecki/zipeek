@@ -34,12 +34,8 @@ const WORD_SET_SIZE: usize = COURSE_WORD_SET_SIZE;
 const CACHE_LIMIT: usize = 4;
 type WordCache = VecDeque<(usize, Rc<Vec<Word>>)>;
 
-fn word_set_name(title: &str, index: usize, total: usize) -> String {
-    if total == 1 {
-        title.to_owned()
-    } else {
-        format!("{title} ({}/{total})", index + 1)
-    }
+fn word_set_name(title: &str, index: usize) -> String {
+    format!("{title} - {}", index + 1)
 }
 
 fn cache_insert(cache: &mut WordCache, index: usize, words: Rc<Vec<Word>>) {
@@ -165,10 +161,9 @@ pub fn vocabulary_course_page() -> Html {
             if let (Some(course), RegionLoad::Ready(words)) =
                 (COURSES.get(state.selected), &state.load)
             {
-                let count = words.len().div_ceil(WORD_SET_SIZE);
                 if let Some(chunk) = words.chunks(WORD_SET_SIZE).nth(index) {
                     execute.emit(WordSetsCommand::CreateFromCourse {
-                        name: word_set_name(course.title, index, count),
+                        name: word_set_name(course.title, index),
                         word_ids: chunk.iter().map(|word| word.id.as_i32()).collect(),
                         source: CourseWordSetSource {
                             region_id: course.id,
@@ -198,14 +193,14 @@ mod tests {
 
     #[test]
     fn multiple_word_sets_have_stable_distinct_names() {
-        assert_eq!(word_set_name("Family", 0, 1), "Family");
-        assert_eq!(word_set_name("Family", 0, 3), "Family (1/3)");
-        assert_eq!(word_set_name("Family", 2, 3), "Family (3/3)");
+        assert_eq!(word_set_name("Family", 0), "Family - 1");
+        assert_eq!(word_set_name("Everyday actions", 1), "Everyday actions - 2");
+        assert_eq!(word_set_name("Family", 2), "Family - 3");
         assert_eq!(WORD_SET_SIZE, 200);
         for region in &COURSES {
             let total = region.readings.len().div_ceil(WORD_SET_SIZE);
             let names: BTreeSet<_> = (0..total)
-                .map(|index| word_set_name(region.title, index, total))
+                .map(|index| word_set_name(region.title, index))
                 .collect();
             assert_eq!(names.len(), total);
             assert!(names.iter().all(|name| name.chars().count() <= 64));

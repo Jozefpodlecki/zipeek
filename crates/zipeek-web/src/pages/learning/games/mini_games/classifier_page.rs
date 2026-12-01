@@ -1,3 +1,5 @@
+﻿use crate::services::game_recording::use_game_recording;
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::{
@@ -88,6 +90,7 @@ fn game_session(props: &GameSessionProps) -> Html {
     let initial_rounds = props.rounds.clone();
     let state =
         use_reducer(move || ClassifierController(ClassifierState::from_rounds(initial_rounds)));
+    let recording = use_game_recording(true,state.0.complete().then(||RecordedGameDetails::ClassifierMarket {question_indices:state.0.rounds.clone(),mistakes:state.0.mistakes}));
     let on_answer = {
         let state = state.clone();
         Callback::from(move |choice| state.dispatch(ClassifierAction::Answer(choice)))
@@ -99,6 +102,7 @@ fn game_session(props: &GameSessionProps) -> Html {
     let game = &state.0;
     html! {
         <GameShell source={props.source.clone()} title="Classifier Market" step={game.step} total={game.total()} mistakes={game.mistakes} notice={game.notice}>
+            {recording}
             if game.complete() {
                 <GameSummary rounds={game.total()} mistakes={game.mistakes} on_restart={on_restart} />
             } else {
@@ -131,3 +135,4 @@ mod tests {
         assert_eq!(reset.0, ClassifierState::default());
     }
 }
+

@@ -1,16 +1,16 @@
 mod backup;
+pub(crate) use backup::WordSetsBackupPage;
 mod feedback;
 mod manager;
-use self::{backup::WordSetBackup, feedback::WordSetMessages, manager::WordSetManager};
+use self::{feedback::WordSetMessages, manager::WordSetManager};
 use crate::hooks::{use_required_navigator, use_word_sets};
 use crate::route::Route;
-use web_sys::{HtmlInputElement, HtmlTextAreaElement};
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use crate::{
     components::WordSetsCommand,
-    reducers::word_sets::{WordSetsAction, WordSetsFeedback},
     services::word_sets,
 };
 
@@ -45,8 +45,6 @@ pub(crate) fn word_set_panel() -> Html {
         });
     }
 
-    let backup_text = use_state(String::new);
-
     let on_set_name = {
         let set_name = set_name.clone();
         Callback::from(move |event: InputEvent| {
@@ -68,64 +66,42 @@ pub(crate) fn word_set_panel() -> Html {
             renamed_set.set(String::new());
         })
     };
-    let on_delete = {
+    let on_request_delete = {
+        let confirm_delete = confirm_delete.clone();
+        Callback::from(move |_: MouseEvent| confirm_delete.set(true))
+    };
+    let on_cancel_delete = {
+        let confirm_delete = confirm_delete.clone();
+        Callback::from(move |()| confirm_delete.set(false))
+    };
+    let on_confirm_delete = {
         let sets = sets.clone();
         let confirm_delete = confirm_delete.clone();
         Callback::from(move |_: MouseEvent| {
             if *confirm_delete {
                 sets.execute.emit(WordSetsCommand::Delete);
                 confirm_delete.set(false);
-            } else {
-                confirm_delete.set(true);
             }
-        })
-    };
-    let on_export = {
-        let sets = sets.clone();
-        let backup_text = backup_text.clone();
-        Callback::from(move |_| {
-            if let Ok(saved) = &sets.state.sets {
-                match word_sets::export(saved) {
-                    Ok(raw) => {
-                        backup_text.set(raw);
-                        sets.state
-                            .dispatch(WordSetsAction::Feedback(WordSetsFeedback::Success(
-                                "Backup generated".into(),
-                            )));
-                    }
-                    Err(error) => sets
-                        .state
-                        .dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(error))),
-                }
-            }
-        })
-    };
-    let on_import = {
-        let sets = sets.clone();
-        let backup_text = backup_text.clone();
-        Callback::from(move |_| {
-            sets.execute
-                .emit(WordSetsCommand::Import((*backup_text).clone()))
-        })
-    };
-    let on_backup_text = {
-        let backup_text = backup_text.clone();
-        Callback::from(move |event: InputEvent| {
-            backup_text.set(event.target_unchecked_into::<HtmlTextAreaElement>().value())
         })
     };
     let on_reload = {
         let reload = sets.reload.clone();
         Callback::from(move |_| reload.emit(()))
     };
-    let target_word_content = sets.state.target.is_some().then(|| {
+    let selected_name = sets.state.target.as_ref().and_then(|id| {
+        sets.state.sets.as_ref().ok().and_then(|saved| word_sets::find(saved, id))
+    }).map(|set| set.name.clone());
+    let target_word_content = selected_name.as_ref().map(|name| {
         html! {
             <WordSetManager
+                selected_name={name.clone()}
                 renamed_set={(*renamed_set).clone()}
                 confirm_delete={*confirm_delete}
                 on_renamed_set={on_renamed_set}
                 {on_rename}
-                {on_delete}
+                {on_request_delete}
+                {on_cancel_delete}
+                {on_confirm_delete}
             />
         }
     });
@@ -137,11 +113,11 @@ pub(crate) fn word_set_panel() -> Html {
                 <button
                     type="button"
                     data-practice-selected-set=""
-                    class="min-h-10 rounded-lg bg-brand-action px-3 text-sm font-semibold text-white disabled:opacity-50"
+                    class="min-h-11 w-full rounded-lg bg-brand-action px-3 text-sm font-semibold text-white disabled:opacity-50"
                     onclick={open_selected_in_practice}
                     disabled={set.word_ids.is_empty()}
                 >
-                    {format!("Use {} in Practice", set.name)}
+                    {"Practice this set"}
                 </button>
             }
         } else {
@@ -152,7 +128,7 @@ pub(crate) fn word_set_panel() -> Html {
     };
     let saved_word_set_details = if let Ok(saved) = &sets.state.sets {
         html! {
-            <div class="space-y-1" role="group" aria-label="Available Word Sets">
+            <div class="space-y-1" role="group" aria-label="My Word Sets">
                 {for saved.iter().map(|set| {
                     let id = set.id.clone();
                     let chosen = sets.state.target.as_ref() == Some(&id);
@@ -171,11 +147,12 @@ pub(crate) fn word_set_panel() -> Html {
                             data-word-set-option={set.id.to_string()}
                             data-selected={chosen.to_string()}
                             aria-current={chosen.then_some("true")}
+                            title={set.name.clone()}
                             class={classes!("flex", "min-h-11", "w-full", "items-center", "justify-between", "gap-2", "rounded-lg", "px-3", "py-2", "text-left", "text-sm", "transition-colors", "hover:bg-raised", "focus-visible:ring-2", "focus-visible:ring-accent", if chosen { "bg-accent-soft" } else { "" })}
                             onclick={on_select}
                         >
-                            <span class="min-w-0 truncate">{&set.name}</span>
-                            <span class="shrink-0 text-xs text-muted">{format!("{} words", set.word_ids.len())}</span>
+                            <span class="min-w-0 break-words">{&set.name}</span>
+                            <span class="shrink-0 text-xs text-muted">{set.word_ids.len()}</span>
                         </button>
                     }
                 })}
@@ -187,12 +164,12 @@ pub(crate) fn word_set_panel() -> Html {
     html! {
         <aside
             data-component="word-set-panel"
-            class="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 shadow-sm backdrop-blur-xl sm:p-5 lg:sticky lg:top-4"
+            class="flex min-h-0 flex-col gap-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5"
         >
             <div class="flex items-center justify-between gap-2">
-                <h2 class="text-lg font-semibold">{"My sets"}</h2>
+                <h2 class="text-lg font-semibold">{"Word sets"}</h2>
             </div>
-            <form class="space-y-2" onsubmit={Callback::from({
+            <form class="flex items-center gap-2" onsubmit={Callback::from({
                 let sets = sets.clone();
                 let set_name = set_name.clone();
                 move |event: SubmitEvent| {
@@ -204,28 +181,19 @@ pub(crate) fn word_set_panel() -> Html {
                 }
             })}>
                 <label class="sr-only" for="new-word-set-name">{"New Word Set name"}</label>
-                <input id="new-word-set-name" data-new-word-set="" class="min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm" maxlength="64" value={(*set_name).clone()} oninput={on_set_name} placeholder="My vocabulary" />
-                <button type="submit" data-create-word-set="" class="inline-flex size-10 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50" aria-label="Create Word Set" title="New Word Set" disabled={sets.state.sets.is_err() || set_name.trim().is_empty()}>
+                <input id="new-word-set-name" data-new-word-set="" class="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm" maxlength="64" value={(*set_name).clone()} oninput={on_set_name} placeholder="My vocabulary" />
+                <button type="submit" data-create-word-set="" class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50" aria-label="Create Word Set" title="New Word Set" disabled={sets.state.sets.is_err() || set_name.trim().is_empty()}>
                     <Icon data={IconData::LUCIDE_PLUS} width="17px" height="17px" />
                 </button>
             </form>
             <WordSetMessages load_error={sets.state.sets.as_ref().err().cloned()} feedback={sets.state.feedback.clone()} on_reload={on_reload}/>
-            <div class="space-y-2" data-component="word-set-selector">
-                <nav data-word-set-options="" aria-label="Available Word Sets">
+            <div class="min-h-0 space-y-2" data-component="word-set-selector">
+                <nav data-word-set-options="" aria-label="My Word Sets" class="max-h-64 overflow-y-auto overscroll-contain pr-1 lg:max-h-[min(42vh,22rem)]">
                     {saved_word_set_details}
                 </nav>
             </div>
             {selected_word_set_details}
             {target_word_content}
-            <details class="rounded-lg border border-line p-3" data-word-set-data-tools="">
-                <summary class="flex cursor-pointer items-center gap-2 text-sm font-semibold">
-                    <Icon data={IconData::LUCIDE_SETTINGS} width="17px" height="17px" />
-                    {"Data tools"}
-                </summary>
-                <div class="mt-3">
-                    <WordSetBackup disabled={sets.state.sets.is_err()} backup_text={(*backup_text).clone()} {on_export} {on_import} {on_backup_text}/>
-                </div>
-            </details>
         </aside>
     }
 }

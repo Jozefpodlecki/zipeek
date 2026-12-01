@@ -1,4 +1,4 @@
-use std::error::Error as StdError;
+﻿use std::error::Error as StdError;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
@@ -21,6 +21,8 @@ use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
 use zipeek_db::native::{Connection, Environment, Parameters, StorageLocation};
 
 mod reset;
+use zipeek_db::learning::{schema, queries::LearningQuery};
+use zipeek_db::native::learning::NativeLearningRepository;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", content = "details", rename_all = "snake_case")]
@@ -46,6 +48,7 @@ enum Request {
     Query(String, Vec<Value>, mpsc::Sender<Result<Vec<Value>, String>>),
     CommitHistory(String, String, mpsc::Sender<Result<(), String>>),
     ReadHistory(mpsc::Sender<Result<Vec<HistoryRow>, String>>),
+    LearningQuery(LearningQuery, mpsc::Sender<Result<Vec<Value>, String>>),
     EraseHistory(mpsc::Sender<Result<(), String>>),
     ResetPersonal(mpsc::Sender<Result<(), String>>),
 }
@@ -173,6 +176,14 @@ impl NativeDatabase {
             .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
             .map_err(|_| DatabaseError::WorkerUnavailable)?
             .map_err(DatabaseError::Operation)
+    }
+
+    pub async fn learning_query(&self, query: LearningQuery) -> Result<Vec<Value>, DatabaseError> {
+        let (tx, rx) = mpsc::channel();
+        self.tx.send(Request::LearningQuery(query, tx)).map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv()).await
+            .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+            .map_err(|_| DatabaseError::WorkerUnavailable)?.map_err(DatabaseError::Operation)
     }
 
     pub async fn reset_personal_data(&self) -> Result<(), DatabaseError> {
@@ -325,8 +336,14 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
             Request::ReadHistory(reply) => {
                 let result = personal_connection(connections.as_ref())
                     .and_then(|connection| execute_json(connection,
-                        "SELECT session_id, evidence_json AS evidence FROM personal.practice_sessions ORDER BY session_id LIMIT 100001", &[]))
+                        "SELECT event_id AS session_id, evidence_json AS evidence FROM learning_events ORDER BY completed_at_ms DESC,event_id DESC LIMIT 100", &[]))
                     .and_then(|rows| rows.into_iter().map(|row| serde_json::from_value(row).map_err(|error| error.to_string())).collect());
+                let _ = reply.send(result);
+            }
+            Request::LearningQuery(query, reply) => {
+                let result = personal_connection(connections.as_ref()).and_then(|connection| {
+                    NativeLearningRepository::new(connection).query(query).map_err(|error|error.to_string())
+                });
                 let _ = reply.send(result);
             }
             Request::ResetPersonal(reply) => {
@@ -334,12 +351,7 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
                 let _ = reply.send(result);
             }
             Request::EraseHistory(reply) => {
-                let result = personal_connection(connections.as_ref()).and_then(|connection| {
-                    connection
-                        .execute("DELETE FROM personal.practice_sessions", Parameters::None)
-                        .map(|_| ())
-                        .map_err(|error| error.to_string())
-                });
+                let result = personal_connection(connections.as_ref()).and_then(|connection|NativeLearningRepository::new(connection).erase().map_err(|error|error.to_string()));
                 let _ = reply.send(result);
             }
         }
@@ -386,61 +398,14 @@ fn open_personal_connection(path: &Path) -> Result<Connection, String> {
     connection
         .execute(&format!("ATTACH '{escaped}' AS personal"), Parameters::None)
         .map_err(|error| error.to_string())?;
-    connection.execute("CREATE TABLE IF NOT EXISTS personal.practice_sessions (session_id VARCHAR PRIMARY KEY, evidence_json VARCHAR NOT NULL)", Parameters::None)
-        .map_err(|error| error.to_string())?;
+    connection.execute("USE personal", Parameters::None).map_err(|error| error.to_string())?;
+    for statement in schema::INITIALIZE.split(';').filter(|sql| !sql.trim().is_empty()) {
+        connection.execute(statement, Parameters::None).map_err(|error| error.to_string())?;
+    }
     Ok(connection)
 }
 
-fn commit_history(connection: &Connection, id: &str, evidence: &str) -> Result<(), String> {
-    if id.len() != 36
-        || !id.bytes().enumerate().all(|(i, byte)| {
-            if matches!(i, 8 | 13 | 18 | 23) {
-                byte == b'-'
-            } else {
-                byte.is_ascii_hexdigit()
-            }
-        })
-        || evidence.is_empty()
-        || evidence.len() > 512 * 1024
-    {
-        return Err("Invalid learning-history session or evidence size".into());
-    }
-    let document: Value = serde_json::from_str(evidence).map_err(|error| error.to_string())?;
-    if document["schema_version"] != 2
-        || document["session_id"] != id
-        || document["steps"].as_array().map_or(true, Vec::is_empty)
-    {
-        return Err("Invalid learning-history evidence".into());
-    }
-    let existing = execute_json(
-        connection,
-        "SELECT evidence_json AS evidence FROM personal.practice_sessions WHERE session_id = ?",
-        &[Value::String(id.into())],
-    )?;
-    if let Some(row) = existing.first() {
-        return if row["evidence"] == evidence {
-            Ok(())
-        } else {
-            Err("Conflicting existing session evidence".into())
-        };
-    }
-    let sql = bind_parameters(
-        "INSERT INTO personal.practice_sessions (session_id, evidence_json) VALUES (?, ?)",
-        &[Value::String(id.into()), Value::String(evidence.into())],
-    )?;
-    connection
-        .execute(&sql, Parameters::None)
-        .map_err(|error| error.to_string())?;
-    let stored = execute_json(
-        connection,
-        "SELECT evidence_json AS evidence FROM personal.practice_sessions WHERE session_id = ?",
-        &[Value::String(id.into())],
-    )?;
-    if stored.len() != 1 || stored[0]["evidence"] != evidence {
-        return Err("Committed learning-history evidence failed readback".into());
-    }
-    Ok(())
-}
+fn commit_history(connection: &Connection,id: &str,evidence: &str)->Result<(),String> { NativeLearningRepository::new(connection).record(id,evidence).map_err(|error|error.to_string()) }
 
 fn sql_literal(value: &Value) -> Result<String, String> {
     Ok(match value {
@@ -666,3 +631,7 @@ mod ipc_error_tests {
         );
     }
 }
+
+
+
+

@@ -1,3 +1,11 @@
+## Local AI sentence translation realtime (approved 2026-12-01)
+
+- [x] Connect UUID-backed sentence generation and evaluation to the Local AI realtime transport, retaining HTTP for other providers.
+- [x] Bound and validate response sequences, own cancellation/cleanup, and keep evaluation state in a reducer.
+- [x] Add actual AI-server-backed browser journeys for root and Pages with a test-owned deterministic backend.
+- [ ] Complete focused native/WASM checks, Chrome journeys, evidence review and source snapshot validation.
+- [ ] Run separate installed-GGUF and Tauri WebView acceptance; deterministic browser fixtures do not establish model quality or desktop acceptance.
+
 ## R711 Learning Simulator (approved, staged implementation)
 
 - [x] Add an isolated deterministic historical scenario engine and Diagnostics configuration/preview tab.

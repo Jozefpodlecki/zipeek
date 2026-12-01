@@ -23,6 +23,9 @@ pub mod charts;
 pub mod ai_configuration;
 
 #[cfg(target_arch = "wasm32")]
+pub mod text_socket;
+
+#[cfg(target_arch = "wasm32")]
 pub mod clipboard;
 
 #[cfg(target_arch = "wasm32")]

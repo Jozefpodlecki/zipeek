@@ -1,4 +1,4 @@
-use serde::de::DeserializeOwned;
+﻿use serde::de::DeserializeOwned;
 use serde_json::Value;
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
 
@@ -56,6 +56,9 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 
+    pub async fn learning_query(&self, query: zipeek_db::learning::queries::LearningQuery) -> Result<Vec<Value>, ServiceError> {
+        self.0.native()?.execute::<commands::LearningQueryCommand>(&commands::LearningQueryArguments { query }).await.map_err(ServiceError::from)
+    }
     pub async fn history_rows(&self) -> Result<Vec<HistoryRow>, ServiceError> {
         self.0
             .native()?
@@ -98,3 +101,4 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 }
+

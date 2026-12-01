@@ -168,3 +168,7 @@ Approved source modularization retains the saved-session host and single-quiz ex
 ## Direct stroke import approval (2026-11-30)
 
 The user approved direct per-character Hanzi Writer JSON import into DuckDB, source pinning and validation, dictionary-backed writing/reference lookup, removal of the combined browser JSON workflow and focused verification. Decomposition-source selection remains separate. See [the approved scope and data boundary](database-and-artifacts.md#direct-stroke-json-database-import-2026-11-30).
+
+## Local AI sentence translation realtime (2026-12-01)
+
+The user approved Local AI WebSocket generation/evaluation for UUID-backed Sentence translation and actual server-backed root/Pages browser coverage, with HTTP retained for other providers. See [the approved transport and data boundary](process-and-infra.md#local-ai-sentence-translation-realtime-2026-12-01).

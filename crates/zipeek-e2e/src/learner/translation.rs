@@ -3,8 +3,6 @@ use crate::page_objects::settings::select_section;
 use crate::js_scripts::translation::TRANSLATION_CONFIGURE_ENDPOINT_01;
 use crate::js_scripts::translation::TRANSLATION_CONFIGURE_ENDPOINT_02;
 use crate::js_scripts::translation::TRANSLATION_OPEN_FROM_PRACTICE_WITH_COUNT_01;
-use crate::js_scripts::translation::TRANSLATION_WAIT_FOR_PRACTICE_PROGRESS_01;
-use crate::js_scripts::translation::TRANSLATION_WAIT_FOR_QUESTION_01;
 use crate::page_objects::settings::Section;
 
 use crate::page_objects::WebElementQueryActions;
@@ -172,9 +170,12 @@ impl<'a> TranslationPage<'a> {
         driver
             .query_single("[data-practice-step-panel='vocabulary']")
             .await?;
-        driver
-            .query_single("[data-hsk-band='3:1'][aria-pressed='true']")
+        let selected_band = driver
+            .query_single("[data-vocabulary-panel='source'] [role='group'][aria-label$='levels'] button[aria-pressed='true']")
             .await?;
+        if selected_band.text().await? != "1" {
+            return Err("Translation setup must initially select HSK level 1".into());
+        }
         driver
             .query_single("[data-practice-continue]:not([disabled])")
             .await?
@@ -184,9 +185,9 @@ impl<'a> TranslationPage<'a> {
             .query_single("[data-translation-setup-count]")
             .await?;
         let label = match count {
-            0 => "Endless",
-            5 => "5 sentences",
-            10 => "10 sentences",
+            0 => "∞",
+            5 => "5",
+            10 => "10",
             _ => unreachable!(),
         };
         driver
@@ -225,7 +226,9 @@ impl<'a> TranslationPage<'a> {
             })
             .ok_or("Practice did not persist the translation plan")?;
         let expected_steps = if count == 0 { 2 } else { count };
-        if saved["translation_direction"].as_str() != Some(direction)
+        if saved["exercise_configurations"]["sentence-translation"]["settings"]["direction"]
+            .as_str()
+            != Some(direction)
             || saved["steps"]
                 .as_array()
                 .is_none_or(|steps| steps.len() != expected_steps)
@@ -401,7 +404,7 @@ impl<'a> TranslationPage<'a> {
             .await?
             .is_empty()
         {
-            "[data-generated-translation-next]"
+            "[data-generated-translation-next] [data-practice-continue]"
         } else {
             "[data-feedback-continue]"
         };
@@ -410,40 +413,25 @@ impl<'a> TranslationPage<'a> {
     }
 
     pub async fn wait_for_practice_progress(&self, question: usize) -> HarnessResult<()> {
-        let label = format!("Exercise {question} of 5");
-        let settled = self
-            .context
+        self.context
             .driver
-            .execute_async(
-                TRANSLATION_WAIT_FOR_PRACTICE_PROGRESS_01,
-                vec![serde_json::json!(label)],
+            .query_wait_single(
+                format!("[data-practice-exercise-frame][aria-label='Exercise {question} of 5']"),
+                Duration::from_secs(30),
+                Duration::from_millis(100),
             )
-            .await?
-            .convert::<bool>()?;
-        if !settled {
-            return Err(format!("Practice did not advance to exercise {question} in time").into());
-        }
+            .await?;
         Ok(())
     }
 
     pub async fn wait_for_question(&self, question: usize) -> HarnessResult<()> {
         let driver = &self.context.driver;
-        let current = format!("Exercise {question} of 5");
         if !driver
             .find_all_css("[data-practice-local-session]")
             .await?
             .is_empty()
         {
-            let question_visible = driver
-                .execute_async(
-                    TRANSLATION_WAIT_FOR_QUESTION_01,
-                    vec![serde_json::json!(current)],
-                )
-                .await?
-                .convert::<bool>()?;
-            if !question_visible {
-                return Err(format!("Translation did not reach {current} before timeout").into());
-            }
+            self.wait_for_practice_progress(question).await?;
             driver
                 .query_wait_first(
                     "[data-generated-translation] [data-bank-tile]",

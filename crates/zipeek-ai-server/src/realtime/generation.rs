@@ -1,13 +1,11 @@
 use std::sync::Arc;
 
-use tokio::sync::{mpsc, OwnedSemaphorePermit};
+use tokio::sync::{OwnedSemaphorePermit, mpsc};
 use zipeek_ai_core::{
     ChatMessage, ChatRole, GenerationBackend, GenerationCancellation, GenerationError,
     GenerationEvent, GenerationFormat, GenerationOptions, GenerationRequest,
 };
-use zipeek_ai_protocol::realtime::{
-    RealtimeFormat, RealtimeGenerationRequest, RealtimeRole,
-};
+use zipeek_ai_protocol::realtime::{RealtimeFormat, RealtimeGenerationRequest, RealtimeRole};
 
 pub(super) const MAX_DELTA_BYTES: usize = 2 * 1024;
 pub(super) const MAX_OUTPUT_BYTES: usize = 4 * 1024 * 1024;
@@ -47,6 +45,8 @@ fn generation_request(model: String, input: RealtimeGenerationRequest) -> Genera
     }
     let format = match input.format {
         RealtimeFormat::Text => GenerationFormat::Text,
+        RealtimeFormat::SentencePair => GenerationFormat::SentencePair,
+        RealtimeFormat::TranslationEvaluation => GenerationFormat::TranslationEvaluation,
         RealtimeFormat::ConversationPractice => GenerationFormat::ConversationPractice,
         RealtimeFormat::StoryBuilder => GenerationFormat::StoryBuilder,
         RealtimeFormat::ReadingComprehension => GenerationFormat::ReadingComprehension,
@@ -136,4 +136,42 @@ pub(super) fn spawn_generation(
             })
             .await;
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::generation_request;
+    use crate::contract_schema::schema_for;
+    use zipeek_ai_core::GenerationFormat;
+    use zipeek_ai_protocol::realtime::{
+        RealtimeFormat, RealtimeGenerationRequest, RealtimeMessage, RealtimeRole,
+    };
+
+    #[test]
+    fn translation_formats_select_the_existing_structured_contracts() {
+        for (format, expected) in [
+            (RealtimeFormat::SentencePair, GenerationFormat::SentencePair),
+            (
+                RealtimeFormat::TranslationEvaluation,
+                GenerationFormat::TranslationEvaluation,
+            ),
+        ] {
+            let request = generation_request(
+                "local-gguf".into(),
+                RealtimeGenerationRequest {
+                    messages: vec![RealtimeMessage {
+                        role: RealtimeRole::User,
+                        content: "Translate this sentence".into(),
+                    }],
+                    format,
+                    max_output_tokens: Some(512),
+                    temperature: Some(0.2),
+                },
+            );
+            assert_eq!(request.format, expected);
+            assert!(schema_for(&request.format).is_some());
+            assert_eq!(request.options.max_output_tokens, 512);
+            assert!(request.validate().is_ok());
+        }
+    }
 }

@@ -29,5 +29,5 @@ pub use simulator_queries::SimulatorCharacter;
 pub use word_queries::WordQueryService;
 
 pub use character_queries::{
-    CHARACTER_PAGE_SIZE, CharacterRegionPage, CourseCharacter, CourseRadical,
+    CHARACTER_PAGE_SIZE, REGION_COUNT, CharacterRegionPage, CourseCharacter, CourseRadical,
 };

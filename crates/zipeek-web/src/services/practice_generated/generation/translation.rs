@@ -1,7 +1,7 @@
 use zipeek_ai_protocol::{generation_messages_for_vocabulary, parse_sentence_for_vocabulary};
 use zipeek_exercises::translation::TranslationDirection;
 
-use crate::services::ai::AiRuntime;
+use crate::services::ai::{AiRuntime, TranslationTask};
 
 use super::{super::GeneratedInstance, vocabulary::sentence_vocabulary};
 use zipeek_core::Word;
@@ -30,7 +30,14 @@ pub(super) async fn generate(
 ) -> Result<GeneratedInstance, String> {
     let vocabulary = sentence_vocabulary(words, seed)?;
     let direction = configured_translation_direction(selected, ordinal)?;
-    let raw = ai.complete(url, model, generation_messages_for_vocabulary(&vocabulary, direction)).await?;
+    let raw = ai
+        .complete_sentence_exercise(
+            url,
+            model,
+            generation_messages_for_vocabulary(&vocabulary, direction),
+            TranslationTask::SentencePair,
+        )
+        .await?;
     let sentence = parse_sentence_for_vocabulary(&raw, &vocabulary, direction)?;
     Ok(GeneratedInstance::SentenceTranslation { sentence })
 }

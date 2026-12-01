@@ -1,4 +1,4 @@
-use std::{
+﻿use std::{
     cell::RefCell,
     fmt,
     rc::{Rc, Weak},
@@ -119,6 +119,7 @@ impl yew::Reducible for Revision {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct AppNotifications {
+    pub learning: Notifications,
     pub configuration: Notifications,
     pub navigation: Notifications,
     pub word_sets: Notifications,
@@ -194,3 +195,4 @@ mod tests {
         assert_eq!(Rc::new(Revision(u64::MAX)).reduce(()).0, 0);
     }
 }
+

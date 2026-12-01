@@ -26,7 +26,7 @@ pub(super) fn character_explorer(props: &ExplorerProps) -> Html {
         Callback::from(move |_: MouseEvent| on_page.emit(page + 1))
     };
     html! {
-        <section data-character-explorer="" class="min-w-0 overflow-hidden rounded-2xl border border-line bg-surface p-3 shadow-lg lg:h-[166px]">
+        <section data-character-explorer="" class="min-w-0 rounded-2xl border border-line bg-surface p-3 shadow-lg">
             <div class="flex items-center justify-between gap-2">
                 <h2 class="text-sm font-bold text-ink">{"Character Explorer"}</h2>
                 <div class="flex items-center gap-2">
@@ -42,9 +42,9 @@ pub(super) fn character_explorer(props: &ExplorerProps) -> Html {
             if let Some(message) = state.error() {
                 <p role="alert" class="mt-3 text-sm text-red-500">{message}</p>
             } else if let Some(page) = data {
-                <div class="mt-3 flex h-[105px] flex-wrap content-start gap-1 overflow-y-auto" aria-label="Characters in selected collection">
+                <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1" aria-label="Characters in selected collection">
                     {for page.characters.iter().map(|item| html! {
-                        <span key={item.character.clone()} title={format!("{} / U+{:X}", item.pinyin.as_deref().unwrap_or("Reading unavailable"), item.unicode_scalar)} class="rounded-md border border-line bg-raised px-2 py-1 text-lg text-ink">{&item.character}</span>
+                        <span key={item.character.clone()} title={format!("{} / U+{:X}", item.pinyin.as_deref().unwrap_or("Reading unavailable"), item.unicode_scalar)} class="rounded-md border border-line bg-raised px-1 py-1 text-center text-lg text-ink">{&item.character}</span>
                     })}
                 </div>
             } else {

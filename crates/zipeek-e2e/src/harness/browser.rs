@@ -37,7 +37,9 @@ async fn start_chrome() -> HarnessResult<WebDriver> {
     capabilities.add_arg("--disable-backgrounding-occluded-windows")?;
     capabilities.add_arg("--use-fake-device-for-media-stream")?;
     capabilities.add_arg("--use-fake-ui-for-media-stream")?;
-    let driver = WebDriver::managed(capabilities).await?;
+    let driver = WebDriver::managed(capabilities)
+        .offline_mode(var_os("ZIPEEK_E2E_OFFLINE").as_deref() == Some(OsStr::new("1")))
+        .await?;
 
     let setup = async {
         configure_timeouts(&driver).await?;
@@ -57,7 +59,9 @@ async fn start_firefox() -> HarnessResult<WebDriver> {
     if !visible_browser_requested(var_os("ZIPEEK_E2E_VISIBLE").as_deref()) {
         capabilities.set_headless()?;
     }
-    let driver = WebDriver::managed(capabilities).await?;
+    let driver = WebDriver::managed(capabilities)
+        .offline_mode(var_os("ZIPEEK_E2E_OFFLINE").as_deref() == Some(OsStr::new("1")))
+        .await?;
     let setup = async {
         configure_timeouts(&driver).await?;
         driver.set_window_rect(0, 0, 1280, 1000).await?;
@@ -78,9 +82,7 @@ mod tests {
     #[test]
     fn visible_browser_is_explicit_opt_in() {
         assert!(!visible_browser_requested(None));
-        assert!(!visible_browser_requested(Some(OsStr::new(
-            "true"
-        ))));
+        assert!(!visible_browser_requested(Some(OsStr::new("true"))));
         assert!(!visible_browser_requested(Some(OsStr::new("0"))));
         assert!(visible_browser_requested(Some(OsStr::new("1"))));
     }

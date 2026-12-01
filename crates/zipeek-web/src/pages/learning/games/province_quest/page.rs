@@ -1,3 +1,5 @@
+﻿use crate::services::game_recording::use_game_recording;
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use web_sys::HtmlSelectElement;
 use std::rc::Rc;
 
@@ -136,6 +138,7 @@ pub fn province_quest_page() -> Html {
         _ => (None, &empty_session),
     };
     let playing = matches!(&state.phase, GamePhase::Playing { .. });
+    let recording = use_game_recording(playing,matches!(game.phase,Phase::Complete).then(||RecordedGameDetails::ProvinceQuest {region_ids:game.questions.iter().map(|question|question.region_id.clone()).collect(),correct:game.round.saturating_sub(game.mistakes),answered:game.round}));
     let loading = matches!(&state.phase, GamePhase::Loading { .. });
     let error = match &state.phase {
         GamePhase::Failed(error) => Some(error.to_string()),
@@ -160,6 +163,7 @@ pub fn province_quest_page() -> Html {
     };
     html! {
         <main class="mx-auto flex h-full min-h-0 w-full max-w-7xl flex-col gap-2 overflow-y-auto lg:overflow-hidden" data-province-quest="">
+            {recording}
             <nav class="flex shrink-0 justify-end" aria-label="Game navigation">
                 <Link<Route> to={Route::Games} classes="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-accent" >
                     <Icon data={IconData::LUCIDE_ARROW_LEFT} width="18px" height="18px" />
@@ -235,3 +239,4 @@ pub fn province_quest_page() -> Html {
         </main>
     }
 }
+

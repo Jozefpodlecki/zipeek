@@ -1,5 +1,11 @@
 use zipeek_ai_protocol::sentence_analysis::SentenceAnalysis;
 
+#[derive(Clone, Copy)]
+pub(crate) enum TranslationTask {
+    SentencePair,
+    Evaluation,
+}
+
 #[derive(Clone)]
 pub(crate) struct AiConfiguration {
     pub url: String,

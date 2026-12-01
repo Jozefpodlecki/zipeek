@@ -23,6 +23,7 @@ wasm = [
 ]
 
 [dependencies]
+zipeek-pedagogy = { path = "../zipeek-pedagogy" }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -42,3 +43,4 @@ wasm-bindgen-futures = { workspace = true, optional = true }
 js-sys = { workspace = true , optional = true }
 serde-wasm-bindgen = { workspace = true , optional = true }
 web-sys = { workspace = true, optional = true, features = ["Window", "Document", "Url", "Worker", "Request", "RequestInit", "RequestCache", "AbortSignal", "Blob", "ReadableStream", "Response", "Crypto", "SubtleCrypto"] }
+

@@ -1,3 +1,4 @@
+﻿use zipeek_pedagogy::learning::LearningItem;
 use super::drag::use_pointer_drag;
 
 use super::super::{character::builder_bank, progress::VocabularyRoundResult};
@@ -179,6 +180,7 @@ pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
         let on_completed = props.on_completed.clone();
         let pending_advance = pending_advance.clone();
         let target = props.word.simplified.clone();
+        let learning_item = LearningItem::Vocabulary(props.word.id.as_i32());
         Callback::from(move |_| {
             if !matches!(state.phase, BuilderPhase::Reviewed { .. }) {
                 return;
@@ -191,7 +193,7 @@ pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
                     attempts: state.attempts,
                     mistakes: state.mistakes,
                     item_evidence: vec![AssessmentEvidence {
-                        capability: AssessmentCapability::CharacterSequenceConstruction,
+                        item: Some(learning_item.clone()), recognition_validated: false, capability: AssessmentCapability::CharacterSequenceConstruction,
                         target: target.clone(),
                         verdict: if !correct {
                             ExerciseVerdict::Incorrect
@@ -266,3 +268,5 @@ pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
         on_start_character_pointer,
     }
 }
+
+

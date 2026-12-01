@@ -1,10 +1,10 @@
-use super::learning_history::commit;
+﻿use super::learning_history::commit;
 use super::notifications::Notifications;
 
 use crate::preferences::Preferences;
 use zipeek_services::database::DatabaseService;
 
-use serde::Serialize;
+
 use web_sys::{Document, Storage};
 
 use crate::preferences::PreferencesStore;
@@ -40,56 +40,25 @@ pub(crate) fn set_recording_preference(
     Ok(())
 }
 
-#[derive(Serialize)]
-struct SessionEvidence<'a> {
-    schema_version: u8,
-    session_id: &'a str,
-    completed_at_ms: u64,
-    steps: Vec<StepEvidence<'a>>,
-}
-
-#[derive(Serialize)]
-struct StepEvidence<'a> {
-    step_id: &'a str,
-    exercise_id: &'a str,
-    outcome: &'a ExerciseOutcome,
-}
-
 pub(crate) fn encode_evidence(session: &PracticeSession) -> Result<String, PracticeSessionError> {
+    use zipeek_pedagogy::learning::{EventId,LearningAttempt,LearningEvent,LearningEventKind,RecordingSource,EVIDENCE_VERSION};
     session.validate()?;
-    if !session.is_completed() {
-        return Err(PracticeSessionError::NotReady);
-    }
-    let completed_at_ms = u64::try_from(
-        session
-            .completed_at
-            .ok_or(PracticeSessionError::InvalidResult)?
-            .timestamp_millis(),
-    )
-    .map_err(|_| PracticeSessionError::InvalidResult)?;
-    let steps = session
-        .steps
-        .iter()
-        .map(|step| {
-            Ok(StepEvidence {
-                step_id: &step.id,
-                exercise_id: &step.exercise_id,
-                outcome: step
-                    .outcome
-                    .as_ref()
-                    .ok_or(PracticeSessionError::InvalidResult)?,
-            })
+    if !session.is_completed() { return Err(PracticeSessionError::NotReady); }
+    let completed_at_ms = session.completed_at.ok_or(PracticeSessionError::InvalidResult)?.timestamp_millis();
+    let completed_at = super::learning_time::capture(completed_at_ms).map_err(PracticeSessionError::Storage)?;
+    let attempts = session.steps.iter().map(|step| {
+        let timestamp = step.finished_at.ok_or(PracticeSessionError::InvalidResult)?.timestamp_millis();
+        Ok(LearningAttempt {
+            id: EventId(step.id.clone()), exercise_id: step.exercise_id.clone(),
+            occurred_at: super::learning_time::capture(timestamp).map_err(PracticeSessionError::Storage)?,
+            outcome: step.outcome.clone().ok_or(PracticeSessionError::InvalidResult)?,
         })
-        .collect::<Result<Vec<_>, PracticeSessionError>>()?;
-    serde_json::to_string(&SessionEvidence {
-        schema_version: 2,
-        session_id: &session.id,
-        completed_at_ms,
-        steps,
-    })
-    .map_err(|_| PracticeSessionError::InvalidResult)
+    }).collect::<Result<Vec<_>,PracticeSessionError>>()?;
+    LearningEvent {
+        version:EVIDENCE_VERSION,id:EventId(session.id.clone()),started_at_ms:Some(session.created_at.timestamp_millis()),
+        completed_at,source:RecordingSource::Learner,context:None,activity:LearningEventKind::Practice { attempts },
+    }.encode().map_err(|_| PracticeSessionError::InvalidResult)
 }
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CompletionDisposition {
     Recorded,
@@ -211,3 +180,5 @@ mod tests {
         assert!(!evidence.contains("generated_instance"));
     }
 }
+
+

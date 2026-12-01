@@ -1,4 +1,4 @@
-use thiserror::Error;
+﻿use thiserror::Error;
 use zipeek_core::Word;
 
 use crate::services::database::{DbError, WordQueryService};
@@ -22,6 +22,8 @@ pub enum CatalogueError {
 pub struct SimulatorCatalogue {
     vocabulary: Vec<Word>,
     hanzi: Vec<String>,
+    grammar: Vec<(String,String)>,
+    radicals: Vec<crate::services::database::CourseRadical>,
 }
 
 impl SimulatorCatalogue {
@@ -46,7 +48,13 @@ impl SimulatorCatalogue {
         };
         Self::validate_count("vocabulary", configuration.vocabulary_items, vocabulary.len())?;
         Self::validate_count("hanzi", configuration.hanzi_items, hanzi.len())?;
-        Ok(Self { vocabulary, hanzi })
+        let grammar = (1..=100).filter_map(zipeek_pedagogy::grammar::course)
+            .flat_map(|course| course.points.iter().enumerate().map(move |(index,point)| (format!("{}:{}",course.id,index),point.label.to_owned())))
+            .collect::<Vec<_>>();
+        Self::validate_count("grammar", configuration.grammar_items,grammar.len())?;
+        let radicals=queries.simulator_radicals(configuration.radical_items).await?;
+        Self::validate_count("radical",configuration.radical_items,radicals.len())?;
+        Ok(Self { vocabulary, hanzi,grammar,radicals })
     }
 
     fn validate_count(
@@ -82,9 +90,27 @@ impl SimulatorCatalogue {
                 frequency: None,
             })
             .collect();
-        Self { vocabulary, hanzi }
+        Self { vocabulary, hanzi, grammar: Vec::new(),radicals:Vec::new() }
     }
 
+    pub fn study_sets(&self,seed:u64)->Vec<zipeek_pedagogy::learning::study_sets::CharacterStudySet> {
+        use zipeek_pedagogy::learning::study_sets::{CharacterStudySet,StudyItem,StudyKind};
+        let characters=self.hanzi.iter().map(|character|StudyItem {identity:character.clone(),glyph:character.clone(),answer:format!("Character {character}")}).collect::<Vec<_>>();
+        let radicals=self.radicals.iter().map(|radical|StudyItem {identity:radical.radical_number.to_string(),glyph:radical.radical_glyph.clone(),answer:format!("Radical {}",radical.radical_number)}).collect::<Vec<_>>();
+        [(StudyKind::Character,characters),(StudyKind::Radical,radicals)].into_iter().flat_map(|(kind,items)|items.chunks(100).enumerate().map(|(index,items)|CharacterStudySet {
+            id:format!("sim-{seed:016x}-{}-{index}",if kind==StudyKind::Character {"characters"}else{"radicals"}),
+            title:format!("{} study set {}",if kind==StudyKind::Character {"Character"}else{"Radical"},index+1),kind,items:items.to_vec(),
+        }).collect::<Vec<_>>()).collect()
+    }
+    pub fn learning_item(&self, attempt: &SimulatedAttempt) -> Result<zipeek_pedagogy::learning::LearningItem,CatalogueError> {
+        use zipeek_pedagogy::learning::LearningItem;
+        match attempt.subject {
+            LearningSubject::Vocabulary => self.vocabulary.get(attempt.item_index).map(|word| LearningItem::Vocabulary(word.id.as_i32())),
+            LearningSubject::Hanzi => self.hanzi.get(attempt.item_index).and_then(|value| value.chars().next()).map(LearningItem::Hanzi),
+            LearningSubject::Radical => self.radicals.get(attempt.item_index).and_then(|radical|u16::try_from(radical.radical_number).ok()).map(LearningItem::Radical),
+            LearningSubject::Grammar => self.grammar.get(attempt.item_index).map(|(id,_)| LearningItem::Grammar(id.clone())),
+        }.ok_or(CatalogueError::UnknownItem {subject:attempt.subject.label(),index:attempt.item_index})
+    }
     pub fn assessed_target(&self, attempt: &SimulatedAttempt) -> Result<Option<&str>, CatalogueError> {
         match attempt.subject {
             LearningSubject::Vocabulary => self
@@ -103,7 +129,8 @@ impl SimulatorCatalogue {
                     subject: "hanzi",
                     index: attempt.item_index,
                 }),
-            LearningSubject::Radical | LearningSubject::Grammar => Ok(None),
+            LearningSubject::Radical => self.radicals.get(attempt.item_index).map(|radical| Some(radical.radical_glyph.as_str())).ok_or(CatalogueError::UnknownItem {subject:"radical",index:attempt.item_index}),
+            LearningSubject::Grammar => self.grammar.get(attempt.item_index).map(|(_,label)| Some(label.as_str())).ok_or(CatalogueError::UnknownItem {subject:"grammar",index:attempt.item_index}),
         }
     }
 }
@@ -122,7 +149,7 @@ mod tests {
 
     #[test]
     fn unmapped_radicals_and_grammar_do_not_claim_item_assessments() {
-        let catalogue = SimulatorCatalogue { vocabulary: Vec::new(), hanzi: Vec::new() };
+        let catalogue = SimulatorCatalogue { vocabulary: Vec::new(), hanzi: Vec::new(), grammar: Vec::new(),radicals:Vec::new() };
         let attempt = SimulatedAttempt {
             subject: LearningSubject::Grammar,
             item_index: 0,
@@ -133,3 +160,5 @@ mod tests {
         assert_eq!(catalogue.assessed_target(&attempt).unwrap(), None);
     }
 }
+
+

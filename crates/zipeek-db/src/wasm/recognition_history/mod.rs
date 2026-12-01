@@ -1,4 +1,4 @@
-use super::duckdb_api::DuckDbConnection;
+use super::duckdb_api::DbConnection;
 use super::prepared::execute_prepared;
 
 use js_sys::Array;
@@ -10,7 +10,7 @@ use web_sys::Document;
 use super::DbError;
 use super::error::js_error;
 use super::personal_history::HistoryLock;
-use super::personal_storage::{PersonalDatabase, finish_session, run_transaction};
+use super::personal_storage::{PersonalDatabase, finish_session};
 use super::rows::table_rows;
 
 const MAX_BATCH_EVENTS: usize = 256;
@@ -72,7 +72,7 @@ use queries::*;
 use validation::{single_hanzi, valid_attempt_id, validate_batch};
 
 async fn recognition_rows(
-    connection: &DuckDbConnection,
+    connection: &DbConnection,
 ) -> Result<Vec<RecognitionRecord>, DbError> {
     let metadata = connection
         .query(TABLE_EXISTS)
@@ -109,33 +109,31 @@ async fn read_locked(document: &Document) -> Result<Vec<RecognitionRecord>, DbEr
 }
 
 async fn append_locked(document: &Document, entries: &[RecognitionRecord]) -> Result<(), DbError> {
-    let (database, session) = PersonalDatabase::open(document).await?;
+    let (database, mut session) = PersonalDatabase::open(document).await?;
     let written = async {
         session
             .connection
             .query(CREATE_TABLE)
             .await
             .map_err(|error| js_error("Creating recognition evidence table", error))?;
-        run_transaction(
-            &session.connection,
-            "Committing recognition evidence",
-            async {
-                for entry in entries {
+        let mut transaction = session.connection.begin_transaction().await?;
+        let operation = async {
+            for entry in entries {
                     let params = Array::new();
                     params.push(&JsValue::from_str(&entry.attempt_id));
                     params.push(&JsValue::from_str(&entry.evidence_json));
                     execute_prepared(
-                        &session.connection,
+                        transaction.connection(),
                         INSERT_EVIDENCE,
                         &params,
                         "Inserting recognition evidence",
                     )
                     .await?;
-                }
-                Ok::<(), DbError>(())
-            },
-        )
-        .await?;
+            }
+            Ok::<(), DbError>(())
+        }
+        .await;
+        transaction.complete(operation).await?;
         session
             .connection
             .query("CHECKPOINT")

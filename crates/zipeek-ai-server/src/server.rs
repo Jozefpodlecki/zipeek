@@ -1,6 +1,6 @@
-use std::io::Result as IoResult;
-use std::io::Error as IoError;
 use crate::realtime::upgrade;
+use std::io::Error as IoError;
+use std::io::Result as IoResult;
 
 use std::{net::SocketAddr, sync::Arc};
 
@@ -41,13 +41,20 @@ impl AiServer {
             allowed_origins: Arc::new(vec![
                 "http://localhost:1420".into(),
                 "http://127.0.0.1:1420".into(),
+                "http://localhost:1421".into(),
+                "http://127.0.0.1:1421".into(),
+                "http://tauri.localhost".into(),
+                "https://tauri.localhost".into(),
+                "tauri://localhost".into(),
             ]),
         })
     }
 
     pub fn with_allowed_origins(mut self, origins: Vec<String>) -> Result<Self, String> {
         if origins.iter().any(|origin| !valid_origin(origin)) {
-            return Err("allowed origins must be exact http(s) scheme://host[:port] values".into());
+            return Err(
+                "allowed origins must be exact HTTP(S) origins or tauri://localhost".into(),
+            );
         }
         self.allowed_origins = Arc::new(origins);
         Ok(self)

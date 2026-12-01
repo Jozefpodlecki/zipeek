@@ -46,6 +46,8 @@ pub enum ScenarioBuildError {
     InvalidRecognition,
     #[error("Recognition credits violate the per-session/day contract")]
     InvalidRecognitionDistribution,
+    #[error("Recognition stage allocation does not contain item {index}")]
+    InvalidStageAllocation { index: usize },
     #[error("Generated recognition streak is invalid")]
     InvalidRecognitionStreak,
     #[error("A qualifying day has no final assessment session")]

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+﻿use std::collections::HashMap;
 
 use crate::local_day_number;
 
@@ -18,9 +18,9 @@ pub(super) struct DayRecord {
 }
 
 impl DayRecord {
-    pub(super) fn record(
+    pub(super) fn record<I>(
         &mut self,
-        event: &RecognitionEvent,
+        event: &RecognitionEvent<I>,
         allowance: MistakeAllowance,
         earliest_qualification: Option<i64>,
     ) {
@@ -53,7 +53,7 @@ impl DayRecord {
     }
 }
 
-pub(super) fn eligible(event: &RecognitionEvent) -> bool {
+pub(super) fn eligible<I>(event: &RecognitionEvent<I>) -> bool {
     !event.assisted
         && event.session.completed
         && !event.evaluator_id.trim().is_empty()
@@ -65,12 +65,11 @@ pub(super) fn eligible(event: &RecognitionEvent) -> bool {
         }
 }
 
-pub(super) fn validate(event: &RecognitionEvent) -> Result<i64, EvidenceError> {
+pub(super) fn validate<I: super::model::RecognitionIdentity>(event: &RecognitionEvent<I>) -> Result<i64, EvidenceError> {
     if event.attempt_id.trim().is_empty()
         || event.session.session_id.trim().is_empty()
         || event.timezone_iana.trim().is_empty()
-        || event.character.is_whitespace()
-        || !(0x3400..=0x9fff).contains(&(event.character as u32))
+        || !event.character.valid_identity()
     {
         return Err(EvidenceError::InvalidAttempt);
     }
@@ -88,3 +87,5 @@ pub(super) fn validate(event: &RecognitionEvent) -> Result<i64, EvidenceError> {
     }
     Ok(day)
 }
+
+

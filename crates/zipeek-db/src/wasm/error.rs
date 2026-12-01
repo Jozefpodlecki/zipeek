@@ -43,6 +43,19 @@ pub enum DbError {
     },
     #[error("Cannot decode database response: {0}")]
     Decode(String),
+    #[error("DuckDB connection cannot begin a transaction while active or unusable")]
+    TransactionUnavailable,
+    #[error("Failed to begin DuckDB transaction: {source}")]
+    TransactionBegin { source: Box<DbError> },
+    #[error("Failed to commit DuckDB transaction: {source}")]
+    TransactionCommit { source: Box<DbError> },
+    #[error("Failed to roll back DuckDB transaction: {source}")]
+    TransactionRollback { source: Box<DbError> },
+    #[error("Transaction failed: {operation}; rollback also failed: {rollback}")]
+    TransactionCleanup {
+        operation: Box<DbError>,
+        rollback: Box<DbError>,
+    },
     #[error(transparent)]
     Manifest(#[from] DictionaryManifestError),
     #[error(transparent)]

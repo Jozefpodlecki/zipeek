@@ -1,3 +1,5 @@
+﻿use crate::services::game_recording::use_game_recording;
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 mod catalogue;
 mod round;
 
@@ -87,6 +89,7 @@ pub fn icon_pairs_page() -> Html {
         });
     }
 
+    let recording = use_game_recording(matches!(&*board,Some(BoardStatus::Ready(_))),match &*board {Some(BoardStatus::Ready(round)) if round.complete()=>Some(RecordedGameDetails::IconPairs {words:round.words.iter().map(|word|word.hanzi.to_owned()).collect(),matched_pairs:round.matched.len(),pair_attempts:round.attempts}),_=>None});
     let start = {
         let word_queries = word_queries.clone();
         let settings = settings.clone();
@@ -172,6 +175,7 @@ pub fn icon_pairs_page() -> Html {
     };
     html! {
         <main data-component="icon-pairs-game" class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-3 px-3 py-3 sm:px-4">
+            {recording}
             <header class="flex items-start justify-between gap-3">
                 <div class="space-y-1">
                     <h1 class="text-xl font-bold text-ink">{"Icon Pairs"}</h1>
@@ -307,3 +311,4 @@ mod tests {
         assert_eq!(selected.len(), 2);
     }
 }
+

@@ -1,4 +1,4 @@
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
+﻿use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
 
@@ -119,6 +119,7 @@ command!(ImageGenerate, "image_generate", Value, Value);
 command!(DatabaseOpen, "database_open", (), DatabaseInfo);
 command!(DatabaseQueryCommand, "database_query", DatabaseQuery, Value);
 command!(HistoryCommitCommand, "history_commit", HistoryCommit, ());
+command!(LearningQueryCommand, "learning_query", LearningQueryArguments, Vec<Value>);
 command!(HistoryRows, "history_rows", (), Vec<HistoryRow>);
 command!(HistoryErase, "history_erase", (), ());
 command!(
@@ -184,11 +185,11 @@ mod tests {
     fn database_query_arguments_preserve_arrays() {
         let args = DatabaseQuery {
             sql: "select ?".into(),
-            parameters: vec![serde_json::json!("朋友")],
+            parameters: vec![serde_json::json!("æœ‹å‹")],
         };
         assert_eq!(
             serde_json::to_value(args).expect("request"),
-            serde_json::json!({"sql":"select ?","parameters":["朋友"]})
+            serde_json::json!({"sql":"select ?","parameters":["æœ‹å‹"]})
         );
     }
 
@@ -201,3 +202,7 @@ mod tests {
         assert_eq!(info.size_bytes, Some(4096));
     }
 }
+
+#[derive(serde::Serialize)]
+pub struct LearningQueryArguments { pub query: zipeek_db::learning::queries::LearningQuery }
+

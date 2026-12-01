@@ -1,13 +1,13 @@
 use js_sys::Array;
 use wasm_bindgen::JsValue;
 
-use super::duckdb_api::DuckDbConnection;
+use super::duckdb_api::DbConnection;
 use super::error::js_error;
 use super::rows::table_rows;
 use super::{DbError, DuckDbError};
 
 pub(super) async fn execute_prepared(
-    connection: &DuckDbConnection,
+    connection: &DbConnection,
     sql: &str,
     parameters: &Array,
     operation: &'static str,

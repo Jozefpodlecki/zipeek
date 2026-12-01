@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use yew::Reducible;
 
-use crate::services::{character_sets::CharacterStudySet, database::CharacterRegionPage};
+use crate::services::{character_sets::CharacterStudySet, database::{CharacterRegionPage, REGION_COUNT}};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct RequestKey {
@@ -24,7 +24,6 @@ pub(super) struct CharactersState {
     pub load: RegionLoad,
     pub sets: Result<Vec<CharacterStudySet>, String>,
     pub feedback: Option<String>,
-    pub reviewing: Option<String>,
 }
 
 pub(super) enum Action {
@@ -35,8 +34,6 @@ pub(super) enum Action {
     LoadFailed { key: RequestKey, message: String },
     Acquired(Vec<CharacterStudySet>),
     AcquisitionFailed(String),
-    OpenReview(String),
-    CloseReview,
 }
 
 impl CharactersState {
@@ -47,7 +44,6 @@ impl CharactersState {
             load: RegionLoad::Loading,
             sets,
             feedback: None,
-            reviewing: None,
         }
     }
 
@@ -76,11 +72,10 @@ impl Reducible for CharactersState {
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         let mut next = (*self).clone();
         match action {
-            Action::SelectRegion(region) if region < 100 && region != next.region => {
+            Action::SelectRegion(region) if region < REGION_COUNT && region != next.region => {
                 next.region = region;
                 next.page = 0;
                 next.load = RegionLoad::Loading;
-                next.reviewing = None;
                 next.feedback = None;
             }
             Action::SelectPage(page) if page != next.page => {
@@ -103,12 +98,6 @@ impl Reducible for CharactersState {
             Action::AcquisitionFailed(message) => {
                 next.feedback = Some(message);
             }
-            Action::OpenReview(id) => {
-                next.reviewing = Some(id);
-            }
-            Action::CloseReview => {
-                next.reviewing = None;
-            }
             _ => return self,
         }
         Rc::new(next)
@@ -122,11 +111,9 @@ mod tests {
     #[test]
     fn region_navigation_resets_dependent_state() {
         let initial = Rc::new(CharactersState::new(Ok(Vec::new())));
-        let current = initial.reduce(Action::OpenReview("radical-1".into()));
-        let current = current.reduce(Action::SelectPage(3));
+        let current = initial.reduce(Action::SelectPage(3));
         let current = current.reduce(Action::SelectRegion(7));
         assert_eq!(current.key(), RequestKey { region: 7, page: 0 });
-        assert!(current.reviewing.is_none());
         assert!(matches!(current.load, RegionLoad::Loading));
     }
 

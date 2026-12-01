@@ -1,3 +1,5 @@
+﻿use crate::services::game_recording::use_game_recording;
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use super::{
     ai_content,
     setup::GameSetup,
@@ -39,6 +41,7 @@ struct DialoguePlayProps {
 fn dialogue_play(props: &DialoguePlayProps) -> Html {
     let initial = props.initial.clone();
     let state = use_reducer(move || GameController(initial));
+    let recording = use_game_recording(true,state.0.complete().then(||RecordedGameDetails::DialogueQuest {prompts:state.0.rounds.iter().map(|round|round.prompt.clone()).collect(),mistakes:state.0.mistakes}));
     let on_answer = {
         let state = state.clone();
         Callback::from(move |index: usize| state.dispatch(DialogueAction::Answer(index)))
@@ -49,6 +52,7 @@ fn dialogue_play(props: &DialoguePlayProps) -> Html {
     };
     html! {
         <section data-dialogue-quest="" class="mx-auto flex w-full max-w-3xl flex-col gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-8">
+            {recording}
             <header class="flex items-center justify-between gap-3">
                 <h1 class="text-2xl font-bold">{"Dialogue Quest"}</h1>
                 <button type="button" onclick={props.on_setup.clone()} class="rounded-lg border border-line px-4 py-2">{"Change setup"}</button>
@@ -165,3 +169,4 @@ pub fn dialogue_page() -> Html {
         </div>
     }
 }
+

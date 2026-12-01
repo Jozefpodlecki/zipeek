@@ -1,3 +1,5 @@
+﻿use crate::services::game_recording::use_game_recording;
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use crate::services::word_sets::find;
 use wasm_bindgen_futures::spawn_local;
 use chrono::Utc;
@@ -56,6 +58,7 @@ pub fn cloud_match_page() -> Html {
     let setup = use_reducer_eq(CloudSetupState::default);
     let pool = use_state(|| None::<CloudPoolResult>);
     let session = use_reducer_eq(CloudSession::default);
+    let recording = use_game_recording(session.game.is_some(),session.game.as_ref().filter(|game|game.finished).map(|game|RecordedGameDetails::CloudMatch {matched_pairs:game.matched_total as usize,score:game.score,mistakes:game.mistakes,timed_out_waves:game.timed_out_waves,best_combo:game.best_combo}));
     let available_sets = sets.state.sets.as_ref().ok();
     let word_ids = available_sets
         .and_then(|items| {
@@ -243,8 +246,10 @@ pub fn cloud_match_page() -> Html {
             data-state={if in_game { "playing" } else { "setup" }}
             class={if in_game {"fixed inset-0 z-[100] w-full min-h-dvh bg-[#11243d]"} else {"mx-auto flex w-full max-w-6xl flex-col gap-5 py-4"}}
         >
+            {recording}
             {cloud_match_navigation}
             {cloud_match_content}
         </main>
     }
 }
+

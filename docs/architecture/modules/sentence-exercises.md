@@ -16,9 +16,12 @@ In-progress UUID Practice records live under `zipeek.practice.session.v1.*` in b
 
 ## Tests
 
+Local AI generation and evaluation in the UUID-backed exercise use the realtime transport described in [AI server](ai-server.md#sentence-practice-realtime-transport). Its component keeps tile selection and evaluation state in one reducer. Clear becomes Cancel evaluation while a request is active; cancellation clears the answer without recording an outcome. Navigation cancels in-flight evaluation and generation. Model responses are fully accumulated and validated before entering domain or scoring state. Other providers retain HTTP, and the standalone free-text translator is outside this change.
+
 - Pure/unit tests near `zipeek-ai` generation and `crates/zipeek-web/src/services/practice_session_store/mod.rs` cover sampling, persisted direction, outcomes and Endless handling.
 - `crates/zipeek-e2e/src/harness/ai_fixture.rs` is the deterministic Rust API fixture.
 - `crates/zipeek-e2e/tests/translation_fixture.rs` tests generation, tile assembly, progression and interruption; `ai_learner.rs` is optional and requires LM Studio or a compatible provider.
+- `crates/zipeek-e2e/tests/translation_realtime.rs` tests the actual AI server WebSocket transport with a deterministic backend at root and Pages. It does not load a GGUF model. Execution evidence is recorded separately in CURRENT and completed history.
 
 Implementation detail and acceptance status: [current state](../../project-management/current.md), [E2E](../../archive-history/audits/e2e.md).
 

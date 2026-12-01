@@ -8,7 +8,7 @@ use web_sys::Document;
 use super::DbError;
 use super::error::js_error;
 use super::personal_history::HistoryLock;
-use super::personal_storage::{PersonalDatabase, finish_session, run_transaction};
+use super::personal_storage::{PersonalDatabase, finish_session};
 use super::prepared::execute_prepared;
 use super::session::DbSession;
 
@@ -127,28 +127,30 @@ async fn save_locked(
     run_id: &str,
     revision: u32,
 ) -> Result<SimulationCheckpoint, DbError> {
-    let (database, session) = PersonalDatabase::open(document).await?;
+    let (database, mut session) = PersonalDatabase::open(document).await?;
     let written = async {
         session
             .connection
             .query(CREATE_TABLE)
             .await
             .map_err(|error| js_error("Creating simulator table", error))?;
-        run_transaction(&session.connection, "Writing simulator revision", async {
+        let mut transaction = session.connection.begin_transaction().await?;
+        let operation = async {
             let params = Array::new();
             params.push(&JsValue::from_str(run_id));
             params.push(&JsValue::from_f64(revision as f64));
             params.push(&JsValue::from_str(&payload(run_id, revision)));
             execute_prepared(
-                &session.connection,
+                transaction.connection(),
                 UPSERT_CHECKPOINT,
                 &params,
                 "Writing simulator revision",
             )
             .await?;
             Ok::<(), DbError>(())
-        })
-        .await?;
+        }
+        .await;
+        transaction.complete(operation).await?;
         session
             .connection
             .query("CHECKPOINT")

@@ -1,4 +1,4 @@
-use std::{cell::Cell, rc::Rc};
+﻿use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -13,7 +13,6 @@ use crate::{
 mod details;
 mod explorer;
 mod mosaic;
-mod review;
 mod state;
 mod study_sets;
 
@@ -24,7 +23,10 @@ use state::{Action, CharactersState};
 
 #[function_component(CharactersCoursePage)]
 pub fn characters_course_page() -> Html {
-    let state = use_reducer(|| CharactersState::new(character_sets::read()));
+    let state = use_reducer(|| CharactersState::new(Ok(Vec::new())));
+    let environment = crate::hooks::use_app_environment();
+    let saved_sets = character_sets::use_character_study_sets();
+    { let state=state.clone(); use_effect_with((*saved_sets).clone(),move |sets| {if let Some(result)=sets {match result {Ok(sets)=>state.dispatch(Action::Acquired(sets.clone())),Err(error)=>state.dispatch(Action::AcquisitionFailed(error.clone()))}} ||()}); }
     let queries = use_word_query_service();
     let database_status = use_database_status();
 
@@ -68,32 +70,22 @@ pub fn characters_course_page() -> Html {
         Callback::from(move |page: usize| state.dispatch(Action::SelectPage(page)))
     };
     let on_acquire = {
-        let state = state.clone();
-        Callback::from(move |set: CharacterStudySet| {
-            let result = state.sets.as_ref().map_err(ToOwned::to_owned)
-                .and_then(|existing| character_sets::acquire(existing, set));
-            match result {
-                Ok(sets) => state.dispatch(Action::Acquired(sets)),
-                Err(message) => state.dispatch(Action::AcquisitionFailed(message)),
-            }
+        let state=state.clone();let database=environment.services.database();let document=environment.document.clone();let notifications=environment.notifications.learning.clone();
+        Callback::from(move |set:CharacterStudySet| {
+            let state=state.clone();let database=database.clone();let document=document.clone();let notifications=notifications.clone();
+            spawn_local(async move {match character_sets::acquire(&database,&document,set).await {
+                Ok(sets)=>{notifications.publish();state.dispatch(Action::Acquired(sets));}
+                Err(message)=>state.dispatch(Action::AcquisitionFailed(message)),
+            }});
         })
     };
-    let on_review = {
-        let state = state.clone();
-        Callback::from(move |id: String| state.dispatch(Action::OpenReview(id)))
-    };
-    let on_close_review = {
-        let state = state.clone();
-        Callback::from(move |_: MouseEvent| state.dispatch(Action::CloseReview))
-    };
-
     html! {
         <section data-component="characters-course" class="mx-auto flex w-full max-w-[1500px] flex-col gap-3 py-1 lg:h-full lg:min-h-0 lg:overflow-hidden">
             <CourseTrackNavigation active={CourseTrack::Characters} />
             <CourseWorkspace
                 mosaic={html! { <CharactersMosaic selected={state.region} on_select={on_select} /> }}
                 explorer={html! { <CharacterExplorer state={(*state).clone()} on_page={on_page} /> }}
-                details={html! { <CharacterDetails state={(*state).clone()} on_acquire={on_acquire} on_review={on_review} on_close_review={on_close_review} /> }}
+                details={html! { <CharacterDetails state={(*state).clone()} on_acquire={on_acquire} /> }}
             />
         </section>
     }
@@ -121,3 +113,4 @@ mod tests {
         assert_ne!(characters.id, radicals.id);
     }
 }
+

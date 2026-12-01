@@ -1,4 +1,4 @@
-use std::{collections::BTreeSet, rc::Rc};
+﻿use std::{collections::BTreeSet, rc::Rc};
 
 use zipeek_ai_protocol::sentence_analysis::VocabularyObservation;
 use zipeek_core::{HskLevel, Word, WordId};
@@ -23,6 +23,7 @@ impl WordQueryService {
         Self(Rc::new(database))
     }
 
+    pub async fn simulator_radicals(&self,limit:usize)->Result<Vec<super::CourseRadical>,DbError> {self.0.simulator_radicals(limit).await}
     pub async fn simulator_vocabulary(&self, limit: usize) -> Result<Vec<Word>, DbError> {
         self.0.simulator_vocabulary(limit).await
     }
@@ -168,3 +169,4 @@ impl PartialEq for WordQueryService {
         self.0 == other.0
     }
 }
+

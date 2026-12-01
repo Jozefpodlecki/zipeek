@@ -1,3 +1,4 @@
+﻿use zipeek_pedagogy::learning::LearningItem;
 use yew::prelude::*;
 use zipeek_core::Word;
 
@@ -80,6 +81,7 @@ pub(super) fn type_exercise(props: &TypeExerciseProps) -> Html {
         let on_completed = props.on_completed.clone();
         let answer = answer.clone();
         let target = props.word.simplified.clone();
+        let learning_item = LearningItem::Vocabulary(props.word.id.as_i32());
         let hint_visible = props.options.show_hint;
         Callback::from(move |_| {
             if let AnswerPhase::Reviewed { correct } = answer.phase {
@@ -97,7 +99,7 @@ pub(super) fn type_exercise(props: &TypeExerciseProps) -> Html {
                     attempts: answer.attempts,
                     mistakes: answer.mistakes,
                     item_evidence: vec![AssessmentEvidence {
-                        capability: type_assessment::capability(kind),
+                        item: Some(learning_item.clone()), recognition_validated: false, capability: type_assessment::capability(kind),
                         target: target.clone(),
                         verdict,
                         attempts,
@@ -159,3 +161,5 @@ pub(super) fn type_exercise(props: &TypeExerciseProps) -> Html {
         </div>
     }
 }
+
+

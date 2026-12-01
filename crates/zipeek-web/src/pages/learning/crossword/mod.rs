@@ -1,3 +1,5 @@
+﻿use crate::services::game_recording::use_game_recording;
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 mod gameplay;
 mod pinyin;
 mod pinyin_matches;
@@ -30,6 +32,7 @@ pub fn crossword_page() -> Html {
         CrosswordState::from_environment(&initial_environment, initial_session_id.as_deref())
     });
     let workflow = use_reducer(CrosswordWorkflow::default);
+    let recording = use_game_recording(session.game.is_some(),session.game.as_ref().filter(|game|game.finished()).map(|game|RecordedGameDetails::Crosswords {words:game.clues().iter().map(|clue|clue.answer.clone()).collect(),filled_cells:game.completed(),total_cells:game.total(),mistakes:game.mistakes}));
     let mounted = use_mut_ref(|| true);
     {
         let mounted = mounted.clone();
@@ -290,6 +293,7 @@ pub fn crossword_page() -> Html {
             data-state={if session.game.is_some() { "playing" } else if workflow.loading { "loading" } else { "setup" }}
             class="mx-auto flex w-full flex-col rounded-2xl border border-line bg-surface p-3 lg:fixed lg:inset-0 lg:z-20 lg:box-border lg:!m-0 lg:!h-dvh lg:!w-screen lg:!max-w-none lg:overflow-hidden lg:p-4"
         >
+            {recording}
             <header
                 class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line pb-3"
             >
@@ -333,3 +337,5 @@ pub fn crossword_page() -> Html {
         </section>
     }
 }
+
+

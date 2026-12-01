@@ -16,6 +16,12 @@ The E2E harness owns an isolated loopback AI fixture HTTP server and selects det
 
 Do not inject `window.ai_service` into production pages. That would add another global runtime dependency, bypass the real transport and CORS boundary, and risk leaking a test-only hook into a hosted build. For fast UI-only tests, add narrow test adapters at the existing application capability boundary, not an untyped browser global. Keep E2E scenario control on loopback and never expose fixture controls on the real AI server.
 
+## Sentence translation realtime coverage
+
+Set `ZIPEEK_E2E_OFFLINE=1` to use Thirtyfour's cached matching drivers without upstream version discovery. The normal managed-driver behavior remains the default. Chrome must be allowed to create its temporary profile and child processes; a sandbox tab crash is an infrastructure failure, not an exercise assertion.
+
+Sentence translation also has a dedicated `translation_realtime` integration target. Each scenario starts the production `zipeek-ai-server::AiServer` on an ephemeral loopback port with a test-owned translation backend, configures the saved `local-gguf` model, and uses real browser WebSockets. A test-only constructor observer records socket URLs and supports disconnect injection without replacing socket behavior. Backend observations verify typed requests and cooperative cancellation. Both root and `/zipeek/` suites cover generation/evaluation, both directions, malformed generation, evaluation failure/retry, explicit cancellation, navigation and disconnect/retry. These deterministic assessments are transport fixtures, not language-quality evidence. Run `cargo test --release --locked -p zipeek-e2e --test translation_realtime -- --test-threads=1 --nocapture`; retain actual execution results in task history. GGUF and Tauri WebView acceptance remain separate.
+
 ## Runtime flow
 
 1. Start the test suite's HTTP and fixture servers and create `target/e2e/<suite>-<pid>-<timestamp>`.

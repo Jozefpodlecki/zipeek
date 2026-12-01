@@ -1,162 +1,126 @@
-use thiserror::Error;
-use wasm_bindgen::{JsCast, closure::Closure};
-use web_sys::{Event, MessageEvent, Url, WebSocket};
-use yew::Callback;
-use zipeek_ai_protocol::realtime::{
-    ClientFrame, RealtimeGenerationRequest, ServerFrame,
+use std::{cell::RefCell, rc::Rc};
+
+use futures::{
+    channel::oneshot,
+    future::{Either, select},
 };
+use gloo::timers::callback::Timeout;
+use zipeek_ai_protocol::{
+    realtime::{ClientFrame, RealtimeFormat, RealtimeGenerationRequest, RealtimeMessage},
+    realtime_response::RealtimeResponse,
+};
+use zipeek_browser::text_socket::{TextSocket, TextSocketEvent};
 
-use super::AiRuntime;
+use super::{AiRuntime, TranslationTask};
 
-#[derive(Clone, Debug, Error, PartialEq, Eq)]
-pub(crate) enum RealtimeClientError {
-    #[error("Invalid AI endpoint URL")]
-    InvalidEndpoint,
-    #[error("Realtime requires an HTTP(S) AI endpoint")]
-    UnsupportedEndpointProtocol,
-    #[error("Unable to open local AI realtime connection")]
-    ConnectionFailed,
-    #[error("Realtime response is not a text frame")]
-    NonTextFrame,
-    #[error("Invalid realtime response frame")]
-    InvalidServerFrame,
-    #[error("Realtime transport failed")]
-    TransportFailed,
-    #[error("Realtime connection is not open")]
-    ConnectionNotOpen,
-    #[error("Invalid realtime request: {0}")]
-    InvalidRequest(&'static str),
-    #[error("Failed to send realtime request")]
-    SendFailed,
+struct RealtimeRequest {
+    socket: TextSocket,
+    request_id: String,
+    completed: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum RealtimeEvent {
-    Connected,
-    Frame(ServerFrame),
-    Disconnected,
-    Error(RealtimeClientError),
-}
-
-pub(crate) struct AiRealtimeClient {
-    socket: WebSocket,
-    on_open: Closure<dyn FnMut(Event)>,
-    on_message: Closure<dyn FnMut(MessageEvent)>,
-    on_error: Closure<dyn FnMut(Event)>,
-    on_close: Closure<dyn FnMut(Event)>,
-}
-
-impl AiRealtimeClient {
-    pub(crate) fn connect(
-        endpoint: &str,
-        events: Callback<RealtimeEvent>,
-    ) -> Result<Self, RealtimeClientError> {
-        let url = realtime_url(endpoint)?;
-        let socket = WebSocket::new(&url).map_err(|_| RealtimeClientError::ConnectionFailed)?;
-
-        let on_open = {
-            let events = events.clone();
-            Closure::<dyn FnMut(Event)>::new(move |_| events.emit(RealtimeEvent::Connected))
-        };
-        let on_message = {
-            let events = events.clone();
-            Closure::<dyn FnMut(MessageEvent)>::new(move |message: MessageEvent| {
-                let result = decode_server_frame(&message);
-                match result {
-                    Ok(frame) => events.emit(RealtimeEvent::Frame(frame)),
-                    Err(error) => events.emit(RealtimeEvent::Error(error)),
-                }
-            })
-        };
-        let on_error = {
-            let events = events.clone();
-            Closure::<dyn FnMut(Event)>::new(move |_| {
-                events.emit(RealtimeEvent::Error(RealtimeClientError::TransportFailed));
-            })
-        };
-        let on_close = Closure::<dyn FnMut(Event)>::new(move |_| {
-            events.emit(RealtimeEvent::Disconnected);
-        });
-
-        socket.set_onopen(Some(on_open.as_ref().unchecked_ref()));
-        socket.set_onmessage(Some(on_message.as_ref().unchecked_ref()));
-        socket.set_onerror(Some(on_error.as_ref().unchecked_ref()));
-        socket.set_onclose(Some(on_close.as_ref().unchecked_ref()));
-
-        Ok(Self {
-            socket,
-            on_open,
-            on_message,
-            on_error,
-            on_close,
-        })
-    }
-
-    pub(crate) fn start(
-        &self,
-        request_id: String,
-        request: RealtimeGenerationRequest,
-    ) -> Result<(), RealtimeClientError> {
-        self.send(&ClientFrame::Start { request_id, request })
-    }
-
-    pub(crate) fn cancel(&self, request_id: String) -> Result<(), RealtimeClientError> {
-        self.send(&ClientFrame::Cancel { request_id })
-    }
-
-    pub(crate) fn ping(&self, request_id: String) -> Result<(), RealtimeClientError> {
-        self.send(&ClientFrame::Ping { request_id })
-    }
-
-    fn send(&self, frame: &ClientFrame) -> Result<(), RealtimeClientError> {
-        if self.socket.ready_state() != WebSocket::OPEN {
-            return Err(RealtimeClientError::ConnectionNotOpen);
-        }
-
-        let encoded = frame.encode().map_err(RealtimeClientError::InvalidRequest)?;
-        self.socket
-            .send_with_str(&encoded)
-            .map_err(|_| RealtimeClientError::SendFailed)
-    }
-}
-
-impl Drop for AiRealtimeClient {
+impl Drop for RealtimeRequest {
     fn drop(&mut self) {
-        self.socket.set_onopen(None);
-        self.socket.set_onmessage(None);
-        self.socket.set_onerror(None);
-        self.socket.set_onclose(None);
-        let _ = self.socket.close();
+        if self.completed {
+            return;
+        }
+        if let Ok(frame) = (ClientFrame::Cancel {
+            request_id: self.request_id.clone(),
+        })
+        .encode()
+        {
+            let _ = self.socket.send(&frame);
+        }
     }
-}
-
-fn decode_server_frame(message: &MessageEvent) -> Result<ServerFrame, RealtimeClientError> {
-    let raw: String = message
-        .data()
-        .as_string()
-        .ok_or(RealtimeClientError::NonTextFrame)?;
-    serde_json::from_str(&raw).map_err(|_| RealtimeClientError::InvalidServerFrame)
-}
-
-fn realtime_url(endpoint: &str) -> Result<String, RealtimeClientError> {
-    let url = Url::new(endpoint).map_err(|_| RealtimeClientError::InvalidEndpoint)?;
-    match url.protocol().as_str() {
-        "http:" => url.set_protocol("ws:"),
-        "https:" => url.set_protocol("wss:"),
-        _ => return Err(RealtimeClientError::UnsupportedEndpointProtocol),
-    }
-    url.set_pathname("/v1/realtime");
-    url.set_search("");
-    url.set_hash("");
-    Ok(url.href())
 }
 
 impl AiRuntime {
-    pub(crate) fn connect_realtime(
+    pub(super) async fn complete_realtime_translation(
         &self,
         endpoint: &str,
-        events: Callback<RealtimeEvent>,
-    ) -> Result<AiRealtimeClient, RealtimeClientError> {
-        AiRealtimeClient::connect(endpoint, events)
+        messages: Vec<serde_json::Value>,
+        task: TranslationTask,
+    ) -> Result<String, String> {
+        let messages = messages
+            .into_iter()
+            .map(serde_json::from_value::<RealtimeMessage>)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| "Invalid Local AI translation messages")?;
+        let request_id = uuid::Uuid::now_v7().to_string();
+        let request = RealtimeGenerationRequest {
+            messages,
+            format: match task {
+                TranslationTask::SentencePair => RealtimeFormat::SentencePair,
+                TranslationTask::Evaluation => RealtimeFormat::TranslationEvaluation,
+            },
+            max_output_tokens: Some(512),
+            temperature: Some(0.2),
+        };
+        let start = ClientFrame::Start {
+            request_id: request_id.clone(),
+            request,
+        }
+        .encode()
+        .map_err(str::to_owned)?;
+        let (opened, open_result) = oneshot::channel();
+        let (finished, result) = oneshot::channel();
+        let opened = Rc::new(RefCell::new(Some(opened)));
+        let finished = Rc::new(RefCell::new(Some(finished)));
+        let response = Rc::new(RefCell::new(RealtimeResponse::new(request_id.clone())));
+        let socket = TextSocket::connect_local(endpoint, move |event| {
+            if finished.borrow().is_none() {
+                return;
+            }
+            let outcome = match event {
+                TextSocketEvent::Open => {
+                    if let Some(sender) = opened.borrow_mut().take() {
+                        let _ = sender.send(());
+                    }
+                    None
+                }
+                TextSocketEvent::Message(raw) => match response.borrow_mut().accept(&raw) {
+                    Ok(Some(text)) => Some(Ok(text)),
+                    Ok(None) => None,
+                    Err(error) => Some(Err(error)),
+                },
+                TextSocketEvent::Closed => Some(Err(
+                    "Local AI realtime connection closed before completion".into(),
+                )),
+                TextSocketEvent::Failed => Some(Err(
+                    "Local AI realtime connection failed. Start Local AI in Settings and retry"
+                        .into(),
+                )),
+            };
+            if let Some(outcome) = outcome {
+                opened.borrow_mut().take();
+                if let Some(sender) = finished.borrow_mut().take() {
+                    let _ = sender.send(outcome);
+                }
+            }
+        })?;
+        let mut active = RealtimeRequest {
+            socket,
+            request_id,
+            completed: false,
+        };
+        let operation = async {
+            open_result
+                .await
+                .map_err(|_| "Local AI realtime connection failed".to_owned())?;
+            active.socket.send(&start)?;
+            result
+                .await
+                .map_err(|_| "Local AI realtime response was interrupted".to_owned())?
+        };
+        let (expired, timeout) = oneshot::channel();
+        let _timer = Timeout::new(120_000, move || {
+            let _ = expired.send(());
+        });
+        let result = match select(Box::pin(operation), timeout).await {
+            Either::Left((result, _)) => result,
+            Either::Right(_) => Err("Local AI translation timed out. Retry the exercise".into()),
+        };
+        active.completed = result.is_ok();
+        result
     }
 }

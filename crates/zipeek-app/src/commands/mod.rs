@@ -1,4 +1,4 @@
-use crate::shutdown;
+﻿use crate::shutdown;
 
 mod ai;
 mod database;
@@ -32,7 +32,9 @@ pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + 
         database::database_query,
         database::history_commit,
         database::history_rows,
+        database::learning_query,
         database::history_erase,
         database::personal_data_reset,
     ]
 }
+

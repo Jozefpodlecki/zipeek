@@ -1,4 +1,6 @@
 pub(crate) mod learning_simulator_task;
+mod character_study_review;
+pub(crate) use character_study_review::CharacterReview;
 mod palette_preview;
 pub(crate) use palette_preview::PalettePreview;
 mod hsk_preferences_selector;
@@ -70,3 +72,4 @@ pub use settings::SettingsWidget;
 pub(crate) use setup_choice::SetupChoice;
 
 pub(crate) use ai_stream_progress::AiStreamProgress;
+pub(crate) mod course_learning_progress;

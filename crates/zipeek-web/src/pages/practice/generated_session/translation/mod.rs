@@ -1,3 +1,8 @@
+mod state;
+
+use futures::future::{AbortHandle, Abortable};
+use state::{TranslationAction, TranslationState};
+
 use super::super::{
     feedback::{ExercisePrimaryAction, ExerciseReview, FeedbackVerdict},
     instruction::InstructionIcon,
@@ -5,7 +10,7 @@ use super::super::{
 };
 use super::order;
 use crate::hooks::use_app_environment;
-use crate::services::{ai, translation_instance::canonical_tile_positions};
+use crate::services::{ai::TranslationTask, translation_instance::canonical_tile_positions};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_ai_protocol::{
@@ -23,37 +28,32 @@ pub(super) struct TranslationPracticeProps {
 #[function_component(TranslationPractice)]
 pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
     let ai_client = use_app_environment().ai;
-    let selected = use_state(Vec::<usize>::new);
-    let evaluation = use_state(|| None::<Result<Evaluation, String>>);
-    let evaluating = use_state(|| false);
-    let checked = (*evaluation).as_ref().is_some_and(Result::is_ok);
-    let evaluation_version = use_mut_ref(|| 0_u64);
+    let state = use_reducer(TranslationState::default);
+    let active_task = use_mut_ref(|| None::<AbortHandle>);
+    let checked = state.checked();
+    let evaluating = state.busy();
+    let selected = &state.selected;
+    let evaluation = &state.evaluation;
     {
-        let evaluation_version = evaluation_version.clone();
-        let selected = selected.clone();
-        let evaluation = evaluation.clone();
-        let evaluating = evaluating.clone();
+        let state = state.clone();
+        let active_task = active_task.clone();
         use_effect_with((props.sentence.clone(), props.seed), move |_| {
-            selected.set(Vec::new());
-            evaluation.set(None);
-            evaluating.set(false);
+            state.dispatch(TranslationAction::Reset);
             move || {
-                let mut version = evaluation_version.borrow_mut();
-                *version = version.wrapping_add(1);
+                if let Some(task) = active_task.borrow_mut().take() {
+                    task.abort();
+                }
             }
         });
     }
     let reset = {
-        let selected = selected.clone();
-        let evaluation = evaluation.clone();
-        let evaluating = evaluating.clone();
-        let evaluation_version = evaluation_version.clone();
+        let state = state.clone();
+        let active_task = active_task.clone();
         Callback::from(move |_: MouseEvent| {
-            let mut version = evaluation_version.borrow_mut();
-            *version = version.wrapping_add(1);
-            selected.set(Vec::new());
-            evaluation.set(None);
-            evaluating.set(false);
+            if let Some(task) = active_task.borrow_mut().take() {
+                task.abort();
+            }
+            state.dispatch(TranslationAction::Reset);
         })
     };
     let sentence = &props.sentence;
@@ -85,61 +85,55 @@ pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
         .expect("validated generated translation must have a direction");
     let check = {
         let ai_client = ai_client.clone();
-        let evaluating = evaluating.clone();
-        let evaluation = evaluation.clone();
-        let evaluation_version = evaluation_version.clone();
+        let state = state.clone();
+        let active_task = active_task.clone();
         let source = source.to_owned();
         let target = target.to_owned();
         Callback::from(move |_: MouseEvent| {
-            if *evaluating {
+            if state.busy() || state.checked() || !complete {
                 return;
             }
             let config = ai_client.configuration();
-            if config.model.trim().is_empty() {
-                evaluation.set(Some(Err(
-                    "Configure an AI model in Settings to check this translation".to_owned(),
-                )));
-                return;
-            }
-            let request_id = {
-                let mut version = evaluation_version.borrow_mut();
-                *version = version.wrapping_add(1);
-                *version
-            };
+            let request_id = state.revision.wrapping_add(1);
+            state.dispatch(TranslationAction::Begin);
             let selected_answer = joined.clone();
             let source = source.clone();
             let target = target.clone();
-            let evaluating = evaluating.clone();
-            let evaluation = evaluation.clone();
-            let evaluation_version = evaluation_version.clone();
-            evaluating.set(true);
-            evaluation.set(None);
+            let state = state.clone();
             let ai_client = ai_client.clone();
+            let (abort, registration) = AbortHandle::new_pair();
+            if let Some(previous) = active_task.borrow_mut().replace(abort) {
+                previous.abort();
+            }
+            let operation = async move {
+                let result = if config.model.trim().is_empty() {
+                    Err("Configure an AI model in Settings to check this translation".to_owned())
+                } else {
+                    ai_client
+                        .complete_sentence_exercise(
+                            &config.url,
+                            &config.model,
+                            evaluation_messages_for_direction(
+                                direction,
+                                &source,
+                                &target,
+                                &selected_answer,
+                            ),
+                            TranslationTask::Evaluation,
+                        )
+                        .await
+                        .and_then(|raw| parse_evaluation(&raw))
+                };
+                state.dispatch(TranslationAction::Evaluated { request_id, result });
+            };
             spawn_local(async move {
-                let result = ai_client
-                    .complete(
-                        &config.url,
-                        &config.model,
-                        evaluation_messages_for_direction(
-                            direction,
-                            &source,
-                            &target,
-                            &selected_answer,
-                        ),
-                    )
-                    .await
-                    .and_then(|raw| parse_evaluation(&raw));
-                if *evaluation_version.borrow() != request_id {
-                    return;
-                }
-                evaluation.set(Some(result));
-                evaluating.set(false);
+                let _ = Abortable::new(operation, registration).await;
             });
         })
     };
     let on_continue_translation = {
         let on_scored = props.on_scored.clone();
-        let correct = (*evaluation)
+        let correct = evaluation
             .as_ref()
             .and_then(|result| result.as_ref().ok())
             .is_some_and(|result| result.accurate);
@@ -160,17 +154,14 @@ pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
                     class="flex min-h-14 flex-wrap gap-2 rounded-lg border border-line p-3">
                 {for selected.iter().enumerate().filter_map(|(position, index)| {
                     let tile = sentence.word_bank.get(*index)?;
-                    let selection = selected.clone();
-                    let position = position;
+                    let selection = state.clone();
                     let remove = Callback::from(move |_: MouseEvent| {
-                        let mut next = (*selection).clone();
-                        next.remove(position);
-                        selection.set(next);
+                        selection.dispatch(TranslationAction::Remove(position));
                     });
                     Some(html! { <button
                     type="button"
                     class="rounded-lg bg-surface px-3 py-2"
-                    disabled={checked || *evaluating}
+                    disabled={checked || evaluating}
                     data-solution-order={positions[*index].map_or("-1".to_owned(), |position| position.to_string())}
                     onclick={remove}>{tile}</button> })
                 })}
@@ -182,16 +173,15 @@ pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
                 {for tile_order.into_iter().map(|index| {
                     let tile = &sentence.word_bank[index];
                     let used = selected.contains(&index);
-                    let selection = selected.clone();
+                    let selection = state.clone();
                     let add = Callback::from(move |_: MouseEvent| {
-                        let mut next = (*selection).clone();
-                        if !next.contains(&index) { next.push(index); selection.set(next); }
+                        selection.dispatch(TranslationAction::Select(index));
                     });
                     html! { <button
                     key={index}
                     type="button"
                     class="rounded-lg border border-line px-3 py-2"
-                    disabled={used || checked || *evaluating}
+                    disabled={used || checked || evaluating}
                     data-bank-tile={index.to_string()}
                     data-solution-order={positions[index].map_or("-1".to_owned(), |position| position.to_string())}
                     data-solution-first={positions[index].is_some_and(|position| position == 0).to_string()}
@@ -199,12 +189,12 @@ pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
                     onclick={add}>{tile}</button> }
                 })}
             </div>
-            {if let Some(Err(message)) = (*evaluation).as_ref() {
+            {if let Some(Err(message)) = evaluation.as_ref() {
                 html! { <p role="alert" data-generated-translation-error="">{format!("Could not evaluate: {message}. Try again.")}</p> }
             } else { Html::default() }}
             {if checked {
                 html! { <div class="space-y-3">
-                    {if let Some(Ok(verdict)) = (*evaluation).as_ref() {
+                    {if let Some(Ok(verdict)) = evaluation.as_ref() {
                         html! {
                             <div data-generated-translation-next="">
                                 <ExerciseReview verdict={if verdict.accurate { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue_translation.clone()}>
@@ -226,12 +216,12 @@ pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
                     <button
                     type="button"
                     class="rounded-lg border border-line px-4 py-2"
-                    disabled={*evaluating}
-                    onclick={reset}>{"Clear"}</button>
+                    aria-label={if evaluating { "Cancel evaluation" } else { "Clear" }}
+                    onclick={reset}>{if evaluating { "Cancel evaluation" } else { "Clear" }}</button>
                     <ExercisePrimaryAction
-                        label={if *evaluating {"Evaluating…"} else {"Check answer"}}
+                        label={if evaluating {"Evaluating…"} else {"Check answer"}}
                         on_activate={check}
-                        disabled={!complete || *evaluating}
+                        disabled={!complete || evaluating}
                         translation=true
                     />
                 </div> }
