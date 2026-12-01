@@ -139,6 +139,26 @@ impl HanziAnimationSpeed {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ExerciseHanziSize {
+    Small,
+    #[default]
+    Normal,
+    Large,
+    ExtraLarge,
+}
+
+impl ExerciseHanziSize {
+    pub(crate) const ALL: [(Self, &'static str); 4] = [(Self::Small, "Small"), (Self::Normal, "Normal"), (Self::Large, "Large"), (Self::ExtraLarge, "Extra large")];
+    pub(crate) const fn tile_class(self) -> &'static str {
+        match self { Self::Small => "text-lg", Self::Normal => "text-2xl", Self::Large => "text-3xl", Self::ExtraLarge => "text-4xl" }
+    }
+    pub(crate) const fn prompt_class(self) -> &'static str {
+        match self { Self::Small => "text-xl", Self::Normal => "text-3xl", Self::Large => "text-4xl", Self::ExtraLarge => "text-5xl" }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct Preferences {
@@ -147,6 +167,7 @@ pub(crate) struct Preferences {
     pub dark: bool,
     pub font: String,
     pub character_size: String,
+    pub exercise_hanzi_size: ExerciseHanziSize,
     pub matching_autoplay: bool,
     pub matching_mistake_tolerance: u8,
     pub hanzi_animation_speed: HanziAnimationSpeed,
@@ -166,6 +187,7 @@ impl Default for Preferences {
             dark: true,
             font: "system".to_owned(),
             character_size: "normal".to_owned(),
+            exercise_hanzi_size: ExerciseHanziSize::default(),
             matching_autoplay: false,
             matching_mistake_tolerance: 0,
             hanzi_animation_speed: HanziAnimationSpeed::Normal,
@@ -263,6 +285,7 @@ mod tests {
         let preferences = Preferences {
             preset: "maple".into(),
             matching_autoplay: true,
+            exercise_hanzi_size: ExerciseHanziSize::ExtraLarge,
             learning_history_enabled: true,
             image_server_url: Some("http://localhost:1431".into()),
             ..Preferences::default()

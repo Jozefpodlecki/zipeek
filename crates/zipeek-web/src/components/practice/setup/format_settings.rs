@@ -1,5 +1,6 @@
+use super::exercise_settings::widgets::{ButtonMarker, ConfigButton, ConfigLayout, ConfigMultiSelect, ConfigNumberPicker, ConfigOptionGroup, ConfigPanel, MultiSelectChoice};
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::practice_draft::{MatchingColumnOrder, PracticeDraft};
 
@@ -11,6 +12,8 @@ pub struct PracticeFormatSettingsProps {
     pub on_column_order: Callback<MatchingColumnOrder>,
     pub pair_count: u8,
     pub on_pair_count: Callback<u8>,
+    #[prop_or_default]
+    pub children: Children,
 }
 
 #[derive(Properties, PartialEq)]
@@ -34,37 +37,13 @@ fn matching_column_order_settings(props: &MatchingColumnOrderProps) -> Html {
     html! {
         <fieldset data-matching-column-order="" class="space-y-2 border-t border-line pt-3">
             <legend class="font-semibold">{"Column order"}</legend>
-            <div class="flex flex-wrap gap-2">
-                {for [
-                    (MatchingColumnOrder::Standard, standard_label),
-                    (MatchingColumnOrder::Reversed, reversed_label),
-                ].into_iter().map(|(choice, label)| {
-                    let selected = choice == props.order;
-                    let selected_class = if selected {
-                        "border-brand-action bg-accent-soft text-ink ring-2 ring-brand-action/30"
-                    } else {
-                        "border-line bg-surface hover:bg-raised"
-                    };
-                    let on_change = props.on_change.clone();
-                    let on_select_order = Callback::from(move |_: MouseEvent| on_change.emit(choice));
-                    let element_classes_1 = classes!(
-                                "min-h-10", "rounded-lg", "border-2", "px-3", "py-1.5", "transition-colors", "duration-200", "motion-reduce:transition-none",
-                                "font-semibold", selected_class,
-                            );
-                    html! {
-                        <button
-                            type="button"
-                            key={choice.query_value()}
-                            data-matching-order={choice.query_value()}
-                            aria-pressed={selected.to_string()}
-                            class={element_classes_1}
-                            onclick={on_select_order}
-                        >
-                            {label}
-                        </button>
-                    }
+            <ConfigOptionGroup layout={ConfigLayout::Segments}>
+                {for [(MatchingColumnOrder::Standard, standard_label), (MatchingColumnOrder::Reversed, reversed_label)].into_iter().map(|(choice, label)| {
+                    let on_select = props.on_change.reform(move |()| choice);
+                    html! { <ConfigButton key={choice.query_value()} id={choice.query_value()} label={label}
+                        selected={props.order == choice} marker={ButtonMarker::MatchingOrder} compact={true} {on_select} /> }
                 })}
-            </div>
+            </ConfigOptionGroup>
         </fieldset>
     }
 }
@@ -78,23 +57,9 @@ pub fn format_settings(props: &PracticeFormatSettingsProps) -> Html {
     } else {
         html! {
             <>
-                <div data-matching-pair-count="" class="space-y-2">
-                    <p class="font-semibold">{"Pairs per round"}</p>
-                    <div role="group" aria-label="Pairs per matching round" class="flex flex-wrap gap-2">
-                        {for (2u8..=7).map(|count| {
-                            let selected = count == props.pair_count;
-                            let on_pair_count = props.on_pair_count.clone();
-                            let choose = Callback::from(move |_: MouseEvent| on_pair_count.emit(count));
-                            html! {
-                                <button key={count} type="button" data-pair-count={count.to_string()}
-                                    aria-pressed={selected.to_string()} onclick={choose}
-                                    class={classes!("size-10", "rounded-lg", "border-2", "font-semibold", "transition-all", "duration-150", "motion-reduce:transition-none", "focus-visible:outline", "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent",
-                                        if selected {"border-brand-action bg-brand-action text-white shadow-md"} else {"border-line bg-raised text-ink hover:border-brand-action"})}>
-                                    {count}
-                                </button>
-                            }
-                        })}
-                    </div>
+                <div data-matching-pair-count="">
+                    <ConfigNumberPicker label="Pairs per round" min={2u8} max={7u8} selected={props.pair_count}
+                        on_change={props.on_pair_count.clone()} marker={ButtonMarker::PairCount} />
                 </div>
                 {if props.draft.matching_formats.iter().any(|format| !matches!(format, ExerciseVariant::MatchingAudioHanzi | ExerciseVariant::MatchingAudioMeaning)) {
                     html! { <MatchingColumnOrderSettings
@@ -122,52 +87,15 @@ pub fn format_settings(props: &PracticeFormatSettingsProps) -> Html {
     };
 
     html! {
-        <section
-            role="tabpanel"
-            data-practice-variant-settings={props.family.clone()}
-            class="flex max-w-5xl flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
-        >
-            <fieldset class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                <legend class="mb-2 font-semibold">{"Question formats"}</legend>
-                {for ExerciseVariant::ALL.into_iter()
-                    .filter(|variant| variant.is_mcq() == mcq)
-                    .map(|variant| {
-                        let selected = selected_formats.contains(&variant);
-                        let selected_class = if selected {
-                            "border-brand-action bg-accent-soft text-ink ring-2 ring-brand-action/30"
-                        } else {
-                            "border-line bg-surface text-ink hover:bg-raised"
-                        };
-                        let on_toggle = props.on_toggle.clone();
-                        let on_select_format = Callback::from(move |_: MouseEvent| on_toggle.emit(variant));
-                        let element_classes_2 = classes!(
-                                    "flex", "min-h-10", "items-center", "gap-2",
-                                    "rounded-lg", "border-2", "px-3", "py-2", "text-left",
-                                    "font-semibold", "transition-colors",
-                                    "motion-reduce:transition-none", selected_class,
-                                );
-                        html! {
-                            <button
-                                key={variant.seed_token()}
-                                type="button"
-                                data-setup-choice={variant.seed_token()}
-                                aria-pressed={selected.to_string()}
-                                class={element_classes_2}
-                                onclick={on_select_format}
-                            >
-                                <Icon data={IconData::LUCIDE_ARROW_LEFT_RIGHT} width="20" height="20" />
-                                <span class="flex-1">{variant.label()}</span>
-                                {if selected {
-                                    html! { <Icon data={IconData::LUCIDE_CHECK} width="18px" height="18px" /> }
-                                } else {
-                                    Html::default()
-                                }}
-                            </button>
-                        }
-                    })}
-            </fieldset>
+        <ConfigPanel family={Some(AttrValue::from(props.family.clone()))}>
+            {for props.children.iter()}
+            <ConfigMultiSelect label="Question formats" marker={ButtonMarker::Format} icon={Some(IconData::LUCIDE_ARROW_LEFT_RIGHT)}
+                choices={ExerciseVariant::ALL.into_iter().filter(|variant| variant.is_mcq() == mcq).map(|variant| MultiSelectChoice {
+                    id: variant.seed_token(), label: variant.label(), selected: selected_formats.contains(&variant),
+                    on_toggle: props.on_toggle.reform(move |()| variant),
+                }).collect::<Vec<_>>()} />
             {format_settings_content}
             {missing_format_warning}
-        </section>
+        </ConfigPanel>
     }
 }

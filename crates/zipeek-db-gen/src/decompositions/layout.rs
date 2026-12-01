@@ -122,19 +122,48 @@ impl Layout {
             _ => {
                 let [outer, inner] = components.as_slice() else { return None; };
                 let (outer_rect, inner_rect) = match self {
-                    Self::Surround => ([0, 0, 1000, 1000], [280, 280, 440, 440]),
-                    Self::SurroundTop => ([0, 0, 1000, 1000], [260, 320, 480, 680]),
-                    Self::SurroundBottom => ([0, 0, 1000, 1000], [260, 0, 480, 680]),
-                    Self::SurroundLeft => ([0, 0, 1000, 1000], [320, 260, 680, 480]),
-                    Self::SurroundRight => ([0, 0, 1000, 1000], [0, 260, 680, 480]),
-                    Self::SurroundUpperLeft => ([0, 0, 500, 1000], [500, 240, 500, 760]),
-                    Self::SurroundUpperRight => ([500, 0, 500, 1000], [0, 240, 500, 760]),
-                    Self::SurroundLowerLeft => ([0, 0, 500, 1000], [500, 0, 500, 760]),
-                    Self::SurroundLowerRight => ([500, 0, 500, 1000], [0, 0, 500, 760]),
+                    Self::Surround => (
+                        SlotBounds::new(0, 0, 1000, 1000)?,
+                        SlotBounds::new(280, 280, 440, 440)?,
+                    ),
+                    Self::SurroundTop => (
+                        SlotBounds::new(0, 0, 1000, 1000)?,
+                        SlotBounds::new(260, 320, 480, 680)?,
+                    ),
+                    Self::SurroundBottom => (
+                        SlotBounds::new(0, 0, 1000, 1000)?,
+                        SlotBounds::new(260, 0, 480, 680)?,
+                    ),
+                    Self::SurroundLeft => (
+                        SlotBounds::new(0, 0, 1000, 1000)?,
+                        SlotBounds::new(320, 260, 680, 480)?,
+                    ),
+                    Self::SurroundRight => (
+                        SlotBounds::new(0, 0, 1000, 1000)?,
+                        SlotBounds::new(0, 260, 680, 480)?,
+                    ),
+                    Self::SurroundUpperLeft => (
+                        SlotBounds::new(0, 0, 500, 1000)?,
+                        SlotBounds::new(500, 240, 500, 760)?,
+                    ),
+                    Self::SurroundUpperRight => (
+                        SlotBounds::new(500, 0, 500, 1000)?,
+                        SlotBounds::new(0, 240, 500, 760)?,
+                    ),
+                    Self::SurroundLowerLeft => (
+                        SlotBounds::new(0, 0, 500, 1000)?,
+                        SlotBounds::new(500, 0, 500, 760)?,
+                    ),
+                    Self::SurroundLowerRight => (
+                        SlotBounds::new(500, 0, 500, 1000)?,
+                        SlotBounds::new(0, 0, 500, 760)?,
+                    ),
                     _ => return None,
                 };
-                let project = |[x, y, width, height]| bounds.within(x, y, width, height);
-                Some(vec![(outer, project(outer_rect)?), (inner, project(inner_rect)?)])
+                Some(vec![
+                    (outer, bounds.within(outer_rect)?),
+                    (inner, bounds.within(inner_rect)?),
+                ])
             }
         }
     }
@@ -151,12 +180,12 @@ fn split<'a>(
         let start = (index * scale / count) as u16;
         let end = ((index + 1) * scale / count) as u16;
         let size = end - start;
-        let slot = if horizontal {
-            bounds.within(start, 0, size, SlotBounds::SCALE)?
+        let child = if horizontal {
+            SlotBounds::new(start, 0, size, SlotBounds::SCALE)?
         } else {
-            bounds.within(0, start, SlotBounds::SCALE, size)?
+            SlotBounds::new(0, start, SlotBounds::SCALE, size)?
         };
-        Some((token, slot))
+        Some((token, bounds.within(child)?))
     }).collect()
 }
 

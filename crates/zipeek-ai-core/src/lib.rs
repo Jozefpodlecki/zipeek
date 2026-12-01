@@ -58,6 +58,7 @@ pub enum GenerationFormat {
     Text,
     ImageScene,
     SentencePair,
+    SentenceTransformation,
     TranslationEvaluation,
     Matching,
     StoryBuilder,

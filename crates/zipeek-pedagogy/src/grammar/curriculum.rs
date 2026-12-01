@@ -80,7 +80,8 @@ pub struct GuidedQuestion {
 
 
 
-include!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/generated/grammar_authored_data.rs"));
+include!(concat!(env!("OUT_DIR"), "/grammar_courses.rs"));
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/generated/grammar_guided_questions.rs"));
 
 pub fn authored_grammar_region(
     order: usize,

@@ -16,7 +16,15 @@ The Exercises navigation groups choices by Vocabulary, Characters, Sentences & g
 
 Start without implicitly preselecting exercise types. Provide **Select all** and **Clear all** actions with accessible icon labels. Select all only includes supported, currently available activities; AI-dependent exercises are disabled when their required service is unavailable. Preserve exercise configuration while temporarily deselected. The Configure tab exposes each supported exercise's applicable settings; exercises with none have a truthful no-settings state, not an unexplained blank panel.
 
-Use the same visual controls for equivalent option types: segmented controls for short exclusive options, full-width radio rows for descriptive alternatives, checkboxes for independent flags and clear multi-selection patterns. Exercise-specific differences in available settings are permitted. See [shared exercise foundation](shared-exercise-foundation.md).
+Use the same visual controls for equivalent option types: segmented controls for short exclusive options, radio cards for descriptive alternatives, switches for independent flags, and clearly marked multi-selection cards. Exercise-specific differences in available settings are permitted. See [shared exercise foundation](shared-exercise-foundation.md).
+
+### Configuration navigation and grammar selection (R718 WIP)
+
+Configure uses a categorised vertical list of selected exercises, with shared panel, choice and switch treatments. Sentence Transformation supports selecting individual or multiple entries from the 543-entry grammar catalogue or using the entire catalogue. Search includes Hanzi, English and pattern pinyin (with or without tone marks). Topic filtering does not change the effective selection. Each question selects a pattern deterministically from the effective set using its instance seed; only that pattern and its explanation are supplied to AI. Saved generated questions are validated against the same selection. The installed DuckDB catalogue supplies the 543 grammar patterns and their curriculum topics. Arrow keys, Enter and Escape operate the picker. HSK alignment is outside this scope.
+
+### Shared configuration controls (R718 WIP)
+
+`zipeek-ui::config` owns reusable section, labelled field and segmented/card group layout primitives. The Practice configuration widgets in `exercise_settings/widgets.rs` bind these primitives to typed callbacks and preserve the existing browser test hooks. Every exercise settings panel uses the shared panel, and the matching panel combines its hints and formats rather than stacking separate panel shells. Shared switches, radio choices, rich option cards, numeric pickers, multi-select cards, constrained numeric fields, selects and the autocomplete input are reused across exercise families. Grammar catalogue loading, filtering, multi-selection and AI generation remain separate from the generic input chrome. No new persisted options, grading rules, dependencies or database schema changes are introduced in this follow-up. Browser behavior remains subject to local verification.
 
 ### Vocabulary
 

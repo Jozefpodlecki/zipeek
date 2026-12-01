@@ -1390,7 +1390,6 @@ fn authored_and_listening_verdicts_persist_with_actual_single_attempt_evidence()
         "fill-blank",
         "audio-dictation",
         "spot-mistake",
-        "sentence-transformation",
         "listening-choice",
     ]
     .into_iter()
@@ -1909,4 +1908,33 @@ fn build_hanzi_session_records_assessment_and_round_trips() {
     let restored: PracticeSession = serde_json::from_str(&serde_json::to_string(&saved).unwrap()).unwrap();
     restored.validate().unwrap();
     assert!(restored.is_completed());
+}
+
+#[test]
+fn generated_transformation_requires_matching_pattern_and_survives_reload() {
+    let mut session = PracticeSession::new(
+        uuid::Uuid::now_v7().to_string(),
+        &["sentence-transformation".to_owned()].into_iter().collect(),
+        1, 42, BTreeMap::new(),
+    ).unwrap();
+    let step = session.current_step().unwrap();
+    let id = step.id.clone();
+    let configuration_id = step.configuration_id.clone();
+    if let Some(ExerciseConfiguration::SentenceTransformation(options)) = session.exercise_configurations.get_mut(&configuration_id) {
+        options.patterns = options.patterns.toggle(104);
+    } else { panic!("Missing transformation configuration"); }
+    let attempt = session.start_generation(&id).unwrap();
+    let mut value = serde_json::json!({"kind":"sentence_transformation","content":{
+        "original":"我关上了门。", "original_pinyin":"wǒ guānshàng le mén", "target_structure":"Basic 把 sentence",
+        "instruction":"Rewrite with 把", "bank":["我","把","门","关上","了","在"],
+        "bank_pinyin":["wǒ","bǎ","mén","guānshàng","le","zài"], "accepted_orders":[[0,1,2,3,4]],
+        "explanation":"Use 把 before the object.", "incorrect_feedback":"Check the object position."
+    }});
+    let valid = value.to_string();
+    value["content"]["accepted_orders"] = serde_json::json!([[0,1,99]]);
+    assert!(session.generation_succeeded(&id, attempt, value.to_string()).is_err());
+    session.generation_succeeded(&id, attempt, valid.clone()).unwrap();
+    let restored: PracticeSession = serde_json::from_str(&serde_json::to_string(&session).unwrap()).unwrap();
+    restored.validate().unwrap();
+    assert_eq!(restored.steps[0].generated_instance.as_deref(), Some(valid.as_str()));
 }

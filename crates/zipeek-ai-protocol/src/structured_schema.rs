@@ -112,6 +112,20 @@ impl JsonShape {
     }
 }
 
+pub fn sentence_transformation() -> Value {
+    JsonShape::object([
+        ("original", JsonShape::string()),
+        ("original_pinyin", JsonShape::string()),
+        ("target_structure", JsonShape::string()),
+        ("instruction", JsonShape::string()),
+        ("bank", JsonShape::array(JsonShape::string())),
+        ("bank_pinyin", JsonShape::array(JsonShape::string())),
+        ("accepted_orders", JsonShape::array(JsonShape::array(JsonShape::integer()))),
+        ("explanation", JsonShape::string()),
+        ("incorrect_feedback", JsonShape::string()),
+    ]).as_value()
+}
+
 pub fn sentence_pair() -> Value {
     JsonShape::object([
         ("chinese", JsonShape::string()),

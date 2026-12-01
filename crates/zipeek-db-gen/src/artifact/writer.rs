@@ -110,6 +110,11 @@ pub fn verify_database(path: &Path) -> Result<LogicalSnapshot, ArtifactError> {
 
 const BULK_COPY_TABLES: &[&str] = &[
     "words",
+    "grammar_categories",
+    "grammar_patterns",
+    "grammar_pattern_categories",
+    "grammar_pattern_relations",
+
     "data_sources",
     "character_decompositions",
     "character_components",

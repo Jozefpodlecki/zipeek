@@ -48,9 +48,9 @@ impl SimulatorCatalogue {
         };
         Self::validate_count("vocabulary", configuration.vocabulary_items, vocabulary.len())?;
         Self::validate_count("hanzi", configuration.hanzi_items, hanzi.len())?;
-        let grammar = (1..=100).filter_map(zipeek_pedagogy::grammar::course)
-            .flat_map(|course| course.points.iter().enumerate().map(move |(index,point)| (format!("{}:{}",course.id,index),point.label.to_owned())))
-            .collect::<Vec<_>>();
+        let grammar = if configuration.grammar_items > 0 {
+            queries.grammar_catalogue().await?.into_iter().map(|row| (row.learning_id(), row.label)).collect::<Vec<_>>()
+        } else { Vec::new() };
         Self::validate_count("grammar", configuration.grammar_items,grammar.len())?;
         let radicals=queries.simulator_radicals(configuration.radical_items).await?;
         Self::validate_count("radical",configuration.radical_items,radicals.len())?;

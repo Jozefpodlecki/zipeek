@@ -1,5 +1,6 @@
-﻿mod source;
+mod source;
 mod view;
+mod grammar_catalogue;
 
 use yew::prelude::*;
 use view::RecordedStatistics;

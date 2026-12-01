@@ -72,12 +72,13 @@ impl WritingSession {
         &self.scores
     }
     pub fn apply(&mut self, candidate: &Stroke, config: MatchConfig) -> StrokeOutcome {
-        let Some(reference) = self.expected_stroke() else {
+        let stroke_index = self.completed();
+        let Some(reference) = self.reference.get(stroke_index) else {
             return StrokeOutcome::Complete;
         };
         match match_stroke(reference, candidate, config) {
             Ok(score) => {
-                let later_is_clearly_better = self.reference[self.completed() + 1..]
+                let later_is_clearly_better = self.reference[stroke_index + 1..]
                     .iter()
                     .filter_map(|later| match_stroke(later, candidate, config).ok())
                     .any(|later| {
@@ -88,7 +89,7 @@ impl WritingSession {
                     });
                 if later_is_clearly_better {
                     self.mistakes += 1;
-                    self.mistakes_per_stroke[self.completed()] += 1;
+                    self.mistakes_per_stroke[stroke_index] += 1;
                     self.last_rejection = Some(StrokeRejection::WrongOrder);
                     return StrokeOutcome::Rejected(StrokeRejection::WrongOrder);
                 }
@@ -102,7 +103,7 @@ impl WritingSession {
             }
             Err(reason) => {
                 let rejection = if reason != StrokeRejection::InvalidGeometry
-                    && self.reference[self.completed() + 1..]
+                    && self.reference[stroke_index + 1..]
                         .iter()
                         .any(|later| match_stroke(later, candidate, config).is_ok())
                 {
@@ -111,7 +112,7 @@ impl WritingSession {
                     reason
                 };
                 self.mistakes += 1;
-                self.mistakes_per_stroke[self.completed()] += 1;
+                self.mistakes_per_stroke[stroke_index] += 1;
                 self.last_rejection = Some(rejection);
                 StrokeOutcome::Rejected(rejection)
             }
@@ -195,6 +196,7 @@ mod tests {
         );
         assert_eq!(session.completed(), 0);
         assert_eq!(session.last_rejection(), Some(StrokeRejection::WrongOrder));
+        assert_eq!(session.mistakes_per_stroke(), &[1, 0, 0]);
         assert!(matches!(
             session.apply(&first, MatchConfig::default()),
             StrokeOutcome::Accepted { completed: 1, .. }
@@ -204,6 +206,7 @@ mod tests {
             session.apply(&third, MatchConfig::default()),
             StrokeOutcome::Rejected(StrokeRejection::WrongOrder)
         );
+        assert_eq!(session.mistakes_per_stroke(), &[1, 1, 0]);
         assert!(matches!(
             session.apply(&second, MatchConfig::default()),
             StrokeOutcome::Accepted { completed: 2, .. }

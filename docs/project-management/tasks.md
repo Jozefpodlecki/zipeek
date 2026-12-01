@@ -1,8 +1,55 @@
+## R718 exercise configuration and grammar selection
+
+- [x] Consolidate redundant grammar entries, add missing constructions and preserve separate course teaching content.
+- [x] Add dedicated pattern pinyin, update CSV pins and shared search.
+- [ ] Linguistic review of canonical catalogue and draft pinyin.
+
+- [x] Implement multi-pattern catalogue selection and generation integration.
+- [x] Introduce categorised navigation and shared configuration treatments.
+- [ ] Verify native/WASM build, AI requests, persistence, keyboard and responsive UI locally.
+- [x] Add grammar tables, import, artifact snapshot/copy, database-backed picker and AI selection, and picker keyboard handling.
+- [x] Consolidate remaining specialised configuration controls and migrate exercise settings panels to shared primitives. HSK alignment is outside the approved scope.
+- [x] Centralize exercise presentation, Quick eligibility, configuration aliases/order and service requirements in domain definitions.
+- [x] Mount database-backed Grammar Explorer in active Statistics > Grammar and reuse shared catalogue loading/search.
+- [x] Move grammar data to normalized filesystem CSVs and import verified files; generate offline course content from the same source.
+
+## R717 AI Sentence Transformation and shared sentence UX (approved WIP)
+
+- [x] Author generated transformation path, schema, validation and persistence.
+- [x] Share sentence presentation across all three exercises; audit actual AI capabilities.
+- [x] Author fixture and persistence regression checks.
+- [ ] Run locked native/WASM builds and tests; verify configured model, failure/retry, reload, tile drag and keyboard interactions, and linguistic quality.
+- [ ] Evaluate optional AI grading for unlisted valid answers.
+
+## R716 Practice results and sentence UX (approved WIP)
+
+- [x] Author centred summary with labelled theme-derived verdict bars and updated title.
+- [x] Reuse translation word bank and shared sentence prompt/actions; add transformation reordering and authored pinyin setting.
+- [x] Add persisted Settings > Exercises Hanzi size and live preview; update documentation and ZIP-only contract.
+- [ ] Run locked Rust unit tests and WASM/E2E compilation, then verify all sentence modes, keyboard/drag interactions, settings persistence, short viewports and light/dark themes on desktop.
+
+## R715 diagnostics and Hanzi UX (approved WIP)
+
+- [x] Group diagnostics, rename Storage, consolidate storage estimates and existing inspection controls.
+- [x] Share theme-derived stroke progress; remove persistent counters and preserve replay and accessible counts.
+- [x] Improve Build Hanzi prompt, icon actions, spatial review and independent slot replacement; author domain regression tests.
+- [ ] Run locked Rust tests and WASM compilation, then verify desktop interactions, replay and light/dark variants of every palette.
+
+## R714 desktop build fixes and insertion tuning (approved WIP)
+
+- [x] Correct both reported handwriting borrow-checker errors; retain typed SlotBounds correction.
+- [x] Increase shared SQL insertion batch size to 2,048, independently report progress, and record elapsed time and primary-row throughput.
+- [x] Add beginner dictionary regeneration walkthrough and refresh Docs index.
+- [x] Correct reported Practice setup visibility and unavailable icon errors (source only).
+- [ ] Run locked handwriting and database tests, WASM check, native desktop launch and same-input database timing comparison.
+- [ ] Investigate pinned duckdb_neo Appender capabilities and benchmark before replacing the existing SQL insertion implementation.
+
 ## Build Hanzi corpus and Git acquisition (R713 WIP)
 
 - [x] Author shared GitProvider and migrate Hanzi Writer checkout.
 - [x] Author pinned source acquisition, graph import, spatial projection and database-backed exercise.
-- [ ] Acquire actual upstream corpus, inspect initial pin and verify full grammar/coverage.
+- [x] Replace ambiguous enclosure projection arrays with validated SlotBounds values (user-reported E0282; compilation pending).
+- [x] User-reported upstream acquisition and import completed with 85,238 records, zero missing intermediate edges, 9,638 playable dictionary characters and 117,902 playable words. Exact pin inspection and final artifact acceptance remain open.
 - [ ] Run Rust formatting, locked tests, WASM check, dictionary regeneration and browser acceptance.
 
 ## R711 audit remediation batch 2 (2026-12-01, source candidate)

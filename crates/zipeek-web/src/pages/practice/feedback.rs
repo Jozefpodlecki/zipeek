@@ -38,6 +38,8 @@ impl FeedbackVerdict {
 pub(super) struct ExerciseFeedbackProps {
     pub verdict: FeedbackVerdict,
     #[prop_or_default]
+    pub theme_neutral: bool,
+    #[prop_or_default]
     pub children: Children,
 }
 
@@ -45,14 +47,17 @@ pub(super) struct ExerciseFeedbackProps {
 pub(super) fn exercise_feedback(props: &ExerciseFeedbackProps) -> Html {
     html! {
         <section
-            class={classes!("space-y-3", "rounded-xl", "border", "bg-raised/50", "p-4", props.verdict.visual_class())}
+            class={classes!("space-y-3", "rounded-xl", "border", "bg-raised/50", "p-4", if props.theme_neutral { "border-line" } else { props.verdict.visual_class() })}
             role="status"
             aria-live="polite"
             aria-atomic="true"
             data-practice-feedback=""
             data-practice-feedback-verdict={props.verdict.status()}
         >
-            <p class="font-semibold text-ink">{props.verdict.label()}</p>
+            <p class="flex items-center gap-2 font-semibold text-ink">
+                if props.theme_neutral { <Icon data={match props.verdict { FeedbackVerdict::Correct => IconData::LUCIDE_CHECK, FeedbackVerdict::Partial => IconData::LUCIDE_MINUS, FeedbackVerdict::Incorrect => IconData::LUCIDE_X }} width="18" height="18" class="text-accent" /> }
+                {props.verdict.label()}
+            </p>
             {for props.children.iter()}
         </section>
     }
@@ -198,6 +203,8 @@ pub(crate) fn continue_exercise(props: &ContinueExerciseProps) -> Html {
 #[derive(Properties, PartialEq)]
 pub(super) struct ExerciseReviewProps {
     pub verdict: FeedbackVerdict,
+    #[prop_or_default]
+    pub theme_neutral: bool,
     pub on_continue: Callback<MouseEvent>,
     #[prop_or_default]
     pub disabled: bool,
@@ -212,7 +219,7 @@ pub(super) struct ExerciseReviewProps {
 #[function_component(ExerciseReview)]
 pub(super) fn exercise_review(props: &ExerciseReviewProps) -> Html {
     html! {
-        <ExerciseFeedback verdict={props.verdict}>
+        <ExerciseFeedback verdict={props.verdict} theme_neutral={props.theme_neutral}>
             {for props.children.iter()}
             <ContinueExercise
                 on_continue={props.on_continue.clone()}

@@ -3,13 +3,7 @@ use yew_icons::{Icon, IconData};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum InstructionIcon {
-    Find,
-    Rewrite,
-    Choose,
-    Match,
-    Listen,
-    Arrange,
-    Write,
+    Exercise(&'static str),
     Speak,
 }
 
@@ -21,14 +15,9 @@ pub(crate) struct ExerciseInstructionProps {
 
 #[function_component(ExerciseInstruction)]
 pub(crate) fn exercise_instruction(props: &ExerciseInstructionProps) -> Html {
+    use crate::components::practice::descriptor::descriptor;
     let icon = match props.icon {
-        InstructionIcon::Find => IconData::LUCIDE_SEARCH,
-        InstructionIcon::Rewrite => IconData::LUCIDE_PENCIL,
-        InstructionIcon::Choose => IconData::LUCIDE_LIST,
-        InstructionIcon::Match => IconData::LUCIDE_CHECK_CIRCLE,
-        InstructionIcon::Listen => IconData::LUCIDE_HEADPHONES,
-        InstructionIcon::Arrange => IconData::LUCIDE_ARROW_LEFT_RIGHT,
-        InstructionIcon::Write => IconData::LUCIDE_PENCIL,
+        InstructionIcon::Exercise(id) => descriptor(id).map_or(IconData::LUCIDE_LIST, |entry| entry.icon),
         InstructionIcon::Speak => IconData::LUCIDE_MIC,
     };
     html! {

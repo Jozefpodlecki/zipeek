@@ -33,6 +33,8 @@ pub enum GeneratorError {
     Unicode(#[from] UnicodeImportError),
     #[error(transparent)]
     Proverbs(#[from] ProverbImportError),
+    #[error(transparent)]
+    Grammar(#[from] crate::grammar::GrammarImportError),
 }
 
 #[derive(Debug)]
@@ -98,5 +100,7 @@ pub async fn import_primary(prepared: &PreparedGeneration) -> Result<HskImport, 
     tracing::info!(?decompositions, "CJK Decomposition corpus and spatial layouts imported");
     let proverbs = import_proverbs(prepared.database.connection(), &prepared.inputs)?;
     tracing::info!(?proverbs, "Proverbs imported and refined");
+    let grammar = crate::grammar::import_grammar(prepared.database.connection(), &prepared.inputs)?;
+    tracing::info!(?grammar, "Grammar CSV catalogue imported");
     Ok(imported)
 }

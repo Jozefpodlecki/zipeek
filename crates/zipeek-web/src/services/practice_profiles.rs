@@ -1,7 +1,7 @@
 use zipeek_exercises::definition::definition as exercise_definition;
 
 use crate::models::AnswerPolicy;
-use crate::reducers::practice_setup_flow::QUICK_EXERCISES;
+use zipeek_exercises::definition::is_quick_exercise;
 use crate::services::word_sets::WordSetId;
 
 use serde::{Deserialize, Serialize};
@@ -169,7 +169,7 @@ impl PracticeProfile {
             && !draft
                 .exercise_ids
                 .iter()
-                .all(|id| QUICK_EXERCISES.contains(&id.as_str()))
+                .all(|id| is_quick_exercise(id.as_str()))
         {
             return Err("Saved Quick profile contains an Advanced exercise".to_owned());
         }

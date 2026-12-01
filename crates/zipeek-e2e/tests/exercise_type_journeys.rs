@@ -93,13 +93,9 @@ async fn all_exercise_types_are_selectable_and_configurable(
     );
     driver.query_single("[data-practice-exercise='sentence-translation'][data-external-services='ai'] [data-exercise-service='ai']").await?;
     driver.query_single("[data-practice-exercise='image-vocabulary'][data-external-services='ai,image-generation'] [data-exercise-service='image-generation']").await?;
-    for id in [
-        "fill-blank",
-        "sentence-builder",
-        "sentence-transformation",
-        "spot-mistake",
-    ] {
-        driver.query_single(&format!("[data-practice-exercise='{id}'][data-external-services='ai'] [data-exercise-service='ai']")).await?;
+    driver.query_single("[data-practice-exercise='sentence-transformation'][data-external-services='ai'] [data-exercise-service='ai']").await?;
+    for id in ["fill-blank", "sentence-builder", "spot-mistake"] {
+        driver.query_single(&format!("[data-practice-exercise='{id}'][data-external-services='none']")).await?;
     }
     driver
         .query_single("[data-practice-exercise='speaking']")
@@ -212,6 +208,13 @@ async fn quick_mode_hides_advanced_exercises(ctx: ScenarioContext) -> HarnessRes
 async fn start_authored(ctx: ScenarioContext, id: &str, root: &str) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/practice").await?;
+    if id == "sentence-transformation" {
+        ctx.configure_ai_fixture("success").await?;
+        let endpoint = serde_json::to_string(&ctx.ai_url).map_err(|error| error.to_string())?;
+        let configure = format!("const settings=JSON.parse(localStorage.getItem('zipeek.preferences.v1')||'{{}}');settings.ai_url={endpoint};settings.ai_model='fixture-model';localStorage.setItem('zipeek.preferences.v1',JSON.stringify(settings));");
+        driver.execute(&configure, vec![]).await?;
+        driver.refresh().await?;
+    }
     driver
         .query_single("[data-practice-path='advanced']")
         .await?
@@ -223,6 +226,10 @@ async fn start_authored(ctx: ScenarioContext, id: &str, root: &str) -> HarnessRe
         .await?
         .click()
         .await?;
+    if id == "sentence-transformation" {
+        driver.query_single("[data-transformation-pattern-search]").await?.send_keys("Basic 把 sentence").await?;
+        driver.query_single("[data-grammar-pattern-id='104']").await?.click().await?;
+    }
     driver
         .query_single("[data-practice-continue]:not([disabled])")
         .await?
@@ -239,6 +246,7 @@ async fn start_authored(ctx: ScenarioContext, id: &str, root: &str) -> HarnessRe
         .click()
         .await?;
     driver.query_single(root).await?;
+    if id == "sentence-transformation" { ctx.assert_ai_request_kind("sentence-transformation").await?; }
     Ok(())
 }
 

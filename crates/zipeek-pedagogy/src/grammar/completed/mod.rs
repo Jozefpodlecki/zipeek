@@ -1,18 +1,7 @@
-mod regions_21_40;
-mod regions_41_60;
-mod regions_61_80;
-mod regions_81_100;
-
 use super::curriculum::GrammarCourse;
 
 pub fn completed_course(region: usize) -> Option<&'static GrammarCourse> {
-    match region {
-        21..=40 => regions_21_40::COURSES.get(region - 21),
-        41..=60 => regions_41_60::COURSES.get(region - 41),
-        61..=80 => regions_61_80::COURSES.get(region - 61),
-        81..=100 => regions_81_100::COURSES.get(region - 81),
-        _ => None,
-    }
+    (21..=100).contains(&region).then(|| super::course(region)).flatten()
 }
 
 #[cfg(test)]

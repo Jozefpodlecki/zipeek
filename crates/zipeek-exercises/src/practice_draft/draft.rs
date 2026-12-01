@@ -146,34 +146,9 @@ impl PracticeDraft {
 
     pub fn configuration_tabs(&self) -> Vec<&'static str> {
         let mut tabs = vec!["general"];
-        for (id, tab) in [
-            ("matching", "matching"),
-            ("multiple-choice", "multiple-choice"),
-            ("sentence-translation", "translation"),
-            ("story-builder", "story-builder"),
-            ("reading-comprehension", "reading-comprehension"),
-            ("conversation-practice", "conversation-practice"),
-            ("speaking", "speaking"),
-            ("listening-choice", "listening"),
-            ("image-vocabulary", "image"),
-            ("character-hunt", "hunt"),
-            ("type", "type"),
-            ("character-builder", "character-builder"),
-            ("word-mosaics", "word-mosaics"),
-            ("fill-blank", "fill-blank"),
-            ("audio-dictation", "audio-dictation"),
-            ("sentence-builder", "sentence-builder"),
-            ("sentence-transformation", "sentence-transformation"),
-            ("spot-mistake", "spot-mistake"),
-            ("write-hanzi", "write-hanzi"),
-            ("build-hanzi", "build-hanzi"),
-            #[cfg(debug_assertions)]
-            ("test-exercise", "test-exercise"),
-        ] {
-            if self.has_exercise(id) {
-                tabs.push(tab);
-            }
-        }
+        let mut selected = DEFINITIONS.iter().filter(|entry| self.has_exercise(entry.id)).collect::<Vec<_>>();
+        selected.sort_by_key(|entry| entry.presentation.configuration_order);
+        tabs.extend(selected.into_iter().map(|entry| entry.presentation.tab));
         tabs
     }
 

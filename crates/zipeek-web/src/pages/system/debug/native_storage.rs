@@ -101,9 +101,9 @@ pub(super) fn native_storage_inspector() -> Html {
         <section data-debug-native-storage="" class="space-y-3 rounded-xl border border-line bg-raised p-4">
             <div class="flex items-center justify-between gap-3">
                 <h3 class="font-semibold">{"Personal database (desktop)"}</h3>
-                <button type="button" onclick={refresh} aria-label="Refresh native database details"
+                <button type="button" onclick={refresh} aria-label="Refresh native database details" title="Refresh native database details" disabled={matches!(&*state, NativeStorageState::Loading)}
                     class="inline-flex size-10 items-center justify-center rounded-lg border border-line">
-                    <Icon data={IconData::LUCIDE_REFRESH_CW} width="18" height="18" />
+                    <Icon data={IconData::LUCIDE_REFRESH_CW} width="18" height="18" class={if matches!(&*state, NativeStorageState::Loading) { "animate-spin motion-reduce:animate-none" } else { "" }} />
                 </button>
             </div>
             {match &*state {

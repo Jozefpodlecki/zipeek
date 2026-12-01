@@ -17,7 +17,6 @@ use crate::{
     appearance::{Density, Preset},
     hooks::use_app_environment,
     route::Route,
-    services::ai,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -38,13 +37,12 @@ const DEBUG_TABS: [DebugTab; 5] = [
 ];
 
 impl DebugTab {
-    const fn label(self, desktop: bool) -> &'static str {
+    const fn label(self) -> &'static str {
         match self {
             Self::Overview => "Overview",
             Self::Database => "DuckDB",
             Self::Sql => "SQL terminal",
-            Self::Opfs if desktop => "Personal files",
-            Self::Opfs => "OPFS",
+            Self::Opfs => "Storage",
             Self::LearningSimulator => "Learning Simulator",
         }
     }
@@ -91,7 +89,7 @@ pub fn debug_page() -> Html {
                 "mx-auto", "w-full", "min-h-[36rem]", "rounded-xl", "border",
                 "border-line", "bg-surface", "p-4", "md:p-6",
                 "max-w-[90rem]", "flex", "flex-col", "gap-4",
-                "md:h-[calc(100dvh-7rem)]", "md:overflow-hidden",
+                "md:h-[calc(100dvh-7rem)]", "md:overflow-y-auto",
             )}
         >
             <h2
@@ -106,7 +104,7 @@ pub fn debug_page() -> Html {
             </h2>
             <nav aria-label="Debug sections" role="tablist" data-debug-tabs="" class="flex flex-wrap gap-2 border-b border-line pb-4">
                 {for DEBUG_TABS.into_iter().map(|choice| {
-                    let label = choice.label(desktop);
+                    let label = choice.label();
                     let icon = choice.icon();
                     let active = *tab == choice;
                     let tab = tab.clone();
@@ -119,11 +117,7 @@ pub fn debug_page() -> Html {
                     );
                     html! {
                         <button key={label} type="button" role="tab" data-debug-tab={label} aria-selected={active.to_string()} {onclick} class={tab_classes}>
-                            {if choice == DebugTab::Database {
-                                html! { <img src="public/duckdb.webp" alt="" width="20" height="20" class="size-5 object-contain" /> }
-                            } else {
-                                html! { <Icon data={icon} width="17" height="17" /> }
-                            }}
+                            <Icon data={icon} width="17" height="17" />
                             {label}
                         </button>
                     }
@@ -131,75 +125,26 @@ pub fn debug_page() -> Html {
             </nav>
             {if *tab == DebugTab::Overview { html! {
             <>
-            <dl
-                class="grid grid-cols-[minmax(8rem,1fr)_2fr] gap-3 text-sm"
-            >
-                <dt>
-                    {"Build"}
-                </dt>
-                <dd>
-                    {"Debug"}
-                </dd>
-                <dt>
-                    {"AI endpoint"}
-                </dt>
-                <dd
-                    class="break-all"
-                >
-                    {config.url}
-                </dd>
-                <dt>
-                    {"Configured model"}
-                </dt>
-                <dd
-                    class="break-all"
-                >
-                    {if config.model.is_empty() { "None" } else { config.model.as_str() }}
-                </dd>
-                <dt>
-                    {"API key present"}
-                </dt>
-                <dd>
-                    {if config.key_present { "Yes, tab memory" } else { "No" }}
-                </dd>
-                <dt>
-                    {"Background preset"}
-                </dt>
-                <dd>
-                    {preset.name()}
-                </dd>
-                <dt>
-                    {"Layout density"}
-                </dt>
-                <dd>
-                    {density.name()}
-                </dd>
-                <dt>
-                    {"Preferences schema"}
-                </dt>
-                <dd>
-                    {"v1 JSON"}
-                </dd>
-                <dt>
-                    {"localStorage accessible"}
-                </dt>
-                <dd>
-                    {"Yes"}
-                </dd>
-                <dt>
-                    {"Preferences saved"}
-                </dt>
-                <dd>
-                    {if preferences_saved { "Yes" } else { "No" }}
-                </dd>
-            </dl>
+            <div class="grid gap-3 sm:grid-cols-3">
+                <div class="rounded-xl border border-line bg-raised/50 p-4"><p class="text-xs text-muted">{"Build"}</p><p class="text-xl font-semibold">{"Debug"}</p></div>
+                <div class="rounded-xl border border-line bg-raised/50 p-4"><p class="text-xs text-muted">{"Preferences"}</p><p class="text-xl font-semibold">{if preferences_saved { "Saved" } else { "Not saved" }}</p><p class="text-xs text-muted">{"Schema v1 JSON"}</p></div>
+                <div class="rounded-xl border border-line bg-raised/50 p-4"><p class="text-xs text-muted">{"Appearance"}</p><p class="font-semibold">{preset.name()}</p><p class="text-xs text-muted">{density.name()}</p></div>
+            </div>
+            <section class="space-y-3 rounded-xl border border-line bg-raised/50 p-4">
+                <h3 class="font-semibold">{"AI configuration"}</h3>
+                <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3 text-sm">
+                    <dt class="text-muted">{"Endpoint"}</dt><dd class="break-all">{config.url}</dd>
+                    <dt class="text-muted">{"Model"}</dt><dd class="break-all">{if config.model.is_empty() { "None" } else { config.model.as_str() }}</dd>
+                    <dt class="text-muted">{"API key present"}</dt><dd>{if config.key_present { "Yes, tab memory" } else { "No" }}</dd>
+                </dl>
+            </section>
             <runtime::RuntimeDiagnostics />
             </>
             } } else { Html::default() }}
             {if *tab == DebugTab::Database { html! { <DatabaseDiagnostics /> } } else { Html::default() }}
             {if *tab == DebugTab::Sql { html! { <sql_terminal::SqlTerminal /> } } else { Html::default() }}
             {if *tab == DebugTab::LearningSimulator { html! { <learning_simulator::LearningSimulator /> } } else { Html::default() }}
-            {if *tab == DebugTab::Opfs { if desktop { html! { <native_storage::NativeStorageInspector /> } } else { html! { <opfs::OpfsInspector /> } } } else { Html::default() }}
+            {if *tab == DebugTab::Opfs { html! { <> <runtime::RuntimeDiagnostics storage=true /> {if desktop { html! { <native_storage::NativeStorageInspector /> } } else { html! { <opfs::OpfsInspector /> } }} </> } } else { Html::default() }}
         </section>
     }
 }

@@ -46,6 +46,9 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
         Ok(GeneratedInstance::ConversationPractice { content }) => html! {
             <narrative::ConversationPracticeView key={props.raw.clone()} content={content} on_scored={props.on_scored.clone()} />
         },
+        Ok(GeneratedInstance::SentenceTransformation { .. }) => {
+            html! { <p role="alert">{"Transformation content requires the transformation renderer."}</p> }
+        }
         Ok(GeneratedInstance::Matching { .. }) => {
             html! { <p role="alert">{"Matching content must be opened with the Matching exercise renderer."}</p> }
         }

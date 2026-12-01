@@ -1,10 +1,10 @@
 use zipeek_exercises::definition::definition as exercise_definition;
-use zipeek_exercises::sentence_transformation::item_for_seed;
+use zipeek_exercises::sentence_transformation::pattern_for_seed;
 
 use crate::models::StrokeAssistance;
 use crate::services::word_sets::WordSetId;
 use zipeek_exercises::sentence_transformation::AnswerMode;
-use zipeek_exercises::sentence_transformation::ITEMS;
+use crate::models::grammar_selection::GrammarSelection;
 
 use std::rc::Rc;
 
@@ -28,17 +28,7 @@ use crate::{
     },
 };
 
-pub(crate) const QUICK_EXERCISES: [&str; 9] = [
-    "write-hanzi",
-    "build-hanzi",
-    "listening-choice",
-    "matching",
-    "multiple-choice",
-    "type",
-    "character-builder",
-    "word-mosaics",
-    "character-hunt",
-];
+use zipeek_exercises::definition::is_quick_exercise;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ExerciseStage {
@@ -100,8 +90,9 @@ pub(crate) enum PracticeSetupAction {
     SetListeningPinyin(ListeningHintVisibility),
     SetListeningMeaning(ListeningHintVisibility),
     SetListeningAutoplay(bool),
-    SetTransformationPattern(u8),
+    SetTransformationPatterns(GrammarSelection),
     SetTransformationAnswerMode(AnswerMode),
+    SetTransformationShowPinyin(bool),
     SetLength(SessionLength),
     SetTranslationDirection(TranslationDirection),
     SetTranslationShowPinyin(bool),
@@ -212,7 +203,7 @@ impl Reducible for PracticeSetupFlow {
                 if !advanced {
                     next.draft
                         .exercise_ids
-                        .retain(|id| QUICK_EXERCISES.contains(&id.as_str()));
+                        .retain(|id| is_quick_exercise(id.as_str()));
                     if matches!(next.draft.length, SessionLength::Endless)
                         && !next.draft.supports_endless_session()
                     {
@@ -243,7 +234,7 @@ impl Reducible for PracticeSetupFlow {
             }
             PracticeSetupAction::ToggleExercise(id) => {
                 if exercise_definition(id).is_none()
-                    || (!next.advanced && !QUICK_EXERCISES.contains(&id) && id != "test-exercise")
+                    || (!next.advanced && !is_quick_exercise(id) && id != "test-exercise")
                 {
                     return self;
                 }
@@ -265,7 +256,7 @@ impl Reducible for PracticeSetupFlow {
             PracticeSetupAction::SetExercises { ids, selected } => {
                 for id in ids {
                     if exercise_definition(id).is_none()
-                        || (!next.advanced && !QUICK_EXERCISES.contains(&id))
+                        || (!next.advanced && !is_quick_exercise(id))
                     {
                         continue;
                     }
@@ -329,7 +320,7 @@ impl Reducible for PracticeSetupFlow {
             }
             PracticeSetupAction::SetNarrativeGrammar(index) => {
                 if index == 0
-                    || item_for_seed(0, index).is_some()
+                    || pattern_for_seed(0, index).is_some()
                 {
                     next.exercise_options.narrative.grammar_pattern_index = index;
                 }
@@ -393,13 +384,16 @@ impl Reducible for PracticeSetupFlow {
             PracticeSetupAction::SetListeningAutoplay(enabled) => {
                 next.exercise_options.listening_choice.autoplay = enabled;
             }
-            PracticeSetupAction::SetTransformationPattern(index) => {
-                if usize::from(index) <= ITEMS.len() {
-                    next.exercise_options.sentence_transformation.pattern_index = index;
+            PracticeSetupAction::SetTransformationPatterns(patterns) => {
+                if patterns.valid() {
+                    next.exercise_options.sentence_transformation.patterns = patterns;
                 }
             }
             PracticeSetupAction::SetTransformationAnswerMode(mode) => {
                 next.exercise_options.sentence_transformation.answer_mode = mode;
+            }
+            PracticeSetupAction::SetTransformationShowPinyin(enabled) => {
+                next.exercise_options.sentence_transformation.show_pinyin = enabled;
             }
             PracticeSetupAction::SetLength(length) => {
                 if matches!(length, SessionLength::Endless)

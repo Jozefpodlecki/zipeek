@@ -84,8 +84,14 @@ impl PracticeSession {
         if !matches!(&step.readiness, ExerciseReadiness::Generating) {
             return Err(PracticeSessionError::NotReady);
         }
-        if GeneratedInstance::decode(&instance, &step.exercise_id).is_err() {
-            return Err(PracticeSessionError::InvalidResult);
+        let generated = GeneratedInstance::decode(&instance, &step.exercise_id)
+            .map_err(|_| PracticeSessionError::InvalidResult)?;
+        if let GeneratedInstance::SentenceTransformation { content } = generated {
+            match self.exercise_configurations.get(&step.configuration_id) {
+                Some(ExerciseConfiguration::SentenceTransformation(options)) => options.patterns.pick(step.instance_seed).ok_or_else(|| "Invalid grammar selection".to_owned()).and_then(|entry| content.validate_target(entry.label))
+                    .map_err(|_| PracticeSessionError::InvalidResult)?,
+                _ => return Err(PracticeSessionError::InvalidResult),
+            }
         }
         step.generated_instance = Some(instance);
         step.readiness = ExerciseReadiness::Ready;

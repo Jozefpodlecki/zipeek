@@ -45,3 +45,6 @@ pub(crate) fn use_performance_clock() -> PerformanceClock {
 pub(crate) fn use_practice_profiles_store() -> PracticeProfilesStore {
     use_app_environment().practice_profiles
 }
+
+mod grammar;
+pub(crate) use grammar::use_grammar_catalogue;

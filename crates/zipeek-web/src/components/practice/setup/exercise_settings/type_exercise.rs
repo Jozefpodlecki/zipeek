@@ -1,7 +1,7 @@
+use super::widgets::{ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSwitch, PanelMarker, RadioMarker, SwitchMarker};
 use yew::prelude::*;
 
 use crate::{
-    components::practice::shared::{checkbox::PracticeCheckbox, choice::PracticeChoice},
     models::{TypeExerciseOptions, TypePromptKind, TypedAnswerKind, AnswerPolicy},
     reducers::practice_setup_flow::PracticeSetupAction,
 };
@@ -34,63 +34,59 @@ pub(super) fn type_settings(props: &TypeSettingsProps) -> Html {
         TypePromptKind::EnglishMeaning,
     ];
     html! {
-        <section
-            role="tabpanel"
-            class="space-y-5 rounded-2xl border border-line bg-surface p-5"
-            data-component="practice-type-settings"
-        >
-            <h3 class="text-lg font-semibold">{"Type exercise"}</h3>
+        <ConfigPanel marker={PanelMarker::Typing}>
+            
             <p class="text-sm text-muted">{"Choose the displayed cue and the required written answer. Chinese meaning uses the selected dictionary word, not free-form semantic grading."}</p>
             <fieldset class="space-y-2" data-type-answer-options="">
                 <legend class="font-semibold">{"Required answer"}</legend>
-                {for answer_kinds.into_iter().map(|kind| {
+                <ConfigOptionGroup layout={ConfigLayout::Segments}>{for answer_kinds.into_iter().map(|kind| {
                     let on_action = props.on_action.clone();
                     let on_select = Callback::from(move |_| on_action.emit(PracticeSetupAction::SetTypeAnswerKind(kind)));
                     html! {
-                        <PracticeChoice
+                        <ConfigRadio
                             key={kind.id()}
                             name="type-answer-kind"
-                            test_id={kind.id()}
+                            id={kind.id()} marker={RadioMarker::TypedChoice} compact={true}
                             label={kind.label()}
                             checked={props.options.answer_kind == kind}
                             {on_select}
                         />
                     }
-                })}
+                })}</ConfigOptionGroup>
             </fieldset>
             <fieldset class="space-y-2" data-type-prompt-options="">
                 <legend class="font-semibold">{"Question cue"}</legend>
-                {for prompt_kinds.into_iter().filter(|kind| (TypeExerciseOptions { prompt_kind: *kind, ..props.options }).valid()).map(|kind| {
+                <ConfigOptionGroup layout={ConfigLayout::Segments}>{for prompt_kinds.into_iter().filter(|kind| (TypeExerciseOptions { prompt_kind: *kind, ..props.options }).valid()).map(|kind| {
                     let on_action = props.on_action.clone();
                     let on_select = Callback::from(move |_| on_action.emit(PracticeSetupAction::SetTypePromptKind(kind)));
                     html! {
-                        <PracticeChoice
+                        <ConfigRadio
                             key={kind.id()}
                             name="type-prompt-kind"
-                            test_id={kind.id()}
+                            id={kind.id()} marker={RadioMarker::TypedChoice} compact={true}
                             label={kind.label()}
                             checked={props.options.prompt_kind == kind}
                             {on_select}
                         />
                     }
-                })}
+                })}</ConfigOptionGroup>
             </fieldset>
             <fieldset class="space-y-3" data-practice-answer-options="">
                 <legend class="font-semibold">{"Answer options"}</legend>
-                <PracticeCheckbox
+                <ConfigSwitch
                     checked={props.options.answer_policy == AnswerPolicy::RetryUntilCorrect}
                     on_change={on_retry}
                     label="Allow retry after an incorrect answer"
-                    test_id="retry"
+                    marker={SwitchMarker::Retry}
                 />
-                <PracticeCheckbox
+                <ConfigSwitch
                     checked={props.options.show_hint}
                     on_change={on_hint}
                     label="Show the expected answer as an input hint"
                     description="Guided copying, not independent recall."
-                    test_id="pinyin-hint"
+                    marker={SwitchMarker::Hint}
                 />
             </fieldset>
-        </section>
+        </ConfigPanel>
     }
 }

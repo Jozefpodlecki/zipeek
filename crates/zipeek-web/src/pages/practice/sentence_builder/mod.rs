@@ -4,7 +4,6 @@ use zipeek_exercises::sentence_builder::{PROMPTS, validate};
 use crate::{models::SentenceBuilderOptions, services::practice_session_store::ExerciseAssessment};
 
 mod exercise;
-mod tile;
 
 #[derive(Properties, PartialEq)]
 pub(crate) struct SentenceBuilderProps {

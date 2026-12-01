@@ -157,6 +157,10 @@ pub(super) fn use_exercise_generation(
                                         seed,
                                         translation_direction: started.translation_direction(),
                                         translation_ordinal,
+                                        transformation_pattern: match started.steps.iter().find(|step| step.id == step_id).and_then(|step| started.exercise_configurations.get(&step.configuration_id)) {
+                                            Some(ExerciseConfiguration::SentenceTransformation(options)) => options.patterns,
+                                            _ => Default::default(),
+                                        },
                                         matching_pairs,
                                         narrative,
                                         image_options,

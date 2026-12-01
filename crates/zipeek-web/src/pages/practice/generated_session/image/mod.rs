@@ -91,7 +91,7 @@ pub(super) fn image_practice(props: &ImagePracticeProps) -> Html {
                     on_regenerate={props.on_regenerate.clone()} />
             </div>
             <div class="min-w-0">
-                <ExerciseSurface icon={InstructionIcon::Choose} instruction={instruction}>
+                <ExerciseSurface icon={InstructionIcon::Exercise("image-vocabulary")} instruction={instruction}>
                     <div class="space-y-4">
                         <ImageAnswerGrid words={words} selected={state.selected.clone()}
                             columns={props.grid_size} checked={state.checked}

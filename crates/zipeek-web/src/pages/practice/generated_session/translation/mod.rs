@@ -84,7 +84,7 @@ pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
     };
     html! {
         <div class="w-full" data-generated-translation="">
-            <ExerciseSurface icon={InstructionIcon::Arrange} instruction="Translate the sentence" embedded=true>
+            <ExerciseSurface icon={InstructionIcon::Exercise("sentence-translation")} instruction="Translate the sentence" embedded=true>
             <SentencePrompt
                 source={source.clone()}
                 source_is_chinese={source_is_chinese}
@@ -105,9 +105,10 @@ pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
                 order={tile_order}
                 selected={selected.clone()}
                 disabled={checked || evaluating}
-                presentation={WordBankPresentation::Compact}
+                exercise_sizing=true presentation={WordBankPresentation::Compact}
                 on_add={{let state = state.clone(); let bank_size = sentence.word_bank.len(); Callback::from(move |index| state.dispatch(TranslationAction::Move { movement: TileMove::Add(index), bank_size }))}}
                 on_remove={{let state = state.clone(); let bank_size = sentence.word_bank.len(); Callback::from(move |index| state.dispatch(TranslationAction::Move { movement: TileMove::Remove(index), bank_size }))}}
+                on_move_to_end={Some({let state = state.clone(); let bank_size = sentence.word_bank.len(); Callback::from(move |tile| state.dispatch(TranslationAction::Move { movement: TileMove::End(tile), bank_size }))})}
                 on_reorder={{let state = state.clone(); let bank_size = sentence.word_bank.len(); Callback::from(move |(tile, target)| state.dispatch(TranslationAction::Move { movement: TileMove::Before { tile, target }, bank_size }))}}
             />
             {if let Some(Err(message)) = evaluation.as_ref() {

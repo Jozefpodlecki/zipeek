@@ -71,31 +71,8 @@ pub(crate) fn summary(props: &PracticeSetupSummaryProps) -> Html {
 }
 
 fn exercise_label(id: &str) -> &str {
-    match id {
-        "matching" => "Matching",
-        #[cfg(debug_assertions)]
-        "test-exercise" => "Test Exercise",
-        "multiple-choice" => "Multiple choice",
-        "sentence-translation" => "Sentence translation",
-        "story-builder" => "Story Builder",
-        "reading-comprehension" => "Reading Comprehension",
-        "conversation-practice" => "Conversation Practice",
-        "speaking" => "Pronunciation",
-        "listening-choice" => "Listening",
-        "image-vocabulary" => "Picture vocabulary",
-        "character-hunt" => "Character Hunt",
-        "type" => "Type exercise",
-        "character-builder" => "Character builder",
-        "word-mosaics" => "Word mosaics",
-        "fill-blank" => "Fill in the Blank",
-        "audio-dictation" => "Audio Dictation",
-        "sentence-builder" => "Sentence Builder",
-        "sentence-transformation" => "Sentence Transformation",
-        "spot-mistake" => "Spot the Mistake",
-        "build-hanzi" => "Build Hanzi",
-        "write-hanzi" => "Write Hanzi",
-        _ => "Unknown exercise",
-    }
+    if id == "test-exercise" { return "Test Exercise"; }
+    crate::components::practice::descriptor::descriptor(id).map_or("Unknown exercise", |entry| entry.title)
 }
 
 fn format_label(variant: ExerciseVariant) -> &'static str {

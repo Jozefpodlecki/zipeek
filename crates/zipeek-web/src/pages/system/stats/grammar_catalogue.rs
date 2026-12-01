@@ -1,0 +1,53 @@
+use crate::hooks::use_grammar_catalogue;
+use std::collections::BTreeMap;
+use web_sys::{HtmlInputElement, HtmlSelectElement};
+use yew::prelude::*;
+use yew_icons::{Icon, IconData};
+
+const PAGE_SIZE: usize = 20;
+const CONTROL: &str = "rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
+
+#[function_component(GrammarCatalogueExplorer)]
+pub(super) fn grammar_catalogue_explorer() -> Html {
+    let (catalogue, retry) = use_grammar_catalogue();
+    let query = use_state(String::new);
+    let category = use_state(|| 0usize);
+    let page = use_state(|| 0usize);
+    let oninput = {
+        let (query, page) = (query.clone(), page.clone());
+        Callback::from(move |event: InputEvent| { query.set(event.target_unchecked_into::<HtmlInputElement>().value()); page.set(0); })
+    };
+    let onchange = {
+        let (category, page) = (category.clone(), page.clone());
+        Callback::from(move |event: Event| { if let Ok(value) = event.target_unchecked_into::<HtmlSelectElement>().value().parse() { category.set(value); page.set(0); } })
+    };
+    let refresh = { let retry = retry.clone(); Callback::from(move |_: MouseEvent| retry.set(retry.wrapping_add(1))) };
+    let previous = { let page = page.clone(); Callback::from(move |_: MouseEvent| page.set(page.saturating_sub(1))) };
+    let next = { let page = page.clone(); Callback::from(move |_: MouseEvent| page.set(*page + 1)) };
+    html! {
+        <section class="rounded-xl border border-line bg-surface p-4 space-y-4" data-grammar-catalogue="">
+            <header class="flex items-center justify-between gap-3"><div><h2 class="font-semibold text-ink">{"Grammar Explorer"}</h2><p class="text-sm text-muted">{"Browse the installed grammar catalogue, independently of recorded practice."}</p></div><button type="button" class={CONTROL} onclick={refresh} aria-label="Refresh grammar catalogue" title="Refresh grammar catalogue"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18" height="18" /></button></header>
+            {match &*catalogue {
+                None => html!{<p role="status" class="text-sm text-muted">{"Loading grammar patterns…"}</p>},
+                Some(Err(error)) => html!{<div role="alert" class="text-sm"><p>{"Grammar catalogue unavailable. Regenerate and install the dictionary if necessary."}</p><p class="text-muted">{error}</p></div>},
+                Some(Ok(rows)) => {
+                    let categories = rows.iter().map(|row| (row.region, row.topic.as_str())).collect::<BTreeMap<_,_>>();
+                    let needle = query.trim().to_lowercase();
+                    let matches = rows.iter().filter(|row| (*category == 0 || row.region == *category) && row.matches_query(&needle)).collect::<Vec<_>>();
+                    let total = matches.len();
+                    let pages = total.div_ceil(PAGE_SIZE).max(1);
+                    let current = (*page).min(pages - 1);
+                    html!{<>
+                        <div class="flex flex-wrap gap-2"><input type="search" class={classes!(CONTROL,"flex-1","min-w-40")} aria-label="Search grammar patterns" placeholder="Search Hanzi, pinyin or English" value={(*query).clone()} {oninput}/><select class={CONTROL} aria-label="Grammar category" {onchange}><option value="0" selected={*category == 0}>{"All categories"}</option>{for categories.iter().map(|(id,name)|html!{<option value={id.to_string()} selected={*category == *id}>{*name}</option>})}</select></div>
+                        <p class="text-xs text-muted" role="status">{format!("{} of {} grammar patterns",total,rows.len())}</p>
+                        if total == 0 {<p class="text-sm text-muted">{"No matching grammar patterns."}</p>}
+                        <div class="divide-y divide-line">{for matches.into_iter().skip(current*PAGE_SIZE).take(PAGE_SIZE).map(|row|html!{
+                            <details key={row.id.to_string()} class="py-3" data-grammar-pattern={row.id.to_string()}><summary class="cursor-pointer text-ink"><span class="font-medium">{&row.label}</span><span class="ml-2 text-xs text-muted">{&row.topic}</span></summary><div class="mt-3 space-y-2 pl-4">if !row.pinyin.is_empty() { <p class="text-sm text-muted">{&row.pinyin}</p> } <p class="text-sm">{&row.explanation}</p></div></details>
+                        })}</div>
+                        <div class="flex items-center justify-between gap-2"><button type="button" class={CONTROL} onclick={previous} disabled={current==0}>{"Previous"}</button><span class="text-xs text-muted">{format!("Page {} of {}",current+1,pages)}</span><button type="button" class={CONTROL} onclick={next} disabled={current+1>=pages}>{"Next"}</button></div>
+                    </>}
+                }
+            }}
+        </section>
+    }
+}

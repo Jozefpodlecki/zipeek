@@ -1,16 +1,4 @@
-pub(super) fn configuration_tab(id: &str) -> &str {
-    match id {
-        "sentence-translation" => "translation",
-        "listening-choice" => "listening",
-        "image-vocabulary" => "image",
-        "character-hunt" => "hunt",
-        "fill-blank" => "fill-blank",
-        "audio-dictation" => "audio-dictation",
-        "sentence-builder" => "sentence-builder",
-        "spot-mistake" => "spot-mistake",
-        other => other,
-    }
-}
+pub(super) use zipeek_exercises::definition::configuration_tab;
 
 #[cfg(test)]
 mod tests {

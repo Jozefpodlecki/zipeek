@@ -33,7 +33,7 @@ pub(super) fn story_practice(props: &StoryProps) -> Html {
     };
     html! {
         <div class="w-full" data-story-builder="">
-            <ExerciseSurface icon={InstructionIcon::Arrange} instruction="Fill the gaps using the word bank">
+            <ExerciseSurface icon={InstructionIcon::Exercise("story-builder")} instruction="Fill the gaps using the word bank">
             <div class="space-y-3 rounded-xl border border-line bg-surface p-4" lang="zh-Hans">
                 {for props.content.sentences.iter().enumerate().map(|(sentence_index, sentence)| {
                     let gap = props.content.gaps.iter().enumerate()
@@ -104,7 +104,7 @@ pub(super) fn reading_practice(props: &ReadingProps) -> Html {
     };
     html! {
         <div class="w-full" data-reading-comprehension="">
-            <ExerciseSurface icon={InstructionIcon::Choose} instruction="Read the passage and choose an answer">
+            <ExerciseSurface icon={InstructionIcon::Exercise("reading-comprehension")} instruction="Read the passage and choose an answer">
             <div class="space-y-3 rounded-xl border border-line bg-surface p-4" lang="zh-Hans">
                 {for props.content.sentences.iter().map(|sentence| html! { <p class="text-lg leading-relaxed">{sentence}</p> })}
             </div>
@@ -204,7 +204,7 @@ pub(super) fn conversation_practice(props: &ConversationProps) -> Html {
     };
     html! {
         <div class="w-full" data-conversation-practice="">
-            <ExerciseSurface icon={InstructionIcon::Choose} instruction="Choose how to reply">
+            <ExerciseSurface icon={InstructionIcon::Exercise("conversation-practice")} instruction="Choose how to reply">
             <p class="text-sm text-muted">{&props.content.scenario} {format!("· Turn {} of {}", state.turn_index + 1, props.content.turns.len())}</p>
             <p class="rounded-2xl border border-line bg-surface p-4 text-lg" lang="zh-Hans">{&turn.speaker_text}</p>
             <div role="radiogroup" aria-label="Choose your reply" class="space-y-2">

@@ -319,3 +319,28 @@ CREATE TABLE sense_categories (
 
 INSERT INTO parts_of_speech (code, label) VALUES ('adjective','Adjective'),('adjective_adverbial','AdjectiveAdverbial'),('adjective_morpheme','AdjectiveMorpheme'),('adjective_nominal','AdjectiveNominal'),('non_predicate_adjective','NonPredicateAdjective'),('conjunction','Conjunction'),('adverb','Adverb'),('adverb_morpheme','AdverbMorpheme'),('interjection','Interjection'),('directional_locality','DirectionalLocality'),('morpheme','Morpheme'),('prefix','Prefix'),('idiom','Idiom'),('abbreviation','Abbreviation'),('suffix','Suffix'),('fixed_expression','FixedExpression'),('numeral','Numeral'),('numeric_morpheme','NumericMorpheme'),('noun','Noun'),('noun_morpheme','NounMorpheme'),('personal_name','PersonalName'),('place_name','PlaceName'),('organization_name','OrganizationName'),('nominal_string','NominalString'),('other_proper_noun','OtherProperNoun'),('onomatopoeia','Onomatopoeia'),('preposition','Preposition'),('classifier','Classifier'),('pronoun','Pronoun'),('pronoun_morpheme','PronounMorpheme'),('space_word','SpaceWord'),('time_word','TimeWord'),('time_word_morpheme','TimeWordMorpheme'),('auxiliary','Auxiliary'),('verb','Verb'),('verb_adverbial','VerbAdverbial'),('verb_morpheme','VerbMorpheme'),('verb_nominal','VerbNominal'),('symbol_punctuation','SymbolPunctuation'),('unclassified','Unclassified'),('modal_particle','ModalParticle'),('descriptive','Descriptive');
 INSERT INTO categories (slug, label, taxonomy_version) VALUES ('travel','Travel and tourism',2),('transport','Transport',2),('food','Food and drink',2),('cooking','Cooking and recipes',2),('restaurants','Restaurants and dining',2),('shopping','Shopping and retail',2),('money','Money and payments',2),('finance','Finance and banking',2),('business','Business and commerce',2),('work','Employment and work',2),('industry','Industry and manufacturing',2),('agriculture','Agriculture and farming',2),('family','Family and kinship',2),('relationships','Personal relationships',2),('education','Education and learning',2),('language','Language and linguistics',2),('literature','Literature and writing',2),('arts','Visual and performing arts',2),('music','Music and sound arts',2),('film_media','Film and media',2),('entertainment','Entertainment and leisure',2),('sports','Sports and competitions',2),('games','Games and play',2),('health','Health and well-being',2),('medicine','Medicine and clinical care',2),('body','Anatomy and physiology',2),('psychology','Psychology and cognition',2),('emotions','Emotions and feelings',2),('nature','Nature and ecosystems',2),('animals','Animals',2),('plants','Plants',2),('weather','Weather and climate',2),('geography','Geography and landforms',2),('environment','Environmental issues',2),('time','Time and chronology',2),('space','Space and spatial relations',2),('home','Home and household',2),('buildings','Buildings and architecture',2),('clothing','Clothing and fashion',2),('personal_care','Personal care and hygiene',2),('communication','Communication and messages',2),('technology','Technology and devices',2),('computing','Computing and software',2),('internet','Internet and networks',2),('science','Science and research',2),('mathematics','Mathematics',2),('physics','Physics',2),('chemistry','Chemistry',2),('biology','Biology',2),('law','Law and justice',2),('government','Government and public administration',2),('politics','Politics and ideology',2),('military','Military and defense',2),('religion','Religion and spirituality',2),('philosophy','Philosophy and ethics',2),('history','History and historical periods',2),('culture','Culture and customs',2),('society','Society and social issues',2),('safety','Safety and emergencies',2),('measurement','Measurement and quantities',2),('colors','Colors and appearance',2),('materials','Materials and substances',2);
+
+CREATE TABLE grammar_categories (
+    id INTEGER PRIMARY KEY CHECK (id BETWEEN 1 AND 100),
+    name VARCHAR NOT NULL,
+    description VARCHAR NOT NULL
+);
+CREATE TABLE grammar_patterns (
+    id INTEGER PRIMARY KEY CHECK (id BETWEEN 0 AND 831),
+    label VARCHAR NOT NULL CHECK (length(label) > 0),
+    pinyin VARCHAR,
+    explanation VARCHAR NOT NULL CHECK (length(explanation) > 0),
+    provenance VARCHAR NOT NULL
+);
+CREATE TABLE grammar_pattern_categories (
+    pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
+    category_id INTEGER NOT NULL REFERENCES grammar_categories(id),
+    PRIMARY KEY (pattern_id, category_id)
+);
+CREATE TABLE grammar_pattern_relations (
+    pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
+    related_pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
+    relation VARCHAR NOT NULL CHECK (relation IN ('related', 'prerequisite')),
+    CHECK (pattern_id <> related_pattern_id),
+    PRIMARY KEY (pattern_id, related_pattern_id, relation)
+);

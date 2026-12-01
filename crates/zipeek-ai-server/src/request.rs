@@ -221,6 +221,7 @@ mod tests {
     fn narrative_and_matching_schemas_are_strictly_validated() {
         for (name, format) in [
             ("matching", GenerationFormat::Matching),
+            ("sentence_transformation", GenerationFormat::SentenceTransformation),
             ("story_builder", GenerationFormat::StoryBuilder),
             ("story_sentences", GenerationFormat::StorySentences),
             (

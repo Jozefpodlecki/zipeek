@@ -150,7 +150,7 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
     html! {
         <div class="w-full" data-practice-authored-exercise="">
             <ExerciseSurface
-                icon={if is_dictation { InstructionIcon::Listen } else { InstructionIcon::Rewrite }}
+                icon={InstructionIcon::Exercise(if is_dictation { "audio-dictation" } else { "fill-blank" })}
                 instruction={if is_dictation { "Listen and type the Chinese sentence" } else { "Complete the missing Chinese word" }}
             >
             <p class="text-sm text-muted">

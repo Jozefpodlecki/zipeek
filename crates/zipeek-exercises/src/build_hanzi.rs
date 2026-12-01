@@ -48,30 +48,41 @@ pub fn generate(words: &[Word], decompositions: &[Decomposition], distractors: &
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Assembly {
-    selected: Vec<usize>,
+    selected: Vec<Option<usize>>,
+    active: Option<usize>,
     verdict: Option<bool>,
 }
 
 impl Assembly {
-    pub fn selected(&self) -> &[usize] { &self.selected }
+    pub fn selected(&self) -> &[Option<usize>] { &self.selected }
+    pub fn tile_at(&self, slot: usize) -> Option<usize> { self.selected.get(slot).copied().flatten() }
+    pub fn active_slot(&self, puzzle: &Puzzle) -> Option<usize> {
+        self.active.or_else(|| (0..puzzle.decomposition.slots().len()).find(|&slot| self.tile_at(slot).is_none()))
+    }
     pub fn verdict(&self) -> Option<bool> { self.verdict }
-    pub fn ready(&self, puzzle: &Puzzle) -> bool { self.selected.len() == puzzle.decomposition.slots().len() && self.verdict.is_none() }
+    pub fn ready(&self, puzzle: &Puzzle) -> bool {
+        self.verdict.is_none() && self.selected.len() == puzzle.decomposition.slots().len() && self.selected.iter().all(Option::is_some)
+    }
     pub fn select(&mut self, puzzle: &Puzzle, tile: usize) {
-        if self.verdict.is_none() && tile < puzzle.bank.len() && !self.selected.contains(&tile) && self.selected.len() < puzzle.decomposition.slots().len() {
-            self.selected.push(tile);
+        if self.verdict.is_some() || tile >= puzzle.bank.len() || self.selected.contains(&Some(tile)) { return; }
+        if let Some(slot) = self.active_slot(puzzle) {
+            self.selected.resize(puzzle.decomposition.slots().len(), None);
+            self.selected[slot] = Some(tile);
+            self.active = None;
         }
     }
-    pub fn remove(&mut self, slot: usize) {
-        if self.verdict.is_none() && slot < self.selected.len() {
-            self.selected.truncate(slot);
-        }
+    pub fn activate(&mut self, puzzle: &Puzzle, slot: usize) {
+        if self.verdict.is_some() || slot >= puzzle.decomposition.slots().len() { return; }
+        self.selected.resize(puzzle.decomposition.slots().len(), None);
+        self.selected[slot] = None;
+        self.active = Some(slot);
     }
     pub fn reset(&mut self) {
-        if self.verdict.is_none() { self.selected.clear(); }
+        if self.verdict.is_none() { self.selected.clear(); self.active = None; }
     }
     pub fn check(&mut self, puzzle: &Puzzle) {
         if self.ready(puzzle) {
-            self.verdict = Some(self.selected.iter().map(|&index| puzzle.bank[index]).eq(puzzle.decomposition.parts()));
+            self.verdict = Some(self.selected.iter().filter_map(|&index| index.map(|i| puzzle.bank[i])).eq(puzzle.decomposition.parts()));
         }
     }
 }
@@ -125,6 +136,43 @@ mod tests {
         assert_eq!(state.verdict(), Some(true));
         state.reset();
         assert_eq!(state.selected().len(), 2);
+    }
+
+    #[test]
+    fn replacing_middle_slot_preserves_neighbors() {
+        let puzzle = generate_fixture(&[word("超")], 42).unwrap();
+        let mut state = Assembly::default();
+        for part in ['走', '刀', '口'] {
+            state.select(&puzzle, puzzle.bank.iter().position(|&tile| tile == part).unwrap());
+        }
+        let before = state.selected().to_vec();
+        state.activate(&puzzle, 1);
+        assert_eq!(state.active_slot(&puzzle), Some(1));
+        assert_eq!(state.tile_at(0), before[0]);
+        assert_eq!(state.tile_at(2), before[2]);
+        assert!(!state.ready(&puzzle));
+        state.select(&puzzle, before[1].unwrap());
+        assert_eq!(state.selected(), before.as_slice());
+        state.check(&puzzle);
+        assert_eq!(state.verdict(), Some(true));
+    }
+
+    #[test]
+    fn empty_slots_can_be_filled_out_of_order() {
+        let puzzle = generate_fixture(&[word("超")], 42).unwrap();
+        let mut state = Assembly::default();
+        let tile = puzzle.bank.iter().position(|&part| part == '口').unwrap();
+        state.activate(&puzzle, 2);
+        state.select(&puzzle, tile);
+        assert_eq!(state.tile_at(2), Some(tile));
+        assert_eq!(state.active_slot(&puzzle), Some(0));
+        state.activate(&puzzle, usize::MAX);
+        assert_eq!(state.active_slot(&puzzle), Some(0));
+        state.select(&puzzle, tile);
+        assert_eq!(state.tile_at(0), None);
+        state.reset();
+        assert_eq!(state.tile_at(2), None);
+        assert_eq!(state.active_slot(&puzzle), Some(0));
     }
 
     #[test]

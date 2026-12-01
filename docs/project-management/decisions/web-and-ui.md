@@ -522,3 +522,11 @@ The user approved a single compact summary card with one completion count, cumul
 ## Build Hanzi exercise (2026-12-01)
 
 Approved implementation of a separate spatial component assembly exercise in Practice, with deterministic generation, local vocabulary, existing session assessment and theme-aware controls, no new dependencies or AI requirement. See [shared exercise foundation](../../learning-practice/practice/shared-exercise-foundation.md#build-hanzi-approved-2026-12-01). Initial authored coverage is limited and browser acceptance remains pending.
+
+## Diagnostics, handwriting and Build Hanzi UX (2026-12-01)
+
+Approved R715 scope: group development diagnostics and consolidate personal files and storage estimates under Storage; replace text refresh with labelled icon controls. Use shared palette-derived rounded stroke progress without persistent numeric counters. Build Hanzi displays spaced Hanzi, trailing audio, pinyin below, icon reset/check, theme-consistent review and independently replaceable component slots. Preserve grading, database schema, dependencies and learner data.
+
+## Practice results and shared sentence presentation (2026-12-01)
+
+Approved R716: use Practice complete!, vertically centre the completed session composition where feasible, and replace the stacked verdict bar with theme-derived individually labelled bars. Reuse existing translation sentence presentation for transformation with icon actions, draggable assembly, optional authored pinyin and unchanged grading. Global exercise Hanzi size belongs under a separate Settings > Exercises section, not Appearance. See the maintained UX and shared exercise foundation specifications.

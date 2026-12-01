@@ -126,7 +126,7 @@ pub(super) fn type_exercise(props: &TypeExerciseProps) -> Html {
             data-answer-kind={kind.id()}
             data-prompt-kind={props.options.prompt_kind.id()}
         >
-            <ExerciseSurface icon={InstructionIcon::Write} instruction={format!("Type the {} for the displayed cue.", label.to_lowercase())}>
+            <ExerciseSurface icon={InstructionIcon::Exercise("type")} instruction={format!("Type the {} for the displayed cue.", label.to_lowercase())}>
                 <p class="text-5xl font-semibold" lang={if props.options.prompt_kind == crate::models::TypePromptKind::Hanzi {"zh-Hans"} else if props.options.prompt_kind == crate::models::TypePromptKind::Pinyin {"zh-Latn-pinyin"} else {"en"}}>{prompt}</p>
                 <label for="type-answer" class="block text-left text-sm font-semibold">{label}</label>
                 <ChineseTextInput

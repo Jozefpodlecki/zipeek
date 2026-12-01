@@ -9,3 +9,5 @@ pub mod story_builder;
 pub mod reading_comprehension;
 
 pub mod conversation_practice;
+
+pub mod sentence_transformation;

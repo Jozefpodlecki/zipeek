@@ -11,6 +11,10 @@ Zipeek uses a consistent violet visual system, accessible controls, and a Chines
 - [Screenshot-based review](references/ui-screenshot-review.md): approved changes derived from the working application.
 - [Landing page](pages/landing-page.md) and [Browse](pages/ux-browse.md): individual screen contracts.
 
+## Development diagnostics (R715 WIP)
+
+Overview groups build, preferences, appearance, AI configuration and runtime details. The Storage tab combines browser-origin storage estimates and localStorage diagnostics with native personal database details or browser OPFS inspection. Refresh actions use accessible icon buttons and loading states. Raw user-agent text is expandable; navigation icons inherit the active palette. Origin quota is not physical disk capacity.
+
 ## Practice presentation
 
 - [Practice setup](practice/ux-practice-setup.md), [Matching](practice/ux-match.md), [Multiple Choice](practice/ux-mcq.md), and [session summary](practice/ux-summary.md).
@@ -31,3 +35,7 @@ For the approved Statistics 2.0 design, including the deterministic sample-data 
 Approved 2026-11-27: place the icon-only Back action at the left of the four-step Practice path widget. Place Continue at the right until Summary, where a Play icon starts practice. Keep accessible names, tooltips, visible focus and disabled states, and remove duplicate navigation controls from the summary and separate step footer. Preserve existing setup state transitions. Picture vocabulary warnings distinguish the saved text-model requirement from image backend readiness, link to the appropriate Settings section, and offer image-service retry. Warning actions wrap below the message on narrow screens. See [Practice setup](../learning-practice/practice/practice-session-builder.md).
 
 Approved 2026-11-28: Practice Setup automatically discovers a loaded text model from the managed local AI endpoint when no text model is configured and the original external-provider default is unchanged. Do not replace a user-selected external endpoint or model. Retry discovery while Setup remains open. Continue to require a generation-capable image backend; a healthy preview-only image server is insufficient.
+
+## Sentence exercise typography (R716 WIP)
+
+Settings > Exercises contains Hanzi text size (Small, Normal, Large, Extra large) with a live sentence and tile preview. Apply it to Chinese prompts and tiles in sentence Practice without resizing dictionary entries, English words or navigation. Pinyin visibility is an independent exercise configuration setting. Transform Sentence uses the existing translation drop zone and word bank with icon-only undo/reset/check actions, theme-neutral feedback and keyboard reordering.

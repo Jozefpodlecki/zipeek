@@ -28,6 +28,9 @@ fn parse_raw_word_ids(raw_ids: &[i32]) -> Result<BTreeSet<WordId>, WordIdError> 
 pub struct WordQueryService(Rc<Database>);
 
 impl WordQueryService {
+    pub(crate) async fn grammar_catalogue(&self) -> Result<Vec<super::GrammarPatternRow>, DbError> {
+        self.0.grammar_catalogue().await
+    }
     pub async fn build_hanzi_catalogue(&self, characters: &BTreeSet<char>) -> Result<(Vec<zipeek_core::hanzi_composition::Decomposition>, Vec<char>), DbError> {
         self.0.build_hanzi_catalogue(characters).await
     }

@@ -1,4 +1,4 @@
-> **Source ownership described in this guide:** Grammar teaching tables, guided-check data, region plan and published slugs now live under `crates/zipeek-pedagogy/src/grammar/`. Patterns 21-100 are generated there from `docs/learning-practice/GRAMMAR_CURRICULUM_SOURCE.tsv`. Step/reveal/answer logic lives under `zipeek-exercises::grammar_learning`, with only Yew interaction state in web. All 100 regions are draft-authored; editorial and HSK review remain outstanding. The historical the historical source path/status note below is superseded.
+> **Current source ownership:** The five normalized CSV files in `crates/zipeek-db-gen/data/grammar/` are authoritative for grammar teaching content, topics, examples and relations. `zipeek-pedagogy/build.rs` generates the offline course projection and pinyin from those same files. Guided-check questions remain independent authored activity data. Earlier historical source descriptions below are superseded.
 
 # Courses authoring and structural validation
 

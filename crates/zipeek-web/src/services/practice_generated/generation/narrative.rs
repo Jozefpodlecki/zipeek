@@ -8,7 +8,7 @@ use zipeek_ai_protocol::{
     },
     structured_schema::{conversation_draft, reading_draft, story_sentences},
 };
-use zipeek_exercises::{ai_narrative::NarrativeSettings, sentence_transformation::item_for_seed};
+use zipeek_exercises::{ai_narrative::NarrativeSettings, sentence_transformation::pattern_for_seed};
 
 use crate::services::ai::AiRuntime;
 
@@ -136,9 +136,8 @@ pub(super) async fn generate(
     seed: u64,
 ) -> Result<GeneratedInstance, String> {
     settings.validate().map_err(str::to_owned)?;
-    let grammar = item_for_seed(0, settings.grammar_pattern_index)
+    let grammar = pattern_for_seed(0, settings.grammar_pattern_index)
         .filter(|_| settings.grammar_pattern_index != 0)
-        .map(|item| item.target_structure)
         .unwrap_or("natural HSK-level grammar");
     let vocabulary = available_words.iter().take(18).cloned().collect::<Vec<_>>();
     match kind {

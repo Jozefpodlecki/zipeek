@@ -1,9 +1,12 @@
 {
   "stroke_reference_count": 9574,
+  "decomposition_record_count": 85238,
+  "decomposition_component_count": 171460,
+  "build_hanzi_character_count": 64187,
   "proverb_count": 3035,
-  "created_on": "2026-11-30T14:24:47Z",
+  "created_on": "2026-12-01T21:23:19Z",
   "generator_version": "0.1.0",
-  "generator_manifest_sha256": "d3d4c9185d181f206e44c45ea871510fbe15e940bd58cdd2bb88814d0846594e",
+  "generator_manifest_sha256": "6135162926d6925cebf3248975d819c3c46ca21e084a9b687d213add5ca84de6",
   "engine": "v2.0.0",
   "storage_compatibility": "v2.0.0",
   "wasm_package": "@duckdb/duckdb-wasm@1.33.1-dev114.0",
@@ -15,11 +18,12 @@
   "character_occurrences": 312649,
   "character_reading_count": 11846,
   "diagnostics": 10187,
-  "logical_sha256": "67ddf2ff16e25666b7c321b352c3e21b544c63ccac9c33dd208cc9e0f280abdd",
+  "logical_sha256": "7c5581fd35f903e6e9ee87f9514767aa2ff3638eb4b554b436249772bad62a0b",
   "diagnostics_sha256": "38b3e83cffe5911cf7f1d3cbfd0661ddef85ea1c8b13303e0d8ac344c31767e3",
   "tables": [
     "categories",
     "character_components",
+    "character_decompositions",
     "character_gloss_candidates",
     "character_radicals",
     "character_readings",
@@ -32,6 +36,7 @@
     "dictionary_versions",
     "expression_examples",
     "expressions",
+    "hanzi_build_layouts",
     "parts_of_speech",
     "pinyin_syllable_candidates",
     "proverbs",
@@ -106,13 +111,18 @@
       "path": "hanzi-writer",
       "size_bytes": 1465041,
       "sha256": "5122e6c8146e0746acc997dbd7cdf42483befa56b364a8cf3075cfff8a5d199a"
+    },
+    {
+      "path": "cjk-decomposition",
+      "size_bytes": 617,
+      "sha256": "04c00fe46168e37d54be200cb8d11cff41104e6c301dc0810f2e4b98eed811ad"
     }
   ],
   "files": [
     {
-      "path": "hanzi-20261130-142831.duckdb",
-      "size_bytes": 176173056,
-      "sha256": "4c88395e9ee57f356f0a4e2411a8ca84b71e70d64a5966c06bfc2a2b9a89213d"
+      "path": "hanzi-20261201-212432.duckdb",
+      "size_bytes": 212611072,
+      "sha256": "bcd8b2755f3d4e867c1a715651c31a25e0f90b67bfc4e47b39cd04ac6487714e"
     },
     {
       "path": "hanzi.diagnostics.json",
@@ -121,13 +131,13 @@
     },
     {
       "path": "INPUTS.toml",
-      "size_bytes": 4420,
-      "sha256": "6ec3f9821000902f533b83f67f3455666e6842e52bf1115b029649fc73b73e58"
+      "size_bytes": 5250,
+      "sha256": "3c103b136e4f2d04e4bb2cf08db01395996e96b62b2b27995aa047a0d62882f1"
     },
     {
       "path": "ATTRIBUTION.md",
-      "size_bytes": 2934,
-      "sha256": "bde92fc2a3c3b7b53d00814f5165e9cf91040a55761bec48eb41212570e717fe"
+      "size_bytes": 3485,
+      "sha256": "a4727d7945abe372d8ff4d7bb3cf5bf29c123c321648114780871d4582b1fee2"
     },
     {
       "path": "notices/PROVERBS-NOTICE.md",
@@ -160,9 +170,19 @@
       "sha256": "50901d54f0878ebd494d9792803f1f44ff56b3ed4e4db8ab86547e850c4d7a78"
     },
     {
-      "path": "hanzi-20261130-142831.duckdb.gz",
-      "size_bytes": 56270132,
-      "sha256": "329ae4bf5fec34b960573b7b27b97b8683fe55b4a3a432f49198db979a26cd44"
+      "path": "notices/CJK-DECOMP-LICENSE.txt",
+      "size_bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "notices/CJK-DECOMP-README.md",
+      "size_bytes": 4060,
+      "sha256": "0290385aa3c762bd2788c57c7419338c5f73a080dea5d8752c37af4d12dd60c2"
+    },
+    {
+      "path": "hanzi-20261201-212432.duckdb.gz",
+      "size_bytes": 61460288,
+      "sha256": "03c6aed213172fff6930bc4e36eb55b939bbc26b83e59deafe9ebcc9cff082a2"
     }
   ]
 }

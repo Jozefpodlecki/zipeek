@@ -92,7 +92,7 @@ pub fn guided_grammar_bank(props: &GuidedGrammarBankProps) -> Html {
         <section data-guided-grammar-bank="" data-guided-activity={activity.id} class="space-y-4 rounded-2xl border border-line bg-surface p-5" aria-label="Guided grammar word bank">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <p class="text-xs font-semibold text-accent">{format!("Teaching activity {} of {}",session.index+1,activities.len())}</p>
-                <p class="text-xs text-muted">{match activity.kind { GuidedKind::SentenceBuilder => "Sentence Builder", GuidedKind::SentenceTransformation => "Sentence Transformation" }}</p>
+                <p class="text-xs text-muted">{zipeek_exercises::definition::exercise_title(match activity.kind { GuidedKind::SentenceBuilder => "sentence-builder", GuidedKind::SentenceTransformation => "sentence-transformation" })}</p>
             </div>
             <h3 class="text-lg font-bold">{activity.title}</h3>
             <p>{activity.instruction}</p>

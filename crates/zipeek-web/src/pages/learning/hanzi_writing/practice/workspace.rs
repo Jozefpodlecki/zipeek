@@ -222,9 +222,8 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                             {"Retry loading reference"}
                         </button>
                     }
-                    if !is_practice {
-                        <StrokeProgress study={(*study).clone()} replay_epoch={state.replay_epoch} speed={animation_speed} />
-                    } else {
+                    <StrokeProgress study={(*study).clone()} replay_epoch={state.replay_epoch} speed={animation_speed} />
+                    if is_practice {
                         <HanziTrainingStatus
                             study={(*study).clone()}
                             feedback={visible_feedback}

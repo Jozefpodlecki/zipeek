@@ -175,8 +175,8 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
                 size={ExerciseSurfaceSize::Wide}
                 translucent={true}
                 icon={if props.mode == LocalQuizMode::Matching {
-                    if matches!(props.quiz_format.as_str(), "audio-hanzi" | "audio-meaning") { InstructionIcon::Listen } else { InstructionIcon::Match }
-                } else { InstructionIcon::Choose }}
+                    InstructionIcon::Exercise("matching")
+                } else { InstructionIcon::Exercise("multiple-choice") }}
                 instruction={if props.mode == LocalQuizMode::Matching {
                     if matches!(props.quiz_format.as_str(), "audio-hanzi" | "audio-meaning") { "Listen and match each prompt" } else { "Match each prompt with its answer" }
                 } else { "Choose the correct answer" }}

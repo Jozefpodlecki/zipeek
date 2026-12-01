@@ -44,3 +44,7 @@ Before delivering an accepted numbered major release, provide a file-by-file qua
 ## Source provenance
 
 A full pre-reconciliation copy is retained in [historical source evidence](../archive-history/audits/maintained-source-snapshots/build-deployment-release-naming.md). Dated implementation claims in that snapshot are not current build or browser verification.
+
+## Delivery format (2026-12-01)
+
+Provide one complete source ZIP per numbered delivery, including the canonical root RELEASE_NOTES.md. Do not attach individual Rust files, patches or separate notes unless explicitly requested.

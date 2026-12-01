@@ -1,3 +1,78 @@
+## R718 WIP: Canonical grammar and pinyin (2026-12-01)
+
+Archive: `zipeek-R718-WIP-canonical-grammar-pinyin-20261201-234430.zip`.
+
+Added 26 grammar constructions and consolidated 33 redundant entries (543 catalogue records). Preserved 550 course lessons and examples separately. Removed the dictionary example CSV/table, added optional pattern pinyin and tone-insensitive search to Grammar Explorer and the picker, and updated source pins. Draft pinyin for 517 Hanzi-bearing labels uses ICU transliteration and contextual corrections; independent linguistic review is outstanding. English-only labels have no pinyin. No HSK mappings or new runtime dependencies. Regenerate and install the dictionary; finish or discard active transformation sessions with removed pattern IDs before updating. Rust/WASM, database generation and runtime verification are user-owned and were not run.
+
+## R718 WIP grammar CSV and exercise metadata (2026-12-01)
+
+Archive: `zipeek-R718-WIP-grammar-csv-exercise-metadata-20261201-232049.zip`. Moved all 550 grammar entries into five pinned CSV filesystem sources, removed db-gen’s pedagogy dependency, generated the offline course projection from the same CSV files at build time, and connected Grammar Explorer, picker, AI generation and simulator to shared database queries. Centralized exercise presentation, configuration aliases/order, Quick eligibility and external services in domain definitions; selection, instructions and statistics consume that metadata. Source-only; regenerate dictionary locally.
+
+## R718 WIP shared configuration controls (2026-12-01)
+
+Archive: `zipeek-R718-WIP-shared-exercise-config-controls-20261201-230345.zip`. Shared UI configuration layout primitives and Practice control adapters replace duplicated exercise configuration markup; existing selectors and settings behavior retained. Source-only follow-up; no additional dictionary schema changes.
+
+## R718 WIP grammar dictionary follow-up (2026-12-01)
+
+Added database schema, curriculum importer, artifact copying and snapshot coverage, typed grammar queries and keyboard picker navigation. Dictionary regeneration required. Source-only, not accepted.
+
+## R718 WIP: Exercise configuration and grammar picker (2026-12-01)
+
+Archive: `zipeek-R718-WIP-exercise-config-grammar-picker-20261201-224416.zip`. Baseline: R717 WIP. Source checkpoint for local verification.
+
+- Categorised exercise configuration navigation and shared exercise descriptors with unique display names. Standardised configuration panel, choice and switch styling, and transformation answer method cards. Existing specialised controls retain their own interaction semantics.
+- Sentence Transformation selects one or more of the 550 locally available curriculum entries, or uses the entire catalogue. Search Hanzi, English, and example pinyin; filter by curriculum topic, page results and remove selected chips. Seeded selection happens before the model request and the selected pattern is checked when restoring generated content. The separate 593-item HSK reference is not integrated; filters do not claim an HSK alignment.
+- Existing single-pattern transformation settings map to the new selection representation. Other narrative exercises retain their existing grammar-focus controls. No new dependencies or dictionary schema changes.
+- Source-only handoff: Rust/WASM compilation, AI generation and UI acceptance not run. Narrow layout uses scrollable vertical navigation rather than a dedicated searchable selector; grammar picker uses native tab navigation and Escape rather than a full keyboard combobox implementation. Further component extraction and icon refinement may be needed after local review.
+
+## R717 WIP: AI Sentence Transformation and shared sentence UX (2026-12-01)
+
+Archive: `zipeek-R717-WIP-ai-transformation-shared-sentence-ux-20261201-222908.zip`. Baseline: `zipeek-R716-WIP-practice-results-sentence-ux-20261201-221507.zip`. Unverified source checkpoint.
+
+- Route Transform Sentence through the existing generated-session pipeline and configured AI model. Send sampled selected vocabulary, HSK metadata and grammar focus; validate bounded structured output, accepted orders, pattern and vocabulary retention. Persist generated content and use existing preparation failure/retry handling, without static fallback. Native AI server recognises the new schema.
+- Complete shared sentence prompt, word bank/drop zone, reorder and icon actions across Translation, Transformation and Sentence Builder; preserve individual assessment rules and builder retry/automatic check. Remove redundant builder tile view. Correct AI badges for three authored exercises; document every Practice exercise's actual capabilities in `docs/learning-practice/practice/ai-capability-audit.md`.
+- Add model fixture and request assertions, generated-session validation and round-trip test. Existing R716 active transformation sessions may fail new validation; finish or discard before updating. No automatic deletion, dependencies or dictionary regeneration. Optional AI alternative-answer evaluation deferred; structural checks cannot certify linguistic accuracy.
+- Rust toolchain unavailable: formatting, native/WASM builds, tests, live model generation and visual acceptance remain unverified. Run locked tests for zipeek-core, zipeek-exercises, zipeek-ai-protocol and zipeek-ai-server; check zipeek-web WASM and zipeek-e2e tests; verify desktop and configured model error/retry and restore paths.
+
+## R716 WIP: Practice results and sentence UX (2026-12-01)
+
+Archive: `zipeek-R716-WIP-practice-results-sentence-ux-20261201-221507.zip`. Baseline: `zipeek-R715-WIP-diagnostics-hanzi-ux-20261201-220326.zip`. Unverified source checkpoint, not an accepted major release.
+
+- Results: Practice complete!, centred completed-session composition, separate palette-derived verdict bars and distinct icons; preserved actual outcome counts, unreported/unassessed/skipped states, save recovery and existing navigation.
+- Transform Sentence: shared translation word bank and drop zone; independent domain reordering with invalid-id and submitted-state validation; optional authored sentence/tile pinyin in exercise setup; icon-only Undo, Reset and Check; theme-neutral feedback and larger Hanzi. Shared sentence prompt/actions reused by translation and transformation; Sentence Builder shares actions and typography while retaining its own tile interaction model.
+- Settings > Exercises: typed persisted Small, Normal, Large, Extra large Hanzi display preference and live preview; affects sentence exercises, not dictionary or English text. Transformation pinyin is a new optional configuration field, off by default. Existing JSON lacking that field receives the ordinary default; no migration or database change. No dependencies added.
+- Handoff contract updated to one complete ZIP only. Documentation and Docs index updated. Existing R715 changes and R714 batch tuning retained. No dictionary regeneration needed; preserve locally acquired corpus and generated database.
+- Source-level review and regression assertions authored. Archive verification performed separately; Rust formatting, tests, native/WASM compilation, browser/desktop acceptance not run (toolchain unavailable). Run `cargo test --locked -p zipeek-exercises`, `cargo check --locked -p zipeek-web --target wasm32-unknown-unknown`, `cargo check --locked -p zipeek-e2e --tests`, and `cargo make desktop-dev`. Verify actual drag/drop, keyboard, configuration persistence and viewport/theme behaviour. No claim of visual or build acceptance.
+
+## R715 WIP: Diagnostics and Hanzi UX (2026-12-01)
+
+Archive: `zipeek-R715-WIP-diagnostics-hanzi-ux-20261201-220326.zip`. Based on `zipeek-R714-WIP-practice-frontend-build-fixes-20261201-214104.zip`. Unverified source checkpoint, not an accepted major release.
+
+- Diagnostics: grouped Overview, Storage tab on browser and desktop, existing personal database and OPFS inspectors retained, icon-only refresh with loading states, theme-aware navigation icons, expandable raw user agent and scrollable content.
+- Handwriting: shared `zipeek-ui` StrokeProgress, aligned with canvas, rounded palette-derived segments, no persistent numeric counters or striped fills, exact mistake counts in tooltips and accessible description, shared standalone and hosted view. Completion text remains while complete. Replay and reduced motion styling retained.
+- Build Hanzi: spaced character prompt, trailing audio, pinyin underneath, labelled reset/check icons and a theme-neutral review with correct spatial arrangement, full word and pinyin. Independent slot activation replaces only that slot, preserving neighboring tile identities. Existing seeded generation and assessment boundary unchanged. Added regression tests for middle-slot replacement and nonsequential placement.
+- No dependencies, database schema, dictionary assets or persisted learner format changes. R714 insertion tuning retained. Appender investigation remains open. User-local generated dictionary and source pin are not included; preserve them when unpacking.
+- Static review of changed call sites, icon names, documentation index and archive integrity. Rust formatting, unit tests, WASM compilation, browser and desktop visual acceptance were not run: Rust toolchain and frontend build tooling unavailable. Run `cargo test --locked -p zipeek-exercises`, `cargo check --locked -p zipeek-web --target wasm32-unknown-unknown`, `cargo make desktop-dev`; test replacement in all slot positions, replay, storage refresh and every light/dark palette. No database regeneration required specifically for R715.
+
+## R714 WIP: Practice frontend compilation corrections (2026-12-01)
+
+Archive: `zipeek-R714-WIP-practice-frontend-build-fixes-20261201-214104.zip`. Corrective checkpoint, not an accepted major release.
+
+- Corrected E0364/E0603 by limiting the eligibility helper to the Practice setup ancestor, matching its existing re-export.
+- Corrected E0599 by using the existing LUCIDE_CHECK icon constant.
+- Preserved the 2,048-row insertion batch and earlier compiler corrections. No dependencies, schema or database assets changed.
+- Static visibility and icon usage review performed; Rust toolchain unavailable. WASM compilation, tests and desktop launch not run.
+
+## R714 WIP: Desktop build corrections and bulk insertion tuning (2026-12-01)
+
+Archive: `zipeek-R714-WIP-desktop-build-bulk-insertion-20261201-212801.zip`. Source checkpoint, not an accepted major release.
+
+- Corrected both reported E0502 errors in handwriting session stroke rejection by obtaining the current stroke index before mutation. Retained the R713 typed SlotBounds correction for E0282. Strengthened per-stroke rejection assertions.
+- Increased shared parameterised insertion batches from 256 to 2,048 rows (8x). Retained the existing small-word-import single-row threshold to preserve error attribution. Progress is independent at 32,768 rows plus stage completion. Insertion commit log reports elapsed milliseconds and primary input rows per second. Added a full-sized 20,480-parameter SQL generation test.
+- Added a beginner dictionary rebuild walkthrough, documented db-compress and refreshed the Docs index. No dependency, schema, database binary or learner-data format change.
+- User log confirms upstream preparation and in-memory import: 85,238 decomposition records, 171,460 component relationships, zero missing intermediate edges, 9,638 playable dictionary characters and 117,902 playable words. The log ends during artifact copying; final validation and installation are not established. User-local source pins and generated database are not in this checkpoint.
+- Static source review, Docs index consistency and ZIP integrity checks performed. Cargo, Rustfmt, tests, native/WASM compilation, desktop acceptance and post-change performance measurements not run; toolchain unavailable. Native Appender migration is deferred pending pinned-driver API investigation and benchmarking. No claimed speedup beyond the theoretical reduction in SQL executions.
+
 ## R713 WIP: Hanzi corpus spatial layout and Git provider (2026-12-01)
 
 Archive: `zipeek-R713-WIP-hanzi-corpus-spatial-layout-20261201-210550.zip`. Revision follows the supplied R713 checkpoint convention; this is not an accepted release.

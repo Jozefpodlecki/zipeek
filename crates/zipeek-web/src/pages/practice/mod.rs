@@ -10,6 +10,7 @@ mod listening_session;
 mod local_quiz_session;
 pub mod local_session;
 pub mod sentence_builder;
+mod sentence_presentation;
 pub mod sentence_transformation;
 mod session_unavailable;
 pub mod setup;

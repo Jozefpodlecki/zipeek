@@ -60,7 +60,7 @@ pub(crate) fn exercise_stage_tabs(props: &PracticeExerciseStageTabsProps) -> Htm
             {if props.selected == ExerciseStage::Choose {
                 html! { <div class="ml-auto flex shrink-0 items-center gap-1">
                     <button type="button" class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40" title="Select all in this category" aria-label="Select all in this category" onclick={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(true))}}>
-                        <Icon data={IconData::LUCIDE_CHECK_CHECK} width="18px" height="18px" />
+                        <Icon data={IconData::LUCIDE_CHECK} width="18px" height="18px" />
                     </button>
                     <button type="button" class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40" title="Clear selection in this category" aria-label="Clear selection in this category" onclick={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(false))}}>
                         <Icon data={IconData::LUCIDE_X} width="18px" height="18px" />

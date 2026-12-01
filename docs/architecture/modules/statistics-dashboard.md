@@ -265,3 +265,8 @@ Long desktop Vocabulary/Grammar tables and Grammar cards use capped display regi
 ## R701 recorded Practice activity
 
 Statistics now contains a separate read-only Recorded practice activity view backed by saved personal learning history rather than the simulator. `learning_history::recorded_rows` returns a bounded and validated set of evidence documents from OPFS on web or the existing Tauri native database command. The presentation derives session counts, exercise attempts, completed and skipped steps, UTC completion times, and exercise identity labels. It neither reads generated lesson content nor treats these records as verified mastery. Empty and unavailable data have distinct UI states. The demo Statistics tabs remain intentionally separate until the complete assessed data-source contract is implemented. The validation and rendering path requires Windows/WASM and browser acceptance.
+
+
+## Grammar Explorer (R718 WIP)
+
+The active Statistics > Grammar section mounts a searchable, category-filtered, paginated grammar catalogue using the same typed database query and loading hook as the Practice grammar picker. Recorded assessment evidence remains separate; a catalogue entry does not imply mastery.

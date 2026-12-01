@@ -9,6 +9,7 @@ pub(super) fn is_valid_section(section: &str, is_desktop: bool) -> bool {
         section,
         "appearance"
             | "characters"
+            | "exercises"
             | "ai"
             | "images"
             | "practice"
@@ -37,6 +38,7 @@ pub(super) fn settings_navigation(props: &SettingsNavigationProps) -> Html {
         ("ai", "AI Translation", IconData::LUCIDE_FLAME),
         ("images", "Image Generation", IconData::LUCIDE_IMAGE),
         ("practice", "Practice", IconData::LUCIDE_VOLUME_2),
+        ("exercises", "Exercises", IconData::LUCIDE_PENCIL),
         ("speech", "Speech", IconData::LUCIDE_MIC),
         ("learning", "Learning", IconData::LUCIDE_BOOKMARK),
         ("reset", "Reset app", IconData::LUCIDE_TRASH_2),
@@ -99,6 +101,7 @@ mod tests {
         assert!(is_valid_section("services", true));
         assert!(!is_valid_section("services", false));
         assert!(is_valid_section("speech", false));
+        assert!(is_valid_section("exercises", false));
         assert!(!is_valid_section("unknown", true));
     }
 }

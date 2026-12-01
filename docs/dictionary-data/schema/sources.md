@@ -140,3 +140,8 @@ Refinement is mechanical: collapse whitespace and remove standalone `Lit.` label
 ### CJK Decomposition (approved WIP)
 
 Acquire [CJK Decomposition](https://github.com/amake/cjk-decomp) with `cargo make prepare-decompositions`. The CLI resolves the archived master branch once (or accepts an explicit full revision), preserves original Git blob bytes, and records the commit, corpus and notice checksums in `data/cjk-decomposition/source.json` and `data/MANIFEST.toml`. Subsequent acquisitions use only that pin; no implicit updates. The initial upstream pin and corpus are not present in this source checkpoint because Git network access failed. Retain the prepared files and manifest together. The importer preserves upstream composition codes and numeric intermediate tokens, not assumed IDS operators. Unsupported structures remain available as graph records but are not projected into playable layouts.
+
+
+## Authored grammar catalogue
+
+The local `crates/zipeek-db-gen/data/grammar/` directory contains categories, patterns, memberships and relations as normalized CSVs. All four are verified against `data/MANIFEST.toml` before import. No external HSK source is required; the catalogue is Zipeek-authored.

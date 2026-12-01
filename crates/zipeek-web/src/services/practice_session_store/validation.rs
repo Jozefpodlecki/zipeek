@@ -155,6 +155,10 @@ impl PracticeSession {
                     use crate::services::practice_generated::GeneratedInstance;
                     match GeneratedInstance::decode(instance, &step.exercise_id) {
                         Err(_) => true,
+                        Ok(GeneratedInstance::SentenceTransformation { content }) => self.exercise_configurations.get(&step.configuration_id).is_none_or(|config| match config {
+                            ExerciseConfiguration::SentenceTransformation(options) => options.patterns.pick(step.instance_seed).ok_or_else(|| "Invalid grammar selection".to_owned()).and_then(|entry| content.validate_target(entry.label)).is_err(),
+                            _ => true,
+                        }),
                         Ok(GeneratedInstance::StoryBuilder { content }) => self
                             .exercise_configurations
                             .get(&step.configuration_id)

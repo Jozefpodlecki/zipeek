@@ -1,209 +1,17 @@
 mod exercise_tile;
 
-use crate::reducers::practice_setup_flow::QUICK_EXERCISES;
+use zipeek_exercises::definition::is_quick_exercise;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_exercises::{definition::required_external_services, practice_draft::PracticeDraft};
 
 use self::exercise_tile::ExerciseTile;
 
-struct ExerciseConfig {
-    id: &'static str,
-    title: &'static str,
-    description: &'static str,
-    icon: IconData,
-    tab: &'static str,
-    category: ExerciseCategory,
-}
+use crate::components::practice::descriptor::EXERCISES;
 
-const EXERCISES: [ExerciseConfig; 20] = [
-    ExerciseConfig {
-        id: "build-hanzi",
-        category: ExerciseCategory::Characters,
-        title: "Build Hanzi",
-        description: "Assemble missing Hanzi from their spatial components.",
-        icon: IconData::LUCIDE_LAYERS,
-        tab: "build-hanzi",
-    },
-    ExerciseConfig {
-        id: "write-hanzi",
-        category: ExerciseCategory::Characters,
-        title: "Write Hanzi",
-        description: "Trace vocabulary characters in canonical stroke order.",
-        icon: IconData::LUCIDE_PENCIL,
-        tab: "write-hanzi",
-    },
-    ExerciseConfig {
-        id: "matching",
-        category: ExerciseCategory::Vocabulary,
-        title: "Matching",
-        description: "Pair Chinese words with meanings or readings.",
-        icon: IconData::LUCIDE_SHUFFLE,
-        tab: "matching",
-    },
-    ExerciseConfig {
-        id: "multiple-choice",
-        category: ExerciseCategory::Vocabulary,
-        title: "Multiple choice",
-        description: "Choose the correct word or reading.",
-        icon: IconData::LUCIDE_GRADUATION_CAP,
-        tab: "multiple-choice",
-    },
-    ExerciseConfig {
-        id: "sentence-translation",
-        category: ExerciseCategory::Sentences,
-        title: "Sentence translation",
-        description: "Translate generated sentences with a word bank.",
-        icon: IconData::LUCIDE_BOOK_OPEN,
-        tab: "translation",
-    },
-    ExerciseConfig {
-        id: "story-builder",
-        category: ExerciseCategory::Reading,
-        title: "Story Builder",
-        description: "Complete gaps in a 5 to 10 sentence AI-generated story.",
-        icon: IconData::LUCIDE_BOOK_OPEN,
-        tab: "story-builder",
-    },
-    ExerciseConfig {
-        id: "reading-comprehension",
-        category: ExerciseCategory::Reading,
-        title: "Reading Comprehension",
-        description: "Read 5 to 10 sentences and answer a contextual question.",
-        icon: IconData::LUCIDE_BOOK_OPEN,
-        tab: "reading-comprehension",
-    },
-    ExerciseConfig {
-        id: "conversation-practice",
-        category: ExerciseCategory::Listening,
-        title: "Conversation Practice",
-        description: "Choose replies in a 5 to 10 turn AI-generated dialogue.",
-        icon: IconData::LUCIDE_MESSAGE_CIRCLE,
-        tab: "conversation-practice",
-    },
-    ExerciseConfig {
-        id: "speaking",
-        category: ExerciseCategory::Listening,
-        title: "Pronunciation",
-        description: "Record, replay, and improve your Mandarin pronunciation.",
-        icon: IconData::LUCIDE_VOLUME_2,
-        tab: "speaking",
-    },
-    ExerciseConfig {
-        id: "listening-choice",
-        category: ExerciseCategory::Listening,
-        title: "Listening",
-        description: "Hear Mandarin audio and choose the correct Hanzi.",
-        icon: IconData::LUCIDE_VOLUME_2,
-        tab: "listening",
-    },
-    ExerciseConfig {
-        id: "type",
-        category: ExerciseCategory::Characters,
-        title: "Type exercise",
-        description: "Type pinyin, Hanzi, or a dictionary meaning using configurable prompts.",
-        icon: IconData::LUCIDE_KEYBOARD,
-        tab: "type",
-    },
-    ExerciseConfig {
-        id: "character-builder",
-        category: ExerciseCategory::Characters,
-        title: "Character builder",
-        description: "Arrange Hanzi tiles to form a word.",
-        icon: IconData::LUCIDE_LAYERS,
-        tab: "character-builder",
-    },
-    ExerciseConfig {
-        id: "word-mosaics",
-        category: ExerciseCategory::Vocabulary,
-        title: "Word mosaics",
-        description: "Match Chinese words with their meanings.",
-        icon: IconData::LUCIDE_LAYOUT_GRID,
-        tab: "word-mosaics",
-    },
-    ExerciseConfig {
-        id: "character-hunt",
-        category: ExerciseCategory::Vocabulary,
-        title: "Character Hunt",
-        description: "Find real Chinese words by joining 2–3 Hanzi in a grid.",
-        icon: IconData::LUCIDE_GRID,
-        tab: "hunt",
-    },
-    ExerciseConfig {
-        id: "fill-blank",
-        category: ExerciseCategory::Sentences,
-        title: "Fill in the Blank",
-        description: "Complete a sentence with the missing Chinese word or grammar particle.",
-        icon: IconData::LUCIDE_FILE_TEXT,
-        tab: "fill-blank",
-    },
-    ExerciseConfig {
-        id: "audio-dictation",
-        category: ExerciseCategory::Listening,
-        title: "Audio Dictation",
-        description: "Listen to Mandarin and type what you hear in Chinese characters.",
-        icon: IconData::LUCIDE_HEADPHONES,
-        tab: "audio-dictation",
-    },
-    ExerciseConfig {
-        id: "sentence-builder",
-        category: ExerciseCategory::Sentences,
-        title: "Sentence Builder",
-        description: "Arrange Chinese phrase tiles into a natural sentence.",
-        icon: IconData::LUCIDE_LAYERS,
-        tab: "sentence-builder",
-    },
-    ExerciseConfig {
-        id: "sentence-transformation",
-        category: ExerciseCategory::Sentences,
-        title: "Sentence Transformation",
-        description: "Rewrite a sentence using a target Chinese grammar pattern and word-bank tiles.",
-        icon: IconData::LUCIDE_LAYERS,
-        tab: "sentence-transformation",
-    },
-    ExerciseConfig {
-        id: "spot-mistake",
-        category: ExerciseCategory::Sentences,
-        title: "Spot the Mistake",
-        description: "Identify a grammar mistake and type a valid replacement. Practice only.",
-        icon: IconData::LUCIDE_SEARCH,
-        tab: "spot-mistake",
-    },
-    ExerciseConfig {
-        id: "image-vocabulary",
-        category: ExerciseCategory::Vocabulary,
-        title: "Picture vocabulary",
-        description: "Recognize words in an approved generated image.",
-        icon: IconData::LUCIDE_IMAGE,
-        tab: "image",
-    },
-];
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum ExerciseCategory {
-    Vocabulary,
-    Characters,
-    Sentences,
-    Reading,
-    Listening,
-}
-
-impl ExerciseCategory {
-    fn slug(self) -> &'static str {
-        match self {
-            Self::Vocabulary => "vocabulary",
-            Self::Characters => "characters",
-            Self::Sentences => "sentences",
-            Self::Reading => "reading",
-            Self::Listening => "listening",
-        }
-    }
-
-}
-
-pub(super) fn eligible_exercise_ids(advanced: bool, skill: Option<&str>) -> Vec<&'static str> {
+pub(in crate::components::practice::setup) fn eligible_exercise_ids(advanced: bool, skill: Option<&str>) -> Vec<&'static str> {
     EXERCISES.iter()
-        .filter(|exercise| (advanced || QUICK_EXERCISES.contains(&exercise.id))
+        .filter(|exercise| (advanced || is_quick_exercise(exercise.id))
             && skill.is_none_or(|selected| exercise.category.slug() == selected))
         .map(|exercise| exercise.id)
         .collect()
@@ -233,7 +41,7 @@ pub(super) fn exercise_selector(props: &ExerciseSelectorProps) -> Html {
             >
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {for EXERCISES.iter()
-                        .filter(|exercise| (props.advanced || QUICK_EXERCISES.contains(&exercise.id)) && props.active_skill.is_none_or(|selected| exercise.category.slug() == selected))
+                        .filter(|exercise| (props.advanced || is_quick_exercise(exercise.id)) && props.active_skill.is_none_or(|selected| exercise.category.slug() == selected))
                         .map(|exercise| {
                         html! {
                             <ExerciseTile
@@ -284,17 +92,12 @@ mod tests {
 
     #[test]
     fn quick_exercises_match_the_path_description() {
-        assert_eq!(QUICK_EXERCISES.len(), 9);
-        assert!(
-            QUICK_EXERCISES
-                .iter()
-                .all(|id| EXERCISES.iter().any(|exercise| exercise.id == *id))
-        );
-        assert!(QUICK_EXERCISES.contains(&"write-hanzi"));
-        assert!(QUICK_EXERCISES.contains(&"listening-choice"));
-        assert!(!QUICK_EXERCISES.contains(&"sentence-translation"));
-        assert!(!QUICK_EXERCISES.contains(&"sentence-builder"));
-        assert!(!QUICK_EXERCISES.contains(&"spot-mistake"));
+        assert_eq!(EXERCISES.iter().filter(|entry| is_quick_exercise(entry.id)).count(), 9);
+        assert!(is_quick_exercise("write-hanzi"));
+        assert!(is_quick_exercise("listening-choice"));
+        assert!(!is_quick_exercise("sentence-translation"));
+        assert!(!is_quick_exercise("sentence-builder"));
+        assert!(!is_quick_exercise("spot-mistake"));
     }
 
     #[test]

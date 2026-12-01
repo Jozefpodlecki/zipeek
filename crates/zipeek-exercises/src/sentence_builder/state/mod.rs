@@ -1,4 +1,5 @@
 use super::{SentencePrompt, grade};
+use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TileId(usize);
@@ -47,6 +48,7 @@ enum Phase {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BuilderAction {
     Choose(TileId),
+    Place(TileMove),
     Remove(TileId),
     Move(TileId, MoveDirection),
     Undo,
@@ -213,6 +215,12 @@ impl BuilderState {
                 self.edit(selected);
             }
             _ if self.locked() => {}
+            BuilderAction::Place(movement) => {
+                let selected = self.selected.iter().map(|tile| tile.index()).collect::<Vec<_>>();
+                let next = apply_tile_move(&selected, self.prompt.tiles.len(), movement)
+                    .into_iter().map(TileId::new).collect();
+                self.edit(next);
+            }
             BuilderAction::Choose(tile) if self.can_choose(tile) => {
                 let mut selected = self.selected.clone();
                 selected.push(tile);

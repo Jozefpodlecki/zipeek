@@ -98,7 +98,7 @@ pub(super) fn practice_summary_review(props: &ReviewProps) -> Html {
                         <p class="mt-1 text-xs text-muted">{format!("Saved Word Set: {reference}")}</p>
                     },
                 }}
-                {(props.draft.has_exercise("fill-blank") || props.draft.has_exercise("audio-dictation") || props.draft.has_exercise("sentence-builder") || props.draft.has_exercise("sentence-transformation") || props.draft.has_exercise("spot-mistake")).then(|| html! {
+                {(props.draft.has_exercise("fill-blank") || props.draft.has_exercise("audio-dictation") || props.draft.has_exercise("sentence-builder") || props.draft.has_exercise("spot-mistake")).then(|| html! {
                     <p class="mt-2 text-xs text-muted" data-practice-authored-note="">
                         {"Some selected exercises use authored examples rather than the vocabulary filters."}
                     </p>
@@ -109,20 +109,7 @@ pub(super) fn practice_summary_review(props: &ReviewProps) -> Html {
 }
 
 fn exercise_icon(id: &str) -> IconData {
-    match id {
-        "matching" => IconData::LUCIDE_SHUFFLE,
-        "multiple-choice" => IconData::LUCIDE_GRADUATION_CAP,
-        "sentence-translation" | "story-builder" | "reading-comprehension" => IconData::LUCIDE_BOOK_OPEN,
-        "conversation-practice" => IconData::LUCIDE_MESSAGE_CIRCLE,
-        "speaking" | "listening-choice" => IconData::LUCIDE_VOLUME_2,
-        "type" | "audio-dictation" => IconData::LUCIDE_KEYBOARD,
-        "build-hanzi" | "character-builder" | "sentence-builder" | "sentence-transformation" => IconData::LUCIDE_LAYERS,
-        "word-mosaics" => IconData::LUCIDE_LAYOUT_GRID,
-        "character-hunt" => IconData::LUCIDE_GRID,
-        "image-vocabulary" => IconData::LUCIDE_IMAGE,
-        "fill-blank" | "spot-mistake" | "write-hanzi" => IconData::LUCIDE_PENCIL,
-        _ => IconData::LUCIDE_BOOK_OPEN,
-    }
+    crate::components::practice::descriptor::descriptor(id).map_or(IconData::LUCIDE_SETTINGS, |entry| entry.icon)
 }
 
 #[cfg(test)]

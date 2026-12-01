@@ -83,7 +83,7 @@ pub(super) fn word_mosaics(props: &WordMosaicsProps) -> Html {
 
     html! {
         <div class="w-full" data-exercise="word-mosaics">
-            <ExerciseSurface icon={InstructionIcon::Match} instruction="Match each Chinese word with its meaning.">
+            <ExerciseSurface icon={InstructionIcon::Exercise("word-mosaics")} instruction="Match each Chinese word with its meaning.">
             <p role="status" aria-live="polite" data-mosaic-progress="">{format!("{} of {} pairs matched", game.matched.len(), tiles.len() / 2)}</p>
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {for tiles.iter().enumerate().map(|(tile, entry)| {

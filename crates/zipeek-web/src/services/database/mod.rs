@@ -1,4 +1,6 @@
 mod decomposition_queries;
+mod grammar_queries;
+pub(crate) use grammar_queries::GrammarPatternRow;
 pub(crate) mod backend;
 mod browse_queries;
 mod character_queries;

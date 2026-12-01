@@ -1,3 +1,67 @@
+## R713 WIP: Typed slot bounds compilation fix (2026-12-01)
+
+Archive: `zipeek-R713-WIP-typed-slot-bounds-20261201-211801.zip`. Follow-up to R713, not an accepted release.
+
+- Addressed user-reported E0282 in the enclosure projection closure by removing positional arrays and using the existing validated `SlotBounds` domain value throughout projection.
+- `SlotBounds::within` now accepts a validated child rectangle. Updated all workspace call sites and the existing nested projection test. Coordinates, schema and layout behavior are unchanged.
+- Static call-site review and archive integrity verification; Cargo and rustfmt unavailable, so compilation and tests remain unverified. Run `cargo test --locked -p zipeek-core` and `cargo test --locked -p zipeek-db-gen`, then regenerate the dictionary. Prior corpus and browser verification remains pending.
+
+## R713 WIP: Central credits register (2026-12-01)
+
+Archive: `zipeek-R713-WIP-hanzi-corpus-credits-20261201-210953.zip`. Documentation follow-up to the R713 Hanzi corpus checkpoint, not a new accepted release.
+
+- Consolidated project-level attributions into `docs/CREDITS.md`, including CC-CEDICT, HSK Vocabulary, Hanzi Writer Data, Make Me a Hanzi, Arphic, CJK Decomposition, Unicode and other known resources.
+- Updated documentation links and search index; retained the former Credits page as a short link to the register.
+- Preserved original upstream licence notices and checksum-pinned generator inputs. No code, dependencies or database binaries changed.
+- Checked all relative links in the register and documentation index consistency. Native/WASM and browser checks not run for this documentation-only follow-up; R713 implementation verification remains outstanding.
+
+## R713 WIP: Hanzi corpus spatial layout and Git provider (2026-12-01)
+
+Archive: `zipeek-R713-WIP-hanzi-corpus-spatial-layout-20261201-210550.zip`. Revision follows the supplied R713 checkpoint convention; this is not an accepted release.
+
+- Shared CLI GitProvider centralizes sparse pinned checkout, branch resolution, revision checks, immutable blob reads and Git error reporting; Hanzi Writer uses the same provider.
+- CJK Decomposition preparation acquires the archived upstream source automatically and records its real commit and SHA-256 checksums on first successful acquisition. The offline generator imports the original ordered component graph, intermediate IDs, source provenance and supported spatial layout projections.
+- Artifact schema, bulk export, content fingerprints, metadata, source notices and installation checks include the new decomposition data. Build Hanzi reads validated database layouts and corpus-derived distractors instead of the 44 authored production entries.
+- Added synthetic fixtures and tests for parsing, nested layouts, numeric nodes, repeated components, validation, rollback, artifact counts, seeded assembly and Git acquisition.
+- No new dependencies or generated database binaries. Component slots are approximate rectangles, not stroke-level geometry; unsupported layouts are retained in the graph but not playable.
+
+Verification: TOML parsing and local Git sparse checkout sequence checked. Cargo, rustfmt, native/WASM tests and browser acceptance unavailable. The GitHub DNS failure prevented full-corpus acquisition and verification; no upstream commit, checksum or coverage count is fabricated. Run `cargo make prepare-decompositions` (also a prerequisite of `db-generate`), then `cargo make db-check`, `cargo make db-generate`, `cargo make db-compress`, `cargo make db-install`. Preserve the generated source manifest and pin. Existing dictionary artifact must be regenerated; previous database binaries are not upgraded by this archive. Existing unrelated artifact test assertions may require reconciliation. The prior source archive and its files are retained.
+
+## Build Hanzi (2026-12-01, unverified source candidate)
+
+Implemented a separate deterministic local Practice exercise with 44 authored character decompositions, masked word and pinyin/audio prompt, four component tiles, spatial slots, reset, check, feedback and session scoring. Quick and Advanced selection and fixed-session configuration are integrated. No dependencies or dictionary binaries changed. The existing vocabulary query limits apply; unsupported words are not replaced with out-of-source material. Cargo, Rustfmt, native/WASM compilation and browser acceptance are blocked by the unavailable toolchain.
+
+## R711 WIP: Practice exercise setup and sentence audio (2026-12-01)
+
+This checkpoint starts from `zipeek-R711-WIP-segmented-stroke-progress-20261201-193100.zip`.
+
+- Removed repeated Sentence Translation heading and explanatory copy in Configure; changed direction to one connected segmented selector and positioned option checkboxes next to their labels.
+- Added opt-in `Enable audio playback for Chinese source sentences` to Sentence Translation settings. Propagated the option through Practice options, reducer, session launch, saved exercise configuration and generated-exercise rendering. The source card includes a manual Mandarin audio action only when Chinese text is the visible prompt, preventing disclosure of the target-language answer. Existing application speech service is reused.
+- Added category-scoped Select all/Clear selection actions to exercise-stage tabs. The reducer handles a bulk action atomically and excludes the debug-only test exercise. Quick Practice eligibility is preserved.
+- Removed the decorative selected-count dot and simplified the count styling.
+- Changed the exercise list to `overflow-y-auto`, so short categories no longer force a scrollbar.
+- Changed the Sentence Translation assembly border, guide marker and keyboard focus treatment from hardcoded blue to theme semantic tokens.
+- Centered the initial session-restoration layout vertically while keeping its existing content and crane.
+- Added focused reducer and saved-configuration tests for bulk selection and the new audio option.
+
+Verification: archive construction and ZIP-content validation only. Cargo, rustfmt, browser and WASM checks were not run because no Rust toolchain is installed in this environment.
+
+Known limitation: The audio option exposes an on-demand play button for Chinese source prompts, not automatic playback. In English-to-Chinese prompts, the answer sentence is intentionally not spoken before evaluation. The first-launch center adjustment needs runtime visual review at different window sizes.
+
+
+## R711 Write Hanzi typed lookups and local components (2026-12-01, unverified WIP)
+
+- Added `WordLookupError` with `InvalidWordId` and `Database` source-bearing variants. Introduced `WordQueryService::by_raw_ids()` as the explicit persisted-ID adapter; retained typed `by_ids()` for domain callers.
+- Write Hanzi `search::load()` now returns a typed error, and only the Yew response boundary renders it as text. No persisted data contract changed.
+- Extracted `ResultRow` and `PaginationControls` into `write_hanzi/result_row.rs` and `pagination.rs`. Consolidated click delegation through stable `data-word-id` and `data-page-action` attributes, keeping word lookup and page transition typed in Rust.
+- Fixed the search combobox's `aria-activedescendant` to reference the stable current word ID instead of a page-relative row index.
+- Added unit tests for raw ID normalization and pagination boundary actions.
+- Verification: source and archive checks completed; Rust compilation, unit tests, WASM compilation and browser interaction tests not run (Rust toolchain unavailable in this environment).
+
+## R711 Hanzi writing guidance and visual stability (2026-12-01, unverified WIP)
+
+The Write Hanzi drawing board is now responsive up to 560 px on large viewports and preserves exact canvas/SVG coordinate alignment. The active stroke indicator uses palette-defined handwriting colors rather than fixed yellow. Full guidance uses a subtle animated median segment and start point; StartCue guidance shows the start point without a full directional overlay. Guide toggling uses Eye/Eye Off icon actions. Replay and assist SVG masks explicitly initialize hidden before their reveal animation, mitigating first-frame flashes. Stroke recognition, acceptance tolerances, lesson settings, persistence, and dependency versions are unchanged. This source-level change does not establish the cause of every reported initial animation anomaly. Rust/WASM builds and live interaction checks not run in this packaging environment.
+
 ## Sentence translation test corrections (2026-12-01)
 
 Source snapshot: `zipeek-source-0.1.0-20261201-173822.zip`. The ZIP contains the current project source with the corrected tests applied, using the native source-snapshot root layout. Packaged dictionary/model files and generated build/vendor outputs remain separate under the existing source archive contract.
@@ -197,3 +261,74 @@ The latest Characters & Radicals mosaic source has compile-error fixes for missi
 - Fixed observation-key identity comparison by comparing `&str` against the formatted `String`.
 - These two changes address the reported `E0277` Yew prop conversion and `E0277` string-comparison errors.
 - No Cargo build was executed in the packaging environment; further compiler errors, if any, remain unverified.
+
+## R711 WIP: Character Study Sets and Write Hanzi module boundaries (2026-12-01)
+
+- Reorganized `services/character_sets` into a database/event repository and a separate Yew subscription hook. The existing `decode`, `read`, `acquire`, `use_character_study_sets` and study-set type imports remain available from the same module path.
+- Centralized learning-history event decoding in the repository so both study-set acquisition and history paging perform the same row-to-event conversion.
+- Extracted Write Hanzi's vocabulary-source controls into a dedicated Yew component module, leaving session orchestration and result selection in the page controller. Existing callback and state contracts are unchanged.
+- No dependency, storage format, study-set identity, or UI behavior changes were intended.
+- Verification: source-level inspections and ZIP integrity checks only. Rustfmt, Rust/WASM compilation, unit tests and browser checks were not run in the packaging environment. Codex is working on tests independently; this source handoff does not include or supersede those changes.
+
+## R711 WIP: Write Hanzi data orchestration boundary (2026-12-01)
+
+- Moved deep-link dictionary lookup, debounced query submission, selected Word Set lookup and async vocabulary loading into a dedicated `write_hanzi/data.rs` Yew hook. The page retains interaction callbacks and presentation.
+- Preserved the existing reducer and its stale search-response guards, effect cancellation on source changes and word-selection behavior.
+- Replaced the search loader's string mode argument with `VocabularyMode`, removing redundant string conversion in the query dispatch path.
+- Reused the result-list filtering/ranking function directly for keyboard Enter selection instead of creating a dummy Yew properties structure. The results component now accepts the typed mode.
+- No changes to persisted data, external protocols, database queries or dependencies. No test source files changed while the separate Codex test-fix stream remains active.
+- Verification: static path and reference checks, full-source ZIP integrity and Windows-insensitive filename collision checks. Cargo, Rustfmt, WASM and browser tests were not available in this environment.
+
+## R711 WIP: Write Hanzi feedback and navigation refinements (2026-12-01)
+
+- Removed redundant completion narration and visible handwritten/assisted stroke summary while preserving counts in the writing controller and its progress attributes.
+- Hid the default "Draw the highlighted stroke" message. Rejections, loading errors and replay status still have feedback.
+- Moved previous/next character controls beside the writing workspace; retained accessible labels and an assistive-only character position announcement.
+- Replaced growing/scroll-only vocabulary results with seven-word pages, first/previous/next/last controls, and page position. Result pages remain bounded by the current search response; there is no measured-height virtualization in this checkpoint.
+- Moved pinyin onto its own line underneath Hanzi in word result rows.
+- Automatically opens the first valid Hanzi word when a Word Set finishes loading, including after changing sets, while retaining explicit selection and deep-link behavior.
+- Changed the Local AI healthy indicator from a hardcoded green utility class to the active theme's accent text color.
+- Changed the focused view-state test expectation for the removed default drawing status.
+- No saved-data schema, library dependency, service protocol or database changes.
+- Build, Rustfmt, and browser verification were not run in the packaging environment.
+
+
+## R711 WIP: observation and animation boundaries (2026-12-01)
+
+- Refactored stage transitions: `AnimationProgress` wraps shared state; `AnimationRun` owns frame scheduling/cancellation; `StageAnimation` owns initial and interpolated positioning. `StageStyle` caches `CssStyleDeclaration` and manages the two custom CSS properties.
+- Added typed `PracticeObservationError`, `ObservationStorageError`, and `ObservationKey`, with model errors retained through the storage boundary and converted to strings only at the existing practice-session interface.
+- Reformatted native learning tests and corrected the corrupted Hanzi fixture to `水`.
+- Added focused animation-position and observation-key tests. No new dependencies or saved-data changes.
+- ZIP/static verification only. Cargo, Rustfmt, WASM, browser tests not run in the packaging environment.
+
+
+R711 WIP diagnostics follow-up
+- Development Diagnostics Overview: browser user agent, language, online status, origin storage usage and quota estimates, persistence status, approximate localStorage payload, refresh action.
+- DuckDB SQL terminal table preview: exact COUNT(*) for selected table, display overall count alongside page range.
+- Write Hanzi: hide redundant visible "Playing stroke order" label, preserve other feedback.
+- Classifiers and word_classifiers: documented as currently unpopulated by db-gen; not populated or modified in this handoff.
+- Per-table DuckDB byte size: not displayed because standard storage metadata does not establish an exact per-table footprint. No arbitrary estimate presented.
+- No dependency or database schema changes; no local Cargo toolchain available; compile, tests, browser verification not run.
+
+
+### R711 WIP – Debug panel layout and Hanzi Writer speed
+
+- Development diagnostics now retains the same 90rem maximum width and flex layout on all tabs; switching tabs no longer changes the outer panel width.
+- Added **Settings → Learning → Hanzi Writer → Stroke animation speed** with Slow, Normal (default), Fast, and Very fast settings.
+- Shared replay/assist completion timing with the SVG replay and direction/start-cue animation durations; handwriting recognition is unchanged.
+- Respect reduced motion by disabling replay delay and shortening mask duration regardless of the speed selection.
+- Nonblocking SQL sorting from the previous R711 checkpoint is retained.
+- Build and UI tests were not run in this environment.
+
+
+## R711 WIP segmented Write Hanzi stroke progress (2026-12-01)
+
+Source archive: `zipeek-R711-WIP-segmented-stroke-progress-20261201-193100.zip`.
+
+- Extracted a dedicated local `practice/stroke_progress.rs` component. Each stroke now has its own 14px track segment, with neutral pending, active, theme-accent clean, warm mistake and patterned assisted states. Segment titles and accessible labels include the exact individual mistake count.
+- `WritingSession` now tracks `mistakes_per_stroke` while retaining its total mistake count. Rejected attempts belong to the expected canonical stroke. Undo preserves historical mistakes; reset clears them. The existing matching thresholds and learning evidence remain unchanged.
+- Watch stroke order animates individual progress segments according to the existing per-stroke speed setting. This visual demonstration never advances learner scores; when replay finishes, the learner's actual progress returns.
+- Removed verbose start/end rejection messages and replay narration from visible Write Hanzi UI. Underlying rejection reasons remain screen-reader accessible. Real loading errors stay visible.
+- Added a native session regression test for mistake attribution, undo and reset. No dependencies or persistent schema changed.
+
+Verification: archive integrity and source consistency only. Rustfmt, native/WASM compilation, tests and desktop interaction tests were not run (Rust toolchain unavailable). Verify clean, mistaken, assisted, replay, undo, reset, reduced-motion and rapid character-switch scenarios locally.

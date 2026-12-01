@@ -1,4 +1,4 @@
-﻿use std::{cell::Cell,rc::Rc,collections::BTreeMap};
+use std::{cell::Cell,rc::Rc,collections::BTreeMap};
 use chrono::{DateTime,Datelike,Duration,NaiveDate,Utc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
@@ -74,7 +74,8 @@ pub fn recorded_statistics()->Html {
                 <span class="text-xs text-muted">{"Activity uses the local day recorded with each event. Recognition is lifetime evidence."}</span>
             </div>
             if matches!(phase,Some(TaskPhase::Running|TaskPhase::Stopping)) {<p role="status" class={CARD}>{"Learning Simulator is recording. Statistics will refresh when it stops."}</p>}
-            <section data-stats-recorded-panel={tab.key()} aria-label={tab.label()}>
+            <section class="space-y-4" data-stats-recorded-panel={tab.key()} aria-label={tab.label()}>
+                if *tab == DashboardTab::Grammar { <super::grammar_catalogue::GrammarCatalogueExplorer /> }
                 {match &*state {
                     LoadState::Loading=>html!{<p class={CARD} role="status" aria-live="polite">{"Loading recorded statistics..."}</p>},
                     LoadState::Failed(error)=>html!{<div class={CARD} role="alert"><p class="text-ink">{error}</p><p class="mt-2 text-sm text-muted">{"Use Refresh to retry."}</p></div>},
@@ -106,7 +107,7 @@ fn statistics_section(props:&SectionProps)->Html {
                     ].map(|(label,value)|html!{<div class={CARD}><p class="text-xs text-muted">{label}</p><p class="mt-2 text-2xl font-semibold tabular-nums text-ink">{value}</p></div>})}</div>
                     <ActivityChart data={data.clone()} /><RecognitionSummary data={data.clone()} />
                 </>},
-                DashboardTab::Activity=>html!{<><ActivityChart data={data.clone()} /><div class={CARD}><h2 class="font-semibold text-ink">{"Exercises"}</h2>{for data.exercises.iter().map(|row|html!{<div class="flex justify-between gap-4 border-b border-line py-3"><span>{human_name(&row.name)}</span><span class="text-sm text-muted">{format!("{} attempts, {} assessed, {} correct",row.attempts,row.assessed,row.correct)}</span></div>})}</div></>},
+                DashboardTab::Activity=>html!{<><ActivityChart data={data.clone()} /><div class={CARD}><h2 class="font-semibold text-ink">{"Exercises"}</h2>{for data.exercises.iter().map(|row|html!{<div class="flex justify-between gap-4 border-b border-line py-3"><span>{zipeek_exercises::definition::exercise_title(&row.name)}</span><span class="text-sm text-muted">{format!("{} attempts, {} assessed, {} correct",row.attempts,row.assessed,row.correct)}</span></div>})}</div></>},
                 DashboardTab::Vocabulary|DashboardTab::Characters|DashboardTab::Grammar=>html!{<>
                     if props.tab!=DashboardTab::Grammar {<RecognitionSummary data={data.clone()} />}
                     if props.tab==DashboardTab::Grammar {<p class="text-sm text-muted">{"Grammar shows assessed observations and repeated practice. Verified grammar mastery has no established evaluator contract."}</p>}

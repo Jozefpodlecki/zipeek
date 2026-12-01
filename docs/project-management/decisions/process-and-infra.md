@@ -271,3 +271,7 @@ Approved `crates/zipeek-services` as a dedicated workspace crate rather than ext
 ## Local AI sentence translation realtime (2026-12-01)
 
 The user approved Local AI WebSocket generation and evaluation for UUID-backed Sentence translation, including real `AiServer` transport coverage with a deterministic test backend at root and Pages, explicit cancellation, stale-response rejection, bounded validated output and disconnect recovery. Other providers retain HTTP. Browser bindings belong to `zipeek-browser`, pure response validation to `zipeek-ai-protocol`, and request orchestration and exercise state to the web service/component owners. No dependency, dictionary, storage reset or additional personal-data disclosure is approved. Actual GGUF inference and native WebView acceptance are separate gates. Owner: [AI server](../../architecture/modules/ai-server.md#sentence-practice-realtime-transport). The existing reserved model ID `local-gguf` selects this transport; only credential-free loopback endpoints are accepted.
+
+## Single archive delivery (2026-12-01)
+
+The user approved replacing the multi-file numbered handoff with a single complete numbered source ZIP containing canonical RELEASE_NOTES.md and all changes. Individual changed files are not delivered separately unless explicitly requested. The artifact naming and WIP acceptance rules remain in force.

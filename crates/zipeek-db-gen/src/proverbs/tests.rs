@@ -1,4 +1,4 @@
-use std::error::Error;
+use std::{error::Error, path::PathBuf};
 
 use crate::{
     artifact::read_snapshot, database::GeneratorDatabase, inputs::verify, schema::create_schema,

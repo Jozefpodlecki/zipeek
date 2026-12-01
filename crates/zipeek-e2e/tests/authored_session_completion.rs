@@ -26,6 +26,13 @@ impl Exercise {
 async fn launch(ctx: &ScenarioContext, exercise: Exercise) -> HarnessResult<usize> {
     let driver = &ctx.driver;
     ctx.open_route("/practice").await?;
+    if matches!(exercise, Exercise::Transformation) {
+        ctx.configure_ai_fixture("success").await?;
+        let endpoint = serde_json::to_string(&ctx.ai_url).map_err(|error| error.to_string())?;
+        let configure = format!("const settings=JSON.parse(localStorage.getItem('zipeek.preferences.v1')||'{{}}');settings.ai_url={endpoint};settings.ai_model='fixture-model';localStorage.setItem('zipeek.preferences.v1',JSON.stringify(settings));");
+        driver.execute(&configure, vec![]).await?;
+        driver.refresh().await?;
+    }
     driver.click("[data-practice-path='advanced']").await?;
     for tile in driver.find_all_css("[data-practice-exercise]").await? {
         let is_target =
@@ -46,6 +53,10 @@ async fn launch(ctx: &ScenarioContext, exercise: Exercise) -> HarnessResult<usiz
     driver
         .click("[data-practice-exercise-stage='configure']")
         .await?;
+    if exercise.id() == "sentence-transformation" {
+        driver.query_single("[data-transformation-pattern-search]").await?.send_keys("Basic 把 sentence").await?;
+        driver.query_single("[data-grammar-pattern-id='104']").await?.click().await?;
+    }
     driver
         .click("[data-practice-continue]:not([disabled])")
         .await?;
@@ -180,19 +191,12 @@ async fn answer(driver: &WebDriver, exercise: Exercise) -> HarnessResult<()> {
             driver.click("[data-practice-continue][data-exercise-kind=\"sentence-builder\"]").await?;
         }
         Exercise::Transformation => {
-            let id = driver
-                .query_single("[data-practice-sentence-transformation]")
-                .await?
-                .attr("data-item-id")
-                .await?
-                .ok_or("Transformation item has no ID")?;
-            let order: &[&str] = match id.as_str() {
-                "shi-de-time-01" => &["我", "是", "昨天", "买", "这本书", "的"],
-                "ba-disposal-01" => &["我", "把", "门", "关上", "了"],
-                "bi-comparison-01" => &["哥哥", "比", "弟弟", "高"],
-                other => return Err(format!("Unknown transformation item {other}").into()),
-            };
-            add_tiles(driver, "[data-practice-sentence-transformation]", order).await?;
+            let pattern = driver.query_single("[data-practice-sentence-transformation]").await?
+                .attr("data-transformation-pattern").await?.ok_or("Missing transformation pattern")?;
+            let count = if pattern == "把" || pattern == "Basic 把 sentence" { 5 } else { 6 };
+            for id in 0..count {
+                driver.click(&format!("[data-transformation-bank-tile='{id}']:not([disabled])")).await?;
+            }
             driver
                 .click("[data-sentence-transformation-check]:not([disabled])")
                 .await?;
@@ -267,7 +271,7 @@ async fn complete(ctx: ScenarioContext, exercise: Exercise) -> HarnessResult<()>
         answer(driver, exercise).await?;
     }
     let summary = driver.query_single("[data-practice-local-summary]").await?;
-    zipeek_e2e::e2e_ensure!(summary.text().await?.contains("Session results"));
+    zipeek_e2e::e2e_ensure!(summary.text().await?.contains("Practice complete!"));
     zipeek_e2e::e2e_ensure_eq!(
         driver
             .query_single("[data-practice-completion-count]")

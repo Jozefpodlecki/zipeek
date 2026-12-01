@@ -23,8 +23,7 @@ impl SlotBounds {
         [self.x, self.y, self.width, self.height]
     }
 
-    pub fn within(self, x: u16, y: u16, width: u16, height: u16) -> Option<Self> {
-        let child = Self::new(x, y, width, height)?;
+    pub fn within(self, child: Self) -> Option<Self> {
         let scale = u32::from(Self::SCALE);
         let transform = |value: u16, size: u16| (u32::from(value) * u32::from(size) / scale) as u16;
         Self::new(
@@ -93,7 +92,7 @@ mod tests {
     #[test]
     fn nested_bounds_are_checked_and_scaled() {
         let right = SlotBounds::new(500, 0, 500, 750).unwrap();
-        assert_eq!(right.within(0, 500, 1000, 500).unwrap().values(), [500, 375, 500, 375]);
+        assert_eq!(right.within(SlotBounds::new(0, 500, 1000, 500).unwrap()).unwrap().values(), [500, 375, 500, 375]);
         assert!(SlotBounds::new(999, 0, 2, 1000).is_none());
         assert!(SlotBounds::new(u16::MAX, 0, 2, 1000).is_none());
         assert!(SlotBounds::new(0, 0, 0, 1000).is_none());

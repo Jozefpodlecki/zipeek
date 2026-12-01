@@ -6,6 +6,9 @@ use super::{BoundaryWordHints, WordBankPresentation};
 #[derive(Properties, PartialEq)]
 pub(super) struct AnswerTilesProps {
     pub words: Vec<String>,
+    pub pinyin: Vec<String>,
+    pub transformation: bool,
+    pub exercise_sizing: bool,
     pub target_language: String,
     pub selected: Vec<usize>,
     pub disabled: bool,
@@ -14,22 +17,28 @@ pub(super) struct AnswerTilesProps {
     pub on_add: Callback<usize>,
     pub on_remove: Callback<usize>,
     pub on_reorder: Callback<(usize, usize)>,
+    pub on_move_to_end: Option<Callback<usize>>,
     pub dragging: UseStateHandle<Option<usize>>,
 }
 
 #[function_component(AnswerTiles)]
 pub(super) fn answer_tiles(props: &AnswerTilesProps) -> Html {
     let dragging = props.dragging.clone();
+    let environment = crate::hooks::use_app_environment();
+    let size_class = if props.exercise_sizing && props.target_language == "zh" { environment.preferences.read().exercise_hanzi_size.tile_class() } else { "text-base" };
     let on_drop_answer = {
         let dragging = dragging.clone();
         let selected = props.selected.clone();
         let disabled = props.disabled;
         let add = props.on_add.clone();
+        let move_to_end = props.on_move_to_end.clone();
         Callback::from(move |event: DragEvent| {
             event.prevent_default();
             if !disabled {
                 if let Some(index) = *dragging {
-                    if !selected.contains(&index) {
+                    if let Some(move_to_end) = &move_to_end {
+                        move_to_end.emit(index);
+                    } else if !selected.contains(&index) {
                         add.emit(index);
                     }
                 }
@@ -47,7 +56,7 @@ pub(super) fn answer_tiles(props: &AnswerTilesProps) -> Html {
                     html! { <p class="text-sm font-semibold">{format!("Your {} translation", if props.target_language == "zh" { "Chinese" } else { "English" })}</p> }
                 } else { Html::default() }}
                 <div
-                    data-translation-assembly=""
+                    data-translation-assembly="" data-sentence-transformation-selection={props.transformation.then_some("")} data-sentence-builder-selection={(props.presentation == WordBankPresentation::Builder).then_some("")} role="group" aria-label="Constructed sentence"
                     class="flex min-h-24 flex-wrap items-center gap-2 rounded-xl border border-dashed border-accent/60 bg-surface focus-within:border-accent p-3"
                     ondragover={allow_drop.clone()}
                     ondrop={on_drop_answer}
@@ -68,7 +77,10 @@ pub(super) fn answer_tiles(props: &AnswerTilesProps) -> Html {
                         let move_right = if position + 1 < selected_len { Some(props.selected[position + 1]) } else { None };
                         let reorder_left = reorder.clone();
                         let reorder_right = reorder.clone();
-                        let on_drag_start = Callback::from(move |_: DragEvent| dragging_start.set(Some(index)));
+                        let on_drag_start = Callback::from(move |event: DragEvent| {
+                            if let Some(data) = event.data_transfer() { let _ = data.set_data("text/plain", &index.to_string()); }
+                            dragging_start.set(Some(index));
+                        });
                         let on_drag_end = {
                             let dragging = dragging.clone();
                             Callback::from(move |_: DragEvent| dragging.set(None))
@@ -121,7 +133,7 @@ pub(super) fn answer_tiles(props: &AnswerTilesProps) -> Html {
                                             "focus-visible:outline-accent",
                                             if is_first {classes!("border-brand-action", "bg-accent-soft", "text-ink")}
                                             else if is_last {classes!("border-brand-action/70", "border-dashed", "bg-brand-action/10", "text-ink")}
-                                            else if end && !minimal {classes!("border-emerald-600")} else {classes!("border-line", "bg-surface")},
+                                            else if end && props.presentation == WordBankPresentation::Guided {classes!("border-emerald-600")} else {classes!("border-line", "bg-surface")},
                                             "transition-all", "duration-200", "ease-out",
                                         );
                         html! {
@@ -132,7 +144,7 @@ pub(super) fn answer_tiles(props: &AnswerTilesProps) -> Html {
                                 <button
                                     type="button"
                                     draggable={(!props.disabled).to_string()}
-                                    data-answer-tile={index.to_string()}
+                                    data-answer-tile={index.to_string()} data-transformation-selected-tile={props.transformation.then(|| index.to_string())} data-transformation-tile-position={props.transformation.then(|| position.to_string())}
                                     disabled={props.disabled}
                                     class={element_classes_1}
                                     aria-label={format!("Remove {} from answer{}", props.words[index], if is_first && is_last {", correct first and last word"} else if is_first {", correct first word"} else if is_last {", correct last word"} else {""})}
@@ -144,7 +156,8 @@ pub(super) fn answer_tiles(props: &AnswerTilesProps) -> Html {
                                     ondragover={allow_drop.clone()}
                                     ondrop={on_drop}
                                 >
-                                    {&props.words[index]}
+                                    <span class={size_class}>{&props.words[index]}</span>
+                                    if let Some(pinyin) = props.pinyin.get(index).filter(|p| !p.is_empty()) { <span lang="zh-Latn" class="block text-xs text-muted">{pinyin}</span> }
                                 </button>
                                 {if minimal { Html::default() } else { html! { <div class="flex flex-col gap-1">
                                     <button
@@ -155,7 +168,7 @@ pub(super) fn answer_tiles(props: &AnswerTilesProps) -> Html {
                                         aria-label={format!("Move {} left", props.words[index])}
                                         onclick={on_add_separator}
                                     >
-                                        {"←"}
+                                        {html! { <yew_icons::Icon data={yew_icons::IconData::LUCIDE_CHEVRON_LEFT} width="15" height="15" /> }}
                                     </button>
                                     <button
                                         type="button"
@@ -165,7 +178,7 @@ pub(super) fn answer_tiles(props: &AnswerTilesProps) -> Html {
                                         aria-label={format!("Move {} right", props.words[index])}
                                         onclick={on_add_space}
                                     >
-                                        {"→"}
+                                        {html! { <yew_icons::Icon data={yew_icons::IconData::LUCIDE_CHEVRON_RIGHT} width="15" height="15" /> }}
                                     </button>
                                 </div> } } }
                             </div>

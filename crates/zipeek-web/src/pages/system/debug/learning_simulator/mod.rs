@@ -297,7 +297,7 @@ pub(super) fn learning_simulator() -> Html {
                             let weight = configuration.activity_distribution.exercises[index];
                             html! {
                                 <RangeField key={exercise.slug()}
-                                    label={exercise.title()} icon={RangeFieldIcon::Exercise} field_id={exercise.slug()}
+                                    label={zipeek_exercises::definition::exercise_title(exercise.slug())} icon={RangeFieldIcon::Exercise} field_id={exercise.slug()}
                                     min={0} max={100} step={1} value={usize::from(weight)} compact={true}
                                     on_change={on_change} />
                             }

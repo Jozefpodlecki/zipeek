@@ -2,9 +2,12 @@ mod queries;
 mod repository;
 mod sense_records;
 
+use std::time::Instant;
+
 use zipeek_core::Word;
 use zipeek_db::native::Connection;
 
+use crate::bulk::BULK_ROWS;
 use crate::database::{DatabaseSession, Transaction};
 
 use super::{CharacterReading, ImportError, SourceSense, enrichment::enrich_dictionary};
@@ -31,7 +34,9 @@ pub fn insert_full_dictionary(
     let mut transaction = DatabaseSession::new(connection)
         .transaction()
         .map_err(|source| ImportError::Insert { word_id: None, source })?;
+    let started = Instant::now();
     tracing::info!(
+        batch_rows = BULK_ROWS,
         words = words.len(),
         senses = senses.len(),
         readings = readings.len(),
@@ -59,7 +64,16 @@ pub fn insert_full_dictionary(
             source,
         }));
 
-    result.or_else(|error| rollback(&mut transaction, error))
+    result.or_else(|error| rollback(&mut transaction, error))?;
+    let elapsed = started.elapsed();
+    let rows = words.len() + senses.len() + readings.len();
+    tracing::info!(
+        elapsed_ms = elapsed.as_millis() as u64,
+        primary_rows = rows,
+        primary_rows_per_second = rows as f64 / elapsed.as_secs_f64().max(f64::EPSILON),
+        "Dictionary insertion committed"
+    );
+    Ok(())
 }
 
 fn rollback(transaction: &mut Transaction<'_>, original: ImportError) -> Result<(), ImportError> {
@@ -79,7 +93,7 @@ pub fn insert_character_readings(
     repository::insert_character_readings(connection, readings)
 }
 
-const PROGRESS_INTERVAL: usize = 2_000;
+const PROGRESS_INTERVAL: usize = 32_768;
 
 pub(super) fn report_progress(stage: &str, completed: usize, total: usize) {
     if completed % PROGRESS_INTERVAL == 0 || completed == total {

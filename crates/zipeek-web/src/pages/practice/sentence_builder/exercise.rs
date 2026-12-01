@@ -1,12 +1,14 @@
 use crate::pages::practice::feedback::ContinueExerciseKind;
 use std::{ops::Deref, rc::Rc};
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use crate::pages::practice::sentence_presentation::{SentenceActions, SentenceActionKind, SentencePrompt as SharedSentencePrompt};
 use zipeek_exercises::sentence_builder::{
-    self, BuilderAction, BuilderState, DropTarget, SentencePrompt, TileId, Verdict,
+    self, BuilderAction, BuilderState, SentencePrompt, TileId, Verdict,
 };
 
-use super::tile::{BankTile, SelectedTile};
+use crate::components::SentenceWordBank;
+use crate::components::translation::sentence_word_bank::WordBankPresentation;
+use zipeek_core::sentence_tiles::TileMove;
 use crate::pages::practice::feedback::{ExerciseFeedback, ExerciseReview, FeedbackVerdict};
 use crate::pages::practice::instruction::InstructionIcon;
 use crate::pages::practice::surface::ExerciseSurface;
@@ -112,50 +114,38 @@ pub(super) fn sentence_builder_exercise(props: &Props) -> Html {
         let on_action = on_action.clone();
         Callback::from(move |_: MouseEvent| on_action.emit(BuilderAction::Continue))
     };
-    let drop_at_end = {
+    let add_tile = {
         let on_action = on_action.clone();
-        Callback::from(move |event: DragEvent| {
-            event.prevent_default();
-            on_action.emit(BuilderAction::Drop(DropTarget::End));
-        })
+        Callback::from(move |index| on_action.emit(BuilderAction::Choose(TileId::new(index))))
     };
-    let allow_drop = Callback::from(|event: DragEvent| event.prevent_default());
-    let selected = state.selected();
+    let remove_tile = {
+        let on_action = on_action.clone();
+        Callback::from(move |index| on_action.emit(BuilderAction::Remove(TileId::new(index))))
+    };
+    let reorder = {
+        let on_action = on_action.clone();
+        Callback::from(move |(tile, target)| on_action.emit(BuilderAction::Place(TileMove::Before { tile, target })))
+    };
+    let move_to_end = {
+        let on_action = on_action.clone();
+        Callback::from(move |tile| on_action.emit(BuilderAction::Place(TileMove::End(tile))))
+    };
+    let selected = state.selected().iter().map(|tile| tile.index()).collect::<Vec<_>>();
     let locked = state.locked();
     html! {
         <div class="w-full" data-practice-sentence-builder="" data-auto-check={props.options.automatic_check.to_string()} data-retry-incorrect={props.options.retry_incorrect.to_string()}>
-            <ExerciseSurface icon={InstructionIcon::Arrange} instruction="Arrange the tiles to build the sentence">
-            <p class="text-center text-lg font-medium text-ink sm:text-xl">{prompt.meaning}</p>
-            <div class="flex min-h-20 flex-wrap items-center justify-center gap-2 rounded-xl border border-line bg-raised/50 p-3"
-                aria-label="Constructed Chinese sentence" lang="zh-CN" data-sentence-builder-selection=""
-                ondragover={allow_drop} ondrop={drop_at_end}>
-                {for selected.iter().enumerate().map(|(index, &tile)| html! {
-                    <SelectedTile key={tile.index().to_string()} tile={tile} label={prompt.tiles[tile.index()]} locked={locked}
-                        can_move_left={index > 0} can_move_right={index + 1 < selected.len()} on_action={on_action.clone()} />
-                })}
+            <ExerciseSurface icon={InstructionIcon::Exercise("sentence-builder")} instruction="Arrange the tiles to build the sentence">
+            <div data-sentence-builder-prompt="">
+                <SharedSentencePrompt source={prompt.meaning.to_owned()} source_is_chinese=false />
             </div>
-            <div class="flex min-h-14 flex-wrap items-center justify-center gap-2" role="group" aria-label="Available Chinese phrase tiles" lang="zh-CN">
-                {for bank.iter().map(|&index| {
-                    let tile = TileId::new(index);
-                    html! { <BankTile key={index.to_string()} tile={tile} label={prompt.tiles[index]} disabled={locked || selected.contains(&tile)} on_action={on_action.clone()} /> }
-                })}
-            </div>
-            <div class="flex flex-wrap items-center justify-center gap-2" data-sentence-builder-actions="">
-                if !locked {
-                    <button type="button" onclick={undo} disabled={selected.is_empty()} class="inline-flex size-11 items-center justify-center rounded-lg border border-line text-ink hover:bg-raised disabled:opacity-30" aria-label="Undo" title="Undo">
-                        <Icon data={IconData::LUCIDE_UNDO_2} width="20" height="20" />
-                    </button>
-                    <button type="button" onclick={clear} disabled={selected.is_empty()} class="inline-flex size-11 items-center justify-center rounded-lg border border-line text-ink hover:bg-raised disabled:opacity-30" aria-label="Clear" title="Clear">
-                        <Icon data={IconData::LUCIDE_TRASH_2} width="20" height="20" />
-                    </button>
-                    if !props.options.automatic_check {
-                        <button type="button" data-sentence-builder-check="" onclick={check} disabled={!state.complete_order()}
-                            class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-30" aria-label="Check answer" title="Check answer">
-                            <Icon data={IconData::LUCIDE_CHECK} width="20" height="20" />
-                        </button>
-                    }
-                }
-            </div>
+            <SentenceWordBank words={prompt.tiles.iter().map(|word| (*word).to_owned()).collect::<Vec<_>>()}
+                target_language="zh" exercise_sizing=true presentation={WordBankPresentation::Builder}
+                order={(*bank).clone()} selected={selected.clone()} disabled={locked}
+                on_add={add_tile} on_remove={remove_tile} on_reorder={reorder} on_move_to_end={Some(move_to_end)} />
+            if !locked {
+                <SentenceActions kind={SentenceActionKind::Builder} undo={Some(undo)} reset={Some(clear)} check={(!props.options.automatic_check).then_some(check)}
+                    has_selection={!selected.is_empty()} can_check={state.complete_order()} />
+            }
             if let Some(verdict) = state.verdict() {
                 if verdict == Verdict::Incorrect && props.options.retry_incorrect {
                     <ExerciseFeedback verdict={FeedbackVerdict::Incorrect}>

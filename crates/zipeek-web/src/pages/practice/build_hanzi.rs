@@ -2,10 +2,11 @@ use std::{cell::Cell, collections::{HashMap, BTreeSet}, rc::Rc};
 use zipeek_core::hanzi_composition::SlotBounds;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
+use yew_icons::{Icon, IconData};
 use zipeek_exercises::build_hanzi::{Assembly, Puzzle, generate};
 
 use crate::{components::audio::listen_button::ListenButton, hooks::use_word_query_service};
-use super::{feedback::{ExerciseReview, ExercisePrimaryAction, FeedbackVerdict}, instruction::InstructionIcon, surface::ExerciseSurface, vocabulary_exercises::load_words};
+use super::{feedback::{ExerciseReview, FeedbackVerdict}, instruction::InstructionIcon, surface::ExerciseSurface, vocabulary_exercises::load_words};
 
 #[derive(Properties, PartialEq)]
 pub(crate) struct BuildHanziExerciseProps {
@@ -105,30 +106,33 @@ fn assembly_board(props: &AssemblyBoardProps) -> Html {
     let instruction = format!("Build the Hanzi in \"{}\"", puzzle.word.english.as_deref().unwrap_or_default().split(['|', ';']).next().unwrap_or_default().trim());
     html! {
         <div data-exercise="build-hanzi" class="w-full">
-            <ExerciseSurface icon={InstructionIcon::Arrange} {instruction}>
-                <div class="flex items-center gap-3">
-                    <ListenButton hanzi={puzzle.word.simplified.clone()} compact=true />
-                    <div><p class="text-accent font-medium" lang="zh-Latn">{&puzzle.word.pinyin}</p>
-                        <p class="text-2xl font-semibold" lang="zh-Hans">{puzzle.masked_word()}</p></div>
+            <ExerciseSurface icon={InstructionIcon::Exercise("build-hanzi")} {instruction}>
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <p class="flex flex-wrap gap-2 text-3xl font-semibold" lang="zh-Hans">{for puzzle.masked_word().chars().map(|glyph| html! { <span>{glyph.to_string()}</span> })}</p>
+                        <ListenButton hanzi={puzzle.word.simplified.clone()} compact=true />
+                    </div>
+                    <p class="text-accent font-medium" lang="zh-Latn">{&puzzle.word.pinyin}</p>
                 </div>
                 <div class="mx-auto grid max-w-xl grid-cols-2 items-center gap-3 sm:gap-8">
                     <div class="relative aspect-square overflow-hidden rounded-2xl border-2 border-line bg-surface" style="container-type:inline-size" aria-label="Character assembly board">
                         {for puzzle.decomposition.slots().iter().enumerate().map(|(index, slot)| {
-                            let placed = state.selected().get(index).map(|&tile| puzzle.bank[tile]);
-                            let active = verdict.is_none() && index == state.selected().len();
-                            let on_remove = {
+                            let placed = state.tile_at(index).map(|tile| puzzle.bank[tile]);
+                            let active = verdict.is_none() && state.active_slot(puzzle) == Some(index);
+                            let on_activate_slot = {
                                 let state = state.clone();
+                                let puzzle = puzzle.clone();
                                 Callback::from(move |_: MouseEvent| {
                                     let mut next = (*state).clone();
-                                    next.remove(index);
+                                    next.activate(&puzzle, index);
                                     state.set(next);
                                 })
                             };
                             html! {
                                 <button key={index} type="button" style={slot_style(slot.bounds)}
                                     class={classes!("absolute", "flex", "items-center", "justify-center", "border", "border-line", "text-3xl", "sm:text-5xl", "focus-visible:outline", "focus-visible:outline-accent", if active { "border-dashed border-accent bg-accent-soft" } else { "bg-transparent" })}
-                                    aria-label={placed.map(|part| format!("Remove component {part} from slot {}", index + 1)).unwrap_or_else(|| format!("Empty slot {}", index + 1))}
-                                    disabled={placed.is_none() || verdict.is_some()} onclick={on_remove}>
+                                    aria-label={placed.map(|part| format!("Remove component {part} from slot {}", index + 1)).unwrap_or_else(|| format!("Select empty slot {}", index + 1))}
+                                    aria-pressed={active.to_string()} disabled={verdict.is_some()} onclick={on_activate_slot}>
                                     <span lang="zh-Hans">{placed.map(|part| part.to_string()).unwrap_or_default()}</span>
                                 </button>
                             }
@@ -136,7 +140,7 @@ fn assembly_board(props: &AssemblyBoardProps) -> Html {
                     </div>
                     <div class="grid grid-cols-2 gap-2 sm:gap-3" aria-label="Available components">
                         {for puzzle.bank.iter().enumerate().map(|(index, part)| {
-                            let used = state.selected().contains(&index);
+                            let used = state.selected().contains(&Some(index));
                             let on_select = {
                                 let state = state.clone();
                                 let puzzle = puzzle.clone();
@@ -156,14 +160,25 @@ fn assembly_board(props: &AssemblyBoardProps) -> Html {
                     </div>
                 </div>
                 if let Some(correct) = verdict {
-                    <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue}>
-                        <p lang="zh-Hans" class="text-2xl">{format!("{} = {}", puzzle.decomposition.parts().map(|part| part.to_string()).collect::<Vec<_>>().join(" + "), puzzle.decomposition.character())}</p>
-                        <p>{&puzzle.word.simplified}</p>
+                    <ExerciseReview theme_neutral=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue}>
+                        <div class="flex flex-wrap items-center gap-4">
+                            <div class="relative size-24 shrink-0 overflow-hidden rounded-lg border border-line bg-surface" style="container-type:inline-size" aria-label="Correct component arrangement">
+                                {for puzzle.decomposition.slots().iter().enumerate().map(|(index, slot)| html! {
+                                    <span key={index} lang="zh-Hans" class="absolute flex items-center justify-center border border-line" style={slot_style(slot.bounds)}>{slot.glyph.to_string()}</span>
+                                })}
+                            </div>
+                            <div class="min-w-0 space-y-1">
+                                <p class="text-xs text-muted">{if correct { "Completed character" } else { "Correct character" }}</p>
+                                <p lang="zh-Hans" class="text-3xl font-semibold tracking-wide">{puzzle.decomposition.character().to_string()}</p>
+                                <p class="text-lg tracking-wide" lang="zh-Hans">{&puzzle.word.simplified}</p>
+                                <p class="text-sm text-muted" lang="zh-Latn">{&puzzle.word.pinyin}</p>
+                            </div>
+                        </div>
                     </ExerciseReview>
                 } else {
                     <div class="flex items-center justify-between gap-3">
-                        <button type="button" class="min-h-11 rounded-lg border border-line px-4 font-semibold disabled:opacity-40" disabled={state.selected().is_empty()} onclick={on_reset}>{"Reset"}</button>
-                        <ExercisePrimaryAction label="Check" disabled={!state.ready(puzzle)} on_activate={on_check} />
+                        <button type="button" title="Reset assembly" aria-label="Reset assembly" class="inline-flex size-11 items-center justify-center rounded-lg border border-line hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" disabled={!state.selected().iter().any(Option::is_some)} onclick={on_reset}><Icon data={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" /></button>
+                        <button type="button" title="Check answer" aria-label="Check answer" data-practice-primary-action="" class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" disabled={!state.ready(puzzle)} onclick={on_check}><Icon data={IconData::LUCIDE_CHECK} width="20" height="20" /></button>
                     </div>
                 }
             </ExerciseSurface>

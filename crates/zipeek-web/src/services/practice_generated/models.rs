@@ -32,6 +32,9 @@ pub(crate) enum GeneratedInstance {
     ConversationPractice {
         content: ConversationPractice,
     },
+    SentenceTransformation {
+        content: zipeek_exercises::sentence_transformation::GeneratedTransformation,
+    },
     SentenceTranslation {
         sentence: Sentence,
     },
@@ -93,6 +96,9 @@ impl GeneratedInstance {
             }
             (Self::Matching { words }, "matching") => {
                 validate_matching_words(words).map_err(GeneratedInstanceError::InvalidMatching)?;
+            }
+            (Self::SentenceTransformation { content }, "sentence-transformation") => {
+                content.validate().map_err(GeneratedInstanceError::InvalidSentence)?;
             }
             (Self::SentenceTranslation { sentence }, "sentence-translation") => {
                 let vocabulary = SentenceVocabulary::new(

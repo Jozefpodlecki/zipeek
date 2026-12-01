@@ -1,4 +1,6 @@
+#[cfg(test)]
 mod completed;
+pub mod catalogue;
 pub mod curriculum;
 pub mod expansion;
 pub mod pinyin;
@@ -6,11 +8,7 @@ pub mod plan;
 pub mod matching;
 
 pub fn course(region: usize) -> Option<&'static curriculum::GrammarCourse> {
-    match region {
-        1..=5 => curriculum::authored_grammar_region(region).map(|(course, _)| course),
-        6..=100 => expansion::expanded_course(region),
-        _ => None,
-    }
+    curriculum::COURSES.get(region.checked_sub(1)?)
 }
 
 #[cfg(test)]

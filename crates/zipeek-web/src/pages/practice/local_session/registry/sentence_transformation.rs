@@ -26,8 +26,12 @@ impl ExerciseDefinition for SentenceTransformationDefinition {
         else {
             return html! { <p role="alert">{"Sentence Transformation configuration is missing or invalid."}</p> };
         };
+        let Some(crate::services::practice_generated::GeneratedInstance::SentenceTransformation { content }) = step.generated_instance.as_deref().and_then(|raw| crate::services::practice_generated::GeneratedInstance::decode(raw, &step.exercise_id).ok()) else {
+            return html! { <p role="alert">{"Validated generated transformation content is missing."}</p> };
+        };
         html! {
             <SentenceTransformation
+                item={content}
                 key={step.id.clone()}
                 seed={step.instance_seed}
                 options={options}

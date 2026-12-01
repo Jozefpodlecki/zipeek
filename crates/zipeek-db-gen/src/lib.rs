@@ -9,6 +9,7 @@ pub mod cedict_classifications;
 pub mod decompositions;
 pub use zipeek_db::native as database;
 mod generator;
+mod grammar;
 pub mod import;
 pub mod inputs;
 pub mod llm;

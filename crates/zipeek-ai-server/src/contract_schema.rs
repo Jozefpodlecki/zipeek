@@ -8,6 +8,7 @@ pub(super) fn schema_for(format: &GenerationFormat) -> Option<Value> {
     match format {
         GenerationFormat::Text => None,
         GenerationFormat::ImageScene => Some(image_scene::json_schema()),
+        GenerationFormat::SentenceTransformation => Some(structured_schema::sentence_transformation()),
         GenerationFormat::SentencePair => Some(sentence_pair_json_schema()),
         GenerationFormat::TranslationEvaluation => Some(evaluation_json_schema()),
         GenerationFormat::Matching => Some(structured_schema::matching()),
@@ -21,6 +22,7 @@ pub(super) fn schema_for(format: &GenerationFormat) -> Option<Value> {
 pub(super) fn named_format(name: &str) -> Option<GenerationFormat> {
     match name {
         "image_scene" => Some(GenerationFormat::ImageScene),
+        "sentence_transformation" => Some(GenerationFormat::SentenceTransformation),
         "sentence_pair" => Some(GenerationFormat::SentencePair),
         "translation_evaluation" => Some(GenerationFormat::TranslationEvaluation),
         "matching" => Some(GenerationFormat::Matching),
@@ -82,6 +84,7 @@ mod tests {
         for (format, expected) in [
             (GenerationFormat::ImageScene, image_scene::json_schema()),
             (GenerationFormat::SentencePair, sentence_pair_json_schema()),
+            (GenerationFormat::SentenceTransformation, structured_schema::sentence_transformation()),
             (
                 GenerationFormat::TranslationEvaluation,
                 evaluation_json_schema(),

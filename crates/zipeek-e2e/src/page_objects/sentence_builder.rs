@@ -6,7 +6,7 @@ pub const ROOT: &str = "[data-practice-sentence-builder]";
 
 pub async fn answer(driver: &WebDriver) -> HarnessResult<Vec<String>> {
     let meaning = driver
-        .query_single(&format!("{ROOT} > p"))
+        .query_single(&format!("{ROOT} [data-sentence-builder-prompt] p"))
         .await?
         .text()
         .await?;

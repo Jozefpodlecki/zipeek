@@ -73,7 +73,7 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
                         on_tab={on_tab.clone()}
                     />
                 } else {
-                    <>
+                    <div class="config-workspace">
                         <PracticeBuilder
                             section={ExerciseStage::Configure}
                             draft={flow.draft.clone()}
@@ -82,8 +82,8 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
                             on_toggle={on_toggle}
                             on_tab={on_tab}
                         />
-                        <PracticeExerciseSettings flow={flow.clone()} />
-                    </>
+                        <div class="config-content min-w-0"><PracticeExerciseSettings flow={flow.clone()} /></div>
+                    </div>
                 }
             </div>
         </div>

@@ -101,3 +101,23 @@ notices = ["hanzi-writer/ARPHICPL.TXT"]
 [[notices]]
 path = "hanzi-writer/ARPHICPL.TXT"
 sha256 = "50901d54f0878ebd494d9792803f1f44ff56b3ed4e4db8ab86547e850c4d7a78"
+
+[[inputs]]
+name = "cjk-decomposition"
+path = "cjk-decomposition/source.json"
+file_index = true
+source_release = "cjk-decomp c29b391fd6267e7a3541387e03a3dd60b1cd34d1"
+url = "https://github.com/amake/cjk-decomp/tree/c29b391fd6267e7a3541387e03a3dd60b1cd34d1"
+size_bytes = 617
+sha256 = "04c00fe46168e37d54be200cb8d11cff41104e6c301dc0810f2e4b98eed811ad"
+license = "Apache-2.0"
+transformation = "Original Git blob bytes; spatial layout projection during import"
+notices = ["cjk-decomposition/CJK-DECOMP-LICENSE.txt", "cjk-decomposition/CJK-DECOMP-README.md"]
+
+[[notices]]
+path = "cjk-decomposition/CJK-DECOMP-LICENSE.txt"
+sha256 = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+
+[[notices]]
+path = "cjk-decomposition/CJK-DECOMP-README.md"
+sha256 = "0290385aa3c762bd2788c57c7419338c5f73a080dea5d8752c37af4d12dd60c2"

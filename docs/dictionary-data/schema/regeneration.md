@@ -116,6 +116,7 @@ or upgrade tools/packages. Tested cargo-make version: 0.37.24.
 | cargo make db-check | Verify/import in memory without writing a database |
 | cargo make db-generate | Generate a base candidate under target/db-workflow/generated |
 | cargo make db-classify | Validate offline CC-CEDICT labels and generate a NEW enriched candidate; no install |
+| cargo make db-compress | Compress the generated candidate for installation |
 | cargo make db-install | Install the latest successful candidate; never generate implicitly |
 | cargo make db-ai-smoke | Diagnose single-sense and 100-sense LM Studio output; no data/cache writes |
 | cargo make db-full | Import offline CC-CEDICT classifications, generate enriched bundle and install (LM Studio opt-in) |
@@ -278,3 +279,11 @@ The source archive has passed structural validation, not native compilation, dat
 ### Build Hanzi corpus (R713 WIP)
 
 Run `cargo make prepare-decompositions` once before offline generator checks. Normal `cargo make db-generate` and enriched generation acquire the source automatically through the new prerequisite. Then run `cargo make db-check`, `cargo make db-generate`, `cargo make db-compress`, and `cargo make db-install`. Keep the recorded source manifest and source index for reproducibility. Regenerate the dictionary before using Build Hanzi; the old dictionary lacks the new tables. The source-only checkpoint has no regenerated database.
+
+### R714 insertion tuning
+
+The shared parameterised insertion batch size is 2,048 rows (previously 256). Progress is reported every 32,768 rows and at stage completion. Small word imports below 256 rows retain single-row error attribution. Transaction boundaries and database schema are unchanged. The insertion commit log reports elapsed milliseconds, primary input rows and primary input rows per second (not total physical table rows). Benchmark on the same source pins and machine before claiming a throughput gain. Native Appender integration remains a separate investigation; this checkpoint retains the existing locked duckdb_neo interface.
+
+## Grammar catalogue (R718 WIP)
+
+Grammar rows are imported from the bundled filesystem CSVs in `crates/zipeek-db-gen/data/grammar/`. The five files are pinned in `data/MANIFEST.toml`; after intentional source edits, run `python scripts/pin_grammar_sources.py` to update only those pins. No external grammar download or HSK alignment is needed. Rebuild and install the dictionary with `cargo make db-check`, `cargo make db-generate`, `cargo make db-compress` and `cargo make db-install` from the repository root. The previous dictionary lacks the grammar tables required by the picker and AI transformation.

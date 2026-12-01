@@ -1,7 +1,7 @@
 use crate::route::Route;
 
 use super::{
-    ai, appearance, characters, image_server, learning, navigation, practice, reset, services,
+    ai, appearance, characters, exercises, image_server, learning, navigation, practice, reset, services,
     speech,
     navigation::SettingsNavigation,
 };
@@ -45,6 +45,7 @@ pub fn settings_page() -> Html {
     let active_settings_panel = match active_tab.as_str() {
         "appearance" => html! { <appearance::AppearanceSettings /> },
         "characters" => html! { <characters::CharacterSettings /> },
+        "exercises" => html! { <exercises::ExerciseSettings /> },
         "practice" => html! { <practice::PracticeSettings /> },
         "ai" => html! { <ai::AiTranslationSettings /> },
         "images" => html! { <image_server::ImageServerSettings /> },

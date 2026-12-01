@@ -13,6 +13,7 @@ pub(crate) struct GenerationRequest<'a> {
     pub seed: u64,
     pub translation_direction: &'a str,
     pub translation_ordinal: usize,
+    pub transformation_pattern: crate::models::grammar_selection::GrammarSelection,
     pub matching_pairs: Option<u8>,
     pub narrative: NarrativeSettings,
     pub image_options: ImageVocabularyOptions,
@@ -32,6 +33,7 @@ pub(super) enum GenerationKind {
     ReadingComprehension,
     ConversationPractice,
     SentenceTranslation,
+    SentenceTransformation,
     ImageVocabulary,
 }
 
@@ -44,6 +46,7 @@ impl TryFrom<&str> for GenerationKind {
             "story-builder" => Ok(Self::StoryBuilder),
             "reading-comprehension" => Ok(Self::ReadingComprehension),
             "conversation-practice" => Ok(Self::ConversationPractice),
+            "sentence-transformation" => Ok(Self::SentenceTransformation),
             "sentence-translation" => Ok(Self::SentenceTranslation),
             "image-vocabulary" => Ok(Self::ImageVocabulary),
             _ => Err(GenerationError::UnsupportedExercise),

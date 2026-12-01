@@ -75,7 +75,7 @@ pub fn resumable_character_hunt(props: &ResumableCharacterHuntProps) -> Html {
 
     html! {
         <div data-resumable-character-hunt="" class="w-full">
-            <ExerciseSurface icon={InstructionIcon::Find} instruction="Find all hidden words in the character grid.">
+            <ExerciseSurface icon={InstructionIcon::Exercise("character-hunt")} instruction="Find all hidden words in the character grid.">
             <p class="text-sm text-muted">{"This round is practice-only and does not award mastery evidence."}</p>
             {content}
             </ExerciseSurface>

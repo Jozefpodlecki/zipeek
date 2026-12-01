@@ -4,7 +4,7 @@ These are acceptance contracts, not recorded test passes. Source implementation 
 
 ## Practice outcomes and progression
 
-- [ ] A mixed session displays Correct, Partially correct and Incorrect counts using accessible text and a stacked distribution without a universal percent.
+- [ ] A mixed session displays Correct, Partially correct and Incorrect counts using accessible text and separate theme-derived verdict bars without a universal percent.
 - [ ] An exercise without partial scoring does not invent a partial verdict.
 - [ ] Matching retains pair-specific attempts; handwriting retains rejected and assisted strokes without falsely awarding unassisted success.
 - [ ] Session progress advances for completed slots; dragon acquisition responds only to persisted qualifying learning evidence.
@@ -111,3 +111,10 @@ These are acceptance contracts, not recorded test passes. Source implementation 
 
 - [ ] The Credits page distinguishes bundled resources and applicable notices from design inspirations, without implying endorsement.
 - [ ] Referenced license files and attribution statements match what is actually shipped.
+
+## R716 sentence presentation acceptance
+
+- [ ] Transform Sentence supports click, drag from bank, drag to reorder, keyboard arrow reordering, undo, reset, typing and checked-state locking without changing authored grading.
+- [ ] Transformation pinyin appears on prompts and tiles only when enabled in exercise configuration; the setting persists through Practice profiles/session configuration.
+- [ ] Settings > Exercises exposes four persisted Hanzi sizes with a live preview. Sentence Builder, Translate Sentence and Transform Sentence respond without changing dictionary or English text sizing.
+- [ ] Completion composition is vertically centred when space permits; narrow/short viewports scroll; all verdicts and save/recovery notices remain accessible across light/dark themes.

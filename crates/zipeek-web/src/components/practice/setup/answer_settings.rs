@@ -1,7 +1,8 @@
+use super::exercise_settings::widgets::{ConfigPanel, ConfigSwitch, SwitchMarker};
 use yew::prelude::*;
 
 use crate::{
-    components::practice::shared::checkbox::PracticeCheckbox, models::VocabularyExerciseOptions,
+    models::VocabularyExerciseOptions,
 };
 
 #[derive(Properties, PartialEq)]
@@ -15,27 +16,27 @@ pub(crate) struct PracticeAnswerSettingsProps {
 #[function_component(PracticeAnswerSettings)]
 pub(crate) fn answer_settings(props: &PracticeAnswerSettingsProps) -> Html {
     html! {
-        <fieldset class="space-y-2 rounded-xl border border-line bg-surface p-5" data-practice-answer-options="">
+        <ConfigPanel><fieldset class="space-y-2" data-practice-answer-options="">
             <legend class="px-2 font-semibold">{"Answer options"}</legend>
-            <PracticeCheckbox
+            <ConfigSwitch
                 checked={props.options.retry_incorrect()}
                 on_change={props.on_retry_incorrect.clone()}
                 label="Allow retry after an incorrect answer"
-                test_id="retry"
+                marker={SwitchMarker::Retry}
             />
-            <PracticeCheckbox
+            <ConfigSwitch
                 checked={props.options.show_audio()}
                 on_change={props.on_show_audio.clone()}
                 label="Show pronunciation button"
-                test_id="audio"
+                marker={SwitchMarker::Audio}
             />
-            <PracticeCheckbox
+            <ConfigSwitch
                 checked={props.options.automatic_check()}
                 on_change={props.on_auto_check.clone()}
                 label="Check automatically when all slots are filled"
                 description="Incorrect answers briefly highlight and return to the bank when retry is enabled."
-                test_id="auto-check"
+                marker={SwitchMarker::AutoCheck}
             />
-        </fieldset>
+        </fieldset></ConfigPanel>
     }
 }

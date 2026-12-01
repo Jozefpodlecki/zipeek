@@ -3,6 +3,7 @@ pub enum TileMove {
     Add(usize),
     Remove(usize),
     Before { tile: usize, target: usize },
+    End(usize),
 }
 
 pub fn apply_tile_move(selected: &[usize], bank_size: usize, action: TileMove) -> Vec<usize> {
@@ -14,20 +15,17 @@ pub fn apply_tile_move(selected: &[usize], bank_size: usize, action: TileMove) -
         TileMove::Remove(tile) => {
             next.retain(|selected_tile| *selected_tile != tile);
         }
-        TileMove::Before { tile, target } if tile != target => {
-            if let (Some(source), Some(destination)) = (
-                next.iter().position(|selected_tile| *selected_tile == tile),
-                next.iter()
-                    .position(|selected_tile| *selected_tile == target),
-            ) {
-                let moved = next.remove(source);
-                let destination = if source < destination {
-                    destination - 1
-                } else {
-                    destination
-                };
-                next.insert(destination, moved);
+        TileMove::Before { tile, target } if tile != target && tile < bank_size => {
+            if next.contains(&target) {
+                next.retain(|&id| id != tile);
+                if let Some(destination) = next.iter().position(|&id| id == target) {
+                    next.insert(destination, tile);
+                }
             }
+        }
+        TileMove::End(tile) if tile < bank_size => {
+            next.retain(|&id| id != tile);
+            next.push(tile);
         }
         _ => {}
     }
@@ -117,6 +115,13 @@ mod tests {
             apply_tile_move(&selected, 4, TileMove::Before { tile: 6, target: 1 }),
             selected
         );
+    }
+
+    #[test]
+    fn placement_supports_bank_insertion_and_moving_to_end() {
+        assert_eq!(apply_tile_move(&[0, 2], 3, TileMove::Before { tile: 1, target: 2 }), vec![0, 1, 2]);
+        assert_eq!(apply_tile_move(&[0, 1, 2], 3, TileMove::End(0)), vec![1, 2, 0]);
+        assert_eq!(apply_tile_move(&[0, 2], 3, TileMove::Before { tile: 1, target: 99 }), vec![0, 2]);
     }
 
     #[test]

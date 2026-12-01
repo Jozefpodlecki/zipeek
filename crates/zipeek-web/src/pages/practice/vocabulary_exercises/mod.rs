@@ -38,11 +38,11 @@ pub enum VocabularyExerciseMode {
 
 impl VocabularyExerciseMode {
     fn title(self) -> &'static str {
-        match self {
-            Self::TypeExercise => "Type exercise",
-            Self::CharacterBuilder => "Character builder",
-            Self::WordMosaics => "Word mosaics",
-        }
+        zipeek_exercises::definition::exercise_title(match self {
+            Self::TypeExercise => "type",
+            Self::CharacterBuilder => "character-builder",
+            Self::WordMosaics => "word-mosaics",
+        })
     }
 
     fn words_per_round(self) -> usize {

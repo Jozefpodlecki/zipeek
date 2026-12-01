@@ -25,8 +25,8 @@ pub(super) fn render(
             data-practice-local-summary=""
             aria-labelledby="practice-complete-heading"
         >
-            <h1 id="practice-complete-heading" class="text-xl font-bold tracking-tight text-ink sm:text-2xl">{"Session results"}</h1>
-            <dl class="grid grid-cols-2 gap-4 border-y border-line py-4">
+            <h1 id="practice-complete-heading" class="text-center text-2xl font-bold tracking-tight text-ink sm:text-3xl">{"Practice complete!"}</h1>
+            <dl class="grid grid-cols-2 gap-4 rounded-xl border border-line bg-raised/50 p-4 text-center">
                 <div>
                     <dt class="text-sm text-muted">{"Exercises completed"}</dt>
                     <dd class="mt-1 text-3xl font-bold tabular-nums text-ink" data-practice-completion-count=""><span data-practice-completed="">{totals.completed}</span></dd>
@@ -43,18 +43,19 @@ pub(super) fn render(
             }
             <section class="space-y-3" aria-label="Exercise verdicts" data-practice-verdicts="">
                 if totals.assessed() > 0 {
-                    <div class="flex h-2 w-full overflow-hidden rounded-full bg-raised" role="img"
-                        aria-label={format!("Correct: {}. Partially correct: {}. Incorrect: {}.", totals.correct, totals.partial, totals.incorrect)}
-                        data-practice-verdict-bar="">
-                        <div class="bg-accent" style={format!("width: {}%", totals.verdict_width(totals.correct))} />
-                        <div class="practice-verdict-partial" style={format!("width: {}%", totals.verdict_width(totals.partial))} />
-                        <div class="practice-verdict-incorrect" style={format!("width: {}%", totals.verdict_width(totals.incorrect))} />
+                    <div class="space-y-3" data-practice-verdict-bar="">
+                        {for [("Correct", totals.correct, IconData::LUCIDE_CHECK, "correct", "bg-accent"), ("Partially correct", totals.partial, IconData::LUCIDE_MINUS, "partial", "bg-accent/60"), ("Incorrect", totals.incorrect, IconData::LUCIDE_X, "incorrect", "bg-accent/35")].into_iter().map(|(label, count, icon, key, fill)| html! {
+                            <div class="flex items-center gap-3">
+                                <Icon data={icon} width="18" height="18" class="text-accent" />
+                                <div class="min-w-0 flex-1 space-y-1">
+                                    <div class="flex justify-between gap-2 text-sm"><span>{label}</span><strong class="tabular-nums" data-practice-verdict-correct={(key == "correct").then_some("")} data-practice-verdict-partial={(key == "partial").then_some("")} data-practice-verdict-incorrect={(key == "incorrect").then_some("")}>{count}</strong></div>
+                                    <div class="h-2 overflow-hidden rounded-full bg-raised" role="img" aria-label={format!("{label}: {count} of {} assessed", totals.assessed())}>
+                                        <div class={classes!("h-full rounded-full", fill)} style={format!("width: {}%", totals.verdict_width(count))} />
+                                    </div>
+                                </div>
+                            </div>
+                        })}
                     </div>
-                    <dl class="grid grid-cols-3 gap-2 text-center">
-                        <div><dt class="text-xs text-muted">{"Correct"}</dt><dd class="mt-1 text-xl font-bold tabular-nums text-ink" data-practice-verdict-correct="">{totals.correct}</dd></div>
-                        <div><dt class="text-xs text-muted">{"Partially correct"}</dt><dd class="mt-1 text-xl font-bold tabular-nums text-ink" data-practice-verdict-partial="">{totals.partial}</dd></div>
-                        <div><dt class="text-xs text-muted">{"Incorrect"}</dt><dd class="mt-1 text-xl font-bold tabular-nums text-ink" data-practice-verdict-incorrect="">{totals.incorrect}</dd></div>
-                    </dl>
                 } else {
                     <p class="text-sm text-muted" data-practice-verdicts-empty="">{"These exercises did not report correctness results."}</p>
                 }

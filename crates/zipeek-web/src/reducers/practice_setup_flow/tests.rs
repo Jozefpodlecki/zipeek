@@ -91,22 +91,9 @@ fn exercise_settings_remain_independent_when_switching_configuration_tab() {
 fn transformation_setup_rejects_unavailable_patterns_and_supports_all_answer_modes() {
     use zipeek_exercises::sentence_transformation::AnswerMode;
     let initial = Rc::new(PracticeSetupFlow::with_source(None));
-    let selected = initial.reduce(PracticeSetupAction::SetTransformationPattern(2));
-    assert_eq!(
-        selected
-            .exercise_options
-            .sentence_transformation
-            .pattern_index,
-        2
-    );
-    let invalid = selected.reduce(PracticeSetupAction::SetTransformationPattern(99));
-    assert_eq!(
-        invalid
-            .exercise_options
-            .sentence_transformation
-            .pattern_index,
-        2
-    );
+    let patterns = crate::models::grammar_selection::GrammarSelection::default().toggle(1).toggle(2);
+    let invalid = initial.reduce(PracticeSetupAction::SetTransformationPatterns(patterns));
+    assert_eq!(invalid.exercise_options.sentence_transformation.patterns, patterns);
     let both = invalid.reduce(PracticeSetupAction::SetTransformationAnswerMode(
         AnswerMode::Both,
     ));
@@ -114,6 +101,8 @@ fn transformation_setup_rejects_unavailable_patterns_and_supports_all_answer_mod
         both.exercise_options.sentence_transformation.answer_mode,
         AnswerMode::Both
     );
+    let with_pinyin = both.reduce(PracticeSetupAction::SetTransformationShowPinyin(true));
+    assert!(with_pinyin.exercise_options.sentence_transformation.show_pinyin);
 }
 
 #[test]

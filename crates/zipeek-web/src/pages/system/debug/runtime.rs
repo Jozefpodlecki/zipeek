@@ -10,6 +10,7 @@ use crate::hooks::use_app_environment;
 struct RuntimeSnapshot {
     user_agent: String,
     language: String,
+    platform: String,
     online: bool,
     local_storage_bytes: Option<usize>,
     origin_used: Option<f64>,
@@ -51,6 +52,7 @@ async fn collect(navigator: web_sys::Navigator, storage: web_sys::Storage) -> Ru
     };
     RuntimeSnapshot {
         user_agent: navigator.user_agent().unwrap_or_else(|_| "Unavailable".into()),
+        platform: property(navigator.as_ref(), "platform").and_then(|value| value.as_string()).unwrap_or_else(|| "Unavailable".into()),
         language: property(navigator.as_ref(), "language").and_then(|value| value.as_string()).unwrap_or_default(),
         online: property(navigator.as_ref(), "onLine").and_then(|value| value.as_bool()).unwrap_or(false),
         local_storage_bytes: local_storage_bytes(&storage),
@@ -68,8 +70,14 @@ fn format_size(bytes: f64) -> String {
     }
 }
 
+#[derive(Properties, PartialEq)]
+pub(super) struct RuntimeDiagnosticsProps {
+    #[prop_or_default]
+    pub storage: bool,
+}
+
 #[function_component(RuntimeDiagnostics)]
-pub(super) fn runtime_diagnostics() -> Html {
+pub(super) fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
     let environment = use_app_environment();
     let snapshot = use_state(|| None::<RuntimeSnapshot>);
     let refresh = use_state(|| 0u64);
@@ -78,6 +86,7 @@ pub(super) fn runtime_diagnostics() -> Html {
         let navigator = environment.navigator.clone();
         let storage = environment.local_storage.clone();
         use_effect_with(*refresh, move |_| {
+            snapshot.set(None);
             let active = std::rc::Rc::new(std::cell::Cell::new(true));
             let pending = active.clone();
             spawn_local(async move {
@@ -93,29 +102,43 @@ pub(super) fn runtime_diagnostics() -> Html {
         let refresh = refresh.clone();
         Callback::from(move |_: MouseEvent| refresh.set(refresh.saturating_add(1)))
     };
+    let loading = snapshot.is_none();
     html! {
-        <section class="space-y-3 border-t border-line pt-4" aria-label="Runtime and storage diagnostics">
+        <section class="space-y-3 rounded-xl border border-line bg-raised/50 p-4" aria-label={if props.storage { "Storage diagnostics" } else { "Runtime diagnostics" }}>
             <div class="flex items-center justify-between gap-3">
-                <h3 class="flex items-center gap-2 font-semibold"><Icon data={IconData::LUCIDE_MONITOR} width="17" height="17" />{"Runtime & storage"}</h3>
-                <button type="button" onclick={on_refresh} class="rounded-lg border border-line px-3 py-1.5 text-xs hover:bg-raised">{"Refresh"}</button>
+                <h3 class="flex items-center gap-2 font-semibold"><Icon data={if props.storage { IconData::LUCIDE_DATABASE } else { IconData::LUCIDE_MONITOR }} width="18" height="18" />{if props.storage { "WebView storage" } else { "Runtime environment" }}</h3>
+                <button type="button" onclick={on_refresh} disabled={loading} title="Refresh diagnostics" aria-label="Refresh diagnostics" class="inline-flex size-10 items-center justify-center rounded-lg border border-line hover:bg-raised disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18" height="18" class={if loading { "animate-spin motion-reduce:animate-none" } else { "" }} /></button>
             </div>
-            {if let Some(data) = &*snapshot {
-                html! {
-                    <dl class="grid grid-cols-[minmax(8rem,1fr)_2fr] gap-3 text-sm">
-                        <dt>{"WebView / user agent"}</dt><dd class="break-all text-muted">{&data.user_agent}</dd>
-                        <dt>{"Browser language"}</dt><dd>{&data.language}</dd>
-                        <dt>{"Online"}</dt><dd>{if data.online { "Yes" } else { "No" }}</dd>
-                        <dt>{"Origin storage used (estimate)"}</dt><dd>{data.origin_used.map(format_size).unwrap_or_else(|| "Unavailable".into())}</dd>
-                        <dt>{"Origin quota (estimate)"}</dt><dd>{data.origin_quota.map(format_size).unwrap_or_else(|| "Unavailable".into())}</dd>
-                        <dt>{"Origin quota remaining (estimate)"}</dt><dd>{match (data.origin_quota, data.origin_used) { (Some(quota), Some(used)) => format_size((quota - used).max(0.0)), _ => "Unavailable".into() }}</dd>
-                        <dt>{"Persistent storage"}</dt><dd>{match data.persisted { Some(true) => "Yes", Some(false) => "No", None => "Unavailable" }}</dd>
-                        <dt>{"localStorage (approximate)"}</dt><dd>{data.local_storage_bytes.map(|bytes| format_size(bytes as f64)).unwrap_or_else(|| "Unavailable".into())}</dd>
+            if let Some(data) = &*snapshot {
+                if props.storage {
+                    if let (Some(used), Some(quota)) = (data.origin_used, data.origin_quota) {
+                        if quota.is_finite() && quota > 0.0 && used.is_finite() && used >= 0.0 {
+                            <div class="space-y-2">
+                                <div class="flex flex-wrap items-baseline justify-between gap-2"><strong class="text-xl">{format_size(used)}</strong><span class="text-sm text-muted">{format!("{} estimated quota", format_size(quota))}</span></div>
+                                <div class="h-2 rounded-full bg-surface overflow-hidden" role="progressbar" aria-label="Estimated origin storage usage" aria-valuemin="0" aria-valuemax="100" aria-valuenow={format!("{:.1}", (used / quota * 100.0).clamp(0.0,100.0))}><div class="h-full rounded-full bg-accent" style={format!("width:{}%", (used / quota * 100.0).clamp(0.0,100.0))}/></div>
+                            </div>
+                        }
+                    }
+                    <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 text-sm">
+                        <dt class="text-muted">{"Origin storage used (estimate)"}</dt><dd>{data.origin_used.map(format_size).unwrap_or_else(|| "Unavailable".into())}</dd>
+                        <dt class="text-muted">{"Origin quota (estimate)"}</dt><dd>{data.origin_quota.map(format_size).unwrap_or_else(|| "Unavailable".into())}</dd>
+                        <dt class="text-muted">{"Origin quota remaining (estimate)"}</dt><dd>{match (data.origin_quota, data.origin_used) { (Some(quota), Some(used)) => format_size((quota - used).max(0.0)), _ => "Unavailable".into() }}</dd>
+                        <dt class="text-muted">{"Persistent storage"}</dt><dd>{match data.persisted { Some(true) => "Granted", Some(false) => "Not granted", None => "Unavailable" }}</dd>
+                        <dt class="text-muted">{"localStorage readable"}</dt><dd>{if data.local_storage_bytes.is_some() { "Yes" } else { "Unavailable" }}</dd>
+                        <dt class="text-muted">{"localStorage (approximate)"}</dt><dd>{data.local_storage_bytes.map(|bytes| format_size(bytes as f64)).unwrap_or_else(|| "Unavailable".into())}</dd>
                     </dl>
+                    <p class="text-xs text-muted">{"Origin quota and usage are browser estimates, not physical disk free space. localStorage is an approximate UTF-16 payload size and may be included in origin usage."}</p>
+                } else {
+                    <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 text-sm">
+                        <dt class="text-muted">{"Platform"}</dt><dd>{&data.platform}</dd>
+                        <dt class="text-muted">{"Browser language"}</dt><dd>{&data.language}</dd>
+                        <dt class="text-muted">{"Connectivity"}</dt><dd>{if data.online { "Online" } else { "Offline" }}</dd>
+                    </dl>
+                    <details class="rounded-lg border border-line p-3 text-sm"><summary class="cursor-pointer font-medium">{"WebView / full user agent"}</summary><p class="mt-2 break-all text-muted">{&data.user_agent}</p></details>
                 }
             } else {
-                html! { <p role="status" class="text-sm text-muted">{"Loading runtime diagnostics"}</p> }
-            }}
-            <p class="text-xs text-muted">{"Origin quota and usage are browser estimates, not physical disk free space. localStorage is an approximate UTF-16 payload size and may be included in origin usage."}</p>
+                <p role="status" class="text-sm text-muted">{"Loading diagnostics"}</p>
+            }
         </section>
     }
 }

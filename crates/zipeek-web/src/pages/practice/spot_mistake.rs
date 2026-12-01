@@ -114,7 +114,7 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
     };
     html! {
         <div class="w-full" data-practice-spot-mistake="">
-            <ExerciseSurface icon={InstructionIcon::Find} instruction="Find the mistake and enter its correction">
+            <ExerciseSurface icon={InstructionIcon::Exercise("spot-mistake")} instruction="Find the mistake and enter its correction">
             <p>{prompt.meaning}</p>
             <div class="flex flex-wrap gap-2" role="group" aria-label="Select the incorrect Chinese phrase" lang="zh-CN">
                 {for prompt.spans.iter().enumerate().map(|(index, span)| {

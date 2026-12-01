@@ -225,7 +225,7 @@ pub(crate) fn resumable_listening_choice(props: &ResumableListeningChoiceProps) 
     };
     html! {
         <div data-listening-session="" class="w-full">
-            <ExerciseSurface icon={InstructionIcon::Listen} instruction="Listen and choose the matching Chinese word.">
+            <ExerciseSurface icon={InstructionIcon::Exercise("listening-choice")} instruction="Listen and choose the matching Chinese word.">
             {body}
             {if audio_error.is_empty() { Html::default() } else { html! { <p role="alert">{&*audio_error}</p> } }}
             </ExerciseSurface>

@@ -1,12 +1,3 @@
-use std::{
-    env::temp_dir,
-    fs::{self, OpenOptions},
-    io::Write,
-    path::PathBuf,
-    process::id,
-    time::{SystemTime, UNIX_EPOCH},
-};
-
 use thiserror::Error;
 use zipeek_db::native::Connection;
 
@@ -17,7 +8,7 @@ use crate::sha256_hex;
 #[cfg(test)]
 use refinement::refine_translation;
 
-use crate::inputs::VerifiedInputs;
+use crate::inputs::{StagedCsv, VerifiedInputs};
 
 mod parse;
 mod queries;
@@ -61,35 +52,6 @@ pub struct ProverbImportSummary {
     pub refined_translations: usize,
 }
 
-struct StagedCsv(PathBuf);
-
-impl StagedCsv {
-    fn new(bytes: &[u8]) -> Result<Self, std::io::Error> {
-        let nonce = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_err(std::io::Error::other)?
-            .as_nanos();
-        let path = temp_dir().join(format!("zipeek-proverbs-{}-{nonce}.csv", id()));
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)?;
-        let staged = Self(path);
-        let written = file.write_all(bytes);
-        drop(file);
-        written?;
-        Ok(staged)
-    }
-}
-
-impl Drop for StagedCsv {
-    fn drop(&mut self) {
-        if let Err(error) = fs::remove_file(&self.0) {
-            tracing::warn!(%error, "Could not remove staged proverb CSV");
-        }
-    }
-}
-
 pub fn import_proverbs(
     connection: &Connection,
     inputs: &VerifiedInputs,
@@ -105,7 +67,7 @@ fn import_bytes(
     bytes: &[u8],
 ) -> Result<ProverbImportSummary, ProverbImportError> {
     let staged = StagedCsv::new(bytes)?;
-    let path = staged.0.to_string_lossy().replace('\\', "/").replace('\'', "''");
+    let path = staged.escaped_path()?;
     let (entries, mut summary) = parse_rows(connection, &path)?;
     if entries.is_empty() {
         return Err(ProverbImportError::EmptyInput);

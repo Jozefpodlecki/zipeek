@@ -138,7 +138,7 @@ pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
     };
     html! {
         <div data-exercise="write-hanzi" class="w-full">
-            <ExerciseSurface icon={InstructionIcon::Write} instruction="Write the displayed Chinese character.">
+            <ExerciseSurface icon={InstructionIcon::Exercise("write-hanzi")} instruction="Write the displayed Chinese character.">
                 <header class="space-y-2" data-writing-word-prompt="">
                 <div class="flex flex-wrap items-center gap-2">
                     <p class="text-2xl font-bold" lang="zh-Hans">{word.simplified.clone()}</p>

@@ -21,8 +21,10 @@ pub(super) fn serialize_part_of_speech(values: &[PartOfSpeech]) -> Option<String
     })
 }
 
+const SINGLE_ROW_THRESHOLD: usize = 256;
+
 pub(super) fn insert_batch(connection: &Connection, words: &[Word]) -> Result<(), ImportError> {
-    if words.len() < BULK_ROWS {
+    if words.len() < SINGLE_ROW_THRESHOLD {
         return insert_batch_single_row(connection, words);
     }
     for (batch_index, chunk) in words.chunks(BULK_ROWS).enumerate() {

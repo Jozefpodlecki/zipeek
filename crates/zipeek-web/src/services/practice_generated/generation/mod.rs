@@ -4,6 +4,7 @@ mod matching;
 mod narrative;
 mod request;
 mod translation;
+mod transformation;
 mod vocabulary;
 
 use super::GeneratedInstance;
@@ -56,6 +57,22 @@ async fn generate(
             )
             .await
             .map_err(GenerationError::Workflow)?
+        }
+        GenerationKind::SentenceTransformation => {
+            let words = load_words(services.word_queries, request.vocabulary, false)
+                .await
+                .map_err(GenerationError::Workflow)?;
+            let vocabulary = sentence_vocabulary(&words, request.seed)
+                .map_err(GenerationError::Workflow)?;
+            let metadata = vocabulary.vocabulary.iter().filter_map(|text| {
+                words.iter().find(|word| &word.simplified == text).map(|word| serde_json::json!({
+                    "hanzi": word.simplified, "pinyin": word.pinyin,
+                    "hsk2": word.hsk2_level.map(|level| level.as_i32()),
+                    "hsk3": word.hsk3_level.map(|level| level.as_i32()),
+                }))
+            }).collect::<Vec<_>>();
+            transformation::generate(ai, &config.url, &config.model, &vocabulary.vocabulary, &metadata,
+                request.seed, request.transformation_pattern, services.word_queries).await.map_err(GenerationError::Workflow)?
         }
         GenerationKind::SentenceTranslation => {
             let words = load_words(services.word_queries, request.vocabulary, false)

@@ -250,3 +250,12 @@ WHERE database_name = current_database()
   AND table_name = 'words'
 ORDER BY index_name
 "#;
+
+pub(super) const GRAMMAR_CATEGORIES: &str = "SELECT to_json(grammar_categories)::VARCHAR FROM grammar_categories ORDER BY id";
+
+pub(super) const GRAMMAR_PATTERNS: &str = "SELECT to_json(grammar_patterns)::VARCHAR FROM grammar_patterns ORDER BY id";
+
+pub(super) const GRAMMAR_PATTERN_CATEGORIES: &str = "SELECT to_json(grammar_pattern_categories)::VARCHAR FROM grammar_pattern_categories ORDER BY pattern_id, category_id";
+
+
+pub(super) const GRAMMAR_PATTERN_RELATIONS: &str = "SELECT to_json(grammar_pattern_relations)::VARCHAR FROM grammar_pattern_relations ORDER BY pattern_id, related_pattern_id, relation";

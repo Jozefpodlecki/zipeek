@@ -1,5 +1,4 @@
-use web_sys::HtmlInputElement;
-use web_sys::HtmlSelectElement;
+use super::widgets::{ConfigNumericInput, ConfigPanel, ConfigSelect, NumberFieldMarker, PanelMarker, SelectOption};
 use yew::prelude::*;
 use zipeek_exercises::image_questions::ImageVocabularyOptions;
 
@@ -15,45 +14,25 @@ pub(super) struct Props {
 pub(super) fn image_settings(props: &Props) -> Html {
     let on_grid = {
         let action = props.on_action.clone();
-        Callback::from(move |event: Event| {
-            let input: HtmlSelectElement = event.target_unchecked_into();
-            if let Ok(size) = input.value().parse::<u8>() {
-                action.emit(PracticeSetupAction::SetImageGridSize(size));
-            }
+        Callback::from(move |value: AttrValue| {
+            if let Ok(size) = value.parse::<u8>() { action.emit(PracticeSetupAction::SetImageGridSize(size)); }
         })
     };
     let on_correct = {
         let action = props.on_action.clone();
-        Callback::from(move |event: Event| {
-            let input: HtmlInputElement = event.target_unchecked_into();
-            if let Ok(count) = input.value().parse::<u8>() {
-                action.emit(PracticeSetupAction::SetImageCorrectCount(count));
-            }
+        Callback::from(move |count: u32| {
+            if let Ok(count) = u8::try_from(count) { action.emit(PracticeSetupAction::SetImageCorrectCount(count)); }
         })
     };
     let choices = props.options.choice_count();
     let correct = usize::from(props.options.correct_count);
     html! {
-        <section role="tabpanel" data-image-vocabulary-settings="" class="space-y-5 rounded-2xl border border-line bg-surface p-5">
-            <h3 class="text-lg font-semibold text-ink">{"Picture vocabulary"}</h3>
+        <ConfigPanel marker={PanelMarker::Image}>
             <div class="grid gap-4 sm:grid-cols-2">
-                <label class="block space-y-2 text-sm font-semibold text-ink">
-                    <span>{"Answer grid"}</span>
-                    <select value={props.options.grid_size.to_string()} onchange={on_grid}
-                        class="min-h-11 w-full rounded-lg border border-line bg-raised px-3 text-ink"
-                        data-image-grid-size="">
-                        <option value="2">{"2 × 2 · 4 choices"}</option>
-                        <option value="3">{"3 × 3 · 9 choices"}</option>
-                        <option value="4">{"4 × 4 · 16 choices"}</option>
-                    </select>
-                </label>
-                <label class="block space-y-2 text-sm font-semibold text-ink">
-                    <span>{"Correct answers"}</span>
-                    <input type="number" min="1" max={choices.saturating_sub(1).min(8).to_string()}
-                        value={props.options.correct_count.to_string()} onchange={on_correct}
-                        class="min-h-11 w-full rounded-lg border border-line bg-raised px-3 text-ink"
-                        data-image-correct-count="" />
-                </label>
+                <ConfigSelect label="Answer grid" selected={props.options.grid_size.to_string()} on_change={on_grid} image_grid={true}
+                    options={[("2", "2 × 2 · 4 choices"), ("3", "3 × 3 · 9 choices"), ("4", "4 × 4 · 16 choices")].into_iter().map(|(value, label)| SelectOption { value: value.into(), label: label.into() }).collect::<Vec<_>>()} />
+                <ConfigNumericInput label="Correct answers" min={1u32} max={choices.saturating_sub(1).min(8) as u32}
+                    value={u32::from(props.options.correct_count)} marker={NumberFieldMarker::ImageCorrectCount} on_change={on_correct} />
             </div>
             <p class="text-sm text-muted">
                 {format!("{correct} depicted {}, {} distractors. {}",
@@ -62,6 +41,6 @@ pub(super) fn image_settings(props: &Props) -> Html {
                     if correct == 1 { "Single-choice: selecting another answer replaces the first." }
                     else { "Multi-choice: select the depicted words before checking." })}
             </p>
-        </section>
+        </ConfigPanel>
     }
 }

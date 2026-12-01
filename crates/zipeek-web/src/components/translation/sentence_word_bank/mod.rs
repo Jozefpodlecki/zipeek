@@ -8,6 +8,7 @@ pub enum WordBankPresentation {
     #[default]
     Guided,
     Compact,
+    Builder,
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -30,6 +31,12 @@ impl BoundaryWordHints {
 pub struct SentenceWordBankProps {
     pub words: Vec<String>,
     #[prop_or_default]
+    pub pinyin: Vec<String>,
+    #[prop_or_default]
+    pub transformation: bool,
+    #[prop_or_default]
+    pub exercise_sizing: bool,
+    #[prop_or_default]
     pub target_language: String,
     pub order: Vec<usize>,
     pub selected: Vec<usize>,
@@ -41,6 +48,8 @@ pub struct SentenceWordBankProps {
     pub on_add: Callback<usize>,
     pub on_remove: Callback<usize>,
     pub on_reorder: Callback<(usize, usize)>,
+    #[prop_or_default]
+    pub on_move_to_end: Option<Callback<usize>>,
 }
 
 #[function_component(SentenceWordBank)]
@@ -53,6 +62,7 @@ pub fn sentence_word_bank(props: &SentenceWordBankProps) -> Html {
         >
             <AnswerTiles
                 words={props.words.clone()}
+                pinyin={props.pinyin.clone()} transformation={props.transformation} exercise_sizing={props.exercise_sizing}
                 target_language={props.target_language.clone()}
                 selected={props.selected.clone()}
                 disabled={props.disabled}
@@ -61,10 +71,12 @@ pub fn sentence_word_bank(props: &SentenceWordBankProps) -> Html {
                 on_add={props.on_add.clone()}
                 on_remove={props.on_remove.clone()}
                 on_reorder={props.on_reorder.clone()}
+                on_move_to_end={props.on_move_to_end.clone()}
                 dragging={dragging.clone()}
             />
             <AvailableTiles
                 words={props.words.clone()}
+                pinyin={props.pinyin.clone()} transformation={props.transformation} exercise_sizing={props.exercise_sizing}
                 order={props.order.clone()}
                 selected={props.selected.clone()}
                 disabled={props.disabled}

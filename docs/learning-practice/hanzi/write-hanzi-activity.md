@@ -20,6 +20,10 @@ Canonical stroke animation, guidance preview and the learner's current stroke mu
 
 The screenshots provided by the developer show possible disconnected stroke fragments. Their cause is **unverified**; inspect reference geometry, SVG masking, transform order and competing timers before asserting a root cause. Record reproducible browser evidence across varied Hanzi.
 
+## Stroke progress presentation (R715 WIP)
+
+Standalone and hosted writing share the visual `zipeek-ui::stroke_progress` component. Rounded segments align with the canvas, use the active palette for clean, pending, active and mistake states, and distinguish repeated errors or assistance with a dashed outline. The former persistent numeric counters are removed; exact counts remain in segment tooltips and the accessible progress description. Completion text is displayed when the character is complete. Replay timing and reduced-motion support are preserved. This presentation does not change grading or stored evidence. Cross-palette visual acceptance remains pending.
+
 ## Practice integration and results
 
 The Practice session host owns advancement, persistent session data and scored outcomes. Writing components return stroke and assistance evidence without independently updating global dragon progress. The active exercise uses the shared frame and has no redundant exercise-type title or exit button. See [Practice outcomes](../practice/practice-outcomes.md), [shared frame](../practice/shared-exercise-foundation.md) and [testing acceptance](../../testing-quality/acceptance/approved-behavior-acceptance.md).

@@ -44,3 +44,5 @@ is not silently corrected and the corpus is not editorially verified.
 indexes, logical-content and diagnostics checksums, and each distributed file's
 size/SHA-256. Its own checksum is intentionally not self-referential. Different
 database file hashes do not imply different logical content.
+
+CJK Decomposition by Gavin Grover, distributed through the archived amake repository (https://github.com/amake/cjk-decomp), is selected under its Apache License 2.0 option. The exact commit and original byte checksums are recorded in INPUTS.toml and the source index. Original upstream licence and attribution README are reproduced in `notices/CJK-DECOMP-LICENSE.txt` and `notices/CJK-DECOMP-README.md`. The generator parses ordered components and derives approximate spatial exercise slots; it does not import Make Me a Hanzi decomposition records.

@@ -5,6 +5,10 @@ use super::{ArtifactError, queries};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LogicalSnapshot {
+    pub grammar_categories: Vec<String>,
+    pub grammar_patterns: Vec<String>,
+    pub grammar_pattern_categories: Vec<String>,
+    pub grammar_pattern_relations: Vec<String>,
     pub radicals: Vec<String>,
     pub radical_forms: Vec<String>,
     pub character_radicals: Vec<String>,
@@ -44,6 +48,11 @@ pub struct LogicalSnapshot {
 
 pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, ArtifactError> {
     Ok(LogicalSnapshot {
+        grammar_categories: query_strings(connection, queries::GRAMMAR_CATEGORIES, true)?,
+        grammar_patterns: query_strings(connection, queries::GRAMMAR_PATTERNS, true)?,
+        grammar_pattern_categories: query_strings(connection, queries::GRAMMAR_PATTERN_CATEGORIES, true)?,
+        grammar_pattern_relations: query_strings(connection, queries::GRAMMAR_PATTERN_RELATIONS, true)?,
+
         radicals: query_strings(connection, queries::RADICALS, true)?,
         radical_forms: query_strings(connection, queries::RADICAL_FORMS, true)?,
         character_radicals: query_strings(connection, queries::CHARACTER_RADICALS, true)?,

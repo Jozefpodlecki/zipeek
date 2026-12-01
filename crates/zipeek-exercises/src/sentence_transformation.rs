@@ -1,15 +1,106 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TransformationItem {
-    pub id: &'static str,
-    pub original: &'static str,
-    pub target_structure: &'static str,
-    pub instruction: &'static str,
-    pub bank: &'static [&'static str],
-    pub accepted_orders: &'static [&'static [usize]],
-    pub explanation: &'static str,
-    pub incorrect_feedback: &'static str,
+pub struct TransformationItem<'a> {
+    pub id: &'a str,
+    pub original: &'a str,
+    pub original_pinyin: &'a str,
+    pub bank_pinyin: &'a [&'a str],
+    pub target_structure: &'a str,
+    pub instruction: &'a str,
+    pub bank: &'a [&'a str],
+    pub accepted_orders: &'a [&'a [usize]],
+    pub explanation: &'a str,
+    pub incorrect_feedback: &'a str,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GeneratedTransformation {
+    pub original: String,
+    pub original_pinyin: String,
+    pub target_structure: String,
+    pub instruction: String,
+    pub bank: Vec<String>,
+    pub bank_pinyin: Vec<String>,
+    pub accepted_orders: Vec<Vec<usize>>,
+    pub explanation: String,
+    pub incorrect_feedback: String,
+}
+
+impl GeneratedTransformation {
+    pub fn with_item<R>(&self, operation: impl FnOnce(&TransformationItem<'_>) -> R) -> R {
+        let bank = self.bank.iter().map(String::as_str).collect::<Vec<_>>();
+        let bank_pinyin = self.bank_pinyin.iter().map(String::as_str).collect::<Vec<_>>();
+        let accepted_orders = self.accepted_orders.iter().map(Vec::as_slice).collect::<Vec<_>>();
+        operation(&TransformationItem {
+            id: "generated-transformation",
+            original: &self.original,
+            original_pinyin: &self.original_pinyin,
+            target_structure: &self.target_structure,
+            instruction: &self.instruction,
+            bank: &bank,
+            bank_pinyin: &bank_pinyin,
+            accepted_orders: &accepted_orders,
+            explanation: &self.explanation,
+            incorrect_feedback: &self.incorrect_feedback,
+        })
+    }
+
+    pub fn validate(&self) -> Result<(), String> {
+        let bounded = |value: &str, limit: usize| {
+            !value.trim().is_empty() && value.chars().count() <= limit && !value.contains('\0')
+        };
+        let has_hanzi = |value: &str| value.chars().any(|c| ('\u{3400}'..='\u{9fff}').contains(&c));
+        if !bounded(&self.original, 120) || !has_hanzi(&self.original)
+            || !bounded(&self.original_pinyin, 400)
+            || !bounded(&self.target_structure, 200)
+            || !bounded(&self.instruction, 400)
+            || !bounded(&self.explanation, 600)
+            || !bounded(&self.incorrect_feedback, 600)
+            || !(3..=20).contains(&self.bank.len())
+            || self.bank.iter().any(|tile| !bounded(tile, 24) || !has_hanzi(tile))
+            || self.bank_pinyin.iter().any(|pinyin| !bounded(pinyin, 100))
+            || !(1..=8).contains(&self.accepted_orders.len())
+            || self.accepted_orders.iter().any(|order| order.len() < 2 || order.len() > self.bank.len())
+            || !self.with_item(validate)
+        {
+            return Err("Invalid generated transformation structure".to_owned());
+        }
+        for order in &self.accepted_orders {
+            let transformed = self.with_item(|item| answer(item, order)).ok_or_else(|| "Invalid accepted order".to_owned())?;
+            let normalized = normalize_answer(&transformed);
+            if normalized == normalize_answer(&self.original) || normalized.is_empty() {
+                return Err("Transformation must change the source sentence".to_owned());
+            }
+            let pattern_present = match self.target_structure.as_str() {
+                "是……的" | "是 ... 的 for past details" => normalized.contains('是') && normalized.contains('的'),
+                "把" | "Basic 把 sentence" => normalized.contains('把'),
+                "比" | "Compare with 比" => normalized.contains('比'),
+                _ => true,
+            };
+            if !pattern_present {
+                return Err("Accepted answer omits the target construction".to_owned());
+            }
+        }
+        Ok(())
+    }
+
+    pub fn validate_target(&self, label: &str) -> Result<(), String> {
+        self.validate()?;
+        if self.target_structure != label {
+            return Err("Generated transformation does not match the requested grammar pattern".to_owned());
+        }
+        Ok(())
+    }
+
+    pub fn validate_pattern(&self, seed: u64, pattern_index: u8) -> Result<(), String> {
+        self.validate()?;
+        if pattern_for_seed(seed, pattern_index).is_none_or(|pattern| pattern != self.target_structure) {
+            return Err("Generated transformation does not match the requested grammar pattern".to_owned());
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -21,11 +112,13 @@ pub enum AnswerMode {
     Both,
 }
 
-pub fn item_for_seed(seed: u64, pattern_index: u8) -> Option<&'static TransformationItem> {
+pub const PATTERNS: &[&str] = &["是……的", "把", "比"];
+
+pub fn pattern_for_seed(seed: u64, pattern_index: u8) -> Option<&'static str> {
     if pattern_index == 0 {
-        ITEMS.get(seed as usize % ITEMS.len())
+        PATTERNS.get((seed % PATTERNS.len() as u64) as usize).copied()
     } else {
-        ITEMS.get(usize::from(pattern_index - 1))
+        PATTERNS.get(usize::from(pattern_index - 1)).copied()
     }
 }
 
@@ -34,13 +127,13 @@ pub fn selected_pattern_for_query(current: u8, query: &str) -> u8 {
 }
 
 pub fn pattern_index_for_label(label: &str) -> Option<u8> {
-    ITEMS
+    PATTERNS
         .iter()
-        .position(|item| item.target_structure == label.trim())
+        .position(|pattern| *pattern == label.trim())
         .and_then(|index| u8::try_from(index + 1).ok())
 }
 
-pub fn grade_typed(item: &TransformationItem, typed: &str) -> bool {
+pub fn grade_typed(item: &TransformationItem<'_>, typed: &str) -> bool {
     let normalized = normalize_answer(typed);
     !normalized.is_empty()
         && validate(item)
@@ -68,6 +161,8 @@ pub struct TransformationState {
 pub enum TransformationAction {
     AddTile(usize),
     RemoveTile(usize),
+    MoveBefore { tile: usize, target: usize },
+    MoveToEnd(usize),
     Undo,
     ResetTiles,
     SetTyped(String),
@@ -85,7 +180,7 @@ impl TransformationState {
         }
     }
 
-    pub fn can_check(&self, item: &TransformationItem) -> bool {
+    pub fn can_check(&self, item: &TransformationItem<'_>) -> bool {
         if self.checked {
             return false;
         }
@@ -96,7 +191,7 @@ impl TransformationState {
         }
     }
 
-    pub fn is_correct(&self, item: &TransformationItem) -> bool {
+    pub fn is_correct(&self, item: &TransformationItem<'_>) -> bool {
         if self.use_tiles {
             grade(item, &self.selected)
         } else {
@@ -106,7 +201,7 @@ impl TransformationState {
 
     pub fn apply(
         &mut self,
-        item: &TransformationItem,
+        item: &TransformationItem<'_>,
         mode: AnswerMode,
         action: TransformationAction,
     ) -> bool {
@@ -124,6 +219,13 @@ impl TransformationState {
                 if self.use_tiles && position < self.selected.len() =>
             {
                 self.selected.remove(position);
+            }
+            TransformationAction::MoveBefore { tile, target }
+                if self.use_tiles && tile < item.bank.len() && self.selected.contains(&target) => {
+                self.selected = zipeek_core::sentence_tiles::apply_tile_move(&self.selected, item.bank.len(), zipeek_core::sentence_tiles::TileMove::Before { tile, target });
+            }
+            TransformationAction::MoveToEnd(tile) if self.use_tiles => {
+                self.selected = zipeek_core::sentence_tiles::apply_tile_move(&self.selected, item.bank.len(), zipeek_core::sentence_tiles::TileMove::End(tile));
             }
             TransformationAction::Undo if self.use_tiles => {
                 self.selected.pop();
@@ -146,10 +248,13 @@ impl TransformationState {
     }
 }
 
-pub const ITEMS: &[TransformationItem] = &[
+#[cfg(test)]
+const ITEMS: &[TransformationItem<'static>] = &[
     TransformationItem {
         id: "shi-de-time-01",
         original: "我昨天买了这本书。",
+        original_pinyin: "wǒ zuótiān mǎi le zhè běn shū",
+        bank_pinyin: &["zhè běn shū", "zuótiān", "wǒ", "de", "shì", "mǎi", "le"],
         target_structure: "是……的",
         instruction: "Emphasize when the book was bought without changing the event.",
         bank: &["这本书", "昨天", "我", "的", "是", "买", "了"],
@@ -160,6 +265,8 @@ pub const ITEMS: &[TransformationItem] = &[
     TransformationItem {
         id: "ba-disposal-01",
         original: "我关上了门。",
+        original_pinyin: "wǒ guānshàng le mén",
+        bank_pinyin: &["le", "mén", "wǒ", "bǎ", "guānshàng", "zài"],
         target_structure: "把",
         instruction: "Rewrite with 把 to emphasize what happened to the door.",
         bank: &["了", "门", "我", "把", "关上", "在"],
@@ -170,6 +277,8 @@ pub const ITEMS: &[TransformationItem] = &[
     TransformationItem {
         id: "bi-comparison-01",
         original: "哥哥很高，弟弟没有哥哥高。",
+        original_pinyin: "gēge hěn gāo, dìdi méiyǒu gēge gāo",
+        bank_pinyin: &["dìdi", "gēge", "gāo", "bǐ", "hěn", "gèng"],
         target_structure: "比",
         instruction: "State that the older brother is taller than the younger brother.",
         bank: &["弟弟", "哥哥", "高", "比", "很", "更"],
@@ -179,7 +288,7 @@ pub const ITEMS: &[TransformationItem] = &[
     },
 ];
 
-pub fn validate(item: &TransformationItem) -> bool {
+pub fn validate(item: &TransformationItem<'_>) -> bool {
     let len = item.bank.len();
     !item.id.trim().is_empty()
         && !item.original.trim().is_empty()
@@ -187,6 +296,9 @@ pub fn validate(item: &TransformationItem) -> bool {
         && !item.instruction.trim().is_empty()
         && !item.explanation.trim().is_empty()
         && !item.incorrect_feedback.trim().is_empty()
+        && !item.original_pinyin.is_empty()
+        && item.bank_pinyin.len() == len
+        && item.bank_pinyin.iter().all(|pinyin| !pinyin.is_empty())
         && len >= 2
         && item.bank.iter().all(|tile| !tile.trim().is_empty())
         && !item.accepted_orders.is_empty()
@@ -211,7 +323,7 @@ pub fn validate(item: &TransformationItem) -> bool {
             })
 }
 
-pub fn answer(item: &TransformationItem, selected: &[usize]) -> Option<String> {
+pub fn answer(item: &TransformationItem<'_>, selected: &[usize]) -> Option<String> {
     if !validate(item) || selected.is_empty() {
         return None;
     }
@@ -227,11 +339,11 @@ pub fn answer(item: &TransformationItem, selected: &[usize]) -> Option<String> {
     Some(result)
 }
 
-pub fn grade(item: &TransformationItem, selected: &[usize]) -> bool {
-    answer(item, selected).is_some() && item.accepted_orders.iter().any(|order| *order == selected)
+pub fn grade(item: &TransformationItem<'_>, selected: &[usize]) -> bool {
+    answer(item, selected).is_some_and(|selected| grade_typed(item, &selected))
 }
 
-pub fn shuffled_ids(item: &TransformationItem, seed: u64) -> Vec<usize> {
+pub fn shuffled_ids(item: &TransformationItem<'_>, seed: u64) -> Vec<usize> {
     let mut ids: Vec<_> = (0..item.bank.len()).collect();
     let mut state = seed ^ 0x9e3779b97f4a7c15;
     for i in (1..ids.len()).rev() {
@@ -247,6 +359,20 @@ pub fn shuffled_ids(item: &TransformationItem, seed: u64) -> Vec<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reordering_preserves_unique_tiles_and_submission_lock() {
+        let item = &ITEMS[0];
+        let mut state = TransformationState::new(AnswerMode::Tiles);
+        for id in [2, 1, 5] { assert!(state.apply(item, AnswerMode::Tiles, TransformationAction::AddTile(id))); }
+        assert!(state.apply(item, AnswerMode::Tiles, TransformationAction::MoveBefore { tile: 4, target: 1 }));
+        assert_eq!(state.selected, vec![2, 4, 1, 5]);
+        assert!(state.apply(item, AnswerMode::Tiles, TransformationAction::MoveBefore { tile: 5, target: 2 }));
+        assert_eq!(state.selected, vec![5, 2, 4, 1]);
+        assert!(!state.apply(item, AnswerMode::Tiles, TransformationAction::MoveBefore { tile: 99, target: 2 }));
+        assert!(state.apply(item, AnswerMode::Tiles, TransformationAction::Check));
+        assert!(!state.apply(item, AnswerMode::Tiles, TransformationAction::MoveBefore { tile: 2, target: 5 }));
+    }
 
     #[test]
     fn transformation_state_enforces_mode_validation_and_submitted_lock() {
@@ -329,8 +455,8 @@ mod tests {
     fn pattern_selection_and_typed_answers_are_curated() {
         assert_eq!(pattern_index_for_label("把"), Some(2));
         assert_eq!(pattern_index_for_label("not supported"), None);
-        assert_eq!(item_for_seed(99, 2).unwrap().target_structure, "把");
-        assert!(item_for_seed(1, 4).is_none());
+        assert_eq!(pattern_for_seed(99, 2).unwrap(), "把");
+        assert!(pattern_for_seed(1, 4).is_none());
         assert!(grade_typed(&ITEMS[1], "我把门关上了。"));
         assert!(grade_typed(&ITEMS[1], "我 把 门 关上 了"));
         assert!(!grade_typed(&ITEMS[1], "我关上了门"));
