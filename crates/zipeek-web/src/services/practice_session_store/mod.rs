@@ -95,6 +95,7 @@ impl PracticeSession {
             started_at: None,
             session_mode: SessionMode::Fixed,
             scheduling_seed: seed,
+            matching_mistake_tolerance: 0,
             completed_at: None,
             steps,
         };

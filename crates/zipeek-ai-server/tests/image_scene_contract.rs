@@ -323,7 +323,7 @@ async fn spawned_server_preserves_invalid_model_output_for_contract_rejection() 
 async fn spawned_server_transports_valid_translation_and_feedback_contracts() {
     let set = starter_set("travel").unwrap();
     let raw = scripted_text_completion(
-        &[r#"{"chinese":"我坐地铁。","english":"I take the subway."}"#],
+        &[r#"{"chinese":"我坐地铁。","english":"I take the subway.","pinyin":"Wǒ zuò dì tiě."}"#],
         false,
     )
     .await;

@@ -1,6 +1,7 @@
 use yew::prelude::*;
 use zipeek_ai_protocol::sentence_analysis::SentenceAnalysis;
-use zipeek_ai_protocol::sentence_insights::{LexicalCoverage, grammar_evidence};
+use zipeek_ai_protocol::sentence_insights::LexicalCoverage;
+use zipeek_pedagogy::grammar::matching::{GrammarMatchKind, match_catalogue_grammar};
 
 use super::state::TranslationDirection;
 use crate::services::database::VerifiedVocabulary;
@@ -87,8 +88,9 @@ pub(super) fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                         }
         }
     };
+    let catalogue_matches = match_catalogue_grammar(chinese);
     let grammar_insights = {
-        if analysis.grammar.is_empty() {
+        if analysis.grammar.is_empty() && catalogue_matches.is_empty() {
             Html::default()
         } else {
             html! {
@@ -100,6 +102,23 @@ pub(super) fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                     >
                         {"Language structures"}
                     </h3>
+                    {for catalogue_matches.iter().map(|finding| {
+                        let provenance = match finding.kind {
+                            GrammarMatchKind::ExactCatalogueExample => "Catalogue example",
+                            GrammarMatchKind::MarkerSequenceCandidate => "Possible catalogue pattern",
+                        };
+                        html! {
+                            <div class="rounded-lg border border-line bg-raised p-3" data-grammar-catalogue-region={finding.id.region.to_string()}>
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <strong class="text-sm">{finding.label}</strong>
+                                    <span class="text-xs text-muted">{provenance}</span>
+                                </div>
+                                <p class="mt-1 text-sm text-muted">
+                                    {chinese.get(finding.span.clone()).unwrap_or_default()}
+                                </p>
+                            </div>
+                        }
+                    })}
                     {for analysis.grammar.iter().map(|item| html! {
                         <div
                             class="rounded-lg bg-raised p-3"
@@ -116,7 +135,12 @@ pub(super) fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                                     data-grammar-family=""
                                     class="text-xs text-muted"
                                 >
-                                    {grammar_evidence(chinese, item).family.label()}
+                                    {{
+                                        let matches = zipeek_ai_protocol::sentence_insights::grammar_evidence_set(chinese, std::slice::from_ref(item));
+                                        let families = matches.families();
+                                        if families.is_empty() { "Other structure (AI identified)".to_owned() }
+                                        else { families.iter().map(|family| family.label()).collect::<Vec<_>>().join(" · ") }
+                                    }}
                                 </span>
                             </div>
                             <p

@@ -1,3 +1,81 @@
+## R711 audit remediation batch 2 (2026-12-01, source candidate)
+
+- [x] Introduce typed image inference/worker errors without changing API-visible image job status text (#8).
+- [x] Distinguish browser realtime endpoint/connect/send errors and unsupported frames from transport failures (#9).
+- [x] Index grammar exact examples once instead of scanning all 550 points per sentence (#14).
+- [x] Add best-effort observation inbox mutation detection (#3, partial).
+- [ ] Design and implement transactional or single-writer session revision enforcement, atomic observation recording/clearing, and failure recovery (#1–#3). No atomicity claims for `localStorage`.
+- [ ] Run locked Rust tests and native/WASM builds, browser WebSocket and practice session restore acceptance, and model-backed image generation.
+
+## R711 grammar catalogue matching (approved WIP)
+
+- [x] Add stable catalogue-point identities and conservative exact-example and explicitly curated marker-sequence matching in pedagogy.
+- [x] Surface catalogue results with provenance separate from AI observations in Sentence Translator.
+- [ ] Author and validate match rules for remaining catalogue points; do not infer from titles or single-character substrings.
+- [ ] Run locked pedagogy tests, WASM check, and sentence translator browser acceptance; evaluate false-positive and recall rates on Chinese examples.
+
+## R711 global Matching assessment and Practice results (2026-12-01, approved WIP)
+
+- [x] Store strict, one-mistake, or two-mistake Matching tolerance under Settings > Learning > Assessment, defaulting to zero.
+- [x] Snapshot tolerance at new session creation and grade completed Matching rounds from the snapshot without erasing mistake or item-level evidence.
+- [x] Replace fixed summary verdict colors with theme-aware styles and increase the horizontal crane's idle visibility.
+- [ ] Run locked WASM compilation, unit tests, end-to-end matching scoring, all-palette visual review, and session-resumption acceptance on Windows.
+
+## R711 Write Hanzi workspace redesign (approved WIP)
+
+- [x] Widen the word-picker column; keep the selected word visible within search results rather than replacing the result list.
+- [x] Replace the Word Set select with a name-filtered, keyboard-operable autocomplete and remove duplicated search labels.
+- [x] Move pinyin beneath Hanzi, use compact character navigation, and align desktop panel shells.
+- [x] Use theme-derived canvas and stroke-progress styling instead of fixed blue colors.
+- [ ] Add Character/Radical Study Sets as a distinct typed writing source; do not treat study-set items as dictionary Word IDs.
+- [ ] Run locked Rust/WASM compilation, unit tests and desktop mouse/touch, keyboard and theme acceptance.
+
+## R711 Recognize Hanzi dual-engine workspace (approved WIP)
+
+- [x] Add distinct offline stroke and AI recognition buttons with input-aware disabled states.
+- [x] Implement local stroke-median candidate ranking using existing dictionary references without new dependencies.
+- [x] Move typed failures, diagnostics and empty results into Suggestions while preserving canvas input.
+- [ ] Run locked web WASM compilation, UI tests, and real mouse/stylus/touch recognition benchmarks.
+- [ ] Verify AI image-capable configuration, source privacy and native service failure recovery in desktop WebView.
+
+## R711 WASM database error-boundary refactor (approved WIP)
+
+- [x] Move prepared execution into `DbConnection`, and retain both query and close errors in typed causes.
+- [x] Introduce `JsInteropError`, `PreparedError`, `TransactionError` and dictionary transport classifications under public `DbError`.
+- [x] Update affected `zipeek-web` error adapter and source-level regression tests.
+- [ ] Run locked WASM/web compilation, focused tests, Clippy and browser tests on Windows.
+- [ ] Consider separate `RowDecodeError` and persistence-specific errors after validation of their current callers; existing `DbError::Decode` remains unchanged.
+
+## R711 Postcard realtime and live speech migration (approved WIP)
+
+- [x] Replace local AI WebSocket JSON text frames with Postcard binary request and response framing.
+- [x] Define shared typed live STT binary frames in `zipeek-tts-stt-client`, and migrate speech server and browser producer/consumer together.
+- [x] Update AI server WebSocket integration test framing and Postcard round-trip unit tests.
+- [ ] Run locked native protocol, AI-server, speech client and speech server tests, followed by WASM browser and web builds.
+- [ ] Verify actual WebSocket streaming, reasoning separation, speech capture, partial/final recognition, invalid frames, cancellation and timeouts in both root and `/zipeek/` browser modes.
+- [ ] Rebuild and restart all desktop sidecars and retest with native model/audio devices.
+
+## R711 Practice skill tabs and translation UX (approved WIP)
+
+- [x] Refactor generated Sentence Translation into prompt, action and evaluation units; split answer/available tiles, share validated tile state transitions, and pass only typed boundary hint identities.
+
+- [x] Add theme-aware first/last word-bank tile highlights, configured only under Sentence Translation setup and saved in the session.
+- [ ] Migrate translation E2E journeys away from inspecting correct solution positions in rendered tile attributes; use test-owned known sentences or an authorized test fixture instead.
+
+- [x] Replace exercise Choose navigation with skill categories without dropping selections or Configure.
+- [x] Reuse the translation word-bank interaction surface in a minimal Practice presentation; add keyboard reorder and icon actions.
+- [x] Add saved translation pinyin display configuration and generated sentence pinyin field.
+- [x] Rework Ink progress crane artwork and stable centered exercise shell.
+- [ ] Run locked Rust formatting, focused protocol/web tests, WASM compilation, and both root/Pages browser journeys.
+- [ ] Confirm genuine GGUF pinyin quality, drag/drop reordering, reduced-motion behavior, and mobile touch interaction.
+
+## R711 local AI reasoning-mode enforcement (approved WIP)
+
+- [x] Extend realtime and HTTP generation requests with typed `auto`, `disabled`, and `enabled` reasoning modes and map them to core options.
+- [x] Fail explicit unsupported modes rather than silently ignoring them in the embedded llama.cpp backend.
+- [ ] Implement real model-template thinking controls once a supported pinned API and model capability contract are approved.
+- [ ] Run locked core/protocol/server tests, WASM build, and installed-model confirmation of reasoning modes on Windows.
+
 ## Local AI sentence translation realtime (approved 2026-12-01)
 
 - [x] Connect UUID-backed sentence generation and evaluation to the Local AI realtime transport, retaining HTTP for other providers.

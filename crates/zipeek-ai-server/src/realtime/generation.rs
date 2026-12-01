@@ -3,15 +3,19 @@ use std::sync::Arc;
 use tokio::sync::{OwnedSemaphorePermit, mpsc};
 use zipeek_ai_core::{
     ChatMessage, ChatRole, GenerationBackend, GenerationCancellation, GenerationError,
-    GenerationEvent, GenerationFormat, GenerationOptions, GenerationRequest,
+    GenerationEvent, GenerationFormat, GenerationOptions, GenerationRequest, ReasoningMode,
 };
-use zipeek_ai_protocol::realtime::{RealtimeFormat, RealtimeGenerationRequest, RealtimeRole};
+use zipeek_ai_protocol::realtime::{RealtimeFormat, RealtimeGenerationRequest, RealtimeReasoningMode, RealtimeRole};
 
 pub(super) const MAX_DELTA_BYTES: usize = 2 * 1024;
 pub(super) const MAX_OUTPUT_BYTES: usize = 4 * 1024 * 1024;
 
 pub(super) enum WorkerEvent {
     Content {
+        id: String,
+        text: String,
+    },
+    Reasoning {
         id: String,
         text: String,
     },
@@ -43,6 +47,11 @@ fn generation_request(model: String, input: RealtimeGenerationRequest) -> Genera
     if let Some(temperature) = input.temperature {
         options.temperature = temperature;
     }
+    options.reasoning = match input.reasoning {
+        RealtimeReasoningMode::Auto => ReasoningMode::Auto,
+        RealtimeReasoningMode::Disabled => ReasoningMode::Disabled,
+        RealtimeReasoningMode::Enabled => ReasoningMode::Enabled,
+    };
     let format = match input.format {
         RealtimeFormat::Text => GenerationFormat::Text,
         RealtimeFormat::SentencePair => GenerationFormat::SentencePair,
@@ -89,9 +98,25 @@ pub(super) fn spawn_generation(
                         cancellation.cancel();
                     }
                     GenerationEvent::Complete => completed = true,
-                    GenerationEvent::Content(_) if completed => {
+                    GenerationEvent::Content(_) | GenerationEvent::Reasoning(_) if completed => {
                         invalid_sequence = true;
                         cancellation.cancel();
+                    }
+                    GenerationEvent::Reasoning(text) => {
+                        bytes = bytes.saturating_add(text.len());
+                        if text.len() > MAX_DELTA_BYTES || bytes > MAX_OUTPUT_BYTES {
+                            overflow = true;
+                            cancellation.cancel();
+                        } else if sender
+                            .try_send(WorkerEvent::Reasoning {
+                                id: request_id.clone(),
+                                text,
+                            })
+                            .is_err()
+                        {
+                            overflow = true;
+                            cancellation.cancel();
+                        }
                     }
                     GenerationEvent::Content(text) => {
                         has_content |= !text.trim().is_empty();
@@ -142,10 +167,31 @@ pub(super) fn spawn_generation(
 mod tests {
     use super::generation_request;
     use crate::contract_schema::schema_for;
-    use zipeek_ai_core::GenerationFormat;
+    use zipeek_ai_core::{GenerationFormat, ReasoningMode};
     use zipeek_ai_protocol::realtime::{
-        RealtimeFormat, RealtimeGenerationRequest, RealtimeMessage, RealtimeRole,
+        RealtimeFormat, RealtimeGenerationRequest, RealtimeMessage, RealtimeReasoningMode, RealtimeRole,
     };
+
+    #[test]
+    fn reasoning_modes_map_into_core_options() {
+        for (mode, expected) in [
+            (RealtimeReasoningMode::Auto, ReasoningMode::Auto),
+            (RealtimeReasoningMode::Disabled, ReasoningMode::Disabled),
+            (RealtimeReasoningMode::Enabled, ReasoningMode::Enabled),
+        ] {
+            let request = generation_request("local-gguf".into(), RealtimeGenerationRequest {
+                messages: vec![RealtimeMessage {
+                    role: RealtimeRole::User,
+                    content: "你好".into(),
+                }],
+                format: RealtimeFormat::Text,
+                max_output_tokens: None,
+                temperature: None,
+                reasoning: mode,
+            });
+            assert_eq!(request.options.reasoning, expected);
+        }
+    }
 
     #[test]
     fn translation_formats_select_the_existing_structured_contracts() {
@@ -166,6 +212,7 @@ mod tests {
                     format,
                     max_output_tokens: Some(512),
                     temperature: Some(0.2),
+                    reasoning: RealtimeReasoningMode::Auto,
                 },
             );
             assert_eq!(request.format, expected);

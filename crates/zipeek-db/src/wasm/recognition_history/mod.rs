@@ -1,5 +1,4 @@
 use super::duckdb_api::DbConnection;
-use super::prepared::execute_prepared;
 
 use js_sys::Array;
 use serde::{Deserialize, Serialize};
@@ -122,8 +121,7 @@ async fn append_locked(document: &Document, entries: &[RecognitionRecord]) -> Re
                     let params = Array::new();
                     params.push(&JsValue::from_str(&entry.attempt_id));
                     params.push(&JsValue::from_str(&entry.evidence_json));
-                    execute_prepared(
-                        transaction.connection(),
+                    transaction.connection().execute_prepared(
                         INSERT_EVIDENCE,
                         &params,
                         "Inserting recognition evidence",
@@ -150,8 +148,7 @@ async fn append_locked(document: &Document, entries: &[RecognitionRecord]) -> Re
         for entry in entries {
             let params = Array::new();
             params.push(&JsValue::from_str(&entry.attempt_id));
-            let result = execute_prepared(
-                &reopened.connection,
+            let result = reopened.connection.execute_prepared(
                 VERIFY_EVIDENCE,
                 &params,
                 "Verifying recognition evidence",

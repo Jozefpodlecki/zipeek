@@ -48,7 +48,7 @@ impl Default for WriteHanziState {
             chosen: None,
             suggestions_open: true,
             highlighted: 0,
-            visible_count: 7,
+            visible_count: 30,
             character_index: 0,
             direct_status: String::new(),
         }
@@ -87,7 +87,7 @@ impl Reducible for WriteHanziState {
                 if next.mode != mode {
                     next.mode = mode;
                     next.highlighted = 0;
-                    next.visible_count = 7;
+                    next.visible_count = 30;
                     next.results = None;
                     next.chosen = None;
                     next.suggestions_open = true;
@@ -97,7 +97,7 @@ impl Reducible for WriteHanziState {
                 if next.selected_set.as_ref() != Some(&index) {
                     next.selected_set = Some(index);
                     next.highlighted = 0;
-                    next.visible_count = 7;
+                    next.visible_count = 30;
                     next.results = None;
                     next.chosen = None;
                     next.suggestions_open = true;
@@ -107,7 +107,7 @@ impl Reducible for WriteHanziState {
                 if next.query != query {
                     next.query = query;
                     next.highlighted = 0;
-                    next.visible_count = 7;
+                    next.visible_count = 30;
                     next.suggestions_open = true;
                     if next.mode == VocabularyMode::Search {
                         next.results = None;
@@ -163,12 +163,12 @@ impl Reducible for WriteHanziState {
                 }
             }
             WriteHanziAction::ShowMore => {
-                next.visible_count = next.visible_count.saturating_add(7).min(60);
+                next.visible_count = next.visible_count.saturating_add(30);
             }
             WriteHanziAction::ChooseWord(word) => {
                 next.chosen = Some(word);
                 next.character_index = 0;
-                next.suggestions_open = false;
+                next.suggestions_open = true;
             }
             WriteHanziAction::SelectCharacter(index) => {
                 if let Some(word) = &next.chosen {
@@ -184,7 +184,7 @@ impl Reducible for WriteHanziState {
                 Ok(Some(word)) if !hanzi_characters(&word.simplified).is_empty() => {
                     next.chosen = Some(word);
                     next.character_index = 0;
-                    next.suggestions_open = false;
+                    next.suggestions_open = true;
                     next.direct_status.clear();
                 }
                 Ok(Some(_)) => {
@@ -215,7 +215,7 @@ mod tests {
         assert_eq!(updated.query, "water");
         assert_eq!(updated.submitted, "");
         assert!(updated.suggestions_open);
-        assert_eq!(updated.visible_count, 7);
+        assert_eq!(updated.visible_count, 30);
     }
 
     #[test]

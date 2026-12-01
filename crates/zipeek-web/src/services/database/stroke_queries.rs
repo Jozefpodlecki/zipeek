@@ -11,3 +11,23 @@ impl Database {
         row.decode()
     }
 }
+
+#[derive(serde::Deserialize)]
+pub struct RecognitionStrokeReference {
+    pub character: String,
+    pub medians_json: String,
+}
+
+impl Database {
+    pub async fn recognition_stroke_references(
+        &self,
+        stroke_count: usize,
+    ) -> Result<Vec<RecognitionStrokeReference>, DbError> {
+        let minimum = stroke_count.saturating_sub(1);
+        let maximum = stroke_count.saturating_add(1).min(32);
+        self.query(
+            "SELECT character, medians_json FROM character_stroke_references WHERE stroke_count BETWEEN ? AND ? ORDER BY character",
+            vec![json!(minimum), json!(maximum)],
+        ).await
+    }
+}

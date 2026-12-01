@@ -6,7 +6,6 @@ use web_sys::Document;
 use super::duckdb_api::DbConnection;
 use super::error::js_error;
 use super::personal_storage::{PersonalDatabase, finish_session};
-use super::prepared::execute_prepared;
 use super::rows::table_rows;
 use super::DbError;
 use crate::contracts::HistoryRow;
@@ -46,7 +45,7 @@ impl PersonalLearningHistory {
             let result = async {
                 initialize(&session.connection).await?;
                 let params = parameters(&plan.parameters)?;
-                let rows = execute_prepared(&session.connection, &plan.sql, &params, "Querying learning data").await?;
+                let rows = session.connection.execute_prepared( &plan.sql, &params, "Querying learning data").await?;
                 serde_wasm_bindgen::from_value(rows).map_err(|error| DbError::Decode(error.to_string()))
             }.await;
             finish_session(session, result).await
@@ -104,14 +103,14 @@ impl PersonalLearningHistory {
                         return if saved == evidence { Ok(()) } else { Err(DbError::Decode(format!("Conflicting event {id}"))) };
                     }
                     for statement in plan {
-                        execute_prepared(transaction.connection(),statement.sql,&parameters(&statement.parameters)?,"Recording learning evidence").await?;
+                        transaction.connection().execute_prepared(statement.sql,&parameters(&statement.parameters)?,"Recording learning evidence").await?;
                     }
                     let event = zipeek_pedagogy::learning::LearningEvent::decode(&evidence).map_err(|error|DbError::Decode(error.to_string()))?;
                     for item in crate::learning::projection::affected_items(&event) {
-                        let raw = execute_prepared(transaction.connection(),schema::ITEM_RECOGNITION_EVIDENCE,&parameters(&[Value::String(item.domain().into()),Value::String(item.key())])?,"Reading recognition evidence").await?;
+                        let raw = transaction.connection().execute_prepared(schema::ITEM_RECOGNITION_EVIDENCE,&parameters(&[Value::String(item.domain().into()),Value::String(item.key())])?,"Reading recognition evidence").await?;
                         let rows = serde_wasm_bindgen::from_value(raw).map_err(|error|DbError::Decode(error.to_string()))?;
                         let values = crate::learning::projection::project_rows(&item,rows,event.completed_at.utc_ms).map_err(DbError::Decode)?;
-                        execute_prepared(transaction.connection(),schema::SAVE_RECOGNITION,&parameters(&values)?,"Saving recognition projection").await?;
+                        transaction.connection().execute_prepared(schema::SAVE_RECOGNITION,&parameters(&values)?,"Saving recognition projection").await?;
                     }
                     Ok(())
                 }.await;
@@ -147,7 +146,7 @@ async fn initialize(connection: &DbConnection) -> Result<(), DbError> {
 }
 
 async fn read_event(connection: &DbConnection,id: &str) -> Result<Option<String>, DbError> {
-    let rows = execute_prepared(connection,schema::READ_EVENT,&parameters(&[Value::String(id.into())])?,"Reading learning event").await?;
+    let rows = connection.execute_prepared(schema::READ_EVENT,&parameters(&[Value::String(id.into())])?,"Reading learning event").await?;
     let records: Vec<StoredEvidence> = serde_wasm_bindgen::from_value(rows).map_err(|error| DbError::Decode(error.to_string()))?;
     Ok(records.into_iter().next().map(|row| row.evidence))
 }

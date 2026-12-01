@@ -7,11 +7,7 @@ impl PracticeSession {
         let mut changed = false;
         for step in self.steps.iter_mut().skip(self.current) {
             if matches!(&step.readiness, ExerciseReadiness::Generating) {
-                step.readiness = if step.generation_attempt >= 3 {
-                    ExerciseReadiness::Failed("Preparation interrupted too many times".to_owned())
-                } else {
-                    ExerciseReadiness::Queued
-                };
+                step.readiness = ExerciseReadiness::Queued;
                 changed = true;
             }
         }
@@ -61,9 +57,6 @@ impl PracticeSession {
     pub fn start_generation(&mut self, step_id: &str) -> Result<u32, PracticeSessionError> {
         let index = self.pending_step_index(step_id)?;
         let step = &mut self.steps[index];
-        if step.generation_attempt >= 3 {
-            return Err(PracticeSessionError::InvalidResult);
-        }
         if step.outcome.is_some() || !matches!(&step.readiness, ExerciseReadiness::Queued) {
             return Err(PracticeSessionError::NotReady);
         }
@@ -145,9 +138,6 @@ impl PracticeSession {
         let step = &mut self.steps[index];
         if !matches!(&step.readiness, ExerciseReadiness::Failed(_)) {
             return Err(PracticeSessionError::NotReady);
-        }
-        if step.generation_attempt >= 3 {
-            return Err(PracticeSessionError::InvalidResult);
         }
         step.readiness = ExerciseReadiness::Queued;
         step.generated_instance = None;

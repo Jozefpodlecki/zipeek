@@ -1,3 +1,55 @@
+## R711 audit remediation batch 2 (2026-12-01, unverified source candidate)
+
+Typed image generation and browser WebSocket transport errors, indexed grammar exact-example lookups and strengthened observation inbox consistency checks are implemented in source. The latter is best-effort mutation detection, not a transactional persistence solution. No dependencies or persistent data formats changed. Rust toolchain unavailable here, so build/tests/browser verification remain outstanding. The next architectural decision is the authoritative transactional browser storage design for session revisions and observation commits.
+
+## R711 catalogue grammar evidence (2026-12-01, unverified WIP)
+
+A conservative pedagogy matcher now identifies exact examples for all 550 packaged grammar points and explicit ordered-marker candidates for 13 authored constructions. The Sentence Translator displays these with catalogue provenance separate from AI-provided grammar observations. Other patterns still require validated match rules; Cargo/WASM, browser and linguistic accuracy checks remain pending.
+
+## R711 realtime protocol and grammar evidence refactor (2026-12-01, unverified WIP)
+
+Typed Postcard protocol/request and response errors, explicit response lifecycle state, and multi-observation grammar evidence are implemented in source. The broad AI observation classifier remains heuristic; canonical curriculum grammar catalogue matching is not implemented and must not be treated as authoritative evidence. Browser/server error adapters updated. Cargo, rustfmt, WASM and browser checks pending.
+
+## R711 Matching assessment tolerance and Practice visual corrections (2026-12-01, unverified WIP)
+
+Approved global Settings > Learning > Assessment tolerance (0, 1, 2) is persisted as a preference, captured into new Practice sessions, and applied to completed Matching rounds. Mistakes and item evidence remain unchanged. The summary's outcome bar now follows the active theme, and the horizontal crane's unrevealed silhouette is more visible. Focused tests are authored; Rustfmt, WASM compile, unit and browser tests are still pending in the source-authoring environment.
+
+## R711 Write Hanzi workspace redesign (2026-12-01, unverified WIP)
+
+Approved changes update the standalone Write Hanzi word picker and theme styling. The picker stays open after a word is selected; Word Sets use name-filtered autocomplete, the search box has no duplicate label, and writing navigation/pinyin placement is simplified. Character/Radical Study Sets require a distinct typed source and are pending. Rust/WASM checks and desktop browser acceptance have not run in this authoring environment.
+
+## R711 Latin typography and contrast pass (2026-12-01, unverified source)
+
+Approved UI-only work adds Inter to the preexisting Google Fonts stylesheet, sets a system fallback stack and introduces semantic text hierarchy used by Practice navigation and cards. The selected Hanzi font and all theme accent palettes remain unchanged. Loading Inter offline requires separately approved asset bundling; this checkpoint uses the existing online font provider with system fallback. WASM compilation and all-preset composited contrast review remain outstanding.
+
+## R711 Recognize Hanzi dual recognition UI (2026-12-01, unverified source)
+
+Approved two-button recognition design implemented in source. Offline stroke matching ranks against dictionary reference medians, with no new dependency or AI service requirement, while existing AI recognition remains available for drawings/images. Errors and no-match results appear within Suggestions and keep the input intact. Candidate quality, WASM compilation, native/browser integration and responsive visual acceptance remain unverified.
+
+## R711 Postcard binary WebSocket migration (2026-12-01, unverified WIP)
+
+Approved work changes Local AI realtime and live speech WebSocket application frames to Postcard binary messages. Shared speech types reside in `zipeek-tts-stt-client`; PCM16 remains binary data. The JSON HTTP endpoints and learning data are unchanged. Source inspection and protocol tests were authored, but no Rust toolchain or browser runtime is available in the packaging environment. Locked Cargo tests, native/WASM compilation, sidecar rebuild, and live inference and microphone acceptance remain outstanding.
+
+## R711 Sentence Translation component refactor (2026-12-01, unverified source candidate)
+
+Approved source refactor extracts the generated sentence prompt, answer actions, and async evaluation hook; splits word-bank answer and available tiles; uses shared validated tile moves and a narrow optional boundary-hint map. The Practice-only setup hint controls, pinyin, visual design, and existing lint allowances remain unchanged. Static consistency checks and archive verification are planned; Rustfmt, locked WASM build, reducer tests, and desktop browser drag/drop acceptance are outstanding.
+
+## R711 Practice skill tabs and Sentence Translation UI (2026-12-01, unverified source candidate)
+
+Approved design implemented in source: category tabs replace the Choose stage tab while preserving selection state; Sentence Translation uses the shared minimal draggable/keyboard-reorderable word bank, icon-only reset/submit, and saved pinyin display option, with generated pinyin added to the strict sentence-pair AI schema. Ink progress uses a compact decorated horizontal crane and a dim idle silhouette. Preparing and ready exercise surfaces use the same card-width/minimum-height treatment, and the X stays inside the outer card. Existing lint allowances and dependency versions are preserved. This changes generated sentence JSON and saved exercise configuration shapes. Rust/WASM compilation, E2E and live-GGUF validation are not run here.
+
+## R711 realtime transport extraction (2026-12-01, unverified source candidate)
+
+Approved narrow refactor moves typed WebSocket frame I/O, outbound timeout, parse errors and policy-close handling into private `RealtimeConnection`. The session continues to own active request lifetime and cancellation. Malformed text and unsupported binary inputs now result in a logged policy-close instead of a silent termination. Existing broad lint suppressions are retained by user decision. No dependency, persistence or wire-contract change. Native compilation, formatting, websocket integration and browser validation remain pending.
+
+## Local AI reasoning-mode contract (2026-12-01, unverified source candidate)
+
+Added typed reasoning modes to realtime/HTTP requests and core generation options. Existing Sentence Translation behavior remains `auto`. Explicit `disabled`/`enabled` modes fail with a clear unsupported-capability error because pinned llama-cpp-2 does not expose template kwargs. No dependency or persistence changes. Native, WASM and live-GGUF acceptance remain unrun.
+
+## Practice session retry and local AI origin diagnosis (2026-12-01, source candidate)
+
+Removed the failed-generation selection button, visible attempt count, and three-attempt generation cap. Retry is a labeled icon-only action; interrupted requests may resume without a fixed limit, and strict validation still rejects stale attempts. The preparing/failed card uses stable minimum height and contains its leave control; Ink crane art now uses horizontal artwork. Supplied curl evidence confirms HTTP 403 origin rejection at 127.0.0.1:1430 even though checked-in defaults allow localhost:1421; inspect and restart the running AI process rather than weakening CORS. Source review only: Rust/WASM, browser and server runtime checks have not been run in this authoring environment.
+
 ## Local AI sentence translation realtime (2026-12-01, approved WIP)
 
 The UUID-backed Sentence translation exercise now routes Local AI generation and evaluation through the production AI server WebSocket endpoint. Browser bindings, protocol validation, service orchestration and reducer-owned exercise state remain separate. HTTP providers retain their existing transport. Protocol and reducer tests passed; WASM checking passed after narrow existing DuckDB compiler fixes. Actual server-backed root/Pages Chrome journeys and final validation are in progress. Native GGUF and Tauri WebView acceptance remain separate.

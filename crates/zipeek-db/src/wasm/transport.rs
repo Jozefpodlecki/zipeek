@@ -1,3 +1,15 @@
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum DictionaryTransportError {
+    #[error("{operation}: HTTP {status}")]
+    Http { operation: &'static str, status: u16 },
+    #[error("{operation}: Size mismatch for {path}")]
+    SizeMismatch { operation: &'static str, path: String },
+    #[error("{operation}: Checksum mismatch for {path}")]
+    ChecksumMismatch { operation: &'static str, path: String },
+}
+
 use js_sys::Reflect;
 
 use js_sys::{ArrayBuffer, Uint8Array};
@@ -112,10 +124,10 @@ async fn fetch_bytes(
         .dyn_into::<Response>()
         .map_err(|e| js_error("Decoding dictionary fetch response", e))?;
     if !response.ok() {
-        return Err(DbError::Operation {
+        return Err(DictionaryTransportError::Http {
             operation,
-            message: format!("HTTP {}", response.status()),
-        });
+            status: response.status(),
+        }.into());
     }
     let buffer = JsFuture::from(
         response
@@ -136,10 +148,10 @@ async fn verify_integrity(
     operation: &'static str,
 ) -> Result<(), DbError> {
     if bytes.len() as u64 != expected.size_bytes {
-        return Err(DbError::Operation {
+        return Err(DictionaryTransportError::SizeMismatch {
             operation,
-            message: format!("Size mismatch for {}", expected.path),
-        });
+            path: expected.path.to_owned(),
+        }.into());
     }
     let crypto = window
         .crypto()
@@ -158,10 +170,10 @@ async fn verify_integrity(
         .map(|byte| format!("{byte:02x}"))
         .collect::<String>();
     if !actual.eq_ignore_ascii_case(&expected.sha256) {
-        return Err(DbError::Operation {
+        return Err(DictionaryTransportError::ChecksumMismatch {
             operation,
-            message: format!("Checksum mismatch for {}", expected.path),
-        });
+            path: expected.path.to_owned(),
+        }.into());
     }
     Ok(())
 }

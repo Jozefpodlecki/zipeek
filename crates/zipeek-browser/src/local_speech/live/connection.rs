@@ -5,6 +5,8 @@ use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{BinaryType, Event, MediaStream, MediaStreamConstraints, MessageEvent, WebSocket};
 
+use zipeek_tts_stt_client::live_protocol::LiveClientFrame;
+
 use super::{
     LiveEvent,
     capture::CaptureAudioGraph,
@@ -72,7 +74,7 @@ impl LiveConnection {
                     if value.as_string().as_deref() == Some("finished") {
                         let mut audio = packetizer.borrow_mut();
                         drain(&socket, &mut audio, true)?;
-                        send(&socket, &[2])?;
+                        send(&socket, &LiveClientFrame::Finish)?;
                         streaming.set(false);
                         stop_tracks(&stream_for_stop);
                         let _ = context_for_stop.close();
@@ -156,7 +158,7 @@ impl LiveConnection {
             })
         };
         socket.set_onerror(Some(on_error.as_ref().unchecked_ref()));
-        send(socket, &[1, 0x80, 0x3e, 0, 0])?;
+        send(socket, &LiveClientFrame::Start { sample_rate: 16_000 })?;
         connecting.handed_off.set(true);
         Ok(Self {
             socket: connecting.socket.clone(),

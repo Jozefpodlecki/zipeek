@@ -128,6 +128,7 @@ mod tests {
         let sentence = Sentence {
             direction: "zh-to-en".to_owned(),
             chinese: "我坐地铁。".to_owned(),
+            pinyin: String::new(),
             english: "I take the subway.".to_owned(),
             target_words: vec!["地铁".to_owned()],
             word_bank: vec!["I".to_owned(), "take".to_owned(), "the subway.".to_owned()],
@@ -174,6 +175,7 @@ mod tests {
         let sentence = Sentence {
             direction: "en-to-zh".to_owned(),
             chinese: "我坐地铁。".to_owned(),
+            pinyin: String::new(),
             english: "I take the subway.".to_owned(),
             target_words: vec!["地铁".to_owned()],
             word_bank: vec![

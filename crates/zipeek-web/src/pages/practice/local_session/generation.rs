@@ -7,7 +7,7 @@ pub(super) fn reconcile_generation(
     session_id: &str,
     step_id: &str,
     attempt: u32,
-    generated: Result<String, String>,
+    generated: Result<String, crate::services::practice_generated::GenerationError>,
 ) -> Option<Result<PracticeSession, PracticeSessionError>> {
     let mut current = match store.load(session_id) {
         Ok(current) => current,
@@ -16,7 +16,7 @@ pub(super) fn reconcile_generation(
     };
     let update = match generated {
         Ok(instance) => current.generation_succeeded(step_id, attempt, instance),
-        Err(message) => current.generation_failed(step_id, attempt, message),
+        Err(error) => current.generation_failed(step_id, attempt, error.to_string()),
     };
     if update.is_ok() && !current.is_completed() {
         if let Err(error) = current.start_current() {

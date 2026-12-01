@@ -1,9 +1,9 @@
 use crate::services::word_sets::find;
 use web_sys::HtmlInputElement;
-use web_sys::HtmlSelectElement;
 use wasm_bindgen_futures::spawn_local;
 
 mod ranking;
+mod word_set_picker;
 mod results;
 mod route_query;
 mod search;
@@ -22,6 +22,7 @@ use zipeek_core::Word;
 use results::{VocabularyResults, visible_words};
 use state::{WriteHanziAction, WriteHanziState};
 use workspace::WritingWorkspace;
+use word_set_picker::WordSetPicker;
 
 #[derive(Properties, PartialEq)]
 struct WriteHanziRouteStatusProps {
@@ -162,15 +163,7 @@ pub fn write_hanzi_page() -> Html {
     };
     let on_set_change = {
         let state = state.clone();
-        Callback::from(move |event: Event| {
-            let input: HtmlSelectElement = event.target_unchecked_into();
-            if let Ok(index) = input
-                .value()
-                .parse::<crate::services::word_sets::WordSetId>()
-            {
-                state.dispatch(WriteHanziAction::SelectSet(index));
-            }
-        })
+        Callback::from(move |id: WordSetId| state.dispatch(WriteHanziAction::SelectSet(id)))
     };
     let on_query_input = {
         let state = state.clone();
@@ -245,18 +238,14 @@ pub fn write_hanzi_page() -> Html {
             class="mx-auto flex w-full max-w-7xl flex-col gap-3 p-2 sm:p-3 writing-desktop:h-full writing-desktop:min-h-0 writing-desktop:overflow-hidden writing-desktop:!p-0"
         >
             <div
-                class="grid min-h-0 items-start gap-3 lg:grid-cols-[minmax(270px,320px)_minmax(0,1fr)] writing-desktop:h-full writing-desktop:flex-1 writing-desktop:items-stretch"
+                class="grid min-h-0 items-start gap-3 lg:grid-cols-[minmax(340px,390px)_minmax(0,1fr)] writing-desktop:h-full writing-desktop:flex-1 writing-desktop:items-stretch"
             >
                 <section
                     class="min-h-0 min-w-0 rounded-2xl border border-line bg-surface p-3 space-y-3 writing-desktop:flex writing-desktop:flex-col writing-desktop:overflow-hidden"
                     aria-label="Choose vocabulary for writing"
                     data-component="write-hanzi-vocabulary-source"
                 >
-                    <h2
-                        class="text-base font-semibold"
-                    >
-                        {"Vocabulary finder"}
-                    </h2>
+                    <h2 class="text-base font-semibold">{"Words"}</h2>
                     {direct_word_status}
                     <VocabularySourceControls
                         mode={state.mode}
@@ -306,7 +295,7 @@ struct VocabularySourceControlsProps {
     loading: bool,
     available_sets: Option<Vec<UserWordSet>>,
     on_switch_mode: Callback<state::VocabularyMode>,
-    on_set_change: Callback<Event>,
+    on_set_change: Callback<WordSetId>,
     on_query_input: Callback<InputEvent>,
     on_keydown: Callback<KeyboardEvent>,
     on_focus: Callback<FocusEvent>,
@@ -339,25 +328,11 @@ fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html {
                     <div
                         class="space-y-2"
                     >
-                        <label
-                            for="write-hanzi-set"
-                            class="text-sm font-semibold"
-                        >
-                            {"Word Set"}
-                        </label>
-                        <select
-                            id="write-hanzi-set"
-                            class="w-full rounded-lg border border-line bg-raised p-3"
-                            value={props.selected_set.as_ref().map(ToString::to_string).or_else(|| items.first().map(|set| set.id.to_string())).unwrap_or_default()}
-                            onchange={on_set_change}
-                        >
-                            {for items.iter().map(|set| html! {
-                                <option
-                                    value={set.id.to_string()}
-                                >
-                                    {format!("{} ({} words)", set.name, set.word_ids.len())}
-                                </option>})}
-                        </select>
+                        <WordSetPicker
+                            sets={items.to_vec()}
+                            selected={props.selected_set.clone().or_else(|| items.first().map(|set| set.id.clone()))}
+                            on_select={on_set_change.clone()}
+                        />
                     </div>
                 },
             }
@@ -369,7 +344,7 @@ fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html {
         && (props.query.trim() != props.submitted.trim()
             || props.loading && !props.query.trim().is_empty())
     {
-        html! {<span role="status" aria-label="Searching" class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-blue-400 border-t-transparent" />}
+        html! {<span role="status" aria-label="Searching" class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-accent border-t-transparent" />}
     } else {
         Html::default()
     };
@@ -380,7 +355,7 @@ fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html {
                         role="group"
                         aria-label="Vocabulary source"
                     >
-                        {for [(state::VocabularyMode::Sets, "My Word Sets"), (state::VocabularyMode::Search, "Search vocabulary")].into_iter().map(|(value, label)| {
+                        {for [(state::VocabularyMode::Sets, "My sets"), (state::VocabularyMode::Search, "Search")].into_iter().map(|(value, label)| {
                             let switch_mode = props.on_switch_mode.clone();
                             let on_switch_mode = Callback::from(move |_| switch_mode.emit(value));
                             let element_classes_1 = classes!(
@@ -390,8 +365,9 @@ fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html {
                                             "py-2",
                                             "text-sm",
                                             "font-semibold",
-                                            if props.mode == value { "border-blue-500 bg-brand-action text-white" }
-                                        else { "border-line bg-raised text-muted" },
+                                            if props.mode == value { "border-accent" } else { "border-line" },
+                                            if props.mode == value { "bg-brand-action" } else { "bg-raised" },
+                                            if props.mode == value { "text-white" } else { "text-muted" },
                                         );
                             html! {
                                 <button
@@ -408,11 +384,11 @@ fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html {
                     </div>
             {vocabulary_mode_content}
             <div class="space-y-2">
-                <label for="write-hanzi-search" class="text-sm font-semibold">{"Find a word"}</label>
                 <div class="flex items-center gap-2 rounded-lg border border-line bg-raised px-2 focus-within:border-accent/60">
                     <input
                         id="write-hanzi-search"
                         type="text"
+                        aria-label="Find a Chinese word"
                         maxlength="128"
                         role="combobox"
                         aria-autocomplete="list"
@@ -420,7 +396,7 @@ fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html {
                         aria-expanded={props.expanded.to_string()}
                         aria-activedescendant={if props.expanded && !props.loading {Some(format!("write-hanzi-suggestion-{}", props.highlighted))} else {None}}
                         autocomplete="off"
-                        placeholder={if props.mode == state::VocabularyMode::Sets {"Filter this set"} else {"English, Hanzi or Pinyin"}}
+                        placeholder={if props.mode == state::VocabularyMode::Sets {"Find in this set"} else {"Find English, Hanzi or pinyin"}}
                         class="min-w-0 flex-1 border-0 bg-transparent px-2 py-2 text-sm outline-none shadow-none focus:outline-none focus:ring-0 focus:shadow-none write-hanzi-combobox"
                         value={props.query.clone()}
                         oninput={props.on_query_input.clone()}
@@ -429,7 +405,6 @@ fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html {
                     />
                     {search_progress_indicator}
                 </div>
-                <p class="text-xs text-muted">{"Type to search, use ↑ ↓ to navigate and Enter to select."}</p>
             </div>
         </>
     }

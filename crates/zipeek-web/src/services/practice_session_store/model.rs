@@ -60,11 +60,14 @@ impl Default for MultipleChoiceConfiguration {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct SentenceTranslationConfiguration {
     pub direction: String,
+    pub show_pinyin: bool,
+    #[serde(default)]
+    pub highlight_boundary_words: bool,
 }
 
 impl Default for SentenceTranslationConfiguration {
     fn default() -> Self {
-        Self { direction: default_translation_direction() }
+        Self { direction: default_translation_direction(), show_pinyin: true, highlight_boundary_words: false }
     }
 }
 
@@ -215,6 +218,8 @@ pub(crate) struct PracticeSession {
     pub session_mode: SessionMode,
     #[serde(default)]
     pub scheduling_seed: u64,
+    #[serde(default)]
+    pub matching_mistake_tolerance: u8,
 
     pub completed_at: Option<DateTime<Utc>>,
     pub steps: Vec<PracticeStep>,

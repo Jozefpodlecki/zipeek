@@ -5,6 +5,8 @@ body {
     color: var(--text);
 }
 
+.text-ui-secondary { color: var(--text-secondary); }
+.text-ui-tertiary { color: var(--text-tertiary); }
 button, a { -webkit-tap-highlight-color: transparent; }
 button:not([disabled]), [role="button"]:not([disabled]) { cursor: pointer; }
 
@@ -33,7 +35,7 @@ button:not([disabled]), [role="button"]:not([disabled]) { cursor: pointer; }
 [data-font-preview="zcool-kuaile"] { font-family: "ZCOOL KuaiLe", "Microsoft YaHei", sans-serif; }
 
 .character-builder-hanzi { font-family: var(--hanzi-font); font-size: 2.75rem; line-height: 1.2; }
-.character-builder-reading { font-family: system-ui, sans-serif; font-size: .875rem; line-height: 1.4; font-weight: 500; }
+.character-builder-reading { font-family: var(--font-ui); font-size: .875rem; line-height: 1.4; font-weight: 500; }
 :root[data-character-size="large"] .character-builder-hanzi { font-size: 2.75rem; }
 :root[data-character-size="extra-large"] .character-builder-hanzi { font-size: 3.25rem; }
 

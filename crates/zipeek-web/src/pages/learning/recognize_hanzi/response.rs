@@ -85,10 +85,6 @@ pub(super) fn parse_candidates(raw: &str) -> Result<Vec<String>, String> {
             break;
         }
     }
-    if candidates.is_empty() {
-        log::warn!("Hanzi recognition response included no candidates");
-        return Err("No Chinese characters were recognized".to_owned());
-    }
     Ok(candidates)
 }
 
@@ -108,7 +104,7 @@ mod tests {
         );
         assert!(parse_candidates(r#"{"candidates":["Hello"]}"#).is_err());
         assert!(parse_candidates(r#"{"candidates":["汉 English"]}"#).is_err());
-        assert!(parse_candidates(r#"{"candidates":[]}"#).is_err());
+        assert!(parse_candidates(r#"{"candidates":[]}"#).unwrap().is_empty());
         assert!(parse_candidates("```json\n{}\n```").is_err());
         assert_eq!(
             parse_candidates("```json\n{\"candidates\":[\"十\"]}\n```").unwrap(),

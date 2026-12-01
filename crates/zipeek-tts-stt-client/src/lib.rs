@@ -1,5 +1,7 @@
 #![allow(unused)]
 #![allow(unused_imports)]
+pub mod live_protocol;
+
 use std::error::Error as StdError;
 use std::io::Error as IoError;
 use std::str::from_utf8;

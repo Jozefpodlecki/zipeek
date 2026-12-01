@@ -3,6 +3,7 @@ use std::{num::NonZeroU32, sync::Arc};
 use super::{
     config::LocalModelConfig,
     scene_output::{StructuredOutput, grammar_for},
+    reasoning::ReasoningSplitter,
     utf8_decoder::Utf8Decoder,
 };
 use llama_cpp_2::{
@@ -14,31 +15,43 @@ use llama_cpp_2::{
 };
 use zipeek_ai_core::{
     ChatRole, GenerationBackend, GenerationCancellation, GenerationError, GenerationEvent,
-    GenerationFormat, GenerationFuture, GenerationRequest,
+    GenerationFormat, GenerationFuture, GenerationRequest, ReasoningMode,
 };
 
 #[derive(Clone)]
-pub struct LocalLlama {
-    backend: Arc<LlamaBackend>,
-    model: Arc<LlamaModel>,
+pub struct LocalLlama(Arc<LocalLlamaInner>);
+
+struct LocalLlamaInner {
+    model: LlamaModel,
+    backend: LlamaBackend,
     context_tokens: u32,
 }
 
 impl LocalLlama {
     pub async fn load(config: LocalModelConfig) -> Result<Self, String> {
         tokio::task::spawn_blocking(move || {
-            let backend = LlamaBackend::init().map_err(|error| error.to_string())?;
+            let mut backend = LlamaBackend::init().map_err(|error| error.to_string())?;
+            backend.void_logs();
             let params = LlamaModelParams::default().with_n_gpu_layers(config.gpu_layers);
             let model = LlamaModel::load_from_file(&backend, &config.path, &params)
                 .map_err(|error| error.to_string())?;
-            Ok(Self {
-                backend: Arc::new(backend),
-                model: Arc::new(model),
+            Ok(Self(Arc::new(LocalLlamaInner {
+                model,
+                backend,
                 context_tokens: config.context_tokens,
-            })
+            })))
         })
         .await
         .map_err(|error| error.to_string())?
+    }
+}
+
+fn ensure_reasoning_mode_supported(mode: ReasoningMode) -> Result<(), GenerationError> {
+    match mode {
+        ReasoningMode::Auto => Ok(()),
+        ReasoningMode::Disabled | ReasoningMode::Enabled => Err(GenerationError::InvalidRequest(
+            "Explicit reasoning control is unsupported by this llama.cpp chat-template API; use reasoning=auto",
+        )),
     }
 }
 
@@ -76,6 +89,8 @@ fn produce(
     sender: tokio::sync::mpsc::Sender<GenerationEvent>,
 ) -> Result<(), GenerationError> {
     request.validate()?;
+    ensure_reasoning_mode_supported(request.options.reasoning)?;
+    let engine = &engine.0;
     let prompt = prompt_for_model(&engine.model, &request)?;
     let tokens = engine.model.vocab().tokenize(prompt.as_bytes(), true, true);
     let output_limit = request.options.max_output_tokens;
@@ -139,6 +154,7 @@ fn produce(
         distribution
     };
     let mut decoder = Utf8Decoder::default();
+    let mut splitter = ReasoningSplitter::default();
     let mut structured = StructuredOutput::new(request.format.clone());
     let mut finished = false;
     let mut finish_reason = "output_limit";
@@ -155,15 +171,15 @@ fn produce(
         let piece = engine.model.vocab().token_to_piece(token, false, None);
         let mut completed_structured = false;
         if let Some(text) = decoder.push(&piece)? {
-            if request.format != GenerationFormat::Text {
-                completed_structured = structured.append(&text);
-            }
-            if !text.is_empty()
-                && sender
-                    .blocking_send(GenerationEvent::Content(text))
-                    .is_err()
-            {
-                return Err(GenerationError::Cancelled);
+            for event in splitter.push(&text) {
+                if let GenerationEvent::Content(content) = &event {
+                    if request.format != GenerationFormat::Text {
+                        completed_structured |= structured.append(content);
+                    }
+                }
+                if sender.blocking_send(event).is_err() {
+                    return Err(GenerationError::Cancelled);
+                }
             }
         }
         if completed_structured {
@@ -194,10 +210,31 @@ fn produce(
             "Invalid model UTF-8 output".into(),
         ));
     }
+    for event in splitter.finish().map_err(|message| {
+        GenerationError::Backend(message.into())
+    })? {
+        if sender.blocking_send(event).is_err() {
+            return Err(GenerationError::Cancelled);
+        }
+    }
     if sender.blocking_send(GenerationEvent::Complete).is_err() {
         return Err(GenerationError::Cancelled);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod reasoning_mode_tests {
+    use super::*;
+
+    #[test]
+    fn explicit_reasoning_modes_never_silently_fall_back() {
+        assert!(ensure_reasoning_mode_supported(ReasoningMode::Auto).is_ok());
+        for mode in [ReasoningMode::Disabled, ReasoningMode::Enabled] {
+            let error = ensure_reasoning_mode_supported(mode).unwrap_err();
+            assert!(error.to_string().contains("unsupported"));
+        }
+    }
 }
 
 impl GenerationBackend for LocalLlama {

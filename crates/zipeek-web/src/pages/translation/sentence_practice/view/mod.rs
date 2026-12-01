@@ -2,7 +2,6 @@ mod progress;
 use yew::prelude::*;
 use zipeek_core::sentence_tiles::is_complete;
 
-use crate::services::translation_instance::canonical_tile_positions;
 
 use crate::components::{
     AiStreamProgress, SentenceWordBank, ThemedBackground, TranslationFeedback,
@@ -126,10 +125,6 @@ pub(super) fn render(state: &TranslationController, actions: Callbacks) -> Html 
                         </div>
                         <SentenceWordBank
                             words={sentence.word_bank.clone()}
-                            solution_positions={canonical_tile_positions(
-                                &sentence.word_bank,
-                                &sentence.solution,
-                            )}
                             target_language={if sentence.direction == "en-to-zh" { "zh" } else { "en" }}
                             order={state.session.bank_order.clone()}
                             selected={state.session.selected_tiles.clone()}

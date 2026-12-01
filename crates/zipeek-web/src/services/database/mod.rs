@@ -14,6 +14,7 @@ mod stroke_queries;
 mod stroke_reference;
 mod word_queries;
 pub use stroke_reference::GlyphReference;
+pub use stroke_queries::RecognitionStrokeReference;
 
 pub use browse_queries::{BrowseField, BrowseSearch};
 pub(crate) use debug_queries::{

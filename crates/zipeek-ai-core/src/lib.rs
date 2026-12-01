@@ -27,10 +27,19 @@ pub struct ChatMessage {
     pub content: String,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ReasoningMode {
+    #[default]
+    Auto,
+    Disabled,
+    Enabled,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct GenerationOptions {
     pub max_output_tokens: u32,
     pub temperature: f32,
+    pub reasoning: ReasoningMode,
 }
 
 impl Default for GenerationOptions {
@@ -38,6 +47,7 @@ impl Default for GenerationOptions {
         Self {
             max_output_tokens: 512,
             temperature: 0.2,
+            reasoning: ReasoningMode::Auto,
         }
     }
 }
@@ -97,6 +107,7 @@ impl GenerationRequest {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GenerationEvent {
     Content(String),
+    Reasoning(String),
     Complete,
 }
 

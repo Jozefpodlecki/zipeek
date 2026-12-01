@@ -28,8 +28,8 @@ fn session_restoring() -> Html {
             class="mx-auto flex max-w-lg flex-col items-center gap-4 rounded-2xl border border-line bg-surface p-8 text-center"
         >
             <span class="loading-spinner" aria-hidden="true" />
-            <h2 class="font-semibold">{"Restoring your practice"}</h2>
-            <p class="text-sm text-muted">{"Checking your saved session and preparing the next exercise…"}</p>
+            <h2 class="font-semibold">{"Loading practice"}</h2>
+            <p class="text-sm text-muted">{"Preparing your session…"}</p>
         </section>
     }
 }

@@ -1,4 +1,5 @@
 use yew::prelude::*;
+use web_sys::HtmlInputElement;
 use zipeek_exercises::practice_draft::TranslationDirection;
 
 use crate::reducers::practice_setup_flow::PracticeSetupAction;
@@ -6,6 +7,8 @@ use crate::reducers::practice_setup_flow::PracticeSetupAction;
 #[derive(Properties, PartialEq)]
 pub(super) struct TranslationSettingsProps {
     pub direction: TranslationDirection,
+    pub show_pinyin: bool,
+    pub highlight_boundary_words: bool,
     pub on_action: Callback<PracticeSetupAction>,
 }
 
@@ -42,6 +45,22 @@ pub(super) fn translation_settings(props: &TranslationSettingsProps) -> Html {
                     }
                 })}
             </fieldset>
+            <label class="mt-5 flex min-h-11 items-center justify-between gap-4 text-sm text-ink">
+                <span>{"Show pinyin beneath Chinese source sentences"}</span>
+                <input type="checkbox" class="size-5 accent-brand-action" checked={props.show_pinyin}
+                    onchange={{let action = props.on_action.clone(); Callback::from(move |event: Event| {
+                        let input: HtmlInputElement = event.target_unchecked_into();
+                        action.emit(PracticeSetupAction::SetTranslationShowPinyin(input.checked()));
+                    })}} />
+            </label>
+            <label class="mt-3 flex min-h-11 items-center justify-between gap-4 text-sm text-ink">
+                <span>{"Highlight first and last words"}</span>
+                <input type="checkbox" class="size-5 accent-brand-action" checked={props.highlight_boundary_words}
+                    onchange={{let action = props.on_action.clone(); Callback::from(move |event: Event| {
+                        let input: HtmlInputElement = event.target_unchecked_into();
+                        action.emit(PracticeSetupAction::SetTranslationHighlightBoundaryWords(input.checked()));
+                    })}} />
+            </label>
         </section>
     }
 }

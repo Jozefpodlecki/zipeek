@@ -45,8 +45,7 @@ impl Packetizer {
             return None;
         }
         let count = self.pcm.len().min(FRAME_SAMPLES);
-        let mut frame = Vec::with_capacity(count * 2 + 1);
-        frame.push(3);
+        let mut frame = Vec::with_capacity(count * 2);
         for sample in self.pcm.drain(..count) {
             frame.extend_from_slice(&sample.to_le_bytes());
         }
@@ -63,9 +62,8 @@ mod tests {
         packetizer.append(&vec![0.25; 48_000]);
         let mut bytes = 0;
         while let Some(packet) = packetizer.take_packet(true) {
-            assert_eq!(packet[0], 3);
-            assert!(packet.len() <= 3_201);
-            bytes += packet.len() - 1;
+            assert!(packet.len() <= 3_200);
+            bytes += packet.len();
         }
         assert!((bytes / 2).abs_diff(16_000) <= 1);
     }

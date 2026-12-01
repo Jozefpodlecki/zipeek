@@ -9,7 +9,6 @@ use super::DbError;
 use super::error::js_error;
 use super::personal_history::HistoryLock;
 use super::personal_storage::{PersonalDatabase, finish_session};
-use super::prepared::execute_prepared;
 use super::session::DbSession;
 
 mod queries;
@@ -91,8 +90,7 @@ async fn read_checkpoint(
 ) -> Result<SimulationCheckpoint, DbError> {
     let params = Array::new();
     params.push(&JsValue::from_str(run_id));
-    let value = execute_prepared(
-        &session.connection,
+    let value = session.connection.execute_prepared(
         READ_CHECKPOINT,
         &params,
         "Reading simulator checkpoint",
@@ -140,8 +138,7 @@ async fn save_locked(
             params.push(&JsValue::from_str(run_id));
             params.push(&JsValue::from_f64(revision as f64));
             params.push(&JsValue::from_str(&payload(run_id, revision)));
-            execute_prepared(
-                transaction.connection(),
+            transaction.connection().execute_prepared(
                 UPSERT_CHECKPOINT,
                 &params,
                 "Writing simulator revision",

@@ -16,6 +16,7 @@ use zipeek_core::practice::ExerciseVariant;
 impl PracticeSession {
     pub fn validate(&self) -> Result<(), PracticeSessionError> {
         if !valid_session_id(&self.id)
+            || self.matching_mistake_tolerance > 2
             || self.revision == u64::MAX
             || self.steps.is_empty()
             || self.steps.len() > 1_000
@@ -184,7 +185,6 @@ impl PracticeSession {
                     }
                 })
                 || (step.generated_instance.is_some() && step.generation_attempt == 0)
-                || (step.generation_attempt > 3)
                 || (matches!(
                     &step.readiness,
                     ExerciseReadiness::Generating | ExerciseReadiness::Failed(_)

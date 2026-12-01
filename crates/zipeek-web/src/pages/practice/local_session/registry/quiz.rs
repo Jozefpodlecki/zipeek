@@ -58,6 +58,7 @@ impl ExerciseDefinition for QuizDefinition {
                         _ => None,
                     })}
                     pair_count={pair_count}
+                    matching_mistake_tolerance={saved.matching_mistake_tolerance}
                     on_completed={on_finish.clone()}
                     on_assessed={Some(on_assessed)}
                     on_ready_change={Some(context.on_hanzi_ready_change.clone())}

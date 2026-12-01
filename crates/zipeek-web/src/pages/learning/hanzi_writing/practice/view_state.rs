@@ -52,10 +52,7 @@ impl WritingViewState {
                             study.session.total(),
                             reason.message(),
                         ),
-                        None => format!(
-                            "Trace stroke {next} of {} in the highlighted direction.",
-                            study.session.total(),
-                        ),
+                        None => "Draw the highlighted stroke.".to_owned(),
                     }
                 }
             }

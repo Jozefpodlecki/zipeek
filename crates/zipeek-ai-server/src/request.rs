@@ -8,8 +8,9 @@ use axum::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use zipeek_ai_protocol::realtime::RealtimeReasoningMode;
 use zipeek_ai_core::{
-    ChatMessage, ChatRole, GenerationFormat, GenerationOptions, GenerationRequest,
+    ChatMessage, ChatRole, GenerationFormat, GenerationOptions, GenerationRequest, ReasoningMode,
 };
 
 #[derive(Deserialize)]
@@ -19,6 +20,8 @@ pub(super) struct CompletionRequest {
     #[serde(default)]
     stream: bool,
     temperature: Option<f32>,
+    #[serde(default)]
+    reasoning: RealtimeReasoningMode,
     max_tokens: Option<u32>,
     max_completion_tokens: Option<u32>,
     response_format: Option<Value>,
@@ -114,6 +117,11 @@ pub(super) fn validate_request(
     let options = GenerationOptions {
         max_output_tokens: raw.max_completion_tokens.or(raw.max_tokens).unwrap_or(512),
         temperature: raw.temperature.unwrap_or(0.2),
+        reasoning: match raw.reasoning {
+            RealtimeReasoningMode::Auto => ReasoningMode::Auto,
+            RealtimeReasoningMode::Disabled => ReasoningMode::Disabled,
+            RealtimeReasoningMode::Enabled => ReasoningMode::Enabled,
+        },
     };
     let request = GenerationRequest {
         model: raw.model,
@@ -138,11 +146,20 @@ mod tests {
             }],
             stream: true,
             temperature: None,
+            reasoning: RealtimeReasoningMode::Auto,
             max_tokens: None,
             max_completion_tokens: None,
             response_format: None,
         }
     }
+    #[test]
+    fn http_reasoning_mode_reaches_generation_options() {
+        let mut completion = completion("local-gguf");
+        completion.reasoning = RealtimeReasoningMode::Disabled;
+        let (request, _) = validate_request(completion, "local-gguf").unwrap();
+        assert_eq!(request.options.reasoning, ReasoningMode::Disabled);
+    }
+
     #[test]
     fn accepts_only_the_exact_image_scene_schema() {
         let schema = json!({
@@ -182,8 +199,8 @@ mod tests {
                 "sentence_pair",
                 json!({
                     "type":"object", "additionalProperties":false,
-                    "required":["chinese","english"],
-                    "properties":{"chinese":{"type":"string"},"english":{"type":"string"}}
+                    "required":["chinese","english","pinyin"],
+                    "properties":{"chinese":{"type":"string"},"english":{"type":"string"},"pinyin":{"type":"string"}}
                 }),
                 GenerationFormat::SentencePair,
             ),

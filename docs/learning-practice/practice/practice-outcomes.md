@@ -12,6 +12,10 @@ Display an accessible stacked horizontal bar and textual counts for the three ve
 
 Pair counts and streaks remain available within matching games where they have a clear meaning. Translation uses the three verdicts, and handwriting may record accepted, rejected and assisted strokes. A hint or assistance does not automatically confer independent success or mastery.
 
+## Matching assessment policy (approved 2026-12-01)
+
+The global Settings > Learning > Assessment section owns Matching mistake tolerance, not the Matching exercise setup. The default is strict (zero mistakes); users may allow one or two mistakes. A completed Matching round is Correct when its recorded wrong attempts do not exceed its snapshotted allowance, otherwise Partially correct. Unfinished rounds follow existing skip and failure semantics. Preserve the exact raw mistake count and per-item evidence independently of the overall verdict. New sessions snapshot the global setting at launch so subsequent settings changes do not alter an active or saved session. The summary verdict distribution uses theme-aware segments rather than fixed emerald, amber, or rose Tailwind colors. The crane illustrates exercise progress separately from accuracy, and its unfilled layer must remain visible in all themes.
+
 ## Completion and progression
 
 Session progress counts completed exercise slots against the configured session length. The dragon represents durable evidence of acquisition, not completion or exposure, and must be derived from persisted pedagogical evidence rather than an independent counter. Render progress and the dragon as separate, clearly labelled concepts.

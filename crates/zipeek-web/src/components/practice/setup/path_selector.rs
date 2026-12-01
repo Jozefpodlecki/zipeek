@@ -64,10 +64,6 @@ fn practice_path_options(props: &PracticePathOptionsProps) -> Html {
 
     html! {
         <>
-            <p class="text-sm text-muted">
-                {"Choose a practice path to continue to exercises."}
-            </p>
-
             <div class="grid gap-4 md:grid-cols-2">
                 {for paths.into_iter().map(|(is_advanced, title, description, icon)| {
                     let on_select = props.on_select.clone();
@@ -78,12 +74,12 @@ fn practice_path_options(props: &PracticePathOptionsProps) -> Html {
 
                     let element_classes_1 = classes!(
                                 "flex",
-                                "min-h-32",
+                                "min-h-28",
                                 "flex-col",
                                 "items-start",
                                 "gap-3",
                                 "rounded-2xl",
-                                "border-2",
+                                "border",
                                 "bg-surface",
                                 "p-6",
                                 "text-left",
@@ -94,7 +90,7 @@ fn practice_path_options(props: &PracticePathOptionsProps) -> Html {
                                 "focus-visible:outline-accent",
                                 "hover:border-accent",
                                 if props.advanced == is_advanced {
-                                    "border-brand-action bg-accent-soft ring-2 ring-brand-action/30 shadow-sm"
+                                    "border-brand-action bg-accent-soft shadow-sm"
                                 } else {
                                     "border-line"
                                 },
@@ -149,7 +145,7 @@ fn saved_practice_profiles(props: &SavedPracticeProfilesProps) -> Html {
     let content = match &props.profiles {
         Ok(profiles) if profiles.is_empty() => html! {
             <p class="text-sm text-muted">
-                {"No saved profiles. Configure Practice and save a profile on the Summary step."}
+                {"No saved profiles yet."}
             </p>
         },
 

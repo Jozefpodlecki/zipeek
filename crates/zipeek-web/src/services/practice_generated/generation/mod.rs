@@ -8,7 +8,7 @@ mod vocabulary;
 
 use super::GeneratedInstance;
 use crate::pages::practice::vocabulary_exercises::load_words;
-use error::GenerationError;
+pub(crate) use error::GenerationError;
 use request::GenerationKind;
 use vocabulary::sentence_vocabulary;
 
@@ -17,10 +17,8 @@ pub(crate) use request::{GenerationRequest, GenerationServices};
 pub(crate) async fn prepare(
     request: GenerationRequest<'_>,
     services: GenerationServices<'_>,
-) -> Result<String, String> {
-    generate(request, services)
-        .await
-        .map_err(|error| error.to_string())
+) -> Result<String, GenerationError> {
+    generate(request, services).await
 }
 
 async fn generate(

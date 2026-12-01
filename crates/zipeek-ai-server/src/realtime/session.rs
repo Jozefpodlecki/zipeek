@@ -1,18 +1,19 @@
 use std::time::Duration;
 
-use axum::extract::ws::{Message, WebSocket};
-use futures_util::{SinkExt, StreamExt};
+use axum::extract::ws::WebSocket;
 use tokio::sync::mpsc;
 use zipeek_ai_core::GenerationCancellation;
 use zipeek_ai_protocol::realtime::{ClientFrame, ServerFrame};
 
 use crate::AiServer;
 
-use super::generation::{spawn_generation, WorkerEvent};
+use super::{
+    connection::{ConnectionError, RealtimeConnection},
+    generation::{spawn_generation, WorkerEvent},
+};
 
 pub(super) const MAX_PENDING_EVENTS: usize = 32;
 const MAX_IDLE: Duration = Duration::from_secs(120);
-const SEND_TIMEOUT: Duration = Duration::from_secs(15);
 
 struct ActiveRequest {
     id: String,
@@ -30,16 +31,8 @@ impl Drop for CancelOnDrop {
     }
 }
 
-async fn send_frame(socket: &mut WebSocket, frame: ServerFrame) -> bool {
-    let Ok(encoded) = serde_json::to_string(&frame) else {
-        return false;
-    };
-    tokio::time::timeout(SEND_TIMEOUT, socket.send(Message::Text(encoded.into())))
-        .await
-        .is_ok_and(|result| result.is_ok())
-}
-
-pub(super) async fn session(mut socket: WebSocket, server: AiServer) {
+pub(super) async fn session(socket: WebSocket, server: AiServer) {
+    let mut connection = RealtimeConnection::new(socket);
     let (sender, mut receiver) = mpsc::channel::<WorkerEvent>(MAX_PENDING_EVENTS);
     let mut active = CancelOnDrop(None);
     loop {
@@ -57,6 +50,14 @@ pub(super) async fn session(mut socket: WebSocket, server: AiServer) {
                             continue;
                         }
                         ServerFrame::Delta { request_id: id, text }
+                    }
+                    WorkerEvent::Reasoning { id, text } => {
+                        if active.0.as_ref().is_none_or(|current| {
+                            current.id != id || current.cancellation.is_cancelled()
+                        }) {
+                            continue;
+                        }
+                        ServerFrame::ReasoningDelta { request_id: id, text }
                     }
                     WorkerEvent::Finished { id, result, completed, has_content } => {
                         if active.0.as_ref().is_none_or(|current| current.id != id) {
@@ -89,80 +90,76 @@ pub(super) async fn session(mut socket: WebSocket, server: AiServer) {
                         }
                     }
                 };
-                if !send_frame(&mut socket, frame).await {
+                if connection.send_frame(&frame).await.is_err() {
                     break;
                 }
             }
-            message = socket.next() => {
-                let Some(Ok(message)) = message else {
-                    break;
-                };
-                let text = match message {
-                    Message::Text(text) => text,
-                    Message::Close(_) | Message::Binary(_) => break,
-                    _ => continue,
-                };
-                let Ok(frame) = ClientFrame::parse(&text) else {
-                    break;
+            message = connection.recv_frame() => {
+                let frame = match message {
+                    Ok(Some(frame)) => frame,
+                    Ok(None) => break,
+                    Err(error) => {
+                        eprintln!("[ai-server] realtime receive failed: {error}");
+                        if matches!(
+                            error,
+                            ConnectionError::InvalidFrame(_) | ConnectionError::TextFrame
+                        ) {
+                            if let Err(close_error) = connection.close_invalid_frame().await {
+                                eprintln!("[ai-server] realtime close failed: {close_error}");
+                            }
+                        }
+                        break;
+                    }
                 };
                 match frame {
                     ClientFrame::Ping { request_id } => {
-                        if !send_frame(&mut socket, ServerFrame::Pong { request_id }).await {
+                        if connection.send_frame(&ServerFrame::Pong { request_id }).await.is_err() {
                             break;
                         }
                     }
                     ClientFrame::Cancel { request_id } => {
-                        if let Some(current) = active.0.as_mut() {
-                            if current.id == request_id {
+                        let matching = active
+                            .0
+                            .as_ref()
+                            .is_some_and(|current| current.id == request_id);
+                        if matching {
+                            if let Some(current) = active.0.as_mut() {
                                 current.user_cancelled = true;
                                 current.cancellation.cancel();
-                            } else if !send_frame(
-                                &mut socket,
-                                ServerFrame::Failed {
-                                    request_id,
-                                    message: "request is not active".into(),
-                                },
-                            )
-                            .await
-                            {
-                                break;
                             }
-                        } else if !send_frame(
-                                &mut socket,
-                                ServerFrame::Failed {
-                                    request_id,
-                                    message: "request is not active".into(),
-                                },
-                            )
+                        } else if connection
+                            .send_frame(&ServerFrame::Failed {
+                                request_id,
+                                message: "request is not active".into(),
+                            })
                             .await
-                            {
-                                break;
-                            }
+                            .is_err()
+                        {
+                            break;
+                        }
                     }
                     ClientFrame::Start { request_id, request } => {
                         if active.0.is_some() {
-                            if !send_frame(
-                                &mut socket,
-                                ServerFrame::Failed {
+                            if connection
+                                .send_frame(&ServerFrame::Failed {
                                     request_id,
                                     message: "connection already has an active request".into(),
-                                },
-                            )
-                            .await
+                                })
+                                .await
+                                .is_err()
                             {
                                 break;
                             }
                             continue;
                         }
                         let Ok(permit) = server.slots.clone().try_acquire_owned() else {
-                            if !send_frame(
-                                &mut socket,
-                                ServerFrame::Failed {
+                            if connection
+                                .send_frame(&ServerFrame::Failed {
                                     request_id,
                                     message: "model is busy".into(),
-                                },
-                            )
-                            .await
+                                })
+                                .await
+                                .is_err()
                             {
                                 break;
                             }
@@ -174,13 +171,12 @@ pub(super) async fn session(mut socket: WebSocket, server: AiServer) {
                             cancellation: cancellation.clone(),
                             user_cancelled: false,
                         });
-                        if !send_frame(
-                            &mut socket,
-                            ServerFrame::Started {
+                        if connection
+                            .send_frame(&ServerFrame::Started {
                                 request_id: request_id.clone(),
-                            },
-                        )
-                        .await
+                            })
+                            .await
+                            .is_err()
                         {
                             break;
                         }

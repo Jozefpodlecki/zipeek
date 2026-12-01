@@ -272,13 +272,13 @@ async fn execute_query(session: &DbSession, sql: &str) -> Result<JsValue, DbErro
 async fn execute_prepared(session: &DbSession, sql: &str, token: &str) -> Result<JsValue, DbError> {
     let parameters = Array::new();
     parameters.push(&JsValue::from_str(token));
-    super::prepared::execute_prepared(
-        &session.connection,
+    session.connection.execute_prepared(
         sql,
         &parameters,
         "Executing probe statement",
     )
     .await
+    .map_err(DbError::from)
 }
 
 #[derive(Deserialize)]

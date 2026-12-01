@@ -2,13 +2,15 @@
 
 ## Entry and selection
 
-Write Hanzi is available as a standalone learning activity and as a Practice exercise. Its vocabulary finder supports configured Word Sets and dictionary search by Hanzi, English meaning and Pinyin forms, with visible source identity and keyboard-operable suggestions. An empty Word Set must never make broader dictionary suggestions appear to belong to that set. Relevant Dictionary and Word discovery actions may pass a selected word into the workspace.
+Write Hanzi is available as a standalone learning activity and as a Practice exercise. Its word picker supports searchable Word Sets, filterable set entries and dictionary search by Hanzi, English meaning and Pinyin forms. The list remains visible after choosing a word, highlights the active selection, and supports keyboard navigation. The word-set combobox filters by name and supports Arrow keys and Enter for collections of 100 or more sets. An empty Word Set must never make broader dictionary suggestions appear to belong to that set. Relevant Dictionary and Word discovery actions may pass a selected word into the workspace.
+
+Character Study Sets and Radical Study Sets are a separate persisted source of `StudyItem` glyph identities rather than dictionary Word IDs. A future selector should expose these as an independent source and use a typed writing target; it must not manufacture Word entries or conflate radical IDs with dictionary IDs. Character/Radical set browsing is not part of this WIP implementation.
 
 ## Writing workspace
 
 Canonical stroke paths and medians are loaded per character from the ready dictionary database through the injected query service. The generator imports the original checksum-pinned Hanzi Writer JSON files; the browser does not download a combined character-reference JSON bundle. Missing or invalid database references retain the explicit unavailable/retry behavior and cannot count as successful writing.
 
-The learner traces characters using pointer or touch input against canonical reference geometry. Show clear success, rejection and reference-loading errors, without accepting a missing or corrupt reference as completed handwriting. Preserve a stable drawing area during completion and responsive resize. Undo, guidance and Watch replay must not leave stale strokes or interfere with active input.
+The learner traces characters using pointer or touch input against canonical reference geometry. Show clear success, rejection and reference-loading errors, without accepting a missing or corrupt reference as completed handwriting. Preserve a stable drawing area during completion and responsive resize. The standalone Write Hanzi page uses a wider word picker and equal-height desktop columns; the active word has pinyin on the next line and compact previous/next character navigation. Canvas fill, guide, active-ink and stroke completion colors derive from theme tokens instead of fixed blues. Undo, guidance and Watch replay must not leave stale strokes or interfere with active input.
 
 Practice options include guidance (`none`, `start_cue`, `full_guide`), optional stroke-order playback, independent Pinyin and meaning display, and manual word pronunciation when supported. Assistance after repeated failed attempts must be distinguishable from independently accepted strokes. A completed assisted stroke is not automatically mastery evidence.
 

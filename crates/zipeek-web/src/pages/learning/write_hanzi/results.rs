@@ -44,48 +44,8 @@ pub(super) fn visible_words(props: &VocabularyResultsProps) -> Vec<Word> {
 #[function_component(VocabularyResults)]
 pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
     if !props.expanded {
-        if let Some(word) = &props.selected {
-            return html! {
-                <div
-                    class="rounded-xl border border-line bg-raised p-3 space-y-2"
-                    data-write-hanzi-selection=""
-                >
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-medium text-muted">
-                            {"Selected word"}
-                        </span>
-                        <button
-                            type="button"
-                            onclick={props.on_open.clone()}
-                            class="rounded-md px-2 py-1 text-xs text-accent hover:bg-surface focus-visible:outline-none"
-                        >
-                            {"Change"}
-                        </button>
-                    </div>
-
-                    <div class="flex flex-wrap items-baseline gap-2">
-                        <strong lang="zh-Hans" class="text-2xl">
-                            {&word.simplified}
-                        </strong>
-                        <span class="text-sm text-accent">
-                            {&word.pinyin}
-                        </span>
-                    </div>
-
-                    <p class="text-xs text-muted">
-                        {word
-                            .english
-                            .as_deref()
-                            .unwrap_or("Meaning unavailable")
-                            .replace('|', " · ")}
-                    </p>
-                </div>
-            };
-        }
-
         return Html::default();
     }
-
     if props.mode == "search" && props.query.trim() != props.submitted.trim() {
         return html! {
             <p role="status" class="text-sm text-muted">
@@ -125,11 +85,12 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
             </p>
         },
 
+        Some(Ok(_)) if matches.is_empty() && props.mode == "search" && props.query.trim().is_empty() => Html::default(),
         Some(Ok(_)) if matches.is_empty() => {
             let message = if props.mode == "sets" {
                 "No matching words in this set."
             } else if props.query.trim().is_empty() {
-                "Enter English, Hanzi or Pinyin to search."
+                ""
             } else {
                 "No matching dictionary entries found."
             };
@@ -143,15 +104,9 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
 
         Some(Ok(_)) => html! {
             <div
-                class="min-h-0 space-y-2 overflow-y-auto overscroll-contain"
+                class="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain"
                 aria-label="Available Chinese words"
             >
-                <div class="flex items-center justify-between gap-2 text-xs text-muted">
-                    <span>{"Suggestions"}</span>
-                    <span>
-                        {format!("Showing {} of {}", matches.len(), total_matches)}
-                    </span>
-                </div>
 
                 <ul
                     id="write-hanzi-suggestions"
@@ -184,17 +139,11 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
                             "transition-colors",
                             "motion-reduce:transition-none",
                             "focus-visible:outline-none",
-                            if active {
-                                "border-accent/70"
-                            } else {
-                                "border-line"
-                            },
-                            if active {
-                                "bg-brand-action/15"
-                            } else {
-                                "bg-raised"
-                            },
-                            (!active).then_some("hover:border-accent/40"),
+                            if selected { "border-accent" } else if active { "border-accent/70" } else { "border-line" },
+                            if selected { "bg-accent-soft" } else if active { "bg-brand-action/15" } else { "bg-raised" },
+                            selected.then_some("ring-1"),
+                            selected.then_some("ring-accent"),
+                            (!selected && !active).then_some("hover:border-accent/40"),
                         );
 
                         let badges = [
@@ -231,11 +180,6 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
                                             {&word.pinyin}
                                         </span>
 
-                                        if selected {
-                                            <span class="text-[10px] text-accent">
-                                                {"Selected"}
-                                            </span>
-                                        }
                                     </span>
 
                                     <span class="block line-clamp-2 text-xs text-muted">
@@ -261,10 +205,7 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
                         onclick={props.on_more.clone()}
                         class="w-full rounded-lg border border-line bg-raised py-2 text-sm text-accent hover:border-accent/50"
                     >
-                        {format!(
-                            "Show more ({} remaining)",
-                            total_matches - matches.len()
-                        )}
+                        {"More results"}
                     </button>
                 }
             </div>

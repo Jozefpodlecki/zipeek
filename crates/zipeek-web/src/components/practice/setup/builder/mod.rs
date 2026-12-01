@@ -9,6 +9,8 @@ pub struct PracticeBuilderProps {
     pub draft: PracticeDraft,
     pub active_tab: &'static str,
     pub advanced: bool,
+    #[prop_or_default]
+    pub active_skill: Option<&'static str>,
     pub on_toggle: Callback<&'static str>,
     pub on_tab: Callback<&'static str>,
     pub section: ExerciseStage,
@@ -20,6 +22,7 @@ pub fn builder(props: &PracticeBuilderProps) -> Html {
         return html! { <ExerciseSelector
             draft={props.draft.clone()}
             advanced={props.advanced}
+            active_skill={props.active_skill}
             on_toggle={props.on_toggle.clone()}
         /> };
     }

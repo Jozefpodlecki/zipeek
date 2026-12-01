@@ -5,6 +5,7 @@ use tokio::{
     net::{TcpListener, TcpStream},
 };
 use zipeek_tts_stt::{server::SpeechServer, speech::Speech};
+use zipeek_tts_stt_client::live_protocol::{LiveClientFrame, LiveServerFrame};
 
 fn speech_without_models() -> Speech {
     Speech::with_paths(
@@ -79,13 +80,13 @@ async fn websocket_connects_and_rejects_no_speech_without_model() {
     let result = handshake(&mut stream, &host, "http://localhost:1420").await;
     assert!(result.starts_with("HTTP/1.1 101"), "{result}");
     assert_eq!(
-        message(&mut stream).await,
-        vec![0x81, 0x80, 0x3e, 0, 0, 30, 0, 1]
+        postcard::from_bytes::<LiveServerFrame>(&message(&mut stream).await).unwrap(),
+        LiveServerFrame::Connected { sample_rate: 16_000, max_seconds: 30, channels: 1 }
     );
-    send_binary(&mut stream, &[1, 0x80, 0x3e, 0, 0]).await;
-    assert_eq!(message(&mut stream).await, vec![0x82]);
-    send_binary(&mut stream, &[2]).await;
-    assert_eq!(message(&mut stream).await, vec![0x85, 1]);
+    send_binary(&mut stream, &postcard::to_allocvec(&LiveClientFrame::Start { sample_rate: 16_000 }).unwrap()).await;
+    assert_eq!(postcard::from_bytes::<LiveServerFrame>(&message(&mut stream).await).unwrap(), LiveServerFrame::Ready);
+    send_binary(&mut stream, &postcard::to_allocvec(&LiveClientFrame::Finish).unwrap()).await;
+    assert_eq!(postcard::from_bytes::<LiveServerFrame>(&message(&mut stream).await).unwrap(), LiveServerFrame::Error { code: 1 });
     drop(stream);
     server.shutdown().await.unwrap();
 }
@@ -117,9 +118,9 @@ async fn websocket_rejects_audio_before_start() {
             .await
             .starts_with("HTTP/1.1 101")
     );
-    assert_eq!(message(&mut stream).await[0], 0x81);
-    send_binary(&mut stream, &[3, 0, 0]).await;
-    assert_eq!(message(&mut stream).await, vec![0x85, 5]);
+    assert!(matches!(postcard::from_bytes::<LiveServerFrame>(&message(&mut stream).await).unwrap(), LiveServerFrame::Connected { .. }));
+    send_binary(&mut stream, &postcard::to_allocvec(&LiveClientFrame::Audio(vec![0, 0])).unwrap()).await;
+    assert_eq!(postcard::from_bytes::<LiveServerFrame>(&message(&mut stream).await).unwrap(), LiveServerFrame::Error { code: 5 });
     drop(stream);
     server.shutdown().await.unwrap();
 }
@@ -137,9 +138,9 @@ async fn websocket_rejects_invalid_sample_rate() {
             .await
             .starts_with("HTTP/1.1 101")
     );
-    assert_eq!(message(&mut stream).await[0], 0x81);
-    send_binary(&mut stream, &[1, 0x80, 0xbb, 0, 0]).await;
-    assert_eq!(message(&mut stream).await, vec![0x85, 5]);
+    assert!(matches!(postcard::from_bytes::<LiveServerFrame>(&message(&mut stream).await).unwrap(), LiveServerFrame::Connected { .. }));
+    send_binary(&mut stream, &postcard::to_allocvec(&LiveClientFrame::Start { sample_rate: 48_000 }).unwrap()).await;
+    assert_eq!(postcard::from_bytes::<LiveServerFrame>(&message(&mut stream).await).unwrap(), LiveServerFrame::Error { code: 5 });
     drop(stream);
     server.shutdown().await.unwrap();
 }

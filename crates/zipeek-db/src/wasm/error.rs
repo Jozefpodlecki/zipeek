@@ -3,10 +3,8 @@ use crate::EvidenceError;
 use super::bundle::BaseBundleError;
 use super::manifest::DictionaryManifestError;
 
-use js_sys::Reflect;
 
 use thiserror::Error;
-use wasm_bindgen::JsValue;
 
 #[derive(Debug, Error)]
 pub enum DuckDbError {
@@ -22,8 +20,6 @@ pub enum DuckDbError {
     Query(String),
     #[error("DuckDB statement cleanup failed: {0}")]
     StatementCleanup(String),
-    #[error("DuckDB query and cleanup failed: query: {query}; cleanup: {cleanup}")]
-    QueryAndCleanup { query: String, cleanup: String },
     #[error("DuckDB operation timed out: {0}")]
     Timeout(String),
     #[error("DuckDB shutdown failed: {0}")]
@@ -36,6 +32,8 @@ pub enum DbError {
     DuckDb(#[from] DuckDbError),
     #[error(transparent)]
     Evidence(#[from] EvidenceError),
+    #[error(transparent)]
+    Interop(#[from] super::js_interop::JsInteropError),
     #[error("{operation}: {message}")]
     Operation {
         operation: &'static str,
@@ -43,32 +41,20 @@ pub enum DbError {
     },
     #[error("Cannot decode database response: {0}")]
     Decode(String),
-    #[error("DuckDB connection cannot begin a transaction while active or unusable")]
-    TransactionUnavailable,
-    #[error("Failed to begin DuckDB transaction: {source}")]
-    TransactionBegin { source: Box<DbError> },
-    #[error("Failed to commit DuckDB transaction: {source}")]
-    TransactionCommit { source: Box<DbError> },
-    #[error("Failed to roll back DuckDB transaction: {source}")]
-    TransactionRollback { source: Box<DbError> },
-    #[error("Transaction failed: {operation}; rollback also failed: {rollback}")]
-    TransactionCleanup {
-        operation: Box<DbError>,
-        rollback: Box<DbError>,
-    },
+    #[error(transparent)]
+    Transaction(#[from] super::duckdb_api::TransactionError),
+    #[error(transparent)]
+    Prepared(#[from] super::duckdb_api::PreparedError),
+    #[error(transparent)]
+    Transport(#[from] super::transport::DictionaryTransportError),
     #[error(transparent)]
     Manifest(#[from] DictionaryManifestError),
     #[error(transparent)]
     Bundle(#[from] BaseBundleError),
 }
 
-pub(super) fn js_error(operation: &'static str, value: JsValue) -> DbError {
-    let message = Reflect::get(&value, &"message".into())
-        .ok()
-        .and_then(|message| message.as_string())
-        .or_else(|| value.as_string())
-        .unwrap_or_else(|| format!("{value:?}"));
-    DbError::Operation { operation, message }
+pub(super) fn js_error(operation: &'static str, value: wasm_bindgen::JsValue) -> DbError {
+    super::js_interop::JsInteropError::new(operation, value).into()
 }
 
 #[cfg(test)]
@@ -76,12 +62,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn duckdb_error_preserves_both_failure_phases() {
-        let error = DbError::from(DuckDbError::QueryAndCleanup {
-            query: "syntax".into(),
-            cleanup: "worker disconnected".into(),
-        });
+    fn duckdb_error_is_retained_at_public_boundary() {
+        let error = DbError::from(DuckDbError::Query("syntax".into()));
         assert!(error.to_string().contains("syntax"));
-        assert!(error.to_string().contains("worker disconnected"));
     }
 }

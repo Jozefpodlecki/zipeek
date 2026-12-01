@@ -1,7 +1,8 @@
 use thiserror::Error;
+use crate::services::practice_generated::models::GeneratedInstanceError;
 
 #[derive(Debug, Error)]
-pub(super) enum GenerationError {
+pub(crate) enum GenerationError {
     #[error("No generator is registered for this exercise")]
     UnsupportedExercise,
 
@@ -12,7 +13,7 @@ pub(super) enum GenerationError {
     Workflow(String),
 
     #[error("Generated content failed validation: {0}")]
-    InvalidOutput(String),
+    InvalidOutput(#[from] GeneratedInstanceError),
 
     #[error("Could not serialize generated exercise: {0}")]
     Serialization(#[from] serde_json::Error),

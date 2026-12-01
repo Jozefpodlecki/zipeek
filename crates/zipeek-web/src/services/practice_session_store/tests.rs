@@ -106,11 +106,6 @@ fn stored_session_validation_rejects_corrupt_completion_and_generation_metadata(
     );
 
     let mut corrupted = original.clone();
-    corrupted.steps[0].generation_attempt = 4;
-    assert_eq!(
-        corrupted.validate(),
-        Err(PracticeSessionError::InvalidStoredSession)
-    );
 
     let mut corrupted = original.clone();
     corrupted.steps[0].id = "different".to_owned();
@@ -647,8 +642,9 @@ fn restoring_an_interrupted_request_does_not_consume_an_unstarted_retry() {
     assert!(session.recover_interrupted_generation());
     assert!(matches!(
         session.current_step().unwrap().readiness,
-        ExerciseReadiness::Failed(_)
+        ExerciseReadiness::Queued
     ));
+    assert_eq!(session.start_generation(&id), Ok(4));
     session.validate().unwrap();
 }
 
@@ -670,10 +666,7 @@ fn corrupted_generation_statuses_cannot_be_restored() {
     session.steps[0].generation_attempt = 1;
     session.validate().unwrap();
     session.steps[0].generation_attempt = 4;
-    assert_eq!(
-        session.validate(),
-        Err(PracticeSessionError::InvalidStoredSession)
-    );
+    session.validate().unwrap();
     session.steps[0].generation_attempt = 1;
     session.steps[0].readiness = ExerciseReadiness::Failed(String::new());
     assert_eq!(
@@ -851,6 +844,29 @@ fn stale_generation_results_cannot_override_new_attempts() {
             .iter()
             .any(|step| step.generated_instance.is_some())
     );
+}
+
+#[test]
+fn failed_generation_can_be_retried_beyond_three_attempts() {
+    let mut session = session();
+    let step_id = session
+        .steps
+        .iter()
+        .find(|step| matches!(&step.readiness, ExerciseReadiness::Queued))
+        .unwrap()
+        .id
+        .clone();
+    for expected_attempt in 1..=5 {
+        let attempt = session.start_generation(&step_id).unwrap();
+        assert_eq!(attempt, expected_attempt);
+        session
+            .generation_failed(&step_id, attempt, "offline".to_owned())
+            .unwrap();
+        session.validate().unwrap();
+        session.retry_generation(&step_id).unwrap();
+    }
+    assert_eq!(session.start_generation(&step_id), Ok(6));
+    session.validate().unwrap();
 }
 
 #[test]
@@ -1845,3 +1861,17 @@ fn matching_and_multiple_choice_configurations_cannot_be_interchanged() {
     assert_eq!(saved.validate(), Err(PracticeSessionError::InvalidStoredSession));
 }
 
+
+#[test]
+fn matching_assessment_policy_is_snapshotted_and_validated() {
+    let mut saved = session();
+    assert_eq!(saved.matching_mistake_tolerance, 0);
+    saved.matching_mistake_tolerance = 2;
+    saved.validate().unwrap();
+    let encoded = serde_json::to_string(&saved).unwrap();
+    let restored: PracticeSession = serde_json::from_str(&encoded).unwrap();
+    assert_eq!(restored.matching_mistake_tolerance, 2);
+    restored.validate().unwrap();
+    saved.matching_mistake_tolerance = 3;
+    assert_eq!(saved.validate(), Err(PracticeSessionError::InvalidStoredSession));
+}

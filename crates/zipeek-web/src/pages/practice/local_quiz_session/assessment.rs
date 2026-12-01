@@ -7,6 +7,7 @@ pub(super) fn evaluate(
     question: &QuizRound,
     interaction: &QuizInteractionState,
     mode: LocalQuizMode,
+    matching_mistake_tolerance: u8,
 ) -> Option<ExerciseAssessment> {
     Some(match mode {
         LocalQuizMode::MultipleChoice => {
@@ -35,7 +36,7 @@ pub(super) fn evaluate(
             }
             let mistakes = interaction.wrong_attempts.min(u16::MAX as u32) as u16;
             ExerciseAssessment {
-                verdict: ExerciseVerdict::Correct,
+                verdict: matching_verdict(interaction.wrong_attempts, matching_mistake_tolerance),
                 attempts: (question.words.len() as u32)
                     .saturating_add(interaction.wrong_attempts)
                     .clamp(1, u16::MAX as u32) as u16,
@@ -63,4 +64,36 @@ fn item_evidence(question: &QuizRound, interaction: &QuizInteractionState, mode:
             attempts:mistakes.saturating_add(1),mistakes,hints:0,assisted:false,
         }
     }).collect()
+}
+
+fn matching_verdict(mistakes: u32, tolerance: u8) -> ExerciseVerdict {
+    if mistakes <= u32::from(tolerance.min(2)) {
+        ExerciseVerdict::Correct
+    } else {
+        ExerciseVerdict::PartiallyCorrect
+    }
+}
+
+#[cfg(test)]
+mod matching_policy_tests {
+    use super::*;
+
+    #[test]
+    fn matching_tolerance_applies_only_to_completed_rounds() {
+        for tolerance in 0..=2 {
+            for mistakes in 0..=4 {
+                let expected = if mistakes <= u32::from(tolerance) {
+                    ExerciseVerdict::Correct
+                } else {
+                    ExerciseVerdict::PartiallyCorrect
+                };
+                assert_eq!(matching_verdict(mistakes, tolerance), expected);
+            }
+        }
+    }
+
+    #[test]
+    fn invalid_tolerance_does_not_allow_more_than_two_mistakes() {
+        assert_eq!(matching_verdict(3, u8::MAX), ExerciseVerdict::PartiallyCorrect);
+    }
 }

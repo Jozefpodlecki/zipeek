@@ -164,7 +164,7 @@ mod tests {
             &GenerationFormat::ImageScene
         ));
         assert!(structured_json_complete(
-            r#"{"chinese":"我坐地铁。","english":"I take the subway."}"#,
+            r#"{"chinese":"我坐地铁。","english":"I take the subway.","pinyin":"Wǒ zuò dì tiě."}"#,
             &GenerationFormat::SentencePair
         ));
         assert!(!structured_json_complete(

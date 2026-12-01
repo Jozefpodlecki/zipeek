@@ -212,6 +212,7 @@ pub fn practice_setup() -> Html {
         store: store.clone(),
         exercise_options: flow.exercise_options,
         debug_load_ms: flow.test_duration_ms(),
+        matching_mistake_tolerance: environment.preferences.matching_mistake_tolerance(),
         can_start,
         needs_tts,
         flow: flow.clone(),

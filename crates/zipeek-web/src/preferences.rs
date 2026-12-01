@@ -87,6 +87,7 @@ pub(crate) struct Preferences {
     pub font: String,
     pub character_size: String,
     pub matching_autoplay: bool,
+    pub matching_mistake_tolerance: u8,
     pub learning_history_enabled: bool,
     pub hidden_drawer_items: Vec<String>,
     pub hsk_defaults: HskPreferences,
@@ -104,6 +105,7 @@ impl Default for Preferences {
             font: "system".to_owned(),
             character_size: "normal".to_owned(),
             matching_autoplay: false,
+            matching_mistake_tolerance: 0,
             learning_history_enabled: false,
             hidden_drawer_items: Vec::new(),
             hsk_defaults: HskPreferences::default(),
@@ -324,6 +326,17 @@ impl PreferencesService {
         self.update(|settings| settings.learning_history_enabled = enabled)
     }
 
+    pub(crate) fn matching_mistake_tolerance(&self) -> u8 {
+        self.read().matching_mistake_tolerance.min(2)
+    }
+
+    pub(crate) fn set_matching_mistake_tolerance(&self, tolerance: u8) -> Result<(), String> {
+        if tolerance > 2 {
+            return Err("Matching mistake tolerance must be between 0 and 2".to_owned());
+        }
+        self.update(|settings| settings.matching_mistake_tolerance = tolerance)
+    }
+
     pub(crate) fn matching_autoplay_enabled(&self) -> bool {
         self.read().matching_autoplay
     }
@@ -348,5 +361,20 @@ impl PreferencesService {
 
     pub(crate) fn reset_image_server_url(&self) -> Result<(), String> {
         self.update(|settings| settings.image_server_url = None)
+    }
+}
+
+#[cfg(test)]
+mod matching_assessment_preference_tests {
+    use super::Preferences;
+
+    #[test]
+    fn matching_mistake_tolerance_defaults_to_strict_and_round_trips() {
+        let mut preferences = Preferences::default();
+        assert_eq!(preferences.matching_mistake_tolerance, 0);
+        preferences.matching_mistake_tolerance = 2;
+        let json = serde_json::to_string(&preferences).unwrap();
+        let restored = Preferences::parse(&json).unwrap();
+        assert_eq!(restored.matching_mistake_tolerance, 2);
     }
 }

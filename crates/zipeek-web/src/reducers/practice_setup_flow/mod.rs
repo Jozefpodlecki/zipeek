@@ -102,6 +102,8 @@ pub(crate) enum PracticeSetupAction {
     SetTransformationAnswerMode(AnswerMode),
     SetLength(SessionLength),
     SetTranslationDirection(TranslationDirection),
+    SetTranslationShowPinyin(bool),
+    SetTranslationHighlightBoundaryWords(bool),
     SetHuntDifficulty(HuntDifficulty),
     StartFailed(bool),
     SetCharacterBuilderRetry(bool),
@@ -381,6 +383,12 @@ impl Reducible for PracticeSetupFlow {
             }
             PracticeSetupAction::SetTranslationDirection(direction) => {
                 next.draft.translation.direction = direction;
+            }
+            PracticeSetupAction::SetTranslationShowPinyin(enabled) => {
+                next.exercise_options.translation_show_pinyin = enabled;
+            }
+            PracticeSetupAction::SetTranslationHighlightBoundaryWords(enabled) => {
+                next.exercise_options.translation_highlight_boundary_words = enabled;
             }
             PracticeSetupAction::SetHuntDifficulty(difficulty) => {
                 next.draft.hunt_difficulty = difficulty

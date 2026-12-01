@@ -13,11 +13,13 @@ struct ExerciseConfig {
     description: &'static str,
     icon: IconData,
     tab: &'static str,
+    category: ExerciseCategory,
 }
 
 const EXERCISES: [ExerciseConfig; 19] = [
     ExerciseConfig {
         id: "write-hanzi",
+        category: ExerciseCategory::Characters,
         title: "Write Hanzi",
         description: "Trace vocabulary characters in canonical stroke order.",
         icon: IconData::LUCIDE_PENCIL,
@@ -25,6 +27,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "matching",
+        category: ExerciseCategory::Vocabulary,
         title: "Matching",
         description: "Pair Chinese words with meanings or readings.",
         icon: IconData::LUCIDE_SHUFFLE,
@@ -32,6 +35,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "multiple-choice",
+        category: ExerciseCategory::Vocabulary,
         title: "Multiple choice",
         description: "Choose the correct word or reading.",
         icon: IconData::LUCIDE_GRADUATION_CAP,
@@ -39,6 +43,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "sentence-translation",
+        category: ExerciseCategory::Sentences,
         title: "Sentence translation",
         description: "Translate generated sentences with a word bank.",
         icon: IconData::LUCIDE_BOOK_OPEN,
@@ -46,6 +51,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "story-builder",
+        category: ExerciseCategory::Reading,
         title: "Story Builder",
         description: "Complete gaps in a 5 to 10 sentence AI-generated story.",
         icon: IconData::LUCIDE_BOOK_OPEN,
@@ -53,6 +59,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "reading-comprehension",
+        category: ExerciseCategory::Reading,
         title: "Reading Comprehension",
         description: "Read 5 to 10 sentences and answer a contextual question.",
         icon: IconData::LUCIDE_BOOK_OPEN,
@@ -60,6 +67,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "conversation-practice",
+        category: ExerciseCategory::Listening,
         title: "Conversation Practice",
         description: "Choose replies in a 5 to 10 turn AI-generated dialogue.",
         icon: IconData::LUCIDE_MESSAGE_CIRCLE,
@@ -67,6 +75,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "speaking",
+        category: ExerciseCategory::Listening,
         title: "Pronunciation",
         description: "Record, replay, and improve your Mandarin pronunciation.",
         icon: IconData::LUCIDE_VOLUME_2,
@@ -74,6 +83,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "listening-choice",
+        category: ExerciseCategory::Listening,
         title: "Listening",
         description: "Hear Mandarin audio and choose the correct Hanzi.",
         icon: IconData::LUCIDE_VOLUME_2,
@@ -81,6 +91,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "type",
+        category: ExerciseCategory::Characters,
         title: "Type exercise",
         description: "Type pinyin, Hanzi, or a dictionary meaning using configurable prompts.",
         icon: IconData::LUCIDE_KEYBOARD,
@@ -88,6 +99,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "character-builder",
+        category: ExerciseCategory::Characters,
         title: "Character builder",
         description: "Arrange Hanzi tiles to form a word.",
         icon: IconData::LUCIDE_LAYERS,
@@ -95,6 +107,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "word-mosaics",
+        category: ExerciseCategory::Vocabulary,
         title: "Word mosaics",
         description: "Match Chinese words with their meanings.",
         icon: IconData::LUCIDE_LAYOUT_GRID,
@@ -102,6 +115,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "character-hunt",
+        category: ExerciseCategory::Vocabulary,
         title: "Character Hunt",
         description: "Find real Chinese words by joining 2–3 Hanzi in a grid.",
         icon: IconData::LUCIDE_GRID,
@@ -109,6 +123,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "fill-blank",
+        category: ExerciseCategory::Sentences,
         title: "Fill in the Blank",
         description: "Complete a sentence with the missing Chinese word or grammar particle.",
         icon: IconData::LUCIDE_FILE_TEXT,
@@ -116,6 +131,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "audio-dictation",
+        category: ExerciseCategory::Listening,
         title: "Audio Dictation",
         description: "Listen to Mandarin and type what you hear in Chinese characters.",
         icon: IconData::LUCIDE_HEADPHONES,
@@ -123,6 +139,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "sentence-builder",
+        category: ExerciseCategory::Sentences,
         title: "Sentence Builder",
         description: "Arrange Chinese phrase tiles into a natural sentence.",
         icon: IconData::LUCIDE_LAYERS,
@@ -130,6 +147,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "sentence-transformation",
+        category: ExerciseCategory::Sentences,
         title: "Sentence Transformation",
         description: "Rewrite a sentence using a target Chinese grammar pattern and word-bank tiles.",
         icon: IconData::LUCIDE_LAYERS,
@@ -137,6 +155,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "spot-mistake",
+        category: ExerciseCategory::Sentences,
         title: "Spot the Mistake",
         description: "Identify a grammar mistake and type a valid replacement. Practice only.",
         icon: IconData::LUCIDE_SEARCH,
@@ -144,6 +163,7 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
     ExerciseConfig {
         id: "image-vocabulary",
+        category: ExerciseCategory::Vocabulary,
         title: "Picture vocabulary",
         description: "Recognize words in an approved generated image.",
         icon: IconData::LUCIDE_IMAGE,
@@ -151,10 +171,33 @@ const EXERCISES: [ExerciseConfig; 19] = [
     },
 ];
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ExerciseCategory {
+    Vocabulary,
+    Characters,
+    Sentences,
+    Reading,
+    Listening,
+}
+
+impl ExerciseCategory {
+    fn slug(self) -> &'static str {
+        match self {
+            Self::Vocabulary => "vocabulary",
+            Self::Characters => "characters",
+            Self::Sentences => "sentences",
+            Self::Reading => "reading",
+            Self::Listening => "listening",
+        }
+    }
+
+}
+
 #[derive(Properties, PartialEq)]
 pub(super) struct ExerciseSelectorProps {
     pub draft: PracticeDraft,
     pub advanced: bool,
+    pub active_skill: Option<&'static str>,
     pub on_toggle: Callback<&'static str>,
 }
 
@@ -173,21 +216,8 @@ pub(super) fn exercise_selector(props: &ExerciseSelectorProps) -> Html {
                 class="rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {if cfg!(debug_assertions) {
-                        html! { <ExerciseTile
-                        key="test-exercise"
-                        id="test-exercise"
-                        title="Test Exercise"
-                        description="Debug-only loading and waiting-game exercise inside Practice sessions. Unscored."
-                        icon={IconData::LUCIDE_SETTINGS}
-                        tab="test-exercise"
-                        selected={props.draft.has_exercise("test-exercise")}
-                        services={required_external_services("test-exercise")}
-                        on_toggle={props.on_toggle.clone()}
-                        /> }
-                    } else { Html::default() }}
                     {for EXERCISES.iter()
-                        .filter(|exercise| props.advanced || QUICK_EXERCISES.contains(&exercise.id))
+                        .filter(|exercise| (props.advanced || QUICK_EXERCISES.contains(&exercise.id)) && props.active_skill.is_none_or(|selected| exercise.category.slug() == selected))
                         .map(|exercise| {
                         html! {
                             <ExerciseTile
@@ -203,6 +233,19 @@ pub(super) fn exercise_selector(props: &ExerciseSelectorProps) -> Html {
                             />
                         }
                         })}
+                    {if cfg!(debug_assertions) && props.active_skill.is_none() {
+                        html! { <ExerciseTile
+                        key="test-exercise"
+                        id="test-exercise"
+                        title="Test Exercise"
+                        description="Debug-only loading and waiting-game exercise inside Practice sessions. Unscored."
+                        icon={IconData::LUCIDE_SETTINGS}
+                        tab="test-exercise"
+                        selected={props.draft.has_exercise("test-exercise")}
+                        services={required_external_services("test-exercise")}
+                        on_toggle={props.on_toggle.clone()}
+                        /> }
+                    } else { Html::default() }}
                 </div>
             </div>
         </section>

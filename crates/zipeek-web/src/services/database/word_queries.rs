@@ -13,6 +13,11 @@ use super::{
 pub struct WordQueryService(Rc<Database>);
 
 impl WordQueryService {
+    pub async fn recognition_stroke_references(
+        &self, stroke_count: usize,
+    ) -> Result<Vec<super::RecognitionStrokeReference>, DbError> {
+        self.0.recognition_stroke_references(stroke_count).await
+    }
     pub async fn stroke_reference(
         &self,
         character: char,

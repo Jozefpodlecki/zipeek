@@ -50,9 +50,15 @@ pub(crate) fn paint(canvas: &HtmlCanvasElement, ink: &InkCapture) {
     let width = f64::from(canvas.width());
     let height = f64::from(canvas.height());
     context.clear_rect(0.0, 0.0, width, height);
-    context.set_fill_style_str("#111e35");
-    context.fill_rect(0.0, 0.0, width, height);
-    context.set_stroke_style_str("#344766");
+    let style = web_sys::window()
+        .and_then(|window| window.get_computed_style(canvas).ok().flatten());
+    let color = |property: &str, fallback: &str| {
+        style.as_ref()
+            .and_then(|style| style.get_property_value(property).ok())
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_else(|| fallback.to_owned())
+    };
+    context.set_stroke_style_str(&color("--hanzi-board-guide", "#64748b"));
     context.set_line_width(1.0);
     context
         .set_line_dash(&Array::of2(&6.into(), &7.into()))
@@ -64,7 +70,7 @@ pub(crate) fn paint(canvas: &HtmlCanvasElement, ink: &InkCapture) {
     context.line_to(width, height / 2.0);
     context.stroke();
     context.set_line_dash(&Array::new()).ok();
-    context.set_stroke_style_str("#79b7ff");
+    context.set_stroke_style_str(&color("--hanzi-board-ink", "#475569"));
     context.set_line_width((width * 0.013).max(3.0));
     context.set_line_cap("round");
     context.set_line_join("round");

@@ -98,6 +98,8 @@ pub struct Sentence {
     pub direction: String,
     pub chinese: String,
     pub english: String,
+    #[serde(default)]
+    pub pinyin: String,
     pub target_words: Vec<String>,
     pub word_bank: Vec<String>,
     pub solution: Vec<String>,
@@ -116,6 +118,7 @@ pub struct Evaluation {
 pub struct SentencePair {
     pub chinese: String,
     pub english: String,
+    pub pinyin: String,
 }
 
 pub fn sentence_pair_json_schema() -> serde_json::Value {
@@ -255,11 +258,17 @@ pub fn parse_sentence_for_vocabulary(
     struct SentencePair {
         chinese: String,
         english: String,
+        #[serde(default)]
+        pinyin: String,
     }
 
     let pair: SentencePair = decode_json(raw)?;
     let chinese = pair.chinese.trim();
     let english = pair.english.trim();
+    let pinyin = pair.pinyin.trim();
+    if pinyin != pair.pinyin || pinyin.chars().count() > 240 || pinyin.chars().any(char::is_control) {
+        return Err("AI returned invalid pinyin".to_owned());
+    }
     if chinese != pair.chinese
         || english != pair.english
         || chinese.is_empty()
@@ -308,6 +317,7 @@ pub fn parse_sentence_for_vocabulary(
         direction: direction.code().to_owned(),
         chinese: pair.chinese,
         english: pair.english,
+        pinyin: pair.pinyin,
         target_words,
         word_bank,
         solution,
@@ -403,6 +413,17 @@ mod tests {
     }
 
     #[test]
+    fn generated_pinyin_is_preserved_for_chinese_source_prompts() {
+        let set = starter_set("travel").unwrap();
+        let sentence = parse_sentence(
+            r#"{"chinese":"我坐地铁。","english":"I take the subway.","pinyin":"Wǒ zuò dì tiě."}"#,
+            set,
+        )
+        .unwrap();
+        assert_eq!(sentence.pinyin, "Wǒ zuò dì tiě.");
+    }
+
+    #[test]
     fn repeated_words_and_punctuation_are_deterministic() {
         let set = starter_set("everyday").unwrap();
         let sentence = parse_sentence(
@@ -434,7 +455,7 @@ mod tests {
         );
         assert!(
             parse_sentence(
-                r#"{"chinese":"我坐地铁。","english":"I take the subway.","pinyin":"wo3"}"#,
+                r#"{"chinese":"我坐地铁。","english":"I take the subway.","pinyin":"bad\npinyin"}"#,
                 set
             )
             .is_err()

@@ -23,13 +23,13 @@ pub(super) fn exercise_tile(props: &ExerciseTileProps) -> Html {
     let on_toggle_exercise = Callback::from(move |_| on_toggle.emit(id));
     let element_classes_1 = classes!(
         "flex",
-        "min-h-24",
+        "min-h-20",
         "w-full",
         "flex-col",
         "gap-2",
         "rounded-xl",
         "border-2",
-        "p-4",
+        "p-3",
         "text-left",
         "transition-all",
         "duration-200",
@@ -99,7 +99,7 @@ pub(super) fn exercise_tile(props: &ExerciseTileProps) -> Html {
             </span>
             <span
                 id={format!("practice-exercise-description-{id}")}
-                class="text-sm text-muted"
+                class="text-sm text-ui-secondary"
             >
                 {props.description}
             </span>
@@ -114,7 +114,7 @@ pub(super) fn exercise_tile(props: &ExerciseTileProps) -> Html {
                             <span
                                 key={marker}
                                 data-exercise-service={marker}
-                                class="rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-medium text-muted"
+                                class="rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-medium text-ui-tertiary"
                             >
                                 {label}
                             </span>

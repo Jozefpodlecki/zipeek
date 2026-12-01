@@ -1,7 +1,25 @@
 use super::{ConnectionState, DbConnection};
-use crate::wasm::error::js_error;
+use crate::wasm::js_interop::JsInteropError;
 use crate::wasm::DbError;
+use thiserror::Error;
 use wasm_bindgen::JsValue;
+
+#[derive(Debug, Error)]
+pub enum TransactionError {
+    #[error("DuckDB connection cannot begin a transaction while active or unusable")]
+    Unavailable,
+    #[error("Failed to begin DuckDB transaction: {0}")]
+    Begin(JsInteropError),
+    #[error("Failed to commit DuckDB transaction: {0}")]
+    Commit(JsInteropError),
+    #[error("Failed to roll back DuckDB transaction: {0}")]
+    Rollback(JsInteropError),
+    #[error("Transaction failed: {operation}; rollback also failed: {rollback}")]
+    Cleanup {
+        operation: Box<DbError>,
+        rollback: Box<TransactionError>,
+    },
+}
 
 pub struct DbTransaction<'a> {
     connection: &'a mut DbConnection,
@@ -10,13 +28,11 @@ pub struct DbTransaction<'a> {
 
 pub(super) async fn begin(connection: &mut DbConnection) -> Result<DbTransaction<'_>, DbError> {
     if connection.state.get() != ConnectionState::Ready {
-        return Err(DbError::TransactionUnavailable);
+        return Err(TransactionError::Unavailable.into());
     }
     connection.state.set(ConnectionState::Unusable);
     connection.raw.query("BEGIN TRANSACTION").await.map_err(|error| {
-        DbError::TransactionBegin {
-            source: Box::new(js_error("Beginning DuckDB transaction", error)),
-        }
+        TransactionError::Begin(JsInteropError::new("Beginning DuckDB transaction", error))
     })?;
     connection.state.set(ConnectionState::Active);
     Ok(DbTransaction { connection, completed: false })
@@ -31,7 +47,7 @@ impl DbTransaction<'_> {
         self.connection()
             .query(sql)
             .await
-            .map_err(|error| js_error("Executing transactional DuckDB query", error))
+            .map_err(|error| JsInteropError::new("Executing transactional DuckDB query", error).into())
     }
 
     pub async fn commit(mut self) -> Result<(), DbError> {
@@ -42,10 +58,10 @@ impl DbTransaction<'_> {
                 Ok(())
             }
             Err(error) => {
-                let commit = DbError::TransactionCommit {
-                    source: Box::new(js_error("Committing DuckDB transaction", error)),
-                };
-                self.finish_rollback(Err(commit)).await
+                let commit = TransactionError::Commit(JsInteropError::new(
+                    "Committing DuckDB transaction", error,
+                ));
+                self.finish_rollback(Err(commit.into())).await
             }
         }
     }
@@ -60,12 +76,13 @@ impl DbTransaction<'_> {
                 self.commit().await?;
                 Ok(value)
             }
-            Err(error) => match self.rollback().await {
-                Ok(()) => Err(error),
-                Err(rollback) => Err(DbError::TransactionCleanup {
-                    operation: Box::new(error),
+            Err(operation) => match self.rollback().await {
+                Ok(()) => Err(operation),
+                Err(DbError::Transaction(rollback)) => Err(TransactionError::Cleanup {
+                    operation: Box::new(operation),
                     rollback: Box::new(rollback),
-                }),
+                }.into()),
+                Err(other) => Err(other),
             },
         }
     }
@@ -78,15 +95,15 @@ impl DbTransaction<'_> {
                 original
             }
             Err(error) => {
-                let rollback = DbError::TransactionRollback {
-                    source: Box::new(js_error("Rolling back DuckDB transaction", error)),
-                };
+                let rollback = TransactionError::Rollback(JsInteropError::new(
+                    "Rolling back DuckDB transaction", error,
+                ));
                 match original {
-                    Ok(()) => Err(rollback),
-                    Err(operation) => Err(DbError::TransactionCleanup {
+                    Ok(()) => Err(rollback.into()),
+                    Err(operation) => Err(TransactionError::Cleanup {
                         operation: Box::new(operation),
                         rollback: Box::new(rollback),
-                    }),
+                    }.into()),
                 }
             }
         }
@@ -106,16 +123,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn transaction_errors_preserve_original_and_rollback() {
-        let error = DbError::TransactionCleanup {
+    fn cleanup_preserves_both_failure_phases() {
+        let error = TransactionError::Cleanup {
             operation: Box::new(DbError::Decode("original query failed".into())),
-            rollback: Box::new(DbError::TransactionRollback {
-                source: Box::new(DbError::Decode("rollback failed".into())),
-            }),
+            rollback: Box::new(TransactionError::Rollback(JsInteropError::new(
+                "rollback", JsValue::from_str("rollback failed"),
+            ))),
         };
-        let description = error.to_string();
-        assert!(description.contains("original query failed"));
-        assert!(description.contains("rollback failed"));
+        assert!(error.to_string().contains("original query failed"));
+        assert!(error.to_string().contains("rollback failed"));
     }
 
     #[test]

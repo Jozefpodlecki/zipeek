@@ -15,6 +15,9 @@
     --color-line: var(--border);
     --color-ink: var(--text);
     --color-muted: var(--muted);
+    --color-ui-secondary: var(--text-secondary);
+    --color-ui-tertiary: var(--text-tertiary);
+    --font-sans: var(--font-ui);
     --color-accent: var(--accent);
     --color-accent-soft: var(--accent-soft);
     --color-brand-action: var(--brand-action);
@@ -45,7 +48,9 @@
     --raised: rgba(241, 245, 249, .88);
     --border: #e2e8f0;
     --text: #0f172a;
-    --muted: #475569;
+    --muted: #526071;
+    --text-secondary: #526071;
+    --text-tertiary: #687584;
     --accent: #1d4ed8;
     --brand-action: #1d4ed8;
     --brand-hover: #1e40af;
@@ -55,13 +60,21 @@
     --backdrop-end: rgba(250, 249, 255, .56);
     --main-bg-color: var(--canvas);
     --main-text-color: var(--text);
-    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --hanzi-board-guide: color-mix(in srgb, var(--text) 16%, transparent);
+    --hanzi-board-ink: var(--accent);
+    --hanzi-board-complete: var(--accent);
+    --hanzi-board-cue: #b78a37;
+    --hanzi-board-ghost: var(--muted);
+    --font-ui: "Inter", "Segoe UI", system-ui, sans-serif;
+    font-family: var(--font-ui);
     font-synthesis: none;
     text-rendering: optimizeLegibility;
 }
 
 :root.dark {
     color-scheme: dark;
+    --hanzi-board-guide: color-mix(in srgb, var(--text) 20%, transparent);
+    --hanzi-board-cue: #d4a94d;
     --practice-exercise-rest: var(--raised);
     --practice-exercise-hover: color-mix(in srgb, var(--raised) 82%, var(--brand-action) 18%);
     --mosaic-cover: #142537;
@@ -80,7 +93,9 @@
     --raised: rgba(30, 41, 59, .9);
     --border: #25324a;
     --text: #f1f5f9;
-    --muted: #a0aec0;
+    --muted: #bac4cf;
+    --text-secondary: #bac4cf;
+    --text-tertiary: #a5b0be;
     --accent: #93c5fd;
     --accent-soft: rgba(30, 58, 95, .72);
     --card-tint: rgba(23, 43, 73, .82);

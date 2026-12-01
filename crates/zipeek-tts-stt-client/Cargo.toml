@@ -7,3 +7,5 @@ repository.workspace = true
 license.workspace = true
 
 [dependencies]
+postcard = { workspace = true }
+serde = { workspace = true, features = ["derive"] }

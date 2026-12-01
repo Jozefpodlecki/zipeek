@@ -261,3 +261,23 @@ fn image_grid_configuration_clamps_and_rejects_invalid_counts() {
     let flow = flow.reduce(PracticeSetupAction::SetImageGridSize(4));
     assert_eq!(flow.exercise_options.image_vocabulary.grid_size, 4);
 }
+
+#[test]
+fn translation_pinyin_setting_remains_in_exercise_options() {
+    let state = Rc::new(PracticeSetupFlow::with_source(None));
+    let state = state.reduce(PracticeSetupAction::SetTranslationShowPinyin(false));
+    assert!(!state.exercise_options.translation_show_pinyin);
+    let state = state.reduce(PracticeSetupAction::SetTranslationShowPinyin(true));
+    assert!(state.exercise_options.translation_show_pinyin);
+}
+
+#[test]
+fn sentence_translation_boundary_hints_are_opt_in_and_independent() {
+    let initial = Rc::new(PracticeSetupFlow::with_source(None));
+    assert!(!initial.exercise_options.translation_highlight_boundary_words);
+    let enabled = initial.reduce(PracticeSetupAction::SetTranslationHighlightBoundaryWords(true));
+    assert!(enabled.exercise_options.translation_highlight_boundary_words);
+    assert!(enabled.exercise_options.translation_show_pinyin);
+    let disabled = enabled.reduce(PracticeSetupAction::SetTranslationHighlightBoundaryWords(false));
+    assert!(!disabled.exercise_options.translation_highlight_boundary_words);
+}

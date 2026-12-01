@@ -15,6 +15,15 @@ pub struct PracticeExercisesPanelProps {
 #[function_component(PracticeExercisesPanel)]
 pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
     let flow = &props.flow;
+    let active_skill = use_state(|| None::<&'static str>);
+    let on_select_skill = {
+        let flow = flow.clone();
+        let active_skill = active_skill.clone();
+        Callback::from(move |skill| {
+            active_skill.set(skill);
+            flow.dispatch(PracticeSetupAction::SelectExerciseStage(ExerciseStage::Choose));
+        })
+    };
     let on_select_stage = {
         let flow = flow.clone();
         Callback::from(move |stage| {
@@ -37,6 +46,8 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
         <div data-practice-step-panel="exercises" class="flex min-h-0 flex-col gap-3 md:h-0 md:flex-1 md:overflow-hidden">
             <PracticeExerciseStageTabs
                 selected={flow.exercise_stage}
+                selected_skill={*active_skill}
+                on_select_skill={on_select_skill}
                 has_exercises={!flow.draft.exercise_ids.is_empty()}
                 selected_count={flow.draft.exercise_ids.len()}
                 on_select={on_select_stage}
@@ -47,6 +58,7 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
                         section={ExerciseStage::Choose}
                         draft={flow.draft.clone()}
                         advanced={flow.advanced}
+                        active_skill={*active_skill}
                         active_tab={flow.active_tab}
                         on_toggle={on_toggle.clone()}
                         on_tab={on_tab.clone()}

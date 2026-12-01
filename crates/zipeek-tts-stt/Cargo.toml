@@ -7,6 +7,8 @@ repository.workspace = true
 license.workspace = true
 
 [dependencies]
+postcard = { workspace = true }
+zipeek-tts-stt-client = { path = "../zipeek-tts-stt-client" }
 axum = { workspace = true, features = ["json", "ws"] }
 tokio = { workspace = true }
 tracing = { workspace = true }

@@ -33,6 +33,8 @@ pub(crate) struct ExerciseSurfaceProps {
     #[prop_or_default]
     pub translucent: bool,
     #[prop_or_default]
+    pub embedded: bool,
+    #[prop_or_default]
     pub children: Children,
 }
 
@@ -42,8 +44,9 @@ pub(crate) fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
         <section
             class={classes!(
                 "mx-auto", "w-full", "min-w-0", "space-y-4", "rounded-2xl", "border",
-                "border-line", "p-4", "shadow-sm", "sm:p-6",
-                if props.translucent { "bg-surface/75 backdrop-blur-md" } else { "bg-surface" },
+                "border-line", "p-4", "sm:p-6",
+                if props.embedded { "border-transparent shadow-none bg-transparent" } else { "shadow-sm" },
+                if props.translucent { "bg-surface/75 backdrop-blur-md" } else if props.embedded { "" } else { "bg-surface" },
                 props.size.width_class(),
             )}
             data-practice-exercise-surface=""

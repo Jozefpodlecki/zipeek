@@ -21,16 +21,8 @@ use crate::{
     speech::{MAX_AUDIO_SAMPLES, Speech},
 };
 
-const MAX_PACKET_BYTES: usize = 6_401;
-const MAX_PCM_BYTES: usize = 6_400;
-const START: u8 = 1;
-const FINISH: u8 = 2;
-const AUDIO: u8 = 3;
-const CONNECTED: u8 = 0x81;
-const READY: u8 = 0x82;
-const PARTIAL: u8 = 0x83;
-const FINAL: u8 = 0x84;
-const ERROR: u8 = 0x85;
+use zipeek_tts_stt_client::live_protocol::{LiveClientFrame, LiveServerFrame, MAX_PACKET_BYTES, MAX_PCM_BYTES};
+
 const SNAPSHOT_INTERVAL_SAMPLES: usize = 16_000;
 const MIN_SPEECH_SAMPLES: usize = 3_200;
 const SESSION_TIMEOUT: Duration = Duration::from_secs(45);
@@ -88,40 +80,6 @@ impl LivePcm {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
-enum ClientFrame<'a> {
-    Start,
-    Finish,
-    Audio(&'a [u8]),
-}
-
-fn client_frame(data: &[u8]) -> Result<ClientFrame<'_>, &'static str> {
-    match data {
-        [START, rate @ ..]
-            if rate.len() == 4
-                && u32::from_le_bytes(rate.try_into().map_err(|_| "invalid sample rate")?)
-                    == 16_000 =>
-        {
-            Ok(ClientFrame::Start)
-        }
-        [FINISH] => Ok(ClientFrame::Finish),
-        [AUDIO, pcm @ ..]
-            if !pcm.is_empty() && pcm.len() <= MAX_PCM_BYTES && pcm.len() % 2 == 0 =>
-        {
-            Ok(ClientFrame::Audio(pcm))
-        }
-        _ => Err("invalid_frame"),
-    }
-}
-
-fn transcript_frame(kind: u8, text: &str, samples: usize) -> Vec<u8> {
-    let mut result = Vec::with_capacity(5 + text.len());
-    result.push(kind);
-    result.extend_from_slice(&(samples as u32).to_le_bytes());
-    result.extend_from_slice(text.as_bytes());
-    result
-}
-
 fn error_code(code: &str) -> u8 {
     match code {
         "no_speech" => 1,
@@ -136,7 +94,8 @@ fn error_code(code: &str) -> u8 {
     }
 }
 
-async fn report(socket: &mut WebSocket, data: Vec<u8>) -> Result<(), ()> {
+async fn report(socket: &mut WebSocket, frame: LiveServerFrame) -> Result<(), ()> {
+    let data = postcard::to_allocvec(&frame).map_err(|_| ())?;
     socket
         .send(Message::Binary(data.into()))
         .await
@@ -144,7 +103,7 @@ async fn report(socket: &mut WebSocket, data: Vec<u8>) -> Result<(), ()> {
 }
 
 async fn failure(socket: &mut WebSocket, code: &str) {
-    let _ = report(socket, vec![ERROR, error_code(code)]).await;
+    let _ = report(socket, LiveServerFrame::Error { code: error_code(code) }).await;
     let _ = socket
         .send(Message::Close(Some(CloseFrame {
             code: 1008,
@@ -195,12 +154,10 @@ async fn serve(mut socket: WebSocket, speech: Arc<Speech>, _permit: OwnedSemapho
         let mut last_requested = 0usize;
         let mut last_completed = 0usize;
         let mut last_text = String::new();
-        if report(&mut socket, {
-            let mut header = vec![CONNECTED];
-            header.extend_from_slice(&16_000_u32.to_le_bytes());
-            header.extend_from_slice(&30_u16.to_le_bytes());
-            header.push(1);
-            header
+        if report(&mut socket, LiveServerFrame::Connected {
+            sample_rate: 16_000,
+            max_seconds: 30,
+            channels: 1,
         })
         .await
         .is_err()
@@ -218,10 +175,10 @@ async fn serve(mut socket: WebSocket, speech: Arc<Speech>, _permit: OwnedSemapho
                             last_completed = last_requested;
                             if text != last_text && !pcm.finished {
                                 last_text = text.clone();
-                                if report(&mut socket, transcript_frame(PARTIAL, &text, last_completed)).await.is_err() { return; }
+                                if report(&mut socket, LiveServerFrame::Partial { samples: last_completed as u32, text: text.clone() }).await.is_err() { return; }
                             }
                             if pcm.finished && last_completed == pcm.samples.len() {
-                                let _ = report(&mut socket, transcript_frame(FINAL, &text, last_completed)).await;
+                                let _ = report(&mut socket, LiveServerFrame::Final { samples: last_completed as u32, text: text.clone() }).await;
                                 return;
                             }
                         }
@@ -245,20 +202,20 @@ async fn serve(mut socket: WebSocket, speech: Arc<Speech>, _permit: OwnedSemapho
                 message = socket.recv() => {
                     match message {
                         Some(Ok(Message::Binary(bytes))) => {
-                            match client_frame(&bytes) {
-                                Ok(ClientFrame::Start) if !started => {
+                            match postcard::from_bytes::<LiveClientFrame>(&bytes) {
+                                Ok(LiveClientFrame::Start { sample_rate: 16_000 }) if !started => {
                                     started = true;
-                                    if report(&mut socket, vec![READY]).await.is_err() { return; }
+                                    if report(&mut socket, LiveServerFrame::Ready).await.is_err() { return; }
                                 }
-                                Ok(ClientFrame::Finish) if started && !pcm.finished => {
+                                Ok(LiveClientFrame::Finish) if started && !pcm.finished => {
                                     if pcm.finish().is_err() || !pcm.speech_present() { failure(&mut socket, "no_speech").await; return; }
                                     if inflight.is_none() {
                                         last_requested = pcm.samples.len();
                                         match recognize(&speech, &pcm) { Ok(handle) => inflight = Some(Inflight(handle)), Err(code) => { failure(&mut socket, code).await; return; } }
                                     }
                                 }
-                                Ok(ClientFrame::Audio(data)) if started && !pcm.finished => {
-                                    if let Err(code) = pcm.append(data) { failure(&mut socket, code).await; return; }
+                                Ok(LiveClientFrame::Audio(data)) if started && !pcm.finished => {
+                                    if let Err(code) = pcm.append(&data) { failure(&mut socket, code).await; return; }
                                     if inflight.is_none() && pcm.samples.len().saturating_sub(last_requested) >= SNAPSHOT_INTERVAL_SAMPLES && pcm.speech_present() {
                                         last_requested = pcm.samples.len();
                                         match recognize(&speech, &pcm) { Ok(handle) => inflight = Some(Inflight(handle)), Err(code) => { failure(&mut socket, code).await; return; } }
@@ -299,21 +256,11 @@ mod tests {
         assert!(pcm.append(&[0, 0]).is_err());
     }
     #[test]
-    fn binary_protocol_is_strict() {
-        assert_eq!(client_frame(&[1, 0x80, 0x3e, 0, 0]), Ok(ClientFrame::Start));
-        assert_eq!(client_frame(&[2]), Ok(ClientFrame::Finish));
-        assert_eq!(
-            client_frame(&[3, 0, 0xff]),
-            Ok(ClientFrame::Audio(&[0, 0xff]))
-        );
-        assert!(client_frame(&[1, 0x80, 0xbb, 0, 0]).is_err());
-        assert!(client_frame(&[3, 0]).is_err());
-        assert!(client_frame(&[3]).is_err());
-        assert!(client_frame(&[4]).is_err());
-        assert_eq!(
-            transcript_frame(PARTIAL, "你好", 16000),
-            [vec![PARTIAL, 0x80, 0x3e, 0, 0], "你好".as_bytes().to_vec()].concat()
-        );
+    fn postcard_live_frames_reject_malformed_input() {
+        let start = postcard::to_allocvec(&LiveClientFrame::Start { sample_rate: 16_000 }).unwrap();
+        assert_eq!(postcard::from_bytes::<LiveClientFrame>(&start), Ok(LiveClientFrame::Start { sample_rate: 16_000 }));
+        assert!(postcard::from_bytes::<LiveClientFrame>(&[0xff]).is_err());
+        assert!(postcard::from_bytes::<LiveClientFrame>(&[0, 0]).is_err());
     }
     #[test]
     fn no_speech_is_rejected() {

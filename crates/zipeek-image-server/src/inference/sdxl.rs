@@ -13,7 +13,7 @@ use candle_nn::Module;
 use candle_transformers::models::stable_diffusion;
 use tokenizers::Tokenizer;
 
-use super::{GeneratedImage, ImageBackend};
+use super::{GeneratedImage, ImageBackend, ImageGenerationError};
 use crate::error::SdxlSetupError;
 
 #[derive(Clone)]
@@ -58,9 +58,9 @@ impl SdxlBackend {
         prompt: &str,
         width: u32,
         height: u32,
-    ) -> Result<GeneratedImage, String> {
+    ) -> Result<GeneratedImage, ImageGenerationError> {
         self.generate_candle(prompt, width as usize, height as usize)
-            .map_err(|err| format!("SDXL inference: {err}"))
+            .map_err(ImageGenerationError::Inference)
     }
 
     fn generate_candle(
@@ -277,13 +277,13 @@ impl ImageBackend for SdxlBackend {
         prompt: &'a str,
         width: u32,
         height: u32,
-    ) -> Pin<Box<dyn Future<Output = Result<GeneratedImage, String>> + Send + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<GeneratedImage, ImageGenerationError>> + Send + 'a>> {
         let backend = self.clone();
         let prompt = prompt.to_owned();
         Box::pin(async move {
             tokio::task::spawn_blocking(move || backend.generate_blocking(&prompt, width, height))
                 .await
-                .map_err(|err| format!("SDXL worker failed: {err}"))?
+                .map_err(ImageGenerationError::Worker)?
         })
     }
 }

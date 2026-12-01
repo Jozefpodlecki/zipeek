@@ -9,12 +9,16 @@ use crate::{
 };
 
 use super::{DictionaryMatch, RecognitionHit};
+use super::state::{RecognitionFailure, RecognitionEngine};
 
 #[derive(Properties, PartialEq)]
 pub(super) struct RecognitionResultsProps {
     pub hits: Vec<RecognitionHit>,
     pub panel_ref: NodeRef,
     pub busy: bool,
+    pub error: Option<RecognitionFailure>,
+    pub last_engine: Option<RecognitionEngine>,
+
 }
 
 #[derive(Clone, PartialEq)]
@@ -106,6 +110,24 @@ pub(super) fn recognition_results(props: &RecognitionResultsProps) -> Html {
                     </span>
                 }
             </div>
+            if let Some(error) = &props.error {
+                <div role="alert" data-recognition-error="" class="mb-3 rounded-xl border border-line bg-raised p-4">
+                    <div class="flex items-start gap-3">
+                        <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="20px" height="20px" class="shrink-0 text-brand-action" />
+                        <div class="min-w-0 flex-1 space-y-2">
+                            <p class="font-semibold text-ink">{&error.title}</p>
+                            <p class="text-sm text-muted">{if error.engine == Some(RecognitionEngine::Ai) { "AI recognition could not complete. Your input has been preserved; try Recognize strokes for a drawing." } else { "Try another drawing or recognition method." }}</p>
+                            <details class="text-xs text-muted">
+                                <summary class="cursor-pointer">{"Technical details"}</summary>
+                                <p class="mt-2 break-words">{&error.detail}</p>
+                            </details>
+
+                        </div>
+                    </div>
+                </div>
+            } else if !props.busy && props.hits.is_empty() && props.last_engine.is_some() {
+                <p role="status" data-recognition-empty="" class="rounded-xl border border-line bg-raised p-4 text-sm text-muted">{if props.last_engine == Some(RecognitionEngine::Strokes) { "No matching characters found. Try drawing more clearly." } else { "No matching Chinese characters found. Try a clearer image or drawing." }}</p>
+            }
             <div class="min-h-0 flex-1 lg:overflow-y-auto" data-recognition-candidates="">
                 {for props.hits.iter().cloned().map(|hit| {
                     let save_action = hit.dictionary.as_ref().and_then(|word| selected_set.as_ref().map(|set| {

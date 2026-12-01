@@ -11,6 +11,10 @@ pub struct GeneratedPracticeProps {
     pub raw: String,
     pub exercise_id: String,
     pub seed: u64,
+    #[prop_or(false)]
+    pub show_pinyin: bool,
+    #[prop_or(false)]
+    pub highlight_boundary_words: bool,
     pub on_scored: Callback<bool>,
     pub on_regenerate: Callback<MouseEvent>,
 }
@@ -48,6 +52,8 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
                 key={format!("{}:{}", props.seed, props.raw)}
                 sentence={sentence}
                 seed={props.seed}
+                show_pinyin={props.show_pinyin}
+                highlight_boundary_words={props.highlight_boundary_words}
                 on_scored={props.on_scored.clone()}
             />
         },

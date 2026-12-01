@@ -62,7 +62,7 @@ fn canonical_stroke_overlay(props: &CanonicalStrokeOverlayProps) -> Html {
                                             pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"
                                             class="animate-[hanzi-replay-reveal_750ms_linear_both] motion-reduce:[animation-duration:1ms]" style={format!("animation-delay: {delay}ms")}/>
                                     </mask>
-                                    <path d={outline.clone()} fill="#79b7ff" mask={format!("url(#{id})")} data-replay-outline={index.to_string()}/>
+                                    <path d={outline.clone()} fill="var(--hanzi-board-complete)" mask={format!("url(#{id})")} data-replay-outline={index.to_string()}/>
                                 }
                             </g>
                         }
@@ -81,7 +81,7 @@ fn canonical_stroke_overlay(props: &CanonicalStrokeOverlayProps) -> Html {
                                 stroke-dasharray="100" stroke-dashoffset="100"
                                 class="animate-[hanzi-replay-reveal_750ms_linear_both] motion-reduce:[animation-duration:1ms]" />
                         </mask>
-                        <path d={outline.clone()} fill="#79b7ff" mask={format!("url(#hanzi-assist-{epoch})")}/>
+                        <path d={outline.clone()} fill="var(--hanzi-board-complete)" mask={format!("url(#hanzi-assist-{epoch})")}/>
                     </g>
                 }
             }
@@ -89,7 +89,7 @@ fn canonical_stroke_overlay(props: &CanonicalStrokeOverlayProps) -> Html {
                 {for props.study.paths.iter().enumerate().map(|(index, path)| {
                     let done = index < completed;
                     let expected = index == completed;
-                    let fill = if done { "#79b7ff" } else if expected { "#fbbf24" } else { "#53637b" };
+                    let fill = if done { "var(--hanzi-board-complete)" } else if expected { "var(--hanzi-board-cue)" } else { "var(--hanzi-board-ghost)" };
                     let opacity = if replaying {
                         "0"
                     } else if done {
@@ -146,7 +146,7 @@ pub(super) fn writing_board(props: &WritingBoardProps) -> Html {
                 data-hanzi-canvas=""
                 data-hanzi-character={props.character.clone()}
                 data-hanzi-assessment={assessment}
-                class="block aspect-square w-full rounded-xl border border-line cursor-crosshair touch-none writing-desktop:w-[min(100%,47dvh,440px)]"
+                class="block aspect-square w-full rounded-xl border border-line bg-canvas cursor-crosshair touch-none writing-desktop:w-[min(100%,47dvh,440px)]"
                 onpointerdown={props.pointer_down.clone()}
                 onpointermove={props.pointer_move.clone()}
                 onpointerup={props.pointer_up.clone()}

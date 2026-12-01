@@ -38,6 +38,7 @@ pub(crate) fn create_session(
     store: &PracticeSessionStore,
     exercise_options: PracticeExerciseOptions,
     debug_load_ms: u32,
+    matching_mistake_tolerance: u8,
 ) -> Result<String, String> {
     #[cfg(not(debug_assertions))]
     let _ = debug_load_ms;
@@ -89,6 +90,7 @@ pub(crate) fn create_session(
         vocabulary.into_iter().collect(),
     )
     .map_err(|error| format!("Cannot prepare local session: {error:?}"))?;
+    session.matching_mistake_tolerance = matching_mistake_tolerance.min(2);
     #[cfg(debug_assertions)]
     if let Some(ExerciseConfiguration::TestExercise(options)) =
         session.exercise_configurations.get_mut("test-exercise")
@@ -165,6 +167,8 @@ pub(crate) fn create_session(
         .get_mut("sentence-translation")
     {
         options.direction = direction;
+        options.show_pinyin = exercise_options.translation_show_pinyin;
+        options.highlight_boundary_words = exercise_options.translation_highlight_boundary_words;
     }
     session.session_mode = if endless {
         SessionMode::Endless

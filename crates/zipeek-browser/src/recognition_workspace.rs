@@ -25,6 +25,7 @@ pub enum RecognitionWorkspaceError {
     DocumentRootUnavailable,
     EmptyInput,
     UnsupportedImage,
+    DrawingRequired,
     InvalidImageDimensions,
     BrowserApi {
         operation: &'static str,
@@ -51,6 +52,7 @@ impl fmt::Display for RecognitionWorkspaceError {
             Self::ThemeUnavailable => write!(formatter, "Canvas theme is unavailable"),
             Self::DocumentRootUnavailable => write!(formatter, "Document root is unavailable"),
             Self::EmptyInput => write!(formatter, "Add a drawing or image first"),
+            Self::DrawingRequired => write!(formatter, "Draw a character to use offline recognition"),
             Self::UnsupportedImage => write!(
                 formatter,
                 "Use a nonempty PNG, JPEG or WebP image smaller than 5 MB"
@@ -498,6 +500,14 @@ impl RecognitionWorkspace {
             scheme_callback,
             color_scheme,
         })
+    }
+
+    pub fn stroke_snapshot(&self) -> Result<Vec<Vec<[f64; 2]>>, RecognitionWorkspaceError> {
+        let state = self.drawing.borrow();
+        if state.image.is_some() || state.strokes.is_empty() || state.pointer.is_some() {
+            return Err(RecognitionWorkspaceError::DrawingRequired);
+        }
+        Ok(state.strokes.iter().map(|stroke| stroke.iter().map(|point| [point.x, point.y]).collect()).collect())
     }
 
     pub fn capture(&self) -> Result<String, RecognitionWorkspaceError> {

@@ -517,6 +517,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "atomic-polyfill"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8cf2bce30dfe09ef0bfaef228b9d414faaf7e563035494d7fe092dba54b300f4"
+dependencies = [
+ "critical-section",
+]
+
+[[package]]
 name = "atomic-waker"
 version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1430,6 +1439,12 @@ checksum = "2b929dd2a135771f40afabd1073f85eed59c800b7c61901e5c254270497dad64"
 dependencies = [
  "cfg-if",
 ]
+
+[[package]]
+name = "critical-section"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "790eea4361631c5e7d22598ecd5723ff611904e3344ce8720784c93e3d83d40b"
 
 [[package]]
 name = "crossbeam-channel"
@@ -3392,6 +3407,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "hash32"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b0c35f58762feb77d74ebe43bdbc3210f09be9fe6742234d573bacc26ed92b67"
+dependencies = [
+ "byteorder",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3421,6 +3445,20 @@ dependencies = [
  "foldhash",
  "serde",
  "serde_core",
+]
+
+[[package]]
+name = "heapless"
+version = "0.7.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cdc6457c0eb62c71aac4bc17216026d8410337c4126773b9c5daba343f17964f"
+dependencies = [
+ "atomic-polyfill",
+ "hash32",
+ "rustc_version",
+ "serde",
+ "spin 0.9.9",
+ "stable_deref_trait",
 ]
 
 [[package]]
@@ -5883,6 +5921,7 @@ dependencies = [
  "cobs",
  "embedded-io 0.4.0",
  "embedded-io 0.6.1",
+ "heapless",
  "postcard-derive",
  "serde",
 ]
@@ -10157,6 +10196,7 @@ version = "0.1.0"
 name = "zipeek-ai-protocol"
 version = "0.1.0"
 dependencies = [
+ "postcard",
  "serde",
  "serde_json",
  "zipeek-exercises",
@@ -10169,6 +10209,7 @@ dependencies = [
  "axum",
  "futures-util",
  "llama-cpp-2",
+ "postcard",
  "serde",
  "serde_json",
  "tokio",
@@ -10205,11 +10246,13 @@ name = "zipeek-browser"
 version = "0.1.0"
 dependencies = [
  "js-sys",
+ "postcard",
  "serde-wasm-bindgen",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
  "zipeek-pedagogy",
+ "zipeek-tts-stt-client",
 ]
 
 [[package]]
@@ -10254,6 +10297,7 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "zipeek-pedagogy",
 ]
 
 [[package]]
@@ -10356,6 +10400,11 @@ dependencies = [
 [[package]]
 name = "zipeek-pedagogy"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "zipeek-services"
@@ -10379,6 +10428,7 @@ dependencies = [
  "chrono",
  "rand 0.10.4",
  "thiserror 2.0.21",
+ "zipeek-pedagogy",
 ]
 
 [[package]]
@@ -10404,17 +10454,23 @@ dependencies = [
  "candle-nn",
  "candle-transformers",
  "opus-pure",
+ "postcard",
  "serde_json",
  "shine-rs",
  "symphonia",
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "zipeek-tts-stt-client",
 ]
 
 [[package]]
 name = "zipeek-tts-stt-client"
 version = "0.1.0"
+dependencies = [
+ "postcard",
+ "serde",
+]
 
 [[package]]
 name = "zipeek-ui"

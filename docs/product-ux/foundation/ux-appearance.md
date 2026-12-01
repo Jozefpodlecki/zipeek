@@ -6,6 +6,12 @@ The default is **System**, which follows operating-system light and dark appeara
 
 The loading shell, database error recovery screen, route content, cards, header and footer must use a coherent theme; no avoidable flashing of the opposite theme. Contrast, selected-state clarity and focus-visible affordances remain usable in both themes. The landscape art can be retained with translucent overlays when text remains legible.
 
+## Latin UI typography and text hierarchy
+
+Inter is the preferred font for non-Chinese application text. The frontend requests it through the existing Google Fonts stylesheet and falls back to Segoe UI and system UI when offline. The chosen Hanzi typeface remains controlled by `--hanzi-font` and `[lang^="zh"]`; switching the application font must not override that preference. Local font bundling is not part of this checkpoint.
+
+Use semantic primary (`--text`), secondary (`--text-secondary`) and tertiary (`--text-tertiary`) text roles, with secondary copy sufficiently prominent on translucent cards in light and dark appearances. Tertiary text is for nonessential metadata, not normal exercise instructions or error content. The active palette continues to own accent and selection colors. Measure contrast against the final composited surfaces for all six presets, including background imagery. Keep selected and disabled states distinguishable by more than color alone.
+
 ## Global header and footer
 
 The top panel owns navigation, Zipeek branding, the [long evidence-based dragon](header-and-dragon.md) and global controls. It does not repeat page titles. The footer is centered within the main content region, excludes sidebar width and wraps accessibly on narrow viewports without overlapping the Practice reminder. Preserve mandatory legal attribution, Credits link and the repository link with appropriate accessible names and safe external-link behavior.

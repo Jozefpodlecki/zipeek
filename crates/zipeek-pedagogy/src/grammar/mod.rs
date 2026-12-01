@@ -3,6 +3,7 @@ pub mod curriculum;
 pub mod expansion;
 pub mod pinyin;
 pub mod plan;
+pub mod matching;
 
 pub fn course(region: usize) -> Option<&'static curriculum::GrammarCourse> {
     match region {

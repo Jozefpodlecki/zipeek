@@ -100,6 +100,12 @@ impl StreamWriter {
                 self.completed = true;
                 return;
             }
+            GenerationEvent::Reasoning(_) if self.completed => {
+                self.invalid_sequence = Some("model emitted reasoning after completion");
+                self.cancellation.cancel();
+                return;
+            }
+            GenerationEvent::Reasoning(_) => return,
             GenerationEvent::Content(_) if self.completed => {
                 self.invalid_sequence = Some("model emitted content after completion");
                 self.cancellation.cancel();
@@ -189,6 +195,10 @@ impl BufferedCompletion {
             return;
         }
         match event {
+            GenerationEvent::Reasoning(_) if self.complete => {
+                self.fail("model emitted reasoning after completion");
+            }
+            GenerationEvent::Reasoning(_) => {}
             GenerationEvent::Content(_) if self.complete => {
                 self.fail("model emitted content after completion");
             }

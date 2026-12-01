@@ -26,6 +26,7 @@ pub struct LocalQuizSessionProps {
     pub quiz_format: String,
     pub reverse_matching: bool,
     pub pair_count: u8,
+    pub matching_mistake_tolerance: u8,
     pub generated_words: Option<Vec<QuizWord>>,
     pub show_pinyin: bool,
     pub play_hanzi_audio: bool,
@@ -124,11 +125,12 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
         let round = round.clone();
         let interaction = interaction.clone();
         let mode = props.mode;
+        let matching_mistake_tolerance = props.matching_mistake_tolerance;
         Callback::from(move |_: MouseEvent| {
             let Some(Ok(question)) = &*round else {
                 return;
             };
-            let Some(assessment) = assessment::evaluate(question, &interaction, mode) else {
+            let Some(assessment) = assessment::evaluate(question, &interaction, mode, matching_mistake_tolerance) else {
                 return;
             };
             if let Some(on_assessed) = &on_assessed {

@@ -1,6 +1,7 @@
 use zipeek_ai_protocol::parse_sentence_for_vocabulary;
 
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 use std::collections::BTreeSet;
 use zipeek_ai_protocol::{Sentence, SentenceVocabulary, matching::validate_matching_words};
 use zipeek_exercises::translation::TranslationDirection;
@@ -43,52 +44,77 @@ pub(crate) enum GeneratedInstance {
     },
 }
 
+#[derive(Debug, Error)]
+pub(crate) enum GeneratedInstanceError {
+    #[error("Generated exercise exceeds the storage limit")]
+    TooLarge,
+    #[error("Generated exercise has an invalid structure")]
+    InvalidStructure(#[source] serde_json::Error),
+    #[error("Generated narrative is invalid: {0}")]
+    InvalidNarrative(String),
+    #[error("Generated matching exercise is invalid: {0}")]
+    InvalidMatching(String),
+    #[error("Generated sentence vocabulary is invalid: {0}")]
+    InvalidVocabulary(String),
+    #[error("Generated sentence has an invalid direction")]
+    InvalidDirection,
+    #[error("Generated sentence is invalid: {0}")]
+    InvalidSentence(String),
+    #[error("Saved translation tiles differ from the validated sentence")]
+    TranslationTilesMismatch,
+    #[error("Generated picture contains invalid question data")]
+    InvalidPicture,
+    #[error("Generated content belongs to another exercise type")]
+    ExerciseTypeMismatch,
+}
+
 impl GeneratedInstance {
-    pub fn decode(raw: &str, exercise_id: &str) -> Result<Self, String> {
+    pub fn decode(raw: &str, exercise_id: &str) -> Result<Self, GeneratedInstanceError> {
         if raw.len() > 262_144 {
-            return Err("Generated exercise exceeds the storage limit".to_owned());
+            return Err(GeneratedInstanceError::TooLarge);
         }
         let instance: Self = serde_json::from_str(raw)
-            .map_err(|_| "Generated exercise has an invalid structure".to_owned())?;
+            .map_err(GeneratedInstanceError::InvalidStructure)?;
         match (&instance, exercise_id) {
             (Self::StoryBuilder { content }, "story-builder") => {
                 content
                     .validate(content.sentences.len() as u8)
-                    .map_err(str::to_owned)?;
+                    .map_err(|message| GeneratedInstanceError::InvalidNarrative(message.to_owned()))?;
             }
             (Self::ReadingComprehension { content }, "reading-comprehension") => {
                 content
                     .validate(content.sentences.len() as u8)
-                    .map_err(str::to_owned)?;
+                    .map_err(|message| GeneratedInstanceError::InvalidNarrative(message.to_owned()))?;
             }
             (Self::ConversationPractice { content }, "conversation-practice") => {
                 content
                     .validate(content.turns.len() as u8)
-                    .map_err(str::to_owned)?;
+                    .map_err(|message| GeneratedInstanceError::InvalidNarrative(message.to_owned()))?;
             }
             (Self::Matching { words }, "matching") => {
-                validate_matching_words(words)?;
+                validate_matching_words(words).map_err(GeneratedInstanceError::InvalidMatching)?;
             }
             (Self::SentenceTranslation { sentence }, "sentence-translation") => {
                 let vocabulary = SentenceVocabulary::new(
                     "Saved exercise".to_owned(),
                     sentence.target_words.clone(),
-                )?;
+                )
+                .map_err(GeneratedInstanceError::InvalidVocabulary)?;
                 let direction = TranslationDirection::from_code(&sentence.direction)
-                    .ok_or("Generated sentence has an invalid direction")?;
+                    .ok_or(GeneratedInstanceError::InvalidDirection)?;
                 let pair = serde_json::json!({
                     "chinese": sentence.chinese.clone(),
                     "english": sentence.english.clone(),
+                    "pinyin": sentence.pinyin.clone(),
                 });
                 let expected = parse_sentence_for_vocabulary(
                     &pair.to_string(),
                     &vocabulary,
                     direction,
-                )?;
+                )
+                .map_err(GeneratedInstanceError::InvalidSentence)?;
                 if *sentence != expected {
-                    return Err(
-                        "Saved translation tiles differ from the validated sentence".to_owned()
-                    );
+                    return Err(GeneratedInstanceError::TranslationTilesMismatch);
                 }
             }
             (
@@ -150,10 +176,10 @@ impl GeneratedInstance {
                                     || authority_and_path.starts_with('?')
                             }))
                 {
-                    return Err("Generated picture contains invalid question data".to_owned());
+                    return Err(GeneratedInstanceError::InvalidPicture);
                 }
             }
-            _ => return Err("Generated content belongs to another exercise type".to_owned()),
+            _ => return Err(GeneratedInstanceError::ExerciseTypeMismatch),
         }
         Ok(instance)
     }

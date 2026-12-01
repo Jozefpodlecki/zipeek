@@ -46,9 +46,9 @@ pub(super) fn render(
                     <div class="flex h-2 w-full overflow-hidden rounded-full bg-raised" role="img"
                         aria-label={format!("Correct: {}. Partially correct: {}. Incorrect: {}.", totals.correct, totals.partial, totals.incorrect)}
                         data-practice-verdict-bar="">
-                        <div class="bg-emerald-500" style={format!("width: {}%", totals.verdict_width(totals.correct))} />
-                        <div class="bg-amber-400" style={format!("width: {}%", totals.verdict_width(totals.partial))} />
-                        <div class="bg-rose-500" style={format!("width: {}%", totals.verdict_width(totals.incorrect))} />
+                        <div class="bg-accent" style={format!("width: {}%", totals.verdict_width(totals.correct))} />
+                        <div class="practice-verdict-partial" style={format!("width: {}%", totals.verdict_width(totals.partial))} />
+                        <div class="practice-verdict-incorrect" style={format!("width: {}%", totals.verdict_width(totals.incorrect))} />
                     </div>
                     <dl class="grid grid-cols-3 gap-2 text-center">
                         <div><dt class="text-xs text-muted">{"Correct"}</dt><dd class="mt-1 text-xl font-bold tabular-nums text-ink" data-practice-verdict-correct="">{totals.correct}</dd></div>

@@ -240,3 +240,61 @@ fn generation_kinds_reject_unregistered_exercises() {
     assert!(matches!(GenerationKind::try_from("story-builder"), Ok(GenerationKind::StoryBuilder)));
     assert!(GenerationKind::try_from("unknown").is_err());
 }
+
+#[test]
+fn saved_translation_with_pinyin_preserves_validated_tiles() {
+    let vocabulary = zipeek_ai_protocol::SentenceVocabulary::new(
+        "Daily life".to_owned(),
+        vec!["猫".to_owned()],
+    )
+    .unwrap();
+    let pair = serde_json::json!({
+        "chinese": "我喜欢猫。",
+        "english": "I like cats.",
+        "pinyin": "Wǒ xǐhuān māo."
+    });
+    let sentence = zipeek_ai_protocol::parse_sentence_for_vocabulary(
+        &pair.to_string(),
+        &vocabulary,
+        TranslationDirection::ChineseToEnglish,
+    )
+    .unwrap();
+    let serialized = serde_json::to_string(&GeneratedInstance::SentenceTranslation {
+        sentence: sentence.clone(),
+    })
+    .unwrap();
+    assert!(GeneratedInstance::decode(&serialized, "sentence-translation").is_ok());
+
+    let mut altered = sentence;
+    altered.word_bank[0] = "incorrect".to_owned();
+    let invalid = serde_json::to_string(&GeneratedInstance::SentenceTranslation {
+        sentence: altered,
+    })
+    .unwrap();
+    assert!(matches!(
+        GeneratedInstance::decode(&invalid, "sentence-translation"),
+        Err(super::super::models::GeneratedInstanceError::TranslationTilesMismatch)
+    ));
+}
+
+#[test]
+fn generated_instance_errors_preserve_validation_category() {
+    use super::super::models::GeneratedInstanceError;
+
+    assert!(matches!(
+        GeneratedInstance::decode(&"x".repeat(262_145), "matching"),
+        Err(GeneratedInstanceError::TooLarge)
+    ));
+    assert!(matches!(
+        GeneratedInstance::decode("{", "matching"),
+        Err(GeneratedInstanceError::InvalidStructure(_))
+    ));
+    assert!(matches!(
+        GeneratedInstance::decode(r#"{"kind":"matching","words":[]}"#, "sentence-translation"),
+        Err(GeneratedInstanceError::ExerciseTypeMismatch)
+    ));
+    assert!(matches!(
+        GeneratedInstance::decode(r#"{"kind":"matching","words":[]}"#, "matching"),
+        Err(GeneratedInstanceError::InvalidMatching(_))
+    ));
+}

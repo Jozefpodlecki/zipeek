@@ -26,8 +26,8 @@ impl CreatureOrientation {
 
 pub(super) fn creature_orientation(preset: Preset) -> CreatureOrientation {
     match preset {
-        Preset::Midnight | Preset::Maple | Preset::Lavender => CreatureOrientation::Horizontal,
-        Preset::Jade | Preset::Sunset | Preset::Ink => CreatureOrientation::Vertical,
+        Preset::Midnight | Preset::Maple | Preset::Lavender | Preset::Ink => CreatureOrientation::Horizontal,
+        Preset::Jade | Preset::Sunset => CreatureOrientation::Vertical,
     }
 }
 
@@ -204,13 +204,13 @@ pub(super) fn creature_progress(props: &CreatureProgressProps) -> Html {
             "relative flex h-24 w-full shrink-0 items-center justify-center px-14 sm:h-28"
         }
         CreatureOrientation::Horizontal => {
-            "relative flex h-32 w-full shrink-0 items-center justify-center px-12 sm:h-44 lg:h-56"
+            "relative flex h-24 w-full shrink-0 items-center justify-center px-3 sm:h-28"
         }
     };
     let frame_classes = match orientation {
         CreatureOrientation::Vertical => "practice-creature-frame relative h-full aspect-[1/3]",
         CreatureOrientation::Horizontal => {
-            "practice-creature-frame relative aspect-[3/1] w-[min(100%,24rem)] sm:w-[34rem] lg:w-[42rem]"
+            "practice-creature-frame relative aspect-[3/1] w-[min(100%,28rem)] sm:w-[36rem]"
         }
     };
     html! {
@@ -259,6 +259,7 @@ mod tests {
         creature_orientation, illumination_position,
     };
     use crate::appearance::Preset;
+    use std::collections::HashSet;
     use animato::{Easing, Tween, Update};
 
     #[test]
@@ -294,7 +295,7 @@ mod tests {
     #[test]
     fn horizontal_creatures_include_lavender_dragon() {
         for preset in Preset::ALL {
-            let expected = matches!(preset, Preset::Midnight | Preset::Maple | Preset::Lavender);
+            let expected = matches!(preset, Preset::Midnight | Preset::Maple | Preset::Lavender | Preset::Ink);
             assert_eq!(
                 creature_orientation(preset) == CreatureOrientation::Horizontal,
                 expected

@@ -6,12 +6,15 @@ use wasm_bindgen_futures::JsFuture;
 use web_sys::{Event, WebSocket};
 
 use super::packetizer::Packetizer;
+use zipeek_tts_stt_client::live_protocol::LiveClientFrame;
 
 const MAX_BUFFERED_BYTES: f64 = 65_536.0;
 pub(super) const SERVICE_URL: &str = "ws://127.0.0.1:8799/v1/stt/live";
 
-pub(super) fn send(socket: &WebSocket, bytes: &[u8]) -> Result<(), JsValue> {
-    socket.send_with_u8_array(bytes)
+pub(super) fn send(socket: &WebSocket, frame: &LiveClientFrame) -> Result<(), JsValue> {
+    let bytes = postcard::to_allocvec(frame)
+        .map_err(|_| JsValue::from_str("Could not encode live speech frame"))?;
+    socket.send_with_u8_array(&bytes)
 }
 
 pub(super) fn drain(socket: &WebSocket, packetizer: &mut Packetizer, finish: bool) -> Result<(), JsValue> {
@@ -19,7 +22,7 @@ pub(super) fn drain(socket: &WebSocket, packetizer: &mut Packetizer, finish: boo
         if f64::from(socket.buffered_amount()) > MAX_BUFFERED_BYTES {
             return Err(JsValue::from_str("Live audio transport is congested"));
         }
-        send(socket, &packet)?;
+        send(socket, &LiveClientFrame::Audio(packet))?;
     }
     Ok(())
 }

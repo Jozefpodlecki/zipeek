@@ -61,7 +61,7 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
         creature_loaded,
         "Theme-specific creature must decode in the browser"
     );
-    let orientation = driver.execute("const theme = document.documentElement.getAttribute('data-theme-preset'); const expected = (theme === 'midnight' || theme === 'maple' || theme === 'lavender') ? 'horizontal' : 'vertical'; return document.querySelector('[data-practice-progress-layout]')?.dataset.practiceProgressLayout === 'top' && document.querySelector('[data-creature-progress]')?.dataset.creatureOrientation === expected;", vec![]).await?.convert::<bool>()?;
+    let orientation = driver.execute("const theme = document.documentElement.getAttribute('data-theme-preset'); const expected = (theme === 'midnight' || theme === 'maple' || theme === 'lavender' || theme === 'ink') ? 'horizontal' : 'vertical'; return document.querySelector('[data-practice-progress-layout]')?.dataset.practiceProgressLayout === 'top' && document.querySelector('[data-creature-progress]')?.dataset.creatureOrientation === expected;", vec![]).await?.convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(
         orientation,
         "Practice must keep creature progress above the exercise"

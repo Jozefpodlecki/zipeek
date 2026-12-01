@@ -159,12 +159,20 @@ fn adapt_error(error: WasmDbError) -> DbError {
         WasmDbError::Operation { operation, message } => DbError::Operation { operation, message },
         WasmDbError::Decode(message) => DbError::Decode(message),
         WasmDbError::Evidence(error) => DbError::Decode(error.to_string()),
-        error @ (WasmDbError::TransactionUnavailable
-        | WasmDbError::TransactionBegin { .. }
-        | WasmDbError::TransactionCommit { .. }
-        | WasmDbError::TransactionRollback { .. }
-        | WasmDbError::TransactionCleanup { .. }) => DbError::Operation {
+        WasmDbError::Transaction(error) => DbError::Operation {
             operation: "DuckDB transaction",
+            message: error.to_string(),
+        },
+        WasmDbError::Prepared(error) => DbError::Operation {
+            operation: "DuckDB prepared statement",
+            message: error.to_string(),
+        },
+        WasmDbError::Transport(error) => DbError::Operation {
+            operation: "Dictionary transport",
+            message: error.to_string(),
+        },
+        WasmDbError::Interop(error) => DbError::Operation {
+            operation: "Browser DuckDB interop",
             message: error.to_string(),
         },
         WasmDbError::DuckDb(error) => DbError::Operation {

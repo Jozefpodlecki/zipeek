@@ -6,10 +6,10 @@ use futures::{
 };
 use gloo::timers::callback::Timeout;
 use zipeek_ai_protocol::{
-    realtime::{ClientFrame, RealtimeFormat, RealtimeGenerationRequest, RealtimeMessage},
+    realtime::{ClientFrame, RealtimeFormat, RealtimeGenerationRequest, RealtimeMessage, RealtimeReasoningMode},
     realtime_response::RealtimeResponse,
 };
-use zipeek_browser::text_socket::{TextSocket, TextSocketEvent};
+use zipeek_browser::text_socket::{TextSocket, TextSocketEvent, TextSocketFailure};
 
 use super::{AiRuntime, TranslationTask};
 
@@ -55,13 +55,14 @@ impl AiRuntime {
             },
             max_output_tokens: Some(512),
             temperature: Some(0.2),
+            reasoning: RealtimeReasoningMode::Auto,
         };
         let start = ClientFrame::Start {
             request_id: request_id.clone(),
             request,
         }
         .encode()
-        .map_err(str::to_owned)?;
+        .map_err(|error| error.to_string())?;
         let (opened, open_result) = oneshot::channel();
         let (finished, result) = oneshot::channel();
         let opened = Rc::new(RefCell::new(Some(opened)));
@@ -81,12 +82,15 @@ impl AiRuntime {
                 TextSocketEvent::Message(raw) => match response.borrow_mut().accept(&raw) {
                     Ok(Some(text)) => Some(Ok(text)),
                     Ok(None) => None,
-                    Err(error) => Some(Err(error)),
+                    Err(error) => Some(Err(error.to_string())),
                 },
                 TextSocketEvent::Closed => Some(Err(
                     "Local AI realtime connection closed before completion".into(),
                 )),
-                TextSocketEvent::Failed => Some(Err(
+                TextSocketEvent::Failed(TextSocketFailure::UnsupportedFrame) => Some(Err(
+                    "Local AI realtime received an unsupported frame".into(),
+                )),
+                TextSocketEvent::Failed(TextSocketFailure::Transport) => Some(Err(
                     "Local AI realtime connection failed. Start Local AI in Settings and retry"
                         .into(),
                 )),
@@ -97,7 +101,7 @@ impl AiRuntime {
                     let _ = sender.send(outcome);
                 }
             }
-        })?;
+        }).map_err(|error| error.to_string())?;
         let mut active = RealtimeRequest {
             socket,
             request_id,
@@ -107,7 +111,7 @@ impl AiRuntime {
             open_result
                 .await
                 .map_err(|_| "Local AI realtime connection failed".to_owned())?;
-            active.socket.send(&start)?;
+            active.socket.send(&start).map_err(|error| error.to_string())?;
             result
                 .await
                 .map_err(|_| "Local AI realtime response was interrupted".to_owned())?

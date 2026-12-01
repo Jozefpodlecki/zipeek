@@ -12,6 +12,8 @@ Present the supported Practice paths without empty spacer panels. A route that c
 
 ### Exercises
 
+The Exercises navigation groups choices by Vocabulary, Characters, Sentences & grammar, Reading, and Listening & speaking, with All as the unfiltered option. Configure remains the separate settings view. Switching category does not modify selected exercise IDs. Sentence Translation configuration offers a Show pinyin flag, rendered only beneath Chinese source sentences; pinyin is not shown when Chinese is the learner's target answer.
+
 Start without implicitly preselecting exercise types. Provide **Select all** and **Clear all** actions with accessible icon labels. Select all only includes supported, currently available activities; AI-dependent exercises are disabled when their required service is unavailable. Preserve exercise configuration while temporarily deselected. The Configure tab exposes each supported exercise's applicable settings; exercises with none have a truthful no-settings state, not an unexplained blank panel.
 
 Use the same visual controls for equivalent option types: segmented controls for short exclusive options, full-width radio rows for descriptive alternatives, checkboxes for independent flags and clear multi-selection patterns. Exercise-specific differences in available settings are permitted. See [shared exercise foundation](shared-exercise-foundation.md).
@@ -34,6 +36,8 @@ Image preflight uses the existing backend validation through native IPC in Tauri
 
 A dedicated Practice session workspace persists unfinished progress and can be resumed. The top-right leave control is the sole leave action. It does not silently end or discard the session. Active exercise cards do not repeat exercise names. Session progress counts completed slots, while exercise-local metrics and long-term learning evidence remain distinct. Skip and Replace preserves the configured slot and past submitted mistakes; results use three verdicts rather than a universal percentage.
 
+Sentence Translation uses the shared word-bank component in a minimal presentation without redundant word-bank labels, start/end tokens or explanatory drag text. Tiles support pointer drag/drop, click removal and addition, and keyboard left/right reordering. Reset and submit are accessible icon-only buttons. The card's exit control remains anchored within the outer card for preparing, ready and failed states. Ink's horizontal progress scene includes a flying crane with plum-blossom accents, using an appropriately dimmed unfilled silhouette.
+
 The [outcome contract](practice-outcomes.md), [shared foundation](shared-exercise-foundation.md) and [acceptance checklist](../../testing-quality/acceptance/approved-behavior-acceptance.md) own those behaviors. The source's translation-specific session host must not be assumed to support all heterogeneous activities merely because the same setup wizard exposes them.
 
 ## Implementation and verification pointers
@@ -41,3 +45,7 @@ The [outcome contract](practice-outcomes.md), [shared foundation](shared-exercis
 Inspect `crates/zipeek-web/src/pages/practice/setup/`, `crates/zipeek-web/src/components/practice/setup/`, `crates/zipeek-exercises/src/practice_draft/` and session persistence services before changing code. This specification is the target behavior, not proof of current implementation.
 
 Earlier implementation snapshots and checkpoint details are preserved in [archived setup source](../../archive-history/audits/superseded-maintained/learning-practice--practice--practice-session-builder-source.md).
+
+### Sentence Translation component ownership (2026-12-01)
+
+Generated Practice Sentence Translation keeps one reducer for selected tile identity, evaluation status, and request revision. The shared `SentenceWordBank` delegates answer and available tile rendering to separate components and owns only transient drag state. Tile moves use the same pure `zipeek_core::sentence_tiles::apply_tile_move` operation as standalone Translation, including invalid-index rejection and repeated-word identity. The compact Practice presentation omits instructional labels; the guided standalone presentation retains its existing guidance. Optional first/last-word assistance is computed by Practice from its answer key and passed only as two tile identities. The word bank never receives the complete solution order and does not expose it through DOM attributes. Async evaluation, abortion and stale-result protection belong to a dedicated local Yew hook. Pinyin and boundary assistance remain configured exclusively in Practice setup; no global provider is introduced. Runtime WASM and browser acceptance remain outstanding.

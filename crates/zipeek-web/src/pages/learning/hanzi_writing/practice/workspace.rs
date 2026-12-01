@@ -10,7 +10,7 @@ use wasm_bindgen_futures::spawn_local;
 
 use crate::{
     components::hanzi_stroke_reference::HanziStrokeReference,
-    hooks::use_app_environment,
+    hooks::{use_app_environment, use_appearance, use_theme},
     models::{StrokeAssistance, WriteHanziOptions, WritingGuidance},
 };
 use yew::prelude::*;
@@ -41,6 +41,8 @@ pub struct HanziWritingProps {
 pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
     let queries = crate::hooks::use_word_query_service();
     let environment = use_app_environment();
+    let appearance = use_appearance();
+    let theme = use_theme();
     let is_practice = props.options.is_some();
     let practice_options = props.options.unwrap_or(WriteHanziOptions {
         guidance: WritingGuidance::FullGuide,
@@ -117,6 +119,8 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
         state.ink.clone(),
         resize_epoch,
         environment.window.device_pixel_ratio(),
+        theme,
+        appearance.preset,
     );
     let pointer = canvas_pointer_handlers(canvas.clone(), state.clone(), enabled);
     let commands = use_writing_commands(state.clone());

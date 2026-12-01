@@ -3,10 +3,8 @@ use std::collections::HashMap;
 use super::{loading_character_hunt::LoadingCharacterHunt, registry};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::Link;
 
 use crate::{
-    route::Route,
     services::practice_session_store::{
         ExerciseOutcome, ExerciseReadiness, PracticeSession, PracticeStep,
     },
@@ -64,7 +62,7 @@ fn render_generation_error(
     };
     html! {
         <section
-            class="mx-auto w-full max-w-xl space-y-5 rounded-2xl border border-line bg-surface px-6 py-7 shadow-lg sm:px-8"
+            class="w-full space-y-5"
             data-component="practice-generation-error"
             data-state="failed"
             data-practice-generation-error=""
@@ -87,21 +85,19 @@ fn render_generation_error(
                 <button
                     type="button"
                     data-action="retry-practice-generation"
-                    class="rounded-lg bg-brand-action px-5 py-3 text-sm font-semibold text-white hover:bg-brand-hover"
+                    class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                     onclick={on_retry}
-                    disabled={step.generation_attempt >= 3}
+                    title="Retry"
+                    aria-label="Retry"
                 >
-                    {if step.generation_attempt >= 3 {"Retry limit reached"} else {"Generate another scene"}}
+                    <Icon data={IconData::LUCIDE_REFRESH_CW} width="20" height="20" />
                 </button>
-                <Link<Route> to={Route::PracticeSetup} classes="rounded-lg border border-line bg-surface px-4 py-3 text-sm font-semibold hover:bg-raised">{"Change exercise selection"}</Link<Route>>
-                <span class="text-xs text-muted">{format!("Attempt {} of 3", step.generation_attempt)}</span>
             </div>
             <details class="rounded-xl border border-line bg-surface px-4 py-3 text-xs text-muted" data-practice-error-diagnostics="">
                 <summary class="cursor-pointer font-semibold text-ink">{"Technical diagnostics"}</summary>
                 <dl class="mt-3 grid gap-2 break-all">
                     <div><dt class="font-semibold">{"Exercise type"}</dt><dd>{&step.exercise_id}</dd></div>
                     <div><dt class="font-semibold">{"Session step"}</dt><dd>{&step.id}</dd></div>
-                    <div><dt class="font-semibold">{"Generation attempts"}</dt><dd>{step.generation_attempt.to_string()}</dd></div>
                     <div><dt class="font-semibold">{"Validation error"}</dt><dd>{message}</dd></div>
                 </dl>
                 <p class="mt-3">{"If this repeats, check AI Translation settings and the model's completion logs. Do not share API keys."}</p>
@@ -126,9 +122,6 @@ fn render_generation_status(step: &PracticeStep, vocabulary: &HashMap<String, St
                 <span class="loading-spinner" aria-hidden="true" />
                 <div class="space-y-2">
                     <h2 class="text-xl font-semibold text-ink">{"Preparing your exercise"}</h2>
-                    <p class="max-w-md text-sm leading-6 text-muted">
-                        {"Creating an exercise using your selected vocabulary. This may take a while."}
-                    </p>
                 </div>
             </div>
         }

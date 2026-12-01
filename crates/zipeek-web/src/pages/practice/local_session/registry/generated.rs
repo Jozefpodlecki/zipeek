@@ -1,4 +1,5 @@
 use crate::pages::practice::generated_session::GeneratedPractice;
+use crate::services::practice_session_store::ExerciseConfiguration;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 
@@ -25,6 +26,8 @@ impl ExerciseDefinition for GeneratedDefinition {
                     raw={raw.clone()}
                     exercise_id={step.exercise_id.clone()}
                     seed={step.instance_seed}
+                    show_pinyin={matches!(context.saved.exercise_configurations.get("sentence-translation"), Some(ExerciseConfiguration::SentenceTranslation(options)) if options.show_pinyin)}
+                    highlight_boundary_words={matches!(context.saved.exercise_configurations.get("sentence-translation"), Some(ExerciseConfiguration::SentenceTranslation(options)) if options.highlight_boundary_words)}
                     on_scored={on_scored.clone()}
                     on_regenerate={context.on_retry.clone()}
                 /> }

@@ -31,7 +31,7 @@ pub(super) fn stroke_progress(props: &StrokeProgressProps) -> Html {
         <div class="space-y-2" data-hanzi-training-progress="">
             if total > 0 {
                 <div class="flex items-center justify-between gap-3 text-xs text-muted">
-                    <span>{if props.replaying { format!("Watching {total} strokes") } else { format!("{completed} / {total} strokes") }}</span>
+                    <span>{format!("{completed} / {total} strokes")}</span>
                     if !props.replaying { <span>{format!("{mistakes} mistakes")}</span> }
                 </div>
                 <div
@@ -41,10 +41,10 @@ pub(super) fn stroke_progress(props: &StrokeProgressProps) -> Html {
                     aria-valuemax={total.to_string()}
                     aria-valuenow={visible_completed.to_string()}
                     aria-disabled={props.replaying.to_string()}
-                    class="h-2 overflow-hidden rounded-full bg-raised"
+                    class="h-1.5 overflow-hidden rounded-full bg-raised"
                 >
                     <div
-                        class="h-full rounded-full bg-blue-500 transition-[width] duration-150"
+                        class="h-full rounded-full bg-accent transition-[width] duration-150 motion-reduce:transition-none"
                         style={format!("width: {percentage}%")}
                     />
                 </div>
@@ -55,7 +55,7 @@ pub(super) fn stroke_progress(props: &StrokeProgressProps) -> Html {
                 data-hanzi-training-status=""
                 class="text-xs text-muted"
             >
-                {if props.replaying { "Watch the stroke order and direction." } else { &props.message }}
+                {if props.replaying { "Playing stroke order" } else { &props.message }}
             </p>
         </div>
     }
@@ -93,7 +93,10 @@ pub(super) fn hanzi_target_picker(props: &HanziTargetPickerProps) -> Html {
                                     "border",
                                     "text-2xl",
                                     "font-semibold",
-                                    if target == index {"border-blue-500 bg-blue-600/20 text-ink"} else {"border-line bg-raised text-muted hover:text-ink"},
+                                    if target == index {"border-accent"} else {"border-line"},
+                                    if target == index {"bg-accent-soft"} else {"bg-raised"},
+                                    if target == index {"text-ink"} else {"text-muted"},
+                                    (target != index).then_some("hover:text-ink"),
                                 );
                     html! {
                         <button

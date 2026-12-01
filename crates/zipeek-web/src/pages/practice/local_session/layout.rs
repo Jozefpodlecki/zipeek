@@ -1,9 +1,6 @@
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
-use yew_router::prelude::Link;
 
 use crate::{
-    route::Route,
     services::practice_session_store::{
         ExerciseReadiness, PracticeSession, PracticeSessionError,
     },
@@ -63,21 +60,6 @@ pub(super) fn render_session_layout(
             <div class={layout_classes} data-practice-progress-layout="top">
                 <div class={content_classes}>
                     <div class="practice-round mx-auto w-full max-w-4xl" data-practice-exercise-workspace="">
-                        {if !matches!(snapshot, Some(Ok(saved)) if saved.is_completed()) {
-                            html! {
-                                <div class="mb-2 flex min-h-10 items-center justify-start" data-practice-leave="">
-                                    <Link<Route>
-                                        to={Route::PracticeSetup}
-                                        classes="inline-flex size-10 items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:border-brand-action hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                                    >
-                                        <Icon data={IconData::LUCIDE_X} width="19" height="19" />
-                                        <span class="sr-only">{"Leave session"}</span>
-                                    </Link<Route>>
-                                </div>
-                            }
-                        } else {
-                            Html::default()
-                        }}
                         <ExerciseTransition step_id={transition_step} hold={preparing_next_step}>
                             {if let Some(Ok(saved)) = snapshot {
                                 if saved.is_completed() {

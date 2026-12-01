@@ -38,12 +38,15 @@ fn observation_keys(storage: &Storage) -> Result<Vec<String>, String> {
         }
     }
     keys.sort_unstable();
+    keys.dedup();
     Ok(keys)
 }
 
 pub(super) fn read_inbox(storage: &Storage) -> Result<Vec<PracticeObservation>, String> {
-    let mut observations = Vec::new();
-    for key in observation_keys(storage)? {
+    let keys = observation_keys(storage)?;
+    let mut observations = Vec::with_capacity(keys.len());
+    let mut raw_records = Vec::with_capacity(keys.len());
+    for key in &keys {
         let raw = storage
             .get_item(&key)
             .map_err(|error| format!("Cannot read Practice observation: {error:?}"))?
@@ -52,10 +55,24 @@ pub(super) fn read_inbox(storage: &Storage) -> Result<Vec<PracticeObservation>, 
             return Err("Practice observation exceeds the storage limit".to_owned());
         }
         let observation = PracticeObservation::decoded(&raw)?;
-        if key != format!("{OBSERVATION_PREFIX}{}", observation.step_id) {
+        if key.as_str() != format!("{OBSERVATION_PREFIX}{}", observation.step_id) {
             return Err("Practice observation key does not match its identity".to_owned());
         }
         observations.push(observation);
+        raw_records.push((key.clone(), raw));
+    }
+    if observation_keys(storage)? != keys {
+        return Err("Practice observation inbox changed during enumeration".to_owned());
+    }
+    for (key, original) in &raw_records {
+        if storage
+            .get_item(key)
+            .map_err(|error| format!("Cannot verify Practice observation: {error:?}"))?
+            .as_deref()
+            != Some(original.as_str())
+        {
+            return Err("Practice observation changed during inbox read".to_owned());
+        }
     }
     observations.sort_by(|a, b| {
         a.finished_at_ms

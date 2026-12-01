@@ -7,10 +7,12 @@ repository.workspace = true
 license.workspace = true
 
 [dependencies]
+postcard = { workspace = true }
 js-sys = { workspace = true }
 wasm-bindgen = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 serde-wasm-bindgen = { workspace = true }
+zipeek-tts-stt-client = { path = "../zipeek-tts-stt-client" }
 zipeek-pedagogy = { path = "../zipeek-pedagogy" }
 
 [dependencies.web-sys]

@@ -23,6 +23,7 @@ pub(super) struct LaunchRequest {
     pub store: PracticeSessionStore,
     pub exercise_options: PracticeExerciseOptions,
     pub debug_load_ms: u32,
+    pub matching_mistake_tolerance: u8,
     pub can_start: bool,
     pub needs_tts: bool,
     pub flow: UseReducerHandle<PracticeSetupFlow>,
@@ -38,6 +39,7 @@ pub(super) fn start(request: LaunchRequest) -> Callback<MouseEvent> {
         store,
         exercise_options,
         debug_load_ms,
+        matching_mistake_tolerance,
         can_start,
         needs_tts,
         flow,
@@ -80,6 +82,7 @@ pub(super) fn start(request: LaunchRequest) -> Callback<MouseEvent> {
                     &store,
                     exercise_options,
                     debug_load_ms,
+                    matching_mistake_tolerance,
                 ) {
                     Ok(id) => {
                         on_session_ready.emit(id);

@@ -21,3 +21,9 @@ Use typed pinned `web-sys` APIs for `Blob`, `MediaRecorder`, `AudioContext`, `Au
 ## Acceptance pending
 
 This is a source-level WIP and is not accepted until the WASM target builds and browser behavior is exercised. Run `cargo fmt --all -- --check`, `cargo test --locked -p zipeek-browser`, `cargo check --locked -p zipeek-browser --target wasm32-unknown-unknown`, and `cargo clippy --locked -p zipeek-browser --all-targets --target wasm32-unknown-unknown -- -D warnings`. Check both hosted and Tauri speech paths, mic permission rejection, unavailable device, rapid capture cancel/restart, TTS replay and stale response, waveform progress, WAV export, live WebSocket streaming and worklet teardown, navigating away during capture, and audio URL/resource disposal. None of these runtime checks ran in the package environment.
+
+## Live STT binary Postcard frames (R711 WIP, 2026-12-01)
+
+The approved live speech WebSocket endpoint `/v1/stt/live` now exchanges Postcard binary frames. `zipeek-tts-stt-client::live_protocol` owns the shared `LiveClientFrame` and `LiveServerFrame` enum schema used by the native speech service and the WASM browser. Client `Start`, `Audio`, and `Finish` frames and server `Connected`, `Ready`, `Partial`, `Final`, and `Error` frames are typed and encoded with `postcard::to_allocvec`, decoded with `postcard::from_bytes`. Audio payloads remain PCM16 byte vectors, not base64 or JSON. The browser's packetizer continues to produce bounded 16 kHz PCM samples, and the server retains packet, session-duration, origin, and concurrency validation.
+
+Do not combine old one-byte tagged frames with the new Postcard frames. The browser frontend and speech sidecar must be rebuilt together. HTTP `/v1/tts`, `/v1/stt`, `/health`, and `/v1/capabilities` remain unchanged. Full native/WASM builds, Chrome/WebView permission and capture tests, long audio/timeout/cancellation verification, and live model acceptance are outstanding.

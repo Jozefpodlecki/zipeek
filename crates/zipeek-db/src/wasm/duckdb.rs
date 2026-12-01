@@ -1,4 +1,3 @@
-use super::prepared::execute_prepared;
 
 use std::rc::Rc;
 
@@ -171,8 +170,7 @@ impl DuckDb {
                 .map_err(|error| DbError::Decode(error.to_string()))?;
             arguments.push(&value);
         }
-        let rows = execute_prepared(
-            &self.session.0.connection,
+        let rows = self.session.0.connection.execute_prepared(
             sql,
             &arguments,
             "Executing dictionary query",

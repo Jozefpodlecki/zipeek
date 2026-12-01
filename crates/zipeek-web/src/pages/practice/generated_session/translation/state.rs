@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use yew::Reducible;
 use zipeek_ai_protocol::Evaluation;
+use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
 
 #[derive(Default)]
 pub(super) struct TranslationState {
@@ -12,8 +13,7 @@ pub(super) struct TranslationState {
 }
 
 pub(super) enum TranslationAction {
-    Select(usize),
-    Remove(usize),
+    Move { movement: TileMove, bank_size: usize },
     Reset,
     Begin,
     Evaluated {
@@ -61,23 +61,15 @@ impl Reducible for TranslationState {
                     active_request: None,
                 })
             }
-            TranslationAction::Select(index)
-                if !self.busy() && !self.checked() && !selected.contains(&index) =>
+            TranslationAction::Move { movement, bank_size }
+                if !self.busy() && !self.checked() =>
             {
-                selected.push(index);
+                let next = apply_tile_move(&selected, bank_size, movement);
+                if next == selected {
+                    return self;
+                }
                 Rc::new(Self {
-                    selected,
-                    evaluation: None,
-                    revision: self.revision,
-                    active_request: None,
-                })
-            }
-            TranslationAction::Remove(position)
-                if !self.busy() && !self.checked() && position < selected.len() =>
-            {
-                selected.remove(position);
-                Rc::new(Self {
-                    selected,
+                    selected: next,
                     evaluation: None,
                     revision: self.revision,
                     active_request: None,
@@ -93,14 +85,15 @@ mod tests {
     use super::{TranslationAction, TranslationState};
     use std::rc::Rc;
     use yew::Reducible;
+    use zipeek_core::sentence_tiles::TileMove;
 
     #[test]
     fn reset_invalidates_pending_evaluation_and_retains_no_score() {
-        let state = Rc::new(TranslationState::default()).reduce(TranslationAction::Select(0));
+        let state = Rc::new(TranslationState::default()).reduce(TranslationAction::Move { movement: TileMove::Add(0), bank_size: 5 });
         let state = state.reduce(TranslationAction::Begin);
         let request_id = state.revision;
         assert!(state.busy());
-        let state = state.reduce(TranslationAction::Select(1));
+        let state = state.reduce(TranslationAction::Move { movement: TileMove::Add(1), bank_size: 5 });
         assert_eq!(state.selected, vec![0]);
         let state = state.reduce(TranslationAction::Reset);
         let state = state.reduce(TranslationAction::Evaluated {
@@ -133,13 +126,38 @@ mod tests {
     }
 
     #[test]
-    fn selection_uses_distinct_occurrences_and_removes_by_position() {
+    fn reordering_and_removal_preserve_occurrence_identity() {
         let state = Rc::new(TranslationState::default())
-            .reduce(TranslationAction::Select(2))
-            .reduce(TranslationAction::Select(4))
-            .reduce(TranslationAction::Select(2));
+            .reduce(TranslationAction::Move { movement: TileMove::Add(1), bank_size: 5 })
+            .reduce(TranslationAction::Move { movement: TileMove::Add(4), bank_size: 5 })
+            .reduce(TranslationAction::Move { movement: TileMove::Add(2), bank_size: 5 });
+        let state = state.reduce(TranslationAction::Move { movement: TileMove::Before { tile: 2, target: 1 }, bank_size: 5 });
+        assert_eq!(state.selected, vec![2, 1, 4]);
+        let state = state.reduce(TranslationAction::Move { movement: TileMove::Remove(1), bank_size: 5 });
         assert_eq!(state.selected, vec![2, 4]);
-        let state = state.reduce(TranslationAction::Remove(0));
+    }
+
+    #[test]
+    fn invalid_tile_indices_do_not_mutate_state() {
+        let state = Rc::new(TranslationState::default()).reduce(
+            TranslationAction::Move { movement: TileMove::Add(5), bank_size: 5 }
+        );
+        assert!(state.selected.is_empty());
+        let state = state.reduce(TranslationAction::Move { movement: TileMove::Add(0), bank_size: 5 });
+        let same = state.reduce(TranslationAction::Move {
+            movement: TileMove::Before { tile: 99, target: 0 }, bank_size: 5
+        });
+        assert_eq!(same.selected, vec![0]);
+    }
+
+    #[test]
+    fn selection_uses_distinct_occurrences_and_removes_by_identity() {
+        let state = Rc::new(TranslationState::default())
+            .reduce(TranslationAction::Move { movement: TileMove::Add(2), bank_size: 5 })
+            .reduce(TranslationAction::Move { movement: TileMove::Add(4), bank_size: 5 })
+            .reduce(TranslationAction::Move { movement: TileMove::Add(2), bank_size: 5 });
+        assert_eq!(state.selected, vec![2, 4]);
+        let state = state.reduce(TranslationAction::Move { movement: TileMove::Remove(2), bank_size: 5 });
         assert_eq!(state.selected, vec![4]);
     }
 }

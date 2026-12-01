@@ -1,3 +1,4 @@
+mod prepared;
 mod raw;
 mod transaction;
 
@@ -9,7 +10,8 @@ use wasm_bindgen::{JsCast, JsValue};
 use super::DbError;
 
 pub use raw::{AccessMode, DuckDbModule, DuckDbPreparedStatement};
-pub use transaction::DbTransaction;
+pub use transaction::{DbTransaction, TransactionError};
+pub use prepared::PreparedError;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ConnectionState {

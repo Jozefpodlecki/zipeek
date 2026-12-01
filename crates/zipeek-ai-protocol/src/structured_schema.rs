@@ -116,6 +116,7 @@ pub fn sentence_pair() -> Value {
     JsonShape::object([
         ("chinese", JsonShape::string()),
         ("english", JsonShape::string()),
+        ("pinyin", JsonShape::string()),
     ])
     .as_value()
 }

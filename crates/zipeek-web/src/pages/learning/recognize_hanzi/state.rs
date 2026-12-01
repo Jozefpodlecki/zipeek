@@ -26,8 +26,36 @@ impl InputKind {
         }
     }
 
+    pub(super) fn accepts_strokes(&self) -> bool {
+        matches!(self, Self::Drawing)
+    }
+
     pub(super) fn has_input(&self) -> bool {
         !matches!(self, Self::Empty)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum RecognitionEngine {
+    Strokes,
+    Ai,
+}
+
+#[derive(Clone, PartialEq, Debug)]
+pub(super) struct RecognitionFailure {
+    pub engine: Option<RecognitionEngine>,
+    pub title: String,
+    pub detail: String,
+}
+
+impl RecognitionFailure {
+    fn new(engine: Option<RecognitionEngine>, detail: String) -> Self {
+        let title = match engine {
+            Some(RecognitionEngine::Strokes) => "Stroke recognition failed",
+            Some(RecognitionEngine::Ai) => "AI recognition failed",
+            None => "Drawing workspace unavailable",
+        };
+        Self { engine, title: title.to_owned(), detail }
     }
 }
 
@@ -36,7 +64,9 @@ pub(super) struct RecognitionState {
     pub(super) input: InputKind,
     pub(super) can_undo: bool,
     pub(super) busy: bool,
-    pub(super) error: Option<String>,
+    pub(super) error: Option<RecognitionFailure>,
+    pub(super) active_engine: Option<RecognitionEngine>,
+    pub(super) last_engine: Option<RecognitionEngine>,
     pub(super) results: Vec<RecognitionHit>,
     pub(super) generation: u64,
 }
@@ -48,6 +78,8 @@ impl Default for RecognitionState {
             can_undo: false,
             busy: false,
             error: None,
+            active_engine: None,
+            last_engine: None,
             results: Vec::new(),
             generation: 0,
         }
@@ -60,7 +92,7 @@ pub(super) enum RecognitionAction {
         can_undo: bool,
     },
     InputFailed(String),
-    Begin,
+    Begin(RecognitionEngine),
     Completed {
         generation: u64,
         hits: Vec<RecognitionHit>,
@@ -82,21 +114,27 @@ impl Reducible for RecognitionState {
                 next.input = input;
                 next.can_undo = can_undo;
                 next.busy = false;
+                next.active_engine = None;
+                next.last_engine = None;
                 next.error = None;
                 next.results.clear();
             }
             RecognitionAction::InputFailed(reason) => {
                 next.generation = next.generation.wrapping_add(1);
                 next.busy = false;
-                next.error = Some(reason);
+                next.active_engine = None;
+                next.last_engine = None;
+                next.error = Some(RecognitionFailure::new(None, reason));
                 next.results.clear();
             }
-            RecognitionAction::Begin => {
-                if next.busy || !next.input.has_input() {
+            RecognitionAction::Begin(engine) => {
+                if next.busy || !next.input.has_input() || (engine == RecognitionEngine::Strokes && !next.input.accepts_strokes()) {
                     return self;
                 }
                 next.generation = next.generation.wrapping_add(1);
                 next.busy = true;
+                next.active_engine = Some(engine);
+                next.last_engine = Some(engine);
                 next.error = None;
                 next.results.clear();
             }
@@ -105,6 +143,7 @@ impl Reducible for RecognitionState {
                     return self;
                 }
                 next.busy = false;
+                next.active_engine = None;
                 next.results = hits;
             }
             RecognitionAction::Failed { generation, reason } => {
@@ -112,7 +151,7 @@ impl Reducible for RecognitionState {
                     return self;
                 }
                 next.busy = false;
-                next.error = Some(format!("Recognition failed: {reason}"));
+                next.error = Some(RecognitionFailure::new(next.active_engine.take(), reason));
             }
         }
         Rc::new(next)
@@ -129,7 +168,7 @@ mod tests {
             input: InputKind::Drawing,
             can_undo: true,
         });
-        let state = state.reduce(RecognitionAction::Begin);
+        let state = state.reduce(RecognitionAction::Begin(RecognitionEngine::Strokes));
         let stale = state.generation;
         let state = state.reduce(RecognitionAction::InputChanged {
             input: InputKind::Image,
@@ -151,7 +190,7 @@ mod tests {
             input: InputKind::Drawing,
             can_undo: true,
         });
-        let state = state.reduce(RecognitionAction::Begin);
+        let state = state.reduce(RecognitionAction::Begin(RecognitionEngine::Strokes));
         let previous_generation = state.generation;
         let state = state.reduce(RecognitionAction::InputFailed(
             "Canvas rendering failed".to_owned(),
@@ -160,9 +199,8 @@ mod tests {
         assert!(
             state
                 .error
-                .as_deref()
-                .unwrap_or_default()
-                .contains("Canvas rendering")
+                .as_ref()
+                .is_some_and(|error| error.detail.contains("Canvas rendering"))
         );
         assert_ne!(state.generation, previous_generation);
         let state = state.reduce(RecognitionAction::Completed {
@@ -174,15 +212,30 @@ mod tests {
     }
 
     #[test]
+    fn offline_recognition_rejects_image_input_without_stale_state_changes() {
+        let state = Rc::new(RecognitionState::default()).reduce(RecognitionAction::InputChanged {
+            input: InputKind::Image,
+            can_undo: false,
+        });
+        let generation = state.generation;
+        let state = state.reduce(RecognitionAction::Begin(RecognitionEngine::Strokes));
+        assert!(!state.busy);
+        assert_eq!(state.generation, generation);
+        let state = state.reduce(RecognitionAction::Begin(RecognitionEngine::Ai));
+        assert!(state.busy);
+        assert_eq!(state.active_engine, Some(RecognitionEngine::Ai));
+    }
+
+    #[test]
     fn recognition_has_explicit_transition_guards() {
         let state = Rc::new(RecognitionState::default());
-        let state = state.reduce(RecognitionAction::Begin);
+        let state = state.reduce(RecognitionAction::Begin(RecognitionEngine::Strokes));
         assert!(!state.busy);
         let state = state.reduce(RecognitionAction::InputChanged {
             input: InputKind::Drawing,
             can_undo: true,
         });
-        let state = state.reduce(RecognitionAction::Begin);
+        let state = state.reduce(RecognitionAction::Begin(RecognitionEngine::Strokes));
         assert!(state.busy);
         let generation = state.generation;
         let state = state.reduce(RecognitionAction::Failed {
@@ -193,9 +246,8 @@ mod tests {
         assert!(
             state
                 .error
-                .as_deref()
-                .unwrap_or_default()
-                .contains("unavailable")
+                .as_ref()
+                .is_some_and(|error| error.detail.contains("unavailable"))
         );
     }
 }
