@@ -240,6 +240,7 @@ fn vocabulary_exercises_have_distinct_configuration_tabs_and_remain_standalone()
     for (id, expected_tab) in [
         ("type", "type"),
         ("character-builder", "character-builder"),
+        ("build-hanzi", "build-hanzi"),
         ("word-mosaics", "word-mosaics"),
         ("fill-blank", "fill-blank"),
         ("audio-dictation", "audio-dictation"),

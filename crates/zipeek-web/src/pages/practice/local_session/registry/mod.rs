@@ -41,6 +41,7 @@ pub(super) trait ExerciseDefinition: Sync {
 }
 
 mod authored;
+mod build_hanzi;
 mod character_hunt;
 mod generated;
 mod listening_choice;
@@ -55,6 +56,7 @@ mod vocabulary;
 mod write_hanzi;
 
 use authored::AuthoredDefinition;
+use build_hanzi::BuildHanziDefinition;
 use character_hunt::CharacterHuntDefinition;
 use generated::GeneratedDefinition;
 use listening_choice::ListeningChoiceDefinition;
@@ -78,6 +80,7 @@ static DEFINITIONS: &[&dyn ExerciseDefinition] = &[
     &ListeningChoiceDefinition,
     &SpeakingDefinition,
     &WriteHanziDefinition,
+    &BuildHanziDefinition,
     &SpotMistakeDefinition,
     &SentenceTransformationDefinition,
     &SentenceBuilderDefinition,

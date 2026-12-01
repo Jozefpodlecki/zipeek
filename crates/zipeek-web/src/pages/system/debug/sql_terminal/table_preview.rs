@@ -113,12 +113,13 @@ pub(super) fn table_preview_grid(props: &PreviewProps) -> Html {
             <div class="flex shrink-0 items-center justify-between gap-2 text-xs text-muted">
                 <span role="status" data-debug-table-page="">
                     {if props.preview.rows.is_empty() {
-                        format!("No rows · Page {}", props.page + 1)
+                        format!("{} rows total · Page {}", props.preview.total_rows, props.page + 1)
                     } else {
                         format!(
-                            "{}-{} · Page {}",
+                            "{}-{} of {} rows · Page {}",
                             props.page.saturating_mul(TABLE_PAGE_SIZE).saturating_add(1),
                             props.page.saturating_mul(TABLE_PAGE_SIZE).saturating_add(props.preview.rows.len()),
+                            props.preview.total_rows,
                             props.page + 1,
                         )
                     }}

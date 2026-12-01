@@ -72,25 +72,34 @@ pub fn writing_workspace(props: &WritingWorkspaceProps) -> Html {
                         <div class="mt-1 text-sm text-muted">{&word.pinyin}</div>
                         <p class="mt-1 text-xs text-muted">{word.english.as_deref().unwrap_or("Meaning unavailable").replace('|', " · ")}</p>
                     </div>
-                    if length > 1 {
-                        <nav aria-label="Character navigation" class="flex items-center gap-1">
-                            <button type="button" aria-label="Previous character" disabled={props.character_index == 0}
-                                class="inline-flex size-10 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-40"
-                                onclick={on_previous}><Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="18" height="18" /></button>
-                            <span class="min-w-12 text-center text-xs tabular-nums text-muted">
-                                {format!("{} / {}", props.character_index + 1, length)}
-                            </span>
-                            <button type="button" aria-label="Next character" disabled={next >= length}
-                                class="inline-flex size-10 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-40"
-                                onclick={on_next}><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18" height="18" /></button>
-                        </nav>
-                    }
+
                 </header>
                 if let Some(character) = selected_character {
-                    <HanziWriting
-                        key={format!("{}:{}", word.id.as_i32(), props.character_index)}
-                        selected={Some((character.hanzi, character.pronunciation, character.meaning))}
-                    />
+                    <div class="flex min-w-0 items-center justify-center gap-1 sm:gap-3" data-write-hanzi-character-navigation="">
+                        if length > 1 {
+                            <button type="button" aria-label="Previous character" disabled={props.character_index == 0}
+                                class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-35"
+                                onclick={on_previous.clone()}>
+                                <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="20" height="20" />
+                            </button>
+                        }
+                        <div class="min-w-0 flex-1">
+                            <HanziWriting
+                                key={format!("{}:{}", word.id.as_i32(), props.character_index)}
+                                selected={Some((character.hanzi, character.pronunciation, character.meaning))}
+                            />
+                        </div>
+                        if length > 1 {
+                            <button type="button" aria-label="Next character" disabled={next >= length}
+                                class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-35"
+                                onclick={on_next.clone()}>
+                                <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="20" height="20" />
+                            </button>
+                        }
+                    </div>
+                    if length > 1 {
+                        <span class="sr-only" aria-live="polite">{format!("Character {} of {}", props.character_index + 1, length)}</span>
+                    }
                 } else {
                     <p role="status" class="rounded-xl border border-line bg-surface p-4 text-sm text-muted">
                         {"This entry contains no supported Hanzi characters."}

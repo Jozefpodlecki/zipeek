@@ -30,6 +30,10 @@ pub(crate) struct PracticeExerciseSettingsProps {
 pub(crate) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
     let flow = &props.flow;
     let description = match flow.active_tab {
+        "build-hanzi" if flow.draft.has_exercise("build-hanzi") => Some((
+            "Build Hanzi",
+            "Assemble character components in their correct positions. Uses eligible words with authored decompositions from your selected vocabulary.",
+        )),
         "listening" if flow.draft.has_exercise("listening-choice") => Some((
             "Listening practice",
             "Play browser-generated Mandarin and select the matching Hanzi. Requires a saved Word Set with three distinct words.",
@@ -127,7 +131,7 @@ pub(crate) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
             <NarrativeSettingsPanel exercise_id={flow.active_tab} settings={flow.exercise_options.narrative} on_action={on_action} />
         },
         "translation" if flow.draft.has_exercise("sentence-translation") => html! {
-            <TranslationSettings direction={flow.draft.translation.direction} show_pinyin={flow.exercise_options.translation_show_pinyin} highlight_boundary_words={flow.exercise_options.translation_highlight_boundary_words} on_action={on_action} />
+            <TranslationSettings direction={flow.draft.translation.direction} show_pinyin={flow.exercise_options.translation_show_pinyin} highlight_boundary_words={flow.exercise_options.translation_highlight_boundary_words} play_source_audio={flow.exercise_options.translation_play_source_audio} on_action={on_action} />
         },
         "sentence-transformation" if flow.draft.has_exercise("sentence-transformation") => html! {
             <TransformationSettings options={flow.exercise_options.sentence_transformation} on_action={on_action} />

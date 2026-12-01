@@ -48,11 +48,11 @@ pub(super) fn answer_tiles(props: &AnswerTilesProps) -> Html {
                 } else { Html::default() }}
                 <div
                     data-translation-assembly=""
-                    class="flex min-h-24 flex-wrap items-center gap-2 rounded-xl border-2 border-dashed border-blue-400 bg-surface p-3"
+                    class="flex min-h-24 flex-wrap items-center gap-2 rounded-xl border border-dashed border-accent/60 bg-surface focus-within:border-accent p-3"
                     ondragover={allow_drop.clone()}
                     ondrop={on_drop_answer}
                 >
-                    {if props.presentation == WordBankPresentation::Guided { html! { <span class="rounded-md border border-blue-500 bg-blue-50 px-2 py-2 text-xs font-bold text-blue-800" aria-label="Start of sentence">{"START"}</span> } } else { Html::default() }}
+                    {if props.presentation == WordBankPresentation::Guided { html! { <span class="rounded-md border border-accent bg-accent-soft px-2 py-2 text-xs font-bold text-ink" aria-label="Start of sentence">{"START"}</span> } } else { Html::default() }}
                     {for props.selected.iter().enumerate().filter(|(_, index)| **index < props.words.len()).map(|(position, index)| {
                         let index = *index;
                         let is_first = props.boundary_hints.contains_first(index);
@@ -118,7 +118,7 @@ pub(super) fn answer_tiles(props: &AnswerTilesProps) -> Html {
                                             "font-medium",
                                             "focus-visible:outline-2",
                                             "focus-visible:outline-offset-2",
-                                            "focus-visible:outline-blue-600",
+                                            "focus-visible:outline-accent",
                                             if is_first {classes!("border-brand-action", "bg-accent-soft", "text-ink")}
                                             else if is_last {classes!("border-brand-action/70", "border-dashed", "bg-brand-action/10", "text-ink")}
                                             else if end && !minimal {classes!("border-emerald-600")} else {classes!("border-line", "bg-surface")},

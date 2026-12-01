@@ -118,6 +118,25 @@ impl VerifiedInputs {
     }
 }
 
+pub fn verify_source_index(
+    manifest_path: &Path,
+    name: &str,
+) -> Result<Option<VerifiedFile>, InputError> {
+    let manifest = InputManifest::load(manifest_path)?;
+    let root = manifest_path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."))
+        .canonicalize()
+        .map_err(|source| InputError::Read {
+            path: manifest_path.to_owned(),
+            source,
+        })?;
+    manifest.inputs.iter().find(|source| source.name == name)
+        .map(|source| verify_file(&root, &source.file, Some(source.size_bytes), &mut BTreeSet::new()))
+        .transpose()
+}
+
 pub fn verify(manifest_path: &Path) -> Result<VerifiedInputs, InputError> {
     let manifest = InputManifest::load(manifest_path)?;
     let root = manifest_path

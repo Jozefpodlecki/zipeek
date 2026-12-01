@@ -31,30 +31,15 @@ impl WritingViewState {
             ),
         };
         let progress = if current && state.assist_epoch.is_some() {
-            "Showing this stroke before continuing automatically.".to_owned()
+            String::new()
         } else if current && state.replay_epoch.is_some() {
-            "Watching stroke order. Your practice progress is unchanged.".to_owned()
+            String::new()
         } else {
             match &study {
                 None => "Loading character stroke data...".to_owned(),
                 Some(Err(error)) => error.clone(),
-                Some(Ok(study)) if complete => format!(
-                    "Character complete. {} handwritten, {} assisted, {} mistakes.",
-                    completed_strokes - assisted_strokes,
-                    assisted_strokes,
-                    study.session.mistakes(),
-                ),
-                Some(Ok(study)) => {
-                    let next = completed_strokes + 1;
-                    match study.session.last_rejection() {
-                        Some(reason) => format!(
-                            "Stroke {next} of {}. {}",
-                            study.session.total(),
-                            reason.message(),
-                        ),
-                        None => "Draw the highlighted stroke.".to_owned(),
-                    }
-                }
+                Some(Ok(_)) if complete => String::new(),
+                Some(Ok(_)) => String::new(),
             }
         };
 
@@ -110,7 +95,7 @@ mod tests {
         assert_eq!(active.status, "ready");
         assert!(active.enabled);
         assert_eq!(active.completed_strokes, 0);
-        assert!(active.progress.contains("Stroke 1 of 1"));
+        assert!(active.progress.is_empty());
         let inactive = WritingViewState::derive(&state, "我");
         assert_eq!(inactive.status, "loading");
         assert!(!inactive.enabled);

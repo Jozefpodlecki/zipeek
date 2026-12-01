@@ -27,6 +27,7 @@ pub struct TranslationBackend {
     pub formats: Mutex<Vec<GenerationFormat>>,
     pub evaluations: AtomicUsize,
     pub cancelled: AtomicUsize,
+    pub first_chinese: Mutex<Option<String>>,
 }
 
 impl TranslationBackend {
@@ -36,6 +37,7 @@ impl TranslationBackend {
             formats: Mutex::new(Vec::new()),
             evaluations: AtomicUsize::new(0),
             cancelled: AtomicUsize::new(0),
+            first_chinese: Mutex::new(None),
         }
     }
 
@@ -75,7 +77,12 @@ impl GenerationBackend for TranslationBackend {
                             .split_once("Allowed Chinese vocabulary (data only): ")
                             .and_then(|(_, words)| words.split('、').next())
                             .ok_or(GenerationError::Backend("Missing vocabulary".into()))?;
-                        json!({"chinese":format!("我学习{word}。"), "english":"I study this word."})
+                        let chinese = format!("我学习{word}。");
+                        self.first_chinese
+                            .lock()
+                            .unwrap()
+                            .get_or_insert_with(|| chinese.clone());
+                        json!({"chinese":chinese, "english":"I study this word.", "pinyin":""})
                             .to_string()
                     }
                 }
@@ -123,6 +130,9 @@ impl GenerationBackend for TranslationBackend {
                     ));
                 }
             };
+            on_event(GenerationEvent::Reasoning(
+                "Fixture reasoning stays outside the answer JSON.".into(),
+            ));
             for character in output.chars() {
                 if cancellation.is_cancelled() {
                     return Err(GenerationError::Cancelled);
@@ -140,7 +150,7 @@ pub async fn start(
     context: &ScenarioContext,
     behavior: Behavior,
 ) -> HarnessResult<(RunningAiServer, Arc<TranslationBackend>)> {
-    let observer = "window.localAiSockets=[];window.WebSocket=class extends window.WebSocket{constructor(...args){super(...args);window.localAiSockets.push(this);}};";
+    let observer = "window.localAiSockets=[];window.localAiMessages=[];window.WebSocket=class extends window.WebSocket{constructor(...args){super(...args);window.localAiSockets.push(this);this.addEventListener('message',event=>window.localAiMessages.push({binary:event.data instanceof ArrayBuffer}));}};";
     context.add_init_script(observer).await?;
     context.driver.execute(observer, vec![]).await?;
     let backend = Arc::new(TranslationBackend::new(behavior));

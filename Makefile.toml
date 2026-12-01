@@ -54,27 +54,33 @@ description = "Build the CLI that orchestrates native dictionary generation"
 command = "cargo"
 args = ["build", "--quiet", "--release", "--locked", "-p", "zipeek-cli"]
 
+[tasks.prepare-decompositions]
+description = "Acquire and verify the pinned CJK Decomposition corpus"
+dependencies = ["duckdb-env"]
+command = "cargo"
+args = ["run", "--locked", "-p", "zipeek-cli", "--", "hanzi", "prepare-decompositions"]
+
 [tasks.db-generate]
 description = "Generate and validate a fresh dictionary candidate using native Rust"
-dependencies = ["duckdb-env", "db-generator-build"]
+dependencies = ["duckdb-env", "prepare-decompositions", "db-generator-build"]
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-generate"]
 
 [tasks.db-ai-smoke]
-dependencies = ["duckdb-env"]
+dependencies = ["duckdb-env", "prepare-decompositions"]
 description = "Test a single sense and 100 real imported senses in one LM Studio batch without database/cache writes"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-gen", "ai-workflow", "--smoke"]
 
 [tasks.db-classify-cache]
-dependencies = ["duckdb-env"]
+dependencies = ["duckdb-env", "prepare-decompositions"]
 description = "Prepare/validate a classification cache and exit, releasing DuckDB before the next Cargo build"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-gen", "ai-workflow", "--classify-only"]
 
 [tasks.db-generate-enriched]
 description = "Generate a classified candidate from the validated cache using Rust"
-dependencies = ["duckdb-env", "db-generator-build"]
+dependencies = ["duckdb-env", "prepare-decompositions", "db-generator-build"]
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-generate", "--selected-classification-cache"]
 

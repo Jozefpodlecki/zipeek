@@ -1,4 +1,5 @@
 mod animator;
+mod progress;
 
 pub(crate) use animator::{AnimationHandle, StageAnimation, StageAnimator};
 use yew::prelude::*;

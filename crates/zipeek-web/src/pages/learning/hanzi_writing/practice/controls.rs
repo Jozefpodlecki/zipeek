@@ -26,7 +26,7 @@ pub(super) fn writing_controls(props: &WritingControlsProps) -> Html {
 
     html! {
         <div
-            class="mx-auto flex w-full max-w-md flex-wrap items-center justify-center gap-2"
+            class="mx-auto flex w-full max-w-[560px] flex-wrap items-center justify-center gap-2"
             data-component="hanzi-writing-controls"
             data-hanzi-writing-controls=""
             data-hanzi-watch-enabled={props.allow_animation.to_string()}
@@ -76,7 +76,7 @@ pub(super) fn writing_controls(props: &WritingControlsProps) -> Html {
                     onclick={props.on_toggle_guide.clone()}
                     class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
                 >
-                    <Icon data={IconData::LUCIDE_PENCIL} width="16" height="16" />
+                    <Icon data={if props.guide { IconData::LUCIDE_EYE_OFF } else { IconData::LUCIDE_EYE }} width="16" height="16" />
                 </button>
             }
             if props.show_next {

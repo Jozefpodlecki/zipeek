@@ -38,6 +38,9 @@ impl FileChecksum {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ArtifactReport {
     pub stroke_reference_count: usize,
+    pub decomposition_record_count: usize,
+    pub decomposition_component_count: usize,
+    pub build_hanzi_character_count: usize,
     pub proverb_count: usize,
     pub created_on: String,
     pub generator_version: String,
@@ -118,6 +121,9 @@ impl ArtifactReport {
         }
         let report = Self {
             stroke_reference_count: snapshot.stroke_references.len(),
+            decomposition_record_count: snapshot.character_decompositions.len(),
+            decomposition_component_count: snapshot.character_components.len(),
+            build_hanzi_character_count: snapshot.hanzi_build_layouts.len(),
             proverb_count: snapshot.proverbs.len(),
             created_on: Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
             generator_version: env!("CARGO_PKG_VERSION").to_owned(),

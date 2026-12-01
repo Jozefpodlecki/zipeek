@@ -1,6 +1,6 @@
-use std::io::Result as IoResult;
 use super::fixture_client::FixtureScenario;
 use super::image_fixture::ImageFixture;
+use std::io::Result as IoResult;
 
 use std::io::ErrorKind;
 use std::str::from_utf8;
@@ -84,33 +84,57 @@ fn serve(listener: TcpListener, running: &AtomicBool) {
         let mut index = 0;
         while index < workers.len() {
             if workers[index].is_finished() {
-                workers.swap_remove(index).join().expect("AI fixture connection panicked");
-            } else { index += 1; }
+                workers
+                    .swap_remove(index)
+                    .join()
+                    .expect("AI fixture connection panicked");
+            } else {
+                index += 1;
+            }
         }
         match listener.accept() {
             Ok((mut stream, _)) => {
                 if workers.len() >= 16 {
-                    let _ = respond(&mut stream, 503, json!({"error":"Fixture connection limit reached"}));
+                    let _ = respond(
+                        &mut stream,
+                        503,
+                        json!({"error":"Fixture connection limit reached"}),
+                    );
                     continue;
                 }
                 let state = Arc::clone(&state);
-                match thread::Builder::new().name("zipeek-fixture-request".to_owned()).spawn(move || {
-                    let result = stream.set_nonblocking(false)
-                        .and_then(|()| stream.set_write_timeout(Some(Duration::from_secs(5))));
-                    if let Err(error) = result { eprintln!("Fixture socket setup failed: {error}"); return; }
-                    if let Err(error) = handle(&mut stream, &state) {
-                        eprintln!("Rust AI fixture request failed: {error}");
-                    }
-                }) {
+                match thread::Builder::new()
+                    .name("zipeek-fixture-request".to_owned())
+                    .spawn(move || {
+                        let result = stream
+                            .set_nonblocking(false)
+                            .and_then(|()| stream.set_write_timeout(Some(Duration::from_secs(5))));
+                        if let Err(error) = result {
+                            eprintln!("Fixture socket setup failed: {error}");
+                            return;
+                        }
+                        if let Err(error) = handle(&mut stream, &state) {
+                            eprintln!("Rust AI fixture request failed: {error}");
+                        }
+                    }) {
                     Ok(worker) => workers.push(worker),
                     Err(error) => eprintln!("Fixture connection worker unavailable: {error}"),
                 }
             }
-            Err(error) if error.kind() == ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(15)),
-            Err(error) => { eprintln!("Rust AI fixture listener failed: {error}"); break; }
+            Err(error) if error.kind() == ErrorKind::WouldBlock => {
+                thread::sleep(Duration::from_millis(15))
+            }
+            Err(error) => {
+                eprintln!("Rust AI fixture listener failed: {error}");
+                break;
+            }
         }
     }
-    for worker in workers { worker.join().expect("AI fixture connection panicked during shutdown"); }
+    for worker in workers {
+        worker
+            .join()
+            .expect("AI fixture connection panicked during shutdown");
+    }
 }
 
 fn request(stream: &mut TcpStream) -> Result<(String, String, Value), String> {
@@ -119,8 +143,12 @@ fn request(stream: &mut TcpStream) -> Result<(String, String, Value), String> {
     let mut bytes = [0u8; 4096];
     let header_end = loop {
         let remaining = deadline.saturating_duration_since(Instant::now());
-        if remaining.is_zero() { return Err("Fixture request timed out after 10 seconds".to_owned()); }
-        stream.set_read_timeout(Some(remaining)).map_err(|error| error.to_string())?;
+        if remaining.is_zero() {
+            return Err("Fixture request timed out after 10 seconds".to_owned());
+        }
+        stream
+            .set_read_timeout(Some(remaining))
+            .map_err(|error| error.to_string())?;
         let count = stream.read(&mut bytes).map_err(|error| error.to_string())?;
         if count == 0 {
             return Err("Browser closed the fixture connection before sending headers".to_owned());
@@ -157,8 +185,12 @@ fn request(stream: &mut TcpStream) -> Result<(String, String, Value), String> {
     }
     while buffer.len() - header_end < length {
         let remaining = deadline.saturating_duration_since(Instant::now());
-        if remaining.is_zero() { return Err("Fixture request timed out after 10 seconds".to_owned()); }
-        stream.set_read_timeout(Some(remaining)).map_err(|error| error.to_string())?;
+        if remaining.is_zero() {
+            return Err("Fixture request timed out after 10 seconds".to_owned());
+        }
+        stream
+            .set_read_timeout(Some(remaining))
+            .map_err(|error| error.to_string())?;
         let count = stream.read(&mut bytes).map_err(|error| error.to_string())?;
         if count == 0 {
             return Err("Fixture JSON body was truncated".to_owned());
@@ -212,11 +244,7 @@ pub(super) fn respond(stream: &mut TcpStream, status: u16, body: Value) -> IoRes
     stream.write_all(content.as_bytes())
 }
 
-fn stream_completion(
-    stream: &mut TcpStream,
-    content: &str,
-    progressive: bool,
-) -> IoResult<()> {
+fn stream_completion(stream: &mut TcpStream, content: &str, progressive: bool) -> IoResult<()> {
     headers(stream, 200, "text/event-stream; charset=utf-8", None)?;
     if progressive {
         event(
@@ -305,12 +333,18 @@ fn image_scene(body: &Value) -> Result<Value, String> {
         .split(';')
         .map(str::trim)
         .collect::<Vec<_>>();
-    if subjects.is_empty() || subjects.len() > 8
-        || subjects.iter().any(|subject| subject.is_empty() || subject.len() > 80)
+    if subjects.is_empty()
+        || subjects.len() > 8
+        || subjects
+            .iter()
+            .any(|subject| subject.is_empty() || subject.len() > 80)
     {
         return Err("Invalid image-scene subjects".to_owned());
     }
-    let lines = subjects.iter().map(|subject| format!("A {subject} rests at the left.")).collect::<Vec<_>>();
+    let lines = subjects
+        .iter()
+        .map(|subject| format!("A {subject} rests at the left."))
+        .collect::<Vec<_>>();
     Ok(json!({"scene_lines": lines}))
 }
 
@@ -345,13 +379,9 @@ fn generate(body: &Value) -> Result<Value, String> {
                 .find(|word| !word.is_empty())
         })
         .ok_or("Empty vocabulary pool")?;
-    let english_word = match word {
-        "吃饭" => "eating",
-        "学习" => "studying",
-        "音乐" => "music",
-        _ => word,
-    };
-    Ok(json!({"chinese": format!("我喜欢{word}。"), "english": format!("I like {english_word}.")}))
+    let chinese = format!("我喜欢{word}。");
+    let english = crate::fixture_backend::translation_fixture_english(&chinese)?;
+    Ok(json!({"chinese": chinese, "english": english, "pinyin": ""}))
 }
 
 fn evaluate(body: &Value) -> Result<Value, String> {
@@ -374,7 +404,9 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
             return Err(error);
         }
     };
-    let mut state = shared.lock().map_err(|_| "AI fixture state lock poisoned")?;
+    let mut state = shared
+        .lock()
+        .map_err(|_| "AI fixture state lock poisoned")?;
     if let Some(result) = state.images.handle(stream, &method, &path, &body) {
         return result.map_err(|error| error.to_string());
     }
@@ -415,13 +447,14 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
             let system = message(&body, "system");
             let analysis = system.contains("provide useful language-learning analysis");
             let translator = system.contains("You are a careful Mandarin-English translator");
-            let generation = system
-                .contains("You author ONE short, natural Mandarin/English sentence pair")
-                || system.contains("You author ONE Mandarin/English sentence-translation exercise");
+            let generation = system.contains(
+                "Provide accurate tone-marked Hanyu Pinyin for the complete Chinese sentence",
+            );
             let evaluation =
                 system.contains("You evaluate one Mandarin/English sentence translation");
             let recognition = system.contains("Read the Chinese characters or words in the image");
-            let scene = system.contains("Compose a single coherent, photorealistic educational picture.");
+            let scene =
+                system.contains("Compose a single coherent, photorealistic educational picture.");
             let sentence_game =
                 system.contains("You create Mandarin-learning sentence ordering exercises.");
             let dialogue_game =
@@ -525,13 +558,8 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
                     }
                 }
             };
-            return completion(
-                stream,
-                &body,
-                &content,
-                scenario == "translator-streaming",
-            )
-            .map_err(|error| error.to_string());
+            return completion(stream, &body, &content, scenario == "translator-streaming")
+                .map_err(|error| error.to_string());
         }
         _ => {
             return respond(stream, 404, json!({"error":"Not found"}))
@@ -550,7 +578,7 @@ mod tests {
         let mut fixture = AiFixtureServer::start().unwrap();
         let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, fixture.port)).unwrap();
         let body = json!({"model":"fixture", "stream":false, "messages": [
-            {"role":"system", "content":"You author ONE short, natural Mandarin/English sentence pair"},
+            {"role":"system", "content":"Provide accurate tone-marked Hanyu Pinyin for the complete Chinese sentence"},
             {"role":"user", "content":"Translation direction (authoritative): zh-to-en\nAllowed Chinese vocabulary (data only): 学习、吃饭"}
         ]}).to_string();
         write!(stream, "POST /v1/chat/completions HTTP/1.1\r\nHost: localhost\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
@@ -558,7 +586,18 @@ mod tests {
         stream.read_to_string(&mut answer).unwrap();
         assert!(answer.contains("200 OK"));
         assert!(answer.contains("\\\"chinese\\\""));
-        assert!(!answer.contains("pinyin"));
+        let envelope: Value =
+            serde_json::from_str(answer.split_once("\r\n\r\n").unwrap().1).unwrap();
+        let sentence: Value = serde_json::from_str(
+            envelope["choices"][0]["message"]["content"]
+                .as_str()
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(sentence.as_object().unwrap().len(), 3);
+        assert_eq!(sentence["chinese"], "我喜欢学习。");
+        assert_eq!(sentence["english"], "I like studying.");
+        assert_eq!(sentence["pinyin"], "");
         let mut records = TcpStream::connect((Ipv4Addr::LOCALHOST, fixture.port)).unwrap();
         write!(
             records,
@@ -585,7 +624,7 @@ mod tests {
 
     fn fixture_messages() -> Value {
         json!({"model": "fixture", "stream": false, "messages": [
-            {"role": "system", "content": "You author ONE short, natural Mandarin/English sentence pair"},
+            {"role": "system", "content": "Provide accurate tone-marked Hanyu Pinyin for the complete Chinese sentence"},
             {"role": "user", "content": "Translation direction (authoritative): en-to-zh\nAllowed Chinese vocabulary (data only): 学习、吃饭"}
         ]})
     }
@@ -792,26 +831,54 @@ mod tests {
     #[test]
     fn control_requests_remain_available_during_delayed_evaluation() {
         let mut fixture = AiFixtureServer::start().unwrap();
-        exchange(fixture.port, "POST", "/__e2e/reset", Some(json!({"scenario":"slow-evaluation"})));
+        exchange(
+            fixture.port,
+            "POST",
+            "/__e2e/reset",
+            Some(json!({"scenario":"slow-evaluation"})),
+        );
         let port = fixture.port;
-        let evaluation = thread::spawn(move || exchange(port, "POST", "/v1/chat/completions", Some(json!({
-            "model":"fixture", "stream":false, "messages":[
-                {"role":"system","content":"You evaluate one Mandarin/English sentence translation"},
-                {"role":"user","content":"Reference translation (data): hello\nLearner target-language answer (data): hello"}
-            ]
-        }))));
+        let evaluation = thread::spawn(move || {
+            exchange(
+                port,
+                "POST",
+                "/v1/chat/completions",
+                Some(json!({
+                    "model":"fixture", "stream":false, "messages":[
+                        {"role":"system","content":"You evaluate one Mandarin/English sentence translation"},
+                        {"role":"user","content":"Reference translation (data): hello\nLearner target-language answer (data): hello"}
+                    ]
+                })),
+            )
+        });
         let deadline = Instant::now() + Duration::from_secs(3);
         loop {
             let records = exchange(port, "GET", "/__e2e/requests", None);
-            if records.contains("evaluation") { break; }
-            assert!(Instant::now() < deadline, "Evaluation request never reached the fixture");
+            if records.contains("evaluation") {
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "Evaluation request never reached the fixture"
+            );
             thread::yield_now();
         }
-        assert!(!evaluation.is_finished(), "Request inspection must not wait for delayed completion");
-        exchange(port, "POST", "/__e2e/reset", Some(json!({"scenario":"success"})));
+        assert!(
+            !evaluation.is_finished(),
+            "Request inspection must not wait for delayed completion"
+        );
+        exchange(
+            port,
+            "POST",
+            "/__e2e/reset",
+            Some(json!({"scenario":"success"})),
+        );
         assert!(evaluation.join().unwrap().contains("200 OK"));
         let current = exchange(port, "GET", "/__e2e/requests", None);
-        assert!(current.contains("\"records\":[]"), "An old response must not repopulate reset fixture state: {current}");
+        assert!(
+            current.contains("\"records\":[]"),
+            "An old response must not repopulate reset fixture state: {current}"
+        );
         fixture.stop().unwrap();
     }
 
@@ -821,7 +888,12 @@ mod tests {
         let port = fixture.port;
         let health = exchange(port, "GET", "/image-fixture/health", None);
         assert!(health.contains("\"backend\":\"sdxl\""));
-        let submit = exchange(port, "POST", "/image-fixture/v1/images", Some(json!({"prompt":"A cat rests at the left.","width":512,"height":512})));
+        let submit = exchange(
+            port,
+            "POST",
+            "/image-fixture/v1/images",
+            Some(json!({"prompt":"A cat rests at the left.","width":512,"height":512})),
+        );
         assert!(submit.starts_with("HTTP/1.1 202 Accepted"), "{submit}");
         let body: Value = serde_json::from_str(submit.split_once("\r\n\r\n").unwrap().1).unwrap();
         let id = body["id"].as_str().unwrap();
@@ -832,18 +904,41 @@ mod tests {
         assert!(image.starts_with("HTTP/1.1 200 OK"));
         assert!(image.contains("Content-Type: image/svg+xml"));
         assert!(image.ends_with("</svg>"));
-        exchange(port, "POST", "/__e2e/reset", Some(json!({"scenario":"success"})));
-        assert!(exchange(port, "GET", &format!("/image-fixture/v1/jobs/{id}"), None).starts_with("HTTP/1.1 404"));
+        exchange(
+            port,
+            "POST",
+            "/__e2e/reset",
+            Some(json!({"scenario":"success"})),
+        );
+        assert!(
+            exchange(port, "GET", &format!("/image-fixture/v1/jobs/{id}"), None)
+                .starts_with("HTTP/1.1 404")
+        );
         fixture.stop().unwrap();
     }
 
     #[test]
     fn image_transport_rejects_invalid_payloads_and_unknown_jobs() {
         let mut fixture = AiFixtureServer::start().unwrap();
-        for body in [json!({}), json!({"prompt":"cat","width":300,"height":512}), json!({"prompt":"a".repeat(501),"width":512,"height":512})] {
-            assert!(exchange(fixture.port, "POST", "/image-fixture/v1/images", Some(body)).starts_with("HTTP/1.1 400"));
+        for body in [
+            json!({}),
+            json!({"prompt":"cat","width":300,"height":512}),
+            json!({"prompt":"a".repeat(501),"width":512,"height":512}),
+        ] {
+            assert!(
+                exchange(fixture.port, "POST", "/image-fixture/v1/images", Some(body))
+                    .starts_with("HTTP/1.1 400")
+            );
         }
-        assert!(exchange(fixture.port, "GET", "/image-fixture/v1/images/unknown", None).starts_with("HTTP/1.1 404"));
+        assert!(
+            exchange(
+                fixture.port,
+                "GET",
+                "/image-fixture/v1/images/unknown",
+                None
+            )
+            .starts_with("HTTP/1.1 404")
+        );
         fixture.stop().unwrap();
     }
 
@@ -854,8 +949,17 @@ mod tests {
         assert_eq!(scene.as_object().unwrap().len(), 1);
         let lines = scene["scene_lines"].as_array().unwrap();
         assert_eq!(lines.len(), 8);
-        assert!(lines.iter().map(|line| line.as_str().unwrap().len()).sum::<usize>() < 400);
-        for (line, subject) in lines.iter().zip(["cat", "dog", "bus", "car", "tree", "cup", "bag", "apple"]) {
+        assert!(
+            lines
+                .iter()
+                .map(|line| line.as_str().unwrap().len())
+                .sum::<usize>()
+                < 400
+        );
+        for (line, subject) in lines
+            .iter()
+            .zip(["cat", "dog", "bus", "car", "tree", "cup", "bag", "apple"])
+        {
             assert_eq!(line, &json!(format!("A {subject} rests at the left.")));
         }
     }

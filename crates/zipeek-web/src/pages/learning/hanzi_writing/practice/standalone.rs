@@ -1,65 +1,7 @@
-use super::stroke_loading::StrokeStudy;
 use super::targets::TARGETS;
 use crate::route::Route;
 use yew::prelude::*;
 use yew_router::prelude::Link;
-
-#[derive(Properties, PartialEq)]
-pub(super) struct StrokeProgressProps {
-    pub replaying: bool,
-    pub study: Option<Result<StrokeStudy, String>>,
-    pub message: String,
-}
-
-#[function_component(StrokeProgress)]
-pub(super) fn stroke_progress(props: &StrokeProgressProps) -> Html {
-    let (completed, total, mistakes) = match &props.study {
-        Some(Ok(study)) => (
-            study.session.completed(),
-            study.session.total(),
-            study.session.mistakes(),
-        ),
-        _ => (0, 0, 0),
-    };
-    let visible_completed = if props.replaying { 0 } else { completed };
-    let percentage = if total == 0 {
-        0
-    } else {
-        visible_completed * 100 / total
-    };
-    html! {
-        <div class="space-y-2" data-hanzi-training-progress="">
-            if total > 0 {
-                <div class="flex items-center justify-between gap-3 text-xs text-muted">
-                    <span>{format!("{completed} / {total} strokes")}</span>
-                    if !props.replaying { <span>{format!("{mistakes} mistakes")}</span> }
-                </div>
-                <div
-                    role="progressbar"
-                    aria-label="Accepted stroke progress"
-                    aria-valuemin="0"
-                    aria-valuemax={total.to_string()}
-                    aria-valuenow={visible_completed.to_string()}
-                    aria-disabled={props.replaying.to_string()}
-                    class="h-1.5 overflow-hidden rounded-full bg-raised"
-                >
-                    <div
-                        class="h-full rounded-full bg-accent transition-[width] duration-150 motion-reduce:transition-none"
-                        style={format!("width: {percentage}%")}
-                    />
-                </div>
-            }
-            <p
-                role="status"
-                aria-live="polite"
-                data-hanzi-training-status=""
-                class="text-xs text-muted"
-            >
-                {if props.replaying { "Playing stroke order" } else { &props.message }}
-            </p>
-        </div>
-    }
-}
 
 #[derive(Properties, PartialEq)]
 pub(super) struct HanziTargetPickerProps {

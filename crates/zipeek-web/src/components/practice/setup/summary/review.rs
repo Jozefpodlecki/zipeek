@@ -116,7 +116,7 @@ fn exercise_icon(id: &str) -> IconData {
         "conversation-practice" => IconData::LUCIDE_MESSAGE_CIRCLE,
         "speaking" | "listening-choice" => IconData::LUCIDE_VOLUME_2,
         "type" | "audio-dictation" => IconData::LUCIDE_KEYBOARD,
-        "character-builder" | "sentence-builder" | "sentence-transformation" => IconData::LUCIDE_LAYERS,
+        "build-hanzi" | "character-builder" | "sentence-builder" | "sentence-transformation" => IconData::LUCIDE_LAYERS,
         "word-mosaics" => IconData::LUCIDE_LAYOUT_GRID,
         "character-hunt" => IconData::LUCIDE_GRID,
         "image-vocabulary" => IconData::LUCIDE_IMAGE,

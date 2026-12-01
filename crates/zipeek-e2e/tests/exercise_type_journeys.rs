@@ -2,8 +2,9 @@ use thirtyfour::prelude::*;
 use zipeek_e2e::page_objects::{WebDriverActions, practice_config};
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
 
-const EXERCISE_TABS: [(&str, &str); 19] = [
+const EXERCISE_TABS: [(&str, &str); 20] = [
     ("write-hanzi", "write-hanzi"),
+    ("build-hanzi", "build-hanzi"),
     ("matching", "matching"),
     ("multiple-choice", "multiple-choice"),
     ("sentence-translation", "translation"),
@@ -180,6 +181,7 @@ async fn quick_mode_hides_advanced_exercises(ctx: ScenarioContext) -> HarnessRes
         .await?;
     let quick = [
         "write-hanzi",
+        "build-hanzi",
         "matching",
         "multiple-choice",
         "listening-choice",

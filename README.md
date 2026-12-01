@@ -91,7 +91,7 @@ If the web build cannot find WASM or vendor files, check `rustup target add wasm
 
 ## License
 
-Original Zipeek application code is licensed under [PolyForm Noncommercial 1.0.0](LICENSE). Noncommercial uses permitted by that license may use, change and distribute the code with the required notices. Uses outside those permissions need a separate written agreement; see [commercial licensing](COMMERCIAL-LICENSING.md). The standard license requires preservation of the author notice, not visible in-app attribution. Previously distributed MIT-licensed versions retain their original grants. Dictionary data, fonts, artwork and all other third-party materials retain their own licensing and attribution obligations; see [Credits](docs/product-ux/credits.md) and [source provenance](docs/dictionary-data/schema/sources.md).
+Original Zipeek application code is licensed under [PolyForm Noncommercial 1.0.0](LICENSE). Noncommercial uses permitted by that license may use, change and distribute the code with the required notices. Uses outside those permissions need a separate written agreement; see [commercial licensing](COMMERCIAL-LICENSING.md). The standard license requires preservation of the author notice, not visible in-app attribution. Previously distributed MIT-licensed versions retain their original grants. Dictionary data, fonts, artwork and all other third-party materials retain their own licensing and attribution obligations; see [Credits](docs/CREDITS.md) and [source provenance](docs/dictionary-data/schema/sources.md).
 
 ### R285 E2E evidence hygiene (WIP)
 
@@ -115,3 +115,5 @@ Or use `cargo make pedagogy-worker`. The CLI generates `pedagogy_wasm.js` and `p
 The image sidecar defaults to **SDXL**, not a simulated image preview. It requires a locally installed SDXL model directory and a CUDA-capable environment. The source archive does not bundle SDXL weights. Put the model files under `models/sdxl` at the repository root, or set `ZIPEEK_IMAGE_MODEL_DIR` to their absolute location **in the environment of the process that launches Zipeek**. Restart the image service after changing the environment. On the desktop, go to Settings → Services and start Image generation, then check Settings → Image Generation.
 
 If the SDXL model files are absent, the service fails to start rather than display a fake generated image. For development-only protocol testing, set `ZIPEEK_IMAGE_BACKEND=placeholder` explicitly before launching the service. This preview mode is reported as **not inference-ready** in Zipeek and cannot be used for real image generation. Health indicates network/process reachability; readiness additionally requires the SDXL backend.
+
+Build Hanzi uses the CJK Decomposition source. `cargo make prepare-decompositions` acquires and pins the corpus automatically; regenerate, compress and install the dictionary with the existing database tasks before using the exercise.

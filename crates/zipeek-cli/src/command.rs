@@ -172,6 +172,10 @@ pub enum GeoCommand {
 
 #[derive(Debug, Subcommand)]
 pub enum HanziCommand {
+    PrepareDecompositions {
+        #[arg(long)]
+        revision: Option<String>,
+    },
     Prepare {
         #[arg(long)]
         force: bool,
@@ -235,6 +239,12 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
                 .map_err(|error| CliError::command("unpack", error))
         }
         Command::Hanzi { command } => match command {
+            HanziCommand::PrepareDecompositions { revision } => {
+                let summary = decomposition_source::prepare(&root, revision.as_deref())
+                    .map_err(|error| CliError::command("hanzi prepare-decompositions", error))?;
+                println!("Ready: {summary:?}");
+                Ok(())
+            }
             HanziCommand::Prepare { force } => {
                 let count = hanzi::prepare_from_upstream(&root, force)
                     .map_err(|error| CliError::command("hanzi prepare", error))?;

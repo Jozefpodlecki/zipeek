@@ -51,3 +51,7 @@ These are not etymological decompositions: `character_components` remains a sepa
 ### Pending checks
 
 The Rust/SQL schema and input importer must still pass native DuckDB creation, full regeneration, read-only reopening, row counts, browser/WASM loading, and search benchmarking. Verify Unicode variants, supplementary-plane characters, multiple analyses, negative/zero residual strokes, and invalid classifier/sense foreign keys.
+
+### Spatial character decomposition
+
+`character_decompositions` stores the original token, composition kind, arity and source ID. `character_components` preserves ordered child tokens, including non-Unicode intermediate IDs. `hanzi_build_layouts` stores a validated two- or three-slot projection with glyphs and integer bounds in a 1000-unit coordinate system. Unsupported structures remain in the graph but have no exercise projection. Rectangles approximate spatial structure rather than stroke-level component geometry. The generated database and browser query layer must be upgraded together.

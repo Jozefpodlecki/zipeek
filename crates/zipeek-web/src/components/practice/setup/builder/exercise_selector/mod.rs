@@ -16,7 +16,15 @@ struct ExerciseConfig {
     category: ExerciseCategory,
 }
 
-const EXERCISES: [ExerciseConfig; 19] = [
+const EXERCISES: [ExerciseConfig; 20] = [
+    ExerciseConfig {
+        id: "build-hanzi",
+        category: ExerciseCategory::Characters,
+        title: "Build Hanzi",
+        description: "Assemble missing Hanzi from their spatial components.",
+        icon: IconData::LUCIDE_LAYERS,
+        tab: "build-hanzi",
+    },
     ExerciseConfig {
         id: "write-hanzi",
         category: ExerciseCategory::Characters,
@@ -193,6 +201,14 @@ impl ExerciseCategory {
 
 }
 
+pub(super) fn eligible_exercise_ids(advanced: bool, skill: Option<&str>) -> Vec<&'static str> {
+    EXERCISES.iter()
+        .filter(|exercise| (advanced || QUICK_EXERCISES.contains(&exercise.id))
+            && skill.is_none_or(|selected| exercise.category.slug() == selected))
+        .map(|exercise| exercise.id)
+        .collect()
+}
+
 #[derive(Properties, PartialEq)]
 pub(super) struct ExerciseSelectorProps {
     pub draft: PracticeDraft,
@@ -268,7 +284,7 @@ mod tests {
 
     #[test]
     fn quick_exercises_match_the_path_description() {
-        assert_eq!(QUICK_EXERCISES.len(), 8);
+        assert_eq!(QUICK_EXERCISES.len(), 9);
         assert!(
             QUICK_EXERCISES
                 .iter()
@@ -283,7 +299,7 @@ mod tests {
 
     #[test]
     fn every_exercise_is_available_from_practice_selection() {
-        assert_eq!(EXERCISES.len(), 19);
+        assert_eq!(EXERCISES.len(), 20);
         assert!(
             EXERCISES
                 .iter()

@@ -50,7 +50,8 @@ pub(super) fn render_session_layout(
         <main
             data-component="local-practice-session-page"
             data-state={lifecycle_state}
-            class="mx-auto flex min-h-dvh w-full max-w-4xl flex-col justify-start px-3 pb-4 pt-[clamp(4rem,12vh,8rem)] sm:px-5 sm:pb-6"
+            class={classes!("mx-auto", "flex", "min-h-dvh", "w-full", "max-w-4xl", "flex-col", "px-3", "pb-4", "sm:px-5", "sm:pb-6",
+                if snapshot.is_none() { "justify-center" } else { "justify-start pt-[clamp(4rem,12vh,8rem)]" })}
         >
             <div class="mb-1 flex min-h-11 w-full items-center justify-center" data-practice-session-toolbar="">
                 {if let Some((completed, total, endless)) = progress {

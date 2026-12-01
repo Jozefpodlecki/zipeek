@@ -478,9 +478,13 @@ mod tests {
         let (sender, mut receiver) = mpsc::channel(SSE_BUFFER_EVENTS);
         let cancellation = GenerationCancellation::default();
         let mut writer = StreamWriter::new(sender, cancellation);
+        writer.push(GenerationEvent::Content("A complete response".to_owned()));
         writer.push(GenerationEvent::Complete);
         writer.finish(Ok(())).await;
-        assert!(format!("{:?}", receiver.recv().await.unwrap()).contains("finish_reason"));
+        assert!(format!("{:?}", receiver.recv().await.unwrap()).contains("A complete response"));
+        let finished = format!("{:?}", receiver.recv().await.unwrap());
+        assert!(finished.contains("finish_reason"));
+        assert!(finished.contains("stop"));
         assert!(format!("{:?}", receiver.recv().await.unwrap()).contains("[DONE]"));
     }
 

@@ -7,6 +7,7 @@ use yew::prelude::*;
 
 use super::controller::{WritingAction, WritingState};
 use crate::models::StrokeAssistance;
+use crate::preferences::HanziAnimationSpeed;
 
 #[hook]
 pub(super) fn use_resize_epoch(window: Window) -> u64 {
@@ -31,16 +32,16 @@ pub(super) fn use_resize_epoch(window: Window) -> u64 {
 }
 
 #[hook]
-pub(super) fn use_replay_completion(state: UseReducerHandle<WritingState>) {
+pub(super) fn use_replay_completion(state: UseReducerHandle<WritingState>, speed: HanziAnimationSpeed) {
     let replay_epoch = state.replay_epoch;
     let stroke_count = match &state.study {
         Some(Ok(study)) => study.session.total(),
         _ => 0,
     };
-    use_effect_with((replay_epoch, stroke_count), move |(epoch, count)| {
+    use_effect_with((replay_epoch, stroke_count, speed), move |(epoch, count, speed)| {
         let timeout = epoch.map(|epoch| {
             let state = state.clone();
-            let duration = count.saturating_mul(850).saturating_add(100);
+            let duration = count.saturating_mul(speed.stroke_interval_ms()).saturating_add(100);
             Timeout::new(duration.min(u32::MAX as usize) as u32, move || {
                 state.dispatch(WritingAction::ReplayFinished { epoch })
             })
@@ -50,12 +51,12 @@ pub(super) fn use_replay_completion(state: UseReducerHandle<WritingState>) {
 }
 
 #[hook]
-pub(super) fn use_assist_completion(state: UseReducerHandle<WritingState>) {
+pub(super) fn use_assist_completion(state: UseReducerHandle<WritingState>, speed: HanziAnimationSpeed) {
     let epoch = state.assist_epoch;
-    use_effect_with(epoch, move |epoch| {
+    use_effect_with((epoch, speed), move |(epoch, speed)| {
         let timeout = epoch.map(|epoch| {
             let state = state.clone();
-            Timeout::new(850, move || {
+            Timeout::new(speed.stroke_interval_ms() as u32, move || {
                 state.dispatch(WritingAction::AssistFinished { epoch });
             })
         });
@@ -67,6 +68,7 @@ pub(super) fn use_assist_completion(state: UseReducerHandle<WritingState>) {
 pub(super) fn use_writing_assistance(
     state: UseReducerHandle<WritingState>,
     assistance: StrokeAssistance,
+    speed: HanziAnimationSpeed,
 ) {
     {
         let state = state.clone();
@@ -74,6 +76,6 @@ pub(super) fn use_writing_assistance(
             state.dispatch(WritingAction::ConfigureAssistance(*assistance));
         });
     }
-    use_replay_completion(state.clone());
-    use_assist_completion(state);
+    use_replay_completion(state.clone(), speed);
+    use_assist_completion(state, speed);
 }

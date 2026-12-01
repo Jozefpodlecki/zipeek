@@ -1,3 +1,15 @@
+## R713 WIP: Hanzi corpus spatial layout and Git provider (2026-12-01)
+
+Archive: `zipeek-R713-WIP-hanzi-corpus-spatial-layout-20261201-210550.zip`. Revision follows the supplied R713 checkpoint convention; this is not an accepted release.
+
+- Shared CLI GitProvider centralizes sparse pinned checkout, branch resolution, revision checks, immutable blob reads and Git error reporting; Hanzi Writer uses the same provider.
+- CJK Decomposition preparation acquires the archived upstream source automatically and records its real commit and SHA-256 checksums on first successful acquisition. The offline generator imports the original ordered component graph, intermediate IDs, source provenance and supported spatial layout projections.
+- Artifact schema, bulk export, content fingerprints, metadata, source notices and installation checks include the new decomposition data. Build Hanzi reads validated database layouts and corpus-derived distractors instead of the 44 authored production entries.
+- Added synthetic fixtures and tests for parsing, nested layouts, numeric nodes, repeated components, validation, rollback, artifact counts, seeded assembly and Git acquisition.
+- No new dependencies or generated database binaries. Component slots are approximate rectangles, not stroke-level geometry; unsupported layouts are retained in the graph but not playable.
+
+Verification: TOML parsing and local Git sparse checkout sequence checked. Cargo, rustfmt, native/WASM tests and browser acceptance unavailable. The GitHub DNS failure prevented full-corpus acquisition and verification; no upstream commit, checksum or coverage count is fabricated. Run `cargo make prepare-decompositions` (also a prerequisite of `db-generate`), then `cargo make db-check`, `cargo make db-generate`, `cargo make db-compress`, `cargo make db-install`. Preserve the generated source manifest and pin. Existing dictionary artifact must be regenerated; previous database binaries are not upgraded by this archive. Existing unrelated artifact test assertions may require reconciliation. The prior source archive and its files are retained.
+
 ## 2026-11-29 — R706 WIP live-speech source modularization (unverified)
 
 Moved the existing typed live capture implementation into responsibility-specific Rust modules without changing exported types, dependency versions, PCM wire framing or the thin AudioWorklet JavaScript processor. Added a ranked list of ten next web-crate refactor candidates. No Cargo, formatter, lint, tests or browser checks were run.
@@ -1241,3 +1253,7 @@ Source-level editorial pass only: merged root R596 Learning Data and R600 candid
 - R699 WIP (2026-11-26): Tauri native image-health/generation IPC, provider-aware image settings, visible local AI endpoint, speech microphone icon, and simplified inactive pedagogical assessment. Windows Rust/WASM and WebView acceptance pending.
 
 - R700 WIP (2026-11-26): native Tauri AI/speech request isolation, image bytes, WebSocket Tauri origin handling. Windows acceptance pending.
+
+## 2026-12-01 - Sentence translation test correction
+
+Updated current Postcard/pinyin/visible-tile fixtures and assertions, corrected four AI-server unit fixtures, reconciled the existing Postcard lockfile configuration and removed a readiness polling race. Passed 221 focused native tests and 23 Chrome scenarios across root and Pages, with validated videos. Real GGUF, Tauri and full workspace acceptance remain separate. See [completed verification](completed/2026-12-01.md#sentence-translation-test-correction-after-current-implementation-changes-2026-12-01).

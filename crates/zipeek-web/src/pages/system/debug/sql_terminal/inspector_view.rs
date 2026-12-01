@@ -41,7 +41,7 @@ pub(super) fn inspector_view(props: &InspectorViewProps) -> Html {
         _ => Vec::new(),
     };
     let chosen = inspector.selected.clone();
-    let current_sort = inspector.sort.clone();
+    let displayed_sort = inspector.displayed_sort.clone();
 
     html! {
         <>
@@ -132,14 +132,27 @@ pub(super) fn inspector_view(props: &InspectorViewProps) -> Html {
                             </div>
                         },
                         (_, InspectorMode::Data, InspectorResult::Preview(preview)) => html! {
-                            <TablePreviewGrid
-                                key={format!("{}-{}-{:?}", chosen.as_deref().unwrap_or(""), inspector.page, current_sort)}
-                                preview={preview.clone()}
-                                page={inspector.page}
-                                sort={current_sort.clone()}
-                                on_page={on_page}
-                                on_sort={on_sort}
-                            />
+                            <div class="relative flex min-h-0 flex-1 flex-col" aria-busy={inspector.loading.to_string()}>
+                                <TablePreviewGrid
+                                    key={chosen.as_deref().unwrap_or("").to_string()}
+                                    preview={preview.clone()}
+                                    page={inspector.displayed_page}
+                                    sort={displayed_sort.clone()}
+                                    on_page={on_page}
+                                    on_sort={on_sort}
+                                />
+                                {if inspector.loading {
+                                    html! {
+                                        <span role="status" aria-label="Updating table" title="Updating table"
+                                            class="pointer-events-none absolute right-3 top-2 inline-flex size-6 items-center justify-center rounded-md bg-raised/90 text-muted shadow-sm">
+                                            <Icon data={IconData::LUCIDE_REFRESH_CW} width="14" height="14"
+                                                class="animate-spin motion-reduce:animate-none" />
+                                        </span>
+                                    }
+                                } else {
+                                    Html::default()
+                                }}
+                            </div>
                         },
                         (_, InspectorMode::Structure, InspectorResult::Structure(columns)) => html! {
                             <TableStructure columns={columns.clone()} />

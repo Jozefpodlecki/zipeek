@@ -35,7 +35,7 @@ pub(super) fn hanzi_training_status(props: &HanziTrainingStatusProps) -> Html {
                     role="status"
                     aria-live="polite"
                     data-hanzi-training-status="rejected"
-                    class="text-sm text-muted"
+                    class="sr-only"
                 >
                     {props.feedback.map(AttemptFeedback::label).unwrap_or_default()}
                 </p>

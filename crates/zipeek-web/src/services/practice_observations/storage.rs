@@ -1,38 +1,60 @@
 use web_sys::Storage;
 
-use super::model::PracticeObservation;
+use super::{
+    error::{ObservationStorageError, StorageOperation},
+    model::PracticeObservation,
+};
 
 pub(super) const OBSERVATION_PREFIX: &str = "zipeek.practice.observation.v1.";
 const MAX_OBSERVATION_BYTES: usize = 64 * 1024;
 
-pub(super) fn record(storage: &Storage, observation: &PracticeObservation) -> Result<(), String> {
-    let encoded = observation.encoded()?;
-    if encoded.len() > MAX_OBSERVATION_BYTES {
-        return Err("Practice observation exceeds the storage limit".to_owned());
+type StorageResult<T> = Result<T, ObservationStorageError>;
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct ObservationKey(String);
+
+impl ObservationKey {
+    fn for_step(step_id: &str) -> Self {
+        Self(format!("{OBSERVATION_PREFIX}{step_id}"))
     }
-    let key = format!("{OBSERVATION_PREFIX}{}", observation.step_id);
-    match storage
-        .get_item(&key)
-        .map_err(|error| format!("Cannot read Practice observation: {error:?}"))?
-    {
-        Some(existing) if existing == encoded => Ok(()),
-        Some(_) => Err("Conflicting previously saved Practice observation".to_owned()),
-        None => storage
-            .set_item(&key, &encoded)
-            .map_err(|error| format!("Cannot save Practice observation: {error:?}")),
+
+    fn parse(raw: String) -> Option<Self> {
+        raw.starts_with(OBSERVATION_PREFIX).then_some(Self(raw))
+    }
+
+    fn as_str(&self) -> &str {
+        &self.0
     }
 }
 
-fn observation_keys(storage: &Storage) -> Result<Vec<String>, String> {
+pub(super) fn record(storage: &Storage, observation: &PracticeObservation) -> StorageResult<()> {
+    let encoded = observation.encoded()?;
+    if encoded.len() > MAX_OBSERVATION_BYTES {
+        return Err(ObservationStorageError::TooLarge);
+    }
+    let key = ObservationKey::for_step(&observation.step_id);
+    match storage
+        .get_item(key.as_str())
+        .map_err(|error| ObservationStorageError::browser(StorageOperation::Read, error))?
+    {
+        Some(existing) if existing == encoded => Ok(()),
+        Some(_) => Err(ObservationStorageError::Conflict),
+        None => storage
+            .set_item(key.as_str(), &encoded)
+            .map_err(|error| ObservationStorageError::browser(StorageOperation::Write, error)),
+    }
+}
+
+fn observation_keys(storage: &Storage) -> StorageResult<Vec<ObservationKey>> {
     let count = storage
         .length()
-        .map_err(|error| format!("Cannot enumerate Practice observations: {error:?}"))?;
+        .map_err(|error| ObservationStorageError::browser(StorageOperation::Enumerate, error))?;
     let mut keys = Vec::new();
     for index in 0..count {
         if let Some(key) = storage
             .key(index)
-            .map_err(|error| format!("Cannot enumerate Practice observations: {error:?}"))?
-            && key.starts_with(OBSERVATION_PREFIX)
+            .map_err(|error| ObservationStorageError::browser(StorageOperation::Enumerate, error))?
+            .and_then(ObservationKey::parse)
         {
             keys.push(key);
         }
@@ -42,36 +64,36 @@ fn observation_keys(storage: &Storage) -> Result<Vec<String>, String> {
     Ok(keys)
 }
 
-pub(super) fn read_inbox(storage: &Storage) -> Result<Vec<PracticeObservation>, String> {
+pub(super) fn read_inbox(storage: &Storage) -> StorageResult<Vec<PracticeObservation>> {
     let keys = observation_keys(storage)?;
     let mut observations = Vec::with_capacity(keys.len());
     let mut raw_records = Vec::with_capacity(keys.len());
     for key in &keys {
         let raw = storage
-            .get_item(&key)
-            .map_err(|error| format!("Cannot read Practice observation: {error:?}"))?
-            .ok_or("Practice observation disappeared during inbox enumeration")?;
+            .get_item(key.as_str())
+            .map_err(|error| ObservationStorageError::browser(StorageOperation::Read, error))?
+            .ok_or(ObservationStorageError::Missing)?;
         if raw.len() > MAX_OBSERVATION_BYTES {
-            return Err("Practice observation exceeds the storage limit".to_owned());
+            return Err(ObservationStorageError::TooLarge);
         }
         let observation = PracticeObservation::decoded(&raw)?;
-        if key.as_str() != format!("{OBSERVATION_PREFIX}{}", observation.step_id) {
-            return Err("Practice observation key does not match its identity".to_owned());
+        if *key != ObservationKey::for_step(&observation.step_id) {
+            return Err(ObservationStorageError::KeyMismatch);
         }
         observations.push(observation);
         raw_records.push((key.clone(), raw));
     }
     if observation_keys(storage)? != keys {
-        return Err("Practice observation inbox changed during enumeration".to_owned());
+        return Err(ObservationStorageError::InboxChanged);
     }
     for (key, original) in &raw_records {
         if storage
-            .get_item(key)
-            .map_err(|error| format!("Cannot verify Practice observation: {error:?}"))?
+            .get_item(key.as_str())
+            .map_err(|error| ObservationStorageError::browser(StorageOperation::Verify, error))?
             .as_deref()
             != Some(original.as_str())
         {
-            return Err("Practice observation changed during inbox read".to_owned());
+            return Err(ObservationStorageError::InboxChanged);
         }
     }
     observations.sort_by(|a, b| {
@@ -82,11 +104,24 @@ pub(super) fn read_inbox(storage: &Storage) -> Result<Vec<PracticeObservation>, 
     Ok(observations)
 }
 
-pub(super) fn erase(storage: &Storage) -> Result<(), String> {
+pub(super) fn erase(storage: &Storage) -> StorageResult<()> {
     for key in observation_keys(storage)? {
         storage
-            .remove_item(&key)
-            .map_err(|error| format!("Cannot erase Practice observation: {error:?}"))?;
+            .remove_item(key.as_str())
+            .map_err(|error| ObservationStorageError::browser(StorageOperation::Erase, error))?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ObservationKey, OBSERVATION_PREFIX};
+
+    #[test]
+    fn key_round_trip() {
+        let key = ObservationKey::for_step("session:2");
+        assert_eq!(key.as_str(), format!("{OBSERVATION_PREFIX}session:2"));
+        assert_eq!(ObservationKey::parse(key.0.clone()), Some(key));
+        assert!(ObservationKey::parse("unrelated".to_owned()).is_none());
+    }
 }

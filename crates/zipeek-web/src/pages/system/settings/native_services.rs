@@ -56,7 +56,7 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
             } else {
                 "Healthy"
             },
-            "text-emerald-500",
+            "text-accent",
             IconData::LUCIDE_CHECK,
         )
     } else if external {

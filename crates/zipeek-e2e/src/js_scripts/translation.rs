@@ -49,7 +49,7 @@ poll();
 pub const AI_LEARNER_LIVE_LEARNER_01: &str = r####"
 const key=Object.keys(localStorage).find(key=>key.startsWith('zipeek.practice.session.v1.'));
 const session=JSON.parse(localStorage.getItem(key));
-return {current:session.current, outcome:session.steps[0].outcome, direction:session.translation_direction};
+return {current:session.current, outcome:session.steps[0].outcome, direction:session.exercise_configurations['sentence-translation'].settings.direction};
 "####;
 
 pub const TRANSLATION_FIXTURE_ABANDONED_EVALUATION_DOES_NOT_SCORE_01: &str = r####"
@@ -67,8 +67,10 @@ return document.documentElement.scrollWidth > innerWidth + 2
 
 pub const TRANSLATION_FIXTURE_FIVE_HSK6_TRANSLATIONS_FROM_SETUP_01: &str = r####"
 const done = arguments[arguments.length - 1];
-const firstBand = document.querySelector('[data-hsk-band="3:1"]');
-const sixthBand = document.querySelector('[data-hsk-band="3:6"]');
+const levels = document.querySelector('[data-vocabulary-panel="source"] [role="group"][aria-label$="levels"]');
+const bands = levels ? Array.from(levels.querySelectorAll('button')) : [];
+const firstBand = bands.find(button => button.textContent.trim() === '1');
+const sixthBand = bands.find(button => button.textContent.trim() === '6');
 if (!firstBand || !sixthBand) return done(false);
 firstBand.click();
 const deadline = performance.now() + 10000;
@@ -100,7 +102,7 @@ return Object.keys(localStorage).filter(key=>key.startsWith('zipeek.practice.ses
 pub const TRANSLATION_FIXTURE_TRANSLATION_RESTORES_SAME_QUESTION_AFTER_NAVIGATION_01: &str = r####"
 const key=Object.keys(localStorage).find(key=>key.startsWith('zipeek.practice.session.v1.'));
 const value=JSON.parse(localStorage.getItem(key));
-return {current:value.current, direction:value.translation_direction, ready:value.steps[0].readiness,
+return {current:value.current, direction:value.exercise_configurations['sentence-translation'].settings.direction, ready:value.steps[0].readiness,
     generated:value.steps[0].generated_instance!==null};
 "####;
 
@@ -108,7 +110,7 @@ pub const TRANSLATION_FIXTURE_ENDLESS_TRANSLATION_CAN_FINISH_AND_CLEARS_TEMPORAR
 const key=Object.keys(localStorage).find(key=>key.startsWith('zipeek.practice.session.v1.'));
 const value=JSON.parse(localStorage.getItem(key));
 return {current:value.current, steps:value.steps.length, endless:value.session_mode === "endless",
-    earned:value.steps[0].outcome.scored.earned};
+    verdict:value.steps[0].outcome.assessed.verdict};
 "####;
 
 pub const TRANSLATION_FIXTURE_ENDLESS_TRANSLATION_CAN_FINISH_AND_CLEARS_TEMPORARY_STATE_02: &str = r####"

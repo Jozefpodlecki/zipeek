@@ -78,6 +78,67 @@ impl HskPreferences {
     }
 }
 
+/// Playback speed for Hanzi Writer guides, stroke replay, and assistance.
+/// This affects presentation only, not handwriting recognition or assessment.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum HanziAnimationSpeed {
+    Slow,
+    #[default]
+    Normal,
+    Fast,
+    VeryFast,
+}
+
+impl HanziAnimationSpeed {
+    pub(crate) const ALL: [(Self, &'static str); 4] = [
+        (Self::Slow, "Slow"),
+        (Self::Normal, "Normal"),
+        (Self::Fast, "Fast"),
+        (Self::VeryFast, "Very fast"),
+    ];
+
+    pub(crate) const fn key(self) -> &'static str {
+        match self {
+            Self::Slow => "slow",
+            Self::Normal => "normal",
+            Self::Fast => "fast",
+            Self::VeryFast => "very_fast",
+        }
+    }
+
+    pub(crate) fn from_key(key: &str) -> Option<Self> {
+        Self::ALL.iter().find(|(speed, _)| speed.key() == key).map(|(speed, _)| *speed)
+    }
+
+    /// One stroke's full replay interval, including the short pause between strokes.
+    pub(crate) const fn stroke_interval_ms(self) -> usize {
+        match self {
+            Self::Slow => 1200,
+            Self::Normal => 850,
+            Self::Fast => 600,
+            Self::VeryFast => 425,
+        }
+    }
+
+    pub(crate) const fn reveal_duration_ms(self) -> usize {
+        match self {
+            Self::Slow => 1059,
+            Self::Normal => 750,
+            Self::Fast => 529,
+            Self::VeryFast => 375,
+        }
+    }
+
+    pub(crate) const fn direction_duration_ms(self) -> usize {
+        self.stroke_interval_ms() * 2
+    }
+
+    pub(crate) const fn pulse_duration_ms(self) -> usize {
+        self.stroke_interval_ms() * 1500 / 850
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct Preferences {
@@ -88,6 +149,7 @@ pub(crate) struct Preferences {
     pub character_size: String,
     pub matching_autoplay: bool,
     pub matching_mistake_tolerance: u8,
+    pub hanzi_animation_speed: HanziAnimationSpeed,
     pub learning_history_enabled: bool,
     pub hidden_drawer_items: Vec<String>,
     pub hsk_defaults: HskPreferences,
@@ -106,6 +168,7 @@ impl Default for Preferences {
             character_size: "normal".to_owned(),
             matching_autoplay: false,
             matching_mistake_tolerance: 0,
+            hanzi_animation_speed: HanziAnimationSpeed::Normal,
             learning_history_enabled: false,
             hidden_drawer_items: Vec::new(),
             hsk_defaults: HskPreferences::default(),
@@ -337,6 +400,17 @@ impl PreferencesService {
         self.update(|settings| settings.matching_mistake_tolerance = tolerance)
     }
 
+    pub(crate) fn hanzi_animation_speed(&self) -> HanziAnimationSpeed {
+        self.read().hanzi_animation_speed
+    }
+
+    pub(crate) fn set_hanzi_animation_speed(
+        &self,
+        speed: HanziAnimationSpeed,
+    ) -> Result<(), String> {
+        self.update(|settings| settings.hanzi_animation_speed = speed)
+    }
+
     pub(crate) fn matching_autoplay_enabled(&self) -> bool {
         self.read().matching_autoplay
     }
@@ -376,5 +450,37 @@ mod matching_assessment_preference_tests {
         let json = serde_json::to_string(&preferences).unwrap();
         let restored = Preferences::parse(&json).unwrap();
         assert_eq!(restored.matching_mistake_tolerance, 2);
+    }
+}
+
+#[cfg(test)]
+mod hanzi_animation_preference_tests {
+    use super::{HanziAnimationSpeed, Preferences};
+
+    #[test]
+    fn defaults_to_existing_replay_timing() {
+        let preferences = Preferences::default();
+        assert_eq!(preferences.hanzi_animation_speed, HanziAnimationSpeed::Normal);
+        assert_eq!(preferences.hanzi_animation_speed.stroke_interval_ms(), 850);
+        assert_eq!(preferences.hanzi_animation_speed.reveal_duration_ms(), 750);
+    }
+
+    #[test]
+    fn serializes_and_restores_selected_speed() {
+        let mut preferences = Preferences::default();
+        preferences.hanzi_animation_speed = HanziAnimationSpeed::VeryFast;
+        let json = serde_json::to_string(&preferences).unwrap();
+        assert_eq!(Preferences::parse(&json).unwrap(), preferences);
+        assert_eq!(Preferences::parse(r#"{"preset":"jade"}"#).unwrap().hanzi_animation_speed, HanziAnimationSpeed::Normal);
+        assert_eq!(HanziAnimationSpeed::from_key("fast"), Some(HanziAnimationSpeed::Fast));
+        assert_eq!(HanziAnimationSpeed::from_key("garbage"), None);
+    }
+
+    #[test]
+    fn all_speeds_keep_visual_and_completion_intervals_ordered() {
+        for (speed, _) in HanziAnimationSpeed::ALL {
+            assert!(speed.reveal_duration_ms() < speed.stroke_interval_ms());
+            assert!(speed.pulse_duration_ms() > 0);
+        }
     }
 }

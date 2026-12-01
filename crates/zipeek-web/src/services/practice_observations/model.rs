@@ -1,3 +1,4 @@
+use super::error::PracticeObservationError;
 use super::super::practice_session_store::valid_session_id;
 
 use zipeek_exercises::definition::supports_resumable_session_host;
@@ -18,15 +19,15 @@ pub(crate) struct PracticeObservation {
 }
 
 impl PracticeObservation {
-    pub fn from_step(session_id: &str, step: &PracticeStep) -> Result<Self, String> {
+    pub fn from_step(session_id: &str, step: &PracticeStep) -> Result<Self, PracticeObservationError> {
         let outcome = step
             .outcome
             .clone()
-            .ok_or("Missing completed exercise outcome")?;
+            .ok_or(PracticeObservationError::MissingOutcome)?;
         let finished_at_ms = step
             .finished_at
             .as_ref()
-            .ok_or("Missing completed exercise timestamp")?
+            .ok_or(PracticeObservationError::MissingTimestamp)?
             .timestamp_millis();
         let activated_at_ms = step.started_at.as_ref().map(|time| time.timestamp_millis());
         let result = Self {
@@ -41,7 +42,7 @@ impl PracticeObservation {
         Ok(result)
     }
 
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), PracticeObservationError> {
         if !valid_session_id(&self.session_id)
             || !self.step_id.starts_with(&format!("{}:", self.session_id))
             || !self.step_id[self.session_id.len() + 1..]
@@ -54,24 +55,23 @@ impl PracticeObservation {
                 .activated_at_ms
                 .is_some_and(|start| start <= 0 || start > self.finished_at_ms)
         {
-            return Err("Invalid Practice observation identity or timestamps".to_owned());
+            return Err(PracticeObservationError::InvalidIdentityOrTimestamp);
         }
         match &self.outcome {
             ExerciseOutcome::Assessed(assessment) if !assessment.valid() => {
-                Err("Invalid assessed Practice evidence".to_owned())
+                Err(PracticeObservationError::InvalidAssessment)
             }
             _ => Ok(()),
         }
     }
 
-    pub fn encoded(&self) -> Result<String, String> {
+    pub fn encoded(&self) -> Result<String, PracticeObservationError> {
         self.validate()?;
-        serde_json::to_string(self).map_err(|error| format!("Cannot encode observation: {error}"))
+        serde_json::to_string(self).map_err(PracticeObservationError::Json)
     }
 
-    pub fn decoded(raw: &str) -> Result<Self, String> {
-        let observation: Self = serde_json::from_str(raw)
-            .map_err(|error| format!("Cannot decode observation: {error}"))?;
+    pub fn decoded(raw: &str) -> Result<Self, PracticeObservationError> {
+        let observation: Self = serde_json::from_str(raw).map_err(PracticeObservationError::Json)?;
         observation.validate()?;
         Ok(observation)
     }

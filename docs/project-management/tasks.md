@@ -1,3 +1,10 @@
+## Build Hanzi corpus and Git acquisition (R713 WIP)
+
+- [x] Author shared GitProvider and migrate Hanzi Writer checkout.
+- [x] Author pinned source acquisition, graph import, spatial projection and database-backed exercise.
+- [ ] Acquire actual upstream corpus, inspect initial pin and verify full grammar/coverage.
+- [ ] Run Rust formatting, locked tests, WASM check, dictionary regeneration and browser acceptance.
+
 ## R711 audit remediation batch 2 (2026-12-01, source candidate)
 
 - [x] Introduce typed image inference/worker errors without changing API-visible image job status text (#8).
@@ -76,12 +83,10 @@
 - [ ] Implement real model-template thinking controls once a supported pinned API and model capability contract are approved.
 - [ ] Run locked core/protocol/server tests, WASM build, and installed-model confirmation of reasoning modes on Windows.
 
-## Local AI sentence translation realtime (approved 2026-12-01)
+## Local AI sentence translation remaining acceptance
 
-- [x] Connect UUID-backed sentence generation and evaluation to the Local AI realtime transport, retaining HTTP for other providers.
-- [x] Bound and validate response sequences, own cancellation/cleanup, and keep evaluation state in a reducer.
-- [x] Add actual AI-server-backed browser journeys for root and Pages with a test-owned deterministic backend.
-- [ ] Complete focused native/WASM checks, Chrome journeys, evidence review and source snapshot validation.
+Current-format protocol, fixture, reducer and root/Pages browser verification is recorded in [completed work](../archive-history/completed/2026-12-01.md#sentence-translation-test-correction-after-current-implementation-changes-2026-12-01).
+
 - [ ] Run separate installed-GGUF and Tauri WebView acceptance; deterministic browser fixtures do not establish model quality or desktop acceptance.
 
 ## R711 Learning Simulator (approved, staged implementation)

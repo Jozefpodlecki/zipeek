@@ -12,6 +12,8 @@ mod docs;
 mod error;
 mod evidence;
 mod generation;
+mod git_provider;
+mod decomposition_source;
 mod hanzi;
 mod web;
 

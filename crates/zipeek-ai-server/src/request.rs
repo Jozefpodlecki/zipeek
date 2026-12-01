@@ -8,10 +8,10 @@ use axum::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use zipeek_ai_protocol::realtime::RealtimeReasoningMode;
 use zipeek_ai_core::{
     ChatMessage, ChatRole, GenerationFormat, GenerationOptions, GenerationRequest, ReasoningMode,
 };
+use zipeek_ai_protocol::realtime::RealtimeReasoningMode;
 
 #[derive(Deserialize)]
 pub(super) struct CompletionRequest {
@@ -162,12 +162,7 @@ mod tests {
 
     #[test]
     fn accepts_only_the_exact_image_scene_schema() {
-        let schema = json!({
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["sentence"],
-            "properties": {"sentence": {"type": "string"}}
-        });
+        let schema = zipeek_ai_protocol::image_scene::json_schema();
         let mut valid = completion("loaded");
         valid.response_format = Some(json!({
             "type": "json_schema",

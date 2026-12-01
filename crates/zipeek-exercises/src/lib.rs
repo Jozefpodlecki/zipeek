@@ -2,6 +2,7 @@
 #![allow(unused)]
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
+pub mod build_hanzi;
 
 pub mod definition;
 pub mod session;

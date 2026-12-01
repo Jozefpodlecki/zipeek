@@ -15,9 +15,6 @@ use crate::{HarnessResult, ScenarioContext};
 pub struct VisibleTile {
     pub index: usize,
     pub text: String,
-    pub solution_order: Option<usize>,
-    pub is_first: bool,
-    pub is_last: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,37 +25,59 @@ pub struct TranslationObservation {
 }
 
 impl TranslationObservation {
-    pub fn canonical_tiles(&self) -> Result<Vec<&VisibleTile>, String> {
-        let count = self.available_tiles.len();
-        let mut ordered = vec![None; count];
-        for tile in &self.available_tiles {
-            let position = tile
-                .solution_order
-                .ok_or_else(|| format!("Tile {} is missing its solution position", tile.index))?;
-            if position >= count {
-                return Err(format!(
-                    "Tile {} has out-of-range solution position {position}",
-                    tile.index
-                ));
-            }
-            if tile.is_first != (position == 0) || tile.is_last != (position + 1 == count) {
-                return Err(format!(
-                    "Tile {} has inconsistent sentence boundary flags",
-                    tile.index
-                ));
-            }
-            if ordered[position].replace(tile).is_some() {
-                return Err(format!("Duplicate canonical solution position {position}"));
-            }
+    pub fn tiles_for_answer(&self, expected: &str) -> Result<Vec<&VisibleTile>, String> {
+        let mut ordered = Vec::new();
+        let mut used = vec![false; self.available_tiles.len()];
+        if arrange_tiles(
+            &self.available_tiles,
+            expected,
+            self.target_language == "en",
+            &mut used,
+            &mut ordered,
+        ) {
+            Ok(ordered)
+        } else {
+            Err(format!(
+                "Visible tiles cannot reconstruct the fixture answer {expected:?}"
+            ))
         }
-        ordered
-            .into_iter()
-            .enumerate()
-            .map(|(position, tile)| {
-                tile.ok_or_else(|| format!("Missing canonical solution position {position}"))
-            })
-            .collect()
     }
+}
+
+fn arrange_tiles<'a>(
+    tiles: &'a [VisibleTile],
+    remaining: &str,
+    spaced: bool,
+    used: &mut [bool],
+    ordered: &mut Vec<&'a VisibleTile>,
+) -> bool {
+    if ordered.len() == tiles.len() {
+        return remaining.is_empty();
+    }
+    let remaining = if spaced && !ordered.is_empty() {
+        let Some(remaining) = remaining.strip_prefix(' ') else {
+            return false;
+        };
+        remaining
+    } else {
+        remaining
+    };
+    for (position, tile) in tiles.iter().enumerate() {
+        if used[position] || tile.text.is_empty() {
+            continue;
+        }
+        let Some(next) = remaining.strip_prefix(&tile.text) else {
+            continue;
+        };
+        used[position] = true;
+        ordered.push(tile);
+        if arrange_tiles(tiles, next, spaced, used, ordered) {
+            return true;
+        }
+        ordered.pop();
+        used[position] = false;
+    }
+    false
 }
 
 pub struct TranslationPage<'a> {
@@ -68,20 +87,6 @@ pub struct TranslationPage<'a> {
 impl<'a> TranslationPage<'a> {
     pub fn new(context: &'a ScenarioContext) -> Self {
         Self { context }
-    }
-
-    pub async fn open(&self, vocabulary_source: &str) -> HarnessResult<()> {
-        self.context
-            .driver
-            .goto(self.context.url(&format!(
-                "/#/practice/translation?source={vocabulary_source}&direction=zh-to-en",
-            )))
-            .await?;
-        self.context
-            .driver
-            .query_single("[data-sentence-translation]")
-            .await?;
-        Ok(())
     }
 
     pub async fn configure(&self, model: &str) -> HarnessResult<()> {
@@ -225,7 +230,7 @@ impl<'a> TranslationPage<'a> {
                 })
             })
             .ok_or("Practice did not persist the translation plan")?;
-        let expected_steps = if count == 0 { 2 } else { count };
+        let expected_steps = if count == 0 { 3 } else { count };
         if saved["exercise_configurations"]["sentence-translation"]["settings"]["direction"]
             .as_str()
             != Some(direction)
@@ -249,57 +254,40 @@ impl<'a> TranslationPage<'a> {
 
     pub async fn generate(&self) -> HarnessResult<()> {
         let driver = &self.context.driver;
-        if driver
-            .find_all_css("[data-practice-local-session]")
+        driver.query_single("[data-practice-local-session]").await?;
+        let ready = driver
+            .query_wait_first(
+                "[data-practice-generation-error], [data-generated-translation] [data-bank-tile]",
+                Duration::from_secs(180),
+                Duration::from_millis(200),
+            )
+            .await?;
+        if ready
+            .attr("data-practice-generation-error")
             .await?
-            .is_empty()
+            .is_some()
         {
-            driver
-                .find_css("[data-translation-start]")
-                .await?
-                .click()
-                .await?;
+            return Err(format!("Sentence generation failed: {}", ready.text().await?).into());
         }
-        driver.query_wait_first("[data-translation-word-bank] [data-bank-tile], [data-generated-translation] [data-bank-tile]", Duration::from_secs(180), Duration::from_millis(200)).await?;
         Ok(())
     }
 
     pub async fn observe(&self) -> HarnessResult<TranslationObservation> {
         let driver = &self.context.driver;
-        let session_host = !driver
-            .find_all_css("[data-generated-translation]")
-            .await?
-            .is_empty();
         let sentence = driver
-            .find_css(if session_host {
-                "[data-generated-translation-source]"
-            } else {
-                "[data-sentence-translation] [lang]"
-            })
+            .find_css("[data-generated-translation-source]")
             .await?;
         let source = sentence.text().await?;
-        let target_language = driver
-            .find_css(if session_host {
-                "[data-generated-translation-target]"
-            } else {
-                "[data-translation-target]"
-            })
-            .await?
-            .text()
-            .await?;
-        let target_language = if target_language.contains("English") {
-            "en"
-        } else {
-            "zh"
+        let source_language = sentence.attr("lang").await?;
+        let target_language = match source_language.as_deref() {
+            Some("zh" | "zh-Hans") => "en",
+            Some("en") => "zh",
+            other => return Err(format!("Unexpected translation source language {other:?}").into()),
         }
         .to_owned();
         let mut available_tiles = Vec::new();
         for element in driver
-            .find_all_css(if session_host {
-                "[data-generated-translation] [data-bank-tile]"
-            } else {
-                "[data-translation-word-bank] [data-bank-tile]"
-            })
+            .find_all_css("[data-generated-translation] [data-bank-tile]")
             .await?
         {
             let raw_index = element
@@ -309,26 +297,15 @@ impl<'a> TranslationPage<'a> {
             let index = raw_index
                 .parse::<usize>()
                 .map_err(|error| format!("Invalid tile index: {error}"))?;
-            let position = element
-                .attr("data-solution-order")
-                .await?
-                .ok_or("Missing solution order attribute")?;
-            let solution_order = if position == "-1" {
-                None
-            } else {
-                Some(position.parse::<usize>().map_err(|error| {
-                    format!("Invalid solution position for tile {index}: {error}")
-                })?)
-            };
-            let first = element.attr("data-solution-first").await?;
-            let last = element.attr("data-solution-last").await?;
-            available_tiles.push(VisibleTile {
-                index,
-                text: element.text().await?,
-                solution_order,
-                is_first: first.as_deref() == Some("true"),
-                is_last: last.as_deref() == Some("true"),
-            });
+            let text = element.text().await?;
+            if available_tiles
+                .iter()
+                .any(|tile: &VisibleTile| tile.index == index)
+                || text.trim().is_empty()
+            {
+                return Err("Translation tiles must have distinct indices and visible text".into());
+            }
+            available_tiles.push(VisibleTile { index, text });
         }
         if source.trim().is_empty() || available_tiles.is_empty() {
             return Err("Incomplete learner-visible translation observation".into());
@@ -341,74 +318,54 @@ impl<'a> TranslationPage<'a> {
     }
 
     pub async fn select_tile(&self, tile: &VisibleTile) -> HarnessResult<()> {
-        let driver = &self.context.driver;
-        let selector = if !driver
-            .find_all_css("[data-generated-translation]")
-            .await?
-            .is_empty()
-        {
-            format!(
+        self.context
+            .driver
+            .find_css(format!(
                 "[data-generated-translation] [data-bank-tile='{}']",
                 tile.index
-            )
-        } else {
-            format!(
-                "[data-translation-word-bank] [data-bank-tile='{}']",
-                tile.index
-            )
-        };
-        driver.find_css(selector).await?.click().await?;
+            ))
+            .await?
+            .click()
+            .await?;
         Ok(())
     }
 
     pub async fn check(&self) -> HarnessResult<String> {
         let driver = &self.context.driver;
-        let local = !driver
-            .find_all_css("[data-generated-translation]")
+        driver
+            .find_css("[data-generated-translation-submit]:not([disabled])")
             .await?
-            .is_empty();
-        let submit = if local {
-            "[data-generated-translation-check]:not([disabled])"
-        } else {
-            "[data-translation-submit]:not([disabled])"
-        };
-        driver.find_css(submit).await?.click().await?;
-        let selector = if local {
-            "[data-generated-translation-feedback]"
-        } else {
-            "[data-translation-feedback]"
-        };
+            .click()
+            .await?;
         let feedback = driver
             .query_wait_single(
-                selector,
+                "[data-generated-translation-feedback], [data-generated-translation-error]",
                 Duration::from_secs(180),
                 Duration::from_millis(200),
             )
             .await?;
-        let outcome = if local {
-            feedback
-                .find_css("[data-generated-translation-result]")
-                .await?
-                .attr("data-generated-translation-result")
-                .await?
-        } else {
-            feedback.attr("data-feedback-result").await?
-        };
-        outcome.ok_or_else(|| "Translation feedback result missing".into())
+        if feedback
+            .attr("data-generated-translation-error")
+            .await?
+            .is_some()
+        {
+            return Err(format!("Sentence evaluation failed: {}", feedback.text().await?).into());
+        }
+        feedback
+            .find_css("[data-generated-translation-result]")
+            .await?
+            .attr("data-generated-translation-result")
+            .await?
+            .ok_or_else(|| "Translation feedback result missing".into())
     }
 
     pub async fn continue_after_feedback(&self) -> HarnessResult<()> {
-        let driver = &self.context.driver;
-        let button = if !driver
-            .find_all_css("[data-generated-translation]")
+        self.context
+            .driver
+            .find_css("[data-generated-translation-next] [data-practice-continue]")
             .await?
-            .is_empty()
-        {
-            "[data-generated-translation-next] [data-practice-continue]"
-        } else {
-            "[data-feedback-continue]"
-        };
-        driver.find_css(button).await?.click().await?;
+            .click()
+            .await?;
         Ok(())
     }
 
@@ -425,72 +382,65 @@ impl<'a> TranslationPage<'a> {
     }
 
     pub async fn wait_for_question(&self, question: usize) -> HarnessResult<()> {
-        let driver = &self.context.driver;
-        if !driver
-            .find_all_css("[data-practice-local-session]")
-            .await?
-            .is_empty()
-        {
-            self.wait_for_practice_progress(question).await?;
-            driver
-                .query_wait_first(
-                    "[data-generated-translation] [data-bank-tile]",
-                    Duration::from_secs(180),
-                    Duration::from_millis(200),
-                )
-                .await?;
-        } else {
-            driver.query_wait_first(format!(
-                "[data-sentence-translation][data-translation-question='{question}'] [data-translation-word-bank] [data-bank-tile]"
-            ), Duration::from_secs(180), Duration::from_millis(200)).await?;
-        }
-        Ok(())
+        self.wait_for_practice_progress(question).await?;
+        self.generate().await
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{TranslationObservation, VisibleTile};
 
-    fn observation(positions: &[usize]) -> TranslationObservation {
+    fn observation(language: &str, words: &[&str]) -> TranslationObservation {
         TranslationObservation {
-            source: "我坐地铁。".to_owned(),
-            target_language: "en".to_owned(),
-            available_tiles: positions
+            source: "Fixture source".into(),
+            target_language: language.into(),
+            available_tiles: words
                 .iter()
                 .enumerate()
-                .map(|(index, position)| VisibleTile {
+                .map(|(index, text)| VisibleTile {
                     index,
-                    text: format!("tile {index}"),
-                    solution_order: Some(*position),
-                    is_first: *position == 0,
-                    is_last: *position + 1 == positions.len(),
+                    text: (*text).into(),
                 })
                 .collect(),
         }
     }
 
     #[test]
-    fn canonical_tiles_sort_by_solution_position_not_bank_index() {
-        let observed = observation(&[2, 0, 1]);
-        let indices = observed
-            .canonical_tiles()
+    fn orders_visible_english_words_without_solution_metadata() {
+        let observation = observation("en", &["word.", "this", "I", "study"]);
+        let indices = observation
+            .tiles_for_answer("I study this word.")
             .unwrap()
-            .iter()
+            .into_iter()
             .map(|tile| tile.index)
             .collect::<Vec<_>>();
-        assert_eq!(indices, [1, 2, 0]);
+        assert_eq!(indices, [2, 3, 1, 0]);
     }
 
     #[test]
-    fn canonical_tiles_reject_missing_duplicate_or_bad_boundary_metadata() {
-        let mut observed = observation(&[2, 0, 1]);
-        observed.available_tiles[0].solution_order = None;
-        assert!(observed.canonical_tiles().is_err());
-        let observed = observation(&[0, 0, 2]);
-        assert!(observed.canonical_tiles().is_err());
-        let mut observed = observation(&[2, 0, 1]);
-        observed.available_tiles[1].is_first = false;
-        assert!(observed.canonical_tiles().is_err());
+    fn repeated_words_keep_distinct_occurrences() {
+        let observation = observation("en", &["go", "I", "go", "home."]);
+        let indices = observation
+            .tiles_for_answer("I go go home.")
+            .unwrap()
+            .into_iter()
+            .map(|tile| tile.index)
+            .collect::<Vec<_>>();
+        assert_eq!(indices, [1, 0, 2, 3]);
+        assert!(observation.tiles_for_answer("I go home.").is_err());
+    }
+
+    #[test]
+    fn chinese_tiles_can_backtrack_over_overlapping_prefixes() {
+        let observation = observation("zh", &["甲", "甲乙", "乙丙"]);
+        let indices = observation
+            .tiles_for_answer("甲乙甲乙丙")
+            .unwrap()
+            .into_iter()
+            .map(|tile| tile.index)
+            .collect::<Vec<_>>();
+        assert_eq!(indices, [1, 0, 2]);
+        assert!(observation.tiles_for_answer("甲乙甲乙丁").is_err());
     }
 }

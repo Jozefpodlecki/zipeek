@@ -22,6 +22,9 @@ pub(super) struct InspectorState {
     pub(super) sort: Option<TableSort>,
     pub(super) refresh: u64,
     pub(super) result: InspectorResult,
+    pub(super) loading: bool,
+    pub(super) displayed_page: usize,
+    pub(super) displayed_sort: Option<TableSort>,
 }
 
 impl Default for InspectorState {
@@ -34,6 +37,9 @@ impl Default for InspectorState {
             sort: None,
             refresh: 0,
             result: InspectorResult::Loading,
+            loading: true,
+            displayed_page: 0,
+            displayed_sort: None,
         }
     }
 }
@@ -62,6 +68,8 @@ impl Reducible for InspectorState {
                     next.selected = tables.first().map(|table| table.name.clone());
                     next.page = 0;
                     next.sort = None;
+                    next.result = InspectorResult::Loading;
+                    next.loading = true;
                 }
                 next.catalog = CatalogStatus::Ready(tables);
             }
@@ -73,10 +81,16 @@ impl Reducible for InspectorState {
                     next.selected = Some(table);
                     next.page = 0;
                     next.sort = None;
+                    next.result = InspectorResult::Loading;
+                    next.loading = true;
                 }
                 next.mode = InspectorMode::Data;
             }
             InspectorAction::Mode(mode) => {
+                if next.mode != mode {
+                    next.result = InspectorResult::Loading;
+                    next.loading = true;
+                }
                 next.mode = mode;
                 next.page = 0;
             }
@@ -98,9 +112,25 @@ impl Reducible for InspectorState {
                 next.refresh = next.refresh.saturating_add(1);
                 next.catalog = CatalogStatus::Loading;
                 next.result = InspectorResult::Loading;
+                next.loading = true;
             }
-            InspectorAction::Loading => next.result = InspectorResult::Loading,
-            InspectorAction::Loaded(result) => next.result = result,
+            InspectorAction::Loading => {
+                next.loading = true;
+                let compatible = matches!(
+                    (&next.mode, &next.result),
+                    (InspectorMode::Data, InspectorResult::Preview(_))
+                        | (InspectorMode::Structure, InspectorResult::Structure(_))
+                );
+                if !compatible {
+                    next.result = InspectorResult::Loading;
+                }
+            }
+            InspectorAction::Loaded(result) => {
+                next.displayed_page = next.page;
+                next.displayed_sort = next.sort.clone();
+                next.result = result;
+                next.loading = false;
+            },
         }
         Rc::new(next)
     }
@@ -139,6 +169,27 @@ mod tests {
         assert_eq!(state.selected.as_deref(), Some("characters"));
         state = state.reduce(InspectorAction::CatalogLoaded(Ok(vec![table("words")])));
         assert_eq!(state.selected.as_deref(), Some("words"));
+    }
+
+    #[test]
+    fn loading_preserves_compatible_preview_on_sort_and_page_changes() {
+        use crate::services::database::TablePreview;
+
+        let mut state = Rc::new(InspectorState::default());
+        state = state.reduce(InspectorAction::CatalogLoaded(Ok(vec![table("words")])));
+        state = state.reduce(InspectorAction::Loaded(InspectorResult::Preview(TablePreview {
+            columns: Vec::new(),
+            rows: Vec::new(),
+            has_more: false,
+            total_rows: 0,
+        })));
+        state = state.reduce(InspectorAction::Sort("name".into()));
+        state = state.reduce(InspectorAction::Loading);
+        assert!(state.loading);
+        assert!(matches!(state.result, InspectorResult::Preview(_)));
+        assert!(state.displayed_sort.is_none());
+        state = state.reduce(InspectorAction::Select("other".into()));
+        assert!(matches!(state.result, InspectorResult::Loading));
     }
 
     #[test]

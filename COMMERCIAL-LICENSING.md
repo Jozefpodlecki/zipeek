@@ -20,10 +20,12 @@ This is a notice-preservation obligation, not a requirement to display attributi
 
 ## Scope and third-party rights
 
-The PolyForm license covers original Zipeek application code for which the stated licensor can grant rights. It does **not** relicense third-party software, fonts, icons, artwork, dictionary datasets, HSK content, Hanzi geometry or generated data containing third-party material. These retain their applicable notices and terms. See [Credits](docs/product-ux/credits.md), [source provenance](docs/dictionary-data/schema/sources.md) and [artifact attribution](docs/dictionary-data/schema/artifact-attribution.md).
+The PolyForm license covers original Zipeek application code for which the stated licensor can grant rights. It does **not** relicense third-party software, fonts, icons, artwork, dictionary datasets, HSK content, Hanzi geometry or generated data containing third-party material. These retain their applicable notices and terms. See [Credits](docs/CREDITS.md), [source provenance](docs/dictionary-data/schema/sources.md) and [artifact attribution](docs/dictionary-data/schema/artifact-attribution.md).
 
 A commercial license from the Zipeek author does not grant rights controlled by third parties. Any such permissions remain the recipient's responsibility.
 
 ## Previously distributed code
 
 This change applies prospectively to Zipeek code released under the new terms. It does not revoke rights already granted to recipients of versions distributed under MIT or any other earlier license. Ensure copyright ownership and any contributed-code rights permit relicensing before publication.
+
+CJK Decomposition is approved under the upstream Apache License 2.0 option. Preserve its licence, attribution README and the generator transformation/provenance record with generated dictionaries. This is separate from Zipeek application code and the other dictionary and geometry data terms.

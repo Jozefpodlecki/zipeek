@@ -61,9 +61,9 @@
     --main-bg-color: var(--canvas);
     --main-text-color: var(--text);
     --hanzi-board-guide: color-mix(in srgb, var(--text) 16%, transparent);
-    --hanzi-board-ink: var(--accent);
-    --hanzi-board-complete: var(--accent);
-    --hanzi-board-cue: #b78a37;
+    --hanzi-board-ink: var(--text);
+    --hanzi-board-complete: var(--text);
+    --hanzi-board-cue: color-mix(in srgb, var(--accent) 76%, var(--text) 24%);
     --hanzi-board-ghost: var(--muted);
     --font-ui: "Inter", "Segoe UI", system-ui, sans-serif;
     font-family: var(--font-ui);
@@ -74,7 +74,7 @@
 :root.dark {
     color-scheme: dark;
     --hanzi-board-guide: color-mix(in srgb, var(--text) 20%, transparent);
-    --hanzi-board-cue: #d4a94d;
+    --hanzi-board-cue: color-mix(in srgb, var(--accent) 76%, var(--text) 24%);
     --practice-exercise-rest: var(--raised);
     --practice-exercise-hover: color-mix(in srgb, var(--raised) 82%, var(--brand-action) 18%);
     --mosaic-cover: #142537;

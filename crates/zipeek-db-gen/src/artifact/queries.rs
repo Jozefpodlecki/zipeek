@@ -22,6 +22,24 @@ FROM data_sources
 ORDER BY source_id
 "#;
 
+pub(super) const CHARACTER_DECOMPOSITIONS: &str = r#"
+SELECT to_json(character_decompositions)::VARCHAR
+FROM character_decompositions
+ORDER BY token
+"#;
+
+pub(super) const CHARACTER_COMPONENTS: &str = r#"
+SELECT to_json(character_components)::VARCHAR
+FROM character_components
+ORDER BY token, component_order
+"#;
+
+pub(super) const HANZI_BUILD_LAYOUTS: &str = r#"
+SELECT to_json(hanzi_build_layouts)::VARCHAR
+FROM hanzi_build_layouts
+ORDER BY character
+"#;
+
 pub(super) const STROKE_REFERENCES: &str = r#"
 SELECT
     to_json(character_stroke_references)::VARCHAR

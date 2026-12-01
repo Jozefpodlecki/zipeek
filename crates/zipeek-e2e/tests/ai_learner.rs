@@ -32,19 +32,12 @@ async fn live_learner(context: ScenarioContext) -> HarnessResult<()> {
         );
     }
 
-    let ordered = observation
-        .canonical_tiles()
-        .map_err(|error| format!("Invalid canonical tile metadata: {error}"))?;
+    let ordered = &observation.available_tiles;
     let script = context.artifacts.join("learner-observation.txt");
     let visible = observation
         .available_tiles
         .iter()
-        .map(|tile| {
-            format!(
-                "{}: {} (solution: {:?})",
-                tile.index, tile.text, tile.solution_order
-            )
-        })
+        .map(|tile| format!("{}: {}", tile.index, tile.text))
         .collect::<Vec<_>>()
         .join("\n");
     write(
@@ -55,7 +48,7 @@ async fn live_learner(context: ScenarioContext) -> HarnessResult<()> {
         ),
     )?;
     println!(
-        "AI translation: assembling {} canonical answer tiles",
+        "AI translation: submitting {} visible tiles in displayed order",
         ordered.len()
     );
     for tile in ordered {
@@ -81,7 +74,8 @@ async fn live_learner(context: ScenarioContext) -> HarnessResult<()> {
         .convert::<serde_json::Value>()?;
     e2e_ensure!(
         recorded["current"] == 1
-            && recorded["outcome"]["scored"]["possible"] == 1
+            && recorded["outcome"]["assessed"]["verdict"] == verdict
+            && recorded["outcome"]["assessed"]["attempts"] == 1
             && recorded["direction"] == "zh-to-en",
         "Translation result was not recorded in the resumable Practice plan: {recorded}"
     );

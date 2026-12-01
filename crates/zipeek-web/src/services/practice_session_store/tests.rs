@@ -1875,3 +1875,38 @@ fn matching_assessment_policy_is_snapshotted_and_validated() {
     saved.matching_mistake_tolerance = 3;
     assert_eq!(saved.validate(), Err(PracticeSessionError::InvalidStoredSession));
 }
+
+#[test]
+fn sentence_translation_audio_option_is_saved_with_session() {
+    let mut saved = session();
+    let Some(ExerciseConfiguration::SentenceTranslation(options)) = saved
+        .exercise_configurations
+        .get_mut("sentence-translation")
+    else {
+        panic!("expected sentence translation configuration");
+    };
+    assert!(!options.play_source_audio);
+    options.play_source_audio = true;
+    let encoded = serde_json::to_string(&saved).expect("serialize session");
+    let decoded: PracticeSession = serde_json::from_str(&encoded).expect("deserialize session");
+    assert!(matches!(decoded.exercise_configurations.get("sentence-translation"),
+        Some(ExerciseConfiguration::SentenceTranslation(options)) if options.play_source_audio));
+}
+
+#[test]
+fn build_hanzi_session_records_assessment_and_round_trips() {
+    let mut saved = PracticeSession::new(
+        "123e4567-e89b-72d3-a456-426614174001".to_owned(),
+        &["build-hanzi".to_owned()].into_iter().collect(),
+        1,
+        42,
+        BTreeMap::from([("source".to_owned(), "hsk:3:1".to_owned())]),
+    ).unwrap();
+    assert!(matches!(saved.exercise_configurations.get("build-hanzi"), Some(ExerciseConfiguration::BuildHanzi)));
+    saved.validate().unwrap();
+    let id = saved.current_step().unwrap().id.clone();
+    saved.complete(&id, ExerciseOutcome::Assessed(super::ExerciseAssessment::binary(true))).unwrap();
+    let restored: PracticeSession = serde_json::from_str(&serde_json::to_string(&saved).unwrap()).unwrap();
+    restored.validate().unwrap();
+    assert!(restored.is_completed());
+}

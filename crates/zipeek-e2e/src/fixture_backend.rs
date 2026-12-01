@@ -5,6 +5,21 @@ use zipeek_ai_core::{
 
 pub struct FixtureBackend;
 
+pub fn translation_fixture_english(source: &str) -> Result<String, String> {
+    let word = source
+        .strip_prefix("我喜欢")
+        .and_then(|sentence| sentence.strip_suffix('。'))
+        .filter(|word| !word.is_empty())
+        .ok_or_else(|| "Unexpected fixture sentence".to_owned())?;
+    let english = match word {
+        "吃饭" => "eating",
+        "学习" => "studying",
+        "音乐" => "music",
+        word => word,
+    };
+    Ok(format!("I like {english}."))
+}
+
 impl GenerationBackend for FixtureBackend {
     fn generate<'a>(
         &'a self,

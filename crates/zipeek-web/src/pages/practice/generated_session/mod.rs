@@ -15,6 +15,8 @@ pub struct GeneratedPracticeProps {
     pub show_pinyin: bool,
     #[prop_or(false)]
     pub highlight_boundary_words: bool,
+    #[prop_or(false)]
+    pub play_source_audio: bool,
     pub on_scored: Callback<bool>,
     pub on_regenerate: Callback<MouseEvent>,
 }
@@ -54,6 +56,7 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
                 seed={props.seed}
                 show_pinyin={props.show_pinyin}
                 highlight_boundary_words={props.highlight_boundary_words}
+                play_source_audio={props.play_source_audio}
                 on_scored={props.on_scored.clone()}
             />
         },

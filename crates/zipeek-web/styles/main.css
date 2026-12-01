@@ -36,3 +36,62 @@
   55% { box-shadow: 0 0 0 7px transparent; border-color: var(--brand-action); }
   100% { box-shadow: none; }
 }
+
+@keyframes hanzi-guide-travel {
+  0% { stroke-dashoffset: 100; opacity: 0; }
+  12% { opacity: 1; }
+  78% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes hanzi-start-pulse {
+  0%, 100% { opacity: .35; stroke-width: 3; }
+  50% { opacity: .85; stroke-width: 5; }
+}
+
+@keyframes hanzi-safe-replay-reveal {
+  0% { stroke-dashoffset: 100; opacity: 0; }
+  0.1% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+.hanzi-replay-mask {
+  animation: hanzi-safe-replay-reveal var(--hanzi-replay-duration, 750ms) linear both;
+}
+
+.hanzi-direction-motion {
+  stroke-dashoffset: 100;
+  animation: hanzi-guide-travel var(--hanzi-guide-duration, 1700ms) ease-in-out 2;
+}
+
+.hanzi-start-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hanzi-start-pulse var(--hanzi-pulse-duration, 1500ms) ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hanzi-replay-mask { animation-duration: 1ms !important; animation-delay: 0ms !important; }
+  .hanzi-direction-motion, .hanzi-start-ring { animation: none; }
+  .hanzi-direction-motion { stroke-dashoffset: 0; opacity: .5; }
+}
+
+@keyframes hanzi-progress-segment-reveal {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.hanzi-stroke-replay-fill {
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: hanzi-progress-segment-reveal var(--hanzi-segment-duration, 650ms) linear var(--hanzi-segment-delay, 0ms) forwards;
+}
+.hanzi-stroke-assisted-fill {
+  background-image: repeating-linear-gradient(120deg, transparent 0 4px, var(--surface) 4px 6px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hanzi-stroke-replay-fill { animation-duration: 1ms; animation-delay: 0ms; }
+}
+
+.hanzi-stroke-mistake-fill {
+  background-color: color-mix(in srgb, var(--brand-action) 35%, #bf8d58);
+}

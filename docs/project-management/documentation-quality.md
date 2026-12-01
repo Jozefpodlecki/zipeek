@@ -17,7 +17,7 @@ The twelve top-level documentation sections correspond to the twelve sections in
 - Issues owns defect reproductions and screenshots.
 - Getting Started owns onboarding and first-run navigation.
 
-The [credits](../product-ux/credits.md), [shared Practice foundation](../learning-practice/practice/shared-exercise-foundation.md), [header and dragon](../product-ux/foundation/header-and-dragon.md), and [eligibility counting](../dictionary-data/vocabulary/eligibility-counting.md) are maintained requirements, not implementation evidence.
+The [credits](../CREDITS.md), [shared Practice foundation](../learning-practice/practice/shared-exercise-foundation.md), [header and dragon](../product-ux/foundation/header-and-dragon.md), and [eligibility counting](../dictionary-data/vocabulary/eligibility-counting.md) are maintained requirements, not implementation evidence.
 
 The [current UX overview](../product-ux/ux.md), [Practice overview](../learning-practice/practice/practice-overview.md), and [browser E2E overview](../testing-quality/e2e/overview.md) are reader entry points. They link to authoritative topic contracts rather than duplicating them. The original dated narrative compilations were retained under [historical audits](../archive-history/audits/).
 

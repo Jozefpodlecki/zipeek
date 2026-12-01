@@ -1,5 +1,7 @@
 use super::ranking::score;
 
+pub(super) const PAGE_SIZE: usize = 7;
+
 use std::rc::Rc;
 
 use crate::services::word_sets::WordSetId;
@@ -32,7 +34,7 @@ pub(super) struct WriteHanziState {
     pub chosen: Option<Word>,
     pub suggestions_open: bool,
     pub highlighted: usize,
-    pub visible_count: usize,
+    pub page: usize,
     pub character_index: usize,
     pub direct_status: String,
 }
@@ -48,7 +50,7 @@ impl Default for WriteHanziState {
             chosen: None,
             suggestions_open: true,
             highlighted: 0,
-            visible_count: 30,
+            page: 0,
             character_index: 0,
             direct_status: String::new(),
         }
@@ -70,7 +72,7 @@ pub(super) enum WriteHanziAction {
     OpenSuggestions,
     CloseSuggestions,
     MoveHighlight(i32),
-    ShowMore,
+    GoToPage(usize),
     ChooseWord(Word),
     SelectCharacter(usize),
     DirectLoading,
@@ -87,7 +89,7 @@ impl Reducible for WriteHanziState {
                 if next.mode != mode {
                     next.mode = mode;
                     next.highlighted = 0;
-                    next.visible_count = 30;
+                    next.page = 0;
                     next.results = None;
                     next.chosen = None;
                     next.suggestions_open = true;
@@ -97,7 +99,7 @@ impl Reducible for WriteHanziState {
                 if next.selected_set.as_ref() != Some(&index) {
                     next.selected_set = Some(index);
                     next.highlighted = 0;
-                    next.visible_count = 30;
+                    next.page = 0;
                     next.results = None;
                     next.chosen = None;
                     next.suggestions_open = true;
@@ -107,7 +109,7 @@ impl Reducible for WriteHanziState {
                 if next.query != query {
                     next.query = query;
                     next.highlighted = 0;
-                    next.visible_count = 30;
+                    next.page = 0;
                     next.suggestions_open = true;
                     if next.mode == VocabularyMode::Search {
                         next.results = None;
@@ -135,6 +137,17 @@ impl Reducible for WriteHanziState {
                     return Rc::new(next);
                 }
                 next.highlighted = 0;
+                next.page = 0;
+                if mode == VocabularyMode::Sets && next.chosen.is_none() {
+                    if let Ok(words) = &result {
+                        if let Some(first) = words.first() {
+                            if !hanzi_characters(&first.simplified).is_empty() {
+                                next.chosen = Some(first.clone());
+                                next.character_index = 0;
+                            }
+                        }
+                    }
+                }
                 next.results = Some(result);
             }
             WriteHanziAction::OpenSuggestions => next.suggestions_open = true,
@@ -155,15 +168,17 @@ impl Reducible for WriteHanziState {
                         }
                     })
                     .unwrap_or(0)
-                    .min(next.visible_count);
+                    .saturating_sub(next.page.saturating_mul(PAGE_SIZE))
+                    .min(PAGE_SIZE);
                 if length > 0 {
                     next.highlighted =
                         (next.highlighted as i32 + delta).rem_euclid(length as i32) as usize;
                     next.suggestions_open = true;
                 }
             }
-            WriteHanziAction::ShowMore => {
-                next.visible_count = next.visible_count.saturating_add(30);
+            WriteHanziAction::GoToPage(page) => {
+                next.page = page;
+                next.highlighted = 0;
             }
             WriteHanziAction::ChooseWord(word) => {
                 next.chosen = Some(word);
@@ -215,7 +230,7 @@ mod tests {
         assert_eq!(updated.query, "water");
         assert_eq!(updated.submitted, "");
         assert!(updated.suggestions_open);
-        assert_eq!(updated.visible_count, 30);
+        assert_eq!(updated.page, 0);
     }
 
     #[test]

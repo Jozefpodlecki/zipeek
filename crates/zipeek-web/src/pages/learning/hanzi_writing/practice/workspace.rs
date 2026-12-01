@@ -12,6 +12,7 @@ use crate::{
     components::hanzi_stroke_reference::HanziStrokeReference,
     hooks::{use_app_environment, use_appearance, use_theme},
     models::{StrokeAssistance, WriteHanziOptions, WritingGuidance},
+    preferences::HanziAnimationSpeed,
 };
 use yew::prelude::*;
 
@@ -20,7 +21,8 @@ use std::{cell::Cell, rc::Rc};
 use super::board::WritingBoard;
 use super::controller::{WritingAction, WritingState};
 use super::controls::WritingControls;
-use super::standalone::{HanziTargetPicker, StrokeProgress};
+use super::standalone::HanziTargetPicker;
+use super::stroke_progress::StrokeProgress;
 use super::targets::TARGETS;
 use super::training_status::HanziTrainingStatus;
 use super::view_state::WritingViewState;
@@ -91,7 +93,8 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
             },
         );
     }
-    use_writing_assistance(state.clone(), practice_options.assistance);
+    let animation_speed: HanziAnimationSpeed = environment.preferences.hanzi_animation_speed();
+    use_writing_assistance(state.clone(), practice_options.assistance, animation_speed);
     let completed_character = state.character == character
         && matches!(&state.study, Some(Ok(study)) if study.session.is_complete());
     {
@@ -183,6 +186,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                         replay_epoch={state.replay_epoch}
                         assist_epoch={state.assist_epoch}
                         assist_index={state.assist_index}
+                        animation_speed={animation_speed}
                         pointer_down={pointer.down}
                         pointer_move={pointer.move_pointer}
                         pointer_up={pointer.up}
@@ -198,16 +202,9 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                         allow_animation={!is_practice || practice_options.animation}
                         allow_guide_toggle={!is_practice}
                     />
-                    if props.selected.is_some() {
-                        <div class="flex min-h-[6.5rem] flex-col items-center justify-center gap-2" data-hanzi-completion-slot="">
+                    if props.selected.is_some() && on_completion_clicked.is_some() {
+                        <div class="flex items-center justify-center" data-hanzi-completion-slot="">
                             if view.complete {
-                                if let Some(Ok(current)) = study {
-                                    <p data-hanzi-completion-summary="" class="text-center text-sm text-muted">
-                                        {format!("{} handwritten, {} assisted strokes, {} mistakes",
-                                            current.session.completed() - current.session.assisted_strokes(),
-                                            current.session.assisted_strokes(), current.session.mistakes())}
-                                    </p>
-                                }
                                 if let Some(on_completed) = &on_completion_clicked {
                                     <button type="button" data-action="complete-hanzi-exercise"
                                         onclick={on_completed.clone()}
@@ -226,7 +223,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                         </button>
                     }
                     if !is_practice {
-                        <StrokeProgress study={(*study).clone()} replaying={state.replay_epoch.is_some() || state.assist_epoch.is_some()} message={view.progress.clone()} />
+                        <StrokeProgress study={(*study).clone()} replay_epoch={state.replay_epoch} speed={animation_speed} />
                     } else {
                         <HanziTrainingStatus
                             study={(*study).clone()}

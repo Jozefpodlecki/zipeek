@@ -23,6 +23,9 @@ async fn independent_exports_have_identical_logical_content_schema_ids_and_diagn
     assert_eq!(first.rows, 9);
     assert_eq!(first.proverb_count, 1);
     assert_eq!(first.stroke_reference_count, 1);
+    assert_eq!(first.decomposition_record_count, 4);
+    assert_eq!(first.decomposition_component_count, 7);
+    assert_eq!(first.build_hanzi_character_count, 4);
     assert_eq!(
         verify_database(&fixture.directory("first/hanzi.duckdb"))?
             .search_documents

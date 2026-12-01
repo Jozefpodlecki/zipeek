@@ -169,6 +169,7 @@ pub(crate) fn create_session(
         options.direction = direction;
         options.show_pinyin = exercise_options.translation_show_pinyin;
         options.highlight_boundary_words = exercise_options.translation_highlight_boundary_words;
+        options.play_source_audio = exercise_options.translation_play_source_audio;
     }
     session.session_mode = if endless {
         SessionMode::Endless

@@ -1,5 +1,6 @@
 mod exercise_selector;
 use self::exercise_selector::ExerciseSelector;
+pub(super) use self::exercise_selector::eligible_exercise_ids;
 use crate::reducers::practice_setup_flow::ExerciseStage;
 use yew::prelude::*;
 use zipeek_exercises::practice_draft::PracticeDraft;
@@ -60,6 +61,7 @@ pub fn builder(props: &PracticeBuilderProps) -> Html {
                             "sentence-builder" => "Sentence Builder",
                             "sentence-transformation" => "Sentence Transformation",
                             "spot-mistake" => "Spot the Mistake",
+                            "build-hanzi" => "Build Hanzi",
                             "write-hanzi" => "Write Hanzi",
                             "listening" => "Listening",
                             _ => "Listening",

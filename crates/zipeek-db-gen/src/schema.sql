@@ -99,14 +99,25 @@ CREATE TABLE character_stroke_counts (
     PRIMARY KEY (character, source_id)
 );
 
+CREATE TABLE character_decompositions (
+    token VARCHAR PRIMARY KEY CHECK (length(token) = 1 OR length(token) = 5),
+    composition_kind VARCHAR NOT NULL CHECK (length(composition_kind) > 0),
+    component_count INTEGER NOT NULL CHECK (component_count BETWEEN 0 AND 32),
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id)
+);
+
 CREATE TABLE character_components (
-    character VARCHAR NOT NULL REFERENCES characters(character),
-    component_order INTEGER NOT NULL CHECK (component_order > 0),
-    component_glyph VARCHAR NOT NULL,
-    composition_kind VARCHAR NOT NULL,
-    position_code VARCHAR,
-    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
-    PRIMARY KEY (character, component_order)
+    token VARCHAR NOT NULL REFERENCES character_decompositions(token),
+    component_order INTEGER NOT NULL CHECK (component_order BETWEEN 1 AND 32),
+    component_token VARCHAR NOT NULL CHECK (length(component_token) = 1 OR length(component_token) = 5),
+    PRIMARY KEY (token, component_order)
+);
+
+CREATE INDEX idx_character_components_token ON character_components (component_token);
+
+CREATE TABLE hanzi_build_layouts (
+    character VARCHAR PRIMARY KEY REFERENCES character_decompositions(token) CHECK (length(character) = 1),
+    slots_json VARCHAR NOT NULL CHECK (length(slots_json) > 0)
 );
 
 CREATE TABLE character_stroke_references (

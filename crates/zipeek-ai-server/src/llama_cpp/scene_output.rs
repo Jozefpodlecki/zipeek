@@ -215,7 +215,7 @@ mod tests {
             &GenerationFormat::Matching
         ));
         assert!(structured_json_complete(
-            r#"{"scenario":"shop","turns":[{"speaker_text":"你好","choices":["甲","乙","丙"],"correct_index":0}]}"#,
+            r#"{"scenario":"shop","turns":[{"speaker_text":"你好","correct_response":"甲","distractors":["乙","丙"]}]}"#,
             &GenerationFormat::ConversationPractice
         ));
     }
@@ -268,6 +268,7 @@ mod tests {
     fn completion_tracks_json_across_chunks() {
         let mut output = StructuredOutput::new(GenerationFormat::SentencePair);
         assert!(!output.append("{\"chinese\":\"我坐地铁。\","));
-        assert!(output.append("\"english\":\"I take the subway.\"}"));
+        assert!(!output.append("\"english\":\"I take the subway.\","));
+        assert!(output.append("\"pinyin\":\"Wǒ zuò dì tiě.\"}"));
     }
 }

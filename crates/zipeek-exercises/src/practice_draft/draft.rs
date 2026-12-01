@@ -166,6 +166,7 @@ impl PracticeDraft {
             ("sentence-transformation", "sentence-transformation"),
             ("spot-mistake", "spot-mistake"),
             ("write-hanzi", "write-hanzi"),
+            ("build-hanzi", "build-hanzi"),
             #[cfg(debug_assertions)]
             ("test-exercise", "test-exercise"),
         ] {
@@ -238,6 +239,7 @@ impl PracticeDraft {
                     | "sentence-transformation"
                     | "spot-mistake"
                     | "write-hanzi"
+                    | "build-hanzi"
             ) {
                 return Err(DraftError::UnsupportedAssessment(id.clone()));
             }

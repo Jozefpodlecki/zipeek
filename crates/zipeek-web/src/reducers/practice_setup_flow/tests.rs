@@ -281,3 +281,31 @@ fn sentence_translation_boundary_hints_are_opt_in_and_independent() {
     let disabled = enabled.reduce(PracticeSetupAction::SetTranslationHighlightBoundaryWords(false));
     assert!(!disabled.exercise_options.translation_highlight_boundary_words);
 }
+
+#[test]
+fn bulk_exercise_selection_keeps_other_categories_and_rejects_debug_entries() {
+    let initial = Rc::new(PracticeSetupFlow::with_source(None));
+    let selected = initial.reduce(PracticeSetupAction::SetExercises {
+        ids: vec!["matching", "multiple-choice", "test-exercise"],
+        selected: true,
+    });
+    assert!(selected.draft.has_exercise("matching"));
+    assert!(selected.draft.has_exercise("multiple-choice"));
+    assert!(!selected.draft.has_exercise("test-exercise"));
+    let cleared = selected.reduce(PracticeSetupAction::SetExercises {
+        ids: vec!["matching"],
+        selected: false,
+    });
+    assert!(!cleared.draft.has_exercise("matching"));
+    assert!(cleared.draft.has_exercise("multiple-choice"));
+}
+
+#[test]
+fn sentence_translation_source_audio_is_explicitly_opt_in() {
+    let initial = Rc::new(PracticeSetupFlow::with_source(None));
+    assert!(!initial.exercise_options.translation_play_source_audio);
+    let enabled = initial.reduce(PracticeSetupAction::SetTranslationPlaySourceAudio(true));
+    assert!(enabled.exercise_options.translation_play_source_audio);
+    let disabled = enabled.reduce(PracticeSetupAction::SetTranslationPlaySourceAudio(false));
+    assert!(!disabled.exercise_options.translation_play_source_audio);
+}

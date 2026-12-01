@@ -172,3 +172,5 @@ The user approved direct per-character Hanzi Writer JSON import into DuckDB, sou
 ## Local AI sentence translation realtime (2026-12-01)
 
 The user approved Local AI WebSocket generation/evaluation for UUID-backed Sentence translation and actual server-backed root/Pages browser coverage, with HTTP retained for other providers. See [the approved transport and data boundary](process-and-infra.md#local-ai-sentence-translation-realtime-2026-12-01).
+
+The [Build Hanzi exercise decision](web-and-ui.md#build-hanzi-exercise-2026-12-01) records the approved separate spatial component assembly activity.

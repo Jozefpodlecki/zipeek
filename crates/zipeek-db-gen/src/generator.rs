@@ -6,6 +6,7 @@ use thiserror::Error;
 
 use crate::{
     database::{DbError, GeneratorDatabase},
+    decompositions::{self, DecompositionImportError},
     import::{
         HskImport, ImportError, apply_cedict_fallback, expand_with_cedict, import_relationship_csv,
         insert_full_dictionary, parse_hsk,
@@ -20,6 +21,8 @@ use crate::{
 pub enum GeneratorError {
     #[error(transparent)]
     Strokes(#[from] StrokeImportError),
+    #[error(transparent)]
+    Decompositions(#[from] DecompositionImportError),
     #[error(transparent)]
     Inputs(#[from] InputError),
     #[error(transparent)]
@@ -89,6 +92,10 @@ pub async fn import_primary(prepared: &PreparedGeneration) -> Result<HskImport, 
     unicode::import_unicode(prepared.database.connection(), &prepared.inputs).await?;
     let strokes = strokes::import_strokes(prepared.database.connection(), &prepared.inputs)?;
     tracing::info!(strokes, "Hanzi Writer geometry imported");
+    let decompositions = decompositions::import_decompositions(
+        prepared.database.connection(), &prepared.inputs, &imported.words,
+    )?;
+    tracing::info!(?decompositions, "CJK Decomposition corpus and spatial layouts imported");
     let proverbs = import_proverbs(prepared.database.connection(), &prepared.inputs)?;
     tracing::info!(?proverbs, "Proverbs imported and refined");
     Ok(imported)

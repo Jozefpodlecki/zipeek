@@ -518,3 +518,7 @@ Approved by the user after the source-backed proposal, with explicit additional 
 ## Compact session results and matched-icon removal (2026-11-28)
 
 The user approved a single compact summary card with one completion count, cumulative reported mistakes and the final verdict breakdown. Remove redundant Practice complete/congratulation labels, repeated completion totals and the extra completion progress bar. Keep save/retry states and existing navigation accessible below results. Read existing assessment mistake counts without changing scoring or storage; show partial coverage or unavailable evidence honestly. Verify retries, mixed evidence and root/Pages desktop/mobile layouts. The user explicitly rejected the newly introduced check icons on matched tiles: remove them from Matching and Word Mosaics while retaining readable styling and accessible matched/disabled semantics. This amendment supersedes the earlier matched-check-symbol presentation. No dependency or schema change is approved.
+
+## Build Hanzi exercise (2026-12-01)
+
+Approved implementation of a separate spatial component assembly exercise in Practice, with deterministic generation, local vocabulary, existing session assessment and theme-aware controls, no new dependencies or AI requirement. See [shared exercise foundation](../../learning-practice/practice/shared-exercise-foundation.md#build-hanzi-approved-2026-12-01). Initial authored coverage is limited and browser acceptance remains pending.

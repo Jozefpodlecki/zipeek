@@ -2,6 +2,8 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+pub use crate::inputs::SourceFile;
+
 use super::StrokeImportError;
 
 pub(super) const HANZI_WRITER_REPOSITORY: &str =
@@ -150,13 +152,6 @@ pub struct SourceIndex {
     pub revision: String,
     pub files: Vec<SourceFile>,
     pub license: SourceFile,
-}
-
-#[derive(Deserialize)]
-pub struct SourceFile {
-    pub path: String,
-    pub size_bytes: usize,
-    pub sha256: String,
 }
 
 impl SourceIndex {

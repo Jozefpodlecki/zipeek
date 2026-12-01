@@ -1,3 +1,59 @@
+## Sentence translation test corrections (2026-12-01)
+
+Source snapshot: `zipeek-source-0.1.0-20261201-173822.zip`. The ZIP contains the current project source with the corrected tests applied, using the native source-snapshot root layout. Packaged dictionary/model files and generated build/vendor outputs remain separate under the existing source archive contract.
+
+Updated stale AI-server fixtures, current binary Postcard and pinyin response expectations, visible-word tile matching, submit/setup selectors, assessed outcomes, HSK6 direction selection, Endless queue assertions and database readiness polling. No application implementation, manifest pin, dictionary or learner-data format was changed by this correction task. The root lockfile was reconciled with the existing Postcard configuration; four required transitive packages were added and no existing package/version pair was removed or upgraded.
+
+Verification: 63 AI protocol tests, 65 AI server unit tests, seven server contract integration tests, five translation reducer tests and all 81 E2E harness unit tests passed. All 23 final Chrome scenarios passed: eight realtime scenarios at each deployment base and seven deterministic HTTP scenarios. Root/Pages WASM builds passed; every final scenario has a validated video, and representative screenshots were reviewed. All E2E targets type-check and focused Rustfmt checks pass.
+
+The full workspace suite, real GGUF inference and Tauri acceptance were not run. Existing workspace formatting and strict E2E Clippy findings remain. Windows test builds used command-scoped matching native C runtime flags and cached Chrome drivers. See [completed verification](docs/archive-history/completed/2026-12-01.md#sentence-translation-test-correction-after-current-implementation-changes-2026-12-01) and [test instructions](docs/testing-quality/e2e/e2e-architecture.md#windows-native-test-build).
+
+## R711 technical debt remediation batch 2 (2026-12-01, unverified WIP)
+
+- **Image inference (#8):** `ImageBackend::generate` now returns `ImageGenerationError`, preserving the inference error source and differentiating a failed Tokio blocking worker from model inference. The existing user-safe job error text is unchanged. Focused error-source regression test added.
+- **Realtime browser transport (#9):** `TextSocket` now returns `TextSocketError` for connection, endpoint and send failures; event handlers distinguish unsupported frames from WebSocket transport failure. The web AI caller preserves the existing user-facing connection guidance. Added typed error classification tests.
+- **Grammar exact-example lookup (#14):** replaced a 550-point scan per invocation with an on-demand `OnceLock<HashMap<...>>` index. Duplicate examples remain supported, existing marker candidates and result ordering are unchanged. Added catalogue index identity/coverage test.
+- **Practice observation inbox (#3, partial):** inbox reads now verify the enumerated key set and record values are unchanged during the read, returning an explicit error instead of accepting an observed mid-read mutation. This is best-effort detection, **not atomic snapshot isolation**. Existing post-save reconciliation on session restore is retained.
+
+Unresolved high-risk persistence work (#1–#3): `localStorage` provides no cross-tab compare-and-swap, multi-key transaction or atomic erase. The remaining fix requires a separately approved authoritative storage design (for example a coordinated IndexedDB transaction) and recovery semantics. This batch does not claim such guarantees, add dependencies, migrate saved records or change browser storage keys. There is no browser/Selenium verification or Rust toolchain in the authoring environment; all Rust compilation, locked tests, Clippy, WASM and native image-model checks are outstanding.
+
+
+## R711 audit remediation batch 1 (2026-12-01, unverified WIP)
+
+Completed audit candidates #6 and #7: generated exercise validation uses a typed `GeneratedInstanceError` with distinct decode, size, exercise-kind, vocabulary, sentence, narrative, matching, and image variants. The generation service preserves `GenerationError` through orchestration. Human-readable formatting happens only when persisting an exercise generation failure to the existing session `Failed(String)` state. No schema, dependency or application-visible validation behavior changed. Added focused typed-error assertions. The high-risk #1-#3 browser persistence changes remain pending: `localStorage` offers no cross-key atomic transaction and the audit did not approve a specific authoritative storage/locking design. Remaining audit candidates are also pending. Rustfmt, Cargo and WASM checks were not run in this environment.
+
+## R711 WIP: catalogue-backed grammar findings (2026-12-01)
+
+Added a grammar-catalogue matcher to `zipeek-pedagogy` with stable `(course region, point index)` identities for all 550 currently packaged grammar points. Exact catalogue-example matches are distinguished from explicitly curated two-marker sequence candidates (13 rules). The Sentence Translator shows these catalogue findings separately from AI observations, retaining their provenance. No generic label/description substring classifier is used as proof of grammar. Other catalogue patterns remain unmatchable in arbitrary sentences until audited match rules exist. Added focused tests for coverage, ordered markers, multiple patterns and false positives. No dependency or saved-data format change. Rust toolchain, WASM, browser and linguistic-quality tests were not available in this authoring environment.
+
+## R711 WIP: realtime protocol errors and multi-observation grammar evidence (2026-12-01)
+
+Refactored Postcard realtime requests/frames into dedicated modules with typed protocol errors. Response accumulation uses typed failures and an explicit lifecycle state; browser and server adapters preserve their existing boundary-facing diagnostics. Split sentence insights into grammar evidence, classification, and lexical coverage modules. Multiple anchored observations, repeated spans, and heuristic families can now be collected without claiming canonical grammar-pattern IDs or changing the catalogue. Catalogue-driven matching remains a separate unverified language-accuracy task. No dependencies changed; Rustfmt, Cargo tests, WASM and browser acceptance have not been run in the authoring environment.
+
+## R711 WIP: Global Matching assessment and Practice progress (2026-12-01)
+
+- Added Settings > Learning > Assessment with Matching mistake tolerance: strict (0), allow 1, allow 2; default strict. Not part of Practice exercise setup.
+- Persisted global tolerance in preferences; new Practice sessions snapshot the choice and retain it for resumption. Stored sessions reject values outside 0..=2.
+- Completed Matching rounds return Correct only within the saved tolerance; otherwise Partially correct. The original mistake count, attempts and per-item learning evidence remain intact.
+- Changed summary verdict bar to use the active theme with distinct patterned Partial and muted Incorrect segments rather than fixed green, amber and red.
+- Increased horizontal creature underlay visibility at zero progress; progress still measures exercise completion independently of mistakes.
+- Added grading, preference and session persistence tests. Rustfmt, Cargo, WASM compilation, and browser acceptance have not been run; this is an unverified source candidate.
+
+## R711 WIP Write Hanzi workspace redesign (2026-12-01)
+
+- Expanded the desktop word-picker column and aligned both main panels to a shared height.
+- Replaced native Word Set select with accessible, searchable autocomplete for large collections. The word search uses a placeholder with an accessible name, not redundant labels.
+- Preserved visible results and their selected state when choosing a word; removed duplicate selected-word panel and verbose result counts.
+- Moved pinyin beneath the Hanzi word and added compact previous/next character controls with keyboard-accessible buttons.
+- Switched canvas and progress styling to current theme tokens, removing fixed blue canvas fill and accent colors.
+- Added a pure autocomplete filtering test for 100 Word Sets.
+- Character and Radical Study Sets remain separate persisted item types and are not yet integrated into this picker.
+- Source-only WIP. Cargo/rustfmt/WASM/browser verification not run in this environment.
+
+## R711 Practice first-launch and translation validation fixes (2026-12-01, unverified WIP)
+
+Fixed saved generated Sentence Translation validation after the addition of pinyin by including the saved pinyin in the reconstructed validated sentence. Tile integrity checking remains strict, and a regression test covers both valid pinyin-containing exercises and altered tiles. The initial loading state now says "Loading practice" because it also runs when opening a newly created session, not only when resuming one. The approved Practice setup cleanup removes redundant path instructions, shortens the saved-profile empty state, softens selected path borders, makes exercise cards more compact, and lists the debug-only Test Exercise last in All. No dependency or persisted schema changes. Rust/WASM compilation and live desktop acceptance remain unrun.
+
 ## R711 WIP: Latin typography and text hierarchy (2026-12-01)
 
 Added Inter to the existing frontend Google Fonts request and set the Latin UI font stack with offline system fallbacks. The user-selected Chinese font remains untouched. Added semantic secondary and tertiary text tokens and applied them to Practice skill navigation, exercise descriptions, and service badges. Adjusted global muted colors for clearer light/dark legibility without changing individual palette accent colors or selection behavior. No Cargo dependencies or data contracts changed. Font delivery still depends on the existing Google Fonts request; fully offline Inter is not bundled in this handoff. Source checks and ZIP integrity checks only; Cargo/WASM and real-browser palette contrast acceptance remain outstanding.
@@ -133,3 +189,11 @@ The Characters & Radicals page now offers a 100-region acquisition mosaic, with 
 
 The latest Characters & Radicals mosaic source has compile-error fixes for missing imports, service typing, Yew composition listeners, action props, and diagnostic props. Local WASM compilation and browser interaction tests remain pending.
 
+
+
+## R711 WIP compiler follow-up (2026-12-01)
+
+- Fixed `Write Hanzi` `WordSetPicker` prop construction: convert the borrowed `&[UserWordSet]` to an owned `Vec<UserWordSet>` with `to_vec()`.
+- Fixed observation-key identity comparison by comparing `&str` against the formatted `String`.
+- These two changes address the reported `E0277` Yew prop conversion and `E0277` string-comparison errors.
+- No Cargo build was executed in the packaging environment; further compiler errors, if any, remain unverified.

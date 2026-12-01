@@ -14,6 +14,7 @@ use super::super::{
     surface::ExerciseSurface,
 };
 use crate::components::SentenceWordBank;
+use crate::hooks::use_app_environment;
 use crate::components::translation::sentence_word_bank::{BoundaryWordHints, WordBankPresentation};
 use crate::services::translation_instance::canonical_tile_positions;
 use zipeek_core::sentence_tiles::{TileMove, is_complete};
@@ -26,12 +27,23 @@ pub(super) struct TranslationPracticeProps {
     pub seed: u64,
     pub show_pinyin: bool,
     pub highlight_boundary_words: bool,
+    pub play_source_audio: bool,
     pub on_scored: Callback<bool>,
 }
 
 #[function_component(TranslationPractice)]
 pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
     let state = use_reducer(TranslationState::default);
+    let environment = use_app_environment();
+    let audio_error = use_state(|| None::<String>);
+    let on_play_audio = {
+        let speech = environment.speech.clone();
+        let chinese = props.sentence.chinese.clone();
+        let audio_error = audio_error.clone();
+        Callback::from(move |_: MouseEvent| {
+            audio_error.set(speech.speak_mandarin(&chinese).err().map(|error| error.to_string()));
+        })
+    };
     let actions = use_translation_evaluation(props.sentence.clone(), props.seed, state.clone());
     let checked = state.checked();
     let evaluating = state.busy();
@@ -76,8 +88,13 @@ pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
             <SentencePrompt
                 source={source.clone()}
                 source_is_chinese={source_is_chinese}
+                audio_enabled={props.play_source_audio && source_is_chinese}
+                on_play_audio={on_play_audio.clone()}
                 pinyin={if source_is_chinese && props.show_pinyin { sentence.pinyin.clone() } else { String::new() }}
             />
+            {if let Some(message) = audio_error.as_ref() {
+                html! { <p role="alert" class="text-sm text-muted">{message}</p> }
+            } else { Html::default() }}
             <span class="sr-only" data-generated-translation-target="">
                 {if source_is_chinese {"English"} else {"Chinese"}}
             </span>

@@ -26,6 +26,7 @@ fn excluded_review_directory(root: &Path, path: &Path) -> Result<bool> {
     let relative = path.strip_prefix(root)?;
     Ok(relative == Path::new("assets")
         || relative == Path::new("external/hanzi-writer-data")
+        || relative == Path::new("external/cjk-decomp")
         || relative == Path::new("models")
         || relative == Path::new("crates/zipeek-app/binaries")
         || relative == Path::new("crates/zipeek-web/public")

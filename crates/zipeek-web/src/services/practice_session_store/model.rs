@@ -63,11 +63,13 @@ pub(crate) struct SentenceTranslationConfiguration {
     pub show_pinyin: bool,
     #[serde(default)]
     pub highlight_boundary_words: bool,
+    #[serde(default)]
+    pub play_source_audio: bool,
 }
 
 impl Default for SentenceTranslationConfiguration {
     fn default() -> Self {
-        Self { direction: default_translation_direction(), show_pinyin: true, highlight_boundary_words: false }
+        Self { direction: default_translation_direction(), show_pinyin: true, highlight_boundary_words: false, play_source_audio: false }
     }
 }
 
@@ -112,6 +114,7 @@ pub(crate) enum ExerciseConfiguration {
     ImageVocabulary(ImageVocabularyOptions),
     TypeExercise(TypeExerciseOptions),
     WriteHanzi(WriteHanziOptions),
+    BuildHanzi,
     ListeningChoice(ListeningChoiceOptions),
     Matching(MatchingConfiguration),
     MultipleChoice(MultipleChoiceConfiguration),
@@ -138,6 +141,7 @@ impl ExerciseConfiguration {
             "character-builder" => Self::CharacterBuilder(CharacterBuilderOptions::default()),
             "sentence-builder" => Self::SentenceBuilder(SentenceBuilderOptions::default()),
             "type" => Self::TypeExercise(TypeExerciseOptions::default()),
+            "build-hanzi" => Self::BuildHanzi,
             "write-hanzi" => Self::WriteHanzi(WriteHanziOptions::default()),
             "listening-choice" => Self::ListeningChoice(ListeningChoiceOptions::default()),
             "image-vocabulary" => Self::ImageVocabulary(ImageVocabularyOptions::default()),
@@ -266,6 +270,7 @@ pub(super) fn resumable_scores_supported(exercise_id: &str) -> bool {
             | "sentence-builder"
             | "type"
             | "character-builder"
+            | "build-hanzi"
             | "word-mosaics"
     )
 }

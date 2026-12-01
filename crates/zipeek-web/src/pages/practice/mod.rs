@@ -1,4 +1,5 @@
 pub mod authored_exercises;
+mod build_hanzi;
 mod creature_progress;
 pub(crate) mod feedback;
 mod generated_session;

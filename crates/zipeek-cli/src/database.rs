@@ -28,11 +28,16 @@ const REQUIRED: &[&str] = &[
     "notices/CC-BY-SA-4.0.txt",
     "notices/PROVERBS-NOTICE.md",
     "notices/ARPHICPL.TXT",
+    "notices/CJK-DECOMP-LICENSE.txt",
+    "notices/CJK-DECOMP-README.md",
     "notices/LICENSE.txt",
 ];
 const BROWSE: &[&str] = &[
     "words",
     "character_readings",
+    "character_decompositions",
+    "character_components",
+    "hanzi_build_layouts",
     "word_hsk_membership",
     "word_pos_membership",
     "word_senses",
@@ -684,6 +689,8 @@ mod tests {
         for name in [
             "notices/LICENSE.txt",
             "notices/ARPHICPL.TXT",
+            "notices/CJK-DECOMP-LICENSE.txt",
+            "notices/CJK-DECOMP-README.md",
             "notices/PROVERBS-NOTICE.md",
             "notices/HSK-LICENSE.txt",
         ] {

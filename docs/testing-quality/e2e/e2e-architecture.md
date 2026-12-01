@@ -18,9 +18,32 @@ Do not inject `window.ai_service` into production pages. That would add another 
 
 ## Sentence translation realtime coverage
 
+The current wire format is binary Postcard. Realtime fixtures emit reasoning separately from answer content, and browser assertions verify binary messages and validated final answers. Tile helpers read visible words and stable occurrence IDs; deterministic tests supply their own fixture answer and never require `data-solution-order` or other hidden answer metadata. The opt-in live-model test submits visible tiles and verifies assessment transport and persistence without claiming a correct linguistic solution.
+
+The HTTP translation suite uses the same current bilingual/pinyin response shape and saved `assessed` outcomes. It covers five HSK6 questions with an explicitly chosen direction, the three-question Endless preparation window, navigation/resumption, malformed generation, abandoned evaluation and responsive setup. Database readiness polling takes one DOM snapshot per poll so replacing a loading marker cannot invalidate a retained WebElement; ambiguous markers, initialization failures and the 45-second deadline still fail setup.
+
 Set `ZIPEEK_E2E_OFFLINE=1` to use Thirtyfour's cached matching drivers without upstream version discovery. The normal managed-driver behavior remains the default. Chrome must be allowed to create its temporary profile and child processes; a sandbox tab crash is an infrastructure failure, not an exercise assertion.
 
 Sentence translation also has a dedicated `translation_realtime` integration target. Each scenario starts the production `zipeek-ai-server::AiServer` on an ephemeral loopback port with a test-owned translation backend, configures the saved `local-gguf` model, and uses real browser WebSockets. A test-only constructor observer records socket URLs and supports disconnect injection without replacing socket behavior. Backend observations verify typed requests and cooperative cancellation. Both root and `/zipeek/` suites cover generation/evaluation, both directions, malformed generation, evaluation failure/retry, explicit cancellation, navigation and disconnect/retry. These deterministic assessments are transport fixtures, not language-quality evidence. Run `cargo test --release --locked -p zipeek-e2e --test translation_realtime -- --test-threads=1 --nocapture`; retain actual execution results in task history. GGUF and Tauri WebView acceptance remain separate.
+
+### Windows native test build
+
+On the inspected Windows machine, Candle CUDA and llama.cpp needed matching static C runtime flags for the combined E2E executable. The verification run used command-scoped variables below, without changing manifests or dependency pins:
+
+```powershell
+$env:LLAMA_STATIC_CRT = '1'
+$env:CFLAGS = '/MT'
+$env:CXXFLAGS = '/MT'
+$env:CMAKE_MSVC_RUNTIME_LIBRARY = 'MultiThreaded'
+$env:CMAKE_C_FLAGS = '/MT'
+$env:CMAKE_CXX_FLAGS = '/MT'
+$env:CMAKE_C_FLAGS_RELEASE = '/O2 /DNDEBUG /MT'
+$env:CMAKE_CXX_FLAGS_RELEASE = '/O2 /DNDEBUG /MT'
+$env:ZIPEEK_E2E_OFFLINE = '1'
+cargo test --release --locked -p zipeek-e2e --lib --test translation_realtime --test translation_fixture -- --test-threads=1 --nocapture
+```
+
+Offline mode requires a cached matching driver. Chrome needs permission to create its temporary profile and child processes. If an older llama.cpp cache used a different C runtime, `cargo clean --release -p llama-cpp-sys-2` clears only its generated release build before rebuilding. This is a verified local build configuration, not a new project-wide runtime policy.
 
 ## Runtime flow
 

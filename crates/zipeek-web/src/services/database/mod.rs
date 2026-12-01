@@ -1,3 +1,4 @@
+mod decomposition_queries;
 pub(crate) mod backend;
 mod browse_queries;
 mod character_queries;
@@ -27,7 +28,7 @@ pub use queries::{BrowseRelation, CharacterPinyinReading, TextReadingCandidates,
 pub use runtime::{Database, DatabaseInfo, StorageStatistics};
 pub use sentence_enrichment::VerifiedVocabulary;
 pub use simulator_queries::SimulatorCharacter;
-pub use word_queries::WordQueryService;
+pub use word_queries::{WordLookupError, WordQueryService};
 
 pub use character_queries::{
     CHARACTER_PAGE_SIZE, REGION_COUNT, CharacterRegionPage, CourseCharacter, CourseRadical,

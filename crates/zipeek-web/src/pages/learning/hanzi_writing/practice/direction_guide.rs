@@ -1,4 +1,5 @@
 use zipeek_hanzi_writing::Point;
+use crate::models::WritingGuidance;
 
 use yew::prelude::*;
 use zipeek_hanzi_writing::Stroke;
@@ -112,6 +113,7 @@ pub(super) struct DirectionGuideProps {
     pub stroke: Stroke,
     pub stroke_index: usize,
     pub rejection_count: usize,
+    pub guidance: WritingGuidance,
 }
 
 #[function_component(DirectionGuide)]
@@ -127,28 +129,31 @@ pub(super) fn direction_guide(props: &DirectionGuideProps) -> Html {
     let Some(path) = partial_stroke_path(&props.stroke, fraction) else {
         return Html::default();
     };
-    let gradient_id = format!("hanzi-hint-fade-{}", props.stroke_index);
     let endpoint = preview_endpoint(&props.stroke, fraction).unwrap_or(*start);
+    let show_path = props.guidance == WritingGuidance::FullGuide;
     html! {
         <g data-hanzi-direction-guide="" data-hanzi-guide-stroke={props.stroke_index.to_string()}
             data-hanzi-hint-fraction={fraction.to_string()}>
-            <defs>
-                <linearGradient id={gradient_id.clone()} gradientUnits="userSpaceOnUse"
-                    x1={(start.x * VIEWBOX_SIDE).to_string()}
-                    y1={(start.y * VIEWBOX_SIDE).to_string()}
-                    x2={(endpoint.x * VIEWBOX_SIDE).to_string()}
-                    y2={(endpoint.y * VIEWBOX_SIDE).to_string()}>
-                    <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.9" />
-                    <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.25" />
-                </linearGradient>
-            </defs>
-            <path data-hanzi-stroke-preview="" d={path} fill="none"
-                stroke={format!("url(#{gradient_id})")}
-                stroke-width="19" stroke-linecap="round" stroke-linejoin="round" />
+            if show_path {
+                <path data-hanzi-stroke-preview="" d={path.clone()} fill="none"
+                    stroke="var(--hanzi-board-cue)" stroke-opacity="0.45"
+                    stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+                <path data-hanzi-direction-motion="" d={path} fill="none"
+                    stroke="var(--hanzi-board-cue)" stroke-width="10"
+                    stroke-linecap="round" stroke-linejoin="round"
+                    pathLength="100" stroke-dasharray="12 88" class="hanzi-direction-motion" />
+                <circle cx={(endpoint.x * VIEWBOX_SIDE).to_string()}
+                    cy={(endpoint.y * VIEWBOX_SIDE).to_string()}
+                    r="4" fill="var(--hanzi-board-cue)" opacity="0.6" />
+            }
             <circle data-hanzi-next-stroke-start=""
                 cx={(start.x * VIEWBOX_SIDE).to_string()}
                 cy={(start.y * VIEWBOX_SIDE).to_string()}
-                r="6" fill="#fbbf24" />
+                r="15" fill="none" stroke="var(--hanzi-board-cue)"
+                stroke-width="3" class="hanzi-start-ring" />
+            <circle cx={(start.x * VIEWBOX_SIDE).to_string()}
+                cy={(start.y * VIEWBOX_SIDE).to_string()}
+                r="7" fill="var(--hanzi-board-cue)" />
         </g>
     }
 }

@@ -1,10 +1,10 @@
-use std::ffi::OsStr;
 use crate::page_objects::browser::navigate_hash;
+use std::ffi::OsStr;
 
 use std::env::{var, var_os};
 use std::io::ErrorKind;
-use std::time::{Duration, SystemTime};
 use std::time::UNIX_EPOCH;
+use std::time::{Duration, SystemTime};
 
 use crate::harness::{
     AppRoute, BrowserKind, BrowserViewport, ChromeDevTools, FixtureClient, FixtureScenario,
@@ -23,9 +23,16 @@ use crate::page_objects::routes::ROUTES;
 use std::fs;
 use std::{collections::BTreeMap, path::PathBuf};
 
+use serde::Deserialize;
 use thirtyfour::prelude::*;
 
 use super::HarnessResult;
+
+#[derive(Deserialize)]
+struct DatabaseReadiness {
+    state: String,
+    message: String,
+}
 
 #[derive(Clone)]
 pub struct ScenarioContext {
@@ -131,12 +138,16 @@ impl ScenarioContext {
     }
 
     pub async fn configure_image_exercise_fixtures(&self) -> HarnessResult<()> {
-        self.add_init_script("Math.random = () => 0.3141592653589793;").await?;
+        self.add_init_script("Math.random = () => 0.3141592653589793;")
+            .await?;
         let applied = self
             .driver
             .execute(
                 CONFIGURE_IMAGE_EXERCISE_FIXTURES,
-                vec![format!("{}image-fixture", self.ai_url.trim_end_matches("v1/")).into(), self.ai_url.clone().into()],
+                vec![
+                    format!("{}image-fixture", self.ai_url.trim_end_matches("v1/")).into(),
+                    self.ai_url.clone().into(),
+                ],
             )
             .await?
             .convert::<bool>()?;
@@ -263,21 +274,23 @@ impl ScenarioContext {
     async fn wait_for_database(&self) -> HarnessResult<()> {
         let deadline = tokio::time::Instant::now() + Duration::from_secs(45);
         loop {
-            let state = self.driver.find_all_css("[data-database-state]").await?;
+            let state = self
+                .driver
+                .execute(SCENARIO_WAIT_FOR_DATABASE_01, vec![])
+                .await?
+                .convert::<Vec<DatabaseReadiness>>()?;
             if state.len() > 1 {
                 return Err(
                     format!("Ambiguous database boundary: {} state markers", state.len()).into(),
                 );
             }
             for node in state {
-                match node.attr("data-database-state").await?.as_deref() {
-                    Some("ready") => return Ok(()),
-                    Some("failed") => {
-                        let message = node
-                            .text()
-                            .await
-                            .unwrap_or_else(|_| "Database initialization failed".into());
-                        return Err(format!("Dictionary initialization failed: {message}").into());
+                match node.state.as_str() {
+                    "ready" => return Ok(()),
+                    "failed" => {
+                        return Err(
+                            format!("Dictionary initialization failed: {}", node.message).into(),
+                        );
                     }
                     _ => {}
                 }

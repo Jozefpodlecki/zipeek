@@ -28,6 +28,7 @@ impl ExerciseDefinition for GeneratedDefinition {
                     seed={step.instance_seed}
                     show_pinyin={matches!(context.saved.exercise_configurations.get("sentence-translation"), Some(ExerciseConfiguration::SentenceTranslation(options)) if options.show_pinyin)}
                     highlight_boundary_words={matches!(context.saved.exercise_configurations.get("sentence-translation"), Some(ExerciseConfiguration::SentenceTranslation(options)) if options.highlight_boundary_words)}
+                    play_source_audio={matches!(context.saved.exercise_configurations.get("sentence-translation"), Some(ExerciseConfiguration::SentenceTranslation(options)) if options.play_source_audio)}
                     on_scored={on_scored.clone()}
                     on_regenerate={context.on_retry.clone()}
                 /> }

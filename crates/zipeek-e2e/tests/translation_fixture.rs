@@ -24,8 +24,10 @@ async fn translation_from_visible_tiles(context: ScenarioContext) -> HarnessResu
         observation.source
     );
     for tile in observation
-        .canonical_tiles()
-        .map_err(|error| format!("Fixture canonical metadata: {error}"))?
+        .tiles_for_answer(&zipeek_e2e::fixture_backend::translation_fixture_english(
+            &observation.source,
+        )?)
+        .map_err(|error| format!("Fixture answer tiles: {error}"))?
     {
         page.select_tile(tile).await?;
     }
@@ -36,7 +38,7 @@ async fn translation_from_visible_tiles(context: ScenarioContext) -> HarnessResu
     e2e_ensure!(
         context
             .driver
-            .find_all_css("[data-translation-feedback]")
+            .find_all_css("[data-generated-translation-feedback]")
             .await?
             .is_empty()
     );
@@ -46,23 +48,17 @@ async fn translation_from_visible_tiles(context: ScenarioContext) -> HarnessResu
 async fn malformed_response_is_recoverable(context: ScenarioContext) -> HarnessResult<()> {
     let page = TranslationPage::new(&context);
     context.configure_ai_fixture("malformed-generation").await?;
-    page.open("starter:everyday").await?;
     page.configure("fixture-model").await?;
-    context
-        .driver
-        .find_css("[data-translation-start]")
-        .await?
-        .click()
-        .await?;
+    page.open_from_practice("zh-to-en").await?;
     let alert = context
         .driver
-        .query_single("[data-sentence-translation] [role='alert']")
+        .query_single("[data-practice-generation-error]")
         .await?;
     e2e_ensure!(!alert.text().await?.is_empty());
     e2e_ensure!(
         context
             .driver
-            .find_all_css("[data-translation-feedback]")
+            .find_all_css("[data-generated-translation-feedback]")
             .await?
             .is_empty()
     );
@@ -72,8 +68,9 @@ async fn malformed_response_is_recoverable(context: ScenarioContext) -> HarnessR
 async fn abandoned_evaluation_does_not_score(context: ScenarioContext) -> HarnessResult<()> {
     let page = TranslationPage::new(&context);
     context.configure_ai_fixture("slow-evaluation").await?;
-    page.open("starter:everyday").await?;
     page.configure("fixture-model").await?;
+    page.open_from_practice("zh-to-en").await?;
+    let saved_url = context.driver.current_url().await?;
     page.generate().await?;
     let observation = page.observe().await?;
     for part in ["I", "like"] {
@@ -92,13 +89,9 @@ async fn abandoned_evaluation_does_not_score(context: ScenarioContext) -> Harnes
     page.select_tile(last).await?;
     context
         .driver
-        .find_css("[data-translation-submit]:not([disabled])")
+        .find_css("[data-generated-translation-submit]:not([disabled])")
         .await?
         .click()
-        .await?;
-    context
-        .driver
-        .query_single("[data-sentence-translation] p[role='status']")
         .await?;
     let requests_url = context.ai_url.replace("/v1/", "/__e2e/requests");
     let request_observed = context
@@ -121,18 +114,15 @@ async fn abandoned_evaluation_does_not_score(context: ScenarioContext) -> Harnes
             vec![],
         )
         .await?;
-    context
-        .open_route("/practice/translation?source=starter:everyday")
-        .await?;
-    let stats = context
-        .driver
-        .find_css("[data-component='translation-session-stats']")
-        .await?
-        .text()
-        .await?;
+    context.driver.goto(saved_url.as_str()).await?;
+    page.generate().await?;
+    let unscored = context.driver.execute(
+        "const keys=Object.keys(localStorage).filter(key=>key.startsWith('zipeek.practice.session.v1.'));return keys.length===1 && keys.every(key=>{const saved=JSON.parse(localStorage.getItem(key));return saved.current===0 && saved.steps.every(step=>step.outcome===null);});",
+        vec![],
+    ).await?.convert::<bool>()?;
     e2e_ensure!(
-        stats.contains("Completed: 0"),
-        "abandoned evaluation must not count: {stats}"
+        unscored,
+        "Abandoned evaluation must preserve the unfinished session without a scored outcome"
     );
     Ok(())
 }
@@ -156,11 +146,6 @@ async fn practice_and_browse_responsive(ctx: ScenarioContext) -> HarnessResult<(
             .await?;
         ctx.driver
             .find_css("[data-practice-exercise-stage='configure']")
-            .await?
-            .click()
-            .await?;
-        ctx.driver
-            .find_css("[data-practice-config-tab='translation']")
             .await?
             .click()
             .await?;
@@ -242,11 +227,11 @@ async fn five_hsk6_translations_from_setup(context: ScenarioContext) -> HarnessR
         .await?;
     context
         .driver
-        .query_single("[data-practice-exercise-stage='configure'][aria-selected='true']")
+        .query_single("[data-practice-exercise-stage='configure'][aria-pressed='true']")
         .await?;
     context
         .driver
-        .find_css("[data-practice-config-tab='translation']")
+        .query_single("[name='practice-translation-direction'][value='zh-to-en']")
         .await?
         .click()
         .await?;
@@ -284,7 +269,7 @@ async fn five_hsk6_translations_from_setup(context: ScenarioContext) -> HarnessR
         .await?;
     context
         .driver
-        .find_css("[data-setup-choice='5 sentences']")
+        .find_css("[data-setup-choice='5']")
         .await?
         .click()
         .await?;
@@ -315,7 +300,9 @@ async fn five_hsk6_translations_from_setup(context: ScenarioContext) -> HarnessR
         let observation = page.observe().await?;
         e2e_ensure_eq!(observation.target_language.as_str(), "en");
         let ordered = observation
-            .canonical_tiles()
+            .tiles_for_answer(&zipeek_e2e::fixture_backend::translation_fixture_english(
+                &observation.source,
+            )?)
             .map_err(|error| format!("Translation tile order: {error}"))?;
         for tile in ordered {
             page.select_tile(tile).await?;
@@ -336,13 +323,7 @@ async fn five_hsk6_translations_from_setup(context: ScenarioContext) -> HarnessR
             .split('、')
             .collect::<Vec<_>>();
         e2e_ensure_eq!(words.len(), 10);
-        e2e_ensure_eq!(
-            words
-                .iter()
-                .collect::<BTreeSet<_>>()
-                .len(),
-            10
-        );
+        e2e_ensure_eq!(words.iter().collect::<BTreeSet<_>>().len(), 10);
 
         e2e_ensure_eq!(page.check().await?, "correct");
         let result = context.driver.execute(
@@ -416,7 +397,9 @@ async fn endless_translation_can_finish_and_clears_temporary_state(
     let first = page.observe().await?;
     e2e_ensure_eq!(first.target_language.as_str(), "en");
     for tile in first
-        .canonical_tiles()
+        .tiles_for_answer(&zipeek_e2e::fixture_backend::translation_fixture_english(
+            &first.source,
+        )?)
         .map_err(|error| format!("Canonical tiles: {error}"))?
     {
         page.select_tile(tile).await?;
@@ -425,7 +408,7 @@ async fn endless_translation_can_finish_and_clears_temporary_state(
     page.continue_after_feedback().await?;
     context
         .driver
-        .query_single("[data-practice-finish-endless]")
+        .query_single("[data-practice-request-finish]:not([disabled])")
         .await?;
     let state = context.driver.execute(
         zipeek_e2e::js_scripts::translation::TRANSLATION_FIXTURE_ENDLESS_TRANSLATION_CAN_FINISH_AND_CLEARS_TEMPORARY_STATE_01,
@@ -433,9 +416,9 @@ async fn endless_translation_can_finish_and_clears_temporary_state(
     ).await?.convert::<serde_json::Value>()?;
     e2e_ensure!(
         state["current"] == 1
-            && state["steps"] == 3
+            && state["steps"] == 4
             && state["endless"] == true
-            && state["earned"] == 1,
+            && state["verdict"] == "correct",
         "Endless Practice did not append and persist the next question: {state}"
     );
     context

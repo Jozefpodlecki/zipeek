@@ -1,7 +1,7 @@
-﻿use std::{collections::BTreeSet, rc::Rc};
+use std::{collections::BTreeSet, rc::Rc};
 
 use zipeek_ai_protocol::sentence_analysis::VocabularyObservation;
-use zipeek_core::{HskLevel, Word, WordId};
+use zipeek_core::{HskLevel, Word, WordId, WordIdError};
 use zipeek_exercises::practice_draft::DictionaryFilters;
 
 use super::{
@@ -9,10 +9,29 @@ use super::{
     VerifiedVocabulary,
 };
 
+#[derive(Debug, thiserror::Error)]
+pub enum WordLookupError {
+    #[error("Invalid dictionary word ID: {0}")]
+    InvalidWordId(#[from] WordIdError),
+    #[error("Dictionary lookup failed: {0}")]
+    Database(#[from] DbError),
+}
+
+fn parse_raw_word_ids(raw_ids: &[i32]) -> Result<BTreeSet<WordId>, WordIdError> {
+    raw_ids
+        .iter()
+        .map(|&id| WordId::try_from(i64::from(id)))
+        .collect()
+}
+
 #[derive(Clone)]
 pub struct WordQueryService(Rc<Database>);
 
 impl WordQueryService {
+    pub async fn build_hanzi_catalogue(&self, characters: &BTreeSet<char>) -> Result<(Vec<zipeek_core::hanzi_composition::Decomposition>, Vec<char>), DbError> {
+        self.0.build_hanzi_catalogue(characters).await
+    }
+
     pub async fn recognition_stroke_references(
         &self, stroke_count: usize,
     ) -> Result<Vec<super::RecognitionStrokeReference>, DbError> {
@@ -135,6 +154,12 @@ impl WordQueryService {
         self.0.words_by_ids(ids).await
     }
 
+    pub async fn by_raw_ids(&self, raw_ids: &[i32]) -> Result<Vec<Word>, WordLookupError> {
+        let ids = parse_raw_word_ids(raw_ids)?;
+        Ok(self.by_ids(&ids).await?)
+    }
+
+
     pub async fn character_hunt_for_filters(
         &self,
         filters: &DictionaryFilters,
@@ -175,3 +200,20 @@ impl PartialEq for WordQueryService {
     }
 }
 
+
+#[cfg(test)]
+mod raw_id_tests {
+    use super::*;
+
+    #[test]
+    fn raw_ids_are_validated_deduplicated_and_sorted() {
+        let ids = parse_raw_word_ids(&[9, 2, 9, 4]).unwrap();
+        assert_eq!(ids.into_iter().map(WordId::as_i32).collect::<Vec<_>>(), vec![2, 4, 9]);
+    }
+
+    #[test]
+    fn raw_ids_reject_invalid_values() {
+        assert_eq!(parse_raw_word_ids(&[1, 0]).unwrap_err().value, 0);
+        assert_eq!(parse_raw_word_ids(&[-3]).unwrap_err().value, -3);
+    }
+}

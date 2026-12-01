@@ -186,6 +186,15 @@ pub const SPOT_MISTAKE: ExerciseDefinition = ExerciseDefinition {
     verdict_authority: VerdictAuthority::PracticeOnly,
 };
 
+pub const BUILD_HANZI: ExerciseDefinition = ExerciseDefinition {
+    id: "build-hanzi",
+    version: 1,
+    description: "Assemble the missing Hanzi in a vocabulary word from spatial component tiles.",
+    visible_input_contract: "Meaning, pinyin, masked word, spatial slots and shuffled component tiles.",
+    learner_output_contract: "An ordered selection of distinct visible component tile indices.",
+    verdict_authority: VerdictAuthority::Deterministic,
+};
+
 pub const WRITE_HANZI: ExerciseDefinition = ExerciseDefinition {
     id: "write-hanzi",
     version: 1,
@@ -252,34 +261,12 @@ pub const DEFINITIONS: &[ExerciseDefinition] = &[
     SENTENCE_TRANSFORMATION,
     SPOT_MISTAKE,
     WRITE_HANZI,
+    BUILD_HANZI,
     #[cfg(debug_assertions)]
     TEST_EXERCISE,
 ];
 
 #[cfg(not(debug_assertions))]
-pub const PRACTICE_PLAYLIST_ORDER: [&str; 19] = [
-    "matching",
-    "multiple-choice",
-    "type",
-    "character-builder",
-    "word-mosaics",
-    "character-hunt",
-    "listening-choice",
-    "sentence-translation",
-    "story-builder",
-    "reading-comprehension",
-    "conversation-practice",
-    "speaking",
-    "image-vocabulary",
-    "fill-blank",
-    "audio-dictation",
-    "sentence-builder",
-    "sentence-transformation",
-    "spot-mistake",
-    "write-hanzi",
-];
-
-#[cfg(debug_assertions)]
 pub const PRACTICE_PLAYLIST_ORDER: [&str; 20] = [
     "matching",
     "multiple-choice",
@@ -300,6 +287,31 @@ pub const PRACTICE_PLAYLIST_ORDER: [&str; 20] = [
     "sentence-transformation",
     "spot-mistake",
     "write-hanzi",
+    "build-hanzi",
+];
+
+#[cfg(debug_assertions)]
+pub const PRACTICE_PLAYLIST_ORDER: [&str; 21] = [
+    "matching",
+    "multiple-choice",
+    "type",
+    "character-builder",
+    "word-mosaics",
+    "character-hunt",
+    "listening-choice",
+    "sentence-translation",
+    "story-builder",
+    "reading-comprehension",
+    "conversation-practice",
+    "speaking",
+    "image-vocabulary",
+    "fill-blank",
+    "audio-dictation",
+    "sentence-builder",
+    "sentence-transformation",
+    "spot-mistake",
+    "write-hanzi",
+    "build-hanzi",
     "test-exercise",
 ];
 
@@ -339,6 +351,7 @@ pub fn supports_resumable_session_host(id: &str) -> bool {
                 | "sentence-transformation"
                 | "spot-mistake"
                 | "write-hanzi"
+                | "build-hanzi"
                 | "speaking"
                 | "listening-choice"
                 | "matching"

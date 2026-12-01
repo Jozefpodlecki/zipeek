@@ -1,4 +1,5 @@
 use crate::models::WritingGuidance;
+use crate::preferences::HanziAnimationSpeed;
 
 use super::{
     direction_guide::{DirectionGuide, replay_median_path},
@@ -19,6 +20,7 @@ pub(super) struct WritingBoardProps {
     pub replay_epoch: Option<u64>,
     pub assist_epoch: Option<u64>,
     pub assist_index: Option<usize>,
+    pub animation_speed: HanziAnimationSpeed,
     pub pointer_down: Callback<PointerEvent>,
     pub pointer_move: Callback<PointerEvent>,
     pub pointer_up: Callback<PointerEvent>,
@@ -34,6 +36,7 @@ struct CanonicalStrokeOverlayProps {
     replay_epoch: Option<u64>,
     assist_epoch: Option<u64>,
     assist_index: Option<usize>,
+    animation_speed: HanziAnimationSpeed,
 }
 
 #[function_component(CanonicalStrokeOverlay)]
@@ -52,15 +55,15 @@ fn canonical_stroke_overlay(props: &CanonicalStrokeOverlayProps) -> Html {
                     {for props.study.paths.iter().enumerate().map(|(index, outline)| {
                         let id = format!("hanzi-replay-{epoch}-{index}");
                         let path = props.study.session.reference_strokes().get(index).and_then(replay_median_path);
-                        let delay = index * 850;
+                        let delay = index * props.animation_speed.stroke_interval_ms();
                         html! {
                             <g key={index}>
                                 if let Some(path) = path {
                                     <mask id={id.clone()} maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" style="mask-type: alpha" x="0" y="-124" width="1024" height="1024">
                                         <path d={path} stroke="white" stroke-width="200" fill="none"
                                             stroke-linecap="round" stroke-linejoin="round"
-                                            pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"
-                                            class="animate-[hanzi-replay-reveal_750ms_linear_both] motion-reduce:[animation-duration:1ms]" style={format!("animation-delay: {delay}ms")}/>
+                                            pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" opacity="0"
+                                            class="hanzi-replay-mask motion-reduce:[animation-duration:1ms]" style={format!("animation-delay: {delay}ms")}/>
                                     </mask>
                                     <path d={outline.clone()} fill="var(--hanzi-board-complete)" mask={format!("url(#{id})")} data-replay-outline={index.to_string()}/>
                                 }
@@ -78,8 +81,8 @@ fn canonical_stroke_overlay(props: &CanonicalStrokeOverlayProps) -> Html {
                         <mask id={format!("hanzi-assist-{epoch}")} maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" style="mask-type: alpha" x="0" y="-124" width="1024" height="1024">
                             <path d={path} stroke="white" stroke-width="200" fill="none"
                                 stroke-linecap="round" stroke-linejoin="round" pathLength="100"
-                                stroke-dasharray="100" stroke-dashoffset="100"
-                                class="animate-[hanzi-replay-reveal_750ms_linear_both] motion-reduce:[animation-duration:1ms]" />
+                                stroke-dasharray="100" stroke-dashoffset="100" opacity="0"
+                                class="hanzi-replay-mask motion-reduce:[animation-duration:1ms]" />
                         </mask>
                         <path d={outline.clone()} fill="var(--hanzi-board-complete)" mask={format!("url(#hanzi-assist-{epoch})")}/>
                     </g>
@@ -110,6 +113,7 @@ fn canonical_stroke_overlay(props: &CanonicalStrokeOverlayProps) -> Html {
                         stroke={expected.clone()}
                         stroke_index={completed}
                         rejection_count={props.rejection_count}
+                        guidance={props.guidance}
                     />
                 }
             }
@@ -131,7 +135,8 @@ pub(super) fn writing_board(props: &WritingBoardProps) -> Html {
 
     html! {
         <div
-            class="relative mx-auto w-full max-w-md"
+            class="relative mx-auto w-full max-w-[560px] writing-desktop:w-[min(100%,67dvh,560px)]"
+            style={format!("--hanzi-replay-duration: {}ms; --hanzi-guide-duration: {}ms; --hanzi-pulse-duration: {}ms", props.animation_speed.reveal_duration_ms(), props.animation_speed.direction_duration_ms(), props.animation_speed.pulse_duration_ms())}
             data-hanzi-guidance={match props.guidance {
                 WritingGuidance::None => "none",
                 WritingGuidance::StartCue => "start",
@@ -146,7 +151,7 @@ pub(super) fn writing_board(props: &WritingBoardProps) -> Html {
                 data-hanzi-canvas=""
                 data-hanzi-character={props.character.clone()}
                 data-hanzi-assessment={assessment}
-                class="block aspect-square w-full rounded-xl border border-line bg-canvas cursor-crosshair touch-none writing-desktop:w-[min(100%,47dvh,440px)]"
+                class="block aspect-square w-full rounded-xl border border-line bg-canvas cursor-crosshair touch-none"
                 onpointerdown={props.pointer_down.clone()}
                 onpointermove={props.pointer_move.clone()}
                 onpointerup={props.pointer_up.clone()}
@@ -162,6 +167,7 @@ pub(super) fn writing_board(props: &WritingBoardProps) -> Html {
                     replay_epoch={props.replay_epoch}
                     assist_epoch={props.assist_epoch}
                     assist_index={props.assist_index}
+                    animation_speed={props.animation_speed}
                 />
             }
         </div>

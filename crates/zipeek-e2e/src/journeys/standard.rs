@@ -2,7 +2,10 @@ use crate::e2e_ensure;
 use crate::learner::TranslationPage;
 
 use super::capture_journey_step;
-use crate::page_objects::{self, WebDriverActions, practice_setup::{ExerciseId, PracticeSetup}};
+use crate::page_objects::{
+    self, WebDriverActions,
+    practice_setup::{ExerciseId, PracticeSetup},
+};
 use crate::{HarnessResult, ScenarioContext};
 
 pub async fn exercise_five_scored_rounds(ctx: &ScenarioContext, seed: u64) -> HarnessResult<()> {
@@ -348,12 +351,28 @@ pub async fn interact_settings(ctx: &ScenarioContext, seed: u64) -> HarnessResul
 pub async fn final_provider_exercises(ctx: &ScenarioContext, seed: u64) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.configure_image_exercise_fixtures().await?;
-    PracticeSetup::new(ctx).launch(ExerciseId::PictureVocabulary, page_objects::image_vocabulary::PAGE).await?;
+    PracticeSetup::new(ctx)
+        .launch(
+            ExerciseId::PictureVocabulary,
+            page_objects::image_vocabulary::PAGE,
+        )
+        .await?;
     page_objects::image_vocabulary::ready(driver).await?;
-    driver.query_first(page_objects::image_vocabulary::ANSWERS).await?.click().await?;
+    driver
+        .query_first(page_objects::image_vocabulary::ANSWERS)
+        .await?
+        .click()
+        .await?;
     driver.click(page_objects::image_vocabulary::CHECK).await?;
-    let verdict = driver.query_single(page_objects::image_vocabulary::VERDICT).await?.attr("data-practice-feedback-verdict").await?;
-    e2e_ensure!(matches!(verdict.as_deref(), Some("correct" | "incorrect")), "Picture exercise must grade its response");
+    let verdict = driver
+        .query_single(page_objects::image_vocabulary::VERDICT)
+        .await?
+        .attr("data-practice-feedback-verdict")
+        .await?;
+    e2e_ensure!(
+        matches!(verdict.as_deref(), Some("correct" | "incorrect")),
+        "Picture exercise must grade its response"
+    );
     ctx.assert_ai_request_kind("image-scene").await?;
     capture_journey_step(ctx, "practice-image-scored", seed, "standard").await?;
 
@@ -366,7 +385,9 @@ pub async fn final_provider_exercises(ctx: &ScenarioContext, seed: u64) -> Harne
     translation.generate().await?;
     let observation = translation.observe().await?;
     for tile in observation
-        .canonical_tiles()
+        .tiles_for_answer(&crate::fixture_backend::translation_fixture_english(
+            &observation.source,
+        )?)
         .map_err(|error| format!("Invalid translation tile order: {error}"))?
     {
         translation.select_tile(tile).await?;

@@ -99,7 +99,7 @@ The following are authoritative **target-behavior** specifications. They do not 
 | Shared exercise frame and typed outcomes | [Practice exercise foundation](learning-practice/practice/shared-exercise-foundation.md) |
 | Header and long dragon progress | [Header and dragon](product-ux/foundation/header-and-dragon.md) |
 | Nonblocking vocabulary count | [Eligibility counting](dictionary-data/vocabulary/eligibility-counting.md) |
-| Credits and acknowledgements | [Credits](product-ux/credits.md) |
+| Credits and acknowledgements | [Credits](CREDITS.md) |
 | E2E evidence review workflow | [Developer and Codex review](testing-quality/e2e/review-workflow.md) |
 | Practice verdicts, summary and Skip and Replace | [Practice outcomes](learning-practice/practice/practice-outcomes.md) |
 | Pedagogical selection, visitation and global exclusions | [Vocabulary selection](dictionary-data/vocabulary/vocabulary-selection.md) |

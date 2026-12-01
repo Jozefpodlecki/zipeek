@@ -8,6 +8,7 @@ pub struct WritingSession {
     reference: Vec<Stroke>,
     scores: Vec<Option<StrokeScore>>,
     mistakes: usize,
+    mistakes_per_stroke: Vec<usize>,
     last_rejection: Option<StrokeRejection>,
 }
 
@@ -31,7 +32,9 @@ impl WritingSession {
         {
             return None;
         }
+        let total = reference.len();
         Some(Self {
+            mistakes_per_stroke: vec![0; total],
             reference,
             scores: Vec::new(),
             mistakes: 0,
@@ -52,6 +55,9 @@ impl WritingSession {
     }
     pub fn mistakes(&self) -> usize {
         self.mistakes
+    }
+    pub fn mistakes_per_stroke(&self) -> &[usize] {
+        &self.mistakes_per_stroke
     }
     pub fn last_rejection(&self) -> Option<StrokeRejection> {
         self.last_rejection
@@ -82,6 +88,7 @@ impl WritingSession {
                     });
                 if later_is_clearly_better {
                     self.mistakes += 1;
+                    self.mistakes_per_stroke[self.completed()] += 1;
                     self.last_rejection = Some(StrokeRejection::WrongOrder);
                     return StrokeOutcome::Rejected(StrokeRejection::WrongOrder);
                 }
@@ -104,6 +111,7 @@ impl WritingSession {
                     reason
                 };
                 self.mistakes += 1;
+                self.mistakes_per_stroke[self.completed()] += 1;
                 self.last_rejection = Some(rejection);
                 StrokeOutcome::Rejected(rejection)
             }
@@ -129,6 +137,7 @@ impl WritingSession {
         self.scores.clear();
         self.last_rejection = None;
         self.mistakes = 0;
+        self.mistakes_per_stroke.fill(0);
     }
 }
 
@@ -256,6 +265,23 @@ mod tests {
         assert_eq!(session.assisted_strokes(), 0);
         session.reset();
         assert_eq!(session.completed(), 0);
+    }
+
+    #[test]
+    fn mistakes_are_attributed_to_the_expected_stroke_and_survive_undo() {
+        let first = stroke((0.2, 0.2), (0.8, 0.2));
+        let second = stroke((0.5, 0.2), (0.5, 0.8));
+        let mut session = WritingSession::new(vec![first.clone(), second.clone()]).unwrap();
+        assert!(matches!(session.apply(&second, MatchConfig::default()), StrokeOutcome::Rejected(_)));
+        assert_eq!(session.mistakes_per_stroke(), &[1, 0]);
+        assert!(matches!(session.apply(&first, MatchConfig::default()), StrokeOutcome::Accepted { .. }));
+        assert!(matches!(session.apply(&first, MatchConfig::default()), StrokeOutcome::Rejected(_)));
+        assert_eq!(session.mistakes_per_stroke(), &[1, 1]);
+        session.undo();
+        assert_eq!(session.mistakes_per_stroke(), &[1, 1]);
+        session.reset();
+        assert_eq!(session.mistakes_per_stroke(), &[0, 0]);
+        assert_eq!(session.mistakes(), 0);
     }
 
     #[test]

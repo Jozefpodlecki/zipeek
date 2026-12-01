@@ -92,6 +92,7 @@ fn exercise_label(id: &str) -> &str {
         "sentence-builder" => "Sentence Builder",
         "sentence-transformation" => "Sentence Transformation",
         "spot-mistake" => "Spot the Mistake",
+        "build-hanzi" => "Build Hanzi",
         "write-hanzi" => "Write Hanzi",
         _ => "Unknown exercise",
     }

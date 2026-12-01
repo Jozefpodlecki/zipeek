@@ -28,8 +28,9 @@ use crate::{
     },
 };
 
-pub(crate) const QUICK_EXERCISES: [&str; 8] = [
+pub(crate) const QUICK_EXERCISES: [&str; 9] = [
     "write-hanzi",
+    "build-hanzi",
     "listening-choice",
     "matching",
     "multiple-choice",
@@ -72,6 +73,7 @@ pub(crate) enum PracticeSetupAction {
     Back,
     Continue,
     ToggleExercise(&'static str),
+    SetExercises { ids: Vec<&'static str>, selected: bool },
     #[cfg(debug_assertions)]
     SetDebugLoadMs(u32),
     SelectTab(&'static str),
@@ -104,6 +106,7 @@ pub(crate) enum PracticeSetupAction {
     SetTranslationDirection(TranslationDirection),
     SetTranslationShowPinyin(bool),
     SetTranslationHighlightBoundaryWords(bool),
+    SetTranslationPlaySourceAudio(bool),
     SetHuntDifficulty(HuntDifficulty),
     StartFailed(bool),
     SetCharacterBuilderRetry(bool),
@@ -259,6 +262,31 @@ impl Reducible for PracticeSetupFlow {
                     next.active_tab = next.preferred_configuration_tab();
                 }
             }
+            PracticeSetupAction::SetExercises { ids, selected } => {
+                for id in ids {
+                    if exercise_definition(id).is_none()
+                        || (!next.advanced && !QUICK_EXERCISES.contains(&id))
+                    {
+                        continue;
+                    }
+                    if selected {
+                        next.draft.exercise_ids.insert(id.to_owned());
+                    } else {
+                        next.draft.exercise_ids.remove(id);
+                    }
+                }
+                if matches!(next.draft.length, SessionLength::Endless)
+                    && !next.draft.supports_endless_session()
+                {
+                    next.draft.length = SessionLength::Fixed(5);
+                }
+                if !next.draft.configuration_tabs().contains(&next.active_tab) {
+                    next.active_tab = next.preferred_configuration_tab();
+                }
+                if next.draft.exercise_ids.is_empty() {
+                    next.exercise_stage = ExerciseStage::Choose;
+                }
+            }
             PracticeSetupAction::SelectTab(tab) => {
                 if !next.draft.configuration_tabs().contains(&tab) {
                     return self;
@@ -386,6 +414,9 @@ impl Reducible for PracticeSetupFlow {
             }
             PracticeSetupAction::SetTranslationShowPinyin(enabled) => {
                 next.exercise_options.translation_show_pinyin = enabled;
+            }
+            PracticeSetupAction::SetTranslationPlaySourceAudio(enabled) => {
+                next.exercise_options.translation_play_source_audio = enabled;
             }
             PracticeSetupAction::SetTranslationHighlightBoundaryWords(enabled) => {
                 next.exercise_options.translation_highlight_boundary_words = enabled;

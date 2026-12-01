@@ -96,6 +96,20 @@ impl Fixture {
             "ARPHICPL.TXT",
         )?;
 
+        let corpus = "好:a(女,子)\n林:ra(木)\n超:sbl(走,召)\n召:d(刀,口)\n".as_bytes();
+        let license = b"Apache License Version 2.0 (synthetic fixture)";
+        let readme = b"Gavin Grover Apache Licence (synthetic fixture)";
+        let index = zipeek_db_gen::decompositions::DecompositionSourceIndex::new("a".repeat(40), corpus, license, readme)?;
+        fs::create_dir_all(root.join("cjk-decomposition"))?;
+        fs::write(root.join("cjk-decomposition/cjk-decomp.txt"), corpus)?;
+        fs::write(root.join("cjk-decomposition/source.json"), serde_json::to_vec(&index)?)?;
+        add_input(&mut manifest, &root, "cjk-decomposition", "cjk-decomposition/source.json", true, "cjk-decomposition/CJK-DECOMP-LICENSE.txt")?;
+        for (name, bytes) in [("CJK-DECOMP-LICENSE.txt", license.as_slice()), ("CJK-DECOMP-README.md", readme.as_slice())] {
+            let path = format!("cjk-decomposition/{name}");
+            fs::write(root.join(&path), bytes)?;
+            manifest.push_str(&format!("\n[[notices]]\npath = \"{path}\"\nsha256 = \"{}\"\n", checksum(bytes)));
+        }
+
         fs::write(
             root.join("proverbs.csv"),
             concat!(

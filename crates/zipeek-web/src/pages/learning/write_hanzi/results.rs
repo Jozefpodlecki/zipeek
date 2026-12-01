@@ -1,43 +1,47 @@
 use yew::prelude::*;
-use zipeek_core::{HskLevel, Word};
+use wasm_bindgen::JsCast;
+use zipeek_core::Word;
 
-use super::ranking;
+use super::{pagination::PaginationControls, ranking, result_row::ResultRow, state::{VocabularyMode, PAGE_SIZE}};
 
 #[derive(Properties, PartialEq)]
 pub struct VocabularyResultsProps {
     pub results: Option<Result<Vec<Word>, String>>,
-    pub mode: String,
+    pub mode: VocabularyMode,
     pub query: String,
     pub submitted: String,
     pub selected: Option<Word>,
     pub expanded: bool,
     pub highlighted: usize,
-    pub visible_count: usize,
-    pub on_more: Callback<MouseEvent>,
+    pub page: usize,
+    pub on_page: Callback<usize>,
     pub on_select: Callback<Word>,
     pub on_open: Callback<MouseEvent>,
 }
 
-pub(super) fn visible_words(props: &VocabularyResultsProps) -> Vec<Word> {
-    let Some(Ok(words)) = &props.results else {
+pub(super) fn visible_words(
+    results: &Option<Result<Vec<Word>, String>>,
+    mode: VocabularyMode,
+    query: &str,
+) -> Vec<Word> {
+    let Some(Ok(words)) = results else {
         return Vec::new();
     };
 
-    let mut matches: Vec<Word> = if props.mode == "sets" && !props.query.trim().is_empty() {
+    let mut matches: Vec<Word> = if mode == VocabularyMode::Sets && !query.trim().is_empty() {
         words
             .iter()
-            .filter(|word| ranking::score(word, &props.query) > 0)
+            .filter(|word| ranking::score(word, query) > 0)
             .cloned()
             .collect()
     } else {
         words.clone()
     };
 
-    if !props.query.trim().is_empty() {
-        ranking::rank(&mut matches, &props.query);
+    if !query.trim().is_empty() {
+        ranking::rank(&mut matches, query);
     }
 
-    matches.truncate(props.visible_count);
     matches
 }
 
@@ -46,7 +50,7 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
     if !props.expanded {
         return Html::default();
     }
-    if props.mode == "search" && props.query.trim() != props.submitted.trim() {
+    if props.mode == VocabularyMode::Search && props.query.trim() != props.submitted.trim() {
         return html! {
             <p role="status" class="text-sm text-muted">
                 {"Searching…"}
@@ -54,14 +58,19 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
         };
     }
 
-    let matches = visible_words(props);
+    let matches = visible_words(
+        &props.results,
+        props.mode,
+        &props.query,
+    );
 
+    let page_size = PAGE_SIZE;
     let total_matches = props
         .results
         .as_ref()
         .and_then(|result| result.as_ref().ok())
         .map(|words| {
-            if props.mode == "sets" && !props.query.trim().is_empty() {
+            if props.mode == VocabularyMode::Sets && !props.query.trim().is_empty() {
                 words
                     .iter()
                     .filter(|word| ranking::score(word, &props.query) > 0)
@@ -71,6 +80,29 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
             }
         })
         .unwrap_or(0);
+
+    let page_count = total_matches.div_ceil(page_size);
+    let page = props.page.min(page_count.saturating_sub(1));
+    let page_start = page.saturating_mul(page_size);
+    let page_words: Vec<_> = matches.iter().skip(page_start).take(page_size).collect();
+    let on_choose = {
+        let on_select = props.on_select.clone();
+        let visible_page: Vec<Word> = page_words.iter().map(|word| (**word).clone()).collect();
+        Callback::from(move |event: MouseEvent| {
+            let Some(target) = event.target().and_then(|target| target.dyn_into::<web_sys::Element>().ok()) else {
+                return;
+            };
+            let Ok(Some(button)) = target.closest("button[data-word-id]") else {
+                return;
+            };
+            let Some(id) = button.get_attribute("data-word-id").and_then(|id| id.parse::<i32>().ok()) else {
+                return;
+            };
+            if let Some(word) = visible_page.iter().find(|word| word.id.as_i32() == id) {
+                on_select.emit(word.clone());
+            }
+        })
+    };
 
     match &props.results {
         None => html! {
@@ -85,9 +117,9 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
             </p>
         },
 
-        Some(Ok(_)) if matches.is_empty() && props.mode == "search" && props.query.trim().is_empty() => Html::default(),
+        Some(Ok(_)) if matches.is_empty() && props.mode == VocabularyMode::Search && props.query.trim().is_empty() => Html::default(),
         Some(Ok(_)) if matches.is_empty() => {
-            let message = if props.mode == "sets" {
+            let message = if props.mode == VocabularyMode::Sets {
                 "No matching words in this set."
             } else if props.query.trim().is_empty() {
                 ""
@@ -104,7 +136,7 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
 
         Some(Ok(_)) => html! {
             <div
-                class="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain"
+                class="min-h-0 flex-1 flex flex-col gap-2"
                 aria-label="Available Chinese words"
             >
 
@@ -112,102 +144,18 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
                     id="write-hanzi-suggestions"
                     role="listbox"
                     aria-label="Vocabulary suggestions"
-                    class="space-y-1"
+                    class="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain"
+                    onclick={on_choose}
                 >
-                    {for matches.iter().enumerate().map(|(index, word)| {
-                        let selected = props
-                            .selected
-                            .as_ref()
-                            .is_some_and(|choice| choice.id == word.id);
-
-                        let active = index == props.highlighted;
-
-                        let on_select = props.on_select.clone();
-                        let choice = word.clone();
-
-                        let on_choose = Callback::from(move |_| {
-                            on_select.emit(choice.clone());
-                        });
-
-                        let button_class = classes!(
-                            "w-full",
-                            "rounded-lg",
-                            "border",
-                            "px-3",
-                            "py-2",
-                            "text-left",
-                            "transition-colors",
-                            "motion-reduce:transition-none",
-                            "focus-visible:outline-none",
-                            if selected { "border-accent" } else if active { "border-accent/70" } else { "border-line" },
-                            if selected { "bg-accent-soft" } else if active { "bg-brand-action/15" } else { "bg-raised" },
-                            selected.then_some("ring-1"),
-                            selected.then_some("ring-accent"),
-                            (!selected && !active).then_some("hover:border-accent/40"),
-                        );
-
-                        let badges = [
-                            word.hsk2_level.map(HskLevel::Hsk2),
-                            word.hsk3_level.map(HskLevel::Hsk3),
-                        ]
-                        .into_iter()
-                        .flatten()
-                        .map(|level| {
-                            html! {
-                                <span class="rounded border border-line px-1.5 text-[10px] text-muted">
-                                    {level.badge_label()}
-                                </span>
-                            }
-                        });
-
+                    {for page_words.iter().enumerate().map(|(index, word)| {
+                        let selected = props.selected.as_ref().is_some_and(|choice| choice.id == word.id);
+                        let active = props.selected.is_none() && index == props.highlighted;
                         html! {
-                            <li key={word.id.as_i32()} class="list-none">
-                                <button
-                                    type="button"
-                                    role="option"
-                                    aria-selected={selected.to_string()}
-                                    id={format!("write-hanzi-suggestion-{index}")}
-                                    tabindex="-1"
-                                    onclick={on_choose}
-                                    class={button_class}
-                                >
-                                    <span class="flex flex-wrap items-baseline gap-2">
-                                        <strong lang="zh-Hans" class="text-lg">
-                                            {&word.simplified}
-                                        </strong>
-
-                                        <span class="text-xs text-accent">
-                                            {&word.pinyin}
-                                        </span>
-
-                                    </span>
-
-                                    <span class="block line-clamp-2 text-xs text-muted">
-                                        {word
-                                            .english
-                                            .as_deref()
-                                            .unwrap_or("Meaning unavailable")
-                                            .replace('|', " · ")}
-                                    </span>
-
-                                    <span class="mt-1 flex flex-wrap gap-1">
-                                        {for badges}
-                                    </span>
-                                </button>
-                            </li>
+                            <ResultRow key={word.id.as_i32()} word={(**word).clone()} {selected} {active} />
                         }
                     })}
                 </ul>
-
-                if total_matches > matches.len() {
-                    <button
-                        type="button"
-                        onclick={props.on_more.clone()}
-                        class="w-full rounded-lg border border-line bg-raised py-2 text-sm text-accent hover:border-accent/50"
-                    >
-                        {"More results"}
-                    </button>
-                }
+                <PaginationControls page={page} {page_count} on_change={props.on_page.clone()} />
             </div>
         },
     }

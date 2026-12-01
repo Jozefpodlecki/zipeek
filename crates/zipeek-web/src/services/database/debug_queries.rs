@@ -24,6 +24,7 @@ pub(crate) struct TableColumn {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct TablePreview {
+    pub total_rows: u64,
     pub columns: Vec<String>,
     pub rows: Vec<Map<String, Value>>,
     pub has_more: bool,
@@ -135,10 +136,17 @@ impl DatabaseDebugService {
             "SELECT * FROM \"{table}\"{order_clause} LIMIT {} OFFSET {offset}",
             TABLE_PAGE_SIZE + 1,
         );
+        let count_sql = format!("SELECT COUNT(*) AS total_rows FROM \"{table}\"");
+        let count_rows = self.0.debug_select(&count_sql).await?;
+        let total_rows = count_rows.first()
+            .and_then(|row| row.get("total_rows"))
+            .and_then(Value::as_u64)
+            .ok_or_else(|| DbError::Decode("Missing table row count".into()))?;
         let mut rows = self.0.debug_select(&sql).await?;
         let has_more = rows.len() > TABLE_PAGE_SIZE;
         rows.truncate(TABLE_PAGE_SIZE);
         Ok(TablePreview {
+            total_rows,
             columns: columns.into_iter().map(|column| column.name).collect(),
             rows,
             has_more,

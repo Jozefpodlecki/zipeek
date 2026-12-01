@@ -2,6 +2,7 @@ mod database_diagnostics;
 mod learning_simulator;
 mod native_storage;
 mod opfs;
+mod runtime;
 mod sql;
 mod sql_examples;
 mod sql_terminal;
@@ -89,8 +90,8 @@ pub fn debug_page() -> Html {
             class={classes!(
                 "mx-auto", "w-full", "min-h-[36rem]", "rounded-xl", "border",
                 "border-line", "bg-surface", "p-4", "md:p-6",
+                "max-w-[90rem]", "flex", "flex-col", "gap-4",
                 "md:h-[calc(100dvh-7rem)]", "md:overflow-hidden",
-                if matches!(*tab, DebugTab::Sql | DebugTab::LearningSimulator) { "flex max-w-[90rem] flex-col gap-4" } else { "max-w-5xl space-y-4" },
             )}
         >
             <h2
@@ -129,6 +130,7 @@ pub fn debug_page() -> Html {
                 })}
             </nav>
             {if *tab == DebugTab::Overview { html! {
+            <>
             <dl
                 class="grid grid-cols-[minmax(8rem,1fr)_2fr] gap-3 text-sm"
             >
@@ -191,6 +193,8 @@ pub fn debug_page() -> Html {
                     {if preferences_saved { "Yes" } else { "No" }}
                 </dd>
             </dl>
+            <runtime::RuntimeDiagnostics />
+            </>
             } } else { Html::default() }}
             {if *tab == DebugTab::Database { html! { <DatabaseDiagnostics /> } } else { Html::default() }}
             {if *tab == DebugTab::Sql { html! { <sql_terminal::SqlTerminal /> } } else { Html::default() }}

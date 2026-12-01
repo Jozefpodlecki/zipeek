@@ -56,6 +56,7 @@ impl PracticeSession {
                             ("type", ExerciseConfiguration::TypeExercise(options)) => !options.valid(),
                             ("listening-choice", ExerciseConfiguration::ListeningChoice(_))
                             | ("write-hanzi", ExerciseConfiguration::WriteHanzi(_))
+                            | ("build-hanzi", ExerciseConfiguration::BuildHanzi)
                             | ("character-builder", ExerciseConfiguration::CharacterBuilder(_))
                             | ("sentence-builder", ExerciseConfiguration::SentenceBuilder(_)) => {
                                 false

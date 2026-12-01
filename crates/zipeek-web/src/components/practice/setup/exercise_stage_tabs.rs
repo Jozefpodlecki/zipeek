@@ -11,6 +11,7 @@ pub(crate) struct PracticeExerciseStageTabsProps {
     pub has_exercises: bool,
     pub selected_count: usize,
     pub on_select: Callback<ExerciseStage>,
+    pub on_bulk: Callback<bool>,
 }
 
 #[function_component(PracticeExerciseStageTabs)]
@@ -56,13 +57,22 @@ pub(crate) fn exercise_stage_tabs(props: &PracticeExerciseStageTabsProps) -> Htm
                 <Icon data={IconData::LUCIDE_SETTINGS} width="17px" height="17px" />
                 {"Configure"}
             </button>
+            {if props.selected == ExerciseStage::Choose {
+                html! { <div class="ml-auto flex shrink-0 items-center gap-1">
+                    <button type="button" class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40" title="Select all in this category" aria-label="Select all in this category" onclick={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(true))}}>
+                        <Icon data={IconData::LUCIDE_CHECK_CHECK} width="18px" height="18px" />
+                    </button>
+                    <button type="button" class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40" title="Clear selection in this category" aria-label="Clear selection in this category" onclick={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(false))}}>
+                        <Icon data={IconData::LUCIDE_X} width="18px" height="18px" />
+                    </button>
+                </div> }
+            } else { Html::default() }}
             <span
                 data-practice-selected-count=""
                 role="status"
-                class="ml-auto inline-flex min-h-11 items-center rounded-lg border border-brand-action/60 bg-brand-action/10 px-4 text-sm font-semibold text-ink"
+                class={classes!("inline-flex", "min-h-11", "shrink-0", "items-center", "px-2", "text-sm", "font-semibold", "text-ink", (props.selected != ExerciseStage::Choose).then_some("ml-auto"))}
             >
-                <span aria-hidden="true" class="size-2.5 rounded-full bg-brand-action" />
-                <span class="ml-2 tabular-nums">{props.selected_count}</span>
+                <span class="tabular-nums">{props.selected_count}</span>
                 <span class="ml-1 text-ui-secondary">{"selected"}</span>
             </span>
         </nav>

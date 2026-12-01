@@ -111,6 +111,9 @@ pub fn verify_database(path: &Path) -> Result<LogicalSnapshot, ArtifactError> {
 const BULK_COPY_TABLES: &[&str] = &[
     "words",
     "data_sources",
+    "character_decompositions",
+    "character_components",
+    "hanzi_build_layouts",
     "character_stroke_references",
     "proverbs",
     "dictionary_versions",
