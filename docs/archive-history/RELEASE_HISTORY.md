@@ -1,3 +1,54 @@
+## R725 WIP: frontend ownership fixes (2026-12-02)
+
+Archive: `zipeek-R725-WIP-frontend-ownership-fixes-20261202-105243.zip`. Baseline: `zipeek-R725-WIP-desktop-maintenance-reconciliation-20261202-102003.zip`.
+
+- Explicitly construct Yew `Children` for the three text-only `NarrativeLine` call sites (Story Builder, Reading Comprehension and Conversation Practice), addressing E0277.
+- Give the initial ambient vocabulary lookup separately named clones of the exclusions state and query service, leaving the original handles available for the interval callback, addressing both E0382 errors.
+- User-supplied build log confirms the native desktop executable compiled and started, but the WASM frontend failed with these five errors. The corrected source is not compiled here. No dependency, database, settings or behavior changes.
+
+## R724 WIP: Ambient practice and Word Set storage (2026-12-02)
+
+Archive: `zipeek-R724-WIP-ambient-practice-word-set-storage-20261202-093517.zip`. Baseline: R723.
+
+- Settings → Exercises adds opt-in ambient vocabulary. The practice shell samples up to 100 distinct dictionary entries per batch, filters characters in the loaded session vocabulary, replenishes exhausted batches and displays brief randomised appearances in the side gutters on wide screens. Reduced-motion users receive no animation. Generated content may contain vocabulary outside the exclusion pool.
+- Shared Word Set DTOs and asynchronous repository route collections to localStorage when learning is disabled and normalized personal DuckDB tables when enabled. Both native and browser backends support compare-and-replace transactions and read-back checks. Activation transfers collections before switching preference, with a recovery marker and conflict rejection rather than destructive overwriting. Browser storage locking is required.
+- Dictionary, Practice, Courses, translation vocabulary and personal backup operations use the shared repository. Database export reconciles Word Sets before taking the checkpointed snapshot; the existing 64 MiB export bound remains. Progress wipe deletes learning-owned records while preserving collections. No dictionary schema or dependency changes; personal schema initializes additively.
+- Source implementation only. Rust/WASM compilation, Tailwind build, native/browser transfer, interrupted migration recovery and visual acceptance remain unverified. Back up personal data before exercising migration locally. Recovery refuses conflicting copies and requires manual reconciliation in that case.
+
+## R723 WIP: Learning settings (2026-12-02)
+
+Archive: `zipeek-R723-WIP-learning-settings-20261202-015603.zip`. Baseline: R722.
+
+- Reorganised Learning into General, Progression, Review and Data; removed statistics/placeholder assessment cards. Learning activation controls recording and top-bar animal visibility, including users who opted out in onboarding. Disabling retains saved data. The animal still reports unavailable mastery evidence under the existing award policy.
+- Progression exposes existing Matching mistake tolerance and Hanzi replay speed. Review focus selects which evidence groups Statistics → Review displays. No unsupported mastery presets, configurable skill requirements, goals or scheduled review engine introduced.
+- Data exports a checkpointed personal DuckDB snapshot through native or OPFS storage, with a 64 MiB bound; browser-local course checkpoints and preferences are not part of the database file. Confirmed logical wipe removes recorded activity, recognition and course checkpoints, preserving study sets, personal collections, preferences and dictionary assets. Finish/discard saved sessions and close other app windows before wiping. Existing full-reset/simulator operations retain their original scope. This is logical deletion, not secure physical erasure.
+- Updated header visibility and diagnostic navigation scenarios; added native snapshot/reset and preference round-trip regression coverage. Rust/WASM compilation and runtime acceptance not run here. No new dependencies or dictionary schema change.
+
+## R721 WIP: Practice shell and generation recovery (2026-12-02)
+
+Archive: `zipeek-R721-WIP-practice-shell-generation-recovery-20261202-011718.zip`. Baseline: R720 compact exercise controls.
+
+- Shared centred session shell with stable width and minimum height, responsive overflow, icon-only exercise actions, separate Pause and confirmed Exit.
+- Global exercise Hanzi size and spacing; narrative typography, Story Builder gap count and pinyin visibility, Reading and Conversation pinyin switches. Story gap pronunciation is masked before submission.
+- Requested narrative counts are preferences: playable deviations produce typed warnings; invalid answer keys, broken gaps, malformed or oversized content still block. Semantic grammar accuracy is not automatically verified.
+- Always-visible failure diagnostics, request stage, model and duration, bounded completion inspector and copy actions. Capture is limited to available model completions (32 KiB); configured API key is redacted, and response capture is cleared on retry or skip.
+- Compact bottom-left paused-session widget with theme-aware track and separate counter.
+- No dictionary schema or dependency changes. Preserve generated dictionary assets. Finish or discard active sessions before updating because narrative and failure payloads changed. Rust/WASM compilation, Tailwind build and visual/provider acceptance not run here.
+
+## R720 WIP: Compact exercise controls and learning options (2026-12-02)
+
+Archive: `zipeek-R720-WIP-compact-exercise-controls-20261202-003820.zip`. Baseline: R719 Tailwind frontend build fixes.
+
+- Compact Tailwind configuration panels and navigation, theme-aware validation, actual direction icons, simplified selected states, bulk selection count and proportion, bounded grammar autocomplete without curriculum topic.
+- Picture Vocabulary grid and correct-answer buttons enforce one to four correct options, retaining a distractor. Removed redundant Picture Vocabulary and Character Hunt explanations.
+- Word Mosaics word-length, pair-count and pinyin settings; Build Hanzi guided/full/mixed assembly, two/three-component complexity, distractor count and independent hints; Fill in the Blank vocabulary/grammar focus, typing/tiles/mixed and context cues; Spot the Mistake identification/repair/mixed and meaning cue; Dictation replay cap and punctuation requirement; Pronunciation pinyin and meaning visibility. These controls feed session configuration and exercise behavior. Story and Reading share the catalogue-backed grammar focus selection.
+- Deliberately not exposed: unsupported four-component layouts, multi-blank/multi-error authored exercises, arbitrary grammar-driven authored prompts, phoneme/tone scoring, dictation speed or pinyin grading, and multiple questions per reading passage. Pronunciation remains unscored recording practice. Narrative grammar focus shares a setting across the narrative exercises. Further content generation and speech-service work is needed for these proposed features. Existing authored examples remain finite.
+- No dictionary schema or dependency changes. Finish/discard active sessions before updating because exercise configuration payloads changed. Preserve locally generated dictionary assets. Rust/WASM and Tailwind build and runtime verification not performed here.
+
+## R719 WIP: Tailwind and frontend build fixes (2026-12-02)
+
+Archive: `zipeek-R719-WIP-tailwind-frontend-build-fixes-20261202-000451.zip`. Baseline: user-provided native source snapshot after successful R718 database generation. Corrected six invalid Yew class-macro literals and the select option key conversion. Replaced bespoke configuration and stroke progress CSS with component-owned Tailwind utilities. No data/schema/dependency changes. Source-only WIP; frontend compilation and visual acceptance outstanding.
+
 ## R718 WIP: Canonical grammar and pinyin (2026-12-01)
 
 Archive: `zipeek-R718-WIP-canonical-grammar-pinyin-20261201-234430.zip`.
@@ -1332,3 +1383,7 @@ Source-level editorial pass only: merged root R596 Learning Data and R600 candid
 ## 2026-12-01 - Sentence translation test correction
 
 Updated current Postcard/pinyin/visible-tile fixtures and assertions, corrected four AI-server unit fixtures, reconciled the existing Postcard lockfile configuration and removed a readiness polling race. Passed 221 focused native tests and 23 Chrome scenarios across root and Pages, with validated videos. Real GGUF, Tauri and full workspace acceptance remain separate. See [completed verification](completed/2026-12-01.md#sentence-translation-test-correction-after-current-implementation-changes-2026-12-01).
+
+- R722 WIP (2026-12-02): unified Sentences workspace, shared analysis pipeline and vocabulary/grammar generation entry points. Local build and provider acceptance pending.
+
+- R725 WIP (2026-12-02): reconciled R720-R724 with the user-supplied desktop updater/model-download snapshot, preserving source inputs and dependency locks. Local merged build and runtime acceptance pending.

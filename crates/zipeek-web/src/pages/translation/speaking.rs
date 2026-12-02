@@ -12,6 +12,8 @@ use crate::{
 #[derive(Properties, PartialEq)]
 pub struct SpeakingPracticeProps {
     pub seed: u64,
+    #[prop_or_default]
+    pub(crate) options: crate::models::AuthoredOptions,
     pub on_completed: Option<Callback<()>>,
 }
 
@@ -27,6 +29,7 @@ pub fn speaking() -> Html {
 
 #[function_component(SpeakingPractice)]
 pub fn speaking_practice(props: &SpeakingPracticeProps) -> Html {
+    let typography = crate::hooks::use_app_environment().preferences.read().exercise_typography();
     let in_session = props.on_completed.is_some();
     let initial = props.seed as usize % PREVIEW_TARGETS.len();
     let selected = use_state(move || initial);
@@ -67,9 +70,9 @@ pub fn speaking_practice(props: &SpeakingPracticeProps) -> Html {
                                         "border",
                                         "px-4",
                                         "py-2",
-                                        "text-sm",
+                                        typography.tile(),
                                         "font-semibold",
-                                        if current { "border-blue-500 bg-blue-500/10" } else { "border-line bg-surface" },
+                                        if current { "border-accent bg-accent-soft" } else { "border-line bg-surface" },
                                     );
                         html! {
                             <button
@@ -99,24 +102,16 @@ pub fn speaking_practice(props: &SpeakingPracticeProps) -> Html {
                 </p>
                 <p
                     lang="zh-Hans"
-                    class="text-3xl font-semibold"
+                    class={classes!("font-semibold", typography.prompt())}
                 >
                     {target.sentence}
                 </p>
-                <p
-                    class="text-muted"
-                >
-                    {target.pinyin}
-                </p>
-                <p
-                    class="text-sm text-muted"
-                >
-                    {target.translation}
-                </p>
+                if props.options.speaking_pinyin { <p class="text-muted">{target.pinyin}</p> }
+                if props.options.speaking_meaning { <p class="text-sm text-muted">{target.translation}</p> }
                 <p
                     class="text-sm font-semibold"
                 >
-                    {format!("Focus: {} · {}", target.focus_word, target.focus_reading)}
+                    {if props.options.speaking_pinyin { format!("Focus: {} · {}", target.focus_word, target.focus_reading) } else { format!("Focus: {}", target.focus_word) }}
                 </p>
             </section>
             <SpeakingRecorder

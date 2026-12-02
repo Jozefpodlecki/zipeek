@@ -23,16 +23,16 @@ Use composition and typed props/actions rather than a large conditional componen
 - Show a short, accessible action instruction with a `yew_icons` icon near the input. Retain task-specific Chinese sentences, vocabulary meanings and local progress labels as actual exercise content, not redundant exercise-type titles. The standalone Speaking route may keep its page heading; in-session Speaking uses the shared microphone instruction instead. Resumable Character Hunt uses the shared search instruction.
 - Retain the existing themed `CreatureProgress` animal and animated reveal at the top of the session. The animal remains outside the transitioning exercise subtree and does not get remounted when advancing.
 - Transition the exercise workspace between steps with the already-pinned `animato` crate. Respect `prefers-reduced-motion`, keep progression and persistence immediate, and avoid duplicate action invocation during transition.
-- Keep the active exercise workspace directly below compact animal progress with a consistent small gap. Use natural document scrolling for taller activities instead of centering the workspace in unused viewport height.
+- Centre the animal progress and shared session shell together in the available viewport, with consistent width and minimum height. Allow natural document scrolling for taller activities.
 - Display session position, such as `Exercise 2 of 5`, consistently. Distinguish it from exercise-local `3 of 8 pairs matched` or `Stroke 4 of 7`.
 - Display instructions close to the activity; show mistake counts only when meaningful and comprehensible.
-- A single **Leave Practice** control at the left of the workspace toolbar beside animal progress saves progress for resumption. Do not duplicate an Exit practice button in the card. Ending or discarding a session is a separate explicit action.
+- The shared session toolbar provides Pause to save progress for resumption and a separate confirmed Exit action to discard the unfinished session.
 - Use shared rules for selected, incorrect, partial, correct, assisted, waiting, completed and disabled states. Each state needs text or shape signals in addition to color.
 - Preserve current Zipeek dark-violet visual identity and scenic immersive Practice layout; responsive and reduced-motion modes must remain operable.
 
 ## Fixed and open-ended session modes
 
-The session domain now distinguishes `SessionMode::Fixed` from `SessionMode::Endless`; this mode belongs to the session, not to any concrete exercise component. The session host owns advancement and persistent completion. The shared `ExerciseFrame` offers the explicit **Finish session** control for an active Endless session after at least one completed step, with a confirmation before recording completion. **Leave Practice** remains a different, resumable navigation action.
+The session domain now distinguishes `SessionMode::Fixed` from `SessionMode::Endless`; this mode belongs to the session, not to any concrete exercise component. The session host owns advancement and persistent completion. The shared `ExerciseFrame` offers the explicit **Finish session** control for an active Endless session after at least one completed step, with a confirmation before recording completion. **Pause** remains a different, resumable navigation action.
 
 The session now schedules up to three active/future steps and queues AI preparation ahead of the current answer. A single generation job runs at a time; the window is replenished after completion or skip, so the next Sentence Translation can already be ready when the learner continues. This prefetch buffer is a best-effort target, not a guarantee of two ready results under slow or failed AI generation. It is also used by fixed sessions where upcoming generation is required. The existing per-step generation attempt limits and stale-result guards continue to apply.
 
@@ -119,3 +119,5 @@ Translate Sentence and Transform Sentence share SentencePrompt, SentenceWordBank
 ## R717 WIP
 
 Translation, Transformation and Sentence Builder share the sentence prompt, word bank/drop zone, movement controls and actions. Their reducers and grading remain independent. See [AI capability audit](ai-capability-audit.md).
+
+Global exercise typography uses the size and character spacing preferences in Settings > Exercises. The paused-session reminder uses a compact bottom-left layout and separates its progress counter from the fill.

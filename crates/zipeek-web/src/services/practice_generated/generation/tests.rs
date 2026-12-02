@@ -170,6 +170,7 @@ mod narrative_generation_tests {
         sentences[3] = "我每天____。".to_owned();
         let raw = serde_json::to_string(&GeneratedInstance::StoryBuilder {
             content: StoryBuilder {
+                sentence_pinyin: ["tā xǐ huān kàn shū", "dì jù", "dì jù", "wǒ měi tiān xué xí", "dì jù"].map(str::to_owned).to_vec(),
                 sentences,
                 gaps: vec![
                     StoryGap {
@@ -195,6 +196,7 @@ mod narrative_generation_tests {
     fn generated_reading_and_dialogue_reject_invalid_choice_keys() {
         let reading = ReadingComprehension {
             sentences: (0..10).map(|index| format!("第{index}句话。")).collect(),
+            sentence_pinyin: vec![String::new(); 10],
             question_type: ReadingQuestionType::MainIdea,
             question: "文章的主题是什么？".to_owned(),
             choices: ["学习".to_owned(), "旅行".to_owned(), "工作".to_owned()],
@@ -213,6 +215,7 @@ mod narrative_generation_tests {
                 .unwrap();
         assert!(GeneratedInstance::decode(&raw, "reading-comprehension").is_err());
         let turn = DialogueTurn {
+            speaker_pinyin: String::new(),
             speaker_text: "您好，今天想买什么？".to_owned(),
             choices: [
                 "我要面包".to_owned(),

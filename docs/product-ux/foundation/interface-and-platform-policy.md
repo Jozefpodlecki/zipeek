@@ -47,6 +47,13 @@ Zipeek is a publicly indexed application. Maintain descriptive titles and descri
 
 Rust implementation code has **no comments**, including explanatory comments, doc comments, TODO comments and lint-allowance justifications. Prefer clear identifiers, types and module boundaries; document architecture rationale here in maintained documents instead. Dependencies should prefer current stable releases, but **any** addition or update, including transitive updates through `cargo update`, requires explicit user approval. Keep the root lockfile and locked checks. Never perform dependency upgrades incidentally.
 
+## Desktop updates and model acquisition
+
+The desktop UI includes a shared new-version widget with installed/available versions, Download & install, Later, progress and retryable errors, plus Settings > App updates. Checks run once at startup and manually when release configuration exists. Downloads and final installation require explicit actions; the installation screen blocks interaction until success or a native failure. Local service Settings expose model source/license/size information, explicit download/cancel/resume/retry and verified selection. Current STT and Live STT share one Qwen ASR model pack. Browser mode hides these native controls. The owning [desktop updates and model downloads specification](../../architecture/modules/desktop-updates-and-model-downloads.md) defines configuration, privacy, storage and remaining installed-app/model acceptance boundaries.
+
 ## Reset app
 
 The user approved a Settings Reset app section on 2026-11-26. Its destructive action is labeled **Clear all data and start over**, explains permanent deletion and retained dictionary/model/exported files, and requires explicit confirmation. Reset must clear the browser/WebView and native personal stores that actually hold learner state; navigating to Home alone is insufficient. On full success, reload the deployment's landing page with onboarding restored. On partial failure, retain a visible error and Retry, without a success message or automatic transition to landing. Close other Zipeek tabs/windows before reset; active sessions block cleanup. See [personal storage](../../dictionary-data/personal/personal-data-storage.md#confirmed-app-reset-2026-11-26).
+
+
+Confirmed Reset app also clears native model-selection preferences introduced by the model downloader. Downloaded model files, external model files and partial transfers remain on disk. Cleared selections restore existing service defaults on the next actual start.

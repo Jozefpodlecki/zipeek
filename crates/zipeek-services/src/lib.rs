@@ -5,6 +5,7 @@ pub mod ai;
 pub mod database;
 pub mod image;
 pub mod lifecycle;
+pub mod maintenance;
 pub mod multiplayer;
 pub mod process;
 mod tauri;
@@ -76,6 +77,9 @@ impl ServiceFactory {
 }
 
 impl AppServices {
+    pub fn maintenance(&self) -> maintenance::MaintenanceService {
+        maintenance::MaintenanceService(self.clone())
+    }
     pub fn runtime(&self) -> RuntimeKind {
         self.runtime
     }

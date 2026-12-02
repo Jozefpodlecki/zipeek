@@ -57,6 +57,7 @@ pub(super) enum TranslatorAction {
     SetDirection(TranslationDirection),
     Clear,
     BeginRequest,
+    GeneratedSource(String),
     Progress {
         phase: String,
         received_chars: usize,
@@ -108,6 +109,10 @@ impl Reducible for TranslatorState {
                 state.busy = true;
                 state.progress_phase = "Generating translation and analysis".to_owned();
             }
+            TranslatorAction::GeneratedSource(source) => {
+                state.source = source;
+                state.direction = TranslationDirection::ChineseToEnglish;
+            }
             TranslatorAction::Progress {
                 phase,
                 received_chars,
@@ -154,6 +159,15 @@ mod tests {
         assert!(next.result.is_empty());
         assert!(next.error.is_empty());
         assert!(!next.busy);
+    }
+
+    #[test]
+    fn generated_source_keeps_pending_analysis() {
+        let pending = Rc::new(TranslatorState::default()).reduce(TranslatorAction::BeginRequest);
+        let next = pending.reduce(TranslatorAction::GeneratedSource("我学习中文。".to_owned()));
+        assert!(next.busy);
+        assert_eq!(next.source, "我学习中文。");
+        assert_eq!(next.direction.code(), "zh-en");
     }
 
     #[test]

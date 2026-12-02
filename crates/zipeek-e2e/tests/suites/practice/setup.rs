@@ -764,7 +764,7 @@ pub async fn ai_sentence_uuid_generates_restores_and_continues(
         .find_css("[data-generated-translation] button:not([disabled])")
         .await?;
     driver
-        .find(By::XPath("//button[normalize-space()='Check answer']"))
+        .find(By::XPath("//button[@aria-label='Check answer']"))
         .await?
         .click()
         .await?;
@@ -773,7 +773,7 @@ pub async fn ai_sentence_uuid_generates_restores_and_continues(
         .await?;
     ctx.checkpoint("ai-uuid-feedback").await?;
     driver
-        .find(By::XPath("//button[normalize-space()='Continue']"))
+        .find(By::XPath("//button[@aria-label='Continue']"))
         .await?
         .click()
         .await?;
@@ -901,7 +901,7 @@ pub async fn audio_dictation_play_and_restore(ctx: ScenarioContext) -> HarnessRe
     );
     driver
         .find(By::XPath(
-            "//button[normalize-space()='Play Mandarin audio']",
+            "//button[@aria-label='Play Mandarin audio']",
         ))
         .await?
         .click()

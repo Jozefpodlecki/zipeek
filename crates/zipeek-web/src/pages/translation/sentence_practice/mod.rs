@@ -68,7 +68,7 @@ pub fn sentence_translation() -> Html {
         session,
         runtime,
         word_queries,
-        storage: environment.local_storage.clone(),
+        storage: environment.word_sets.clone(),
         round_limit,
         quiz_session,
     };

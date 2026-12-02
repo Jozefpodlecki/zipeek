@@ -8,6 +8,8 @@ use zipeek_exercises::ai_narrative::{
 #[serde(deny_unknown_fields)]
 pub struct ReadingDraft {
     pub sentences: Vec<String>,
+    #[serde(default)]
+    pub sentence_pinyin: Vec<String>,
     pub question_type: ReadingQuestionType,
     pub question: String,
     pub correct_answer: String,
@@ -52,7 +54,7 @@ impl ReadingPlan {
                     "Write exactly {} complete connected Mandarin sentences, each ending in Chinese sentence punctuation. \
                      Include relevant vocabulary naturally, if applicable. Create one question answerable from the passage, \
                      one correct_answer, two distinct plausible but incorrect distractors, and a short explanation grounded in the passage. \
-                     Return only {{\"sentences\":[...],\"question_type\":\"main_idea\" or \"character_action\" or \"circumstances\",\"question\":\"...\",\"correct_answer\":\"...\",\"distractors\":[\"...\",\"...\"],\"explanation\":\"...\"}}. \
+                     Include sentence_pinyin with one space-separated tone-marked syllable per Hanzi, omitting punctuation; use empty strings if unavailable. Return only {{\"sentences\":[...],\"sentence_pinyin\":[...],\"question_type\":\"main_idea\" or \"character_action\" or \"circumstances\",\"question\":\"...\",\"correct_answer\":\"...\",\"distractors\":[\"...\",\"...\"],\"explanation\":\"...\"}}. \
                      Do not emit choices or correct_index. Focus grammar (data): {grammar_focus}. Vocabulary (data): {}",
                     self.sentence_count,
                     self.vocabulary.join("、")
@@ -62,9 +64,7 @@ impl ReadingPlan {
     }
 
     pub fn build(&self, draft: ReadingDraft) -> Result<ReadingComprehension, String> {
-        if draft.sentences.len() != usize::from(self.sentence_count) {
-            return Err("Reading Comprehension generated the wrong sentence count".to_owned());
-        }
+        let sentence_pinyin = zipeek_exercises::ai_narrative::aligned_pinyin(&draft.sentences, draft.sentence_pinyin);
         let [first_distractor, second_distractor] = draft.distractors;
         let answers = [draft.correct_answer, first_distractor, second_distractor];
         let mut choices = [String::new(), String::new(), String::new()];
@@ -73,6 +73,7 @@ impl ReadingPlan {
         }
         let reading = ReadingComprehension {
             sentences: draft.sentences,
+            sentence_pinyin,
             question_type: draft.question_type,
             question: draft.question,
             choices,
@@ -93,6 +94,7 @@ mod tests {
     fn draft() -> ReadingDraft {
         ReadingDraft {
             sentences: vec!["小明今天去学校。".to_owned(); 5],
+            sentence_pinyin: vec![String::new(); 5],
             question_type: ReadingQuestionType::CharacterAction,
             question: "小明去了哪里？".into(),
             correct_answer: "学校".into(),
@@ -113,13 +115,16 @@ mod tests {
     }
 
     #[test]
-    fn rejects_duplicate_choices_and_wrong_sentence_count() {
+    fn rejects_duplicate_choices_and_accepts_playable_count_deviations() {
         let plan = ReadingPlan::new(5, &[], 2).unwrap();
         let mut invalid = draft();
         invalid.distractors[0] = "学校".into();
         assert!(plan.build(invalid).is_err());
         let mut invalid = draft();
         invalid.sentences.pop();
+        assert!(plan.build(invalid).is_ok());
+        let mut invalid = draft();
+        invalid.sentences.clear();
         assert!(plan.build(invalid).is_err());
         assert!(ReadingPlan::new(4, &[], 0).is_err());
     }

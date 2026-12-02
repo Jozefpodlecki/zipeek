@@ -1,3 +1,4 @@
+use super::error::GenerationTrace;
 use web_sys::console::info_1;
 use zipeek_ai_protocol::image_scene::{messages as image_scene_messages, validate_scene};
 use zipeek_core::Word;
@@ -17,6 +18,7 @@ pub(super) async fn generate(
     words: &[Word],
     seed: u64,
     options: ImageVocabularyOptions,
+    trace: &mut GenerationTrace,
 ) -> Result<GeneratedInstance, String> {
     let candidates = candidates_from_dictionary(words);
     info_1(&format!(
@@ -33,7 +35,9 @@ pub(super) async fn generate(
             attempt_seed,
         ).map_err(|error| error.to_string())?;
         let messages = image_scene_messages(&question);
+        trace.requesting();
         let scene_raw = ai.complete_scene(url, model, messages).await?;
+        trace.received(&scene_raw);
         match validate_scene(&question, &scene_raw) {
             Ok((scene, prompt)) => {
                 info_1(&format!(
@@ -60,6 +64,7 @@ pub(super) async fn generate(
         )
     })?;
     let image_server = preferences.image_server_url();
+    trace.image_generation();
     let image_url = image_generation::generate(image, &image_server, &prompt).await?;
     Ok(GeneratedInstance::ImageVocabulary {
         choices: question.options.into_iter().map(|choice| GeneratedImageChoice {

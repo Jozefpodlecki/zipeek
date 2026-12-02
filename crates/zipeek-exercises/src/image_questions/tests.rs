@@ -207,7 +207,7 @@ fn configured_grid_sizes_and_answer_counts_are_deterministic() {
             english: format!("object {}", char::from(b'a' + (id - 1) as u8)),
         })
         .collect::<Vec<_>>();
-    for (size, targets) in [(2, 1), (3, 4), (4, 8)] {
+    for (size, targets) in [(2, 1), (3, 4), (4, 4)] {
         let mode = ImageQuestionMode::Grid(ImageVocabularyOptions {
             grid_size: size,
             correct_count: targets,
@@ -224,7 +224,7 @@ fn configured_grid_sizes_and_answer_counts_are_deterministic() {
 #[test]
 fn configured_grids_reject_invalid_dimensions_and_counts() {
     use super::ImageVocabularyOptions;
-    for (size, targets) in [(1, 1), (2, 0), (2, 4), (3, 9), (4, 9), (5, 1)] {
+    for (size, targets) in [(1, 1), (2, 0), (2, 4), (3, 9), (4, 5), (4, 9), (5, 1)] {
         let options = ImageVocabularyOptions {
             grid_size: size,
             correct_count: targets,

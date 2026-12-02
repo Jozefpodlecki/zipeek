@@ -1,4 +1,4 @@
-use web_sys::Storage;
+use super::word_sets_repository::WordSetRepository;
 
 use crate::services::word_sets::WordSetId;
 use std::collections::BTreeSet;
@@ -48,7 +48,7 @@ fn parse_source(value: &str) -> Result<VocabularySource, String> {
 pub async fn load(
     source: &str,
     word_queries: &WordQueryService,
-    storage: &Storage,
+    storage: &WordSetRepository,
 ) -> Result<SentenceVocabulary, String> {
     match parse_source(source)? {
         VocabularySource::Sample(id) => {
@@ -59,7 +59,7 @@ pub async fn load(
             )
         }
         VocabularySource::Saved(id) => {
-            let sets = word_sets::read(storage)?;
+            let sets = storage.read().await?;
             let set = word_sets::find(&sets, &id).ok_or("Saved Word Set no longer exists")?;
             let ids = set
                 .word_ids

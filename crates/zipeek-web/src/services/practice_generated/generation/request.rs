@@ -16,6 +16,7 @@ pub(crate) struct GenerationRequest<'a> {
     pub transformation_pattern: crate::models::grammar_selection::GrammarSelection,
     pub matching_pairs: Option<u8>,
     pub narrative: NarrativeSettings,
+    pub narrative_patterns: crate::models::grammar_selection::GrammarSelection,
     pub image_options: ImageVocabularyOptions,
 }
 

@@ -7,7 +7,16 @@ use crate::services::{NativeServices, ServiceStatus};
 pub async fn start_service(
     service: String,
     services: State<'_, NativeServices>,
+    downloads: State<'_, crate::downloads::NativeDownloads>,
 ) -> Result<ServiceStatus, CommandError> {
+    let downloads = downloads.inner().clone();
+    let model_service = service.clone();
+    let models =
+        tauri::async_runtime::spawn_blocking(move || downloads.environment(&model_service))
+            .await
+            .map_err(|error| crate::services::ServiceError::TaskFailure(error.to_string()))?
+            .map_err(|error| crate::services::ServiceError::ProcessFailure(error.to_string()))?;
+    services.configure_models(&service, models)?;
     Ok(services.start(service).await?)
 }
 

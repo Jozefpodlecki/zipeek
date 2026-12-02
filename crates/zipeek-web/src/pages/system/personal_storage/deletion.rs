@@ -19,6 +19,7 @@ pub(super) fn deletion_panel(props: &DeletionPanelProps) -> Html {
         environment.local_storage.clone(),
         environment.document.clone(),
         environment.navigator.clone(),
+        environment.word_sets.clone(),
     );
     let message = props.message.clone();
     let selected = use_state(Vec::<String>::new);
@@ -94,7 +95,7 @@ pub(super) fn deletion_panel(props: &DeletionPanelProps) -> Html {
                 <h3
                     class="font-semibold"
                 >
-                    {"Delete learning data"}
+                    {"Delete selected collections"}
                 </h3>
                 <p
                     class="text-sm text-muted"

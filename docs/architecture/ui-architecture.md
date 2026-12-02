@@ -19,6 +19,10 @@ A session host owns session identity, persistence, scheduling, navigation and ag
 
 Use the current Tailwind/theme infrastructure and shared accessible control styles. The global header should not repeat page or exercise titles. The long dragon-shaped header visual reflects persisted pedagogical evidence, not completion or a floating percentage. Motion must preserve accessibility and honor reduced motion. Avoid implicit animation ownership shared between unrelated components; stop frame tasks on component unmount or content change.
 
+### Tailwind styling implementation (D31 / A35)
+
+Configuration controls and stroke progress use component-owned Tailwind utilities, including shared static utility class groups in `zipeek-ui::config`, complete state variants, theme tokens, responsive grid layouts and reduced-motion behavior. Practice adapters preserve their typed callbacks and test markers. `main.css` retains replay keyframes and focused animation effects rather than component layout and control rules. Pass individual literal classes to Yew `classes!`; complete multi-class groups may be supplied as typed runtime class values. Tailwind explicitly scans both Rust source roots. R719 implements this correction at source level; compilation and visual acceptance are outstanding.
+
 ## Verification and source boundaries
 
 Implementation should be checked against the actual Yew provider tree, `crates/zipeek-web/src/pages/`, and the responsible domain crates before refactoring. Names in this document are conceptual boundaries, not claims that every shared component already exists. Validate both root and hosted routing, keyboard access, browser storage and in-flight work cancellation.
@@ -56,6 +60,12 @@ The views receive typed props and callbacks; there is no additional global or se
 ## Practice session capability ownership
 
 `AppEnvironment` constructs a single `PracticeSessionStore` from the application's `localStorage` and session notifications. `use_practice_session_store` retrieves that capability for Yew consumers. Service functions such as session launch and completed-history finalization accept an explicit store argument, with no Yew dependency. `use_practice_session_inventory` owns the Yew subscription to in-app session notifications and browser `storage` events. It memoizes inventory reads by store identity and notification revision, and disposes both listeners when unmounted. The practice session store remains a persistence boundary, not a Yew provider or a global singleton.
+
+## Desktop maintenance ownership
+
+`MaintenanceProvider` is mounted inside `HashRouter`, below the initialized application providers and above `AppShell`. Its required context supplies shared typed update/model snapshots, actions and version dismissal to the shell notice and Settings. Native maintenance remains intentionally unavailable in browser mode. One disposed polling interval observes native operations; generation tickets reject polls from before a newer action. Reducer state preserves action failures across successful polls and retains installation ownership after IPC acknowledgement until the native terminal state.
+
+The notice and installation screen use a body portal so ancestor animation transforms cannot move fixed controls outside the viewport. The provider replaces route content with a focused installation status screen while native preparation/installation runs. Installation actions are restricted to Settings after checking saved practice. Native state owns verified installer bytes, transfer locks, model validation and cleanup; Yew does not own OS process or installer authority. See [desktop updates and model downloads](modules/desktop-updates-and-model-downloads.md) for the current workflow and acceptance limits.
 
 ## Hanzi Writing workspace ownership
 

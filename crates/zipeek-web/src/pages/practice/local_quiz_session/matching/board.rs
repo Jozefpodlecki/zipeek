@@ -16,6 +16,7 @@ pub(super) struct MatchingBoardProps {
 #[function_component(MatchingBoard)]
 pub(super) fn matching_board(board: &MatchingBoardProps) -> Html {
     let environment = use_app_environment();
+    let typography = environment.preferences.read().exercise_typography();
     let speech = environment.speech.clone();
     let props = &board.matching;
     let question = &props.question;
@@ -112,7 +113,7 @@ pub(super) fn matching_board(board: &MatchingBoardProps) -> Html {
                                     } else {
                                         let text = if reverse { question.option_for(word) } else { question.prompt_for(word) };
                                         html! {<>
-                                            <span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "text-2xl", "sm:text-3xl", "font-semibold", "tracking-wide") } else { classes!("text-base") })}>{text}</span>
+                                            <span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "font-semibold", typography.tile()) } else { classes!("text-base") })}>{text}</span>
                                             {if is_hanzi && props.show_pinyin { html! {<span class="mt-1 block text-center text-sm text-muted">{&word.pinyin}</span>} } else { Html::default() }}
                                         </>}
                                     }}
@@ -160,7 +161,7 @@ pub(super) fn matching_board(board: &MatchingBoardProps) -> Html {
                                     data-matching-matched={disabled.then_some("")}
                                     disabled={disabled && !play_hanzi_audio}
                                     onclick={on_pick}
-                                >{matching_tile_indicator(disabled, is_selected, was_wrong)}<span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "text-2xl", "sm:text-3xl", "font-semibold", "tracking-wide") } else { classes!("text-base") })}>{label}</span>
+                                >{matching_tile_indicator(disabled, is_selected, was_wrong)}<span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "font-semibold", typography.tile()) } else { classes!("text-base") })}>{label}</span>
                                     {if is_hanzi && props.show_pinyin { html! {<span class="mt-1 block text-center text-sm text-muted">{&word.pinyin}</span>} } else { Html::default() }}</button>
                             }
                         })}

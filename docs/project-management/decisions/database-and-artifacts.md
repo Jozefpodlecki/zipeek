@@ -361,3 +361,8 @@ Stroke references retain their own character-keyed inventory, including radical 
 ## CJK Decomposition and Git acquisition (2026-12-01, approved)
 
 Use CJK Decomposition under Apache-2.0. Centralize Git operations in the CLI GitProvider and keep db-gen offline. First explicit acquisition resolves the archived branch or uses an exact supplied commit; subsequent operations verify the immutable recorded pin and checksums. Preserve upstream notation and intermediate nodes. Project only supported layouts, with no authored production fallback. Initial pin and native validation remain pending.
+
+## R724 conditional Word Set persistence
+
+Learning activation selects the storage provider. Transfer verifies the destination before changing activation; recovery preserves conflicting snapshots. Progress-only wipe preserves user collections. No dictionary rebuild is required for these personal schema additions.
+

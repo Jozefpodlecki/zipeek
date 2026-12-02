@@ -54,6 +54,16 @@ impl NativeServices {
             )));
         }
         let mut command = Command::new(&path);
+        let models = self
+            .0
+            .models
+            .lock()
+            .map_err(|_| ServiceError::RegistryUnavailable)?;
+        command.envs(models.iter());
+        if kind.name() == "image" && models.contains_key("ZIPEEK_IMAGE_MODEL_DIR") {
+            command.env("ZIPEEK_IMAGE_BACKEND", "sdxl");
+        }
+        drop(models);
         match kind {
             ServiceKey("ai") => {
                 command.args(["--bind", "127.0.0.1:1430"]);
@@ -174,6 +184,30 @@ impl NativeServices {
 
     pub fn begin_shutdown(&self) {
         self.0.closing.store(true, Ordering::Release);
+    }
+
+    pub fn configure_models(
+        &self,
+        service: &str,
+        paths: std::collections::HashMap<String, PathBuf>,
+    ) -> Result<(), ServiceError> {
+        let service = ServiceKey::parse(service)?;
+        let mut models = self
+            .0
+            .models
+            .lock()
+            .map_err(|_| ServiceError::RegistryUnavailable)?;
+        models.retain(|variable, _| {
+            !crate::downloads::catalog::ModelSlot::ALL
+                .into_iter()
+                .any(|slot| slot.service() == service.name() && slot.variable() == variable)
+        });
+        models.extend(paths);
+        Ok(())
+    }
+
+    pub fn allow_starts(&self) {
+        self.0.closing.store(false, Ordering::Release);
     }
 
     pub fn shutdown(&self) -> Result<(), ServiceError> {

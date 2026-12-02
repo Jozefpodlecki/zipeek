@@ -1,3 +1,61 @@
+## Desktop app update widget and model downloads (2026-12-02)
+
+The source implementation and focused evidence are recorded in [completed work](../archive-history/completed/2026-12-02.md#desktop-updater-and-model-downloader-implementation). The owning [workflow](../architecture/modules/desktop-updates-and-model-downloads.md) distinguishes implemented controls from remaining release acceptance. Startup plus manual checks and current-family model packs are approved; STT and Live STT share the current ASR model.
+
+- [ ] Provision the owned release manifest endpoint and signing key/public key, enable updater artifacts through a release overlay and publish signed platform artifacts. No actual endpoint or key is embedded yet.
+- [ ] Verify an actual signed installed-app upgrade, bad signatures, concurrent/late cleanup, pending result saves and Windows sidecar replacement. Run Desktop WebView and non-Windows installer/restart acceptance.
+- [ ] Download each actual pinned model pack, verify real service loading/inference and confirm source/license obligations and hardware guidance. No multi-gigabyte download or model inference is claimed by the fixture tests.
+- [ ] Broaden theme, reduced-motion and accessibility review beyond the focused browser flows. Reconcile existing desktop unit-test failures and unrelated formatting/Clippy/asset-validator drift in their own scopes.
+- [ ] Design gated/private model authentication and storage/removal policies separately if needed; do not silently add shared credentials or delete existing models.
+
+## R724 Ambient practice and Word Set storage
+
+- [x] Opt-in ambient vocabulary, bounded sampling and replenishment, motion preference and side-gutter presentation.
+- [x] Personal database Word Set schema, shared DTOs, native and browser repository operations.
+- [x] Activation transfer, recovery marker, conflict checking, asynchronous consumers, export and backup integration.
+- [ ] Local compilation, visual acceptance, transfer/recovery tests and wipe/export checks (user-owned).
+
+## R723 Learning settings
+
+- [x] General, Progression, Review and Data panels; activation-driven animal visibility.
+- [x] Checkpointed database export and confirmed progress-only wipe on both storage backends.
+- [x] Reuse supported assessment/replay preferences and persist review evidence focus.
+- [ ] Local build, export/reset and responsive browser/desktop acceptance (user-owned).
+- [ ] Future engine work: mastery policy controls, skill requirements and scheduled review.
+
+## R722 Unified Sentences workspace
+
+- [x] Unified route, modes, dictionary and grammar entry points, shared analysis and results.
+- [ ] Dedicated keyboard autocomplete navigation and full contextual sentence pinyin when observations are incomplete.
+- [ ] Local WASM, Tailwind, browser and provider acceptance (user-owned).
+
+## R721 Practice shell and generation recovery
+
+- [x] Shared stable session layout, icon actions, Pause and Exit.
+- [x] Global Hanzi spacing and narrative typography, gap count and pinyin controls.
+- [x] Recoverable count deviations, structured diagnostics and bounded response inspector.
+- [x] Compact paused-session reminder and theme contrast.
+- [ ] Local Rust/WASM, Tailwind, provider and visual acceptance (user-owned).
+
+## R720 compact exercise controls
+
+- [x] Compact Tailwind configuration controls, grammar picker, picture grid, selection toolbar.
+- [x] Wire supported learning settings into session behavior.
+- [ ] Extend authored exercise content and speech capabilities for remaining proposed settings.
+- [ ] Local compilation and visual acceptance (user-owned).
+
+## R725 reconciliation
+
+- [x] Merge R720-R724 source changes with the user desktop maintenance snapshot.
+- [ ] Local merged native/WASM build and runtime acceptance (user-owned).
+
+## R719 frontend build fixes and Tailwind correction
+
+- [x] Correct reported Yew class macro and select option key failures.
+- [x] Migrate bespoke configuration and stroke progress CSS to Tailwind utility classes under D31.
+- [ ] Local WASM compilation, Tailwind build and visual acceptance (user-owned).
+- [ ] Make decomposition preparation recover safely from missing source manifest entries when verified local corpus bytes exist (separate task).
+
 ## R718 exercise configuration and grammar selection
 
 - [x] Consolidate redundant grammar entries, add missing constructions and preserve separate course teaching content.

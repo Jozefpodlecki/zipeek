@@ -3,7 +3,7 @@ use crate::services::database::backend::initialize;
 use crate::appearance::AppearanceManager;
 use crate::services::ai::AiRuntime;
 use crate::services::database::backend::DatabaseBackend;
-use crate::services::word_sets::WordSetsStore;
+use crate::services::word_sets_repository::WordSetRepository;
 use crate::services::practice_profiles::PracticeProfilesStore;
 use crate::preferences::{PreferencesService, PreferencesStore};
 use crate::services::notifications::AppNotifications;
@@ -38,7 +38,7 @@ pub struct AppEnvironment {
     pub(crate) appearance_manager: AppearanceManager,
     pub local_storage: Storage,
     pub(crate) preferences: PreferencesService,
-    pub(crate) word_sets: WordSetsStore,
+    pub(crate) word_sets: WordSetRepository,
     pub(crate) practice_profiles: PracticeProfilesStore,
     pub app_name: Rc<str>,
     pub version: Rc<str>,
@@ -122,7 +122,6 @@ impl AppEnvironment {
         let preferences = PreferencesService::new(PreferencesStore::new(&local_storage));
         let theme_manager = ThemeManager::new(browser_document.clone(), preferences.clone());
         let appearance_manager = AppearanceManager::new(browser_document.clone());
-        let word_sets = WordSetsStore::new(local_storage.clone());
         let practice_profiles = PracticeProfilesStore::new(local_storage.clone());
 
         let speech_settings = window
@@ -168,6 +167,8 @@ impl AppEnvironment {
         };
         initialize(backend)
             .map_err(AppEnvironmentError::DatabaseBackend)?;
+
+        let word_sets = WordSetRepository::new(local_storage.clone(), document.clone(), services.database(), preferences.clone(), notifications.clone());
 
         let ai = AiRuntime::new(
             services.ai(),

@@ -26,6 +26,7 @@ impl ExerciseDefinition for GeneratedDefinition {
                     raw={raw.clone()}
                     exercise_id={step.exercise_id.clone()}
                     seed={step.instance_seed}
+                    narrative_settings={context.saved.exercise_configurations.get(&step.configuration_id).and_then(ExerciseConfiguration::narrative_settings).unwrap_or_default()}
                     show_pinyin={matches!(context.saved.exercise_configurations.get("sentence-translation"), Some(ExerciseConfiguration::SentenceTranslation(options)) if options.show_pinyin)}
                     highlight_boundary_words={matches!(context.saved.exercise_configurations.get("sentence-translation"), Some(ExerciseConfiguration::SentenceTranslation(options)) if options.highlight_boundary_words)}
                     play_source_audio={matches!(context.saved.exercise_configurations.get("sentence-translation"), Some(ExerciseConfiguration::SentenceTranslation(options)) if options.play_source_audio)}

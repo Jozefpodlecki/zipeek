@@ -8,6 +8,7 @@ use wasm_bindgen::{JsValue, closure::Closure, prelude::*};
 use zipeek_browser::local_speech;
 
 use yew::prelude::*;
+use yew_icons::{Icon, IconData};
 
 use self::{
     bindings::RecorderBindings,
@@ -37,9 +38,9 @@ fn recorder_controls(props: &RecorderControlsProps) -> Html {
                     type="button"
                     data-action="stop-recording"
                     onclick={props.on_stop.clone()}
-                    class="rounded-lg bg-red-600 px-5 py-3 font-semibold text-white"
+                    class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent" title="Stop recording" aria-label="Stop recording"
                 >
-                    {"Stop recording"}
+                    <Icon data={IconData::LUCIDE_SQUARE} width="20" height="20" />
                 </button>
             } else {
                 <button
@@ -47,9 +48,9 @@ fn recorder_controls(props: &RecorderControlsProps) -> Html {
                     data-action="start-recording"
                     onclick={props.on_start.clone()}
                     disabled={busy || !props.initialized}
-                    class="rounded-lg bg-brand-action px-5 py-3 font-semibold text-white disabled:opacity-50"
+                    class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent" title="Record" aria-label="Record"
                 >
-                    {if busy { "Preparing…" } else { "Record" }}
+                    <Icon data={if busy { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_MIC }} width="20" height="20" class={if busy {"animate-spin motion-reduce:animate-none"} else {""}} />
                 </button>
             }
             if props.ready {
@@ -57,9 +58,9 @@ fn recorder_controls(props: &RecorderControlsProps) -> Html {
                     type="button"
                     data-action="discard-recording"
                     onclick={props.on_discard.clone()}
-                    class="rounded-lg border border-line px-5 py-3 font-semibold"
+                    class="inline-flex size-11 items-center justify-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent" title="Discard recording" aria-label="Discard recording"
                 >
-                    {"Discard"}
+                    <Icon data={IconData::LUCIDE_TRASH_2} width="20" height="20" />
                 </button>
             }
         </div>
@@ -273,8 +274,8 @@ pub fn speaking_recorder() -> Html {
                     <RecorderPlayback audio_url={recorder.audio_url.clone()} />
                     if local_speech::enabled() {
                         <button type="button" onclick={on_transcribe} disabled={matches!(&*transcription, TranscriptionState::Running)}
-                            class="min-h-11 rounded-lg border border-line px-4 py-2 font-semibold disabled:opacity-50">
-                            {if matches!(&*transcription, TranscriptionState::Running) { "Transcribing locally..." } else { "Transcribe locally" }}
+                            title="Transcribe locally" aria-label="Transcribe locally" class="inline-flex size-11 items-center justify-center rounded-lg border border-line disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent">
+                            <Icon data={if matches!(&*transcription, TranscriptionState::Running) { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_FILE_TEXT }} width="20" height="20" class={if matches!(&*transcription, TranscriptionState::Running) {"animate-spin motion-reduce:animate-none"} else {""}} />
                         </button>
                     }
                     if let TranscriptionState::Finished(result) = &*transcription {

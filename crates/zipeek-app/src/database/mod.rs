@@ -1,4 +1,4 @@
-﻿use std::error::Error as StdError;
+use std::error::Error as StdError;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
@@ -17,11 +17,12 @@ use std::{
 use serde::Serialize;
 use serde_json::Value;
 use tauri::{Manager, Runtime};
-use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
+use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
+use zipeek_db::contracts::{DatabaseInfo, HistoryRow, validate_learning_snapshot_size};
 use zipeek_db::native::{Connection, Environment, Parameters, StorageLocation};
 
 mod reset;
-use zipeek_db::learning::{schema, queries::LearningQuery};
+use zipeek_db::learning::{queries::LearningQuery, schema};
 use zipeek_db::native::learning::NativeLearningRepository;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -44,12 +45,17 @@ impl Display for DatabaseError {
 impl StdError for DatabaseError {}
 
 enum Request {
+    Checkpoint(mpsc::Sender<Result<(), String>>),
     Open(mpsc::Sender<Result<DatabaseInfo, String>>),
     Query(String, Vec<Value>, mpsc::Sender<Result<Vec<Value>, String>>),
     CommitHistory(String, String, mpsc::Sender<Result<(), String>>),
     ReadHistory(mpsc::Sender<Result<Vec<HistoryRow>, String>>),
     LearningQuery(LearningQuery, mpsc::Sender<Result<Vec<Value>, String>>),
     EraseHistory(mpsc::Sender<Result<(), String>>),
+    EraseLearningProgress(mpsc::Sender<Result<(), String>>),
+    ExportLearningDatabase(mpsc::Sender<Result<Vec<u8>, String>>),
+    ReadWordSets(mpsc::Sender<Result<Option<Vec<UserWordSet>>, String>>),
+    ReplaceWordSets(ReplaceWordSets, mpsc::Sender<Result<(), String>>),
     ResetPersonal(mpsc::Sender<Result<(), String>>),
 }
 
@@ -67,6 +73,17 @@ pub struct NativeDatabase {
 }
 
 impl NativeDatabase {
+    pub async fn checkpoint(&self) -> Result<(), DatabaseError> {
+        let (tx, rx) = mpsc::channel();
+        self.tx
+            .send(Request::Checkpoint(tx))
+            .map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv())
+            .await
+            .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+            .map_err(|_| DatabaseError::WorkerUnavailable)?
+            .map_err(DatabaseError::Operation)
+    }
     pub fn personal_storage_info(&self) -> Result<PersonalStorageInfo, DatabaseError> {
         let path = self.personal_path.as_ref().ok_or_else(|| {
             DatabaseError::Operation("Native personal database directory unavailable".into())
@@ -180,10 +197,14 @@ impl NativeDatabase {
 
     pub async fn learning_query(&self, query: LearningQuery) -> Result<Vec<Value>, DatabaseError> {
         let (tx, rx) = mpsc::channel();
-        self.tx.send(Request::LearningQuery(query, tx)).map_err(|_| DatabaseError::WorkerUnavailable)?;
-        tauri::async_runtime::spawn_blocking(move || rx.recv()).await
+        self.tx
+            .send(Request::LearningQuery(query, tx))
+            .map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv())
+            .await
             .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
-            .map_err(|_| DatabaseError::WorkerUnavailable)?.map_err(DatabaseError::Operation)
+            .map_err(|_| DatabaseError::WorkerUnavailable)?
+            .map_err(DatabaseError::Operation)
     }
 
     pub async fn reset_personal_data(&self) -> Result<(), DatabaseError> {
@@ -208,6 +229,42 @@ impl NativeDatabase {
             .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
             .map_err(|_| DatabaseError::WorkerUnavailable)?
             .map_err(DatabaseError::Operation)
+    }
+
+    pub async fn erase_learning_progress(&self) -> Result<(), DatabaseError> {
+        let (tx, rx) = mpsc::channel();
+        self.tx.send(Request::EraseLearningProgress(tx))
+            .map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv()).await
+            .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+            .map_err(|_| DatabaseError::WorkerUnavailable)?
+            .map_err(DatabaseError::Operation)
+    }
+
+    pub async fn export_learning_database(&self) -> Result<Vec<u8>, DatabaseError> {
+        let (tx, rx) = mpsc::channel();
+        self.tx.send(Request::ExportLearningDatabase(tx))
+            .map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv()).await
+            .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+            .map_err(|_| DatabaseError::WorkerUnavailable)?
+            .map_err(DatabaseError::Operation)
+    }
+
+    pub async fn read_word_sets(&self) -> Result<Option<Vec<UserWordSet>>, DatabaseError> {
+        let (tx, rx) = mpsc::channel();
+        self.tx.send(Request::ReadWordSets(tx)).map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv()).await
+            .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+            .map_err(|_| DatabaseError::WorkerUnavailable)?.map_err(DatabaseError::Operation)
+    }
+
+    pub async fn replace_word_sets(&self, change: ReplaceWordSets) -> Result<(), DatabaseError> {
+        let (tx, rx) = mpsc::channel();
+        self.tx.send(Request::ReplaceWordSets(change, tx)).map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv()).await
+            .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+            .map_err(|_| DatabaseError::WorkerUnavailable)?.map_err(DatabaseError::Operation)
     }
 
     pub async fn query(
@@ -321,6 +378,16 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
                 })();
                 let _ = reply.send(result);
             }
+            Request::Checkpoint(reply) => {
+                let result = match connections
+                    .as_ref()
+                    .and_then(|connections| connections.personal.as_ref())
+                {
+                    Some(connection) => checkpoint_personal(connection),
+                    None => Ok(()),
+                };
+                let _ = reply.send(result);
+            }
             Request::Query(sql, params, reply) => {
                 let result = connections
                     .as_ref()
@@ -342,7 +409,23 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
             }
             Request::LearningQuery(query, reply) => {
                 let result = personal_connection(connections.as_ref()).and_then(|connection| {
-                    NativeLearningRepository::new(connection).query(query).map_err(|error|error.to_string())
+                    NativeLearningRepository::new(connection)
+                        .query(query)
+                        .map_err(|error| error.to_string())
+                });
+                let _ = reply.send(result);
+            }
+            Request::ReadWordSets(reply) => {
+                let result = personal_connection(connections.as_ref()).and_then(|connection| {
+                    NativeLearningRepository::new(connection).word_sets().map_err(|error| error.to_string())
+                });
+                let _ = reply.send(result);
+            }
+            Request::ReplaceWordSets(change, reply) => {
+                let result = personal_connection(connections.as_ref()).and_then(|connection| {
+                    NativeLearningRepository::new(connection).replace_word_sets(change).map_err(|error| error.to_string())?;
+                    connection.execute("CHECKPOINT personal", Parameters::None).map_err(|error| error.to_string())?;
+                    Ok(())
                 });
                 let _ = reply.send(result);
             }
@@ -351,11 +434,38 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
                 let _ = reply.send(result);
             }
             Request::EraseHistory(reply) => {
-                let result = personal_connection(connections.as_ref()).and_then(|connection|NativeLearningRepository::new(connection).erase().map_err(|error|error.to_string()));
+                let result = personal_connection(connections.as_ref()).and_then(|connection| {
+                    NativeLearningRepository::new(connection)
+                        .erase()
+                        .map_err(|error| error.to_string())
+                });
+                let _ = reply.send(result);
+            }
+            Request::EraseLearningProgress(reply) => {
+                let result = personal_connection(connections.as_ref()).and_then(|connection| {
+                    NativeLearningRepository::new(connection).erase_progress().map_err(|error| error.to_string())
+                });
+                let _ = reply.send(result);
+            }
+            Request::ExportLearningDatabase(reply) => {
+                let result = personal_connection(connections.as_ref()).and_then(|connection| {
+                    export_learning_snapshot(connection, personal.as_deref().ok_or("Personal database path unavailable")?)
+                });
                 let _ = reply.send(result);
             }
         }
     }
+}
+
+fn export_learning_snapshot(connection: &Connection, path: &Path) -> Result<Vec<u8>, String> {
+    connection.execute("CHECKPOINT personal", Parameters::None).map_err(|error| error.to_string())?;
+    let size = metadata(path).map_err(|error| error.to_string())?.len();
+    validate_learning_snapshot_size(size)?;
+    let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+    if bytes.len() as u64 != size {
+        return Err("Personal database changed during snapshot".into());
+    }
+    Ok(bytes)
 }
 
 fn personal_connection(connections: Option<&NativeConnections>) -> Result<&Connection, String> {
@@ -398,14 +508,25 @@ fn open_personal_connection(path: &Path) -> Result<Connection, String> {
     connection
         .execute(&format!("ATTACH '{escaped}' AS personal"), Parameters::None)
         .map_err(|error| error.to_string())?;
-    connection.execute("USE personal", Parameters::None).map_err(|error| error.to_string())?;
-    for statement in schema::INITIALIZE.split(';').filter(|sql| !sql.trim().is_empty()) {
-        connection.execute(statement, Parameters::None).map_err(|error| error.to_string())?;
+    connection
+        .execute("USE personal", Parameters::None)
+        .map_err(|error| error.to_string())?;
+    for statement in schema::INITIALIZE
+        .split(';')
+        .filter(|sql| !sql.trim().is_empty())
+    {
+        connection
+            .execute(statement, Parameters::None)
+            .map_err(|error| error.to_string())?;
     }
     Ok(connection)
 }
 
-fn commit_history(connection: &Connection,id: &str,evidence: &str)->Result<(),String> { NativeLearningRepository::new(connection).record(id,evidence).map_err(|error|error.to_string()) }
+fn commit_history(connection: &Connection, id: &str, evidence: &str) -> Result<(), String> {
+    NativeLearningRepository::new(connection)
+        .record(id, evidence)
+        .map_err(|error| error.to_string())
+}
 
 fn sql_literal(value: &Value) -> Result<String, String> {
     Ok(match value {
@@ -466,6 +587,13 @@ fn read_only_query(sql: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn checkpoint_personal(connection: &Connection) -> Result<(), String> {
+    connection
+        .execute("CHECKPOINT", Parameters::None)
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
 fn execute_json(
     connection: &Connection,
     sql: &str,
@@ -496,12 +624,12 @@ fn execute_json(
 
 #[cfg(test)]
 mod tests {
-    use std::fs::remove_file;
-    use std::time::SystemTime;
-    use std::env::temp_dir;
-    use std::process::id;
-    use std::time::UNIX_EPOCH;
     use super::*;
+    use std::env::temp_dir;
+    use std::fs::remove_file;
+    use std::process::id;
+    use std::time::SystemTime;
+    use std::time::UNIX_EPOCH;
     #[test]
     fn parses_actual_dictionary_storage_tags() {
         assert_eq!(
@@ -543,6 +671,43 @@ mod tests {
             rows,
             vec![serde_json::json!({"simplified":"学习", "id":42, "english":null})]
         );
+    }
+
+    #[test]
+    fn updater_checkpoint_flushes_personal_data_without_bypassing_dictionary_query_guards() {
+        let path = temp_dir().join(format!(
+            "zipeek-updater-checkpoint-{}-{}.duckdb",
+            id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        {
+            let personal = open_personal_connection(&path).unwrap();
+            personal
+                .execute(
+                    "CREATE TABLE checkpoint_probe(value VARCHAR)",
+                    Parameters::None,
+                )
+                .unwrap();
+            personal
+                .execute(
+                    "INSERT INTO checkpoint_probe VALUES ('saved')",
+                    Parameters::None,
+                )
+                .unwrap();
+            assert!(execute_json(&personal, "CHECKPOINT", &[]).is_err());
+            checkpoint_personal(&personal).unwrap();
+        }
+        {
+            let personal = open_personal_connection(&path).unwrap();
+            assert_eq!(
+                execute_json(&personal, "SELECT value FROM checkpoint_probe", &[]).unwrap(),
+                vec![serde_json::json!({"value":"saved"})]
+            );
+        }
+        remove_file(path).unwrap();
     }
 
     #[test]
@@ -606,6 +771,33 @@ mod tests {
     }
 
     #[test]
+    fn learning_snapshot_and_selective_reset_keep_study_collections() {
+        let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let path = temp_dir().join(format!("zipeek-learning-{}-{stamp}.duckdb", id()));
+        let snapshot = path.with_extension("snapshot.duckdb");
+        {
+            let connection = open_personal_connection(&path).unwrap();
+            for sql in [
+                "INSERT INTO learning_events VALUES ('collection', 'study_set', NULL, 1, DATE '2026-01-01', 'test', NULL, '{}')",
+                "INSERT INTO learning_study_sets VALUES ('collection', 'set-1', 'Test', 'hanzi', 1, '[]')",
+                "INSERT INTO learning_events VALUES ('activity', 'practice', NULL, 2, DATE '2026-01-01', 'test', NULL, '{}')",
+            ] {
+                connection.execute(sql, Parameters::None).unwrap();
+            }
+            std::fs::write(&snapshot, export_learning_snapshot(&connection, &path).unwrap()).unwrap();
+            NativeLearningRepository::new(&connection).erase_progress().unwrap();
+            assert_eq!(execute_json(&connection, "SELECT event_id FROM learning_events", &[]).unwrap(), vec![serde_json::json!({"event_id": "collection"})]);
+            assert_eq!(execute_json(&connection, "SELECT set_id FROM learning_study_sets", &[]).unwrap(), vec![serde_json::json!({"set_id": "set-1"})]);
+        }
+        {
+            let backup = open_personal_connection(&snapshot).unwrap();
+            assert_eq!(execute_json(&backup, "SELECT event_id FROM learning_events ORDER BY event_id", &[]).unwrap(), vec![serde_json::json!({"event_id": "activity"}), serde_json::json!({"event_id": "collection"})]);
+        }
+        remove_file(path).unwrap();
+        remove_file(snapshot).unwrap();
+    }
+
+    #[test]
     fn rejects_non_select_sql() {
         assert!(read_only_query("DELETE FROM words").is_err());
         assert!(read_only_query("SELECT 1; DROP TABLE words").is_err());
@@ -631,7 +823,3 @@ mod ipc_error_tests {
         );
     }
 }
-
-
-
-

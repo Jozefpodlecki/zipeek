@@ -163,6 +163,12 @@ pub(super) fn use_exercise_generation(
                                         },
                                         matching_pairs,
                                         narrative,
+                                        narrative_patterns: match started.exercise_configurations.get(&exercise_id) {
+                                            Some(ExerciseConfiguration::StoryBuilder(settings)) => settings.1,
+                                            Some(ExerciseConfiguration::ReadingComprehension(settings)) => settings.1,
+                                            Some(ExerciseConfiguration::ConversationPractice(settings)) => settings.1,
+                                            _ => Default::default(),
+                                        },
                                         image_options,
                                     },
                                     practice_generated::GenerationServices {

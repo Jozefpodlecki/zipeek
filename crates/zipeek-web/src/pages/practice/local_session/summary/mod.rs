@@ -21,7 +21,7 @@ pub(super) fn render(
     let unassessed = totals.completed - totals.assessed();
     html! {
         <section
-            class="mx-auto w-full max-w-2xl space-y-4 rounded-2xl border border-line bg-surface/95 p-4 shadow-sm sm:p-6"
+            class="mx-auto flex min-h-[34rem] w-full max-w-3xl flex-col justify-center gap-4 rounded-2xl border border-line bg-surface/95 p-4 shadow-sm sm:p-6"
             data-practice-local-summary=""
             aria-labelledby="practice-complete-heading"
         >
@@ -50,7 +50,7 @@ pub(super) fn render(
                                 <div class="min-w-0 flex-1 space-y-1">
                                     <div class="flex justify-between gap-2 text-sm"><span>{label}</span><strong class="tabular-nums" data-practice-verdict-correct={(key == "correct").then_some("")} data-practice-verdict-partial={(key == "partial").then_some("")} data-practice-verdict-incorrect={(key == "incorrect").then_some("")}>{count}</strong></div>
                                     <div class="h-2 overflow-hidden rounded-full bg-raised" role="img" aria-label={format!("{label}: {count} of {} assessed", totals.assessed())}>
-                                        <div class={classes!("h-full rounded-full", fill)} style={format!("width: {}%", totals.verdict_width(count))} />
+                                        <div class={classes!("h-full", "rounded-full", fill)} style={format!("width: {}%", totals.verdict_width(count))} />
                                     </div>
                                 </div>
                             </div>

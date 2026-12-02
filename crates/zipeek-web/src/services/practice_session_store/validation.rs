@@ -56,7 +56,6 @@ impl PracticeSession {
                             ("type", ExerciseConfiguration::TypeExercise(options)) => !options.valid(),
                             ("listening-choice", ExerciseConfiguration::ListeningChoice(_))
                             | ("write-hanzi", ExerciseConfiguration::WriteHanzi(_))
-                            | ("build-hanzi", ExerciseConfiguration::BuildHanzi)
                             | ("character-builder", ExerciseConfiguration::CharacterBuilder(_))
                             | ("sentence-builder", ExerciseConfiguration::SentenceBuilder(_)) => {
                                 false
@@ -76,9 +75,9 @@ impl PracticeSession {
                                             .is_none_or(|variant| !variant.is_mcq())
                                     })
                             }
-                            ("story-builder", ExerciseConfiguration::StoryBuilder(options)) => options.0.validate().is_err(),
-                            ("reading-comprehension", ExerciseConfiguration::ReadingComprehension(options)) => options.0.validate().is_err(),
-                            ("conversation-practice", ExerciseConfiguration::ConversationPractice(options)) => options.0.validate().is_err(),
+                            ("story-builder", ExerciseConfiguration::StoryBuilder(options)) => options.0.validate().is_err() || !options.1.valid(),
+                            ("reading-comprehension", ExerciseConfiguration::ReadingComprehension(options)) => options.0.validate().is_err() || !options.1.valid(),
+                            ("conversation-practice", ExerciseConfiguration::ConversationPractice(options)) => options.0.validate().is_err() || !options.1.valid(),
                             ("sentence-translation", ExerciseConfiguration::SentenceTranslation(options)) => {
                                 !valid_translation_direction(&options.direction)
                             }
@@ -86,12 +85,13 @@ impl PracticeSession {
                                 "sentence-transformation",
                                 ExerciseConfiguration::SentenceTransformation(options),
                             ) => !options.valid(),
-                            ("speaking", ExerciseConfiguration::Speaking(_))
-                            | ("character-hunt", ExerciseConfiguration::CharacterHunt(_))
-                            | ("word-mosaics", ExerciseConfiguration::WordMosaics(_))
-                            | ("fill-blank", ExerciseConfiguration::FillBlank(_))
-                            | ("audio-dictation", ExerciseConfiguration::AudioDictation(_))
-                            | ("spot-mistake", ExerciseConfiguration::SpotMistake(_)) => false,
+                            ("build-hanzi", ExerciseConfiguration::BuildHanzi(options)) => !options.valid(),
+                            ("word-mosaics", ExerciseConfiguration::WordMosaics(options)) => !options.0.valid(),
+                            ("speaking", ExerciseConfiguration::Speaking(options)) => !options.0.valid(),
+                            ("fill-blank", ExerciseConfiguration::FillBlank(options)) => !options.0.valid(),
+                            ("audio-dictation", ExerciseConfiguration::AudioDictation(options)) => !options.0.valid(),
+                            ("spot-mistake", ExerciseConfiguration::SpotMistake(options)) => !options.0.valid(),
+                            ("character-hunt", ExerciseConfiguration::CharacterHunt(_)) => false,
                             _ => true,
                         }
                 })
@@ -164,7 +164,7 @@ impl PracticeSession {
                             .get(&step.configuration_id)
                             .is_none_or(|configuration| match configuration {
                                 ExerciseConfiguration::StoryBuilder(options) => {
-                                    content.validate(options.0.passage_sentences).is_err()
+                                    content.validate_settings(options.0).is_err()
                                 }
                                 _ => true,
                             }),
@@ -198,7 +198,7 @@ impl PracticeSession {
                     &step.readiness,
                     ExerciseReadiness::Queued | ExerciseReadiness::NeedsGeneration
                 ) && step.generated_instance.is_some())
-                || (matches!(&step.readiness, ExerciseReadiness::Failed(reason) if reason.trim().is_empty() || reason.len() > 512))
+                || (matches!(&step.readiness, ExerciseReadiness::Failed(reason) if !reason.valid()))
                 || (!needs_generation && step.generation_attempt != 0)
                 || (step.generated_instance.is_some()
                     && !matches!(&step.readiness, ExerciseReadiness::Ready))

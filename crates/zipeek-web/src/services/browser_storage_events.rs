@@ -40,11 +40,12 @@ fn publish_storage_change(notifications: &AppNotifications, key: Option<&str>) {
         notifications.configuration.publish();
         notifications.navigation.publish();
         notifications.recording.publish();
+        notifications.word_sets.publish();
     }
     if key.is_none() || key.is_some_and(|key| key.starts_with(SESSION_KEY_PREFIX)) {
         notifications.sessions.publish();
     }
-    if key.is_none() || matches!(key, Some(WORD_SETS_KEY | ACTIVE_WORD_SET_KEY)) {
+    if key.is_none() || matches!(key, Some(WORD_SETS_KEY | ACTIVE_WORD_SET_KEY | super::word_sets_repository::REVISION_KEY)) {
         notifications.word_sets.publish();
     }
 }

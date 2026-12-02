@@ -43,13 +43,29 @@ pub async fn history_erase(state: State<'_, NativeDatabase>) -> Result<(), Comma
 }
 
 #[command]
+pub async fn learning_progress_erase(state: State<'_, NativeDatabase>) -> Result<(), CommandError> {
+    Ok(state.erase_learning_progress().await?)
+}
+
+#[command]
+pub async fn learning_database_export(state: State<'_, NativeDatabase>) -> Result<Vec<u8>, CommandError> {
+    Ok(state.export_learning_database().await?)
+}
+
+#[command]
 pub async fn personal_data_reset(
     confirmed: bool,
     state: State<'_, NativeDatabase>,
+    downloads: State<'_, crate::downloads::NativeDownloads>,
 ) -> Result<(), CommandError> {
     if !confirmed {
         return Err(DatabaseError::Operation("Reset must be explicitly confirmed".into()).into());
     }
+    let downloads = downloads.inner().clone();
+    let _operation = tauri::async_runtime::spawn_blocking(move || downloads.reset_preferences())
+        .await
+        .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+        .map_err(|error| DatabaseError::Operation(error.to_string()))?;
     Ok(state.reset_personal_data().await?)
 }
 
@@ -65,6 +81,19 @@ pub fn personal_storage_reveal(state: State<'_, NativeDatabase>) -> Result<(), C
     Ok(state.reveal_personal_storage()?)
 }
 #[command]
-pub async fn learning_query(query: zipeek_db::learning::queries::LearningQuery, state: State<'_, NativeDatabase>) -> Result<Vec<Value>, CommandError> {
+pub async fn learning_query(
+    query: zipeek_db::learning::queries::LearningQuery,
+    state: State<'_, NativeDatabase>,
+) -> Result<Vec<Value>, CommandError> {
     Ok(state.learning_query(query).await?)
+}
+
+#[command]
+pub async fn read_word_sets(state: State<'_, NativeDatabase>) -> Result<Option<Vec<zipeek_db::word_sets::UserWordSet>>, CommandError> {
+    Ok(state.read_word_sets().await?)
+}
+
+#[command]
+pub async fn replace_word_sets(change: zipeek_db::word_sets::ReplaceWordSets, state: State<'_, NativeDatabase>) -> Result<(), CommandError> {
+    Ok(state.replace_word_sets(change).await?)
 }

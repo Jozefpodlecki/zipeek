@@ -5,13 +5,16 @@
 
 mod commands;
 mod database;
+mod downloads;
 mod multiplayer;
 mod services;
 mod setup;
 mod shutdown;
+mod updates;
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(shutdown::Shutdown::default())
         .setup(setup::setup)
         .invoke_handler(commands::generate_handlers())

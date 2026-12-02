@@ -14,9 +14,10 @@ impl PersonalStorage {
         Self(storage)
     }
 
-    pub fn export(&self, exported_at: String) -> Result<String, PersonalDataError> {
+    pub fn export(&self, exported_at: String, sets: &[crate::services::word_sets::UserWordSet]) -> Result<String, PersonalDataError> {
         let mut data = Map::new();
-        for category in Category::ALL {
+        data.insert(Category::WordSets.name().to_owned(), serde_json::to_value(sets).map_err(|error| PersonalDataError::InvalidBackup(error.to_string()))?);
+        for category in [Category::Exclusions] {
             let Some(raw) = self
                 .0
                 .get_item(category.key())
@@ -43,11 +44,11 @@ impl PersonalStorage {
         validate_export_size(exported)
     }
 
-    pub fn import(&self, raw: &str) -> Result<String, PersonalDataError> {
-        let backup = backup::parse(raw)?;
+    pub fn import(&self, backup: Backup) -> Result<(), PersonalDataError> {
         let changes = backup
             .data
             .into_iter()
+            .filter(|(name, _)| name != Category::WordSets.name())
             .map(|(name, value)| {
                 let category = Category::try_from(name.as_str())?;
                 let json = serde_json::to_string(&value)
@@ -55,15 +56,11 @@ impl PersonalStorage {
                 Ok((category.key(), Some(json)))
             })
             .collect::<Result<Vec<_>, PersonalDataError>>()?;
-        self.commit(&changes)?;
-        Ok(format!(
-            "Restored {} learning-data categories. Reload to refresh open views.",
-            changes.len()
-        ))
+        self.commit(&changes)
     }
 
-    pub fn delete(&self, categories: &[Category]) -> Result<String, PersonalDataError> {
-        if categories.is_empty() || {
+    pub fn delete(&self, categories: &[Category]) -> Result<(), PersonalDataError> {
+        if {
             let mut unique = HashSet::new();
             categories.iter().any(|category| !unique.insert(*category))
         } {
@@ -73,13 +70,10 @@ impl PersonalStorage {
         }
         let changes = categories
             .iter()
+            .filter(|category| **category != Category::WordSets)
             .map(|category| (category.key(), None))
             .collect::<Vec<_>>();
-        self.commit(&changes)?;
-        Ok(format!(
-            "Deleted {} learning-data categories. Reload to refresh open views.",
-            categories.len()
-        ))
+        self.commit(&changes)
     }
 
     fn commit(&self, changes: &[(&str, Option<String>)]) -> Result<(), PersonalDataError> {

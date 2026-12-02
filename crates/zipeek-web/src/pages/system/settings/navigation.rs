@@ -2,7 +2,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 pub(super) fn is_valid_section(section: &str, is_desktop: bool) -> bool {
-    if section == "services" {
+    if matches!(section, "services" | "updates") {
         return is_desktop;
     }
     matches!(
@@ -43,6 +43,7 @@ pub(super) fn settings_navigation(props: &SettingsNavigationProps) -> Html {
         ("learning", "Learning", IconData::LUCIDE_BOOKMARK),
         ("reset", "Reset app", IconData::LUCIDE_TRASH_2),
         ("services", "Services", IconData::LUCIDE_SERVER),
+        ("updates", "App updates", IconData::LUCIDE_DOWNLOAD),
     ];
     html! {
         <nav
@@ -50,7 +51,7 @@ pub(super) fn settings_navigation(props: &SettingsNavigationProps) -> Html {
             data-settings-tabs=""
             class="flex flex-wrap content-start gap-1 rounded-2xl border border-line bg-surface p-3 lg:flex-col"
         >
-            {for tabs.into_iter().filter(|(name, _, _)| props.is_desktop || *name != "services").map(|(name, label, icon)| {
+            {for tabs.into_iter().filter(|(name, _, _)| props.is_desktop || !matches!(*name, "services" | "updates")).map(|(name, label, icon)| {
                 let select_tab = props.on_select.clone();
                 let on_select_tab = Callback::from(move |_| select_tab.emit(name.to_owned()));
                 let element_classes_1 = classes!(

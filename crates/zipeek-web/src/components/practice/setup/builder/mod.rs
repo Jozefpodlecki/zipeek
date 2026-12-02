@@ -3,6 +3,7 @@ use self::exercise_selector::ExerciseSelector;
 pub(super) use self::exercise_selector::eligible_exercise_ids;
 use crate::reducers::practice_setup_flow::ExerciseStage;
 use yew::prelude::*;
+use zipeek_ui::config::CONFIG_NAV_ITEM_CLASS;
 use zipeek_exercises::practice_draft::PracticeDraft;
 
 #[derive(Properties, PartialEq)]
@@ -32,8 +33,8 @@ pub fn builder(props: &PracticeBuilderProps) -> Html {
         use crate::components::practice::descriptor::{EXERCISES, ExerciseCategory};
         use yew_icons::{Icon, IconData};
         return html! {
-            <nav class="config-navigation" data-component="practice-builder" aria-label="Exercise settings">
-                <div role="tablist" aria-label="Exercise settings" data-practice-config-tabs="" class="space-y-3">
+            <nav class="min-w-0 max-h-56 overflow-y-auto rounded-xl border border-line bg-surface p-2 md:max-h-none text-sm" data-component="practice-builder" aria-label="Exercise settings">
+                <div role="tablist" aria-label="Exercise settings" data-practice-config-tabs="" class="space-y-2">
                     {for ExerciseCategory::ALL.into_iter().filter(|category| EXERCISES.iter().any(|entry| entry.category == *category && props.draft.has_exercise(entry.id))).map(|category| html! {
                         <div class="space-y-1">
                             <h3 class="px-2 text-xs font-semibold text-muted">{category.title()}</h3>
@@ -41,14 +42,14 @@ pub fn builder(props: &PracticeBuilderProps) -> Html {
                                 let tab = entry.tab; let selected = props.active_tab == tab;
                                 let on_tab = props.on_tab.clone(); let onclick = Callback::from(move |_: MouseEvent| on_tab.emit(tab));
                                 html! { <button key={tab} type="button" role="tab" aria-selected={selected.to_string()} data-practice-config-tab={tab}
-                                    class={classes!("config-nav-item", selected.then_some("config-selected"))} {onclick}>
-                                    <Icon data={entry.icon} width="18px" height="18px" /> <span>{entry.title}</span>
+                                    class={CONFIG_NAV_ITEM_CLASS} {onclick}>
+                                    <Icon data={entry.icon} width="16px" height="16px" /> <span>{entry.title}</span>
                                 </button> }
                             })}
                         </div>
                     })}
                     if cfg!(debug_assertions) && props.draft.has_exercise("test-exercise") {
-                        <button type="button" role="tab" aria-selected={(props.active_tab == "test-exercise").to_string()} data-practice-config-tab="test-exercise" class={classes!("config-nav-item", (props.active_tab == "test-exercise").then_some("config-selected"))} onclick={props.on_tab.reform(|_: MouseEvent| "test-exercise")}><Icon data={IconData::LUCIDE_SETTINGS} width="18px" height="18px" />{"Test Exercise"}</button>
+                        <button type="button" role="tab" aria-selected={(props.active_tab == "test-exercise").to_string()} data-practice-config-tab="test-exercise" class={CONFIG_NAV_ITEM_CLASS} onclick={props.on_tab.reform(|_: MouseEvent| "test-exercise")}><Icon data={IconData::LUCIDE_SETTINGS} width="16px" height="16px" />{"Test Exercise"}</button>
                     }
                 </div>
             </nav>

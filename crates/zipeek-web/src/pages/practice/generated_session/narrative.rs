@@ -1,26 +1,52 @@
 use crate::pages::practice::{
-    feedback::ExercisePrimaryAction, instruction::InstructionIcon, surface::ExerciseSurface,
+    feedback::{ExercisePrimaryAction, ExerciseReview, FeedbackVerdict}, instruction::InstructionIcon, surface::ExerciseSurface,
 };
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_exercises::ai_narrative::{ConversationPractice, ReadingComprehension, StoryBuilder};
+use zipeek_exercises::ai_narrative::{ConversationPractice, ReadingComprehension, StoryBuilder, StoryPinyinVisibility};
+use crate::{hooks::use_app_environment, preferences::ExerciseTypography};
+
+#[derive(Properties, PartialEq)]
+struct NarrativeLineProps {
+    typography: ExerciseTypography,
+    #[prop_or_default]
+    pinyin: Option<String>,
+    children: Children,
+}
+
+#[function_component(NarrativeLine)]
+fn narrative_line(props: &NarrativeLineProps) -> Html {
+    html! {
+        <div class="space-y-1 min-w-0">
+            <p class={classes!(props.typography.tile(), "break-words")} lang="zh-Hans">{for props.children.iter()}</p>
+            if let Some(pinyin) = &props.pinyin {
+                <p class="text-sm text-muted leading-relaxed" lang="zh-Latn">{pinyin}</p>
+            }
+        </div>
+    }
+}
 
 #[derive(Properties, PartialEq)]
 pub(super) struct StoryProps {
     pub content: StoryBuilder,
+    pub pinyin: StoryPinyinVisibility,
     pub on_scored: Callback<bool>,
 }
 
 #[function_component(StoryPractice)]
 pub(super) fn story_practice(props: &StoryProps) -> Html {
+    let typography = use_app_environment().preferences.read().exercise_typography();
     let selected = use_state(|| vec![None::<usize>; props.content.gaps.len()]);
+    let reviewed = use_state(|| None::<bool>);
+    let answered = reviewed.is_some();
     let completed = selected.iter().all(Option::is_some);
     let on_check = {
         let selected = selected.clone();
         let content = props.content.clone();
-        let on_scored = props.on_scored.clone();
+        let reviewed = reviewed.clone();
         Callback::from(move |_: MouseEvent| {
+            if reviewed.is_some() || !selected.iter().all(Option::is_some) { return; }
             let all_correct = content.gaps.iter().enumerate().all(|(i, gap)| {
                 selected
                     .get(i)
@@ -28,8 +54,13 @@ pub(super) fn story_practice(props: &StoryProps) -> Html {
                     .and_then(|index| content.word_bank.get(index))
                     == Some(&gap.answer)
             });
-            on_scored.emit(all_correct);
+            reviewed.set(Some(all_correct));
         })
+    };
+    let on_continue = {
+        let reviewed = reviewed.clone();
+        let on_scored = props.on_scored.clone();
+        Callback::from(move |_: MouseEvent| { if let Some(correct) = *reviewed { on_scored.emit(correct); } })
     };
     html! {
         <div class="w-full" data-story-builder="">
@@ -38,7 +69,8 @@ pub(super) fn story_practice(props: &StoryProps) -> Html {
                 {for props.content.sentences.iter().enumerate().map(|(sentence_index, sentence)| {
                     let gap = props.content.gaps.iter().enumerate()
                         .find(|(_, gap)| usize::from(gap.sentence_index) == sentence_index);
-                    if let Some((gap_index, _)) = gap {
+                    let pinyin = if props.pinyin.visible(answered) { props.content.pinyin_for_sentence(sentence_index, answered) } else { None };
+                    if let Some((gap_index, gap)) = gap {
                         let parts = sentence.split_once("____").expect("validated story gap");
                         let current = selected.get(gap_index).and_then(|selection| *selection)
                             .and_then(|index| props.content.word_bank.get(index));
@@ -50,13 +82,13 @@ pub(super) fn story_practice(props: &StoryProps) -> Html {
                                 selected.set(updated);
                             })
                         };
-                        html! { <p class="text-lg leading-relaxed">{parts.0}
-                            <button type="button" class="mx-1 min-w-16 rounded-md border-b-2 border-accent px-2 py-1 text-accent focus-visible:outline focus-visible:outline-2" onclick={on_slot}
+                        html! { <NarrativeLine {typography} {pinyin}>{parts.0}
+                            <button type="button" class="mx-1 min-w-16 rounded-md border-b-2 border-accent px-2 py-1 text-accent focus-visible:outline focus-visible:outline-2" onclick={on_slot} disabled={answered}
                                 aria-label={format!("Clear gap {}", gap_index + 1)}>
-                                {current.cloned().unwrap_or_else(|| "____".to_owned())}
-                            </button>{parts.1}</p> }
+                                {if answered { gap.answer.clone() } else { current.cloned().unwrap_or_else(|| "____".to_owned()) }}
+                            </button>{parts.1}</NarrativeLine> }
                     } else {
-                        html! { <p class="text-lg leading-relaxed">{sentence}</p> }
+                        html! { <NarrativeLine {typography} {pinyin} children={Children::new(vec![html! { {sentence.clone()} }])} /> }
                     }
                 })}
             </div>
@@ -71,13 +103,17 @@ pub(super) fn story_practice(props: &StoryProps) -> Html {
                             selected.set(updated);
                         }
                     });
-                    html! { <button type="button" class="rounded-lg border border-line bg-surface px-3 py-2 text-base hover:border-accent disabled:opacity-40"
-                        disabled={already_used} {onclick}>{word}</button> }
+                    html! { <button type="button" class={classes!("rounded-lg", "border", "border-line", "bg-surface", "px-3", "py-2", "hover:border-accent", "disabled:opacity-40", typography.tile())} lang="zh-Hans"
+                        disabled={already_used || answered} {onclick}>{word}</button> }
                 })}
             </div>
-            <ExercisePrimaryAction label="Check answers" on_activate={on_check} disabled={!completed}>
-                <Icon data={IconData::LUCIDE_CHECK} width="18px" height="18px"/>
-            </ExercisePrimaryAction>
+            if let Some(correct) = *reviewed {
+                <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} theme_neutral=true {on_continue}>
+                    <p class="text-sm text-muted">{if correct { "All gaps are correct." } else { "Review the completed passage and continue." }}</p>
+                </ExerciseReview>
+            } else {
+                <div class="flex justify-end"><ExercisePrimaryAction label="Check answers" on_activate={on_check} disabled={!completed} /></div>
+            }
             </ExerciseSurface>
         </div>
     }
@@ -86,11 +122,13 @@ pub(super) fn story_practice(props: &StoryProps) -> Html {
 #[derive(Properties, PartialEq)]
 pub(super) struct ReadingProps {
     pub content: ReadingComprehension,
+    pub show_pinyin: bool,
     pub on_scored: Callback<bool>,
 }
 
 #[function_component(ReadingPractice)]
 pub(super) fn reading_practice(props: &ReadingProps) -> Html {
+    let typography = use_app_environment().preferences.read().exercise_typography();
     let selected = use_state(|| None::<u8>);
     let on_check = {
         let selected = selected.clone();
@@ -106,16 +144,19 @@ pub(super) fn reading_practice(props: &ReadingProps) -> Html {
         <div class="w-full" data-reading-comprehension="">
             <ExerciseSurface icon={InstructionIcon::Exercise("reading-comprehension")} instruction="Read the passage and choose an answer">
             <div class="space-y-3 rounded-xl border border-line bg-surface p-4" lang="zh-Hans">
-                {for props.content.sentences.iter().map(|sentence| html! { <p class="text-lg leading-relaxed">{sentence}</p> })}
+                {for props.content.sentences.iter().enumerate().map(|(index, sentence)| {
+                    let pinyin = props.show_pinyin.then(|| props.content.sentence_pinyin.get(index).filter(|reading| !reading.is_empty()).cloned()).flatten();
+                    html! { <NarrativeLine {typography} {pinyin} children={Children::new(vec![html! { {sentence.clone()} }])} /> }
+                })}
             </div>
-            <h3 class="font-semibold text-lg" lang="zh-Hans">{&props.content.question}</h3>
+            <h3 class={classes!("font-semibold", typography.prompt())} lang="zh-Hans">{&props.content.question}</h3>
             <div role="radiogroup" aria-label="Reading answers" class="space-y-2">
                 {for props.content.choices.iter().enumerate().map(|(index, choice)| {
                     let selected_state = selected.clone();
                     let onclick = Callback::from(move |_: MouseEvent| selected_state.set(Some(index as u8)));
                     html! { <button type="button" role="radio" aria-checked={(*selected == Some(index as u8)).to_string()}
-                        class={classes!("block", "w-full", "rounded-lg", "border", "p-3", "text-left", "hover:border-accent", if *selected == Some(index as u8) { "border-accent bg-surface" } else { "border-line" })}
-                        {onclick}>{choice}</button> }
+                        class={classes!("block", "w-full", "rounded-lg", "border", "p-3", "text-left", "hover:border-accent", typography.tile(), if *selected == Some(index as u8) { "border-accent bg-surface" } else { "border-line" })}
+                        {onclick} lang="zh-Hans">{choice}</button> }
                 })}
             </div>
             <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={selected.is_none()}>
@@ -171,11 +212,13 @@ impl Reducible for ConversationState {
 #[derive(Properties, PartialEq)]
 pub(super) struct ConversationProps {
     pub content: ConversationPractice,
+    pub show_pinyin: bool,
     pub on_scored: Callback<bool>,
 }
 
 #[function_component(ConversationPracticeView)]
 pub(super) fn conversation_practice(props: &ConversationProps) -> Html {
+    let typography = use_app_environment().preferences.read().exercise_typography();
     let state = use_reducer_eq(ConversationState::default);
     let Some(turn) = props.content.turns.get(state.turn_index) else {
         return html! {};
@@ -206,14 +249,14 @@ pub(super) fn conversation_practice(props: &ConversationProps) -> Html {
         <div class="w-full" data-conversation-practice="">
             <ExerciseSurface icon={InstructionIcon::Exercise("conversation-practice")} instruction="Choose how to reply">
             <p class="text-sm text-muted">{&props.content.scenario} {format!("· Turn {} of {}", state.turn_index + 1, props.content.turns.len())}</p>
-            <p class="rounded-2xl border border-line bg-surface p-4 text-lg" lang="zh-Hans">{&turn.speaker_text}</p>
+            <div class="rounded-2xl border border-line bg-surface p-4"><NarrativeLine {typography} pinyin={(props.show_pinyin && !turn.speaker_pinyin.is_empty()).then(|| turn.speaker_pinyin.clone())} children={Children::new(vec![html! { {turn.speaker_text.clone()} }])} /></div>
             <div role="radiogroup" aria-label="Choose your reply" class="space-y-2">
                 {for turn.choices.iter().enumerate().map(|(answer, text)| {
                     let state_for_selection = state.clone();
                     let onclick = Callback::from(move |_: MouseEvent| state_for_selection.dispatch(ConversationAction::Select(answer)));
                     html! { <button type="button" role="radio" aria-checked={(state.selection == Some(answer)).to_string()}
-                        class={classes!("block", "w-full", "rounded-lg", "border", "p-3", "text-left", "hover:border-accent", if state.selection == Some(answer) { "border-accent bg-surface" } else { "border-line" })}
-                        {onclick}>{text}</button> }
+                        class={classes!("block", "w-full", "rounded-lg", "border", "p-3", "text-left", "hover:border-accent", typography.tile(), if state.selection == Some(answer) { "border-accent bg-surface" } else { "border-line" })}
+                        {onclick} lang="zh-Hans">{text}</button> }
                 })}
             </div>
             <ExercisePrimaryAction label={if state.turn_index + 1 == props.content.turns.len() { "Finish" } else { "Reply" }} on_activate={on_next} disabled={state.selection.is_none()}>

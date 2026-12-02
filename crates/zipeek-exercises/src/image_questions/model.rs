@@ -38,7 +38,7 @@ impl ImageVocabularyOptions {
         matches!(self.grid_size, 2..=4)
             && self.correct_count >= 1
             && usize::from(self.correct_count) < self.choice_count()
-            && self.correct_count <= 8
+            && self.correct_count <= 4
     }
 
     pub fn with_grid(self, grid_size: u8) -> Self {
@@ -48,7 +48,7 @@ impl ImageVocabularyOptions {
         let mut next = Self { grid_size, ..self };
         next.correct_count = next
             .correct_count
-            .min((next.choice_count() - 1).min(8) as u8);
+            .min((next.choice_count() - 1).min(4) as u8);
         next
     }
 }

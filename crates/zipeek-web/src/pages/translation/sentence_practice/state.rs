@@ -1,4 +1,4 @@
-use web_sys::Storage;
+use crate::services::word_sets_repository::WordSetRepository;
 
 use crate::services::{ai::AiRuntime, randomness::random_bool};
 
@@ -163,7 +163,7 @@ pub(super) struct TranslationController {
     pub session: UseReducerHandle<TranslationSession>,
     pub runtime: Rc<RefCell<TranslationRuntime>>,
     pub word_queries: WordQueryService,
-    pub storage: Storage,
+    pub storage: WordSetRepository,
     pub round_limit: Option<u32>,
     pub quiz_session: QuizSessionContext,
 }

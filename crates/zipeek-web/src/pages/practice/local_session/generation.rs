@@ -16,7 +16,7 @@ pub(super) fn reconcile_generation(
     };
     let update = match generated {
         Ok(instance) => current.generation_succeeded(step_id, attempt, instance),
-        Err(error) => current.generation_failed(step_id, attempt, error.to_string()),
+        Err(error) => current.generation_failed(step_id, attempt, error.into_failure()),
     };
     if update.is_ok() && !current.is_completed() {
         if let Err(error) = current.start_current() {

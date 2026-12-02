@@ -15,6 +15,7 @@ pub(crate) struct ImageAnswerGridProps {
 
 #[function_component(ImageAnswerGrid)]
 pub(crate) fn image_answer_grid(props: &ImageAnswerGridProps) -> Html {
+    let typography = crate::hooks::use_app_environment().preferences.read().exercise_typography();
     let grid_classes = classes!(
         "grid",
         "gap-2",
@@ -38,7 +39,7 @@ pub(crate) fn image_answer_grid(props: &ImageAnswerGridProps) -> Html {
                     "flex", "items-center", "justify-center", "min-w-0", "rounded-xl",
                     "border", "px-1", "py-2", "font-medium", "transition-colors",
                     "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent",
-                    if compact { "min-h-12 text-sm sm:text-base" } else { "min-h-14 text-base sm:text-lg" },
+                    if compact { "min-h-12" } else { "min-h-14" },
                     if chosen { "border-brand-action bg-brand-action text-white" }
                     else { "border-line bg-surface text-ink hover:border-brand-action" },
                 );
@@ -46,7 +47,7 @@ pub(crate) fn image_answer_grid(props: &ImageAnswerGridProps) -> Html {
                     <button key={id} type="button" data-image-answer-option={id.to_string()}
                         class={choice_class} aria-pressed={chosen.to_string()}
                         disabled={props.checked || props.disabled} onclick={on_choose}>
-                        <span class="break-words text-center">{&word.hanzi}</span>
+                        <span lang="zh-Hans" class={classes!("[overflow-wrap:anywhere]", "text-center", typography.tile())}>{&word.hanzi}</span>
                     </button>
                 }
             })}

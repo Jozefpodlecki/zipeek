@@ -6,6 +6,7 @@ use std::{cell::Cell, collections::BTreeSet, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlSelectElement;
 use yew::prelude::*;
+use yew_icons::{Icon, IconData};
 use zipeek_core::WordId;
 use zipeek_exercises::listening_choice::{ListeningWord, prepare};
 
@@ -176,12 +177,13 @@ pub fn listening_choice_page() -> Html {
             } else { Html::default() }}
             <button
                 type="button"
-                class="rounded-lg border border-line bg-raised px-5 py-3 font-semibold"
+                class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
+                title={if state.question.is_some() {"Next question"} else {"Start listening"}} aria-label={if state.question.is_some() {"Next question"} else {"Start listening"}}
                 data-action="next-question"
                 onclick={next_question}
                 disabled={!has_words}
             >
-                {if state.question.is_some() {"Next question"} else {"Start listening"}}
+                <Icon data={if state.question.is_some() {IconData::LUCIDE_ARROW_RIGHT} else {IconData::LUCIDE_PLAY}} width="20" height="20" />
             </button>
             {if let Some(error) = &state.error {
                 html! { <p role="alert" class="text-sm text-red-400">{error}</p> }

@@ -13,6 +13,7 @@ use submit_action::TranslationSubmitAction;
 #[derive(Properties, PartialEq)]
 pub(super) struct TranslatorControlsProps {
     pub direction: TranslationDirection,
+    pub analyse_only: bool,
     pub source: String,
     pub busy: bool,
     pub model_ready: bool,
@@ -29,14 +30,17 @@ pub(super) fn translator_controls(props: &TranslatorControlsProps) -> Html {
         <div
             class="space-y-4"
         >
+            if !props.analyse_only {
             <TranslationDirectionTabs
                 direction={props.direction.clone()}
                 on_direction={props.on_direction.clone()}
             />
+            }
             <section
                 class="rounded-2xl border border-line bg-surface p-4 sm:p-5"
             >
                 <TranslationSentenceInput
+                    analyse_only={props.analyse_only}
                     direction={props.direction.clone()}
                     source={props.source.clone()}
                     on_source={props.on_source.clone()}
@@ -44,6 +48,7 @@ pub(super) fn translator_controls(props: &TranslatorControlsProps) -> Html {
                     on_clear={props.on_clear.clone()}
                 />
                 <TranslationSubmitAction
+                    analyse_only={props.analyse_only}
                     busy={props.busy}
                     model_ready={props.model_ready}
                     has_source={!props.source.trim().is_empty()}

@@ -230,7 +230,7 @@ pub async fn secondary_product_routes_render(ctx: ScenarioContext) -> HarnessRes
     for (route, selector) in [
         ("/write-hanzi", "[data-component='write-hanzi-page']"),
         (
-            "/translate-sentence",
+            "/sentences",
             "[data-component='translate-sentence-page']",
         ),
         ("/games", "[data-component='games-gallery']"),

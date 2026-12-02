@@ -2,8 +2,11 @@ use yew::*;
 use yew_router::{HashRouter, Switch};
 
 use crate::components::desktop_lifecycle::DesktopLifecycle;
+use crate::components::desktop_maintenance::MaintenanceProvider;
 use crate::components::learning_simulator_task::SimulatorTaskProvider;
-use crate::services::{browser_error_monitor::BrowserErrorMonitor, browser_storage_events::BrowserStorageEvents};
+use crate::services::{
+    browser_error_monitor::BrowserErrorMonitor, browser_storage_events::BrowserStorageEvents,
+};
 use crate::{
     AppEnvironment,
     components::{
@@ -42,9 +45,11 @@ pub fn app(props: &AppEnvironment) -> Html {
                     <PlannedSessionProvider>
                     <SimulatorTaskProvider>
                     <HashRouter>
+                    <MaintenanceProvider>
                     <AppShell>
                         <Switch<Route> render={switch} />
                     </AppShell>
+                    </MaintenanceProvider>
                     </HashRouter>
                     </SimulatorTaskProvider>
                     </PlannedSessionProvider>

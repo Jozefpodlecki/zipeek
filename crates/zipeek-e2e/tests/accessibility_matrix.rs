@@ -22,7 +22,7 @@ impl Area {
                     || path.starts_with("/courses/")
                     || matches!(
                         path,
-                        "/write-hanzi" | "/recognize-hanzi" | "/translate-sentence"
+                        "/write-hanzi" | "/recognize-hanzi" | "/sentences"
                     )
             }
             Self::Core => !Self::Practice.includes(path) && !Self::Learning.includes(path),

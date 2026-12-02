@@ -81,7 +81,7 @@ pub fn switch(routes: Route) -> Html {
         Route::Sentences => html! { <SentencesPage /> },
         Route::Random => html! { <Random /> },
         Route::Record => html! { <RecordPage /> },
-        Route::PracticeSetup => html! { <PracticeSetup /> },
+        Route::PracticeSetup => html! { <WordSetsProvider><PracticeSetup /></WordSetsProvider> },
         Route::LocalPracticeSession { id } => {
             html! { <StageEntrance><LocalPracticeSession key={id.clone()} id={id.clone()} /></StageEntrance> }
         }
@@ -117,7 +117,7 @@ pub fn switch(routes: Route) -> Html {
             }
             None => html! { <NotFound /> },
         },
-        Route::TranslateSentence => html! { <SentenceTranslatorPage /> },
+        Route::TranslateSentence => html! { <Redirect<Route> to={Route::Sentences} /> },
         Route::Browse => html! {
             <BrowseProvider>
                 <WordSetsProvider>
@@ -193,7 +193,7 @@ impl Route {
             Self::Stats => "Statistics",
             Self::Debug => "Debug",
             Self::Docs | Self::DocsArticle { .. } => "Documentation",
-            Self::TranslateSentence => "Translate Sentence",
+            Self::TranslateSentence => "Sentences",
             Self::RecognizeHanzi => "Recognize Hanzi",
             Self::WriteHanzi => "Write Hanzi",
             Self::Games => "Games",

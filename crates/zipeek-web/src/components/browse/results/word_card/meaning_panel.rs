@@ -6,11 +6,13 @@ use crate::components::home::word_spotlight::MeaningNavigator;
 use crate::hooks::use_word_query_service;
 use crate::services::database::DictionaryMeaning;
 use yew::prelude::*;
-use zipeek_core::WordId;
+use zipeek_core::{WordId, Word};
+use yew_icons::{Icon, IconData};
+use js_sys::encode_uri_component;
 
 #[derive(Properties, PartialEq)]
 pub(super) struct BrowseMeaningPanelProps {
-    pub word_id: WordId,
+    pub word: Word,
 }
 
 #[function_component(BrowseMeaningPanel)]
@@ -22,7 +24,7 @@ pub(super) fn browse_meaning_panel(props: &BrowseMeaningPanelProps) -> Html {
         let word_queries = word_queries.clone();
         let result = result.clone();
         let selected = selected.clone();
-        use_effect_with(props.word_id, move |word_id| {
+        use_effect_with(props.word.id, move |word_id| {
             let word_id = *word_id;
             let alive = Rc::new(Cell::new(true));
             let pending = alive.clone();
@@ -42,7 +44,7 @@ pub(super) fn browse_meaning_panel(props: &BrowseMeaningPanelProps) -> Html {
     }
     let current = result
         .as_ref()
-        .filter(|(id, _)| *id == props.word_id)
+        .filter(|(id, _)| *id == props.word.id)
         .map(|(_, value)| value);
     let on_select = {
         let selected = selected.clone();
@@ -59,11 +61,12 @@ pub(super) fn browse_meaning_panel(props: &BrowseMeaningPanelProps) -> Html {
                     Some(Err(error)) => html! { <p role="alert" class="text-xs text-red-500">{error}</p> },
                     Some(Ok(meanings)) if meanings.is_empty() => html! { <p class="text-xs text-muted">{"No individual meanings available"}</p> },
                     Some(Ok(meanings)) => html! {
-                        <MeaningNavigator
-                            meanings={meanings.clone()}
-                            selected={*selected}
-                            on_select={on_select}
-                        />
+                        <div class="flex flex-wrap items-center gap-2">
+                            <MeaningNavigator meanings={meanings.clone()} selected={*selected} on_select={on_select} />
+                            if let Some(meaning) = meanings.get(*selected) {
+                                <a href={format!("#/sentences?mode=generate&word={}&pinyin={}&meaning={}", encode_uri_component(&props.word.simplified), encode_uri_component(&props.word.pinyin), encode_uri_component(&meaning.definition))} aria-label="Generate sentence for selected meaning" title="Generate sentence" class="inline-flex size-9 items-center justify-center rounded-lg border border-line text-accent hover:bg-raised"><Icon data={IconData::LUCIDE_WAND_2} width="18px" /></a>
+                            }
+                        </div>
                     },
                 }
             }

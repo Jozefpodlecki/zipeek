@@ -1,5 +1,27 @@
 use serde::{Deserialize, Serialize};
 
+pub const MAX_LEARNING_SNAPSHOT_BYTES: u64 = 64 * 1024 * 1024;
+
+pub fn validate_learning_snapshot_size(size: u64) -> Result<(), String> {
+    if size == 0 || size > MAX_LEARNING_SNAPSHOT_BYTES {
+        return Err("Learning database snapshot must be between 1 byte and 64 MiB".into());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod snapshot_tests {
+    use super::*;
+
+    #[test]
+    fn snapshot_size_is_bounded() {
+        assert!(validate_learning_snapshot_size(0).is_err());
+        assert!(validate_learning_snapshot_size(1).is_ok());
+        assert!(validate_learning_snapshot_size(MAX_LEARNING_SNAPSHOT_BYTES).is_ok());
+        assert!(validate_learning_snapshot_size(MAX_LEARNING_SNAPSHOT_BYTES + 1).is_err());
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct DatabaseInfo {
     pub engine: String,

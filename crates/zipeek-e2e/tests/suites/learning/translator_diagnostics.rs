@@ -17,7 +17,7 @@ async fn prepare(ctx: &ScenarioContext, scenario: &str) -> HarnessResult<()> {
         "fixture-model",
     )
     .await?;
-    ctx.open_route("/translate-sentence").await?;
+    ctx.open_route("/sentences").await?;
     ctx.driver
         .query_single("[data-component='translate-sentence-page']")
         .await?;
@@ -136,7 +136,7 @@ pub async fn streaming_progress_visible_before_result(ctx: ScenarioContext) -> H
         "fixture-model",
     )
     .await?;
-    ctx.open_route("/translate-sentence").await?;
+    ctx.open_route("/sentences").await?;
     ctx.driver
         .query_single("[data-translation-source]")
         .await?

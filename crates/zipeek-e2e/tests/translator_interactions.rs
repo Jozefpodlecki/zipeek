@@ -5,7 +5,7 @@ use zipeek_e2e::{
 
 async fn input_validation_and_clearing(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.open_route("/translate-sentence").await?;
+    ctx.open_route("/sentences").await?;
     driver.element(translator::ROOT).await?;
     let input = driver.element(translator::INPUT).await?;
     let submit = driver.element(translator::SUBMIT).await?;
@@ -39,7 +39,7 @@ async fn input_validation_and_clearing(ctx: ScenarioContext) -> HarnessResult<()
 
 async fn direction_switch_updates_input_contract(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.open_route("/translate-sentence").await?;
+    ctx.open_route("/sentences").await?;
     driver.element(translator::ROOT).await?;
     let choices = driver.elements(translator::DIRECTION).await?;
     zipeek_e2e::e2e_ensure_eq!(choices.len(), 2, "Translation needs two direction choices");

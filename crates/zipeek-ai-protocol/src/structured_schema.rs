@@ -157,12 +157,13 @@ pub fn matching() -> Value {
 }
 
 pub fn story_sentences() -> Value {
-    JsonShape::object([("sentences", JsonShape::array(JsonShape::string()))]).as_value()
+    JsonShape::object([("sentences", JsonShape::array(JsonShape::string())), ("sentence_pinyin", JsonShape::array(JsonShape::string()))]).as_value()
 }
 
 pub fn story_builder() -> Value {
     JsonShape::object([
         ("sentences", JsonShape::array(JsonShape::string())),
+        ("sentence_pinyin", JsonShape::array(JsonShape::string())),
         (
             "gaps",
             JsonShape::array(JsonShape::object([
@@ -179,6 +180,7 @@ pub fn story_builder() -> Value {
 pub fn reading_draft() -> Value {
     JsonShape::object([
         ("sentences", JsonShape::array(JsonShape::string())),
+        ("sentence_pinyin", JsonShape::array(JsonShape::string())),
         (
             "question_type",
             JsonShape::choice(&["main_idea", "character_action", "circumstances"]),
@@ -197,6 +199,7 @@ pub fn reading_draft() -> Value {
 pub fn reading_comprehension() -> Value {
     JsonShape::object([
         ("sentences", JsonShape::array(JsonShape::string())),
+        ("sentence_pinyin", JsonShape::array(JsonShape::string())),
         (
             "question_type",
             JsonShape::choice(&["main_idea", "character_action", "circumstances"]),
@@ -216,6 +219,7 @@ pub fn conversation_draft() -> Value {
             "turns",
             JsonShape::array(JsonShape::object([
                 ("speaker_text", JsonShape::string()),
+                ("speaker_pinyin", JsonShape::string()),
                 ("correct_response", JsonShape::string()),
                 (
                     "distractors",
@@ -234,6 +238,7 @@ pub fn conversation_practice() -> Value {
             "turns",
             JsonShape::array(JsonShape::object([
                 ("speaker_text", JsonShape::string()),
+                ("speaker_pinyin", JsonShape::string()),
                 ("choices", JsonShape::array(JsonShape::string())),
                 ("correct_index", JsonShape::integer()),
             ])),

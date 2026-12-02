@@ -3,6 +3,14 @@
   "productName": "zipeek",
   "version": "0.1.0",
   "identifier": "com.jozef.zipeek",
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDkzQjE5OTJBMDlGOUIxNUUKUldSZXNma0pLcG14aytSZlBlM2phZmF2bE5vUHlyZ2V4NDA3RnVMQlAxNEIyOFJGSmxlMXdBNWcK",
+      "endpoints": [
+        "https://github.com/Jozefpodlecki/zipeek/releases/latest/download/latest.json"
+      ]
+    }
+  },
   "build": {
     "beforeDevCommand": {
       "script": ".\\target\\release\\zipeek-cli.exe desktop-frontend --serve",

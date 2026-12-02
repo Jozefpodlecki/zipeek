@@ -1,4 +1,4 @@
-﻿use zipeek_pedagogy::learning::LearningItem;
+use zipeek_pedagogy::learning::LearningItem;
 use crate::pages::practice::feedback::ContinueExerciseKind;
 use crate::services::practice_session_store::{
     AssessmentCapability, AssessmentEvidence, ExerciseVerdict,
@@ -24,12 +24,14 @@ use state::{MosaicAction, MosaicState};
 #[derive(Properties, PartialEq)]
 pub(super) struct WordMosaicsProps {
     pub words: Vec<Word>,
+    pub show_pinyin: bool,
     pub seed: u64,
     pub on_completed: Callback<VocabularyRoundResult>,
 }
 
 #[function_component(WordMosaics)]
 pub(super) fn word_mosaics(props: &WordMosaicsProps) -> Html {
+    let typography = crate::hooks::use_app_environment().preferences.read().exercise_typography();
     let game = use_reducer_eq(MosaicState::default);
     {
         let game = game.clone();
@@ -97,7 +99,7 @@ pub(super) fn word_mosaics(props: &WordMosaicsProps) -> Html {
                     let on_select = Callback::from(move |_| game.dispatch(MosaicAction::Select { index: tile, tiles: tiles.clone() }));
                     let tile_classes = classes!(
                         "relative", "min-h-28", "rounded-xl", "border", "px-7", "py-3",
-                        "text-center", "text-xl", "break-words", "text-ink",
+                        "text-center", "break-words", "text-ink",
                         "transition-colors", "motion-reduce:transition-none",
                         "focus-visible:outline", "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent",
                         if is_matched { "border-line bg-surface" } else if is_selected { "border-brand-action bg-accent-soft ring-1 ring-brand-action" } else { "border-line bg-raised hover:border-brand-action hover:bg-accent-soft" },
@@ -122,7 +124,8 @@ pub(super) fn word_mosaics(props: &WordMosaicsProps) -> Html {
                                     <span class="sr-only">{"Selected"}</span>
                                 </span> }
                             } else { Html::default() }}
-                            {label}
+                            <span class={if english { classes!("text-xl") } else { typography.tile() }}>{label}</span>
+                            if !english && !is_matched && props.show_pinyin { <span class="block text-xs text-muted">{&props.words[pair].pinyin}</span> }
                         </button>
                     }
                 })}

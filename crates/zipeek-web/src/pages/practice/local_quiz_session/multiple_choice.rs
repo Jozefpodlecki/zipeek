@@ -14,6 +14,7 @@ pub(super) struct MultipleChoiceProps {
 
 #[function_component(MultipleChoice)]
 pub(super) fn multiple_choice(props: &MultipleChoiceProps) -> Html {
+    let typography = crate::hooks::use_app_environment().preferences.read().exercise_typography();
     let question = &props.question;
     let interaction = props.interaction.clone();
     let on_continue = props.on_continue.clone();
@@ -27,7 +28,7 @@ pub(super) fn multiple_choice(props: &MultipleChoiceProps) -> Html {
         <div class="space-y-6" data-mcq-exercise="">
             <div class="space-y-3 rounded-xl border border-line bg-raised/60 px-4 py-6 text-center sm:py-8">
                 <p lang={if hanzi_prompt {"zh"} else {"en"}}
-                    class={if hanzi_prompt {"font-[family-name:var(--hanzi-font)] text-4xl font-semibold tracking-wide text-ink sm:text-5xl"} else {"text-2xl font-semibold text-ink sm:text-3xl"}}
+                    class={classes!("font-semibold", "text-ink", if hanzi_prompt { classes!("font-[family-name:var(--hanzi-font)]", typography.prompt()) } else { classes!("text-2xl", "sm:text-3xl") })}
                     data-mcq-prompt="">{prompt}</p>
             </div>
             <div role="group" aria-label="Choose the correct answer" class="grid gap-3 sm:grid-cols-2">
@@ -52,7 +53,7 @@ pub(super) fn multiple_choice(props: &MultipleChoiceProps) -> Html {
                             aria-pressed={is_selected.to_string()}
                             disabled={verdict.is_some()}
                             onclick={on_pick}>
-                            <span class="block text-center">{question.option_for(word)}</span>
+                            <span class={classes!("block", "text-center", if question.format == zipeek_core::practice::ExerciseVariant::MultipleChoiceMeaningHanzi { typography.tile() } else { Classes::new() })}>{question.option_for(word)}</span>
                         </button>
                     }
                 })}

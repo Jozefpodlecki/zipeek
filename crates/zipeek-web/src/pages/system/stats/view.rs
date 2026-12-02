@@ -95,6 +95,7 @@ struct SectionProps {tab:DashboardTab,data:Rc<SectionPayload>}
 #[function_component(StatisticsSection)]
 fn statistics_section(props:&SectionProps)->Html {
     let data=&props.data;
+    let review_focus = use_app_environment().preferences.read().review_focus;
     let empty=data.overview.sessions+data.overview.games+data.overview.study_sets==0;
     html! {
         <div class="space-y-4">
@@ -119,8 +120,8 @@ fn statistics_section(props:&SectionProps)->Html {
                 DashboardTab::Games=>html!{<div class={CARD}><h2 class="font-semibold">{"Recorded games"}</h2><p class="mt-2 text-sm text-muted">{"Scores do not establish item recognition. Open History for the saved game-specific result."}</p>{for data.games.iter().map(|game|html!{<div class="flex flex-wrap justify-between gap-2 border-b border-line py-3"><span>{human_name(&game.name)}</span><span class="text-sm text-muted">{format!("{} sessions, {} rounds, {} correct",game.sessions,game.rounds,game.correct)}</span></div>})}</div>},
                 DashboardTab::Review=>html!{<>
                     <div class={CARD}><h2 class="font-semibold">{"Review evidence"}</h2><p class="mt-2 text-sm text-muted">{"Calendar-based due dates are unavailable: no production review scheduling policy is defined. The lists below identify separate evidence-based reasons."}</p></div>
-                    <div class={CARD}><h3 class="font-semibold">{"Mistakes and insufficient practice"}</h3>{for data.items.iter().filter(|item|item.mistakes>0 || item.observations<10).map(|item|html!{<p class="mt-2 text-sm text-muted">{format!("{}: {}",item.label,if item.mistakes>0 {format!("{} recorded mistakes",item.mistakes)}else{format!("{} observations; daily recognition requires ten eligible successes",item.observations)})}</p>})}</div>
-                    <div class={CARD}><h3 class="font-semibold">{"Interrupted recognition or retention concerns"}</h3>{for data.recognition_items.iter().filter(|item|item.interrupted || item.needs_review).map(|item|html!{<p class="mt-2 text-sm text-muted">{format!("{} {}: {}",human_name(&item.domain),item.item_id,if item.interrupted {"qualifying-day streak interrupted"}else{"mistake after recognition acquisition"})}</p>})}</div>
+                    if review_focus.includes_practice() { <div class={CARD}><h3 class="font-semibold">{"Mistakes and insufficient practice"}</h3>{for data.items.iter().filter(|item|item.mistakes>0 || item.observations<10).map(|item|html!{<p class="mt-2 text-sm text-muted">{format!("{}: {}",item.label,if item.mistakes>0 {format!("{} recorded mistakes",item.mistakes)}else{format!("{} observations; daily recognition requires ten eligible successes",item.observations)})}</p>})}</div> }
+                    if review_focus.includes_recognition() { <div class={CARD}><h3 class="font-semibold">{"Interrupted recognition or retention concerns"}</h3>{for data.recognition_items.iter().filter(|item|item.interrupted || item.needs_review).map(|item|html!{<p class="mt-2 text-sm text-muted">{format!("{} {}: {}",human_name(&item.domain),item.item_id,if item.interrupted {"qualifying-day streak interrupted"}else{"mistake after recognition acquisition"})}</p>})}</div> }
                 </>},
                 DashboardTab::History=>html!{<div class={CARD}><h2 class="font-semibold">{"Learning history"}</h2>{for data.history.iter().map(|event|{
                     let details=serde_json::to_string_pretty(&event.activity).unwrap_or_default();

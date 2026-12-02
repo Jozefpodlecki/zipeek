@@ -92,9 +92,43 @@ impl<'a> NativeLearningRepository<'a> {
         Ok(())
     }
 
+    pub fn word_sets(&self) -> Result<Option<Vec<crate::word_sets::UserWordSet>>, LearningStorageError> {
+        use crate::word_sets::{self, READ_STATE, READ_SETS, READ_MEMBERS};
+        fn decode<T: serde::de::DeserializeOwned>(rows: Vec<Value>) -> Result<Vec<T>, LearningStorageError> {
+            rows.into_iter().map(|row| serde_json::from_value(row).map_err(database_error)).collect()
+        }
+        word_sets::assemble(
+            decode(self.read(READ_STATE, &[])?)?,
+            decode(self.read(READ_SETS, &[])?)?,
+            decode(self.read(READ_MEMBERS, &[])?)?,
+        ).map_err(database_error)
+    }
+
+    pub fn replace_word_sets(&self, change: crate::word_sets::ReplaceWordSets) -> Result<(), LearningStorageError> {
+        let statements = change.statements().map_err(database_error)?;
+        self.transaction(|| {
+            change.check_current(&self.word_sets()?).map_err(database_error)?;
+            for statement in statements { self.execute(statement.sql, &statement.parameters)?; }
+            if self.word_sets()? != change.replacement { return Err(database_error("Word Set transaction read-back mismatch")); }
+            Ok(())
+        })?;
+        if self.word_sets()? != change.replacement { return Err(database_error("Word Set commit read-back mismatch")); }
+        Ok(())
+    }
+
     pub fn erase(&self)->Result<(),LearningStorageError> {
-        self.transaction(||{
-            for sql in schema::ERASE.split(';').filter(|sql|!sql.trim().is_empty()) {self.execute(sql,&[])?;}
+        self.erase_statements(schema::ERASE)
+    }
+
+    pub fn erase_progress(&self) -> Result<(), LearningStorageError> {
+        self.erase_statements(schema::ERASE_PROGRESS)
+    }
+
+    fn erase_statements(&self, statements: &str) -> Result<(), LearningStorageError> {
+        self.transaction(|| {
+            for sql in statements.split(';').filter(|sql| !sql.trim().is_empty()) {
+                self.execute(sql, &[])?;
+            }
             Ok(())
         })
     }

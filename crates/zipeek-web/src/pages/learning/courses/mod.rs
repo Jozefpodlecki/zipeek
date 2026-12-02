@@ -22,7 +22,7 @@ mod mosaic;
 mod pinyin;
 mod pinyin_practice;
 mod pinyin_reference;
-mod progress;
+pub(crate) mod progress;
 mod tessellation;
 mod track_navigation;
 mod vocabulary;

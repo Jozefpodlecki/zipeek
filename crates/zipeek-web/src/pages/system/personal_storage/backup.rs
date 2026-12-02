@@ -58,6 +58,7 @@ pub(super) fn backup_panel(props: &BackupPanelProps) -> Html {
         environment.local_storage.clone(),
         environment.document.clone(),
         environment.navigator.clone(),
+        environment.word_sets.clone(),
     );
     let message = props.message.clone();
     let backup_text = use_state(String::new);
@@ -76,12 +77,14 @@ pub(super) fn backup_panel(props: &BackupPanelProps) -> Html {
         let personal_data = personal_data.clone();
         let message = message.clone();
         Callback::from(move |_| {
-            let result = personal_data
-                .export_backup()
-                .and_then(|raw| personal_data.download_backup(&raw));
-            message.set(match result {
-                Ok(()) => "Backup download requested. Keep the file somewhere safe.".to_owned(),
-                Err(error) => personal_data::error_message(error),
+            let personal_data = personal_data.clone();
+            let message = message.clone();
+            spawn_local(async move {
+                let result = personal_data.export_backup().await.and_then(|raw| personal_data.download_backup(&raw));
+                message.set(match result {
+                    Ok(()) => "Backup download requested. Keep the file somewhere safe.".to_owned(),
+                    Err(error) => personal_data::error_message(error),
+                });
             });
         })
     };
@@ -162,11 +165,16 @@ pub(super) fn backup_panel(props: &BackupPanelProps) -> Html {
             if *import_confirmation != "REPLACE" || backup_text.trim().is_empty() {
                 return;
             }
-            message.set(match personal_data.import_backup(&backup_text) {
-                Ok(text) => text,
-                Err(error) => personal_data::error_message(error),
-            });
+            let personal_data = personal_data.clone();
+            let message = message.clone();
+            let raw = (*backup_text).clone();
             import_confirmation.set(String::new());
+            spawn_local(async move {
+                message.set(match personal_data.import_backup(&raw).await {
+                    Ok(text) => text,
+                    Err(error) => personal_data::error_message(error),
+                });
+            });
         })
     };
 
@@ -240,7 +248,7 @@ pub(super) fn backup_panel(props: &BackupPanelProps) -> Html {
                 <p
                     class="text-sm text-muted"
                 >
-                    {"Downloads a JSON backup of Word Sets, completed Pinyin lessons and excluded words. It does not include exercise histories or writing attempts, which Zipeek does not yet persist."}
+                    {"Downloads a JSON backup of Word Sets and excluded vocabulary. Learning history is exported separately as DuckDB."}
                 </p>
                 <BackupExportActions
                     on_export={export}

@@ -13,6 +13,7 @@ use crate::{
 #[derive(Properties, PartialEq)]
 pub(super) struct SessionReminderProps {
     pub route: Option<Route>,
+    pub drawer_expanded: bool,
 }
 
 fn reminder_identity(session_id: Option<&str>, has_warning: bool) -> Option<String> {
@@ -151,61 +152,56 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
         Callback::from(move |_: MouseEvent| dismissed.set(reminder.clone()))
     };
 
-    let icon_button_classes = "flex size-11 items-center justify-center rounded-xl border border-line bg-surface text-ink transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
+    let icon_button_classes = "flex size-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 
     html! {
         <aside
             data-unfinished-session=""
             aria-label="Saved practice session"
-            class="fixed right-5 top-5 z-50 w-[min(32rem,calc(100vw-2rem))] rounded-3xl border border-line bg-surface/95 p-4 shadow-2xl backdrop-blur"
+            class={classes!("fixed", "left-3", "bottom-3", "z-50", "w-[min(18.75rem,calc(100vw-1.5rem))]", "rounded-xl", "border", "border-line", "bg-surface", "p-3", "shadow-lg", if props.drawer_expanded { "md:left-[calc(15rem+0.75rem)]" } else { "md:left-[calc(4.5rem+0.75rem)]" })}
         >
-            <div class="flex items-center justify-between gap-3">
-                <h2 class="text-base font-bold">
-                    {if completed { "Practice complete" } else { "Practice in progress" }}
+            <div class="flex items-center gap-2">
+                <Icon data={IconData::LUCIDE_PAUSE} width="15px" height="15px" class="text-muted" />
+                <h2 class="flex-1 text-sm font-medium text-ink">
+                    {if completed { "Practice complete" } else if inventory.stored.is_some() { "Practice paused" } else { "Saved practice" }}
                 </h2>
                 <button
                     type="button"
                     aria-label="Dismiss session reminder"
                     title="Dismiss"
                     onclick={on_dismiss}
-                    class="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                    class="flex size-6 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 >
-                    <Icon data={IconData::LUCIDE_X} width="18" height="18" />
+                    <Icon data={IconData::LUCIDE_X} width="14" height="14" />
                 </button>
             </div>
 
             {if let Some(message) = &inventory.warning {
-                html! { <p role="alert" class="mt-3 text-sm" data-practice-recovery-warning="">{message}</p> }
+                html! { <p role="alert" class="mt-2 text-xs" data-practice-recovery-warning="">{message}</p> }
             } else {
                 Html::default()
             }}
 
-            <div class="mt-3 flex items-center gap-2.5">
+            <div class="mt-2 flex items-center gap-2">
                 {if let Some((current, total, percent)) = progress {
                     let count = format!("{current} / {total}");
                     html! {
-                        <div
-                            class="relative h-11 min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-raised"
-                            role="progressbar"
-                            aria-label="Practice progress"
-                            aria-valuemin="0"
-                            aria-valuemax={total.to_string()}
-                            aria-valuenow={current.to_string()}
-                            aria-valuetext={format!("{current} of {total} exercises completed")}
-                            data-practice-reminder-progress=""
-                        >
-                            <div
-                                class="h-full rounded-xl bg-brand-action transition-[width] duration-300"
-                                style={format!("width: {percent}%")}
-                            />
-                            <span class="absolute inset-0 flex items-center justify-center text-sm font-semibold text-ink">
-                                {count}
-                            </span>
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex items-center justify-between gap-1 text-xs">
+                                <span class="text-muted">{"Progress"}</span>
+                                <span class="font-medium tabular-nums text-ink">{count}</span>
+                            </div>
+                            <div class="h-1.5 overflow-hidden rounded-full bg-raised border border-line"
+                                role="progressbar" aria-label="Practice progress" aria-valuemin="0"
+                                aria-valuemax={total.to_string()} aria-valuenow={current.to_string()}
+                                aria-valuetext={format!("{current} of {total} exercises completed")} data-practice-reminder-progress="">
+                                <div class="h-full rounded-full bg-accent transition-[width] duration-300 motion-reduce:transition-none" style={format!("width: {percent}%")} />
+                            </div>
                         </div>
                     }
                 } else if inventory.stored.is_some() {
                     html! {
-                        <div class="flex h-11 min-w-0 flex-1 items-center justify-center rounded-xl border border-line bg-raised px-3 text-sm font-medium text-muted">
+                        <div class="min-w-0 flex-1 text-xs font-medium text-muted">
                             {"Endless practice"}
                         </div>
                     }
@@ -216,9 +212,9 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
                     html! {
                         <Link<Route>
                             to={resume}
-                            classes="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-action text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
+                            classes="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
                         >
-                            <Icon data={IconData::LUCIDE_PLAY} width="20" height="20" />
+                            <Icon data={IconData::LUCIDE_PLAY} width="16" height="16" />
                             <span class="sr-only">{if completed { "View practice results" } else { "Resume practice" }}</span>
                         </Link<Route>>
                     }
@@ -235,7 +231,7 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
                             aria-label="Delete saved session"
                             data-practice-recovery-discard=""
                         >
-                            <Icon data={IconData::LUCIDE_TRASH_2} width="19" height="19" />
+                            <Icon data={IconData::LUCIDE_TRASH_2} width="16" height="16" />
                         </button>
                     }
                 } else {
@@ -252,7 +248,7 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
                                 aria-label="Retry checking saved sessions"
                                 data-practice-recovery-refresh=""
                             >
-                                <Icon data={IconData::LUCIDE_REFRESH_CW} width="18" height="18" />
+                                <Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16" />
                             </button>
                             <button
                                 type="button"
@@ -262,7 +258,7 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
                                 aria-label="Delete broken saved sessions"
                                 data-practice-recovery-clear-invalid=""
                             >
-                                <Icon data={IconData::LUCIDE_TRASH_2} width="18" height="18" />
+                                <Icon data={IconData::LUCIDE_TRASH_2} width="16" height="16" />
                             </button>
                         </>
                     }
@@ -272,7 +268,7 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
             </div>
 
             {if let Some(message) = &*error {
-                html! { <p role="alert" class="mt-3 text-sm">{message}</p> }
+                html! { <p role="alert" class="mt-2 text-xs">{message}</p> }
             } else {
                 Html::default()
             }}

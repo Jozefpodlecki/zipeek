@@ -1,3 +1,4 @@
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use crate::{
@@ -41,14 +42,23 @@ pub(crate) struct WordSetsProviderProps {
 pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
     let environment = use_app_environment();
     let initial_storage = environment.word_sets.clone();
-    let state = use_reducer_eq(move || WordSetsState::load(&initial_storage));
+    let state = use_reducer_eq(move || WordSetsState::loading(initial_storage.active_dictionary_set()));
+    let busy = use_mut_ref(|| false);
+    let revision = use_mut_ref(|| 0_u64);
+    let mounted = use_mut_ref(|| true);
     let browse = use_context::<BrowseController>();
+    let latest_browse = use_mut_ref(|| browse.clone());
+    *latest_browse.borrow_mut() = browse.clone();
 
     let execute = {
         let state = state.clone();
         let browse = browse.clone();
         let storage = environment.word_sets.clone();
+        let busy = busy.clone();
+        let revision = revision.clone();
+        let mounted = mounted.clone();
         Callback::from(move |command: WordSetsCommand| {
+            if *busy.borrow() { return; }
             let Ok(existing) = &state.sets else {
                 state.dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(
                     "Word Sets unavailable; retry loading".into(),
@@ -101,10 +111,29 @@ pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
                     })
                 }
             };
-            match mutation.and_then(|(message, invalidate, changed_id)| {
-                storage.write(&next)?;
-                Ok((message, invalidate, changed_id))
-            }) {
+            let expected = existing.clone();
+            let (message, invalidate, changed_id) = match mutation {
+                Ok(result) => result,
+                Err(error) => {
+                    if let Some(source) = course_source {
+                        state.dispatch(WordSetsAction::CourseFeedback(source, WordSetsFeedback::Error(error)));
+                    } else {
+                        state.dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(error)));
+                    }
+                    return;
+                }
+            };
+            *busy.borrow_mut() = true;
+            { let mut revision = revision.borrow_mut(); *revision = revision.wrapping_add(1); }
+            let state = state.clone();
+            let storage = storage.clone();
+            let browse = browse.clone();
+            let busy = busy.clone();
+            let mounted = mounted.clone();
+            spawn_local(async move {
+            let result = storage.write(expected, next.clone()).await;
+            if !*mounted.borrow() { *busy.borrow_mut() = false; return; }
+            match result.map(|()| (message, invalidate, changed_id)) {
                 Ok((message, invalidate, changed_id)) => {
                     if invalidate {
                         let _ = storage.set_active_dictionary_set(None);
@@ -133,6 +162,9 @@ pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
                     }
                 }
                 Err(error) => {
+                    let refreshed = storage.read().await;
+                    if !*mounted.borrow() { *busy.borrow_mut() = false; return; }
+                    state.dispatch(WordSetsAction::Loaded(refreshed));
                     if let Some(source) = course_source {
                         state.dispatch(WordSetsAction::CourseFeedback(
                             source,
@@ -143,6 +175,8 @@ pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
                     }
                 }
             }
+            *busy.borrow_mut() = false;
+            });
         })
     };
 
@@ -171,8 +205,45 @@ pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
     let reload = {
         let state = state.clone();
         let storage = environment.word_sets.clone();
-        Callback::from(move |()| state.dispatch(WordSetsAction::Loaded(storage.read())))
+        let busy = busy.clone();
+        let revision = revision.clone();
+        let mounted = mounted.clone();
+        let browse = latest_browse.clone();
+        Callback::from(move |()| {
+            if *busy.borrow() { return; }
+            let request = { let mut revision = revision.borrow_mut(); *revision = revision.wrapping_add(1); *revision };
+            let revision = revision.clone();
+            let state = state.clone();
+            let storage = storage.clone();
+            let mounted = mounted.clone();
+            let browse = browse.clone();
+            spawn_local(async move {
+                let result = storage.read().await;
+                if !*mounted.borrow() || *revision.borrow() != request { return; }
+                let current_browse = browse.borrow().clone();
+                if let (Some(browse), Ok(sets)) = (&current_browse, &result) {
+                    if let Some(id) = browse.word_set.strip_prefix("saved:").and_then(|value| value.parse::<word_sets::WordSetId>().ok()) {
+                        match word_sets::find(sets, &id) {
+                            Some(set) => browse.dispatch(BrowseAction::SetChanged(set.word_ids.clone())),
+                            None => browse.dispatch(BrowseAction::Input(BrowseInput::WordSet(String::new()))),
+                        }
+                    }
+                }
+                state.dispatch(WordSetsAction::Loaded(result));
+            });
+        })
     };
+    {
+        let reload = reload.clone();
+        let notifications = environment.notifications.word_sets.clone();
+        let mounted = mounted.clone();
+        use_effect_with((), move |_| {
+            *mounted.borrow_mut() = true;
+            reload.emit(());
+            let subscription = notifications.subscribe(move || reload.emit(()));
+            move || { *mounted.borrow_mut() = false; drop(subscription); }
+        });
+    }
 
     let context = WordSetsContext {
         state,

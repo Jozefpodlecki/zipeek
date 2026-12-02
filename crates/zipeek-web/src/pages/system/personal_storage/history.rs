@@ -1,83 +1,108 @@
-use crate::services::learning_history::erase as erase_learning_history;
-use crate::services::practice_observations::erase as erase_observations;
-
-use crate::hooks::use_app_environment;
 use wasm_bindgen_futures::spawn_local;
-use web_sys::HtmlTextAreaElement;
 use yew::prelude::*;
+use yew_icons::{Icon, IconData};
+
+use crate::{
+    components::learning_simulator_task::{SimulatorTaskContext, TaskPhase},
+    hooks::use_app_environment,
+    services::{learning_history, personal_data::download_learning_database},
+};
+
+const ACTION_CLASS: &str = "grid size-9 shrink-0 place-items-center rounded-lg border border-line text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Operation {
+    Export,
+    Wipe,
+}
 
 #[function_component(PersonalLearningHistoryPanel)]
 pub(super) fn personal_learning_history_panel() -> Html {
     let environment = use_app_environment();
-    let confirmation = use_state(String::new);
-    let running = use_state(|| false);
+    let simulator = use_context::<SimulatorTaskContext>();
+    let simulator_busy = simulator.is_some_and(|context| matches!(context.state.phase, TaskPhase::Running | TaskPhase::Stopping));
+    let busy = use_state_eq(|| None::<Operation>);
+    let feedback = use_state(|| None::<Result<String, String>>);
     let in_flight = use_mut_ref(|| false);
     let mounted = use_mut_ref(|| true);
     {
         let mounted = mounted.clone();
         use_effect_with((), move |_| move || *mounted.borrow_mut() = false);
     }
-    let feedback = use_state(String::new);
-    let on_input = {
-        let confirmation = confirmation.clone();
-        Callback::from(move |event: InputEvent| {
-            confirmation.set(event.target_unchecked_into::<HtmlTextAreaElement>().value());
-        })
-    };
-    let on_erase = {
-        let document = environment.document.clone();
-        let database = environment.services.database();
-        let storage = environment.local_storage.clone();
-        let confirmation = confirmation.clone();
-        let running = running.clone();
+    let run = {
+        let busy = busy.clone();
         let feedback = feedback.clone();
         let in_flight = in_flight.clone();
         let mounted = mounted.clone();
-        Callback::from(move |_: MouseEvent| {
-            if *in_flight.borrow() || !*mounted.borrow() || *confirmation != "DELETE HISTORY" {
-                return;
+        Callback::from(move |operation: Operation| {
+            if *in_flight.borrow() || !*mounted.borrow() || simulator_busy { return; }
+            if operation == Operation::Wipe {
+                match environment.window.confirm_with_message("Permanently wipe recorded Practice and game outcomes, recognition progress and course checkpoints? Your personal Word Sets, character study collections, preferences and dictionary will be kept. This cannot be undone.") {
+                    Ok(true) => {}
+                    Ok(false) => return,
+                    Err(_) => { feedback.set(Some(Err("Confirmation unavailable. No data was changed.".into()))); return; }
+                }
             }
             *in_flight.borrow_mut() = true;
-            running.set(true);
-            let document = document.clone();
-            let database = database.clone();
-            let storage = storage.clone();
-            let confirmation = confirmation.clone();
-            let running = running.clone();
+            busy.set(Some(operation));
+            feedback.set(None);
+            let environment = environment.clone();
+            let busy = busy.clone();
             let feedback = feedback.clone();
             let in_flight = in_flight.clone();
             let mounted = mounted.clone();
             spawn_local(async move {
-                let result = async {
-                    erase_learning_history(&database, &document).await?;
-                    erase_observations(&storage)
-                }
-                .await;
+                let result = match operation {
+                    Operation::Export => {
+                        learning_history::export_database(&environment).await
+                            .and_then(|bytes| download_learning_database(&environment.document, &bytes).map_err(|error| error.to_string()))
+                            .map(|()| "Learning database download requested.".to_owned())
+                    }
+                    Operation::Wipe => learning_history::wipe_progress(&environment).await
+                        .map(|()| "Learning progress cleared. Personal collections and settings were kept.".to_owned()),
+                };
                 *in_flight.borrow_mut() = false;
-                if !*mounted.borrow() {
-                    return;
+                if *mounted.borrow() {
+                    busy.set(None);
+                    feedback.set(Some(result));
                 }
-                match result {
-                    Ok(()) => {
-                        confirmation.set(String::new());
-                        feedback.set("Saved Practice history erased. Active temporary sessions are unchanged.".into());
-                    }
-                    Err(error) => {
-                        feedback.set(format!("Practice history deletion failed: {error}"))
-                    }
-                }
-                running.set(false);
             });
         })
     };
+    let on_export = run.reform(|_: MouseEvent| Operation::Export);
+    let on_wipe = run.reform(|_: MouseEvent| Operation::Wipe);
+    let disabled = busy.is_some() || simulator_busy;
     html! {
-        <section data-personal-learning-history="" class="rounded-lg border border-red-500/30 p-3 space-y-3">
-            <h4 class="font-semibold">{"Erase saved Practice history"}</h4>
-            <p class="text-sm text-muted">{"This deletes the saved Practice outcomes and recorded step observations on this device. The portable JSON backup does not include this history."}</p>
-            <label class="block text-sm font-medium" for="delete-learning-history-confirmation">{"Enter DELETE HISTORY to erase these records"}</label>
-            <textarea id="delete-learning-history-confirmation" rows="1" class="w-full rounded-lg border border-line bg-raised p-2" value={(*confirmation).clone()} oninput={on_input} data-personal-history-delete-confirmation="" />
-            <button type="button" disabled={*running || *confirmation != "DELETE HISTORY"} onclick={on_erase} data-personal-history-delete="" class="min-h-10 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{"Erase Practice history"}</button>
-            if !feedback.is_empty() { <p role="status" class="text-sm">{(*feedback).clone()}</p> }
+        <section data-personal-learning-history="" class="divide-y divide-line rounded-lg border border-line" aria-label="Learning database controls">
+            <div class="flex items-center justify-between gap-3 px-3 py-3">
+                <div class="min-w-0 space-y-1">
+                    <h3 class="text-sm font-semibold">{"Export learning database"}</h3>
+                    <p class="text-xs text-muted">{"Download a checkpointed DuckDB file (up to 64 MiB). Browser-local course checkpoints are not included."}</p>
+                </div>
+                <button type="button" data-learning-database-export="" aria-label="Export learning database" title="Export learning database"
+                    onclick={on_export} {disabled} class={ACTION_CLASS}>
+                    <Icon data={IconData::LUCIDE_DOWNLOAD} width="18px" height="18px" />
+                </button>
+            </div>
+            <div class="flex items-center justify-between gap-3 px-3 py-3">
+                <div class="min-w-0 space-y-1">
+                    <h3 class="text-sm font-semibold">{"Wipe learning progress"}</h3>
+                    <p class="text-xs text-muted">{"Clear recorded activity and course progress, keeping your collections and settings."}</p>
+                </div>
+                <button type="button" data-personal-history-delete="" aria-label="Wipe learning progress" title="Wipe learning progress"
+                    onclick={on_wipe} {disabled} class={ACTION_CLASS}>
+                    <Icon data={IconData::LUCIDE_TRASH_2} width="18px" height="18px" />
+                </button>
+            </div>
+            if simulator_busy { <p role="status" class="p-3 text-xs text-muted">{"Stop the Learning Simulator before managing learning data."}</p> }
+            if let Some(operation) = *busy {
+                <p role="status" class="p-3 text-sm text-muted">{match operation { Operation::Export => "Preparing database snapshot...", Operation::Wipe => "Clearing learning progress..." }}</p>
+            }
+            if let Some(result) = feedback.as_ref() {
+                <p role={if result.is_ok() { "status" } else { "alert" }} data-learning-data-feedback="" class="break-words p-3 text-sm text-ink">
+                    {match result { Ok(message) | Err(message) => message }}
+                </p>
+            }
         </section>
     }
 }

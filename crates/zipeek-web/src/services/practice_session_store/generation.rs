@@ -103,7 +103,7 @@ impl PracticeSession {
         &mut self,
         step_id: &str,
         attempt: u32,
-        error: String,
+        error: impl Into<crate::services::practice_generated::GenerationFailure>,
     ) -> Result<(), PracticeSessionError> {
         let index = self.pending_step_index(step_id)?;
         let step = &mut self.steps[index];
@@ -113,12 +113,12 @@ impl PracticeSession {
         if !matches!(&step.readiness, ExerciseReadiness::Generating) {
             return Err(PracticeSessionError::NotReady);
         }
-        let message = error.trim().chars().take(512).collect::<String>();
-        step.readiness = ExerciseReadiness::Failed(if message.is_empty() {
-            "Preparation failed without a diagnostic".to_owned()
-        } else {
-            message
-        });
+        let mut failure = error.into();
+        if failure.message.trim().is_empty() {
+            failure.message = "Preparation failed without a diagnostic".to_owned();
+        }
+        if !failure.valid() { return Err(PracticeSessionError::InvalidResult); }
+        step.readiness = ExerciseReadiness::Failed(failure);
         self.revision += 1;
         Ok(())
     }

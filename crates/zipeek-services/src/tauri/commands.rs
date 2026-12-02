@@ -1,4 +1,4 @@
-﻿use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
 
@@ -107,11 +107,65 @@ macro_rules! command {
     };
 }
 
-command!(MultiplayerPrepareRoom, "multiplayer_prepare_room", PrepareRoom, RoomStatus);
-command!(MultiplayerCloseRoom, "multiplayer_close_room", (), RoomStatus);
-command!(MultiplayerRoomStatus, "multiplayer_room_status", (), RoomStatus);
-command!(MultiplayerDiscoverRooms, "multiplayer_discover_rooms", (), Vec<DiscoveredRoom>);
-command!(MultiplayerJoinRoom, "multiplayer_join_room", JoinRoom, RoomStatus);
+command!(
+    MultiplayerPrepareRoom,
+    "multiplayer_prepare_room",
+    PrepareRoom,
+    RoomStatus
+);
+command!(
+    UpdateStatus,
+    "update_status",
+    (),
+    crate::maintenance::UpdateStatus
+);
+command!(UpdateCheck, "update_check", (), ());
+command!(UpdateDownload, "update_download", (), ());
+command!(UpdateInstall, "update_install", (), ());
+command!(
+    ModelOverview,
+    "model_overview",
+    (),
+    crate::maintenance::ModelOverview
+);
+command!(
+    ModelDownload,
+    "model_download",
+    crate::maintenance::ModelId,
+    ()
+);
+command!(ModelCancel, "model_cancel", crate::maintenance::ModelId, ());
+command!(ModelSelect, "model_select", crate::maintenance::ModelId, ());
+command!(
+    ModelChooseExisting,
+    "model_choose_existing",
+    crate::maintenance::ChooseModel,
+    ()
+);
+command!(
+    MultiplayerCloseRoom,
+    "multiplayer_close_room",
+    (),
+    RoomStatus
+);
+command!(
+    MultiplayerRoomStatus,
+    "multiplayer_room_status",
+    (),
+    RoomStatus
+);
+command!(
+    MultiplayerDiscoverRooms,
+    "multiplayer_discover_rooms",
+    (),
+    Vec<DiscoveredRoom>
+);
+command!(
+    MultiplayerJoinRoom,
+    "multiplayer_join_room",
+    JoinRoom,
+    RoomStatus
+);
 command!(AiComplete, "ai_complete", Value, String);
 command!(AiModels, "ai_models", Value, Vec<String>);
 command!(ImageHealth, "image_health", Value, String);
@@ -119,9 +173,22 @@ command!(ImageGenerate, "image_generate", Value, Value);
 command!(DatabaseOpen, "database_open", (), DatabaseInfo);
 command!(DatabaseQueryCommand, "database_query", DatabaseQuery, Value);
 command!(HistoryCommitCommand, "history_commit", HistoryCommit, ());
-command!(LearningQueryCommand, "learning_query", LearningQueryArguments, Vec<Value>);
+command!(
+    LearningQueryCommand,
+    "learning_query",
+    LearningQueryArguments,
+    Vec<Value>
+);
 command!(HistoryRows, "history_rows", (), Vec<HistoryRow>);
 command!(HistoryErase, "history_erase", (), ());
+command!(LearningProgressErase, "learning_progress_erase", (), ());
+#[derive(Serialize)]
+pub struct ReplaceWordSetsArguments {
+    pub change: zipeek_db::word_sets::ReplaceWordSets,
+}
+command!(ReadWordSets, "read_word_sets", (), Option<Vec<zipeek_db::word_sets::UserWordSet>>);
+command!(ReplaceWordSetsCommand, "replace_word_sets", ReplaceWordSetsArguments, ());
+command!(LearningDatabaseExport, "learning_database_export", (), Vec<u8>);
 command!(
     ResetPersonalData,
     "personal_data_reset",
@@ -204,5 +271,6 @@ mod tests {
 }
 
 #[derive(serde::Serialize)]
-pub struct LearningQueryArguments { pub query: zipeek_db::learning::queries::LearningQuery }
-
+pub struct LearningQueryArguments {
+    pub query: zipeek_db::learning::queries::LearningQuery,
+}

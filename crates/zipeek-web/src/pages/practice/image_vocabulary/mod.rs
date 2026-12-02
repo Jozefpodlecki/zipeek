@@ -359,9 +359,9 @@ fn image_question_panel(props: &ImageQuestionPanelProps) -> Html {
                 data-image-check-answer="true"
                 disabled={session.checked || session.selected.is_empty()}
                 onclick={props.on_check.clone()}
-                class="rounded-lg bg-brand-action px-4 py-2 font-semibold text-white disabled:opacity-50"
+                class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50" title="Check answer" aria-label="Check answer"
             >
-                {"Check answer"}
+                <yew_icons::Icon data={yew_icons::IconData::LUCIDE_CHECK} width="20" height="20" />
             </button>
         </div>
     }
@@ -382,7 +382,7 @@ fn page_actions(props: &PageActionsProps) -> Html {
                 data-image-regenerate="true"
                 disabled={props.busy}
                 onclick={props.on_regenerate.clone()}
-                class="rounded-lg bg-brand-action px-4 py-2 font-semibold text-white disabled:opacity-50"
+                class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50" title="Check answer" aria-label="Check answer"
             >
                 {"Generate another scene"}
             </button>

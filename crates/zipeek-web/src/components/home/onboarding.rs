@@ -1,3 +1,4 @@
+use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -35,6 +36,8 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
     let existing_consent = environment.preferences.recording_enabled();
     let initially_enabled = matches!(&existing_consent, Ok(true));
     let recording_enabled = use_state(move || initially_enabled);
+    let saving = use_state_eq(|| false);
+    let in_flight = use_mut_ref(|| false);
     let error = use_state(|| None::<String>);
     let on_recording_change = {
         let recording_enabled = recording_enabled.clone();
@@ -50,7 +53,7 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
     };
 
     let on_save = {
-        let notifications = environment.notifications.recording.clone();
+        let repository = environment.word_sets.clone();
         let preferences = environment.preferences.clone();
         let selected = selected.clone();
         let preview_preset = appearance.preview_preset.clone();
@@ -58,22 +61,36 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
         let recording_enabled = recording_enabled.clone();
         let error = error.clone();
         let on_enter = props.on_enter.clone();
+        let saving = saving.clone();
+        let in_flight = in_flight.clone();
         Callback::from(move |event: MouseEvent| {
+            if *in_flight.borrow() { return; }
+            *in_flight.borrow_mut() = true;
+            saving.set(true);
+            error.set(None);
             let chosen = *selected;
             let enabled = *recording_enabled;
-            let result = preferences.update(|settings| {
-                settings.preset = chosen.key().to_owned();
-                settings.learning_history_enabled = enabled;
-            });
-            match result {
-                Ok(()) => {
-                    notifications.publish();
-                    *committed.borrow_mut() = true;
-                    preview_preset.emit(chosen);
-                    on_enter.emit(event);
+            let repository = repository.clone();
+            let preferences = preferences.clone();
+            let committed = committed.clone();
+            let preview_preset = preview_preset.clone();
+            let on_enter = on_enter.clone();
+            let error = error.clone();
+            let saving = saving.clone();
+            let in_flight = in_flight.clone();
+            spawn_local(async move {
+                let result = repository.set_learning(enabled).await.and_then(|()| preferences.update(|settings| settings.preset = chosen.key().to_owned()));
+                *in_flight.borrow_mut() = false;
+                saving.set(false);
+                match result {
+                    Ok(()) => {
+                        *committed.borrow_mut() = true;
+                        preview_preset.emit(chosen);
+                        on_enter.emit(event);
+                    }
+                    Err(message) => error.set(Some(message)),
                 }
-                Err(message) => error.set(Some(message)),
-            }
+            });
         })
     };
     let on_back = {
@@ -89,7 +106,7 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
             <div>
                 <p class="text-xs font-bold uppercase tracking-[.18em] text-accent">{"First-time setup"}</p>
                 <h1 class="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">{"Set up your learning space"}</h1>
-                <p class="mt-3 max-w-2xl text-base leading-relaxed text-muted">{"Choose a theme and decide whether completed Practice outcomes should be saved locally. You can change this later in Settings."}</p>
+                <p class="mt-3 max-w-2xl text-base leading-relaxed text-muted">{"Choose a theme and decide whether to enable learning history. You can change this later in Settings."}</p>
             </div>
             <fieldset class="rounded-2xl border border-line bg-surface/95 p-4 shadow-lg sm:p-6">
                 <legend class="px-2 font-semibold">{"Theme"}</legend>
@@ -146,8 +163,8 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
                     <input type="checkbox" data-onboarding-recording="" checked={*recording_enabled}
                         onchange={on_recording_change} class="mt-1 size-5 shrink-0 accent-[var(--accent)]" />
                     <span class="flex flex-col gap-1">
-                        <span class="font-semibold">{"Save completed Practice outcomes on this device"}</span>
-                        <span class="text-sm leading-relaxed text-muted">{"Off by default. Enabling this saves completed Practice sessions to your personal database. It does not assess proficiency, unlock Courses, or enable AI tracking. You can disable future recording in Settings → Learning."}</span>
+                        <span class="font-semibold">{"Enable learning"}</span>
+                        <span class="text-sm leading-relaxed text-muted">{"Save completed Practice and game outcomes locally and show the learning animal in the header. You can pause recording in Settings → Learning without losing saved data."}</span>
                     </span>
                 </label>
             </fieldset>
@@ -158,8 +175,8 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
                 html! { <p role="alert" class="text-sm text-red-600">{message.clone()}</p> }
             } else { Html::default() }}
             <div class="flex flex-wrap gap-3">
-                <button type="button" data-onboarding-back="" onclick={on_back} class="min-h-11 rounded-xl border border-line bg-surface px-6 font-semibold transition-[background-color,border-color] duration-200 hover:border-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none">{"Back"}</button>
-                <button type="button" data-onboarding-finish="" onclick={on_save} class="min-h-11 rounded-xl bg-brand-action px-7 font-bold text-white shadow-md transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none">{"Start learning"}</button>
+                <button type="button" data-onboarding-back="" disabled={*saving} onclick={on_back} class="min-h-11 rounded-xl border border-line bg-surface px-6 font-semibold transition-[background-color,border-color] duration-200 hover:border-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none">{"Back"}</button>
+                <button type="button" data-onboarding-finish="" disabled={*saving} onclick={on_save} class="min-h-11 rounded-xl bg-brand-action px-7 font-bold text-white shadow-md transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none">{"Start learning"}</button>
             </div>
         </main>
     }

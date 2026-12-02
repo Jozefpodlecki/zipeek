@@ -157,7 +157,7 @@ pub(super) fn browse_word_card(props: &BrowseWordCardProps) -> Html {
                     }
                     if *expanded {
                         <BrowseMeaningPanel
-                            word_id={props.word.id}
+                            word={props.word.clone()}
                         />
                     }
                     <BrowseWordRelations

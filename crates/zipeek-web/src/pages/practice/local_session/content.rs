@@ -25,7 +25,7 @@ fn session_restoring() -> Html {
             role="status"
             aria-live="polite"
             data-component="practice-session-restoring"
-            class="mx-auto flex max-w-lg flex-col items-center gap-4 rounded-2xl border border-line bg-surface p-8 text-center"
+            class="mx-auto flex min-h-[34rem] w-full max-w-3xl flex-col items-center justify-center gap-4 rounded-2xl border border-line bg-surface/95 p-8 text-center"
         >
             <span class="loading-spinner" aria-hidden="true" />
             <h2 class="font-semibold">{"Loading practice"}</h2>
@@ -92,7 +92,7 @@ pub(super) fn render_content(
                 _ => ExerciseSurfaceState::Ready,
             };
             html! {
-                <ExerciseSurface key={step.id.clone()} state={surface_state}>
+                <ExerciseSurface key={step.id.clone()} state={surface_state} session_id={saved.id.clone()}>
                     {exercise_content}
                 </ExerciseSurface>
             }

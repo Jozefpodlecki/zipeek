@@ -31,6 +31,37 @@ pub const PROMPTS: &[ClozePrompt] = &[
     },
 ];
 
+pub const GRAMMAR_PROMPTS: &[ClozePrompt] = &[
+    ClozePrompt { sentence_before: "她", sentence_after: "老师。", meaning_cue: "She is a teacher.", accepted_hanzi: &["是"], explanation: "Use 是 to identify a person." },
+    ClozePrompt { sentence_before: "你喜欢中文", sentence_after: "？", meaning_cue: "Do you like Chinese?", accepted_hanzi: &["吗", "嗎"], explanation: "The final particle 吗 forms a neutral yes/no question." },
+    ClozePrompt { sentence_before: "我", sentence_after: "喝咖啡。", meaning_cue: "I do not drink coffee.", accepted_hanzi: &["不"], explanation: "Use 不 before a verb to negate a habitual action." },
+];
+
+pub fn select_prompt(seed: u64, focus: u8) -> &'static ClozePrompt {
+    match focus {
+        1 => &PROMPTS[(seed % PROMPTS.len() as u64) as usize],
+        2 => &GRAMMAR_PROMPTS[(seed % GRAMMAR_PROMPTS.len() as u64) as usize],
+        _ => { let index = (seed % (PROMPTS.len() + GRAMMAR_PROMPTS.len()) as u64) as usize; if index < PROMPTS.len() { &PROMPTS[index] } else { &GRAMMAR_PROMPTS[index - PROMPTS.len()] } }
+    }
+}
+
+pub fn choices(prompt: &ClozePrompt, seed: u64) -> Vec<&'static str> {
+    let distractors: &[&str] = match prompt.accepted_hanzi[0] {
+        "买" => &["卖", "喝", "跑"],
+        "学习" => &["购买", "睡觉", "休息"],
+        "热" => &["远", "高", "忙"],
+        "是" => &["有", "去", "在"],
+        "吗" => &["了", "着", "过"],
+        "不" => &["很", "被", "把"],
+        _ => &[],
+    };
+    let mut options = vec![prompt.accepted_hanzi[0]];
+    options.extend(distractors.iter().copied());
+    let offset = seed as usize % options.len();
+    options.rotate_left(offset);
+    options
+}
+
 pub fn validate(prompt: &ClozePrompt) -> bool {
     !prompt.sentence_before.is_empty()
         && !prompt.sentence_after.is_empty()

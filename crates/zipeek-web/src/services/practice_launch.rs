@@ -42,6 +42,9 @@ pub(crate) fn create_session(
 ) -> Result<String, String> {
     #[cfg(not(debug_assertions))]
     let _ = debug_load_ms;
+    if !exercise_options.build_hanzi.valid() || !exercise_options.mosaic.valid() || !exercise_options.authored.valid() || !exercise_options.narrative_patterns.valid() {
+        return Err("Choose valid exercise settings".to_owned());
+    }
     if !draft.supports_local_vocabulary_session() {
         return Err("Select supported exercises and a valid Practice session mode".to_owned());
     }
@@ -90,6 +93,17 @@ pub(crate) fn create_session(
         vocabulary.into_iter().collect(),
     )
     .map_err(|error| format!("Cannot prepare local session: {error:?}"))?;
+    for config in session.exercise_configurations.values_mut() {
+        match config {
+            ExerciseConfiguration::BuildHanzi(options) => *options = exercise_options.build_hanzi,
+            ExerciseConfiguration::WordMosaics(options) => options.0 = exercise_options.mosaic,
+            ExerciseConfiguration::FillBlank(options) => options.0 = exercise_options.authored,
+            ExerciseConfiguration::AudioDictation(options) => options.0 = exercise_options.authored,
+            ExerciseConfiguration::SpotMistake(options) => options.0 = exercise_options.authored,
+            ExerciseConfiguration::Speaking(options) => options.0 = exercise_options.authored,
+            _ => {}
+        }
+    }
     session.matching_mistake_tolerance = matching_mistake_tolerance.min(2);
     #[cfg(debug_assertions)]
     if let Some(ExerciseConfiguration::TestExercise(options)) =
@@ -150,9 +164,9 @@ pub(crate) fn create_session(
     for id in ["story-builder", "reading-comprehension", "conversation-practice"] {
         let configuration = session.exercise_configurations.get_mut(id);
         match configuration {
-            Some(ExerciseConfiguration::StoryBuilder(options)) => options.0 = exercise_options.narrative,
-            Some(ExerciseConfiguration::ReadingComprehension(options)) => options.0 = exercise_options.narrative,
-            Some(ExerciseConfiguration::ConversationPractice(options)) => options.0 = exercise_options.narrative,
+            Some(ExerciseConfiguration::StoryBuilder(options)) => { options.0 = exercise_options.narrative; options.1 = exercise_options.narrative_patterns; },
+            Some(ExerciseConfiguration::ReadingComprehension(options)) => { options.0 = exercise_options.narrative; options.1 = exercise_options.narrative_patterns; },
+            Some(ExerciseConfiguration::ConversationPractice(options)) => { options.0 = exercise_options.narrative; options.1 = exercise_options.narrative_patterns; },
             _ => {}
         }
     }

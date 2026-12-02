@@ -42,9 +42,20 @@ pub fn stroke_progress(props: &StrokeProgressProps) -> Html {
                         StrokeState::Pending => "pending", StrokeState::Active => "active", StrokeState::Clean => "clean", StrokeState::Mistake => "mistake", StrokeState::Assisted => "assisted",
                     };
                     let label = if props.replaying { format!("Demonstration stroke {} of {total}", index + 1) } else { format!("Stroke {}: {status}, {} mistakes{}", index + 1, segment.mistakes, if segment.assisted { ", with assistance" } else { "" }) };
+                    let appearance = if props.replaying {
+                        "border-line bg-raised"
+                    } else {
+                        match segment.state {
+                            StrokeState::Pending => "border-line bg-raised",
+                            StrokeState::Active => "border-accent bg-accent-soft",
+                            StrokeState::Clean => "border-accent bg-accent",
+                            StrokeState::Mistake if segment.mistakes <= 1 && !segment.assisted => "border-accent bg-[color-mix(in_srgb,var(--accent)_48%,var(--surface))]",
+                            StrokeState::Mistake | StrokeState::Assisted => "border-dashed border-accent bg-accent-soft",
+                        }
+                    };
                     let style = format!("--hanzi-segment-delay:{}ms;--hanzi-segment-duration:{}ms", index.saturating_mul(props.interval_ms), props.duration_ms);
                     html! {
-                        <div key={index} class="hanzi-progress-segment relative min-w-0 flex-1 overflow-hidden rounded-full border border-line bg-raised"
+                        <div key={index} class={classes!("relative", "min-w-0", "flex-1", "overflow-hidden", "rounded-full", "border", "transition-colors", "duration-[160ms]", "ease-in-out", "motion-reduce:transition-none", appearance)}
                             data-stroke-state={if props.replaying { "replay" } else { status }}
                             data-stroke-severity={if segment.mistakes > 1 || segment.assisted { "repeated" } else { "single" }}
                             title={label.clone()} aria-label={label} {style}>

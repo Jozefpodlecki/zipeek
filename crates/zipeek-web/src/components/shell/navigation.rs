@@ -79,9 +79,9 @@ pub(crate) const NAVIGATION_ITEMS: [NavigationItemConfig; 14] = [
         icon: IconData::LUCIDE_SCAN_LINE,
     },
     NavigationItemConfig {
-        route: Route::TranslateSentence,
-        label: "Translate",
-        icon: IconData::LUCIDE_LANGUAGES,
+        route: Route::Sentences,
+        label: "Sentences",
+        icon: IconData::LUCIDE_FILE_TEXT,
     },
     NavigationItemConfig {
         route: Route::Games,

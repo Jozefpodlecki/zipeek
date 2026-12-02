@@ -1,4 +1,5 @@
 use yew::prelude::*;
+use yew_icons::{Icon, IconData};
 use zipeek_exercises::listening_choice::ListeningQuestion;
 
 #[derive(Properties, PartialEq)]
@@ -21,13 +22,14 @@ struct AnswerChoiceProps {
 
 #[function_component(AnswerChoice)]
 fn answer_choice(props: &AnswerChoiceProps) -> Html {
+    let typography = crate::hooks::use_app_environment().preferences.read().exercise_typography();
     let id = props.id;
     let on_choose = {
         let on_choose = props.on_choose.clone();
         Callback::from(move |_| on_choose.emit(id))
     };
     let class = classes!(
-        "min-h-20", "rounded-xl", "border-2", "p-4", "text-2xl", "font-semibold",
+        "min-h-20", "rounded-xl", "border-2", "p-4", "font-semibold", typography.tile(),
         if props.correct { "border-green-600" }
         else if props.chosen { "border-brand-action" }
         else { "border-line" },
@@ -52,10 +54,10 @@ pub(super) fn question_view(props: &QuestionViewProps) -> Html {
         <div class="space-y-4">
             <button
                 type="button"
-                class="rounded-lg bg-brand-action px-5 py-3 font-semibold text-white"
+                class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent" title="Play Mandarin audio" aria-label="Play Mandarin audio"
                 onclick={props.on_play.clone()}
             >
-                {"▶ Play Mandarin audio"}
+                <Icon data={IconData::LUCIDE_VOLUME_2} width="20" height="20" />
             </button>
             <div role="group" aria-label="Choose the word you heard" class="grid gap-3 sm:grid-cols-3">
                 {for props.question.choices.iter().map(|choice| html! {

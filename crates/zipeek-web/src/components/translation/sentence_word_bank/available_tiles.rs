@@ -24,7 +24,7 @@ pub(super) struct AvailableTilesProps {
 pub(super) fn available_tiles(props: &AvailableTilesProps) -> Html {
     let dragging = props.dragging.clone();
     let environment = crate::hooks::use_app_environment();
-    let size_class = if props.exercise_sizing && props.target_language == "zh" { environment.preferences.read().exercise_hanzi_size.tile_class() } else { "text-base" };
+    let size_class = if props.exercise_sizing && props.target_language == "zh" { environment.preferences.read().exercise_typography().tile() } else { classes!("text-base") };
     let on_drop_bank = {
         let dragging = dragging.clone();
         let remove = props.on_remove.clone();
@@ -78,7 +78,7 @@ pub(super) fn available_tiles(props: &AvailableTilesProps) -> Html {
                                 ondragstart={on_start_drag}
                                 ondragend={on_end_drag}
                             >
-                                <span class={size_class}>{&props.words[index]}</span>
+                                <span class={size_class.clone()}>{&props.words[index]}</span>
                                     if let Some(pinyin) = props.pinyin.get(index).filter(|p| !p.is_empty()) { <span lang="zh-Latn" class="block text-xs text-muted">{pinyin}</span> }
                             </button>
                         }

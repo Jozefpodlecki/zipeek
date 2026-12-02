@@ -1,4 +1,5 @@
 use yew::prelude::*;
+use yew_icons::{Icon, IconData};
 
 use super::super::state::TranslationDirection;
 
@@ -18,9 +19,9 @@ pub(super) fn translation_direction_tabs(props: &TranslationDirectionTabsProps) 
             class="grid grid-cols-2 rounded-xl border border-line bg-surface p-1"
         >
             {for [
-                (TranslationDirection::EnglishToChinese, "English → 中文"),
-                (TranslationDirection::ChineseToEnglish, "中文 → English"),
-            ].into_iter().map(|(direction, label)| {
+                (TranslationDirection::EnglishToChinese, "English", "中文"),
+                (TranslationDirection::ChineseToEnglish, "中文", "English"),
+            ].into_iter().map(|(direction, from, to)| {
                 let selected = props.direction == direction;
                 let on_direction = props.on_direction.clone();
                 let on_change_direction = {
@@ -28,7 +29,7 @@ pub(super) fn translation_direction_tabs(props: &TranslationDirectionTabsProps) 
                     Callback::from(move |_| on_direction.emit(selected_direction.clone()))
                 };
                 let element_classes_1 = classes!(
-                                "min-h-11",
+                                "min-h-11", "flex", "items-center", "justify-center", "gap-2",
                                 "rounded-lg",
                                 "px-3",
                                 "font-semibold",
@@ -51,7 +52,7 @@ pub(super) fn translation_direction_tabs(props: &TranslationDirectionTabsProps) 
                         class={element_classes_1}
                         onclick={on_change_direction}
                     >
-                        {label}
+                        {from}<Icon data={IconData::LUCIDE_ARROW_RIGHT} width="16px" />{to}
                     </button>
                 }
             })}

@@ -63,7 +63,7 @@ async fn listening_requires_sufficient_word_set(ctx: ScenarioContext) -> Harness
     zipeek_e2e::e2e_ensure!(root.is_displayed().await?);
     let start = driver
         .query(By::XPath(
-            "//section[@data-listening-choice]//button[normalize-space()='Start listening']",
+            "//section[@data-listening-choice]//button[@aria-label='Start listening']",
         ))
         .single()
         .await?;

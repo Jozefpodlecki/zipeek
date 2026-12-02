@@ -12,13 +12,13 @@ pub struct CharacterHuntSettingsProps {
 pub fn character_hunt_settings(props: &CharacterHuntSettingsProps) -> Html {
     html! {
         <ConfigPanel marker={PanelMarker::Hunt}>
-            <ConfigSection label="Difficulty" description="Grid size is fixed for each practice session. Larger boards have smaller Hanzi tiles.">
+            <ConfigSection label="Difficulty">
                 <ConfigOptionGroup layout={ConfigLayout::Cards}>
                     {for Difficulty::ALL.into_iter().map(|difficulty| {
                         let on_select = props.on_change.reform(move |()| difficulty);
                         html! { <ConfigButton key={difficulty.key()} id={difficulty.key()} label={difficulty.label()}
                             description={format!("{} × {}", difficulty.size(), difficulty.size())} selected={props.selected == difficulty}
-                            marker={ButtonMarker::HuntDifficulty} show_check={true} {on_select} /> }
+                            marker={ButtonMarker::HuntDifficulty} show_check={false} {on_select} /> }
                     })}
                 </ConfigOptionGroup>
             </ConfigSection>

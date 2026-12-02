@@ -78,7 +78,7 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
     let mode = match exercise_options {
         VocabularyExerciseOptions::TypeExercise(_) => VocabularyExerciseMode::TypeExercise,
         VocabularyExerciseOptions::CharacterBuilder(_) => VocabularyExerciseMode::CharacterBuilder,
-        VocabularyExerciseOptions::WordMosaics => VocabularyExerciseMode::WordMosaics,
+        VocabularyExerciseOptions::WordMosaics(_) => VocabularyExerciseMode::WordMosaics,
     };
 
     let round_limit = query
@@ -164,9 +164,10 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
             .filter(|word| type_assessment::valid_word(word, options))
             .cloned()
             .collect::<Vec<_>>(),
+        VocabularyExerciseOptions::WordMosaics(options) => words.iter().filter(|word| { let length = word.simplified.chars().count(); options.length == 0 || (options.length == 4 && length >= 4) || length == usize::from(options.length) }).cloned().collect(),
         _ => words.clone(),
     };
-    let width = mode.words_per_round();
+    let width = match exercise_options { VocabularyExerciseOptions::WordMosaics(options) => usize::from(options.pairs), _ => mode.words_per_round() };
 
     if words.len() < width {
         return html! {
@@ -323,7 +324,7 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
             </TypeExercise>
         },
 
-        VocabularyExerciseOptions::WordMosaics => {
+        VocabularyExerciseOptions::WordMosaics(options) => {
             let group = (0..width)
                 .map(|offset| words[(index + offset) % words.len()].clone())
                 .collect::<Vec<_>>();
@@ -332,6 +333,7 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
                 <WordMosaics
                     key={format!("mosaics-{index}-{}", progress.round)}
                     words={group}
+                    show_pinyin={options.pinyin}
                     seed={seed}
                     on_completed={on_round_completed}
                 />
@@ -349,7 +351,7 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
                 html! { <h1 class="mb-5 text-2xl font-bold">{mode.title()}</h1> }
             } else { Html::default() }}
             {exercise}
-            {if !in_session && matches!(exercise_options, VocabularyExerciseOptions::WordMosaics) {
+            {if !in_session && matches!(exercise_options, VocabularyExerciseOptions::WordMosaics(_)) {
                 html! { <Link<Route> to={Route::PracticeSetup} classes="mt-4 inline-flex rounded-xl border border-line px-6 py-4 font-semibold">{"Exit practice"}</Link<Route>> }
             } else { Html::default() }}
         </main>

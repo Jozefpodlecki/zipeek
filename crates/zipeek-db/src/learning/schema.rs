@@ -1,4 +1,17 @@
 ﻿pub const INITIALIZE: &str = r#"
+CREATE TABLE IF NOT EXISTS word_set_repository (
+    active BOOLEAN PRIMARY KEY CHECK (active)
+);
+CREATE TABLE IF NOT EXISTS word_sets (
+    id VARCHAR PRIMARY KEY, name VARCHAR NOT NULL UNIQUE,
+    position INTEGER NOT NULL UNIQUE CHECK (position >= 0),
+    region_id USMALLINT, set_index USMALLINT,
+    CHECK ((region_id IS NULL AND set_index IS NULL) OR (region_id IS NOT NULL AND set_index IS NOT NULL AND region_id > 0 AND set_index > 0))
+);
+CREATE TABLE IF NOT EXISTS word_set_members (
+    set_id VARCHAR NOT NULL, word_id INTEGER NOT NULL CHECK (word_id > 0),
+    PRIMARY KEY (set_id, word_id)
+);
 CREATE TABLE IF NOT EXISTS learning_events (
     event_id VARCHAR PRIMARY KEY,
     kind VARCHAR NOT NULL,
@@ -47,6 +60,7 @@ pub const INSERT_GAME: &str = "INSERT INTO learning_games VALUES (?, ?, ?, ?, ?,
 pub const INSERT_SET: &str = "INSERT INTO learning_study_sets VALUES (?, ?, ?, ?, ?, ?)";
 pub const READ_EVENT: &str = "SELECT evidence_json AS evidence FROM learning_events WHERE event_id = ?";
 pub const ERASE: &str = "DELETE FROM learning_recognition; DELETE FROM learning_observations; DELETE FROM learning_attempts; DELETE FROM learning_games; DELETE FROM learning_study_sets; DELETE FROM learning_events;";
+pub const ERASE_PROGRESS: &str = "DELETE FROM learning_recognition; DELETE FROM learning_observations; DELETE FROM learning_attempts; DELETE FROM learning_games; DELETE FROM learning_events WHERE kind <> 'study_set';";
 
 pub const ITEM_RECOGNITION_EVIDENCE: &str = "SELECT o.observation_id, o.event_id, a.exercise_id, a.time_json, o.details_json, o.assisted FROM learning_observations o JOIN learning_attempts a ON a.attempt_id=o.attempt_id WHERE o.domain=? AND o.item_id=? AND o.capability IN ('hanzi_recognition','vocabulary_meaning_matching') ORDER BY o.occurred_at_ms,o.observation_id LIMIT 100001";
 pub const SAVE_RECOGNITION: &str = "INSERT INTO learning_recognition VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (domain,item_id) DO UPDATE SET stage=excluded.stage, acquired=excluded.acquired, needs_review=excluded.needs_review, last_qualified_day=excluded.last_qualified_day, current_correct=excluded.current_correct, projection_version=excluded.projection_version, projected_at_ms=excluded.projected_at_ms, timezone_offset_minutes=excluded.timezone_offset_minutes";

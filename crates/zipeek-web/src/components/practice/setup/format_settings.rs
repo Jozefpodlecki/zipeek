@@ -1,6 +1,5 @@
 use super::exercise_settings::widgets::{ButtonMarker, ConfigButton, ConfigLayout, ConfigMultiSelect, ConfigNumberPicker, ConfigOptionGroup, ConfigPanel, MultiSelectChoice};
 use yew::prelude::*;
-use yew_icons::IconData;
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::practice_draft::{MatchingColumnOrder, PracticeDraft};
 
@@ -80,7 +79,7 @@ pub fn format_settings(props: &PracticeFormatSettingsProps) -> Html {
         Html::default()
     } else {
         html! {
-            <p role="status" class="text-sm text-amber-400">
+            <p role="status" class="text-xs text-muted">
                 {"Choose at least one format before starting this exercise."}
             </p>
         }
@@ -89,7 +88,7 @@ pub fn format_settings(props: &PracticeFormatSettingsProps) -> Html {
     html! {
         <ConfigPanel family={Some(AttrValue::from(props.family.clone()))}>
             {for props.children.iter()}
-            <ConfigMultiSelect label="Question formats" marker={ButtonMarker::Format} icon={Some(IconData::LUCIDE_ARROW_LEFT_RIGHT)}
+            <ConfigMultiSelect label="Question formats" marker={ButtonMarker::Format}
                 choices={ExerciseVariant::ALL.into_iter().filter(|variant| variant.is_mcq() == mcq).map(|variant| MultiSelectChoice {
                     id: variant.seed_token(), label: variant.label(), selected: selected_formats.contains(&variant),
                     on_toggle: props.on_toggle.reform(move |()| variant),

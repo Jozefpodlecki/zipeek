@@ -4,7 +4,7 @@
   "decomposition_component_count": 171460,
   "build_hanzi_character_count": 64187,
   "proverb_count": 3035,
-  "created_on": "2026-12-01T21:23:19Z",
+  "created_on": "2026-12-01T23:55:55Z",
   "generator_version": "0.1.0",
   "generator_manifest_sha256": "6135162926d6925cebf3248975d819c3c46ca21e084a9b687d213add5ca84de6",
   "engine": "v2.0.0",
@@ -18,7 +18,7 @@
   "character_occurrences": 312649,
   "character_reading_count": 11846,
   "diagnostics": 10187,
-  "logical_sha256": "7c5581fd35f903e6e9ee87f9514767aa2ff3638eb4b554b436249772bad62a0b",
+  "logical_sha256": "20e5ceb6780937c3431ed3e57c3622932306a2da9be97be82e30502e3ea976bc",
   "diagnostics_sha256": "38b3e83cffe5911cf7f1d3cbfd0661ddef85ea1c8b13303e0d8ac344c31767e3",
   "tables": [
     "categories",
@@ -36,6 +36,10 @@
     "dictionary_versions",
     "expression_examples",
     "expressions",
+    "grammar_categories",
+    "grammar_pattern_categories",
+    "grammar_pattern_relations",
+    "grammar_patterns",
     "hanzi_build_layouts",
     "parts_of_speech",
     "pinyin_syllable_candidates",
@@ -113,6 +117,26 @@
       "sha256": "5122e6c8146e0746acc997dbd7cdf42483befa56b364a8cf3075cfff8a5d199a"
     },
     {
+      "path": "grammar-categories",
+      "size_bytes": 11763,
+      "sha256": "48cb88c676fec549a2713f2c7fd462f8a2757aef8f9f5646e91b3f266d97d660"
+    },
+    {
+      "path": "grammar-patterns",
+      "size_bytes": 67370,
+      "sha256": "22943dc8f921fdab1cf767bc3bf888f6fd252aae1278ba4ecb39755c3f860478"
+    },
+    {
+      "path": "grammar-pattern-categories",
+      "size_bytes": 5888,
+      "sha256": "a10d66c313febe873f5631f0aaf4229d06e225970f08f497cba39d13920d51ab"
+    },
+    {
+      "path": "grammar-relations",
+      "size_bytes": 45,
+      "sha256": "39fd39d0b339f12543eb170a48cec8f87a441ebc1ea18f0d693b0da5d17771fa"
+    },
+    {
       "path": "cjk-decomposition",
       "size_bytes": 617,
       "sha256": "04c00fe46168e37d54be200cb8d11cff41104e6c301dc0810f2e4b98eed811ad"
@@ -120,9 +144,9 @@
   ],
   "files": [
     {
-      "path": "hanzi-20261201-212432.duckdb",
-      "size_bytes": 212611072,
-      "sha256": "bcd8b2755f3d4e867c1a715651c31a25e0f90b67bfc4e47b39cd04ac6487714e"
+      "path": "hanzi-20261201-235732.duckdb",
+      "size_bytes": 214708224,
+      "sha256": "7f54ebd0f1e773e46b0bd2928025283b78e9cf1c9e61e3df5a4cec05002396c8"
     },
     {
       "path": "hanzi.diagnostics.json",
@@ -131,8 +155,8 @@
     },
     {
       "path": "INPUTS.toml",
-      "size_bytes": 5250,
-      "sha256": "3c103b136e4f2d04e4bb2cf08db01395996e96b62b2b27995aa047a0d62882f1"
+      "size_bytes": 6077,
+      "sha256": "0bffe85df1f2693084c43ffd5c3deb4087eee56599f5e6f3a8cf99b766ff12e5"
     },
     {
       "path": "ATTRIBUTION.md",
@@ -180,9 +204,9 @@
       "sha256": "0290385aa3c762bd2788c57c7419338c5f73a080dea5d8752c37af4d12dd60c2"
     },
     {
-      "path": "hanzi-20261201-212432.duckdb.gz",
-      "size_bytes": 61460288,
-      "sha256": "03c6aed213172fff6930bc4e36eb55b939bbc26b83e59deafe9ebcc9cff082a2"
+      "path": "hanzi-20261201-235732.duckdb.gz",
+      "size_bytes": 61500791,
+      "sha256": "4aee015aeb3abf9561df846449f8c23ea3fec900090c77f62ef511a393aa86a6"
     }
   ]
 }

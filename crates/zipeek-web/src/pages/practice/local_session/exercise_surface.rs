@@ -2,7 +2,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
-use crate::route::Route;
+use crate::{route::Route, hooks::{use_app_environment, use_practice_session_store, use_required_navigator}};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum ExerciseSurfaceState {
@@ -24,11 +24,31 @@ impl ExerciseSurfaceState {
 #[derive(Properties, PartialEq)]
 pub(super) struct ExerciseSurfaceProps {
     pub state: ExerciseSurfaceState,
+    pub session_id: String,
     pub children: Children,
 }
 
 #[function_component(ExerciseSurface)]
 pub(super) fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
+    let environment = use_app_environment();
+    let store = use_practice_session_store();
+    let navigator = use_required_navigator();
+    let error = use_state(|| None::<String>);
+    let on_exit = {
+        let session_id = props.session_id.clone();
+        let error = error.clone();
+        let window = environment.window.clone();
+        Callback::from(move |_: MouseEvent| {
+            match window.confirm_with_message("Exit and discard this unfinished practice session?") {
+                Ok(true) => match store.discard(&session_id) {
+                    Ok(()) => navigator.push(&Route::PracticeSetup),
+                    Err(failure) => error.set(Some(format!("Could not exit session: {failure:?}"))),
+                },
+                Ok(false) => {},
+                Err(failure) => error.set(Some(format!("Could not confirm exit: {failure:?}"))),
+            }
+        })
+    };
     let class = match props.state {
         ExerciseSurfaceState::Preparing | ExerciseSurfaceState::Failed => {
             "relative mx-auto flex min-h-[34rem] w-full max-w-3xl flex-col justify-center rounded-2xl border border-line bg-surface/95 px-6 py-12 shadow-lg sm:px-8"
@@ -45,15 +65,21 @@ pub(super) fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
                 (props.state == ExerciseSurfaceState::Preparing).then_some(AttrValue::from(""))
             }
         >
-            <div data-practice-leave="">
+            <div class="absolute right-3 top-3 z-20 flex gap-2">
+            <div data-practice-leave="" title="Pause session">
             <Link<Route>
                 to={Route::PracticeSetup}
-                classes="absolute right-3 top-3 z-20 inline-flex size-10 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:border-brand-action hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                classes="inline-flex size-10 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:border-brand-action hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
-                <Icon data={IconData::LUCIDE_X} width="19" height="19" />
-                <span class="sr-only">{"Leave session"}</span>
+                <Icon data={IconData::LUCIDE_PAUSE} width="19" height="19" />
+                <span class="sr-only">{"Pause session"}</span>
             </Link<Route>>
             </div>
+            <button type="button" title="Exit session" aria-label="Exit session" class="inline-flex size-10 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent" onclick={on_exit} data-practice-exit="">
+                <Icon data={IconData::LUCIDE_LOG_OUT} width="19" height="19" />
+            </button>
+            </div>
+            if let Some(message) = error.as_ref() { <p role="alert" class="text-sm text-muted">{message}</p> }
             {for props.children.iter()}
         </section>
     }

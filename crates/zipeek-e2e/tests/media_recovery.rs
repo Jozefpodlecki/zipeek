@@ -10,10 +10,7 @@ async fn picture_answer_locks_restores_and_regenerates(ctx: ScenarioContext) -> 
     setup.choose_only(ExerciseId::PictureVocabulary).await?;
     setup.configure().await?;
     driver.click("[data-practice-config-tab='image']").await?;
-    let count_input = driver.query_single("[data-image-correct-count]").await?;
-    count_input.clear().await?;
-    count_input.send_keys("1").await?;
-    count_input.send_keys(thirtyfour::prelude::Key::Tab).await?;
+    driver.click("[data-image-correct-count='1']").await?;
     let url = setup.start(image_vocabulary::PAGE).await?;
     image_vocabulary::ready(driver).await?;
     e2e_ensure!(!driver.element(image_vocabulary::CHECK).await?.is_enabled().await?);

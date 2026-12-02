@@ -34,11 +34,13 @@ On Windows, a desktop rebuild can fail in `tauri_build::build()` with `os error 
 
 - **Image:** launches `zipeek-image-server` at `127.0.0.1:1431`, respecting the image backend's model and environment configuration. SDXL model weights and any CUDA runtime dependencies are not embedded in the installer.
 - **Speech:** launches `zipeek-tts-stt` at `127.0.0.1:8799`. TTS, STT and Live STT are workers/endpoints in the same process; start/stop controls operate on the process as one unit. `/health` reports process liveness only, while `/v1/capabilities` exposes engine status and failure categories. CPU/CUDA and model asset configuration are inherited from the desktop environment.
-- **AI:** launches `zipeek-ai-server --fixture --bind 127.0.0.1:1430`. This executable presently supports fixture responses only; it is not a production LLM service.
+- **AI:** launches `zipeek-ai-server --bind 127.0.0.1:1430` with the existing GGUF model discovery/configuration. The desktop launch does not force fixture mode. A selected managed or external model supplies `ZIPEEK_AI_MODEL_PATH` to the owned child on its next start; actual model loading/inference needs separate acceptance.
 
 The controller reuses already-healthy listeners. On Windows, when Tauri spawned a sidecar and exited unexpectedly, it can recover an independently surviving process from a per-user `LOCALAPPDATA/Zipeek/managed-services/<service>.json` record. Recovery verifies PID, Windows process creation timestamp and canonical executable path against the expected sidecar. Recovery is refused while the originating Tauri instance still runs. Recovered processes can be stopped or cleaned up by the current instance. The record is removed on normal stop or detected process exit. If verification fails, the listener remains external and cannot be terminated through Services. No HTTP `/health` response alone grants process ownership. A normal Tauri close still terminates owned services, so recovery primarily applies to unexpected termination. The record is local process metadata and does not contain model prompts or learner data. This is not a cryptographically authenticated sidecar handshake; a later hardening pass should evaluate OS-level endpoint-to-PID binding and local record ACLs. Non-Windows builds continue to allow health-based external reconnection without handle adoption.
 
 Inference/model assets are deliberately outside the source package and the Tauri sidecar binary bundle.
+
+The implemented [desktop update widget and model download workflow](desktop-updates-and-model-downloads.md) keeps installer updates separate from per-service model acquisition. Managed selections configure owned children on their next start. Installation checks saved practice, checkpoints native learning data and stops owned services before invoking the updater. Release endpoint/key provisioning, actual installed updates and model-backed acceptance remain pending.
 
 ## R699 image client boundary
 

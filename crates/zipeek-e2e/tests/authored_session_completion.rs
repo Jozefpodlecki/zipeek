@@ -162,7 +162,7 @@ async fn answer(driver: &WebDriver, exercise: Exercise) -> HarnessResult<()> {
                     .await?,
                 "Each dictation round must require fresh playback"
             );
-            driver.query(By::XPath("//section[@data-practice-authored-exercise]//button[normalize-space()='Play Mandarin audio']"))
+            driver.query(By::XPath("//*[@data-practice-authored-exercise]//button[@aria-label='Play Mandarin audio']"))
                 .single().await?.click().await?;
             driver
                 .click("[data-practice-authored-exercise] button[type='submit']:not([disabled])")

@@ -1,5 +1,3 @@
-use crate::sentence_transformation::pattern_for_seed;
-
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
@@ -8,13 +6,61 @@ pub const MIN_PASSAGE_SENTENCES: u8 = 5;
 pub const MAX_PASSAGE_SENTENCES: u8 = 10;
 pub const MIN_DIALOGUE_TURNS: u8 = 5;
 pub const MAX_DIALOGUE_TURNS: u8 = 10;
+pub const MAX_GENERATED_PASSAGE_SENTENCES: usize = 16;
+pub const MAX_GENERATED_DIALOGUE_TURNS: usize = 16;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum GenerationWarning {
+    SentenceCount { requested: u8, actual: usize },
+    GapCount { requested: u8, actual: usize },
+    TurnCount { requested: u8, actual: usize },
+    PinyinUnavailable { actual: usize },
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ValidationReport {
+    pub warnings: Vec<GenerationWarning>,
+}
+
+impl ValidationReport {
+    fn sentence_count(&mut self, requested: u8, actual: usize) {
+        if usize::from(requested) != actual {
+            self.warnings.push(GenerationWarning::SentenceCount { requested, actual });
+        }
+    }
+
+    fn pinyin(&mut self, enabled: bool, actual: usize) {
+        if enabled && actual > 0 {
+            self.warnings.push(GenerationWarning::PinyinUnavailable { actual });
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StoryPinyinVisibility {
+    #[default]
+    Never,
+    AfterAnswering,
+    Always,
+}
+
+impl StoryPinyinVisibility {
+    pub const ALL: [(Self, &'static str); 3] = [(Self::Never, "Never"), (Self::AfterAnswering, "After answering"), (Self::Always, "Always")];
+    pub const fn visible(self, answered: bool) -> bool {
+        match self { Self::Never => false, Self::AfterAnswering => answered, Self::Always => true }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NarrativeSettings {
     pub passage_sentences: u8,
     pub dialogue_turns: u8,
-    pub grammar_pattern_index: u8,
+    pub story_gaps: u8,
+    pub story_pinyin: StoryPinyinVisibility,
+    pub reading_pinyin: bool,
+    pub conversation_pinyin: bool,
 }
 
 impl Default for NarrativeSettings {
@@ -22,7 +68,10 @@ impl Default for NarrativeSettings {
         Self {
             passage_sentences: 7,
             dialogue_turns: 7,
-            grammar_pattern_index: 0,
+            story_gaps: 3,
+            story_pinyin: StoryPinyinVisibility::Never,
+            reading_pinyin: false,
+            conversation_pinyin: false,
         }
     }
 }
@@ -35,11 +84,8 @@ impl NarrativeSettings {
         if !(MIN_DIALOGUE_TURNS..=MAX_DIALOGUE_TURNS).contains(&self.dialogue_turns) {
             return Err("Dialogue length must be 5 to 10 turns");
         }
-        if self.grammar_pattern_index > 0
-            && pattern_for_seed(0, self.grammar_pattern_index)
-                .is_none()
-        {
-            return Err("Select an available grammar pattern");
+        if !(2..=6.min(self.passage_sentences)).contains(&self.story_gaps) {
+            return Err("Story gap count must be 2 to 6 and no greater than passage length");
         }
         Ok(())
     }
@@ -57,6 +103,7 @@ pub struct StoryGap {
 #[serde(deny_unknown_fields)]
 pub struct StoryBuilder {
     pub sentences: Vec<String>,
+    pub sentence_pinyin: Vec<String>,
     pub gaps: Vec<StoryGap>,
     pub word_bank: Vec<String>,
 }
@@ -73,6 +120,7 @@ pub enum ReadingQuestionType {
 #[serde(deny_unknown_fields)]
 pub struct ReadingComprehension {
     pub sentences: Vec<String>,
+    pub sentence_pinyin: Vec<String>,
     pub question_type: ReadingQuestionType,
     pub question: String,
     pub choices: [String; 3],
@@ -84,6 +132,7 @@ pub struct ReadingComprehension {
 #[serde(deny_unknown_fields)]
 pub struct DialogueTurn {
     pub speaker_text: String,
+    pub speaker_pinyin: String,
     pub choices: [String; 3],
     pub correct_index: u8,
 }
@@ -101,11 +150,9 @@ fn valid_text(text: &str, max_chars: usize) -> bool {
         && !text.chars().any(char::is_control)
 }
 
-fn validate_sentences(sentences: &[String], expected: u8) -> Result<(), &'static str> {
-    if !(MIN_PASSAGE_SENTENCES..=MAX_PASSAGE_SENTENCES).contains(&expected)
-        || sentences.len() != usize::from(expected)
-    {
-        return Err("The AI passage must contain exactly the configured number of sentences");
+fn validate_sentences(sentences: &[String]) -> Result<(), &'static str> {
+    if !(1..=MAX_GENERATED_PASSAGE_SENTENCES).contains(&sentences.len()) {
+        return Err("The AI passage must contain 1 to 16 sentences");
     }
     if sentences.iter().any(|sentence| {
         !valid_text(sentence, 240)
@@ -131,13 +178,88 @@ fn valid_choices(choices: &[String; 3], correct_index: u8) -> bool {
             == 3
 }
 
+pub fn is_story_hanzi(ch: char) -> bool {
+    matches!(ch as u32, 0x3400..=0x4dbf | 0x4e00..=0x9fff | 0xf900..=0xfaff | 0x20000..=0x323af)
+}
+
+fn hanzi_count(text: &str) -> usize {
+    text.chars().filter(|ch| is_story_hanzi(*ch)).count()
+}
+
+pub fn valid_story_pinyin(sentence: &str, pinyin: &str) -> bool {
+    let count = hanzi_count(sentence);
+    count > 0 && pinyin.chars().count() <= 2400 && !pinyin.chars().any(char::is_control)
+        && pinyin.split_whitespace().count() == count
+        && pinyin.split_whitespace().all(|syllable| {
+            (1..=8).contains(&syllable.chars().count()) && syllable.chars().all(|ch| {
+                ch.is_ascii_alphabetic() || matches!(ch, 'ü' | 'Ü' | 'ā' | 'á' | 'ǎ' | 'à' | 'ē' | 'é' | 'ě' | 'è' | 'ī' | 'í' | 'ǐ' | 'ì' | 'ō' | 'ó' | 'ǒ' | 'ò' | 'ū' | 'ú' | 'ǔ' | 'ù' | 'ǖ' | 'ǘ' | 'ǚ' | 'ǜ' | 'ń' | 'ň' | 'ǹ' | 'ḿ')
+            })
+        })
+}
+
+pub fn aligned_pinyin(sentences: &[String], pinyin: Vec<String>) -> Vec<String> {
+    if pinyin.len() != sentences.len() {
+        return vec![String::new(); sentences.len()];
+    }
+    sentences.iter().zip(pinyin).map(|(sentence, reading)| {
+        if valid_story_pinyin(sentence, &reading) { reading } else { String::new() }
+    }).collect()
+}
+
+fn valid_optional_pinyin(sentences: &[String], pinyin: &[String]) -> bool {
+    pinyin.len() == sentences.len() && sentences.iter().zip(pinyin).all(|(sentence, reading)| {
+        reading.is_empty() || valid_story_pinyin(sentence, reading)
+    })
+}
+
 impl StoryBuilder {
+    pub fn pinyin_for_sentence(&self, index: usize, reveal: bool) -> Option<String> {
+        let pinyin = self.sentence_pinyin.get(index)?;
+        if pinyin.is_empty() { return None; }
+        if reveal { return Some(pinyin.clone()); }
+        let Some(gap) = self.gaps.iter().find(|gap| usize::from(gap.sentence_index) == index) else {
+            return Some(pinyin.clone());
+        };
+        let (before, _) = self.sentences.get(index)?.split_once("____")?;
+        let start = hanzi_count(before);
+        let end = start + hanzi_count(&gap.answer);
+        let syllables = pinyin.split_whitespace().collect::<Vec<_>>();
+        if end > syllables.len() { return None; }
+        let mut masked = syllables[..start].to_vec();
+        masked.push("____");
+        masked.extend_from_slice(&syllables[end..]);
+        Some(masked.join(" "))
+    }
+
+    pub fn validate_settings(&self, settings: NarrativeSettings) -> Result<(), &'static str> {
+        self.validation_report(settings).map(|_| ())
+    }
+
+    pub fn validation_report(&self, settings: NarrativeSettings) -> Result<ValidationReport, &'static str> {
+        settings.validate()?;
+        self.validate_playable()?;
+        let mut report = ValidationReport::default();
+        report.sentence_count(settings.passage_sentences, self.sentences.len());
+        if self.gaps.len() != usize::from(settings.story_gaps) {
+            report.warnings.push(GenerationWarning::GapCount { requested: settings.story_gaps, actual: self.gaps.len() });
+        }
+        report.pinyin(settings.story_pinyin != StoryPinyinVisibility::Never, self.sentence_pinyin.iter().filter(|pinyin| pinyin.is_empty()).count());
+        Ok(report)
+    }
+
     pub fn validate(&self, expected_sentences: u8) -> Result<(), &'static str> {
-        validate_sentences(&self.sentences, expected_sentences)?;
-        if !(2..=6).contains(&self.gaps.len())
-            || self.word_bank.len() < self.gaps.len()
+        if !(MIN_PASSAGE_SENTENCES..=MAX_PASSAGE_SENTENCES).contains(&expected_sentences) {
+            return Err("Invalid requested passage length");
+        }
+        self.validate_playable()
+    }
+
+    pub fn validate_playable(&self) -> Result<(), &'static str> {
+        validate_sentences(&self.sentences)?;
+        if !(1..=6).contains(&self.gaps.len())
+            || self.word_bank.len() <= self.gaps.len()
             || self.word_bank.len() > 10
-            || self.word_bank.iter().any(|word| !valid_text(word, 16))
+            || self.word_bank.iter().any(|word| !valid_text(word, 16) || !word.chars().all(is_story_hanzi))
             || self.word_bank.iter().collect::<BTreeSet<_>>().len() != self.word_bank.len()
             || self
                 .gaps
@@ -147,7 +269,7 @@ impl StoryBuilder {
                 .len()
                 != self.gaps.len()
         {
-            return Err("Story Builder needs unique word-bank choices and 2 to 6 gaps");
+            return Err("Story Builder needs unique word-bank choices, a distractor and 1 to 6 gaps");
         }
         let mut sentences_with_gaps = BTreeSet::new();
         for (position, gap) in self.gaps.iter().enumerate() {
@@ -168,36 +290,82 @@ impl StoryBuilder {
         }) {
             return Err("Story Builder has an unassigned gap");
         }
+        if self.sentence_pinyin.len() != self.sentences.len() || self.sentences.iter().enumerate().any(|(index, sentence)| {
+            let restored = match self.gaps.iter().find(|gap| usize::from(gap.sentence_index) == index) {
+                Some(gap) => sentence.replacen("____", &gap.answer, 1),
+                None => sentence.clone(),
+            };
+            !valid_text(&restored, 240) || hanzi_count(&restored) == 0 || restored.contains('_') || (!self.sentence_pinyin[index].is_empty() && !valid_story_pinyin(&restored, &self.sentence_pinyin[index]))
+        }) {
+            return Err("Story Builder pinyin must align one syllable per Hanzi");
+        }
         Ok(())
     }
 }
 
 impl ReadingComprehension {
     pub fn validate(&self, expected_sentences: u8) -> Result<(), &'static str> {
-        validate_sentences(&self.sentences, expected_sentences)?;
-        if !valid_text(&self.question, 200)
+        if !(MIN_PASSAGE_SENTENCES..=MAX_PASSAGE_SENTENCES).contains(&expected_sentences) {
+            return Err("Invalid requested passage length");
+        }
+        self.validate_playable()
+    }
+
+    pub fn validate_playable(&self) -> Result<(), &'static str> {
+        validate_sentences(&self.sentences)?;
+        if self.sentences.iter().any(|sentence| hanzi_count(sentence) == 0 || sentence.contains('_'))
+            || !valid_text(&self.question, 200)
             || !valid_text(&self.explanation, 400)
             || !valid_choices(&self.choices, self.correct_index)
+            || !valid_optional_pinyin(&self.sentences, &self.sentence_pinyin)
         {
-            return Err("Reading Comprehension needs one valid answer and three unique choices");
+            return Err("Reading Comprehension needs one valid answer, three unique choices and aligned optional pinyin");
         }
         Ok(())
+    }
+
+    pub fn validation_report(&self, settings: NarrativeSettings) -> Result<ValidationReport, &'static str> {
+        settings.validate()?;
+        self.validate_playable()?;
+        let mut report = ValidationReport::default();
+        report.sentence_count(settings.passage_sentences, self.sentences.len());
+        report.pinyin(settings.reading_pinyin, self.sentence_pinyin.iter().filter(|pinyin| pinyin.is_empty()).count());
+        Ok(report)
     }
 }
 
 impl ConversationPractice {
     pub fn validate(&self, expected_turns: u8) -> Result<(), &'static str> {
-        if !(MIN_DIALOGUE_TURNS..=MAX_DIALOGUE_TURNS).contains(&expected_turns)
-            || !valid_text(&self.scenario, 300)
-            || self.turns.len() != usize::from(expected_turns)
+        if !(MIN_DIALOGUE_TURNS..=MAX_DIALOGUE_TURNS).contains(&expected_turns) {
+            return Err("Invalid requested dialogue length");
+        }
+        self.validate_playable()
+    }
+
+    pub fn validate_playable(&self) -> Result<(), &'static str> {
+        if !valid_text(&self.scenario, 300)
+            || !(1..=MAX_GENERATED_DIALOGUE_TURNS).contains(&self.turns.len())
             || self.turns.iter().any(|turn| {
                 !valid_text(&turn.speaker_text, 200)
+                    || hanzi_count(&turn.speaker_text) == 0
                     || !valid_choices(&turn.choices, turn.correct_index)
+                    || (!turn.speaker_pinyin.is_empty() && !valid_story_pinyin(&turn.speaker_text, &turn.speaker_pinyin))
             })
         {
-            return Err("Conversation Practice needs 5 to 10 valid dialogue rounds");
+            return Err("Conversation Practice needs 1 to 16 valid dialogue rounds");
         }
         Ok(())
+    }
+
+    pub fn validation_report(&self, settings: NarrativeSettings) -> Result<ValidationReport, &'static str> {
+        settings.validate()?;
+        self.validate_playable()?;
+        let mut report = ValidationReport::default();
+        if self.turns.len() != usize::from(settings.dialogue_turns) {
+            report.warnings.push(GenerationWarning::TurnCount { requested: settings.dialogue_turns, actual: self.turns.len() });
+        }
+        report.pinyin(settings.conversation_pinyin, self.turns.iter().filter(|turn| turn.speaker_pinyin.is_empty()).count());
+        Ok(report)
     }
 }
 
@@ -210,16 +378,16 @@ mod tests {
     }
 
     #[test]
-    fn passage_size_is_exact_and_configured_independently_from_dialogue() {
+    fn passage_size_is_bounded_and_configured_independently_from_dialogue() {
         for count in 5..=10 {
-            assert!(validate_sentences(&sentences(count), count as u8).is_ok());
-            assert!(validate_sentences(&sentences(count - 1), count as u8).is_err());
+            assert!(validate_sentences(&sentences(count)).is_ok());
+            assert!(validate_sentences(&sentences(count - 1)).is_ok());
         }
         assert!(
             NarrativeSettings {
                 passage_sentences: 4,
                 dialogue_turns: 7,
-                grammar_pattern_index: 0
+                ..NarrativeSettings::default()
             }
             .validate()
             .is_err()
@@ -228,7 +396,7 @@ mod tests {
             NarrativeSettings {
                 passage_sentences: 10,
                 dialogue_turns: 11,
-                grammar_pattern_index: 0
+                ..NarrativeSettings::default()
             }
             .validate()
             .is_err()
@@ -240,18 +408,19 @@ mod tests {
         let mut passage = sentences(5);
         passage[4] = "________".into();
         assert_eq!(
-            validate_sentences(&passage, 5),
+            validate_sentences(&passage),
             Err("The AI passage contains an invalid or unfinished sentence")
         );
         assert_eq!(
-            validate_sentences(&passage, 6),
-            Err("The AI passage must contain exactly the configured number of sentences")
+            validate_sentences(&sentences(17)),
+            Err("The AI passage must contain 1 to 16 sentences")
         );
     }
 
     #[test]
     fn story_rejects_reused_gap_answers_and_multiple_blanks() {
         let story = StoryBuilder {
+            sentence_pinyin: vec![],
             sentences: vec![
                 "我和____一起____去图书馆。".into(),
                 "____，我和____一起去图书馆。".into(),
@@ -297,6 +466,7 @@ mod tests {
     #[test]
     fn story_requires_exact_gaps_and_distinct_wordbank() {
         let mut story = StoryBuilder {
+            sentence_pinyin: vec!["tā měi tiān gōng zuò".into(), "dì jù huà".into(), "tā xǐ huān xué xí".into(), "dì jù huà".into(), "dì jù huà".into()],
             sentences: sentences(5),
             gaps: vec![
                 StoryGap {
@@ -315,6 +485,10 @@ mod tests {
         story.sentences[0] = "他每天____。".into();
         story.sentences[2] = "她喜欢____。".into();
         assert!(story.validate(5).is_ok());
+        assert_eq!(story.pinyin_for_sentence(0, false).as_deref(), Some("tā měi tiān ____"));
+        assert_eq!(story.pinyin_for_sentence(0, true).as_deref(), Some("tā měi tiān gōng zuò"));
+        assert_eq!(story.validation_report(NarrativeSettings { passage_sentences: 5, story_gaps: 3, ..Default::default() }).unwrap().warnings, vec![GenerationWarning::GapCount { requested: 3, actual: 2 }]);
+        assert!(story.validate_settings(NarrativeSettings { passage_sentences: 5, story_gaps: 2, ..Default::default() }).is_ok());
         story.word_bank[2] = "工作".into();
         assert!(story.validate(5).is_err());
     }
@@ -323,6 +497,7 @@ mod tests {
     fn reading_has_three_unique_answers_and_valid_key() {
         let mut reading = ReadingComprehension {
             sentences: sentences(6),
+            sentence_pinyin: vec![String::new(); 6],
             question_type: ReadingQuestionType::Circumstances,
             question: "为什么他迟到了？".into(),
             choices: ["下雨了".into(), "起床晚了".into(), "他不想去".into()],
@@ -337,6 +512,7 @@ mod tests {
     #[test]
     fn dialogue_has_configured_number_of_turns() {
         let turn = DialogueTurn {
+            speaker_pinyin: String::new(),
             speaker_text: "你好，你想喝什么？".into(),
             choices: ["我要茶".into(), "我不认识".into(), "昨天晚上".into()],
             correct_index: 0,
@@ -346,6 +522,6 @@ mod tests {
             turns: vec![turn; 7],
         };
         assert!(conversation.validate(7).is_ok());
-        assert!(conversation.validate(10).is_err());
+        assert_eq!(conversation.validation_report(NarrativeSettings { dialogue_turns: 10, ..Default::default() }).unwrap().warnings, vec![GenerationWarning::TurnCount { requested: 10, actual: 7 }]);
     }
 }

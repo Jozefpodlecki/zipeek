@@ -1,5 +1,5 @@
-pub(crate) mod learning_simulator_task;
 mod character_study_review;
+pub(crate) mod learning_simulator_task;
 pub(crate) use character_study_review::CharacterReview;
 mod palette_preview;
 pub(crate) use palette_preview::PalettePreview;
@@ -7,11 +7,11 @@ mod hsk_preferences_selector;
 pub(crate) use hsk_preferences_selector::HskPreferencesSelector;
 pub(crate) mod audio;
 pub(crate) mod browse;
-pub(crate) mod events;
-pub(crate) mod input;
 pub(crate) mod courses;
+pub(crate) mod events;
 pub(crate) mod games;
 pub(crate) mod home;
+pub(crate) mod input;
 pub(crate) mod practice;
 pub(crate) mod providers;
 pub(crate) mod shell;
@@ -20,6 +20,7 @@ pub(crate) mod translation;
 mod activity_picker;
 mod ai_stream_progress;
 pub(crate) mod desktop_lifecycle;
+pub(crate) mod desktop_maintenance;
 pub(crate) mod hanzi_stroke_reference;
 mod hsk_picker;
 mod loader;
@@ -44,8 +45,8 @@ pub(crate) use practice::session::quiz_session_provider::{
 };
 pub(crate) use practice::setup::exercises_panel::PracticeExercisesPanel;
 pub(crate) use practice::setup::flow_navigation::PracticeFlowNavigation;
-pub(crate) use practice::setup::path_selector::PracticePathSelector;
 pub(crate) use practice::setup::panels::PracticeVocabularyPanel;
+pub(crate) use practice::setup::path_selector::PracticePathSelector;
 pub(crate) use practice::setup::summary::PracticeSetupSummary;
 
 pub(crate) use providers::browse_provider::BrowseProvider;

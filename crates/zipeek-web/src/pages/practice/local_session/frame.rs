@@ -58,8 +58,8 @@ pub(super) fn exercise_frame(props: &ExerciseFrameProps) -> Html {
         Callback::from(move |_: MouseEvent| finish_prompt.dispatch(FinishPromptAction::Cancel))
     };
     html! {
-        <section class="relative mx-auto flex w-full flex-col items-center" aria-label={position.clone()} data-practice-exercise-frame="">
-            <div class="absolute right-3 top-3 z-10" data-practice-session-controls="">
+        <section class="relative mx-auto flex w-full max-w-3xl flex-col items-center" aria-label={position.clone()} data-practice-exercise-frame="">
+            <div class="absolute left-3 top-3 z-30" data-practice-session-controls="">
             {if props.endless {
                 if let Some(on_finish) = props.on_finish_endless.as_ref() {
                     if *finish_prompt == FinishPrompt::Confirming {

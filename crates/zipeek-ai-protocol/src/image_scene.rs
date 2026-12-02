@@ -340,11 +340,11 @@ mod tests {
     }
 
     #[test]
-    fn large_grid_supports_eight_compact_spatial_lines() {
+    fn large_grid_supports_four_compact_spatial_lines() {
         let mut question = question();
         question.mode = ImageQuestionMode::Grid(ImageVocabularyOptions {
             grid_size: 4,
-            correct_count: 8,
+            correct_count: 4,
         });
         question.options = (0..16)
             .map(|id| VisualWord {
@@ -353,14 +353,14 @@ mod tests {
                 english: format!("item{}", (b'a' + id as u8) as char),
             })
             .collect();
-        question.correct_ids = (1..=8).collect();
-        let lines = question.options[..8]
+        question.correct_ids = (1..=4).collect();
+        let lines = question.options[..4]
             .iter()
             .map(|word| format!("A {} sits at the edge of a sunny park.", word.english))
             .collect::<Vec<_>>();
         let raw = serde_json::json!({"scene_lines":lines}).to_string();
         let (scene, prompt) = validate_scene(&question, &raw).unwrap();
-        assert_eq!(scene.lines().count(), 8);
+        assert_eq!(scene.lines().count(), 4);
         assert!(prompt.chars().count() <= MAX_IMAGE_PROMPT_CHARS);
     }
 

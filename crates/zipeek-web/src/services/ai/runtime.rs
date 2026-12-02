@@ -62,7 +62,7 @@ impl AiRuntime {
         self.store.clear_key();
     }
 
-    pub(super) fn api_key_for_request(&self) -> String {
+    pub(crate) fn api_key_for_request(&self) -> String {
         self.store.api_key_for_request()
     }
 }

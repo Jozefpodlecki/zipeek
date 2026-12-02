@@ -49,3 +49,12 @@ Cleanup across browser and native storage is not atomic. Errors remain visible i
 ### Shared personal storage infrastructure
 
 The browser learning, recognition and simulator services share an OPFS DuckDB bootstrap and reopen adapter (`wasm::personal_storage::PersonalDatabase`). Recognition and simulator writes use the same typed transaction runner with checked rollback. Domain SQL remains in local `queries.rs` modules. All operations remain serialized through `HistoryLock`; checkpoint and reopened-session verification are retained.
+
+## R723 Learning settings
+
+The Data subtab provides a checkpointed personal DuckDB download (64 MiB maximum), distinct from the Word Sets/exclusions JSON backup. Learning progress wipe is confirmed and clears attempts, games, observations, recognition projections and local course checkpoints. Study-set records and their events, personal collections, preferences and the dictionary remain. Finish/discard saved Practice sessions and close other app windows first. This operation is logical deletion rather than secure physical erasure.
+
+## R724 Word Set storage
+
+Word Sets use localStorage while learning is disabled and the personal DuckDB while learning is enabled. The shared repository serializes transfer and mutation through a browser Web Lock, verifies destination records before switching the preference and removes the old copy only after transfer. A local recovery marker permits retry after interruption; conflicting snapshots are retained rather than merged silently. Backup operations follow the active provider. Exported personal DuckDB snapshots include its Word Sets. Progress-only wipe preserves collections.
+

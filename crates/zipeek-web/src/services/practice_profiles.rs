@@ -173,6 +173,9 @@ impl PracticeProfile {
         {
             return Err("Saved Quick profile contains an Advanced exercise".to_owned());
         }
+        if !self.options.build_hanzi.valid() || !self.options.mosaic.valid() || !self.options.authored.valid() || !self.options.image_vocabulary.valid() || !self.options.narrative_patterns.valid() {
+            return Err("Saved profile has invalid exercise settings".to_owned());
+        }
         if !self.options.sentence_transformation.valid() {
             return Err("Saved profile has an unavailable grammar pattern".to_owned());
         }

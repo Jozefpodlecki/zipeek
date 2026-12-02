@@ -1,5 +1,4 @@
 use zipeek_exercises::definition::definition as exercise_definition;
-use zipeek_exercises::sentence_transformation::pattern_for_seed;
 
 use crate::models::StrokeAssistance;
 use crate::services::word_sets::WordSetId;
@@ -76,8 +75,15 @@ pub(crate) enum PracticeSetupAction {
     SetImageGridSize(u8),
     SetImageCorrectCount(u8),
     SetPassageSentences(u8),
+    SetStoryGaps(u8),
+    SetStoryPinyin(zipeek_exercises::ai_narrative::StoryPinyinVisibility),
+    SetReadingPinyin(bool),
+    SetConversationPinyin(bool),
     SetDialogueTurns(u8),
-    SetNarrativeGrammar(u8),
+    SetNarrativeGrammar(GrammarSelection),
+    SetBuildHanzi(zipeek_exercises::build_hanzi::BuildHanziOptions),
+    SetMosaic(crate::models::MosaicOptions),
+    SetAuthored(crate::models::AuthoredOptions),
     SetMatchingAiGenerated(bool),
     SetMatchingShowPinyin(bool),
     SetMatchingPlayHanziAudio(bool),
@@ -316,15 +322,27 @@ impl Reducible for PracticeSetupFlow {
             PracticeSetupAction::SetPassageSentences(count) => {
                 if (5..=10).contains(&count) {
                     next.exercise_options.narrative.passage_sentences = count;
+                    next.exercise_options.narrative.story_gaps = next.exercise_options.narrative.story_gaps.min(count);
                 }
             }
-            PracticeSetupAction::SetNarrativeGrammar(index) => {
-                if index == 0
-                    || pattern_for_seed(0, index).is_some()
-                {
-                    next.exercise_options.narrative.grammar_pattern_index = index;
+            PracticeSetupAction::SetStoryGaps(count) => {
+                if (2..=6.min(next.exercise_options.narrative.passage_sentences)).contains(&count) {
+                    next.exercise_options.narrative.story_gaps = count;
                 }
             }
+            PracticeSetupAction::SetStoryPinyin(visibility) => {
+                next.exercise_options.narrative.story_pinyin = visibility;
+            }
+            PracticeSetupAction::SetReadingPinyin(enabled) => {
+                next.exercise_options.narrative.reading_pinyin = enabled;
+            }
+            PracticeSetupAction::SetConversationPinyin(enabled) => {
+                next.exercise_options.narrative.conversation_pinyin = enabled;
+            }
+            PracticeSetupAction::SetNarrativeGrammar(patterns) => { if patterns.valid() { next.exercise_options.narrative_patterns = patterns; } }
+            PracticeSetupAction::SetBuildHanzi(options) => { if options.valid() { next.exercise_options.build_hanzi = options; } }
+            PracticeSetupAction::SetMosaic(options) => { if options.valid() { next.exercise_options.mosaic = options; } }
+            PracticeSetupAction::SetAuthored(options) => { if options.valid() { next.exercise_options.authored = options; } }
             PracticeSetupAction::SetDialogueTurns(count) => {
                 if (5..=10).contains(&count) {
                     next.exercise_options.narrative.dialogue_turns = count;

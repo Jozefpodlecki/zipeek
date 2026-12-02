@@ -347,6 +347,7 @@ async fn spawned_server_transports_valid_translation_and_feedback_contracts() {
 async fn spawned_server_transports_narrative_contracts_without_rewriting_them() {
     let story = serde_json::json!({
         "sentences": ["他每天____。", "天气很好。", "她喜欢____。", "大家都很高兴。", "明天是星期日。"],
+        "sentence_pinyin": ["tā měi tiān gōng zuò", "tiān qì hěn hǎo", "tā xǐ huān xué xí", "dà jiā dōu hěn gāo xìng", "míng tiān shì xīng qī rì"],
         "gaps": [{"id":0,"sentence_index":0,"answer":"工作"},{"id":1,"sentence_index":2,"answer":"学习"}],
         "word_bank": ["工作", "学习", "天气"]
     }).to_string();
@@ -663,7 +664,7 @@ async fn check_narrative_contracts(server: &mut ServerProcess, address: SocketAd
                 .messages("natural HSK-level grammar")
         } else if exercise == "story-builder" {
             StoryPlan::new(
-                5,
+                5, 3,
                 &["朋友", "今天", "学习", "昨天", "明天"].map(str::to_owned),
             )
             .expect("test vocabulary")
@@ -701,7 +702,7 @@ async fn check_narrative_contracts(server: &mut ServerProcess, address: SocketAd
                     serde_json::from_str(&raw).map_err(|error| error.to_string()),
                 );
                 let plan = StoryPlan::new(
-                    5,
+                    5, 3,
                     &["朋友", "今天", "学习", "昨天", "明天"].map(str::to_owned),
                 )
                 .expect("test vocabulary");

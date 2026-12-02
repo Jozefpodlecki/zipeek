@@ -1,6 +1,7 @@
 use crate::pages::practice::feedback::ContinueExerciseKind;
 use std::{ops::Deref, rc::Rc};
 use yew::prelude::*;
+use yew_icons::{Icon, IconData};
 use crate::pages::practice::sentence_presentation::{SentenceActions, SentenceActionKind, SentencePrompt as SharedSentencePrompt};
 use zipeek_exercises::sentence_builder::{
     self, BuilderAction, BuilderState, SentencePrompt, TileId, Verdict,
@@ -150,7 +151,7 @@ pub(super) fn sentence_builder_exercise(props: &Props) -> Html {
                 if verdict == Verdict::Incorrect && props.options.retry_incorrect {
                     <ExerciseFeedback verdict={FeedbackVerdict::Incorrect}>
                         <p class="text-sm text-ink">{"Try another order"}</p>
-                        <button type="button" onclick={retry} class="rounded-lg border border-line px-3 py-2 text-sm text-ink hover:bg-surface">{"Try again"}</button>
+                        <button type="button" onclick={retry} title="Try again" aria-label="Try again" class="inline-flex size-11 items-center justify-center rounded-lg border border-line text-ink hover:bg-surface"><Icon data={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" /></button>
                     </ExerciseFeedback>
                 } else {
                     <ExerciseReview

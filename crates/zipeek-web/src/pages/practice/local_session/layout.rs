@@ -7,7 +7,7 @@ use crate::{
 };
 
 use super::super::creature_progress::CreatureProgress;
-use super::{frame::ExerciseFrame, transition::ExerciseTransition};
+use super::{ambient::PracticeAmbientVocabulary, frame::ExerciseFrame, transition::ExerciseTransition};
 
 pub(super) fn render_session_layout(
     snapshot: &Option<Result<PracticeSession, PracticeSessionError>>,
@@ -26,34 +26,26 @@ pub(super) fn render_session_layout(
         Some(Err(_)) => "unavailable".to_owned(),
         None => "restoring".to_owned(),
     };
-    let preparing_next_step = matches!(
-        snapshot,
-        Some(Ok(saved)) if saved.current_step().is_some_and(|step| {
-            matches!(
-                &step.readiness,
-                ExerciseReadiness::NeedsGeneration
-                    | ExerciseReadiness::Queued
-                    | ExerciseReadiness::Generating
-            )
-        })
-    );
     let lifecycle_state = match snapshot {
         None => "restoring",
         Some(Err(_)) => "unavailable",
         Some(Ok(saved)) if saved.is_completed() => "completed",
         Some(Ok(saved)) if saved.current_step().is_some_and(|step| {
-            matches!(&step.readiness, ExerciseReadiness::Queued | ExerciseReadiness::Generating)
+            matches!(&step.readiness, ExerciseReadiness::NeedsGeneration | ExerciseReadiness::Queued | ExerciseReadiness::Generating)
         }) => "preparing",
         Some(Ok(_)) => "active",
     };
     html! {
+        <div class="relative isolate w-full">
+            {if let Some(Ok(saved)) = snapshot {
+                if !saved.is_completed() { html! { <PracticeAmbientVocabulary vocabulary={saved.vocabulary.clone().into_iter().collect::<std::collections::HashMap<_, _>>()} /> } } else { Html::default() }
+            } else { Html::default() }}
         <main
             data-component="local-practice-session-page"
             data-state={lifecycle_state}
-            class={classes!("mx-auto", "flex", "min-h-dvh", "w-full", "max-w-4xl", "flex-col", "px-3", "pb-4", "sm:px-5", "sm:pb-6",
-                if snapshot.is_none() || lifecycle_state == "completed" { "justify-center py-4 sm:py-6" } else { "justify-start pt-[clamp(4rem,12vh,8rem)]" })}
+            class="relative mx-auto flex min-h-dvh w-full max-w-4xl flex-col justify-center px-3 py-4 sm:px-5 sm:py-6"
         >
-            <div class="mb-1 flex min-h-11 w-full items-center justify-center" data-practice-session-toolbar="">
+            <div class="mb-1 flex min-h-24 w-full items-center justify-center" data-practice-session-toolbar="">
                 {if let Some((completed, total, endless)) = progress {
                     html! { <CreatureProgress {completed} {total} {endless} /> }
                 } else { Html::default() }}
@@ -61,7 +53,7 @@ pub(super) fn render_session_layout(
             <div class={layout_classes} data-practice-progress-layout="top">
                 <div class={content_classes}>
                     <div class="practice-round mx-auto w-full max-w-4xl" data-practice-exercise-workspace="">
-                        <ExerciseTransition step_id={transition_step} hold={preparing_next_step}>
+                        <ExerciseTransition step_id={transition_step}>
                             {if let Some(Ok(saved)) = snapshot {
                                 if saved.is_completed() {
                                     content.clone()
@@ -85,5 +77,6 @@ pub(super) fn render_session_layout(
                 </div>
             </div>
         </main>
+        </div>
     }
 }

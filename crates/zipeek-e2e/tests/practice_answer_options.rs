@@ -339,7 +339,7 @@ async fn interrupted_practice_is_resumable(ctx: ScenarioContext) -> HarnessResul
 
     ctx.open_route("/settings").await?;
     let reminder = page_objects::session::reminder(driver).await?;
-    zipeek_e2e::e2e_ensure!(reminder.text().await?.contains("Practice in progress"));
+    zipeek_e2e::e2e_ensure!(reminder.text().await?.contains("Practice paused"));
     page_objects::session::dismiss(driver).await?;
     zipeek_e2e::e2e_ensure!(
         driver

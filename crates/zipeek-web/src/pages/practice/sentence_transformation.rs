@@ -76,7 +76,7 @@ impl yew::Reducible for TransformationUiState {
 #[function_component(TransformationExercise)]
 fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
     let item = &props.item;
-    let size = crate::hooks::use_app_environment().preferences.read().exercise_hanzi_size;
+    let typography = crate::hooks::use_app_environment().preferences.read().exercise_typography();
     let mode = props.mode;
     let state = use_reducer(|| TransformationUiState(TransformationState::new(mode)));
     let selected = &state.selected;
@@ -210,7 +210,7 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
                     <label for="transformation-typed-answer" class="block text-sm font-semibold">{"Your Chinese sentence"}</label>
                     <textarea id="transformation-typed-answer" lang="zh-CN" rows="3" value={typed.to_owned()}
                         oninput={update_typed} disabled={checked} data-transformation-typed-answer=""
-                        placeholder="Type the complete Chinese sentence" class={classes!("w-full rounded-lg border border-line bg-raised p-3 disabled:opacity-70", size.tile_class())} />
+                        placeholder="Type the complete Chinese sentence" class={classes!("w-full", "rounded-lg", "border", "border-line", "bg-raised", "p-3", "disabled:opacity-70", typography.tile())} />
                     <p class="text-xs text-muted">{"Spaces and final punctuation are optional. Other variations must match a generated accepted answer."}</p>
                 </div>
             }}}

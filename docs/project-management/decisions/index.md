@@ -42,6 +42,8 @@ D53-D56 (2026-11-17) approve required AI service availability, locked course til
 
 ## Approved decisions
 
+The [desktop updater and model acquisition decision](process-and-infra.md#desktop-updater-and-model-acquisition-2026-12-02) and its implementation amendment approve the updater, new-version widget, startup/manual checks and current-family model downloads. Source implementation and mocked browser tests do not establish actual installed-update or model-inference acceptance.
+
 | ID | Decision | Approved requirement | Owner document | Group |
 | --- | --- | --- | --- | --- |
 | D01 | Shared crate | Use `zipeek-core` for shared domain/query types. The old `zipseek-core` reference is a typo; implementation and dependency changes remain separate work. | ARCHITECTURE | [foundations](foundations.md#d01-shared-crate) |

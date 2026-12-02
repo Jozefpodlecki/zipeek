@@ -39,3 +39,7 @@ Approved 2026-11-28: Practice Setup automatically discovers a loaded text model 
 ## Sentence exercise typography (R716 WIP)
 
 Settings > Exercises contains Hanzi text size (Small, Normal, Large, Extra large) with a live sentence and tile preview. Apply it to Chinese prompts and tiles in sentence Practice without resizing dictionary entries, English words or navigation. Pinyin visibility is an independent exercise configuration setting. Transform Sentence uses the existing translation drop zone and word bank with icon-only undo/reset/check actions, theme-neutral feedback and keyboard reordering.
+
+## Learning settings (R723)
+
+General controls opt-in and automatic header animal visibility. Progression exposes existing assessment and replay settings; Review selects the evidence shown in Statistics. Data provides icon-only database export and confirmed progress reset. Keep statistics out of these panels; do not expose unimplemented mastery or scheduling controls.

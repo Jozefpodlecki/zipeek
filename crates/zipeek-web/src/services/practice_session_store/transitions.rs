@@ -33,6 +33,7 @@ impl PracticeSession {
         step.started_at.get_or_insert(now);
         step.finished_at = Some(now);
         step.outcome = Some(ExerciseOutcome::Skipped);
+        if let ExerciseReadiness::Failed(failure) = &mut step.readiness { failure.clear_response(); }
         self.commit_advance(next_current, next_revision, upcoming);
         Ok(())
     }

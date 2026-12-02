@@ -23,6 +23,23 @@ cargo make pack-e2e
 
 `e2e-full` first checks WASM, compiles all release E2E targets, then runs the managed Rust/Chrome suites serially. The pack task prepares evidence for review. Browser suites use a managed server, an isolated Chrome profile and scenario-specific artifacts; see [E2E](../../archive-history/audits/e2e.md) and [E2E architecture](../e2e/e2e-architecture.md).
 
+## Desktop updates and model downloads
+
+The [owning workflow](../../architecture/modules/desktop-updates-and-model-downloads.md) separates native transfer/selection tests, IPC contracts, UI state, mocked desktop Chrome and actual installed-app/model acceptance. Run focused checks from the workspace root:
+
+```powershell
+cargo test --locked -p zipeek-app --lib downloads::
+cargo test --locked -p zipeek-app --lib updates::
+cargo test --locked -p zipeek-services --lib maintenance::
+cargo test --locked -p zipeek-web --test desktop_maintenance_state
+cargo check --locked -p zipeek-web --target wasm32-unknown-unknown
+cargo test --locked -p zipeek-e2e --test desktop_maintenance -- --nocapture
+```
+
+Repeat the last command with `ZIPEEK_E2E_MAINTENANCE_PAGES=1` for `/zipeek/`. The Chrome suite asserts hosted-control absence, mocked update download/installation failure/retry, model cancellation/resume/selection, narrow-screen fit and keyboard version dismissal. It does not install an update or fetch model weights. Reset that task-scoped environment variable before unrelated E2E work.
+
+A running desktop app can lock bundled sidecars during native compilation. An isolated compile/test with `TAURI_CONFIG` excluding bundle `externalBin` and `resources` checks Rust behavior without replacing those files; report this override explicitly and do not count it as an installer build. Use the project's DuckDB environment for native tests. Release acceptance still needs an actual signed upgrade, bad-signature rejection, sidecar cleanup/replacement and real model loading/inference.
+
 ## Native Qwen3-TTS synthesis acceptance
 
 The real `/v1/tts` endpoint prefers the local Qwen3-TTS-12Hz-0.6B-CustomVoice model under `models/speech/` over eSpeak, while preserving eSpeak as an optional fallback when the neural checkpoint is absent. This pathway executes the talker, code predictor and neural codec decoder to produce PCM WAV, not test-tone audio. `ZIPEEK_QWEN_TTS_MODEL` overrides the checkpoint path, and `ZIPEEK_TTS_DEVICE` selects `cuda` (default) or `cpu` in the current Candle-native build; `ZIPEEK_STT_DEVICE` defaults to `cpu`. Do not mistake asset preflight for successful inference.

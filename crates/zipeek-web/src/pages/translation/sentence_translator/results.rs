@@ -1,4 +1,5 @@
 use std::iter::once;
+use crate::{components::ListenButton, hooks::use_app_environment};
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -9,6 +10,7 @@ use super::state::TranslationDirection;
 #[derive(Properties, PartialEq)]
 pub(super) struct TranslationResultsProps {
     pub direction: TranslationDirection,
+    pub source: String,
     pub result: String,
     pub analysis: Option<SentenceAnalysis>,
     pub busy: bool,
@@ -18,10 +20,18 @@ pub(super) struct TranslationResultsProps {
 
 #[function_component(TranslationResults)]
 pub(super) fn translation_results(props: &TranslationResultsProps) -> Html {
+    let typography = use_app_environment().preferences.read().exercise_typography();
     if props.result.is_empty() && !props.busy {
         return Html::default();
     }
 
+    let chinese = if props.direction == TranslationDirection::ChineseToEnglish { &props.source } else { &props.result };
+    let pinyin = props.analysis.as_ref().and_then(|analysis| aligned_pinyin(chinese, analysis));
+    let copy_sentence = {
+        let on_copy = props.on_copy.clone();
+        let chinese = chinese.to_owned();
+        Callback::from(move |_: MouseEvent| on_copy.emit(chinese.clone()))
+    };
     let heading = if props.direction == TranslationDirection::EnglishToChinese {
         "Chinese translations"
     } else {
@@ -72,7 +82,7 @@ pub(super) fn translation_results(props: &TranslationResultsProps) -> Html {
                                     {index + 1}
                                 </span>
                                 <p
-                                    class="min-w-0 flex-1 whitespace-pre-wrap break-words text-sm leading-6"
+                                    class={classes!("min-w-0", "flex-1", "whitespace-pre-wrap", "break-words", if props.direction == TranslationDirection::EnglishToChinese { typography.tile() } else { classes!("text-sm", "leading-6") })}
                                 >
                                     {text.to_owned()}
                                 </p>
@@ -117,6 +127,17 @@ pub(super) fn translation_results(props: &TranslationResultsProps) -> Html {
             aria-busy={props.busy.to_string()}
             class="min-w-0 rounded-2xl border border-line bg-surface p-4 sm:p-5"
         >
+            if !props.busy && !chinese.is_empty() {
+                <div class="mb-4 space-y-2 rounded-xl border border-line bg-raised p-4 text-center" data-sentence-bilingual="">
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                        <p lang="zh-Hans" class={classes!(typography.prompt(), "font-semibold", "break-words")}>{chinese}</p>
+                        <ListenButton hanzi={chinese.to_owned()} compact=true />
+                        <button type="button" onclick={copy_sentence} aria-label="Copy Chinese sentence" title="Copy Chinese sentence" class="rounded-lg p-2 text-muted hover:bg-surface"><Icon data={IconData::LUCIDE_COPY} width="17px" /></button>
+                    </div>
+                    if let Some(pinyin) = pinyin { <p lang="zh-Latn" class="text-sm text-muted">{pinyin}</p> }
+                    <p class="text-sm text-muted">{if props.direction == TranslationDirection::ChineseToEnglish { &props.result } else { &props.source }}</p>
+                </div>
+            }
             <div
                 class="mb-4 flex items-center justify-between gap-2"
             >
@@ -138,4 +159,19 @@ pub(super) fn translation_results(props: &TranslationResultsProps) -> Html {
             </p>
         </section>
     }
+}
+
+fn aligned_pinyin(chinese: &str, analysis: &SentenceAnalysis) -> Option<String> {
+    let mut rest = chinese.trim();
+    let mut readings = Vec::new();
+    for word in &analysis.vocabulary {
+        rest = rest.trim_start_matches(|ch: char| ch.is_whitespace() || "，。！？；：、,.!?;:（）()《》“”‘’".contains(ch));
+        if word.hanzi.is_empty() || word.pinyin.trim().is_empty() { return None; }
+        rest = rest.strip_prefix(word.hanzi.as_str())?;
+        readings.push(word.pinyin.as_str());
+    }
+    if readings.is_empty() || !rest.chars().all(|ch| ch.is_whitespace() || "，。！？；：、,.!?;:（）()《》“”‘’".contains(ch)) {
+        return None;
+    }
+    Some(readings.join(" "))
 }

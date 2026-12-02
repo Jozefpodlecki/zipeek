@@ -20,13 +20,8 @@ impl ExerciseDefinition for VocabularyDefinition {
         let on_hanzi_ready_change = context.on_hanzi_ready_change.clone();
         let options = match step.exercise_id.as_str() {
             "word-mosaics" => {
-                if !matches!(
-                    saved.exercise_configurations.get(&step.configuration_id),
-                    Some(ExerciseConfiguration::WordMosaics(_))
-                ) {
-                    return html! { <p role="alert">{"Word Mosaics configuration is missing or invalid."}</p> };
-                }
-                VocabularyExerciseOptions::WordMosaics
+                let Some(ExerciseConfiguration::WordMosaics(options)) = saved.exercise_configurations.get(&step.configuration_id) else { return html! { <p role="alert">{"Word Mosaics configuration missing"}</p> }; };
+                VocabularyExerciseOptions::WordMosaics(options.0)
             }
             "type" | "character-builder" => {
                 let config = saved.exercise_configurations.get(&step.configuration_id);

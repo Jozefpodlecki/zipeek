@@ -159,6 +159,63 @@ impl ExerciseHanziSize {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ExerciseHanziSpacing {
+    #[default]
+    Normal,
+    Relaxed,
+    Wide,
+    ExtraWide,
+}
+
+impl ExerciseHanziSpacing {
+    pub(crate) const ALL: [(Self, &'static str); 4] = [(Self::Normal, "Normal"), (Self::Relaxed, "Relaxed"), (Self::Wide, "Wide"), (Self::ExtraWide, "Extra wide")];
+    pub(crate) const fn class(self) -> &'static str {
+        match self { Self::Normal => "tracking-normal", Self::Relaxed => "tracking-[0.05em]", Self::Wide => "tracking-[0.10em]", Self::ExtraWide => "tracking-[0.18em]" }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct ExerciseTypography {
+    pub size: ExerciseHanziSize,
+    pub spacing: ExerciseHanziSpacing,
+}
+
+impl ExerciseTypography {
+    pub(crate) fn prompt(self) -> yew::prelude::Classes {
+        yew::classes!(self.size.prompt_class(), self.spacing.class(), "leading-relaxed")
+    }
+    pub(crate) fn tile(self) -> yew::prelude::Classes {
+        yew::classes!(self.size.tile_class(), self.spacing.class(), "leading-relaxed")
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ReviewFocus {
+    #[default]
+    All,
+    Practice,
+    Recognition,
+}
+
+impl ReviewFocus {
+    pub(crate) const ALL: [(Self, &'static str); 3] = [
+        (Self::All, "All evidence"),
+        (Self::Practice, "Mistakes and practice"),
+        (Self::Recognition, "Recognition and retention"),
+    ];
+
+    pub(crate) const fn includes_practice(self) -> bool {
+        matches!(self, Self::All | Self::Practice)
+    }
+
+    pub(crate) const fn includes_recognition(self) -> bool {
+        matches!(self, Self::All | Self::Recognition)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct Preferences {
@@ -168,10 +225,13 @@ pub(crate) struct Preferences {
     pub font: String,
     pub character_size: String,
     pub exercise_hanzi_size: ExerciseHanziSize,
+    pub exercise_hanzi_spacing: ExerciseHanziSpacing,
+    pub ambient_practice_vocabulary: bool,
     pub matching_autoplay: bool,
     pub matching_mistake_tolerance: u8,
     pub hanzi_animation_speed: HanziAnimationSpeed,
     pub learning_history_enabled: bool,
+    pub review_focus: ReviewFocus,
     pub hidden_drawer_items: Vec<String>,
     pub hsk_defaults: HskPreferences,
     pub image_server_url: Option<String>,
@@ -188,10 +248,13 @@ impl Default for Preferences {
             font: "system".to_owned(),
             character_size: "normal".to_owned(),
             exercise_hanzi_size: ExerciseHanziSize::default(),
+            exercise_hanzi_spacing: ExerciseHanziSpacing::default(),
+            ambient_practice_vocabulary: false,
             matching_autoplay: false,
             matching_mistake_tolerance: 0,
             hanzi_animation_speed: HanziAnimationSpeed::Normal,
             learning_history_enabled: false,
+            review_focus: ReviewFocus::default(),
             hidden_drawer_items: Vec::new(),
             hsk_defaults: HskPreferences::default(),
             image_server_url: None,
@@ -202,6 +265,10 @@ impl Default for Preferences {
 }
 
 impl Preferences {
+    pub(crate) fn exercise_typography(&self) -> ExerciseTypography {
+        ExerciseTypography { size: self.exercise_hanzi_size, spacing: self.exercise_hanzi_spacing }
+    }
+
     pub fn parse(json: &str) -> Result<Self, serde_json::Error> {
         serde_json::from_str(json)
     }
@@ -286,6 +353,8 @@ mod tests {
             preset: "maple".into(),
             matching_autoplay: true,
             exercise_hanzi_size: ExerciseHanziSize::ExtraLarge,
+            exercise_hanzi_spacing: ExerciseHanziSpacing::Wide,
+            review_focus: ReviewFocus::Recognition,
             learning_history_enabled: true,
             image_server_url: Some("http://localhost:1431".into()),
             ..Preferences::default()

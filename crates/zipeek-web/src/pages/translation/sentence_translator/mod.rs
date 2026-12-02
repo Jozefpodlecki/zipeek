@@ -1,10 +1,14 @@
 use wasm_bindgen_futures::JsFuture;
 mod controls;
+mod generation;
 mod insights;
 mod results;
 mod state;
 
-use crate::hooks::use_word_query_service;
+use crate::hooks::{use_query_params, use_word_query_service};
+use crate::models::grammar_selection::GrammarSelection;
+use generation::{GenerationControls, TargetWord};
+use yew_icons::{Icon, IconData};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::{HtmlTextAreaElement, KeyboardEvent};
 use yew::prelude::*;
@@ -52,15 +56,89 @@ mod translation_error_tests {
     }
 }
 
-#[function_component(SentenceTranslatorPage)]
-pub fn sentence_translator_page() -> Html {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SentenceMode { Translate, Generate, Analyse }
+
+#[function_component(SentencesPage)]
+pub fn sentences_page() -> Html {
+    let params = use_query_params();
+    let target = TargetWord {
+        hanzi: params.get("word").filter(|value| value.chars().count() <= 32).cloned().unwrap_or_default(),
+        pinyin: params.get("pinyin").filter(|value| value.chars().count() <= 128).cloned().unwrap_or_default(),
+        meaning: params.get("meaning").filter(|value| value.chars().count() <= 1000).cloned().unwrap_or_default(),
+    };
+    let grammar = params.get("grammar").and_then(|value| value.parse::<u16>().ok()).map(|id| GrammarSelection::default().toggle(id)).unwrap_or_default();
+    let source = params.get("source").filter(|value| value.chars().count() <= 4000).cloned().unwrap_or_default();
+    let mode = match params.get("mode").map(String::as_str) {
+        Some("analyse") => SentenceMode::Analyse,
+        Some("generate") => SentenceMode::Generate,
+        Some("translate") => SentenceMode::Translate,
+        _ if !target.hanzi.is_empty() || !grammar.all() => SentenceMode::Generate,
+        _ => SentenceMode::Translate,
+    };
+    let key = format!("{:?}|{}|{}|{}|{}|{}", params.get("mode"), target.hanzi, target.pinyin, target.meaning, params.get("grammar").map(String::as_str).unwrap_or_default(), source);
+    html! { <main data-component="sentences-page" class="w-full min-w-0"><SentenceWorkspace key={key} initial_mode={mode} initial_target={target} initial_grammar={grammar} initial_source={source} /></main> }
+}
+
+#[derive(Properties, PartialEq)]
+struct SentenceWorkspaceProps {
+    initial_mode: SentenceMode,
+    initial_target: TargetWord,
+    initial_grammar: GrammarSelection,
+    initial_source: String,
+}
+
+#[function_component(SentenceWorkspace)]
+fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
     let ai_client = use_app_environment().ai;
     let environment = use_app_environment();
     let word_queries = use_word_query_service();
-    let state = use_reducer(TranslatorState::default);
+    let mode = use_state(|| props.initial_mode);
+    let target = use_state(|| props.initial_target.clone());
+    let grammar = use_state(|| props.initial_grammar);
+    let complexity = use_state(|| "natural");
+    let state = use_reducer(|| {
+        let mut state = TranslatorState::default();
+        state.source = props.initial_source.clone();
+        if props.initial_mode != SentenceMode::Translate {
+            state.direction = TranslationDirection::ChineseToEnglish;
+        }
+        state
+    });
     let generation = use_mut_ref(|| 0_u64);
     let copy_generation = use_mut_ref(|| 0_u64);
     let configured = ai_client.configuration();
+    let on_target = {
+        let target = target.clone();
+        let state = state.clone();
+        let generation = generation.clone();
+        Callback::from(move |value: TargetWord| {
+            *generation.borrow_mut() += 1;
+            target.set(value);
+            state.dispatch(TranslatorAction::Clear);
+        })
+    };
+    let on_grammar = {
+        let grammar = grammar.clone();
+        let state = state.clone();
+        let generation = generation.clone();
+        Callback::from(move |value: GrammarSelection| {
+            *generation.borrow_mut() += 1;
+            grammar.set(value);
+            state.dispatch(TranslatorAction::Clear);
+        })
+    };
+    let on_complexity = {
+        let complexity = complexity.clone();
+        let state = state.clone();
+        let generation = generation.clone();
+        Callback::from(move |value: &'static str| {
+            *generation.borrow_mut() += 1;
+            complexity.set(value);
+            state.dispatch(TranslatorAction::Clear);
+        })
+    };
+
 
     let on_source = {
         let state = state.clone();
@@ -87,12 +165,18 @@ pub fn sentence_translator_page() -> Html {
         let word_queries = word_queries.clone();
         let state = state.clone();
         let generation = generation.clone();
+        let mode = *mode;
+        let target = (*target).clone();
+        let grammar = *grammar;
+        let complexity = *complexity;
+        let model_ready = !configured.model.trim().is_empty();
         Callback::from(move |_: ()| {
-            if state.busy || state.source.trim().is_empty() {
+            if state.busy || !model_ready || (mode != SentenceMode::Generate && state.source.trim().is_empty())
+                || (mode == SentenceMode::Generate && target.hanzi.is_empty() && grammar.all()) {
                 return;
             }
             let input = state.source.clone();
-            let direction = state.direction.code().to_owned();
+            let direction = if mode == SentenceMode::Translate { state.direction.code() } else { "zh-en" }.to_owned();
             let ticket = {
                 let mut current = generation.borrow_mut();
                 *current += 1;
@@ -104,7 +188,45 @@ pub fn sentence_translator_page() -> Html {
             let generation = generation.clone();
             let word_queries = word_queries.clone();
             let ai_client = ai_client.clone();
+            let target = target.clone();
             spawn_local(async move {
+                let input = if mode == SentenceMode::Generate {
+                    state.dispatch(TranslatorAction::Progress { phase: "Generating example sentence".to_owned(), received_chars: 0 });
+                    let chosen = if grammar.all() {
+                        None
+                    } else {
+                        match word_queries.grammar_catalogue().await {
+                            Ok(rows) => {
+                                if *generation.borrow() != ticket { return; }
+                                let effective = rows.into_iter().filter(|row| grammar.contains(row.id)).collect::<Vec<_>>();
+                                if effective.is_empty() {
+                                    state.dispatch(TranslatorAction::Fail("No selected grammar patterns are available.".to_owned()));
+                                    return;
+                                }
+                                effective.get((ticket as usize) % effective.len()).cloned()
+                            }
+                            Err(error) => {
+                                if *generation.borrow() == ticket { state.dispatch(TranslatorAction::Fail(error.to_string())); }
+                                return;
+                            }
+                        }
+                    };
+                    let result = ai_client.generate_sentence(&target.hanzi, &target.pinyin, &target.meaning, complexity,
+                        chosen.as_ref().map(|row| (row.label.as_str(), row.explanation.as_str()))).await;
+                    if *generation.borrow() != ticket { return; }
+                    match result {
+                        Ok(sentence) => {
+                            state.dispatch(TranslatorAction::GeneratedSource(sentence.clone()));
+                            sentence
+                        }
+                        Err(error) => {
+                            state.dispatch(TranslatorAction::Fail(error));
+                            return;
+                        }
+                    }
+                } else {
+                    input
+                };
                 let response = ai_client
                     .translate_and_analyze_with_progress(
                         &input,
@@ -192,7 +314,6 @@ pub fn sentence_translator_page() -> Html {
             let generation = generation.clone();
             let copy_generation = copy_generation.clone();
             state.dispatch(TranslatorAction::CopyStatus("Copying…".to_owned()));
-            let ai_client = ai_client.clone();
             spawn_local(async move {
                 let message = JsFuture::from(clipboard.write_text(&text))
                     .await
@@ -266,7 +387,29 @@ pub fn sentence_translator_page() -> Html {
             data-state={if state.busy { "translating" } else if !state.error.is_empty() { "error" } else if !state.result.is_empty() { "ready" } else { "idle" }}
             class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-4 px-3 py-5 sm:px-5"
         >
+            <header class="flex items-center gap-2"><Icon data={IconData::LUCIDE_FILE_TEXT} width="22px" /><h1 class="text-xl font-semibold">{"Sentences"}</h1></header>
+            <nav aria-label="Sentence tools" class="grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1">
+                {for [(SentenceMode::Translate, "Translate", IconData::LUCIDE_LANGUAGES), (SentenceMode::Generate, "Generate", IconData::LUCIDE_WAND_2), (SentenceMode::Analyse, "Analyse", IconData::LUCIDE_SEARCH)].into_iter().map(|(value, label, icon)| {
+                    let mode = mode.clone();
+                    let selected = *mode == value;
+                    let state = state.clone();
+                    let generation = generation.clone();
+                    let onclick = Callback::from(move |_: MouseEvent| {
+                        if *mode == value { return; }
+                        *generation.borrow_mut() += 1;
+                        mode.set(value);
+                        state.dispatch(TranslatorAction::Clear);
+                        state.dispatch(TranslatorAction::SetDirection(if value == SentenceMode::Translate { TranslationDirection::EnglishToChinese } else { TranslationDirection::ChineseToEnglish }));
+                    });
+                    html! { <button type="button" {onclick} aria-pressed={selected.to_string()} class={classes!("flex", "min-h-10", "items-center", "justify-center", "gap-2", "rounded-lg", "text-sm", if selected { "bg-accent-soft text-ink" } else { "text-muted hover:bg-raised" })}><Icon data={icon} width="17px" />{label}</button> }
+                })}
+            </nav>
+            if *mode == SentenceMode::Generate {
+                <GenerationControls target={(*target).clone()} grammar={*grammar} complexity={*complexity} busy={state.busy} model_ready={!configured.model.trim().is_empty()}
+                    {on_target} {on_grammar} {on_complexity} on_submit={on_translate.reform(|_: MouseEvent| ())} />
+            } else {
             <TranslatorControls
+                analyse_only={*mode == SentenceMode::Analyse}
                 direction={state.direction.clone()}
                 source={state.source.clone()}
                 busy={state.busy}
@@ -277,10 +420,15 @@ pub fn sentence_translator_page() -> Html {
                 on_clear={on_clear}
                 on_submit={on_translate.reform(|_: MouseEvent| ())}
             />
+            }
+            if *mode == SentenceMode::Generate && !state.source.is_empty() && state.result.is_empty() && !state.busy {
+                <section class="rounded-xl border border-line bg-surface p-4 space-y-2"><p class="text-xs text-muted">{"Generated sentence (analysis unavailable)"}</p><p lang="zh-Hans" class={environment.preferences.read().exercise_typography().prompt()}>{&state.source}</p></section>
+            }
             {translation_error_message}
             {translation_progress_indicator}
             <TranslationResults
                 direction={state.direction.clone()}
+                source={state.source.clone()}
                 result={state.result.clone()}
                 analysis={state.analysis.clone()}
                 busy={state.busy}

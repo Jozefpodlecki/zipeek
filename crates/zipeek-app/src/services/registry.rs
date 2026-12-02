@@ -1,6 +1,6 @@
+use super::ownership::RecoveredProcess;
 use std::io::Result as IoResult;
 use std::sync::MutexGuard;
-use super::ownership::RecoveredProcess;
 
 use super::{ServiceError, health::health_ready, ownership};
 use serde::Serialize;
@@ -175,6 +175,7 @@ pub(super) struct Registry {
 
 #[derive(Default)]
 pub(super) struct ServicesInner {
+    pub(super) models: std::sync::Mutex<HashMap<String, std::path::PathBuf>>,
     pub(super) registry: Mutex<Registry>,
     pub(super) closing: AtomicBool,
 }
@@ -185,6 +186,7 @@ pub struct NativeServices(pub(super) Arc<ServicesInner>);
 impl Default for NativeServices {
     fn default() -> Self {
         Self(Arc::new(ServicesInner {
+            models: Mutex::new(HashMap::new()),
             registry: Mutex::new(Registry::default()),
             closing: AtomicBool::new(false),
         }))

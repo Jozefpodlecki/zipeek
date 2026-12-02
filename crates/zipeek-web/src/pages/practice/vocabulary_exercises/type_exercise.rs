@@ -30,6 +30,7 @@ pub(super) struct TypeExerciseProps {
 
 #[function_component(TypeExercise)]
 pub(super) fn type_exercise(props: &TypeExerciseProps) -> Html {
+    let typography = crate::hooks::use_app_environment().preferences.read().exercise_typography();
     let answer = use_reducer(AnswerState::default);
     let input = use_state(String::new);
     let reviewed = matches!(answer.phase, AnswerPhase::Reviewed { .. });
@@ -127,12 +128,13 @@ pub(super) fn type_exercise(props: &TypeExerciseProps) -> Html {
             data-prompt-kind={props.options.prompt_kind.id()}
         >
             <ExerciseSurface icon={InstructionIcon::Exercise("type")} instruction={format!("Type the {} for the displayed cue.", label.to_lowercase())}>
-                <p class="text-5xl font-semibold" lang={if props.options.prompt_kind == crate::models::TypePromptKind::Hanzi {"zh-Hans"} else if props.options.prompt_kind == crate::models::TypePromptKind::Pinyin {"zh-Latn-pinyin"} else {"en"}}>{prompt}</p>
+                <p class={classes!("font-semibold", if props.options.prompt_kind == crate::models::TypePromptKind::Hanzi { typography.prompt() } else { classes!("text-5xl") })} lang={if props.options.prompt_kind == crate::models::TypePromptKind::Hanzi {"zh-Hans"} else if props.options.prompt_kind == crate::models::TypePromptKind::Pinyin {"zh-Latn-pinyin"} else {"en"}}>{prompt}</p>
                 <label for="type-answer" class="block text-left text-sm font-semibold">{label}</label>
                 <ChineseTextInput
                     id="type-answer"
                     aria_label={label}
                     {mode}
+                    class={if mode == ChineseInputMode::Hanzi { typography.tile() } else { Classes::new() }}
                     value={(*input).clone()}
                     on_change={on_input}
                     on_commit={Some(on_commit)}

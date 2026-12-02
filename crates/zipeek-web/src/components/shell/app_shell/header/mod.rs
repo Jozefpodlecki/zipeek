@@ -75,7 +75,9 @@ pub(super) fn shell_header(props: &ShellHeaderProps) -> Html {
                         </Link<Route>>
                     </span>
                 </div>
-                <div class="min-w-0 flex-1 px-1 sm:px-3 lg:px-7"><HeaderDragon recording_enabled={props.recording_enabled} /></div>
+                <div class="min-w-0 flex-1 px-1 sm:px-3 lg:px-7">
+                    if props.recording_enabled { <HeaderDragon /> }
+                </div>
                 <div
                     class="flex shrink-0 items-center gap-3"
                 >

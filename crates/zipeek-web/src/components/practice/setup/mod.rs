@@ -1,5 +1,5 @@
 pub(crate) mod builder;
-mod exercise_settings;
+pub(crate) mod exercise_settings;
 pub(crate) mod exercise_stage_tabs;
 pub(crate) mod exercises_panel;
 pub(crate) mod flow_navigation;

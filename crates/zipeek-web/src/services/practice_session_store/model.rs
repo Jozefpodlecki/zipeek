@@ -20,7 +20,7 @@ pub(crate) enum ExerciseReadiness {
     NeedsGeneration,
     Queued,
     Generating,
-    Failed(String),
+    Failed(crate::services::practice_generated::GenerationFailure),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -74,31 +74,31 @@ impl Default for SentenceTranslationConfiguration {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct StoryBuilderConfiguration(pub NarrativeSettings);
+pub(crate) struct StoryBuilderConfiguration(pub NarrativeSettings, #[serde(default)] pub crate::models::grammar_selection::GrammarSelection);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct ReadingComprehensionConfiguration(pub NarrativeSettings);
+pub(crate) struct ReadingComprehensionConfiguration(pub NarrativeSettings, #[serde(default)] pub crate::models::grammar_selection::GrammarSelection);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct ConversationPracticeConfiguration(pub NarrativeSettings);
+pub(crate) struct ConversationPracticeConfiguration(pub NarrativeSettings, #[serde(default)] pub crate::models::grammar_selection::GrammarSelection);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct SpeakingConfiguration;
+pub(crate) struct SpeakingConfiguration(pub crate::models::AuthoredOptions);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct CharacterHuntConfiguration;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct WordMosaicsConfiguration;
+pub(crate) struct WordMosaicsConfiguration(pub crate::models::MosaicOptions);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct FillBlankConfiguration;
+pub(crate) struct FillBlankConfiguration(pub crate::models::AuthoredOptions);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct AudioDictationConfiguration;
+pub(crate) struct AudioDictationConfiguration(pub crate::models::AuthoredOptions);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct SpotMistakeConfiguration;
+pub(crate) struct SpotMistakeConfiguration(pub crate::models::AuthoredOptions);
 
 #[cfg(debug_assertions)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -114,7 +114,7 @@ pub(crate) enum ExerciseConfiguration {
     ImageVocabulary(ImageVocabularyOptions),
     TypeExercise(TypeExerciseOptions),
     WriteHanzi(WriteHanziOptions),
-    BuildHanzi,
+    BuildHanzi(zipeek_exercises::build_hanzi::BuildHanziOptions),
     ListeningChoice(ListeningChoiceOptions),
     Matching(MatchingConfiguration),
     MultipleChoice(MultipleChoiceConfiguration),
@@ -134,6 +134,15 @@ pub(crate) enum ExerciseConfiguration {
 }
 
 impl ExerciseConfiguration {
+    pub(crate) fn narrative_settings(&self) -> Option<NarrativeSettings> {
+        match self {
+            Self::StoryBuilder(settings) => Some(settings.0),
+            Self::ReadingComprehension(settings) => Some(settings.0),
+            Self::ConversationPractice(settings) => Some(settings.0),
+            _ => None,
+        }
+    }
+
     pub fn for_exercise(exercise_id: &str) -> Self {
         match exercise_id {
             #[cfg(debug_assertions)]
@@ -141,7 +150,7 @@ impl ExerciseConfiguration {
             "character-builder" => Self::CharacterBuilder(CharacterBuilderOptions::default()),
             "sentence-builder" => Self::SentenceBuilder(SentenceBuilderOptions::default()),
             "type" => Self::TypeExercise(TypeExerciseOptions::default()),
-            "build-hanzi" => Self::BuildHanzi,
+            "build-hanzi" => Self::BuildHanzi(Default::default()),
             "write-hanzi" => Self::WriteHanzi(WriteHanziOptions::default()),
             "listening-choice" => Self::ListeningChoice(ListeningChoiceOptions::default()),
             "image-vocabulary" => Self::ImageVocabulary(ImageVocabularyOptions::default()),
@@ -150,16 +159,16 @@ impl ExerciseConfiguration {
             "sentence-transformation" => {
                 Self::SentenceTransformation(SentenceTransformationOptions::default())
             }
-            "story-builder" => Self::StoryBuilder(StoryBuilderConfiguration(NarrativeSettings::default())),
-            "reading-comprehension" => Self::ReadingComprehension(ReadingComprehensionConfiguration(NarrativeSettings::default())),
-            "conversation-practice" => Self::ConversationPractice(ConversationPracticeConfiguration(NarrativeSettings::default())),
+            "story-builder" => Self::StoryBuilder(StoryBuilderConfiguration(NarrativeSettings::default(), Default::default())),
+            "reading-comprehension" => Self::ReadingComprehension(ReadingComprehensionConfiguration(NarrativeSettings::default(), Default::default())),
+            "conversation-practice" => Self::ConversationPractice(ConversationPracticeConfiguration(NarrativeSettings::default(), Default::default())),
             "sentence-translation" => Self::SentenceTranslation(SentenceTranslationConfiguration::default()),
-            "speaking" => Self::Speaking(SpeakingConfiguration),
+            "speaking" => Self::Speaking(SpeakingConfiguration::default()),
             "character-hunt" => Self::CharacterHunt(CharacterHuntConfiguration),
-            "word-mosaics" => Self::WordMosaics(WordMosaicsConfiguration),
-            "fill-blank" => Self::FillBlank(FillBlankConfiguration),
-            "audio-dictation" => Self::AudioDictation(AudioDictationConfiguration),
-            "spot-mistake" => Self::SpotMistake(SpotMistakeConfiguration),
+            "word-mosaics" => Self::WordMosaics(WordMosaicsConfiguration::default()),
+            "fill-blank" => Self::FillBlank(FillBlankConfiguration::default()),
+            "audio-dictation" => Self::AudioDictation(AudioDictationConfiguration::default()),
+            "spot-mistake" => Self::SpotMistake(SpotMistakeConfiguration::default()),
             _ => panic!("Unknown exercise ID: {exercise_id}"),
         }
     }

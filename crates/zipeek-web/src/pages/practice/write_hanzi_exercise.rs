@@ -41,6 +41,7 @@ impl CompletionGate {
 
 #[function_component(WriteHanziExercise)]
 pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
+    let typography = crate::hooks::use_app_environment().preferences.read().exercise_typography();
     let word_queries = use_word_query_service();
     let loaded = use_state(|| None::<(u64, HashMap<String, String>, Result<Vec<Word>, String>)>);
     let character_index = use_state(|| 0usize);
@@ -141,7 +142,7 @@ pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
             <ExerciseSurface icon={InstructionIcon::Exercise("write-hanzi")} instruction="Write the displayed Chinese character.">
                 <header class="space-y-2" data-writing-word-prompt="">
                 <div class="flex flex-wrap items-center gap-2">
-                    <p class="text-2xl font-bold" lang="zh-Hans">{word.simplified.clone()}</p>
+                    <p class={classes!("font-bold", typography.prompt())} lang="zh-Hans">{word.simplified.clone()}</p>
                     if props.options.playable_audio {
                         <ListenButton hanzi={word.simplified.clone()} compact=true />
                     }

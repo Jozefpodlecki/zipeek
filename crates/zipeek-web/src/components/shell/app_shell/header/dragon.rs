@@ -9,13 +9,8 @@ use yew::prelude::*;
 
 use crate::hooks::use_app_environment;
 
-#[derive(Properties, PartialEq)]
-pub(super) struct HeaderDragonProps {
-    pub recording_enabled: bool,
-}
-
 #[function_component(HeaderDragon)]
-pub(super) fn header_dragon(props: &HeaderDragonProps) -> Html {
+pub(super) fn header_dragon() -> Html {
     let open = use_state(|| false);
     let root = use_node_ref();
     let environment = use_app_environment();
@@ -115,11 +110,7 @@ pub(super) fn header_dragon(props: &HeaderDragonProps) -> Html {
                 )}>
                 <strong class="block font-semibold text-ink">{"Dragon progress unavailable"}</strong>
                 <p class="mt-1 text-muted">{"Verified pedagogical evidence will power this indicator once connected."}</p>
-                <p class="mt-1 text-muted">{if props.recording_enabled {
-                    "Practice history saving: on"
-                } else {
-                    "Practice history saving: off or unavailable"
-                }}</p>
+                <p class="mt-1 text-muted">{"Learning history enabled"}</p>
             </div>
         </div>
     }

@@ -1,10 +1,8 @@
-use super::widgets::{ConfigButton, ConfigLayout, ConfigNumberPicker, ConfigOptionGroup, ConfigPanel, ConfigSection, PanelMarker};
-use std::iter::once;
-
-use zipeek_exercises::sentence_transformation::pattern_for_seed;
+use super::widgets::{ConfigNumberPicker, ConfigPanel, ConfigRadio, ConfigSwitch, PanelMarker};
+use super::grammar_picker::GrammarPatternPicker;
 
 use yew::prelude::*;
-use zipeek_exercises::ai_narrative::NarrativeSettings;
+use zipeek_exercises::ai_narrative::{NarrativeSettings, StoryPinyinVisibility};
 
 use crate::reducers::practice_setup_flow::PracticeSetupAction;
 
@@ -12,6 +10,7 @@ use crate::reducers::practice_setup_flow::PracticeSetupAction;
 pub(super) struct NarrativeSettingsProps {
     pub exercise_id: &'static str,
     pub settings: NarrativeSettings,
+    pub patterns: crate::models::grammar_selection::GrammarSelection,
     pub on_action: Callback<PracticeSetupAction>,
 }
 
@@ -29,14 +28,24 @@ pub(super) fn narrative_settings(props: &NarrativeSettingsProps) -> Html {
             <ConfigNumberPicker label={if dialogue { "Dialogue rounds" } else { "Passage sentences" }}
                 description={if dialogue { "Choose 5 to 10 conversational turns." } else { "Generate a multiline passage of 5 to 10 complete sentences." }}
                 min={5u8} max={10u8} selected={value} on_change={on_count} />
-            <ConfigSection label="Grammar focus">
-                <ConfigOptionGroup layout={ConfigLayout::Segments}>
-                    {for once((0_u8, "Automatic".to_owned())).chain((1..=3).filter_map(|i| pattern_for_seed(0, i).map(|pattern| (i, pattern.to_owned())))).map(|(index, label)| {
-                        let on_select = props.on_action.reform(move |()| PracticeSetupAction::SetNarrativeGrammar(index));
-                        html! { <ConfigButton key={index} id={index.to_string()} label={label} selected={props.settings.grammar_pattern_index == index} compact={true} {on_select} /> }
-                    })}
-                </ConfigOptionGroup>
-            </ConfigSection>
+            if props.exercise_id == "story-builder" {
+                <ConfigNumberPicker label="Missing words" min={2u8} max={6u8.min(props.settings.passage_sentences)} selected={props.settings.story_gaps} on_change={props.on_action.reform(PracticeSetupAction::SetStoryGaps)} />
+                <fieldset class="min-w-0 space-y-2"><legend class="text-sm font-medium">{"Show pinyin"}</legend>
+                    <div class="flex flex-wrap gap-1 rounded-lg border border-line bg-raised p-1">
+                        {for StoryPinyinVisibility::ALL.into_iter().enumerate().map(|(index, (visibility, label))| {
+                            let on_select = props.on_action.reform(move |()| PracticeSetupAction::SetStoryPinyin(visibility));
+                            html! { <ConfigRadio name="story-pinyin" id={index.to_string()} {label} checked={props.settings.story_pinyin == visibility} {on_select} compact=true /> }
+                        })}
+                    </div>
+                </fieldset>
+            }
+            if props.exercise_id == "reading-comprehension" {
+                <ConfigSwitch label="Show pinyin beneath passage sentences" checked={props.settings.reading_pinyin} on_change={props.on_action.reform(PracticeSetupAction::SetReadingPinyin)} />
+            }
+            if dialogue {
+                <ConfigSwitch label="Show speaker pinyin" checked={props.settings.conversation_pinyin} on_change={props.on_action.reform(PracticeSetupAction::SetConversationPinyin)} />
+            }
+            <GrammarPatternPicker selected={props.patterns} on_change={props.on_action.reform(PracticeSetupAction::SetNarrativeGrammar)}/>
         </ConfigPanel>
     }
 }

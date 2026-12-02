@@ -20,36 +20,70 @@ use web_sys::{Document, Navigator, Storage};
 
 pub use backup::Category as PersonalCategory;
 pub use error::PersonalDataError;
+pub(crate) use files::download_learning_database;
 use storage::PersonalStorage;
+use crate::services::word_sets_repository::WordSetRepository;
+use crate::services::word_sets::UserWordSet;
 pub(crate) use opfs::{OpfsEntry, OpfsStore};
 
 #[derive(Clone)]
 pub struct PersonalDataService {
     storage: PersonalStorage,
+    word_sets: WordSetRepository,
     document: Document,
     opfs: OpfsStore,
 }
 
 impl PersonalDataService {
-    pub fn new(storage: Storage, document: Document, navigator: Navigator) -> Self {
+    pub(crate) fn new(storage: Storage, document: Document, navigator: Navigator, word_sets: WordSetRepository) -> Self {
         Self {
             storage: PersonalStorage::new(storage),
+            word_sets,
             document,
             opfs: OpfsStore::new(navigator),
         }
     }
 
-    pub fn export_backup(&self) -> Result<String, PersonalDataError> {
+    pub async fn export_backup(&self) -> Result<String, PersonalDataError> {
         let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
-        self.storage.export(timestamp)
+        let sets = self.word_sets.read().await.map_err(PersonalDataError::Storage)?;
+        self.storage.export(timestamp, &sets)
     }
 
     pub fn preview_backup(&self, raw: &str) -> Result<String, PersonalDataError> {
         backup::preview(raw)
     }
 
-    pub fn import_backup(&self, raw: &str) -> Result<String, PersonalDataError> {
-        self.storage.import(raw)
+    pub async fn import_backup(&self, raw: &str) -> Result<String, PersonalDataError> {
+        let backup = backup::parse(raw)?;
+        let count = backup.data.len();
+        let replacement = backup.data.get(PersonalCategory::WordSets.name()).map(|value| {
+            serde_json::from_value::<Vec<UserWordSet>>(value.clone()).map_err(|error| PersonalDataError::InvalidBackup(error.to_string()))
+        }).transpose()?;
+        self.replace_collections(replacement, || self.storage.import(backup)).await?;
+        Ok(format!("Restored {count} personal-data categories."))
+    }
+
+    async fn replace_collections(&self, replacement: Option<Vec<UserWordSet>>, change_local: impl FnOnce() -> Result<(), PersonalDataError>) -> Result<(), PersonalDataError> {
+        let committed = if let Some(next) = replacement {
+            let previous = self.word_sets.read().await.map_err(PersonalDataError::Storage)?;
+            self.word_sets.write(previous.clone(), next.clone()).await.map_err(PersonalDataError::Storage)?;
+            Some((previous, next))
+        } else { None };
+        let result = change_local();
+        if let Err(error) = result {
+            if let Some((previous, next)) = committed {
+                let rollback = self.word_sets.write(next, previous).await;
+                self.word_sets.notify_consumers();
+                return Err(PersonalDataError::PartialRollback {
+                    operation: error.to_string(),
+                    rollback: match rollback { Ok(()) => "succeeded".into(), Err(error) => format!("failed: {error}") },
+                });
+            }
+            return Err(error);
+        }
+        if committed.is_some() { self.word_sets.notify_consumers(); }
+        Ok(())
     }
 
     pub fn download_backup(&self, raw: &str) -> Result<(), PersonalDataError> {
@@ -65,7 +99,7 @@ impl PersonalDataService {
     }
 
     pub async fn save_snapshot(&self) -> Result<String, PersonalDataError> {
-        let raw = self.export_backup()?;
+        let raw = self.export_backup().await?;
         self.opfs.save(&raw).await
     }
 
@@ -83,10 +117,10 @@ impl PersonalDataService {
 
     pub async fn delete_selected(&self, names: &[String]) -> Result<String, PersonalDeletionError> {
         let categories = validate_deletion(names)?;
-        let description = self
-            .storage
-            .delete(&categories)
+        let replacement = categories.contains(&PersonalCategory::WordSets).then(Vec::new);
+        self.replace_collections(replacement, || self.storage.delete(&categories)).await
             .map_err(|error| PersonalDeletionError::Categories(error.to_string()))?;
+        let description = format!("Deleted {} personal-data categories.", categories.len());
         self.delete_snapshot()
             .await
             .map_err(|error| PersonalDeletionError::SnapshotAfterCategories(error.to_string()))?;

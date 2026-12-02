@@ -1,9 +1,10 @@
+use crate::components::desktop_maintenance::{AppUpdateSettings, ModelDownloads};
 use crate::route::Route;
+use zipeek_services::maintenance::ModelSlot;
 
 use super::{
-    ai, appearance, characters, exercises, image_server, learning, navigation, practice, reset, services,
-    speech,
-    navigation::SettingsNavigation,
+    ai, appearance, characters, exercises, image_server, learning, navigation,
+    navigation::SettingsNavigation, practice, reset, services, speech,
 };
 use crate::hooks::{use_app_environment, use_query_params, use_required_navigator};
 use std::collections::HashMap;
@@ -15,7 +16,9 @@ pub fn settings_page() -> Html {
     let is_desktop = environment.is_desktop;
     let params = use_query_params();
     let navigator = use_required_navigator();
-    let section = params.get("section").cloned()
+    let section = params
+        .get("section")
+        .cloned()
         .filter(|section| navigation::is_valid_section(section, is_desktop))
         .unwrap_or_else(|| "appearance".to_owned());
     let active_tab = use_state(|| section.clone());
@@ -47,10 +50,17 @@ pub fn settings_page() -> Html {
         "characters" => html! { <characters::CharacterSettings /> },
         "exercises" => html! { <exercises::ExerciseSettings /> },
         "practice" => html! { <practice::PracticeSettings /> },
-        "ai" => html! { <ai::AiTranslationSettings /> },
-        "images" => html! { <image_server::ImageServerSettings /> },
+        "ai" => {
+            html! { <div class="space-y-4"><ai::AiTranslationSettings /><ModelDownloads slots={vec![ModelSlot::Ai]} /></div> }
+        }
+        "images" => {
+            html! { <div class="space-y-4"><image_server::ImageServerSettings /><ModelDownloads slots={vec![ModelSlot::Image]} /></div> }
+        }
         "learning" => html! { <learning::LearningSettings /> },
-        "speech" => html! { <speech::SpeechSettings /> },
+        "speech" => {
+            html! { <div class="space-y-4"><speech::SpeechSettings /><ModelDownloads slots={vec![ModelSlot::Tts, ModelSlot::Stt]} /></div> }
+        }
+        "updates" if is_desktop => html! { <AppUpdateSettings /> },
         "services" if is_desktop => html! { <services::DesktopServicesSettings /> },
         "reset" => html! { <reset::ResetSettings /> },
         _ => Html::default(),

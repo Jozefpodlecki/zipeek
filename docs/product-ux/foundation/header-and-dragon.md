@@ -30,7 +30,7 @@ Test actual artwork at the target desktop header width, intermediate breakpoints
 
 ## Implemented unassessed state and future scoring
 
-The current header source uses `components/shell/app_shell/header/dragon.rs` and the unassessed artwork at `static/practice/header-dragon-unassessed.webp`. The illustration is shown independently of the Practice recording preference and explicitly reports unavailable/unassessed evidence, not a completion percentage. The diagnostic pedagogy worker and optional Practice outcome records do not authorize a dragon progress projection. Connect only validated, durable, policy-approved R608 scoring after the evidence journal, canonical denominator, access and UI states are established. Visual fidelity, responsive and reduced-motion acceptance remain open.
+The current header source uses `components/shell/app_shell/header/dragon.rs` and the unassessed artwork at `static/practice/header-dragon-unassessed.webp`. The illustration is shown only when the learning activation (Practice recording) preference is enabled and explicitly reports unavailable/unassessed evidence, not a completion percentage. The diagnostic pedagogy worker and optional Practice outcome records do not authorize a dragon progress projection. Connect only validated, durable, policy-approved R608 scoring after the evidence journal, canonical denominator, access and UI states are established. Visual fidelity, responsive and reduced-motion acceptance remain open.
 
 ## Width follow-up (2026-11-28)
 

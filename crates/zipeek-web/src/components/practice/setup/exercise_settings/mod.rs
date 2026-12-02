@@ -1,4 +1,5 @@
-mod grammar_picker;
+pub(crate) mod grammar_picker;
+mod additional;
 pub(super) mod widgets;
 mod answer;
 mod hunt;
@@ -52,6 +53,9 @@ pub(crate) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
         Callback::from(move |action| flow.dispatch(action))
     };
     match flow.active_tab {
+        "build-hanzi" => html! { <additional::BuildSettings options={flow.exercise_options.build_hanzi} on_action={on_action}/> },
+        "word-mosaics" => html! { <additional::MosaicSettings options={flow.exercise_options.mosaic} on_action={on_action}/> },
+        "fill-blank" | "spot-mistake" | "audio-dictation" | "speaking" => html! { <additional::AuthoredSettings exercise={flow.active_tab} options={flow.exercise_options.authored} on_action={on_action}/> },
         "test-exercise" if cfg!(debug_assertions) && flow.has_debug_test() => {
             #[cfg(debug_assertions)]
             {
@@ -106,7 +110,7 @@ pub(crate) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
         },
         "story-builder" | "reading-comprehension" | "conversation-practice"
             if flow.draft.has_exercise(flow.active_tab) => html! {
-            <NarrativeSettingsPanel exercise_id={flow.active_tab} settings={flow.exercise_options.narrative} on_action={on_action} />
+            <NarrativeSettingsPanel exercise_id={flow.active_tab} settings={flow.exercise_options.narrative} patterns={flow.exercise_options.narrative_patterns} on_action={on_action} />
         },
         "translation" if flow.draft.has_exercise("sentence-translation") => html! {
             <TranslationSettings direction={flow.draft.translation.direction} show_pinyin={flow.exercise_options.translation_show_pinyin} highlight_boundary_words={flow.exercise_options.translation_highlight_boundary_words} play_source_audio={flow.exercise_options.translation_play_source_audio} on_action={on_action} />
@@ -119,12 +123,6 @@ pub(crate) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
         },
         "write-hanzi" if flow.draft.has_exercise("write-hanzi") => html! {
             <WritingSettings options={flow.exercise_options.write_hanzi} on_action={on_action} />
-        },
-        "speaking" if flow.draft.has_exercise("speaking") => html! {
-            <ConfigPanel marker={PanelMarker::Speaking}>
-                
-                <p class="mt-2 text-sm text-muted">{"Record and replay your voice. Practice only, not scored."}</p>
-            </ConfigPanel>
         },
         _ => description.map(|(_title, detail)| html! {
             <ConfigPanel marker={PanelMarker::Standalone}>

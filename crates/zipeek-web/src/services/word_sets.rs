@@ -1,63 +1,15 @@
 use std::collections::HashSet;
 
-use serde::{Deserialize, Serialize};
-use std::{fmt, str::FromStr};
 use web_sys::Storage;
-use zipeek_pedagogy::curriculum::VOCABULARY_REGIONS;
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(try_from = "String", into = "String")]
-pub struct WordSetId(String);
+pub use zipeek_db::word_sets::{CourseWordSetSource, UserWordSet, WordSetId, COURSE_WORD_SET_SIZE, MIN_PRACTICE_WORDS, decode};
+use zipeek_db::word_sets::{MAX_SETS, MAX_WORDS, valid_course_source, valid_set_name, validate};
 
-impl WordSetId {
-    pub fn generate() -> Result<Self, String> {
-        let mut bytes = [0_u8; 16];
-        getrandom::fill(&mut bytes)
-            .map_err(|error| format!("Cannot generate Word Set ID: {error}"))?;
-        Ok(Self(
-            bytes.iter().map(|byte| format!("{byte:02x}")).collect(),
-        ))
-    }
-
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl FromStr for WordSetId {
-    type Err = String;
-
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        if value.len() == 32
-            && value
-                .bytes()
-                .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
-        {
-            Ok(Self(value.to_owned()))
-        } else {
-            Err("Invalid Word Set ID".to_owned())
-        }
-    }
-}
-
-impl TryFrom<String> for WordSetId {
-    type Error = String;
-
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        value.parse()
-    }
-}
-
-impl From<WordSetId> for String {
-    fn from(value: WordSetId) -> Self {
-        value.0
-    }
-}
-
-impl fmt::Display for WordSetId {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(self.as_str())
-    }
+pub fn generate_id() -> Result<WordSetId, String> {
+    let mut bytes = [0_u8; 16];
+    getrandom::fill(&mut bytes).map_err(|error| format!("Cannot generate Word Set ID: {error}"))?;
+    let id: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    id.parse()
 }
 
 pub fn find<'a>(sets: &'a [UserWordSet], id: &WordSetId) -> Option<&'a UserWordSet> {
@@ -73,7 +25,7 @@ fn find_mut<'a>(
         .ok_or_else(|| "Word Set not found".to_owned())
 }
 
-const KEY: &str = "zipeek.user_word_sets.v1";
+pub(super) const KEY: &str = "zipeek.user_word_sets.v1";
 const ACTIVE_SET_KEY: &str = "zipeek.active_dictionary_word_set.v1";
 
 pub fn active_dictionary_set(storage: &Storage) -> Option<WordSetId> {
@@ -92,96 +44,7 @@ pub fn set_active_dictionary_set(storage: &Storage, id: Option<&WordSetId>) -> R
     .map_err(|_| "Could not save the active Dictionary Word Set".to_owned())
 }
 
-const MAX_SETS: usize = 250;
-const MAX_WORDS: usize = 1000;
-pub const MIN_PRACTICE_WORDS: usize = 10;
-pub const COURSE_WORD_SET_SIZE: usize = 200;
-
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CourseWordSetSource {
-    pub region_id: u16,
-    pub set_index: u16,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct UserWordSet {
-    pub id: WordSetId,
-    pub name: String,
-    pub word_ids: Vec<i32>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub source: Option<CourseWordSetSource>,
-}
-
-fn valid_course_source(source: &CourseWordSetSource) -> bool {
-    VOCABULARY_REGIONS
-        .get(usize::from(source.region_id).saturating_sub(1))
-        .is_some_and(|region| {
-            region.id == source.region_id
-                && source.set_index > 0
-                && usize::from(source.set_index)
-                    <= region.readings.len().div_ceil(COURSE_WORD_SET_SIZE)
-        })
-}
-
-fn valid_set_name(name: &str) -> bool {
-    !name.trim().is_empty() && name.chars().count() <= 64 && !name.chars().any(char::is_control)
-}
-
-fn validate(sets: &[UserWordSet]) -> Result<(), String> {
-    if sets.len() > MAX_SETS {
-        return Err("Too many saved Word Sets".to_owned());
-    }
-    for (index, set) in sets.iter().enumerate() {
-        if !valid_set_name(&set.name) {
-            return Err(format!("Invalid name for Word Set {index}"));
-        }
-        if set.word_ids.len() > MAX_WORDS
-            || set.word_ids.iter().any(|id| *id <= 0)
-            || set.word_ids.windows(2).any(|pair| pair[0] >= pair[1])
-        {
-            return Err(format!("Invalid IDs for Word Set {index}"));
-        }
-        if sets[..index].iter().any(|other| other.id == set.id) {
-            return Err("Word Set IDs must be unique".to_owned());
-        }
-        if let Some(source) = &set.source {
-            if !valid_course_source(source) {
-                return Err("Invalid course Word Set source".to_owned());
-            }
-            if sets[..index]
-                .iter()
-                .any(|other| other.source.as_ref() == Some(source))
-            {
-                return Err("Course Word Set already acquired".to_owned());
-            }
-        }
-        if sets[..index].iter().any(|other| other.name == set.name) {
-            return Err("Word Set names must be unique".to_owned());
-        }
-    }
-    Ok(())
-}
-
-pub fn decode(raw: &str) -> Result<Vec<UserWordSet>, String> {
-    let sets: Vec<UserWordSet> = serde_json::from_str(raw)
-        .map_err(|error| format!("Invalid saved Word Set data: {error}"))?;
-    validate(&sets)?;
-    Ok(sets)
-}
-
-pub fn read(storage: &Storage) -> Result<Vec<UserWordSet>, String> {
-    match storage
-        .get_item(KEY)
-        .map_err(|_| "Could not read Word Sets")?
-    {
-        Some(raw) => decode(&raw),
-        None => Ok(Vec::new()),
-    }
-}
-
-pub fn write(storage: &Storage, sets: &[UserWordSet]) -> Result<(), String> {
+pub(super) fn write(storage: &Storage, sets: &[UserWordSet]) -> Result<(), String> {
     validate(sets)?;
     let raw = serde_json::to_string(sets).map_err(|error| error.to_string())?;
     storage
@@ -198,7 +61,7 @@ pub fn create(sets: &mut Vec<UserWordSet>, name: &str) -> Result<(), String> {
         return Err("Word Set limit reached".to_owned());
     }
     sets.push(UserWordSet {
-        id: WordSetId::generate()?,
+        id: generate_id()?,
         name: name.to_owned(),
         word_ids: Vec::new(),
         source: None,
@@ -511,7 +374,7 @@ mod tests {
         );
         assert_eq!(sets, original);
         let mut other = original.clone();
-        other[0].id = WordSetId::generate().unwrap();
+        other[0].id = generate_id().unwrap();
         assert!(merge_import(&mut sets, &export(&other).unwrap()).is_err());
         let mut renamed = original.clone();
         renamed[0].name = "Different".into();
@@ -548,27 +411,3 @@ mod r593_name_boundary_tests {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct WordSetsStore(Storage);
-
-impl WordSetsStore {
-    pub fn new(storage: Storage) -> Self {
-        Self(storage)
-    }
-
-    pub fn read(&self) -> Result<Vec<UserWordSet>, String> {
-        read(&self.0)
-    }
-
-    pub fn write(&self, sets: &[UserWordSet]) -> Result<(), String> {
-        write(&self.0, sets)
-    }
-
-    pub fn active_dictionary_set(&self) -> Option<WordSetId> {
-        active_dictionary_set(&self.0)
-    }
-
-    pub fn set_active_dictionary_set(&self, id: Option<&WordSetId>) -> Result<(), String> {
-        set_active_dictionary_set(&self.0, id)
-    }
-}

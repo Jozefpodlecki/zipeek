@@ -1,5 +1,13 @@
 # Process and infrastructure
 
+## Desktop updater and model acquisition (2026-12-02)
+
+**Initial scope, followed by the amendment below:** The user approved adding the Tauri updater dependency, documenting a native shared model downloader with per-service Settings buttons, and tracking implementation separately. The user also required a widget announcing a new app version for download and installation. Pin the stable Tauri 2 updater in `zipeek-app` and resolve its required dependencies in the root lockfile without upgrading existing packages. The owning [desktop updates and model downloads design](../../architecture/modules/desktop-updates-and-model-downloads.md) defines the future widget, explicit download/install actions, owned-service cleanup, verified model packs and privacy boundaries. This task does not implement those UI/runtime workflows, provision release keys/endpoints, select recommended model packs, add downloader dependencies, download actual models or modify personal data. Unresolved release configuration and model choices remain in TASKS.
+
+### Runtime implementation amendment (2026-12-02)
+
+The user subsequently approved the remaining runtime/UI scope, selected the current model families for the release catalogue, and chose one startup update check plus manual Settings checks. Implement the registered updater, native check/download/install capability, dismissible shell notice and Settings flow, shared verified/resumable model downloader, explicit local/managed model selection and child-environment wiring. Direct dependencies reuse the existing locked reqwest, sha2 and fs2 versions; no unrelated upgrades are authorized. Current Live STT shares Qwen ASR with ordinary recognition, so expose the real shared pack rather than inventing a second runtime model. Preserve explicit development paths until the user selects a replacement. No actual model-weight download, signing-key generation, release publication, storage migration or learner-data disclosure is part of implementation verification. Release endpoint/key provisioning, installed upgrades and model-backed acceptance remain in TASKS.
+
 Approved e2e, lockfile, and crate-extraction decisions. Each entry links back
 to the [index](index.md) and to its owning document. Bodies are the approved
 requirement as recorded on the date shown; they do not imply the feature is

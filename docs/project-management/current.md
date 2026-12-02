@@ -1,3 +1,7 @@
-# R718 canonical grammar and pinyin (WIP)
+# R725 WIP frontend ownership fixes
 
-Added 26 grammar constructions and consolidated 33 redundant entries (543 catalogue records). Preserved 550 course lessons and examples separately. Removed the dictionary example CSV/table, added optional pattern pinyin and tone-insensitive search to Grammar Explorer and the picker, and updated source pins. Draft pinyin for 517 Hanzi-bearing labels uses ICU transliteration and contextual corrections; independent linguistic review is outstanding. English-only labels have no pinyin. No HSK mappings or new runtime dependencies. Regenerate and install the dictionary; finish or discard active transformation sessions with removed pattern IDs before updating. Rust/WASM, database generation and runtime verification are user-owned and were not run.
+Source checkpoint: `zipeek-R725-WIP-frontend-ownership-fixes-20261202-105243.zip`.
+
+Corrected three Yew children-property errors and two ambient vocabulary moved-value errors reported in the local build of the reconciled R725 tree. The supplied log confirms native desktop compilation, not frontend acceptance. No dependency or database changes.
+
+Verification: source corrections and archive integrity only. WASM build and runtime checks pending locally. Run `cargo check --locked -p zipeek-web --target wasm32-unknown-unknown` before desktop launch. Remaining migration, updater and model-download acceptance is listed in [Tasks](tasks.md).

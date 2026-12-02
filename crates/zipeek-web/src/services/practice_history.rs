@@ -1,7 +1,5 @@
 ﻿use super::learning_history::commit;
-use super::notifications::Notifications;
 
-use crate::preferences::Preferences;
 use zipeek_services::database::DatabaseService;
 
 
@@ -26,18 +24,6 @@ pub(crate) fn recording_preference(storage: &Storage) -> Result<RecordingPrefere
     } else {
         RecordingPreference::Disabled
     })
-}
-
-pub(crate) fn set_recording_preference(
-    storage: &Storage,
-    notifications: &Notifications,
-    enabled: bool,
-) -> Result<(), String> {
-    PreferencesStore::new(storage).update(|preferences| {
-        preferences.learning_history_enabled = enabled;
-    })?;
-    notifications.publish();
-    Ok(())
 }
 
 pub(crate) fn encode_evidence(session: &PracticeSession) -> Result<String, PracticeSessionError> {
@@ -94,8 +80,7 @@ pub(crate) async fn finalize_completed(
 
 #[cfg(test)]
 mod tests {
-    use crate::preferences::Preferences;
-    use chrono::Duration as ChronoDuration;
+        use chrono::Duration as ChronoDuration;
 
     use super::*;
     use std::collections::{BTreeMap, BTreeSet};

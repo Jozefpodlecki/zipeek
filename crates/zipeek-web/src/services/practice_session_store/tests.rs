@@ -1,4 +1,4 @@
-﻿use crate::services::practice_session_store::ExerciseConfiguration;
+use crate::services::practice_session_store::ExerciseConfiguration;
 
 use chrono::Duration as ChronoDuration;
 use crate::models::StrokeAssistance;
@@ -668,7 +668,7 @@ fn corrupted_generation_statuses_cannot_be_restored() {
     session.steps[0].generation_attempt = 4;
     session.validate().unwrap();
     session.steps[0].generation_attempt = 1;
-    session.steps[0].readiness = ExerciseReadiness::Failed(String::new());
+    session.steps[0].readiness = ExerciseReadiness::Failed(String::new().into());
     assert_eq!(
         session.validate(),
         Err(PracticeSessionError::InvalidStoredSession)
@@ -1901,7 +1901,7 @@ fn build_hanzi_session_records_assessment_and_round_trips() {
         42,
         BTreeMap::from([("source".to_owned(), "hsk:3:1".to_owned())]),
     ).unwrap();
-    assert!(matches!(saved.exercise_configurations.get("build-hanzi"), Some(ExerciseConfiguration::BuildHanzi)));
+    assert!(matches!(saved.exercise_configurations.get("build-hanzi"), Some(ExerciseConfiguration::BuildHanzi(_))));
     saved.validate().unwrap();
     let id = saved.current_step().unwrap().id.clone();
     saved.complete(&id, ExerciseOutcome::Assessed(super::ExerciseAssessment::binary(true))).unwrap();

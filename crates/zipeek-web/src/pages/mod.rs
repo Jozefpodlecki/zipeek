@@ -8,7 +8,7 @@ mod system;
 pub mod translation;
 
 pub use explore::{browse, random, word_sets};
-pub use home::{Home, SentencesPage};
+pub use home::Home;
 pub use learning::courses;
 pub use learning::crossword;
 pub use learning::games;
@@ -38,7 +38,7 @@ pub use practice::setup::PracticeSetup;
 pub use profile::ProfilePage;
 pub use random::Random;
 pub use sentence_practice::SentencePracticePage;
-pub use sentence_translator::SentenceTranslatorPage;
+pub use sentence_translator::SentencesPage;
 pub use settings::SettingsPage;
 pub use speaking::Speaking;
 pub use stats::StatsPage;

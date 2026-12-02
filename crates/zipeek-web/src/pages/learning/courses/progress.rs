@@ -125,6 +125,10 @@ impl CourseProgressStore {
         Self { storage }
     }
 
+    pub fn clear(&self) -> Result<(), String> {
+        self.storage.remove_item(STORAGE_KEY).map_err(|_| "Cannot clear course progress".to_owned())
+    }
+
     pub fn load(&self) -> Result<CourseProgress, String> {
         let Some(value) = self
             .storage

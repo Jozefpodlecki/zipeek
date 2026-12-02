@@ -11,8 +11,8 @@ use std::{
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
 
-use crate::services::{NativeServices, ServiceError};
 use crate::multiplayer::NativeMultiplayer;
+use crate::services::{NativeServices, ServiceError};
 
 const SHUTDOWN_EVENT: &str = "zipeek-shutdown";
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
@@ -38,18 +38,33 @@ pub enum ShutdownPhase {
 
 #[derive(Default)]
 pub struct Shutdown {
+    installing: AtomicBool,
     phase: Mutex<ShutdownPhase>,
     exit_allowed: AtomicBool,
 }
 
 impl Shutdown {
-    fn phase(&self) -> ShutdownPhase {
+    pub(crate) fn begin_install(&self) -> Result<(), String> {
+        let phase = self
+            .phase
+            .lock()
+            .map_err(|_| "Shutdown state unavailable")?;
+        if *phase != ShutdownPhase::Idle || self.installing.swap(true, Ordering::AcqRel) {
+            return Err("Application shutdown or installation is already running".into());
+        }
+        Ok(())
+    }
+
+    pub(crate) fn end_install(&self) {
+        self.installing.store(false, Ordering::Release);
+    }
+    pub(crate) fn phase(&self) -> ShutdownPhase {
         *self.phase.lock().unwrap_or_else(|error| error.into_inner())
     }
 
     fn begin(&self) -> bool {
         let mut phase = self.phase.lock().unwrap_or_else(|error| error.into_inner());
-        if *phase != ShutdownPhase::Idle {
+        if *phase != ShutdownPhase::Idle || self.installing.load(Ordering::Acquire) {
             return false;
         }
         *phase = ShutdownPhase::Closing;
@@ -84,6 +99,8 @@ fn request(app: &AppHandle) {
         return;
     }
     let services = app.state::<NativeServices>().inner().clone();
+    app.state::<crate::downloads::NativeDownloads>()
+        .cancel_all();
     let multiplayer = app.state::<NativeMultiplayer>().inner().clone();
     services.begin_shutdown();
     if let Err(error) = app.emit(SHUTDOWN_EVENT, ShutdownPhase::Closing) {
@@ -124,6 +141,17 @@ fn request(app: &AppHandle) {
 }
 
 pub fn handle_event(app: &AppHandle, event: RunEvent) {
+    if app.state::<Shutdown>().installing.load(Ordering::Acquire) {
+        match event {
+            RunEvent::WindowEvent {
+                event: WindowEvent::CloseRequested { api, .. },
+                ..
+            } => api.prevent_close(),
+            RunEvent::ExitRequested { api, .. } => api.prevent_exit(),
+            _ => {}
+        }
+        return;
+    }
     if app.state::<Shutdown>().exit_allowed.load(Ordering::Acquire) {
         return;
     }

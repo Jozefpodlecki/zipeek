@@ -187,7 +187,7 @@ pub(crate) fn chinese_text_input(props: &ChineseTextInputProps) -> Html {
         "border-line",
         "bg-raised",
         "p-4",
-        "text-lg",
+        props.class.is_empty().then_some("text-lg"),
         "text-ink",
         "focus-visible:outline-2",
         "focus-visible:outline-brand-action",

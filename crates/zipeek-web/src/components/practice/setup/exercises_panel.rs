@@ -58,6 +58,7 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
                 on_select_skill={on_select_skill}
                 has_exercises={!flow.draft.exercise_ids.is_empty()}
                 selected_count={flow.draft.exercise_ids.len()}
+                total_count={super::builder::eligible_exercise_ids(flow.advanced, None).len()}
                 on_select={on_select_stage}
                 on_bulk={on_bulk}
             />
@@ -73,7 +74,7 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
                         on_tab={on_tab.clone()}
                     />
                 } else {
-                    <div class="config-workspace">
+                    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-3 md:grid-cols-[minmax(12rem,15rem)_minmax(0,1fr)]">
                         <PracticeBuilder
                             section={ExerciseStage::Configure}
                             draft={flow.draft.clone()}
@@ -82,7 +83,7 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
                             on_toggle={on_toggle}
                             on_tab={on_tab}
                         />
-                        <div class="config-content min-w-0"><PracticeExerciseSettings flow={flow.clone()} /></div>
+                        <div class="min-w-0"><PracticeExerciseSettings flow={flow.clone()} /></div>
                     </div>
                 }
             </div>

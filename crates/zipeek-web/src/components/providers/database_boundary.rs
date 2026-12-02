@@ -1,3 +1,4 @@
+use wasm_bindgen_futures::spawn_local;
 use crate::{
     components::{Loader, StageEntrance},
     contexts::database::DatabaseStatus,
@@ -15,6 +16,18 @@ pub struct DatabaseBoundaryProps {
 #[function_component(DatabaseBoundary)]
 pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
     let status = use_database_status();
+    let environment = crate::hooks::use_app_environment();
+    {
+        let repository = environment.word_sets.clone();
+        let preferences = environment.preferences.clone();
+        use_effect_with(matches!(&status, DatabaseStatus::Ready(_)), move |ready| {
+            if *ready && preferences.recording_enabled().unwrap_or(false) {
+                spawn_local(async move {
+                    if let Err(error) = repository.read().await { log::warn!("Preparing Word Set storage failed: {error}"); }
+                });
+            }
+        });
+    }
     let dictionary = use_dictionary();
     let commands = use_database_commands();
     let on_retry = Callback::from(move |_| commands.retry());

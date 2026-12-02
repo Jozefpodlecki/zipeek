@@ -182,7 +182,7 @@ async fn interactions(ctx: ScenarioContext, automatic: bool, retry: bool) -> Har
                 .is_empty()
         );
         driver
-            .click_with_text("[data-practice-sentence-builder] button", "Try again")
+            .click("[data-practice-sentence-builder] button[aria-label='Try again']")
             .await?;
         zipeek_e2e::e2e_ensure!(
             driver

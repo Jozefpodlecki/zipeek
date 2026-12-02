@@ -298,6 +298,7 @@ async fn stats_route_and_sections(ctx: ScenarioContext) -> HarnessResult<()> {
         .await?;
     let diagnostics = driver.query_single("[data-settings-learning]").await?;
     zipeek_e2e::e2e_ensure!(diagnostics.text().await?.contains("Learning"));
+    driver.click("[data-learning-settings-tab='data']").await?;
     driver
         .query_single("[data-learning-technical]")
         .await?

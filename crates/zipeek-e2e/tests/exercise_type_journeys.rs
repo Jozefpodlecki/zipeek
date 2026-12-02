@@ -314,11 +314,9 @@ async fn audio_dictation_requires_playback(ctx: ScenarioContext) -> HarnessResul
     );
     zipeek_e2e::e2e_ensure!(
         driver
-            .query_single("[data-practice-authored-exercise]")
+            .query_single("[data-practice-authored-exercise] button[aria-label='Play Mandarin audio']")
             .await?
-            .text()
-            .await?
-            .contains("Play Mandarin audio"),
+            .is_displayed().await?,
         "Dictation must provide a playback control"
     );
     Ok(())
@@ -384,7 +382,7 @@ async fn audio_dictation_plays_grades_and_continues(ctx: ScenarioContext) -> Har
             .await?,
         "Typing before audio must not bypass the playback prerequisite"
     );
-    driver.query(By::XPath("//section[@data-practice-authored-exercise]//button[normalize-space()='Play Mandarin audio']"))
+    driver.query(By::XPath("//*[@data-practice-authored-exercise]//button[@aria-label='Play Mandarin audio']"))
         .single().await?.click().await?;
     driver
         .query_single("[data-practice-authored-exercise] button[type='submit']:not([disabled])")

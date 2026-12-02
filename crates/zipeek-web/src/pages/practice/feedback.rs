@@ -84,16 +84,16 @@ pub(super) fn exercise_primary_action(props: &ExercisePrimaryActionProps) -> Htm
     html! {
         <button
             type="button"
-            class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-action px-5 py-3 font-semibold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             onclick={props.on_activate.clone()}
             disabled={props.disabled}
+            title={props.label.clone()} aria-label={props.label.clone()}
             data-practice-primary-action=""
             data-generated-translation-check={props.translation.then_some("")}
             data-sentence-transformation-check={props.sentence_transformation.then_some("")}
             data-exercise-check={props.vocabulary.then_some("")}
         >
-            {for props.children.iter()}
-            {&props.label}
+            if props.children.is_empty() { <Icon data={IconData::LUCIDE_CHECK} width="20" height="20" /> } else { {for props.children.iter()} }
         </button>
     }
 }
@@ -112,12 +112,13 @@ pub(super) fn exercise_submit_action(props: &ExerciseSubmitActionProps) -> Html 
     html! {
         <button
             type="submit"
-            class="inline-flex min-h-11 items-center rounded-lg bg-brand-action px-5 py-3 font-semibold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             disabled={props.disabled}
+            title={props.label.clone()} aria-label={props.label.clone()}
             data-practice-primary-action=""
             data-spot-mistake-check={props.spot_mistake.then_some("")}
         >
-            {&props.label}
+            <Icon data={IconData::LUCIDE_CHECK} width="20" height="20" />
         </button>
     }
 }

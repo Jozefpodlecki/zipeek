@@ -1,11 +1,33 @@
 use zipeek_core::{Word, seeded_random::SeededRandom, hanzi_composition::{Decomposition, is_component_glyph}};
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AssemblyMode { Guided, #[default] Complete, Mixed }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BuildHanziOptions {
+    pub mode: AssemblyMode,
+    pub distractors: u8,
+    pub complexity: u8,
+    pub show_pinyin: bool,
+    pub show_meaning: bool,
+    pub audio: bool,
+}
+impl Default for BuildHanziOptions {
+    fn default() -> Self { Self { mode: AssemblyMode::Complete, distractors: 2, complexity: 0, show_pinyin: true, show_meaning: true, audio: true } }
+}
+impl BuildHanziOptions {
+    pub fn valid(self) -> bool { self.distractors <= 3 && matches!(self.complexity, 0 | 2..=3) }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Puzzle {
     pub word: Word,
     pub target_index: usize,
     pub decomposition: Decomposition,
     pub bank: Vec<char>,
+    pub provided: Vec<Option<usize>>,
 }
 
 impl Puzzle {
@@ -17,6 +39,15 @@ impl Puzzle {
 }
 
 pub fn generate(words: &[Word], decompositions: &[Decomposition], distractors: &[char], seed: u64) -> Option<Puzzle> {
+    generate_with_options(words, decompositions, distractors, seed, BuildHanziOptions::default(), true)
+}
+
+pub fn generate_configured(words: &[Word], decompositions: &[Decomposition], distractors: &[char], seed: u64, options: BuildHanziOptions) -> Option<Puzzle> {
+    generate_with_options(words, decompositions, distractors, seed, options, false)
+}
+
+fn generate_with_options(words: &[Word], decompositions: &[Decomposition], distractors: &[char], seed: u64, options: BuildHanziOptions, fixed_bank: bool) -> Option<Puzzle> {
+    if !options.valid() { return None; }
     let mut eligible = Vec::new();
     let mut words: Vec<_> = words.iter().collect();
     words.sort_by_key(|word| word.id);
@@ -25,7 +56,7 @@ pub fn generate(words: &[Word], decompositions: &[Decomposition], distractors: &
             continue;
         }
         for (index, character) in word.simplified.chars().enumerate() {
-            if let Some(decomposition) = decompositions.iter().find(|item| item.character() == character) {
+            if let Some(decomposition) = decompositions.iter().find(|item| item.character() == character && (options.complexity == 0 || item.slots().len() == usize::from(options.complexity))) {
                 eligible.push((word, index, decomposition));
             }
         }
@@ -39,11 +70,20 @@ pub fn generate(words: &[Word], decompositions: &[Decomposition], distractors: &
     let mut distractors: Vec<_> = distractors.iter().copied().filter(|part| is_component_glyph(*part) && !bank.contains(part) && *part != decomposition.character()).collect();
     distractors.sort_unstable();
     distractors.dedup();
-    if distractors.len() < 4 - bank.len() { return None; }
+    let extra = if fixed_bank { 4_usize.saturating_sub(bank.len()) } else { usize::from(options.distractors) };
+    if distractors.len() < extra { return None; }
     rng.shuffle(&mut distractors);
-    bank.extend(distractors.into_iter().take(4 - bank.len()));
+    bank.extend(distractors.into_iter().take(extra));
     rng.shuffle(&mut bank);
-    Some(Puzzle { word: word.clone(), target_index, decomposition: decomposition.clone(), bank })
+    let guided = options.mode == AssemblyMode::Guided || (options.mode == AssemblyMode::Mixed && rng.index(2) == 0);
+    let mut provided = vec![None; decomposition.slots().len()];
+    if guided {
+        let missing = rng.index(provided.len());
+        for (slot, glyph) in decomposition.parts().enumerate() {
+            if slot != missing { provided[slot] = bank.iter().enumerate().find(|(index, part)| **part == glyph && !provided.contains(&Some(*index))).map(|(index, _)| index); }
+        }
+    }
+    Some(Puzzle { word: word.clone(), target_index, decomposition: decomposition.clone(), bank, provided })
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -54,6 +94,8 @@ pub struct Assembly {
 }
 
 impl Assembly {
+    pub fn for_puzzle(puzzle: &Puzzle) -> Self { Self { selected: puzzle.provided.clone(), ..Self::default() } }
+    pub fn reset_puzzle(&mut self, puzzle: &Puzzle) { if self.verdict.is_none() { *self = Self::for_puzzle(puzzle); } }
     pub fn selected(&self) -> &[Option<usize>] { &self.selected }
     pub fn tile_at(&self, slot: usize) -> Option<usize> { self.selected.get(slot).copied().flatten() }
     pub fn active_slot(&self, puzzle: &Puzzle) -> Option<usize> {
@@ -72,7 +114,7 @@ impl Assembly {
         }
     }
     pub fn activate(&mut self, puzzle: &Puzzle, slot: usize) {
-        if self.verdict.is_some() || slot >= puzzle.decomposition.slots().len() { return; }
+        if self.verdict.is_some() || slot >= puzzle.decomposition.slots().len() || puzzle.provided[slot].is_some() { return; }
         self.selected.resize(puzzle.decomposition.slots().len(), None);
         self.selected[slot] = None;
         self.active = Some(slot);
@@ -184,6 +226,28 @@ mod tests {
         }
         state.check(&puzzle);
         assert_eq!(state.verdict(), Some(false));
+    }
+
+    #[test]
+    fn guided_mode_locks_supplied_slots_and_reset_restores_them() {
+        let options = BuildHanziOptions { mode: AssemblyMode::Guided, distractors: 2, complexity: 3, ..Default::default() };
+        let puzzle = generate_configured(&[word("超")], &catalogue(), &['女', '日', '月'], 12, options).unwrap();
+        assert_eq!(puzzle.bank.len(), 5);
+        assert_eq!(puzzle.provided.iter().filter(|slot| slot.is_some()).count(), 2);
+        let mut state = Assembly::for_puzzle(&puzzle);
+        let fixed = puzzle.provided.iter().position(Option::is_some).unwrap();
+        state.activate(&puzzle, fixed);
+        assert_eq!(state.tile_at(fixed), puzzle.provided[fixed]);
+        let missing = state.active_slot(&puzzle).unwrap();
+        let glyph = puzzle.decomposition.slots()[missing].glyph;
+        let tile = puzzle.bank.iter().enumerate().find(|(index, part)| **part == glyph && !puzzle.provided.contains(&Some(*index))).unwrap().0;
+        state.select(&puzzle, tile);
+        assert!(state.ready(&puzzle));
+        state.reset_puzzle(&puzzle);
+        assert_eq!(state.selected(), puzzle.provided.as_slice());
+        state.select(&puzzle, tile);
+        state.check(&puzzle);
+        assert_eq!(state.verdict(), Some(true));
     }
 
     #[test]

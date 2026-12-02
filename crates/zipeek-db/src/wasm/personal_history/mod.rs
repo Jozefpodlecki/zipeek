@@ -1,4 +1,8 @@
-use js_sys::Array;
+use js_sys::{Array, ArrayBuffer, Promise, Uint8Array};
+use wasm_bindgen::{JsCast, JsValue};
+use wasm_bindgen_futures::JsFuture;
+use crate::contracts::validate_learning_snapshot_size;
+use super::browser_api::{args, call, property};
 use serde::Deserialize;
 use serde_json::Value;
 use web_sys::Document;
@@ -69,14 +73,68 @@ impl PersonalLearningHistory {
         crate::PracticeOutcomeSummary::from_evidence_rows(rows.as_slice().iter().map(|row| (row.session_id.as_str(),row.evidence.as_str()))).map_err(DbError::from)
     }
 
+    pub async fn word_sets(&self) -> Result<Option<Vec<crate::word_sets::UserWordSet>>, DbError> {
+        let document = self.document.clone();
+        self.lock.run("Reading Word Sets", move || async move {
+            let (_, session) = PersonalDatabase::open(&document).await?;
+            let result = async {
+                initialize(&session.connection).await?;
+                read_word_sets(&session.connection).await
+            }.await;
+            finish_session(session, result).await
+        }).await
+    }
+
+    pub async fn replace_word_sets(&self, change: crate::word_sets::ReplaceWordSets) -> Result<(), DbError> {
+        let statements = change.statements().map_err(DbError::Decode)?;
+        let document = self.document.clone();
+        self.lock.run("Writing Word Sets", move || async move {
+            let (database, mut session) = PersonalDatabase::open(&document).await?;
+            let result = async {
+                initialize(&session.connection).await?;
+                let mut transaction = session.connection.begin_transaction().await?;
+                let operation = async {
+                    change.check_current(&read_word_sets(transaction.connection()).await?).map_err(DbError::Decode)?;
+                    for statement in statements {
+                        transaction.connection().execute_prepared(statement.sql, &parameters(&statement.parameters)?, "Writing Word Set records").await?;
+                    }
+                    if read_word_sets(transaction.connection()).await? != change.replacement {
+                        return Err(DbError::Decode("Word Set transaction read-back mismatch".into()));
+                    }
+                    Ok(())
+                }.await;
+                transaction.complete(operation).await?;
+                session.connection.query("CHECKPOINT").await.map_err(|error| js_error("Checkpointing Word Sets", error))?;
+                Ok(())
+            }.await;
+            finish_session(session, result).await?;
+            let reopened = database.connect().await?;
+            let verified = async {
+                if read_word_sets(&reopened.connection).await? != change.replacement {
+                    return Err(DbError::Decode("Word Set commit read-back mismatch".into()));
+                }
+                Ok(())
+            }.await;
+            finish_session(reopened, verified).await
+        }).await
+    }
+
     pub async fn erase(&self) -> Result<(), DbError> {
+        self.erase_statements(schema::ERASE).await
+    }
+
+    pub async fn erase_progress(&self) -> Result<(), DbError> {
+        self.erase_statements(schema::ERASE_PROGRESS).await
+    }
+
+    async fn erase_statements(&self, statements: &'static str) -> Result<(), DbError> {
         let document = self.document.clone();
         self.lock.run("Erasing learning data", move || async move {
             let (_, mut session) = PersonalDatabase::open(&document).await?;
             let result = async {
                 initialize(&session.connection).await?;
                 let mut transaction = session.connection.begin_transaction().await?;
-                let operation = transaction.connection().query(schema::ERASE).await
+                let operation = transaction.connection().query(statements).await
                     .map_err(|error| js_error("Erasing learning events", error))
                     .map(|_| ());
                 transaction.complete(operation).await?;
@@ -84,6 +142,21 @@ impl PersonalLearningHistory {
                 Ok(())
             }.await;
             finish_session(session,result).await
+        }).await
+    }
+
+    pub async fn export_snapshot(&self) -> Result<Vec<u8>, DbError> {
+        let document = self.document.clone();
+        self.lock.run("Exporting learning database", move || async move {
+            let (_, session) = PersonalDatabase::open(&document).await?;
+            let result = async {
+                initialize(&session.connection).await?;
+                session.connection.query("CHECKPOINT").await
+                    .map_err(|error| js_error("Checkpointing learning database", error))?;
+                Ok(())
+            }.await;
+            finish_session(session, result).await?;
+            read_snapshot_bytes(&document).await
         }).await
     }
 
@@ -131,6 +204,33 @@ impl PersonalLearningHistory {
     }
 }
 
+async fn snapshot_call(object: &JsValue, name: &str, values: &[JsValue]) -> Result<JsValue, DbError> {
+    let value = call(object, name, &args(values)).map_err(|error| js_error("Opening learning snapshot", error))?;
+    JsFuture::from(Promise::resolve(&value)).await.map_err(|error| js_error("Reading learning snapshot", error))
+}
+
+async fn read_snapshot_bytes(document: &Document) -> Result<Vec<u8>, DbError> {
+    let window = document.default_view().ok_or_else(|| DbError::Decode("Missing learning database window".into()))?;
+    let navigator = property(window.as_ref(), "navigator").map_err(|error| js_error("Locating private storage", error))?;
+    let storage = property(&navigator, "storage").map_err(|error| js_error("Locating private storage", error))?;
+    let root = snapshot_call(&storage, "getDirectory", &[]).await?;
+    let name = super::personal_storage::PERSONAL_DATABASE_PATH.strip_prefix("opfs://")
+        .ok_or_else(|| DbError::Decode("Invalid personal database path".into()))?;
+    let handle = snapshot_call(&root, "getFileHandle", &[JsValue::from_str(name)]).await?;
+    let file = snapshot_call(&handle, "getFile", &[]).await?;
+    let size = property(&file, "size").map_err(|error| js_error("Reading snapshot size", error))?
+        .as_f64().filter(|value| value.is_finite() && *value >= 0.0 && value.fract() == 0.0)
+        .ok_or_else(|| DbError::Decode("Invalid learning snapshot size".into()))? as u64;
+    validate_learning_snapshot_size(size).map_err(DbError::Decode)?;
+    let buffer = snapshot_call(&file, "arrayBuffer", &[]).await?.dyn_into::<ArrayBuffer>()
+        .map_err(|_| DbError::Decode("Invalid learning snapshot buffer".into()))?;
+    let bytes = Uint8Array::new(buffer.as_ref());
+    if u64::from(bytes.length()) != size {
+        return Err(DbError::Decode("Personal database changed during snapshot".into()));
+    }
+    Ok(bytes.to_vec())
+}
+
 fn parameters(values: &[Value]) -> Result<Array, DbError> {
     let result = Array::new();
     for value in values {
@@ -152,3 +252,12 @@ async fn read_event(connection: &DbConnection,id: &str) -> Result<Option<String>
 }
 
 
+
+async fn read_word_sets(connection: &DbConnection) -> Result<Option<Vec<crate::word_sets::UserWordSet>>, DbError> {
+    use crate::word_sets::{self, READ_STATE, READ_SETS, READ_MEMBERS};
+    async fn rows<T: serde::de::DeserializeOwned>(connection: &DbConnection, sql: &str) -> Result<Vec<T>, DbError> {
+        let raw = connection.execute_prepared(sql, &Array::new(), "Reading Word Set records").await?;
+        serde_wasm_bindgen::from_value(raw).map_err(|error| DbError::Decode(error.to_string()))
+    }
+    word_sets::assemble(rows(connection, READ_STATE).await?, rows(connection, READ_SETS).await?, rows(connection, READ_MEMBERS).await?).map_err(DbError::Decode)
+}

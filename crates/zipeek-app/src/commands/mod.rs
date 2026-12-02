@@ -1,4 +1,4 @@
-﻿use crate::shutdown;
+use crate::shutdown;
 
 mod ai;
 mod database;
@@ -11,6 +11,15 @@ mod speech;
 pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static
 {
     tauri::generate_handler![
+        crate::updates::update_status,
+        crate::updates::update_check,
+        crate::updates::update_download,
+        crate::updates::update_install,
+        crate::downloads::model_overview,
+        crate::downloads::model_download,
+        crate::downloads::model_cancel,
+        crate::downloads::model_select,
+        crate::downloads::model_choose_existing,
         shutdown::shutdown_status,
         shutdown::shutdown_force_exit,
         image::image_generate,
@@ -34,7 +43,10 @@ pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + 
         database::history_rows,
         database::learning_query,
         database::history_erase,
+        database::learning_progress_erase,
+        database::learning_database_export,
+        database::read_word_sets,
+        database::replace_word_sets,
         database::personal_data_reset,
     ]
 }
-

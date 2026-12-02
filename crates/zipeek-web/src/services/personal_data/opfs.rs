@@ -1,7 +1,7 @@
 use super::backup::MAX_IMPORT_BYTES;
 use super::backup::parse;
 
-use crate::services::word_sets::WordSetId;
+use crate::services::word_sets::generate_id;
 
 use js_sys::{Array, Function, Object, Promise, Reflect};
 use wasm_bindgen::{JsCast, JsValue};
@@ -238,7 +238,7 @@ impl OpfsStore {
 
     pub async fn probe(&self) -> Result<String, PersonalDataError> {
             let root = directory(&self.navigator).await?;
-            let token = WordSetId::generate()
+            let token = generate_id()
                 .map_err(PersonalDataError::Opfs)?
                 .to_string();
             let filename = format!("zipeek-opfs-probe-{token}.tmp");

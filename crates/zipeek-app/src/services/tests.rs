@@ -26,6 +26,35 @@ fn service_error_serialization_keeps_category() {
 }
 
 #[test]
+fn clearing_one_service_selection_removes_cached_paths_and_preserves_other_services() {
+    let services = NativeServices::default();
+    services
+        .configure_models(
+            "ai",
+            std::collections::HashMap::from([(
+                "ZIPEEK_AI_MODEL_PATH".into(),
+                std::path::PathBuf::from("chosen.gguf"),
+            )]),
+        )
+        .unwrap();
+    services
+        .configure_models(
+            "speech",
+            std::collections::HashMap::from([(
+                "ZIPEEK_CANDLE_STT_MODEL".into(),
+                std::path::PathBuf::from("model.safetensors"),
+            )]),
+        )
+        .unwrap();
+    services
+        .configure_models("ai", std::collections::HashMap::new())
+        .unwrap();
+    let models = services.0.models.lock().unwrap();
+    assert!(!models.contains_key("ZIPEEK_AI_MODEL_PATH"));
+    assert!(models.contains_key("ZIPEEK_CANDLE_STT_MODEL"));
+}
+
+#[test]
 fn known_service_names_and_loopback_addresses() {
     for kind in SERVICE_DEFINITIONS
         .iter()

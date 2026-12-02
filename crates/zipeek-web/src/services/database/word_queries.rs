@@ -28,6 +28,16 @@ fn parse_raw_word_ids(raw_ids: &[i32]) -> Result<BTreeSet<WordId>, WordIdError> 
 pub struct WordQueryService(Rc<Database>);
 
 impl WordQueryService {
+    pub(crate) async fn ambient_vocabulary(&self) -> Result<Vec<String>, DbError> {
+        #[derive(serde::Deserialize)]
+        struct AmbientRow { simplified: String }
+        let rows: Vec<AmbientRow> = self.0.query(
+            "SELECT simplified FROM (SELECT DISTINCT simplified FROM words WHERE length(simplified) BETWEEN 1 AND 4 AND regexp_full_match(simplified, '[一-龯㐀-䶿]+')) AS candidates ORDER BY random() LIMIT 100",
+            vec![],
+        ).await?;
+        Ok(rows.into_iter().map(|row| row.simplified).collect())
+    }
+
     pub(crate) async fn grammar_catalogue(&self) -> Result<Vec<super::GrammarPatternRow>, DbError> {
         self.0.grammar_catalogue().await
     }

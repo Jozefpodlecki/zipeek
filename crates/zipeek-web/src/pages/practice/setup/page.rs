@@ -59,15 +59,8 @@ pub fn practice_setup() -> Html {
     let session_inventory = use_practice_session_inventory();
     let saved = use_saved_exclusions();
     let navigator = use_required_navigator();
-    let word_sets_store = environment.word_sets.clone();
-    let personal_sets = use_state_eq(move || word_sets_store.read());
-    {
-        let personal_sets = personal_sets.clone();
-        let word_sets_store = environment.word_sets.clone();
-        use_effect_with(session_inventory.revision, move |_| {
-            personal_sets.set(word_sets_store.read());
-        });
-    }
+    let word_sets = crate::hooks::use_word_sets();
+    let personal_sets = &word_sets.state.sets;
     let params = use_query_params();
     let preselected_source = route_source::preselected_source(Some(&params));
     let flow = {
@@ -156,7 +149,7 @@ pub fn practice_setup() -> Html {
         VocabularySource::PersonalSet { reference } => reference.as_str(),
         VocabularySource::Dictionary(_) => "",
     };
-    let snapshot_error = match &*personal_sets {
+    let snapshot_error = match personal_sets {
         Ok(sets) => word_sets::practice_snapshot(sets, personal_reference).err(),
         Err(error) if !personal_reference.is_empty() => {
             Some(format!("Word Sets unavailable: {error}"))
@@ -171,7 +164,7 @@ pub fn practice_setup() -> Html {
     let eligibility = evaluate(
         draft,
         &image_readiness,
-        &personal_sets,
+        personal_sets,
         matches!(saved.status, SavedExclusions::Ready(_)),
         snapshot_error.is_none(),
         session_creation_blocked,

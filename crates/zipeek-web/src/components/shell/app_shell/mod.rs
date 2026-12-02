@@ -332,7 +332,7 @@ pub fn app_shell(props: &AppShellProps) -> Html {
                 {"Skip to content"}
             </a>
             {standard_navigation_content}
-            <SessionReminder route={route.clone()} />
+            <SessionReminder route={route.clone()} drawer_expanded={*expanded} />
             <OtherTabIndicator />
             <aside
                 data-component="navigation-drawer"

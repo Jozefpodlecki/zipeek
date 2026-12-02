@@ -88,7 +88,10 @@ async fn geometry(ctx: &ScenarioContext, width: u32) -> HarnessResult<()> {
 }
 
 async fn responsive_artwork(ctx: ScenarioContext) -> HarnessResult<()> {
-    ctx.open_route("/settings").await?;
+    ctx.open_route("/settings?section=learning").await?;
+    let consent = ctx.driver.query_single("[data-personal-learning-history-toggle]").await?;
+    if !consent.is_selected().await? { consent.click().await?; }
+    ctx.driver.query_single("[data-learning-dragon]").await?;
     let driver = &ctx.driver;
     for width in [1920, 1280, 768, 390, 320] {
         ctx.viewport()
@@ -112,7 +115,10 @@ async fn responsive_artwork(ctx: ScenarioContext) -> HarnessResult<()> {
 async fn details_keyboard_and_reduced_motion(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ChromeDevTools::new(driver).reduced_motion(true).await?;
-    ctx.open_route("/settings").await?;
+    ctx.open_route("/settings?section=learning").await?;
+    let consent = ctx.driver.query_single("[data-personal-learning-history-toggle]").await?;
+    if !consent.is_selected().await? { consent.click().await?; }
+    ctx.driver.query_single("[data-learning-dragon]").await?;
     let trigger = driver.query_single(TRIGGER).await?;
     e2e_ensure_eq!(
         trigger.attr("aria-label").await?.as_deref(),

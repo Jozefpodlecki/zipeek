@@ -48,6 +48,7 @@ pub(crate) struct ResumableListeningChoiceProps {
 pub(crate) fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html {
     let word_queries = use_word_query_service();
     let environment = use_app_environment();
+    let typography = environment.preferences.read().exercise_typography();
     let prepared = use_state(|| None::<Result<ListeningPrompt, String>>);
     let selected = use_state(|| None::<i32>);
     let audio_error = use_state(String::new);
@@ -188,7 +189,7 @@ pub(crate) fn resumable_listening_choice(props: &ResumableListeningChoiceProps) 
                                 <button key={id} type="button" data-listening-choice-id={id.to_string()}
                                     class={classes!("flex", "min-h-24", "flex-col", "items-center", "justify-center", "gap-1", "rounded-xl", "border-2", "bg-raised", "p-3", "text-center", "transition-colors", "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent", border)}
                                     aria-pressed={is_selected.to_string()} disabled={answered} onclick={on_choose}>
-                                    <span class="text-2xl font-semibold">{&choice.hanzi}</span>
+                                    <span lang="zh-Hans" class={classes!("font-semibold", typography.tile())}>{&choice.hanzi}</span>
                                     {if props.options.pinyin.visible(answered) {
                                         html! { <span class="text-sm text-accent">{word.map(|word| word.pinyin.as_str()).unwrap_or("")}</span> }
                                     } else { Html::default() }}

@@ -81,17 +81,17 @@ impl GeneratedInstance {
         match (&instance, exercise_id) {
             (Self::StoryBuilder { content }, "story-builder") => {
                 content
-                    .validate(content.sentences.len() as u8)
+                    .validate_playable()
                     .map_err(|message| GeneratedInstanceError::InvalidNarrative(message.to_owned()))?;
             }
             (Self::ReadingComprehension { content }, "reading-comprehension") => {
                 content
-                    .validate(content.sentences.len() as u8)
+                    .validate_playable()
                     .map_err(|message| GeneratedInstanceError::InvalidNarrative(message.to_owned()))?;
             }
             (Self::ConversationPractice { content }, "conversation-practice") => {
                 content
-                    .validate(content.turns.len() as u8)
+                    .validate_playable()
                     .map_err(|message| GeneratedInstanceError::InvalidNarrative(message.to_owned()))?;
             }
             (Self::Matching { words }, "matching") => {

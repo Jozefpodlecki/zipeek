@@ -2,7 +2,7 @@ use std::{cell::RefCell, rc::Rc};
 use web_sys::Event;
 
 use futures::channel::oneshot;
-use js_sys::Array;
+use js_sys::{Array, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{Blob, Document, HtmlAnchorElement, HtmlInputElement, Url};
@@ -16,7 +16,20 @@ pub fn download(document: &Document, raw: &str) -> Result<(), PersonalDataError>
     let blob = Blob::new_with_str_sequence(&data).map_err(|error| {
         PersonalDataError::File(format!("Cannot construct JSON file: {error:?}"))
     })?;
-    let url = Url::create_object_url_with_blob(&blob).map_err(|error| {
+    download_blob(document, &blob, "zipeek-learning.json")
+}
+
+pub fn download_learning_database(document: &Document, bytes: &[u8]) -> Result<(), PersonalDataError> {
+    zipeek_db::contracts::validate_learning_snapshot_size(bytes.len() as u64)
+        .map_err(PersonalDataError::File)?;
+    let data = Array::new();
+    data.push(&Uint8Array::from(bytes));
+    let blob = Blob::new_with_u8_array_sequence(&data).map_err(PersonalDataError::from)?;
+    download_blob(document, &blob, "zipeek-learning.duckdb")
+}
+
+fn download_blob(document: &Document, blob: &Blob, filename: &str) -> Result<(), PersonalDataError> {
+    let url = Url::create_object_url_with_blob(blob).map_err(|error| {
         PersonalDataError::File(format!("Cannot create download URL: {error:?}"))
     })?;
     let link: HtmlAnchorElement = document
@@ -27,7 +40,7 @@ pub fn download(document: &Document, raw: &str) -> Result<(), PersonalDataError>
         .dyn_into()
         .map_err(|_| PersonalDataError::File("Download element unavailable".into()))?;
     link.set_href(&url);
-    link.set_download("zipeek-learning.json");
+    link.set_download(filename);
     link.click();
     let revoke = Closure::once(move || {
         if let Err(error) = Url::revoke_object_url(&url) {

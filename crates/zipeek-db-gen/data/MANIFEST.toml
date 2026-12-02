@@ -103,6 +103,38 @@ path = "hanzi-writer/ARPHICPL.TXT"
 sha256 = "50901d54f0878ebd494d9792803f1f44ff56b3ed4e4db8ab86547e850c4d7a78"
 
 [[inputs]]
+name = "grammar-categories"
+path = "grammar/categories.csv"
+size_bytes = 11763
+sha256 = "48cb88c676fec549a2713f2c7fd462f8a2757aef8f9f5646e91b3f266d97d660"
+source_release = "Zipeek authored curriculum R718"
+notices = []
+
+[[inputs]]
+name = "grammar-patterns"
+path = "grammar/patterns.csv"
+size_bytes = 67370
+sha256 = "22943dc8f921fdab1cf767bc3bf888f6fd252aae1278ba4ecb39755c3f860478"
+source_release = "Zipeek authored curriculum R718"
+notices = []
+
+[[inputs]]
+name = "grammar-pattern-categories"
+path = "grammar/pattern_categories.csv"
+size_bytes = 5888
+sha256 = "a10d66c313febe873f5631f0aaf4229d06e225970f08f497cba39d13920d51ab"
+source_release = "Zipeek authored curriculum R718"
+notices = []
+
+[[inputs]]
+name = "grammar-relations"
+path = "grammar/relations.csv"
+size_bytes = 45
+sha256 = "39fd39d0b339f12543eb170a48cec8f87a441ebc1ea18f0d693b0da5d17771fa"
+source_release = "Zipeek authored curriculum R718"
+notices = []
+
+[[inputs]]
 name = "cjk-decomposition"
 path = "cjk-decomposition/source.json"
 file_index = true

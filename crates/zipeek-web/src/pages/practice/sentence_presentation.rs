@@ -17,11 +17,11 @@ pub(super) struct SentencePromptProps {
 #[function_component(SentencePrompt)]
 pub(super) fn sentence_prompt(props: &SentencePromptProps) -> Html {
     let environment = use_app_environment();
-    let size = environment.preferences.read().exercise_hanzi_size;
+    let typography = environment.preferences.read().exercise_typography();
     html! {
         <div class="rounded-xl border border-line p-4 text-center sm:p-5" data-generated-translation-prompt={props.translation.then_some("")}>
             <div class="flex flex-wrap items-center justify-center gap-3">
-                <p class={classes!("min-w-0 font-semibold leading-relaxed", if props.source_is_chinese { size.prompt_class() } else { "text-xl" })}
+                <p class={classes!("min-w-0", "font-semibold", "leading-relaxed", if props.source_is_chinese { typography.prompt() } else { classes!("text-xl") })}
                     data-generated-translation-source={props.translation.then_some("")} lang={if props.source_is_chinese { "zh-Hans" } else { "en" }}>{&props.source}</p>
                 if let Some(audio) = &props.audio {
                     <button type="button" class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line text-ui-secondary hover:bg-raised hover:text-ink" aria-label="Play Chinese sentence audio" title="Play Chinese sentence audio" onclick={audio.clone()}>

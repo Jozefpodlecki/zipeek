@@ -51,8 +51,8 @@ pub(super) fn session_unavailable(props: &SessionUnavailableProps) -> Html {
             PracticeSessionError::Storage(_) => "storage",
             PracticeSessionError::OutOfDate => "out-of-date",
             _ => "other",
-        }} class="mx-auto flex min-h-[min(70vh,36rem)] w-full max-w-2xl items-center justify-center px-4 py-10">
-            <div class="w-full rounded-2xl border border-line bg-surface p-6 shadow-lg sm:p-10" role="alert" aria-labelledby="session-recovery-heading">
+        }} class="mx-auto flex min-h-[34rem] w-full max-w-3xl items-center justify-center rounded-2xl border border-line bg-surface/95 p-6 shadow-lg">
+            <div class="w-full max-w-prose" role="alert" aria-labelledby="session-recovery-heading">
                 <div class="mb-6 flex size-14 items-center justify-center rounded-xl border border-line bg-raised text-accent" aria-hidden="true">
                     <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="26" height="26" />
                 </div>

@@ -15,4 +15,4 @@ For current visual design see [Practice UX](../../product-ux/practice/ux-practic
 
 ## AI narrative exercises
 
-Story Builder and Reading Comprehension use separate 5–10 sentence passage settings. Conversation Practice uses a separate 5–10 turn setting. See [AI narrative exercises](ai-narrative-exercises.md) for the validation contract and implementation limitations.
+Story Builder and Reading Comprehension use a shared requested 5–10 sentence passage setting. Conversation Practice uses a separate requested 5–10 turn setting. See [AI narrative exercises](ai-narrative-exercises.md) for the validation contract and implementation limitations.

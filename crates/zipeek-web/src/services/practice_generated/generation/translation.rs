@@ -1,3 +1,4 @@
+use super::error::GenerationTrace;
 use zipeek_ai_protocol::{generation_messages_for_vocabulary, parse_sentence_for_vocabulary};
 use zipeek_exercises::translation::TranslationDirection;
 
@@ -27,9 +28,11 @@ pub(super) async fn generate(
     seed: u64,
     selected: &str,
     ordinal: usize,
+    trace: &mut GenerationTrace,
 ) -> Result<GeneratedInstance, String> {
     let vocabulary = sentence_vocabulary(words, seed)?;
     let direction = configured_translation_direction(selected, ordinal)?;
+    trace.requesting();
     let raw = ai
         .complete_sentence_exercise(
             url,
@@ -38,6 +41,7 @@ pub(super) async fn generate(
             TranslationTask::SentencePair,
         )
         .await?;
+    trace.received(&raw);
     let sentence = parse_sentence_for_vocabulary(&raw, &vocabulary, direction)?;
     Ok(GeneratedInstance::SentenceTranslation { sentence })
 }

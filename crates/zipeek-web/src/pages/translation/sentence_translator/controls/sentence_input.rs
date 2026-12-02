@@ -7,6 +7,7 @@ use super::super::state::TranslationDirection;
 #[derive(Properties, PartialEq)]
 pub(super) struct TranslationSentenceInputProps {
     pub direction: TranslationDirection,
+    pub analyse_only: bool,
     pub source: String,
     pub on_source: Callback<InputEvent>,
     pub on_keydown: Callback<KeyboardEvent>,
@@ -48,7 +49,7 @@ pub(super) fn translation_sentence_input(props: &TranslationSentenceInputProps) 
                 <span
                     class="text-sm text-muted"
                 >
-                    {"Enter a sentence to translate and analyse"}
+                    {if props.analyse_only { "Enter a Chinese sentence to analyse" } else { "Enter a sentence to translate and analyse" }}
                 </span>
                 <div
                     class="flex shrink-0 items-center gap-1"

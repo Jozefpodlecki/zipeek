@@ -56,3 +56,8 @@ Ink Minimal uses a compact 3:1 transparent horizontal crane with plum-blossom em
 ## Sentence Translation boundary-word assistance (2026-12-01)
 
 The learner may enable **Highlight first and last words** only in Practice > Exercises > Configure > Sentence Translation. It is off by default and saved per Sentence Translation exercise configuration when the Practice session is created. The active exercise contains no hint toggle, extra start/end labels, or persistent legend. The first correct word receives `bg-accent-soft` with a brand-action outline; the last correct word uses a lighter brand-action tint and a dashed outline. All colors come from the active theme, including Ink Minimal and dark mode. Normal tiles remain neutral. One-word answers expose both hints to assistive technology. Hinted tiles keep their treatment when moved into the answer. No solution positions or first/last flags may appear in the rendered DOM as `data-*` attributes.
+
+
+## R720 configuration refinements
+
+Compact shared controls use theme tokens and Tailwind utilities. Grammar selection uses a bounded search overlay, without curriculum filtering. Supported exercise-specific settings and limitations are recorded in the R720 release notes.

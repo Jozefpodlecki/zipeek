@@ -1,3 +1,4 @@
+use super::error::GenerationTrace;
 use zipeek_ai_protocol::structured_schema::sentence_transformation;
 use zipeek_exercises::sentence_transformation::GeneratedTransformation;
 
@@ -13,6 +14,7 @@ pub(super) async fn generate(
     seed: u64,
     patterns: crate::models::grammar_selection::GrammarSelection,
     queries: &crate::services::database::WordQueryService,
+    trace: &mut GenerationTrace,
 ) -> Result<GeneratedInstance, String> {
     let catalogue = queries.grammar_catalogue().await.map_err(|error| error.to_string())?;
     let eligible = catalogue.iter().filter(|entry| patterns.all() || patterns.contains(entry.id)).collect::<Vec<_>>();
@@ -28,7 +30,9 @@ pub(super) async fn generate(
         payload["grammar_explanation"] = serde_json::json!(entry.explanation);
         message["content"] = serde_json::json!(payload.to_string());
     }
+    trace.requesting();
     let raw = ai.complete_exercise_json(url, model, messages, "sentence_transformation", sentence_transformation(), 2048).await?;
+    trace.received(&raw);
     if raw.len() > 262_144 {
         return Err("AI transformation exceeds the allowed response size".to_owned());
     }

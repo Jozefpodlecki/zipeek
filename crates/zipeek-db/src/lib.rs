@@ -39,3 +39,5 @@ mod js_bridge {
 #[cfg(all(feature = "wasm", target_arch = "wasm32"))]
 pub use js_bridge::load_module;
 pub mod learning;
+
+pub mod word_sets;

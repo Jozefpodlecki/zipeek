@@ -75,6 +75,22 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 
+    pub async fn erase_learning_progress(&self) -> Result<(), ServiceError> {
+        self.0.native()?.execute::<commands::LearningProgressErase>(&()).await.map_err(ServiceError::from)
+    }
+
+    pub async fn export_learning_database(&self) -> Result<Vec<u8>, ServiceError> {
+        self.0.native()?.execute::<commands::LearningDatabaseExport>(&()).await.map_err(ServiceError::from)
+    }
+
+    pub async fn read_word_sets(&self) -> Result<Option<Vec<zipeek_db::word_sets::UserWordSet>>, ServiceError> {
+        self.0.native()?.execute::<commands::ReadWordSets>(&()).await.map_err(ServiceError::from)
+    }
+
+    pub async fn replace_word_sets(&self, change: zipeek_db::word_sets::ReplaceWordSets) -> Result<(), ServiceError> {
+        self.0.native()?.execute::<commands::ReplaceWordSetsCommand>(&commands::ReplaceWordSetsArguments { change }).await.map_err(ServiceError::from)
+    }
+
     pub async fn reset_personal_data(&self) -> Result<(), ServiceError> {
         self.0
             .native()?

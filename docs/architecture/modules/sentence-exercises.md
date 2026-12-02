@@ -8,7 +8,7 @@ For every supported Practice run, `crates/zipeek-web/src/services/practice_launc
 
 The generated sentence model is **Chinese + English only**. The model does not provide pinyin, solution indices or tiles. Zipeek derives canonical tiles and validates reconstruction, including duplicate-word handling. The browser exposes `data-solution-order` and first/last flags for deterministic interaction testing. This is not a language-quality oracle or a guarantee of context-perfect segmentation.
 
-The former `#/practice/translation` and other dedicated Practice exercise URLs are intentionally removed. The public `#/translate-sentence` route remains a separate free-text utility rather than a scored Practice session.
+The former `#/practice/translation` and other dedicated Practice exercise URLs are intentionally removed. The public `#/sentences` route is the unified Translate, Generate and Analyse workspace, separate from scored Practice. The former `#/translate-sentence` route redirects to it. Generate selects dictionary vocabulary or an explicit grammar subset, requests a Chinese example, then uses the same structured translation and dictionary verification pipeline as the other modes. Sentence-level pinyin is displayed only when the returned vocabulary readings cover the Chinese text in order.
 
 ## Persistence and limitations
 

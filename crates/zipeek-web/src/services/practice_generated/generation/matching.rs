@@ -1,3 +1,4 @@
+use super::error::GenerationTrace;
 use zipeek_ai_protocol::{matching::parse_generated_matching, structured_schema::matching as matching_schema};
 
 use crate::services::ai::AiRuntime;
@@ -9,11 +10,13 @@ pub(super) async fn generate(
     url: &str,
     model: &str,
     count: Option<u8>,
+    trace: &mut GenerationTrace,
 ) -> Result<GeneratedInstance, String> {
     let count = usize::from(count.ok_or("Missing Matching pair count")?);
     if !(2..=7).contains(&count) {
         return Err("Matching requires 2 to 7 pairs".to_owned());
     }
+    trace.requesting();
     let raw = ai.complete_exercise_json(
         url,
         model,
@@ -25,6 +28,7 @@ pub(super) async fn generate(
         matching_schema(),
         768,
     ).await?;
+    trace.received(&raw);
     Ok(GeneratedInstance::Matching {
         words: parse_generated_matching(&raw, count)?,
     })

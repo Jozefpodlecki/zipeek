@@ -46,3 +46,5 @@ pub(crate) mod charts;
 pub(crate) mod randomness;
 pub(crate) mod learning_time;
 pub(crate) mod game_recording;
+
+pub(crate) mod word_sets_repository;
