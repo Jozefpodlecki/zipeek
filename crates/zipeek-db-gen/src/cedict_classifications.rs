@@ -78,7 +78,7 @@ pub fn import(
     }
     let checksum = sha256_hex(&fs::read(cedict_source)?);
     if checksum != manifest.source_sha256 {
-        return Err("CC-CEDICT export source checksum mismatch".into());
+        return Err("CC-CEDICT export source checksum mismatch; regenerate the classification export for the pinned dictionary before importing".into());
     }
     let export_bytes = fs::read(export)?;
     if sha256_hex(&export_bytes) != manifest.export_sha256 {

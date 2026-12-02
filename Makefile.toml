@@ -37,7 +37,7 @@ set_env PATH "${directory};${old_path}"
 '''
 
 [tasks.db-check]
-dependencies = ["duckdb-env"]
+dependencies = ["duckdb-env", "prepare-hanzi"]
 description = "Validate pinned inputs and import in memory; write no database"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-gen", "check"]
@@ -62,7 +62,7 @@ args = ["run", "--locked", "-p", "zipeek-cli", "--", "hanzi", "prepare-decomposi
 
 [tasks.db-generate]
 description = "Generate and validate a fresh dictionary candidate using native Rust"
-dependencies = ["duckdb-env", "prepare-decompositions", "db-generator-build"]
+dependencies = ["duckdb-env", "prepare-hanzi", "prepare-decompositions", "db-generator-build"]
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-generate"]
 
@@ -80,7 +80,7 @@ args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db
 
 [tasks.db-generate-enriched]
 description = "Generate a classified candidate from the validated cache using Rust"
-dependencies = ["duckdb-env", "prepare-decompositions", "db-generator-build"]
+dependencies = ["duckdb-env", "prepare-hanzi", "prepare-decompositions", "db-generator-build"]
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-generate", "--selected-classification-cache"]
 
@@ -134,7 +134,7 @@ args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "we
 
 [tasks.prepare-hanzi]
 dependencies = ["duckdb-env"]
-description = "Verify original pinned Hanzi Writer JSON inputs for database generation; fetch the pinned source when needed"
+description = "Verify pinned Hanzi Writer Git blobs; fetch only missing objects"
 command = "cargo"
 args = ["run", "--locked", "-p", "zipeek-cli", "--", "hanzi", "prepare"]
 
@@ -375,7 +375,7 @@ args = ["check", "--locked", "--target", "wasm32-unknown-unknown", "-p", "zipeek
 description = "Compile all E2E targets after checking the browser WASM application"
 dependencies = ["e2e-wasm"]
 command = "cargo"
-args = ["test", "--release", "--locked", "-p", "zipeek-e2e", "--tests", "--no-run"]
+args = ["test", "--release", "--locked", "-p", "zipeek-e2e", "--features", "native-service-contracts", "--tests", "--no-run"]
 
 [tasks.e2e-clean]
 dependencies = ["duckdb-env"]
@@ -387,7 +387,7 @@ args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "e2
 description = "Run all managed Chrome E2E suites, including root and Pages routes, accessibility and interactive journeys"
 dependencies = ["e2e-compile", "e2e-clean"]
 command = "cargo"
-args = ["test", "--release", "--locked", "-p", "zipeek-e2e", "--tests", "--", "--test-threads=1", "--nocapture"]
+args = ["test", "--release", "--locked", "--no-fail-fast", "-p", "zipeek-e2e", "--features", "native-service-contracts", "--tests", "--", "--test-threads=1", "--nocapture"]
 
 [tasks.e2e-games-and-services]
 description = "Run extended browser E2E journeys for Time Weaver, Icon Pairs and web/native Settings isolation"
@@ -428,3 +428,13 @@ description = "Complete every authored Practice format with accepted answers, ch
 dependencies = ["e2e-compile", "e2e-clean"]
 command = "cargo"
 args = ["test", "--release", "--locked", "-p", "zipeek-e2e", "--test", "authored_session_completion", "--", "--test-threads=1", "--nocapture"]
+
+[tasks.e2e-browser]
+description = "Run GPU-free browser and transport suites, preserving all suite failures"
+command = "cargo"
+args = ["test", "--locked", "--no-fail-fast", "-p", "zipeek-e2e", "--tests", "--", "--test-threads=1", "--nocapture"]
+
+[tasks.e2e-native-contracts]
+description = "Run native speech lifecycle contracts with the CUDA build toolchain"
+command = "cargo"
+args = ["test", "--locked", "-p", "zipeek-e2e", "--features", "native-service-contracts", "--test", "speech_server_lifecycle", "--", "--test-threads=1", "--nocapture"]

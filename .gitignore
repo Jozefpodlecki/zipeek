@@ -26,3 +26,5 @@ static/
 unicode
 hanzi-writer
 成语及俗语词典.json
+
+/crates/zipeek-db-gen/data/hanzi-writer-source/cache.git/

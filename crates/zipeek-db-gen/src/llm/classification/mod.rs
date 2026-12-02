@@ -25,7 +25,7 @@ use zipeek_db::native::{Connection, Parameters};
 
 use crate::{database::DatabaseSession, import::SourceSense};
 use zipeek_ai_protocol::prompts::classification::{ClassificationInput, POS};
-use crate::reference_data::{CATEGORIES, CATEGORY_DEFINITIONS};
+use crate::reference_data::{categories, category_definitions};
 use zipeek_core::Word;
 
 use super::LlmClient;
@@ -93,7 +93,7 @@ pub(super) fn digest_for_test(sense: &SourceSense) -> String {
 fn validate_labels(labels: &ClassificationLabels) -> Result<(), ClassificationError> {
     for (values, allowed, name) in [
         (&labels.pos, POS, "part of speech"),
-        (&labels.categories, CATEGORIES, "category"),
+        (&labels.categories, categories(), "category"),
     ] {
         let mut unique = BTreeSet::new();
         for value in values {
@@ -132,7 +132,7 @@ fn classification_schema(batch: bool) -> serde_json::Value {
         "type": "object",
         "properties": {
             "pos": {"type": "array", "items": {"type": "string", "enum": POS}, "minItems": 1, "uniqueItems": true},
-            "categories": {"type": "array", "items": {"type": "string", "enum": CATEGORIES}, "uniqueItems": true}
+            "categories": {"type": "array", "items": {"type": "string", "enum": categories()}, "uniqueItems": true}
         },
         "required": ["pos", "categories"],
         "additionalProperties": false
@@ -316,7 +316,7 @@ impl CachedClassification {
         let current = self.prompt_version == PROMPT_VERSION && self.taxonomy_version == TAXONOMY_VERSION;
         let historical_v2 = self.prompt_version == "sense-classification-v6"
             && self.taxonomy_version == 2
-            && self.labels.categories.iter().all(|slug| CATEGORY_DEFINITIONS.iter().any(|category| category.slug == slug.as_str() && category.parent_slug.is_none()));
+            && self.labels.categories.iter().all(|slug| category_definitions().iter().any(|category| category.slug == slug.as_str() && category.parent_slug.is_none()));
         let historical_v3 = self.prompt_version == "sense-classification-v7" && self.taxonomy_version == 3;
         if self.word_id != sense.word_id.as_i32()
             || self.sense_order != sense.sense_order
@@ -334,7 +334,7 @@ impl CachedClassification {
 }
 
 pub fn system_prompt() -> String {
-    batch_system(CATEGORY_DEFINITIONS)
+    batch_system(category_definitions())
 }
 
 fn prompt_input<'a>(word: &'a Word, sense: &'a SourceSense) -> ClassificationInput<'a> {
@@ -374,7 +374,7 @@ pub async fn classify(
                 .complete_classification(
                     model,
                     &prompt(word, sense),
-                    &single_system(CATEGORY_DEFINITIONS),
+                    &single_system(category_definitions()),
                     classification_output(false),
                     batch_token_budget(1),
                 )

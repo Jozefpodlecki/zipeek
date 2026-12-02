@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::{io, path::{Path, PathBuf}};
 
 use thiserror::Error;
 use zipeek_db::native::Connection;
@@ -6,12 +6,16 @@ use zipeek_db::native::Connection;
 use crate::inputs::VerifiedInputs;
 
 mod domain;
+mod git;
 mod queries;
 mod repository;
+mod source;
 
 pub use domain::{SourceFile, SourceIndex};
 use domain::{HanziCharacter, StrokeRecord};
+pub use git::GitObjectError;
 use repository::StrokeRepository;
+use source::StrokeSource;
 
 #[derive(Debug, Error)]
 pub enum StrokeImportError {
@@ -19,6 +23,14 @@ pub enum StrokeImportError {
     MissingSource,
     #[error("Invalid Hanzi Writer data: {0}")]
     Invalid(String),
+    #[error("Could not read Hanzi Writer notice {path}: {source}")]
+    NoticeRead { path: PathBuf, source: io::Error },
+    #[error("Hanzi Writer checksum mismatch: {path}")]
+    Checksum { path: String },
+    #[error(transparent)]
+    Git(#[from] GitObjectError),
+    #[error(transparent)]
+    Input(#[from] crate::inputs::InputError),
     #[error(transparent)]
     Json(#[from] serde_json::Error),
     #[error(transparent)]
@@ -37,38 +49,23 @@ pub fn import_strokes(
     let source = inputs
         .source("hanzi-writer")
         .ok_or(StrokeImportError::MissingSource)?;
-    let identity: SourceIndex = serde_json::from_slice(source.file().bytes())?;
-    identity.validate()?;
-
-    let mut seen = BTreeSet::new();
-    let mut references = Vec::new();
-    for file in source.members() {
-        let character = HanziCharacter::from_path(file.path())?;
-        if !seen.insert(character) {
-            return Err(StrokeImportError::Invalid(format!(
-                "Duplicate character {}",
-                character.as_char()
-            )));
-        }
-        references.push(StrokeRecord::parse(character, file.bytes())?);
-    }
-
-    if references.is_empty() {
-        return Err(StrokeImportError::Invalid(
-            "No verified character files".to_owned(),
-        ));
-    }
-    references.sort_by_key(|record| record.character);
-
     let digest = crate::sha256_hex(source.file().bytes());
-    StrokeRepository::new(connection).insert(
-        &identity.source_id(),
-        &identity.revision,
+    let source = StrokeSource::open(source.file().path(), source.file().bytes())?;
+    let count = StrokeRepository::new(connection).insert_stream(
+        &source.identity.source_id(),
+        &source.identity.revision,
         &digest,
-        &identity.provenance_url(),
-        &references,
+        &source.identity.provenance_url(),
+        source.records()?,
     )?;
-    Ok(references.len())
+    tracing::info!(count, "Hanzi Writer characters imported");
+    Ok(count)
+}
+
+pub fn prepare_source(manifest: &Path) -> Result<usize, StrokeImportError> {
+    let file = crate::inputs::verify_source_index(manifest, "hanzi-writer")?
+        .ok_or(StrokeImportError::MissingSource)?;
+    StrokeSource::open(file.path(), file.bytes())?.acquire()
 }
 
 #[cfg(test)]

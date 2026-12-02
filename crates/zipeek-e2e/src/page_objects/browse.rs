@@ -38,7 +38,7 @@ pub async fn word_card(driver: &WebDriver, simplified: &str) -> HarnessResult<We
                 return Ok(card.clone());
             }
         }
-        if let Some(empty) = driver.find_all_css(EMPTY).await?.into_iter().next() {
+        if driver.find_all_css("[data-browse-loading]").await?.is_empty() && let Some(empty) = driver.find_all_css(EMPTY).await?.into_iter().next() {
             return Err(format!(
                 "Browse returned no results while searching for {simplified:?}: {}",
                 empty.text().await?
@@ -72,16 +72,16 @@ pub const SAVE_ACTIVE: &str = "[data-toggle-saved-word][aria-pressed='true']";
 pub const SAVE_INACTIVE: &str = "[data-toggle-saved-word][aria-pressed='false']";
 pub const CHOOSE_SET: &str = "[data-choose-word-set] a";
 pub const LISTEN: &str = "[data-listen]";
-pub const EXPLORE_MEANINGS: &str = "[data-toggle-definitions]";
+pub const ENTRY_LINK: &str = "a.browse-entry-link";
 pub const SENSE_PANEL: &str = "[data-browse-sense-panel]";
 pub const SENSE_COUNTER: &str = "[data-meaning-counter]";
 
-pub async fn open_meanings(card: &WebElement) -> WebDriverResult<WebElement> {
-    card.query_named(EXPLORE_MEANINGS, "Browse - expand meanings")
+pub async fn open_meanings(driver: &WebDriver, card: &WebElement) -> WebDriverResult<WebElement> {
+    card.query_named(ENTRY_LINK, "Browse - open entry")
         .await?
         .click()
         .await?;
-    card.query_named(SENSE_PANEL, "Browse - sense panel").await
+    driver.query_named(SENSE_PANEL, "Browse - sense panel").await
 }
 
 pub async fn first_word(driver: &WebDriver) -> WebDriverResult<WebElement> {
@@ -118,7 +118,7 @@ pub async fn visible_word_ids(driver: &WebDriver) -> HarnessResult<Vec<i32>> {
 }
 
 pub async fn wait_for_page(driver: &WebDriver, expected_page: u32) -> HarnessResult<()> {
-    let expected_prefix = format!("Page {expected_page} ·");
+    let expected_prefix = format!("{expected_page} / ");
     let deadline = Instant::now() + Duration::from_secs(30);
 
     loop {
@@ -130,7 +130,7 @@ pub async fn wait_for_page(driver: &WebDriver, expected_page: u32) -> HarnessRes
             .into());
         }
 
-        if let Some(empty) = driver.find_all_css(EMPTY).await?.into_iter().next() {
+        if driver.find_all_css("[data-browse-loading]").await?.is_empty() && let Some(empty) = driver.find_all_css(EMPTY).await?.into_iter().next() {
             let message = empty.text().await?;
             return Err(format!(
                 "Browse unexpectedly returned no results on page {expected_page}: {message}"

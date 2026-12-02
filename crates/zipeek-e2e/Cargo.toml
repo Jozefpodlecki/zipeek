@@ -16,9 +16,18 @@ serde = { workspace = true }
 base64 = "=0.23.1"
 futures-util = { workspace = true }
 
-zipeek-image-server = { path = "../zipeek-image-server" }
+zipeek-image-server = { path = "../zipeek-image-server", default-features = false }
 zipeek-static-server = { path = "../zipeek-static-server" }
-zipeek-ai-server = { path = "../zipeek-ai-server" }
+zipeek-ai-server = { path = "../zipeek-ai-server", default-features = false }
 zipeek-ai-core = { path = "../zipeek-ai-core" }
-zipeek-tts-stt = { path = "../zipeek-tts-stt" }
+zipeek-tts-stt = { path = "../zipeek-tts-stt", optional = true }
 zipeek-pedagogy = { path = "../zipeek-pedagogy" }
+
+[features]
+default = []
+native-service-contracts = ["dep:zipeek-tts-stt"]
+
+[[test]]
+name = "speech_server_lifecycle"
+path = "tests/speech_server_lifecycle.rs"
+required-features = ["native-service-contracts"]

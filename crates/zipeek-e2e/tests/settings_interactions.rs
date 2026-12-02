@@ -1,6 +1,6 @@
 use page_objects::settings::{self, Section};
 use zipeek_e2e::page_objects::WebDriverActions;
-use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects};
+use zipeek_e2e::{HarnessResult, ScenarioContext, SuiteKind, page_objects};
 
 async fn settings_sections_have_matching_panels(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
@@ -112,31 +112,21 @@ async fn browser_service_availability_is_read_only(ctx: ScenarioContext) -> Harn
     Ok(())
 }
 
-#[tokio::test]
-async fn settings_interactions() -> HarnessResult<()> {
-    let kind = if std::env::var_os("ZIPEEK_E2E_MAINTENANCE_PAGES").is_some() {
-        SuiteKind::Pages
-    } else {
-        SuiteKind::Root
-    };
-    let mut harness = Harness::start(kind).await?;
-    harness
-        .run(
-            "settings_sections_have_matching_panels",
-            settings_sections_have_matching_panels,
-        )
-        .await?;
-    harness
-        .run(
-            "settings_font_choices_apply_and_persist",
-            font_choices_are_not_inert,
-        )
-        .await?;
-    harness
-        .run(
-            "browser_service_availability_is_read_only",
-            browser_service_availability_is_read_only,
-        )
-        .await?;
-    harness.finish().await
+fn scenarios() -> Vec<zipeek_e2e::ScenarioCase> {
+    vec![
+        zipeek_e2e::ScenarioCase::new("settings_sections_have_matching_panels", settings_sections_have_matching_panels),
+        zipeek_e2e::ScenarioCase::new("settings_font_choices_apply_and_persist", font_choices_are_not_inert),
+        zipeek_e2e::ScenarioCase::new("browser_service_availability_is_read_only", browser_service_availability_is_read_only),
+    ]
 }
+
+#[tokio::test]
+async fn settings_interactions_root() -> HarnessResult<()> {
+    zipeek_e2e::run_cases(SuiteKind::Root, scenarios()).await
+}
+
+#[tokio::test]
+async fn settings_interactions_pages() -> HarnessResult<()> {
+    zipeek_e2e::run_cases(SuiteKind::Pages, scenarios()).await
+}
+

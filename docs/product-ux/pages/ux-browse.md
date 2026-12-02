@@ -1,5 +1,9 @@
 # Ux Browse
 
+## R734 approved Browse redesign
+
+The R734 source candidate replaces the old five-card layout and instructional labels with a compact search field, an icon-triggered opaque filter popup, removable chips, ten compact fixed-height rows, and first/previous/next/last controls with an exact page count. Pinyin is below Hanzi; audio and bookmark controls are independent of the entry links. A fixed responsive results viewport retains the previous completed page while a request is pending. Delayed loading feedback and a short Animato opacity transition avoid transient text and height changes. `/browse/:id` opens current dictionary details, including the existing sense and relation components. Both routes share route-local providers; the list restores reducer-owned page and scroll state while the provider remains mounted. This does not implement full URL-authoritative filter state or permanent entry identity across database rebuilds. Idiom/proverb filters and schema/data curation are deferred. Browser and WASM verification are pending. Historical requirements below are not current implementation evidence; the explicit R734 design supersedes their conflicting presentation requirements.
+
 ## Browse
 
 ### Search and filters (UX-BROWSE01)

@@ -1,14 +1,26 @@
 use yew::prelude::*;
+use yew_icons::{Icon, IconData};
+use gloo::timers::callback::Timeout;
 
 #[function_component(BrowseLoading)]
 pub(super) fn browse_loading() -> Html {
+    let visible = use_state(|| false);
+    {
+        let visible = visible.clone();
+        use_effect_with((), move |_| {
+            let timer = Timeout::new(350, move || visible.set(true));
+            move || drop(timer)
+        });
+    }
+    if !*visible { return Html::default(); }
     html! {
         <p
             role="status"
-            data-browse-loading=""
             data-component="browse-loading"
+            class="pointer-events-none absolute right-3 top-3 flex items-center justify-center rounded-full bg-canvas p-2 text-muted"
+            aria-label="Loading"
         >
-            {"Searching dictionary…"}
+            <span class="motion-safe:animate-spin"><Icon data={IconData::LUCIDE_REFRESH_CW} width="24px" height="24px" /></span>
         </p>
     }
 }
@@ -20,9 +32,10 @@ pub(super) fn browse_empty() -> Html {
             data-browse-empty=""
             data-component="browse-empty"
             role="status"
-            class="rounded-lg border border-line p-5"
+            class="flex h-full flex-col items-center justify-center gap-2 text-muted"
         >
-            {"No matching words. Try removing a filter or changing the search."}
+            <Icon data={IconData::LUCIDE_SEARCH} width="32px" height="32px" />
+            {"No matches"}
         </p>
     }
 }

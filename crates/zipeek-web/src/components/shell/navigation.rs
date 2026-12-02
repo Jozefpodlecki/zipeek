@@ -8,6 +8,7 @@ use crate::{hooks::use_app_environment, route::Route};
 
 fn active(current: Option<&Route>, destination: &Route) -> bool {
     match destination {
+        Route::Browse => matches!(current, Some(Route::Browse | Route::BrowseEntry { .. })),
         Route::Games => matches!(current, Some(Route::Games | Route::Game { .. })),
         Route::Courses => matches!(
             current,

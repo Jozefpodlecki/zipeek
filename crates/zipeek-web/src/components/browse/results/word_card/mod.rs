@@ -1,7 +1,6 @@
-mod meaning_panel;
-mod relations;
-use self::meaning_panel::BrowseMeaningPanel;
-use self::relations::BrowseWordRelations;
+pub(in crate::components::browse) mod meaning_panel;
+pub(in crate::components::browse) mod relations;
+
 use crate::{components::ListenButton, route::Route};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -18,7 +17,6 @@ pub(super) struct BrowseWordCardProps {
 #[function_component(BrowseWordCard)]
 pub(super) fn browse_word_card(props: &BrowseWordCardProps) -> Html {
     let id = props.word.id.as_i32();
-    let expanded = use_state(|| false);
     let definitions = props
         .word
         .english
@@ -28,7 +26,6 @@ pub(super) fn browse_word_card(props: &BrowseWordCardProps) -> Html {
         .map(str::trim)
         .filter(|definition| !definition.is_empty())
         .collect::<Vec<_>>();
-    let has_more = !definitions.is_empty();
     let displayed_meanings = if definitions.is_empty() {
         "Meaning unavailable".to_owned()
     } else {
@@ -39,10 +36,6 @@ pub(super) fn browse_word_card(props: &BrowseWordCardProps) -> Html {
             .collect::<Vec<_>>()
             .join(" · ")
     };
-    let on_toggle_meanings = {
-        let expanded = expanded.clone();
-        Callback::from(move |_| expanded.set(!*expanded))
-    };
     let traditional = props
         .word
         .traditional
@@ -51,7 +44,7 @@ pub(super) fn browse_word_card(props: &BrowseWordCardProps) -> Html {
         .map(|traditional| {
             html! {
                 <span
-                    class="text-xs text-muted"
+                    class="truncate text-[0.7rem] leading-tight text-muted"
                     lang="zh-Hant"
                 >
                     {traditional}
@@ -101,31 +94,25 @@ pub(super) fn browse_word_card(props: &BrowseWordCardProps) -> Html {
     html! {
         <li
             data-component="browse-result"
-            class="flex min-w-0 flex-wrap items-start gap-x-4 gap-y-2 border-b border-line px-4 py-3 transition-colors duration-150 last:border-b-0 hover:bg-raised/60 motion-reduce:transition-none"
+            class="flex h-16 min-w-0 items-center gap-2 border-b border-line px-3 py-1 transition-colors duration-150 last:border-b-0 hover:bg-raised/60 motion-reduce:transition-none"
             data-browse-word-id={id.to_string()}
         >
-            <div
-                class="grid min-w-0 flex-1 grid-cols-1 items-start gap-x-5 gap-y-2 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]"
-            >
+            <Link<Route> to={Route::BrowseEntry { id }} classes="browse-entry-link grid h-full min-w-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]" >
                 <div
-                    class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
+                    class="flex min-w-0 flex-col justify-center gap-0"
                 >
                     <span
-                        class="text-2xl font-semibold leading-tight sm:text-[1.65rem]"
+                        class="truncate text-xl font-semibold leading-none"
                         data-browse-headword=""
                         lang="zh-Hans"
                     >
                         {&props.word.simplified}
                     </span>
                     <span
-                        class="text-sm text-muted"
+                        class="truncate text-xs text-muted"
                     >
                         {&props.word.pinyin}
                     </span>
-                    <ListenButton
-                        hanzi={props.word.simplified.clone()}
-                        compact={true}
-                    />
                     {traditional}
                 </div>
                 <div
@@ -133,42 +120,18 @@ pub(super) fn browse_word_card(props: &BrowseWordCardProps) -> Html {
                 >
                     <p
                         id={format!("browse-meanings-{id}")}
-                        class="text-sm leading-relaxed"
+                        class="line-clamp-2 text-sm leading-snug"
                     >
                         {displayed_meanings}
                     </p>
-                    {
-                        if has_more {
-                            html! {
-                                <button
-                                    type="button"
-                                    aria-expanded={(*expanded).to_string()}
-                                    aria-controls={format!("browse-meanings-{id}")}
-                                    data-toggle-definitions=""
-                                    class="mt-1 min-h-8 rounded-md px-1 text-left text-xs font-semibold text-accent transition-colors hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
-                                    onclick={on_toggle_meanings}
-                                >
-                                    {if *expanded { "Hide meanings" } else { "Explore meanings" }}
-                                </button>
-                            }
-                        } else {
-                            Html::default()
-                        }
-                    }
-                    if *expanded {
-                        <BrowseMeaningPanel
-                            word={props.word.clone()}
-                        />
-                    }
-                    <BrowseWordRelations
-                        word_id={props.word.id}
-                    />
                 </div>
-            </div>
-            <div
-                class="flex shrink-0 items-center gap-1"
-            >
+            </Link<Route>>
+            <div class="flex shrink-0 items-center gap-1">
+                <ListenButton hanzi={props.word.simplified.clone()} compact={true} />
                 {toggle_button}
+                <Link<Route> to={Route::BrowseEntry { id }} classes="grid size-8 place-items-center text-muted" >
+                    <span data-browse-open-entry="" class="sr-only">{"Open entry"}</span><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
+                </Link<Route>>
             </div>
         </li>
     }

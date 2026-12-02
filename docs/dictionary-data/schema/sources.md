@@ -97,6 +97,10 @@ is separate from the offline generator, which now verifies every declared input
 and notice before any source parser can receive the retained bytes. No dataset
 is added to app assets automatically; generation stays manual.
 
+## Current CC-CEDICT source (R733)
+
+The preceding October snapshot details are historical. The canonical fallback is now `crates/zipeek-db-gen/data/cedict_ts.u8`, published 2026-11-29T02:31:55Z, with 125,492 dictionary entries. Its exact supplied bytes are pinned in the manifest; retrieval date and compressed archive hash are unknown. The old classification export remains historical and fails the source checksum check until replaced. Existing generated web database metadata is not rewritten by this source update.
+
 ## Excluded sources
 
 Do not use Wiktionary, the noncommercial Anki deck, or the superseded leonsilicon
@@ -125,7 +129,7 @@ The first planned classifier source is the existing pinned CC-CEDICT corpus. Onl
 
 An optional source for future evaluation is [LinZi open data](https://www.linzi.app/data/), which advertises classifier/noun associations. **It is not approved or incorporated**; inspect the exact downloadable file, provenance, and CC BY-SA 4.0 obligations before pinning it.
 
-Hanzi Writer Data revision `68d10a4b21150cae5e1ebbd223eed289cf32d90c` is the approved geometry source. The generator reads 9,574 original per-character JSON files under `data/hanzi-writer/data/`. `hanzi-writer/source.json` pins every filename, byte count and SHA-256, and is itself pinned in `MANIFEST.toml`; verification checks all original member bytes before import. The original `ARPHICPL.TXT` is pinned and distributed with generated artifacts. Import retains paths, medians and stroke order, omitting unused metadata. `cargo make prepare-hanzi` verifies/replenishes these original inputs from the pinned upstream revision; it does not build a web JSON bundle.
+Hanzi Writer Data revision `68d10a4b21150cae5e1ebbd223eed289cf32d90c` remains the approved geometry source. `hanzi-writer-source/source.json` pins all 9,574 original character paths, byte counts and SHA-256 checksums, and is itself pinned in `MANIFEST.toml`. `cargo make prepare-hanzi` acquires the pinned Git commit and tree with a blob filter, then fetches only missing indexed blobs in batches of up to 512 into the bare `hanzi-writer-source/cache.git` object store. Import streams cached objects, verifies every original byte sequence, and retains paths, medians and stroke order while omitting unused metadata. The original `ARPHICPL.TXT` remains pinned and distributed. No individual character JSON files or web JSON bundle are created.
 
 [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) also offers a separate decomposition dictionary with LGPL-3.0-or-later terms. It is not an approved input. CJK Decomposition is approved for acquisition and import under its Apache-2.0 option; CJKVI IDS remains unapproved. Manual CC-CEDICT lexical curation remains separate from automated semantic rewriting.
 
@@ -148,4 +152,4 @@ The local `crates/zipeek-db-gen/data/grammar/` directory contains categories, pa
 
 ## Vocabulary taxonomy (R730)
 
-`crates/zipeek-db-gen/data/categories.csv` is the single authored vocabulary-category source, distinct from the grammar curriculum categories. It is pinned as `vocabulary-categories` in `data/MANIFEST.toml`. Each CSV record has five fields (`slug,label,taxonomy_version,parent_slug,description`), with an empty parent field for roots. Keep each record on one physical line; standard quoted fields and doubled quotes are supported. Define roots before children. A dependency-free db-gen build step validates identifiers, versions, parent references and semantic descriptions, and generates the classifier's typed definitions and allowed codes from that file. The native import reads the verified CSV bytes from the filesystem and refuses a catalogue that differs from the compiled classifier. No external taxonomy source or additional dependency is required.
+`crates/zipeek-db-gen/data/categories.csv` is the single authored vocabulary-category source, distinct from grammar curriculum categories. Its checksum and size are pinned in `data/MANIFEST.toml`. Taxonomy v4 records have seven fields (`id,slug,label,parent_id,taxonomy_version,status,description`). IDs are explicit positive u32 values, assigned once and never reused; retired rows remain reserved. Root parent IDs are empty. Row order is immaterial; quoted fields and doubled quotes are supported, with one record per physical line. The embedded Rust catalogue validates unique IDs and slugs, lifecycle status, semantic boundaries, parent existence and cycles. Import and artifact publication insert by validated hierarchy depth. Active slugs are projected into the existing classification interface; no automatic lexical classification is part of this revision. No build script or new dependency is required.

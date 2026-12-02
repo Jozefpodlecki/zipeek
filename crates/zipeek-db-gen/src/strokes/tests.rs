@@ -118,18 +118,17 @@ fn source_identity_requires_pinned_repository_and_revision() {
     let mut identity = super::domain::SourceIndex {
         repository: super::domain::HANZI_WRITER_REPOSITORY.to_owned(),
         revision: "0123456789012345678901234567890123456789".to_owned(),
-        files: Vec::new(),
-        license: super::domain::SourceFile {
-            path: "LICENSE".to_owned(),
-            size_bytes: 0,
-            sha256: String::new(),
-        },
+        files: vec![SourceFile::from_bytes("data/人.json", b"{}")],
+        license: SourceFile::from_bytes("ARPHICPL.TXT", b"license"),
     };
     assert!(identity.validate().is_ok());
     assert_eq!(
         identity.provenance_url(),
         "https://github.com/chanind/hanzi-writer-data/tree/0123456789012345678901234567890123456789"
     );
+    identity.files[0].path = "../人.json".to_owned();
+    assert!(identity.validate().is_err());
+    identity.files[0].path = "data/人.json".to_owned();
     identity.repository = "https://example.org/replacement.git".to_owned();
     assert!(identity.validate().is_err());
 }
@@ -147,4 +146,27 @@ fn validated_geometry_types_preserve_json_shape() {
     assert!(StrokePath::try_from("M 0 <script>".to_owned()).is_err());
     assert!(StrokeMedian::try_from(vec![[0.0, 0.0]]).is_err());
     assert!(StrokeMedian::try_from(vec![[f64::NAN, 0.0], [1.0, 1.0]]).is_err());
+}
+
+#[test]
+fn streaming_failure_rolls_back_previously_inserted_batches() {
+    use crate::{artifact::read_snapshot, database::GeneratorDatabase, schema::create_schema};
+
+    let database = GeneratorDatabase::open().unwrap();
+    let connection = database.connection();
+    create_schema(connection).unwrap();
+    let records = (0x4e00..0x4e80).map(|scalar| {
+        let name = format!("{}.json", char::from_u32(scalar).unwrap());
+        StrokeRecord::parse(
+            HanziCharacter::from_path(Path::new(&name)).unwrap(),
+            br#"{"strokes":["M 0 0 L 1 1"],"medians":[[[0,0],[1,1]]]}"#,
+        )
+    }).chain(std::iter::once(Err(StrokeImportError::Checksum { path: "data/坏.json".into() })));
+    let result = StrokeRepository::new(connection).insert_stream(
+        "stroke-test", &"1".repeat(40), &"0".repeat(64), "https://example.invalid", records,
+    );
+    assert!(matches!(result, Err(StrokeImportError::Checksum { .. })));
+    let snapshot = read_snapshot(connection).unwrap();
+    assert!(snapshot.stroke_references.is_empty());
+    assert!(snapshot.data_sources.is_empty());
 }

@@ -4,16 +4,14 @@ use std::rc::Rc;
 use yew::Reducible;
 use zipeek_core::{HskLevel, HskSystem, Word};
 
-use crate::services::database::BrowseField;
+use crate::services::database::{BrowseField, BrowsePage, BrowseSearch};
 
-use crate::services::database::BrowseSearch;
-
-pub(crate) const PAGE_SIZE: u32 = 5;
+pub(crate) const PAGE_SIZE: u32 = 10;
 
 #[derive(Clone, PartialEq)]
 pub(crate) enum SearchState {
     Loading,
-    Ready(Vec<Word>),
+    Ready,
     Failed(String),
 }
 
@@ -21,6 +19,11 @@ pub(crate) enum SearchState {
 pub(crate) struct BrowseState {
     pub request: BrowseSearch,
     pub offset: u32,
+    pub visible_offset: u32,
+    pub visible_generation: Option<u64>,
+    pub scroll_top: i32,
+    pub visible_words: Vec<Word>,
+    pub total: u32,
     pub status: SearchState,
     pub blocked: Option<String>,
     pub generation: u64,
@@ -53,11 +56,14 @@ pub(crate) enum BrowseAction {
     Input(BrowseInput),
     Search(BrowseSearch),
     ClearFilters,
+    Scroll(i32),
+    First,
+    Last,
     Previous,
     Next,
     SetChanged(Vec<i32>),
     Invalidate(String),
-    Completed(u64, Result<Vec<Word>, String>),
+    Completed(u64, Result<BrowsePage, String>),
 }
 
 pub(crate) fn initial_dictionary_query(hash: &str) -> String {
@@ -76,19 +82,18 @@ pub(crate) fn initial_dictionary_query(hash: &str) -> String {
 
 impl BrowseState {
     pub(crate) fn from_search_query(query: &str) -> Self {
-        Self {
+        let mut state = Self {
             query_text: query.chars().take(128).collect(),
             ..Self::default()
-        }
+        };
+        state.request = state.search_request(SearchMode::FirstPage);
+        state
     }
 
     pub(crate) fn from_hash(hash: &str) -> Self {
-        Self {
-            query_text: initial_dictionary_query(hash),
-            ..Self::default()
-        }
+        Self::from_search_query(&initial_dictionary_query(hash))
     }
-    fn search_request(&self, mode: SearchMode) -> BrowseSearch {
+    pub(crate) fn search_request(&self, mode: SearchMode) -> BrowseSearch {
         BrowseSearch {
             text: self.query_text.clone(),
             field: selected_field(&self.field),
@@ -139,6 +144,11 @@ impl Default for BrowseState {
                 ..Default::default()
             },
             offset: 0,
+            visible_offset: 0,
+            visible_generation: None,
+            scroll_top: 0,
+            visible_words: Vec::new(),
+            total: 0,
             status: SearchState::Loading,
             blocked: None,
             generation: 0,
@@ -207,8 +217,22 @@ impl Reducible for BrowseState {
                 next.category.clear();
                 next.word_set.clear();
             }
+            BrowseAction::Scroll(value) => {
+                let value = value.max(0);
+                if value == self.scroll_top { return self; }
+                next.scroll_top = value;
+            }
+            action @ (BrowseAction::First | BrowseAction::Last) => {
+                if self.blocked.is_some() || !matches!(&self.status, SearchState::Ready) { return self; }
+                let offset = if matches!(action, BrowseAction::Last) { self.total.saturating_sub(1) / PAGE_SIZE * PAGE_SIZE } else { 0 };
+                if offset == self.offset { return self; }
+                next.offset = offset;
+                next.request.offset = offset;
+                next.status = SearchState::Loading;
+                next.generation = next.generation.wrapping_add(1);
+            }
             BrowseAction::Previous => {
-                if self.blocked.is_some() || self.offset == 0 {
+                if self.blocked.is_some() || self.offset == 0 || !matches!(&self.status, SearchState::Ready) {
                     return self;
                 }
                 next.offset = self.offset.saturating_sub(PAGE_SIZE);
@@ -218,7 +242,8 @@ impl Reducible for BrowseState {
             }
             BrowseAction::Next => {
                 if self.blocked.is_some()
-                    || !matches!(&self.status, SearchState::Ready(words) if words.len() > PAGE_SIZE as usize)
+                    || !matches!(&self.status, SearchState::Ready)
+                    || self.offset.saturating_add(PAGE_SIZE) >= self.total
                 {
                     return self;
                 }
@@ -241,6 +266,11 @@ impl Reducible for BrowseState {
             BrowseAction::Invalidate(message) => {
                 next.offset = 0;
                 next.request.offset = 0;
+                next.visible_words.clear();
+                next.visible_generation = None;
+                next.visible_offset = 0;
+                next.total = 0;
+                next.scroll_top = 0;
                 next.status = SearchState::Failed(message.clone());
                 next.blocked = Some(message);
                 next.generation = next.generation.wrapping_add(1);
@@ -250,7 +280,14 @@ impl Reducible for BrowseState {
                     return self;
                 }
                 next.status = match result {
-                    Ok(words) => SearchState::Ready(words),
+                    Ok(BrowsePage { words, total }) => {
+                        next.visible_offset = next.offset;
+                        next.visible_generation = Some(generation);
+                        next.scroll_top = 0;
+                        next.visible_words = words;
+                        next.total = total;
+                        SearchState::Ready
+                    },
                     Err(error) => SearchState::Failed(error),
                 };
             }
@@ -282,7 +319,7 @@ mod tests {
             Rc::new(BrowseState::default()).reduce(BrowseAction::Invalidate("Set deleted".into()));
         assert_eq!(state.offset, state.request.offset);
         assert!(state.blocked.is_some());
-        let stale = state.clone().reduce(BrowseAction::Completed(0, Ok(vec![])));
+        let stale = state.clone().reduce(BrowseAction::Completed(0, Ok(BrowsePage { words: vec![], total: 0 })));
         assert!(Rc::ptr_eq(&state, &stale));
         let unchanged = state.clone().reduce(BrowseAction::Next);
         assert!(Rc::ptr_eq(&state, &unchanged));
@@ -303,17 +340,30 @@ mod tests {
         assert_eq!(search.offset, 40);
         let stale = search
             .clone()
-            .reduce(BrowseAction::Completed(previous.generation, Ok(vec![])));
+            .reduce(BrowseAction::Completed(previous.generation, Ok(BrowsePage { words: vec![], total: 0 })));
         assert!(Rc::ptr_eq(&search, &stale));
         let completed = search
             .clone()
-            .reduce(BrowseAction::Completed(search.generation, Ok(vec![])));
-        assert!(matches!(&completed.status, SearchState::Ready(words) if words.is_empty()));
+            .reduce(BrowseAction::Completed(search.generation, Ok(BrowsePage { words: vec![], total: 0 })));
+        assert!(matches!(&completed.status, SearchState::Ready) && completed.visible_words.is_empty());
     }
 
     #[test]
-    fn next_requires_a_full_page_plus_lookahead() {
-        let state = Rc::new(BrowseState::default()).reduce(BrowseAction::Completed(0, Ok(vec![])));
+    fn first_and_last_use_exact_count_and_keep_visible_page_until_completion() {
+        let state = Rc::new(BrowseState::default()).reduce(BrowseAction::Completed(0, Ok(BrowsePage { words: vec![], total: 23 })));
+        let last = state.reduce(BrowseAction::Last);
+        assert_eq!(last.request.offset, 20);
+        assert_eq!(last.visible_offset, 0);
+        let generation = last.generation;
+        let ready = last.reduce(BrowseAction::Completed(generation, Ok(BrowsePage { words: vec![], total: 23 })));
+        assert_eq!(ready.visible_offset, 20);
+        assert_eq!(ready.clone().reduce(BrowseAction::Next).offset, 20);
+        assert_eq!(ready.reduce(BrowseAction::First).offset, 0);
+    }
+
+    #[test]
+    fn next_requires_more_matching_entries() {
+        let state = Rc::new(BrowseState::default()).reduce(BrowseAction::Completed(0, Ok(BrowsePage { words: vec![], total: 0 })));
         let unchanged = state.clone().reduce(BrowseAction::Next);
         assert!(Rc::ptr_eq(&state, &unchanged));
         assert_eq!(state.offset, 0);
@@ -325,7 +375,7 @@ mod tests {
         state.offset = PAGE_SIZE;
         state.request.offset = PAGE_SIZE;
         state.generation = 8;
-        state.status = SearchState::Ready(vec![]);
+        state.status = SearchState::Ready;
         let previous = Rc::new(state).reduce(BrowseAction::Previous);
         assert_eq!(previous.offset, 0);
         assert_eq!(previous.request.offset, 0);
@@ -333,7 +383,7 @@ mod tests {
         assert!(matches!(previous.status, SearchState::Loading));
         let stale = previous
             .clone()
-            .reduce(BrowseAction::Completed(8, Ok(vec![])));
+            .reduce(BrowseAction::Completed(8, Ok(BrowsePage { words: vec![], total: 0 })));
         assert!(Rc::ptr_eq(&previous, &stale));
     }
 

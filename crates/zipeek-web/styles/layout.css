@@ -9,3 +9,5 @@
 
 
 
+
+.browse-fade { opacity: var(--zipeek-stage-opacity, 1); }

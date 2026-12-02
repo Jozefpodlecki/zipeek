@@ -62,8 +62,10 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Lint workspace
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Prepare pinned Hanzi Writer Git objects
+        run: cargo run -p zipeek-cli --locked -- hanzi prepare
       - name: Test workspace and owned Chrome suites
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --no-fail-fast
       - name: Check AI client directly on wasm32
         run: cargo check --target wasm32-unknown-unknown -p zipeek-ai-client --locked
       - name: Check wasm web application
@@ -74,8 +76,72 @@ jobs:
         working-directory: crates/zipeek-web
         run: trunk build --public-url /zipeek/
 
+  browser:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@1.100.1
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: browser-${{ runner.os }}-rust-1.100.1-${{ hashFiles('Cargo.lock', 'Cargo.toml', '**/Cargo.toml', 'rust-toolchain.toml', 'crates/zipeek-web/Trunk.toml', 'crates/zipeek-web/package-lock.json') }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: crates/zipeek-web/package-lock.json
+      - uses: jetli/trunk-action@v0.5.0
+        with:
+          version: latest
+      - name: Check browser and build prerequisites
+        run: |
+          $chromePath = Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'
+          if (!(Test-Path -LiteralPath $chromePath)) {
+            throw "Installed Google Chrome is required by the managed WebDriver harness"
+          }
+          Write-Output "Chrome $((Get-Item -LiteralPath $chromePath).VersionInfo.ProductVersion)"
+          rustc --version
+          cargo --version
+          node --version
+          npm --version
+          trunk --version
+      - name: Install locked web assets
+        working-directory: crates/zipeek-web
+        run: npm ci --ignore-scripts
+      - name: Prepare and verify browser vendor assets
+        run: cargo run -p zipeek-cli --locked -- web prepare
+      - name: Verify browser tests do not compile inference engines
+        run: |
+          $dependencyTree = cargo tree --locked -p zipeek-e2e -e normal --prefix none
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($dependencyTree -match '^(mistralrs|candle-core|cudarc|zipeek-tts-stt) ') {
+            throw "Browser tests must not depend on native inference engines"
+          }
+      - name: Run focused Chrome coverage at root and Pages
+        run: cargo test --locked --no-fail-fast -p zipeek-e2e --lib --test browse_interactions --test desktop_maintenance --test settings_interactions --test speech_settings --test app_reset --test practice_profile_vocabulary --test narrative_practice --test exercise_type_journeys -- --test-threads=1 --nocapture
+      - name: Preserve browser evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            target/e2e/
+            !target/e2e/**/dist/**
+          if-no-files-found: ignore
+          retention-days: 7
+
   pages:
-    needs: validate
+    needs: [validate, browser]
     if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     permissions:
       contents: read

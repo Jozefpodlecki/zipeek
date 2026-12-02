@@ -14,6 +14,7 @@ pub mod settings;
 pub mod shell;
 pub mod sql_terminal;
 pub mod word_sets;
+pub mod vocabulary;
 
 pub mod exercises;
 pub mod games;

@@ -26,6 +26,8 @@ fn excluded_review_directory(root: &Path, path: &Path) -> Result<bool> {
     let relative = path.strip_prefix(root)?;
     Ok(relative == Path::new("assets")
         || relative == Path::new("external/hanzi-writer-data")
+        || relative == Path::new("crates/zipeek-db-gen/data/hanzi-writer-source/cache.git")
+        || relative == Path::new("crates/zipeek-db-gen/data/hanzi-writer")
         || relative == Path::new("external/cjk-decomp")
         || relative == Path::new("models")
         || relative == Path::new("crates/zipeek-app/binaries")
@@ -186,10 +188,13 @@ mod tests {
             "repo/crates/zipeek-app/binaries",
             "repo/crates/zipeek-web/public",
             "repo/crates/zipeek-web/static/hanzi-strokes",
+            "repo/crates/zipeek-db-gen/data/hanzi-writer-source/cache.git",
+            "repo/crates/zipeek-db-gen/data/hanzi-writer",
         ] {
             assert!(excluded_review_directory(root, Path::new(excluded)).unwrap());
         }
         for retained in [
+            "repo/crates/zipeek-db-gen/data/hanzi-writer-source",
             "repo/crates/zipeek-web/src/assets",
             "repo/crates/zipeek-web/static",
             "repo/crates/zipeek-web/static/other-generated",

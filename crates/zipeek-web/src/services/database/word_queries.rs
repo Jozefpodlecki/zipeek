@@ -5,7 +5,7 @@ use zipeek_core::{HskLevel, Word, WordId, WordIdError};
 use zipeek_exercises::practice_draft::DictionaryFilters;
 
 use super::{
-    BrowseRelation, BrowseSearch, Database, DbError, DictionaryMeaning, TextReadingCandidates,
+    BrowsePage, BrowseRelation, BrowseSearch, Database, DbError, DictionaryMeaning, TextReadingCandidates,
     VerifiedVocabulary,
 };
 
@@ -80,7 +80,7 @@ impl WordQueryService {
         self.0.character_region_page(region, page).await
     }
 
-    pub async fn browse_search(&self, query: &BrowseSearch) -> Result<Vec<Word>, DbError> {
+    pub async fn browse_search(&self, query: &BrowseSearch) -> Result<BrowsePage, DbError> {
         self.0.browse_search(query).await
     }
 

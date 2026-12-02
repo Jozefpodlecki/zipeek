@@ -374,3 +374,24 @@ The vocabulary category definitions are authored in a single checksum-pinned CSV
 ## Curated data crate scaffolds (2026-12-02)
 
 The user approved adding `zipeek-data-protocol` and `zipeek-data-compiler` only, without implementing their internals. Protobuf dependencies, schemas, authoring commands and database integration are deferred.
+
+## Hanzi Writer Git object acquisition (2026-12-02, approved)
+
+Replace the extracted Hanzi Writer corpus and sparse checkout with a bare Git object cache, pinned commit/tree enumeration, explicit batched acquisition of missing blobs, and streaming checksum-verified import in bounded transactional batches. The explicit CLI preparation command may invoke the db-gen stroke-specific Git adapter; generation remains offline and the separate CJK Decomposition GitProvider is unchanged. Preserve the exact revision, source-index bytes, member digests, licence, geometry and schema. Source archives retain the metadata and exclude the cache and extracted JSON. No new dependency, unrelated dataset, database schema or runtime changes are approved. Native compilation and actual upstream acquisition remain acceptance gates.
+
+## R733 source cleanup (2026-12-02)
+
+Remove the db-gen build script; parse the pinned embedded category CSV once within reference data and retain typed validation and taxonomy version 3. Replace the October CC-CEDICT source with the supplied November 29 snapshot, preserving its exact bytes and licence. Do not transfer old source-line classifications to changed input bytes. Remove the obsolete standalone WebSocket diagnostic.
+
+## R735 stable category identities and hierarchy (2026-12-02, approved)
+
+Preserve original 210 IDs in original CSV order and allocate named entities 211–230 as proposed. Allocate remaining IDs explicitly, ending at 573 for this checkpoint. Keep original definitions and parents; new descriptions are authored inclusion/exclusion criteria. Numeric IDs and parent IDs are canonical for the catalogue. Keep retired rows and do not reuse IDs. Support arbitrary-depth hierarchy in import, artifact publication and filters. Existing sense-category slugs remain valid until canonical lexical schema work. No automated semantic decisions or dictionary record changes. Manual review across the source corpora and numbered JSONL/Protobuf compiler remain subsequent work.
+
+## Canonical lexical protocol (2026-12-02)
+
+Approved R736 scope: stable numeric lexical/sense/category identities, manual review of five lexical sources, sense-level grammar-pattern references and structured lexical properties, temporary numbered JSONL batches and eventual canonical Protobuf dataset. No semantic automation. See [lexical protocol](../../dictionary-data/schema/lexical-protocol.md). Rust codec dependency selection, exact JSONL compilation/export contract, coverage auditing and integration remain separate work.
+
+
+## R737 lexical compiler and source-coverage ledger (2026-12-02)
+
+The user approved proceeding with the offline data compiler and Prost. Use existing Serde/serde_json and buffered standard-library I/O rather than a JSONL-specific dependency; pin Prost 0.14.4 and reuse the already locked CSV and SHA-256 packages for structural source verification. Keep checked-in wire types and no build script. Numeric snapshot-relative source record identities, explicit omissions, active/retired identity high-water ledger and pinned metadata preserve the manual editorial workflow. The JSONL batches and metadata are temporary; the compiled Protobuf must support export without losing editorial information. No semantic automation, no database integration and no original dataset removal. Final compilation requires reviewed entries, complete source coverage and approved referenced-source licensing. See [lexical protocol](../../dictionary-data/schema/lexical-protocol.md).

@@ -38,6 +38,8 @@ pub enum Route {
     TranslateSentence,
     #[at("/browse")]
     Browse,
+    #[at("/browse/:id")]
+    BrowseEntry { id: i32 },
     #[at("/themes")]
     Themes,
     #[at("/courses")]
@@ -118,12 +120,20 @@ pub fn switch(routes: Route) -> Html {
             None => html! { <NotFound /> },
         },
         Route::TranslateSentence => html! { <Redirect<Route> to={Route::Sentences} /> },
-        Route::Browse => html! {
-            <BrowseProvider>
-                <WordSetsProvider>
-                    <Browse />
-                </WordSetsProvider>
-            </BrowseProvider>
+        route @ (Route::Browse | Route::BrowseEntry { .. }) => {
+            let content = match route {
+                Route::BrowseEntry { id } => html! {
+                    <StageEntrance><crate::components::browse::BrowseDetail key={id.to_string()} id={id} /></StageEntrance>
+                },
+                _ => html! { <Browse /> },
+            };
+            html! {
+                <BrowseProvider>
+                    <WordSetsProvider>
+                        {content}
+                    </WordSetsProvider>
+                </BrowseProvider>
+            }
         },
         Route::Themes => html! { <Redirect<Route> to={Route::Settings} /> },
         Route::Courses => html! { <Redirect<Route> to={Route::VocabularyCourse} /> },
@@ -174,7 +184,7 @@ impl Route {
             Self::Record => "Record",
             Self::PracticeSetup => "Practice",
             Self::LocalPracticeSession { .. } => "Practice session",
-            Self::Browse => "Browse",
+            Self::Browse | Self::BrowseEntry { .. } => "Browse",
             Self::Profile => "Profile",
             Self::Themes => "Themes",
             Self::Courses => "Courses",

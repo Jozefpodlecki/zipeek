@@ -176,10 +176,7 @@ pub enum HanziCommand {
         #[arg(long)]
         revision: Option<String>,
     },
-    Prepare {
-        #[arg(long)]
-        force: bool,
-    },
+    Prepare,
 }
 
 #[derive(Debug, Subcommand)]
@@ -245,10 +242,10 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
                 println!("Ready: {summary:?}");
                 Ok(())
             }
-            HanziCommand::Prepare { force } => {
-                let count = hanzi::prepare_from_upstream(&root, force)
+            HanziCommand::Prepare => {
+                let count = hanzi::prepare_from_upstream(&root)
                     .map_err(|error| CliError::command("hanzi prepare", error))?;
-                println!("Ready: {count} original Hanzi Writer JSON inputs");
+                println!("Ready: {count} verified Hanzi Writer character blobs");
                 Ok(())
             }
         },

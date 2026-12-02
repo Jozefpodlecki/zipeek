@@ -215,6 +215,17 @@ impl ScenarioContext {
             .await
     }
 
+    pub async fn use_ai_fixture(&self, scenario: FixtureScenario) -> HarnessResult<()> {
+        FixtureClient::from_ai_url(&self.ai_url)?.reset(scenario).await?;
+        self.driver.execute(
+            "const key='zipeek.preferences.v1';const settings=JSON.parse(localStorage.getItem(key)||'{}');settings.ai_url=arguments[0];settings.ai_model='fixture-model';localStorage.setItem(key,JSON.stringify(settings));",
+            vec![self.ai_url.clone().into()],
+        ).await?;
+        self.driver.refresh().await?;
+        self.enter_application().await?;
+        self.wait_for_database().await
+    }
+
     pub async fn block_urls(&self, urls: &[&str]) -> HarnessResult<()> {
         if !self.browser.supports_cdp() {
             return Err(

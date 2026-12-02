@@ -20,6 +20,7 @@ impl<'a> StrokeRepository<'a> {
         Self { connection }
     }
 
+    #[cfg(test)]
     pub(super) fn insert(
         &self,
         source_id: &str,
@@ -29,26 +30,57 @@ impl<'a> StrokeRepository<'a> {
         references: &[StrokeRecord],
     ) -> Result<(), StrokeImportError> {
         let mut transaction = DatabaseSession::new(self.connection).transaction()?;
-        let result = self
-            .insert_records(source_id, revision, digest, provenance, references)
+        let result = self.insert_source(source_id, revision, digest, provenance)
+            .and_then(|()| self.insert_batch(source_id, references))
             .and_then(|()| transaction.commit().map_err(Into::into));
-
         result.or_else(|error| rollback(&mut transaction, error))
     }
 
-    fn insert_records(
+    pub(super) fn insert_stream(
         &self,
         source_id: &str,
         revision: &str,
         digest: &str,
         provenance: &str,
-        references: &[StrokeRecord],
-    ) -> Result<(), StrokeImportError> {
+        records: impl Iterator<Item = Result<StrokeRecord, StrokeImportError>>,
+    ) -> Result<usize, StrokeImportError> {
+        const STROKE_BATCH_ROWS: usize = 128;
+        let mut transaction = DatabaseSession::new(self.connection).transaction()?;
+        let result = (|| {
+            self.insert_source(source_id, revision, digest, provenance)?;
+            let mut count = 0;
+            let mut batch = Vec::with_capacity(STROKE_BATCH_ROWS);
+            for record in records {
+                batch.push(record?);
+                if batch.len() == STROKE_BATCH_ROWS {
+                    self.insert_batch(source_id, &batch)?;
+                    count += batch.len();
+                    batch.clear();
+                    tracing::info!(count, "Hanzi Writer import progress");
+                }
+            }
+            if !batch.is_empty() {
+                self.insert_batch(source_id, &batch)?;
+                count += batch.len();
+            }
+            if count == 0 {
+                return Err(StrokeImportError::Invalid("No verified characters".into()));
+            }
+            transaction.commit()?;
+            Ok(count)
+        })();
+        result.or_else(|error| rollback(&mut transaction, error))
+    }
+
+    fn insert_source(&self, source_id: &str, revision: &str, digest: &str, provenance: &str) -> Result<(), StrokeImportError> {
         self.connection.execute(
             queries::INSERT_SOURCE,
             Parameters::Positional(&[&source_id, &revision, &digest, &provenance]),
         )?;
+        Ok(())
+    }
 
+    fn insert_batch(&self, source_id: &str, references: &[StrokeRecord]) -> Result<(), StrokeImportError> {
         for chunk in references.chunks(BULK_ROWS) {
             let rows: Vec<StrokeRow> = chunk
                 .iter()

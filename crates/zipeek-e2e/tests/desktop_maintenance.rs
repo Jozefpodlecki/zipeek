@@ -1,7 +1,7 @@
 use thirtyfour::By;
 use thirtyfour::prelude::ElementQueryable;
 use zipeek_e2e::{
-    Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions,
+    HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions,
 };
 
 const NATIVE_FIXTURE: &str = r#"
@@ -376,28 +376,22 @@ async fn native_exports_and_health(ctx: ScenarioContext) -> HarnessResult<()> {
         .await
 }
 
-#[tokio::test]
-async fn desktop_update_and_model_controls() -> HarnessResult<()> {
-    let kind = if std::env::var_os("ZIPEEK_E2E_MAINTENANCE_PAGES").is_some() {
-        SuiteKind::Pages
-    } else {
-        SuiteKind::Root
-    };
-    let mut harness = Harness::start(kind).await?;
-    let result = async {
-        harness
-            .run("maintenance_browser_absent", no_native_controls)
-            .await?;
-        harness
-            .run("maintenance_native_controls", native_controls)
-            .await?;
-        harness
-            .run("browser_export_notifications", browser_export_notifications)
-            .await?;
-        harness
-            .run("native_exports_and_health", native_exports_and_health)
-            .await
-    }
-    .await;
-    result.and(harness.finish().await)
+fn scenarios() -> Vec<zipeek_e2e::ScenarioCase> {
+    vec![
+        zipeek_e2e::ScenarioCase::new("maintenance_browser_absent", no_native_controls),
+        zipeek_e2e::ScenarioCase::new("maintenance_native_controls", native_controls),
+        zipeek_e2e::ScenarioCase::new("browser_export_notifications", browser_export_notifications),
+        zipeek_e2e::ScenarioCase::new("native_exports_and_health", native_exports_and_health),
+    ]
 }
+
+#[tokio::test]
+async fn desktop_maintenance_root() -> HarnessResult<()> {
+    zipeek_e2e::run_cases(SuiteKind::Root, scenarios()).await
+}
+
+#[tokio::test]
+async fn desktop_maintenance_pages() -> HarnessResult<()> {
+    zipeek_e2e::run_cases(SuiteKind::Pages, scenarios()).await
+}
+

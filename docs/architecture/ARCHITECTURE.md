@@ -16,7 +16,7 @@ The root Cargo workspace contains:
 | `zipeek-ai-server` | Injectable local GGUF chat-completion server with HTTP JSON/SSE and a WIP text-only WebSocket endpoint; restricted browser origins and bounded generation concurrency |
 | `zipeek-ai-client` | OpenAI-compatible HTTP transport for native and WASM clients |
 | `zipeek-db` | Native/WASM database infrastructure, typed queries and personal-storage probe |
-| `zipeek-data-protocol` | Empty library reserved for future curated dataset contracts |
+| `zipeek-data-protocol` | Canonical lexical domain types, structural validation and Protobuf schema; Rust codec pending |
 | `zipeek-data-compiler` | No-op binary reserved for future offline curated-data compilation |
 | `zipeek-db-gen` | Native generator for the read-only DuckDB dictionary and manifest |
 | `zipeek-ui`, `zipeek-browser` | UI and browser-specific reusable functionality |

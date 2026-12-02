@@ -462,6 +462,7 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
                 .map_err(|error| error.to_string());
             }
             let system = message(&body, "system");
+            let narrative = super::narrative_fixture::NarrativeKind::detect(&system);
             let analysis = system.contains("provide useful language-learning analysis");
             let translator = system.contains("You are a careful Mandarin-English translator");
             let generation = system.contains(
@@ -477,7 +478,9 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
             let dialogue_game =
                 system.contains("You create Mandarin-learning short conversational roleplays.");
             let transformation = system.contains("Create one Mandarin sentence transformation exercise");
-            let kind = if transformation {
+            let kind = if let Some(kind) = narrative {
+                kind.key()
+            } else if transformation {
                 "sentence-transformation"
             } else if recognition {
                 "hanzi-recognition"
@@ -516,7 +519,13 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
             if evaluation && scenario == "slow-evaluation" {
                 thread::sleep(Duration::from_millis(1200));
             }
-            let content = if transformation {
+            let content = if let Some(kind) = narrative {
+                if scenario == "malformed-generation" { "{invalid-json".into() }
+                else { match kind.response(&message(&body, "user")) {
+                    Ok(value) => value.to_string(),
+                    Err(error) => return respond(stream, 400, json!({"error":error})).map_err(|error| error.to_string()),
+                } }
+            } else if transformation {
                 if scenario == "malformed-generation" {
                     "{bad-json".to_owned()
                 } else {

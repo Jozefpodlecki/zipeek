@@ -23,6 +23,7 @@ Use [AGENTS](../AGENTS.md) as the sole authoritative agent and contributor guide
 | System architecture and dependencies | [Architecture](architecture/architecture.md), [UI architecture](architecture/ui-architecture.md) |
 | Desktop update widget and per-service model acquisition | [Desktop updates and model downloads](architecture/modules/desktop-updates-and-model-downloads.md) |
 | Translation and AI responsibilities | [Sentence exercises](architecture/modules/sentence-exercises.md), [AI client](architecture/modules/ai-client.md) |
+| Canonical lexical protocol and future manual editorial workflow | [Lexical protocol](dictionary-data/schema/lexical-protocol.md) |
 | Dictionary schema, generator and runtime | [DB index](dictionary-data/schema/db.md), [regeneration](dictionary-data/schema/regeneration.md), [runtime](dictionary-data/schema/runtime.md) |
 | Testing strategy and E2E implementation | [Testing](testing-quality/acceptance/testing.md), [Chrome E2E](testing-quality/e2e/overview.md), [E2E architecture](testing-quality/e2e/e2e-architecture.md) |
 | Decision provenance | [Decisions](project-management/decisions/index.md) |

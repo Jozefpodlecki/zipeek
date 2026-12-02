@@ -534,3 +534,8 @@ Approved R716: use Practice complete!, vertically centre the completed session c
 ## Notifications and query exports (2026-12-02)
 
 Approved a shared typed notification queue, palette-derived presentation, reduced-motion-aware entry/exit transitions, separate saved-practice placement, and CSV/JSON export actions with actual native file receipts and restricted reveal. Browser-only downloads must not claim a known filesystem destination.
+
+
+## R734 Browse redesign (2026-12-02)
+
+Approved: compact iconographic search/filter controls, opaque suggestions, stable results viewport, ten compact entries with pinyin under Hanzi, right-side controls, exact first/last navigation, Animato transitions, and dedicated entry route using existing data. No new dependency, schema migration or corpus changes. Source implementation is a WIP pending locked WASM and browser verification. Full lexical curation and URL-authoritative state remain separate work.

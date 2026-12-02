@@ -12,10 +12,19 @@ serde_json = { workspace = true }
 uuid = { workspace = true, features = ["v4", "serde"] }
 tracing = { workspace = true }
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
-candle-core = { version = "0.11.1", features = ["cuda"] }
-candle-nn = { version = "0.11.1", features = ["cuda"] }
-candle-transformers = { version = "0.11.1", features = ["cuda"] }
-candle-kernels = { version = "0.11.1" }
-tokenizers = { version = "0.23.2", default-features = false, features = ["onig", "progressbar"] }
+candle-core = { version = "0.11.1", features = ["cuda"], optional = true }
+candle-nn = { version = "0.11.1", features = ["cuda"], optional = true }
+candle-transformers = { version = "0.11.1", features = ["cuda"], optional = true }
+candle-kernels = { version = "0.11.1", optional = true }
+tokenizers = { version = "0.23.2", default-features = false, features = ["onig", "progressbar"], optional = true }
 flate2 = { workspace = true }
 crc32fast = "1.5.5"
+
+[features]
+default = ["local-inference"]
+local-inference = ["dep:candle-core", "dep:candle-nn", "dep:candle-transformers", "dep:candle-kernels", "dep:tokenizers"]
+
+[[bin]]
+name = "zipeek-image-server"
+path = "src/main.rs"
+required-features = ["local-inference"]

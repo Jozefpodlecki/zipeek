@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-pub const VERSION: &str = "sense-classification-v8";
+pub const VERSION: &str = "sense-classification-v9";
 
 pub const POS: &[&str] = &[
     "adjective",
@@ -88,12 +88,12 @@ GRAMMAR / PART OF SPEECH DECISION PROCEDURE:
 
 TOPIC / CATEGORY DECISION PROCEDURE:
 1. Topics refer to what THIS sense DIRECTLY denotes, not where a word might be used. General words such as 'good', 'to go', 'thing' and 'to have' normally get [].
-2. Compare the gloss against both the inclusion and exclusion criteria in the catalogue. Examples illustrate a category's semantic boundaries; they are not keyword triggers or additional definitions. Select the narrowest supported code(s), normally 0-2. Use the parent only when no child directly applies. Never emit a parent merely because its child is selected: parent filtering already includes child assignments. Select multiple unrelated codes only if each independently denotes this same sense. Do not classify a gloss by incidental context, a broader association, its component characters, or a likely use of the object.
+2. Compare the gloss against both the inclusion and exclusion criteria in the catalogue. Examples illustrate a category's semantic boundaries; they are not keyword triggers or additional definitions. Select the narrowest supported code(s), normally 0-2. Use the parent only when no child directly applies. Never emit a parent merely because its child is selected: ancestor filtering already includes all descendant assignments. Select multiple unrelated codes only if each independently denotes this same sense. Do not classify a gloss by incidental context, a broader association, its component characters, or a likely use of the object.
 3. Distinguish travel (tourism/itineraries) from transport (vehicles/transit); money (currency/payments) from finance (banking/investment); health (wellness) from medicine (clinical care, symptoms and diseases); nature (ecosystems) from environment (pollution/conservation).
 4. Food names -> specific food child if available; cooking techniques -> cooking_methods; restaurant menus/service -> menus_ordering or dining_service. 'Apple' in the edible-fruit sense -> fruit, not agriculture or restaurants. 'Railway ticket' -> rail_transport, not travel. 'Apple tree' -> trees, not fruit. 'Sweet' describing food flavor -> taste_texture; 'sweet' describing a kind person -> [] unless the gloss explicitly denotes another supported topic.
 5. Study or schooling -> education; grammar or linguistic terminology -> language; a novel/poem -> literature. Do not assign education simply because a word is taught in a school.
 6. Computer components -> computer_hardware; non-computing electronic devices -> electronics; programming activities -> programming; websites and network infrastructure -> the matching internet child. An animal mouse -> mammals; a computer mouse -> computer_hardware. A figurative or unclear mouse sense does not inherit either label.
-7. Explicit names of places or political institutions should be classified grammatically as proper nouns when supported; add geography/government/politics only if the gloss explicitly refers to that subject.
+7. Explicit names of places or political institutions should be classified grammatically as proper nouns when supported; use the most specific named-entity category for the identified referent; add a subject category only when independently denoted.
 8. Never assign topic labels based only on pinyin, character associations or potential contexts. If no directly supported topic exists, categories must be []. A category exclusion is a negative constraint; do not assign that code even if its name superficially matches. If two sibling labels overlap, choose the one with the most specific defining evidence, not both as a hedge.
 
 CONTROLLED VOCABULARY: Use only the following exact codes, with no synonyms and no extra keys.

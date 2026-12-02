@@ -203,6 +203,7 @@ async fn native_failure_requires_successful_retry(ctx: ScenarioContext) -> Harne
         )
         .await?;
     ctx.add_init_script(r#"
+        if (location.hash === '#/reset-app') {
         window.__TAURI__ = {core: {
             isTauri: () => true,
             invoke: async (command, args) => {
@@ -217,6 +218,7 @@ async fn native_failure_requires_successful_retry(ctx: ScenarioContext) -> Harne
                 return {service:'ai',phase:'stopped',running:false,healthy:false,owned:false,message:'fixture'};
             }
         }};
+        }
     "#).await?;
     ctx.driver
         .query_single("[data-reset-app]")

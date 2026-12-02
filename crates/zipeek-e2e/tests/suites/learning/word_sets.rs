@@ -150,7 +150,7 @@ pub async fn dictionary_search_is_independent_of_saved_word_sets(
             .is_empty()
     );
     driver
-        .query_single("[data-browse-filter-autocomplete]")
+        .query_single("[data-browse-filter-toggle]")
         .await?;
     Ok(())
 }

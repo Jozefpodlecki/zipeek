@@ -1,0 +1,266 @@
+syntax = "proto3";
+
+package zipeek.dictionary.v1;
+
+enum EntryKind {
+  ENTRY_KIND_UNSPECIFIED = 0;
+  ENTRY_KIND_WORD = 1;
+  ENTRY_KIND_TERM = 2;
+  ENTRY_KIND_IDIOM = 3;
+  ENTRY_KIND_PROVERB = 4;
+  ENTRY_KIND_SAYING = 5;
+  ENTRY_KIND_FIXED_PHRASE = 6;
+  ENTRY_KIND_NAMED_ENTITY = 7;
+  ENTRY_KIND_INTERJECTION_EXPRESSION = 8;
+  ENTRY_KIND_SYMBOL = 9;
+  ENTRY_KIND_MORPHEME = 10;
+}
+
+enum ExpressionSubtype {
+  EXPRESSION_SUBTYPE_UNSPECIFIED = 0;
+  EXPRESSION_SUBTYPE_CHENGYU = 1;
+  EXPRESSION_SUBTYPE_YANYU = 2;
+  EXPRESSION_SUBTYPE_XIEHOUYU = 3;
+  EXPRESSION_SUBTYPE_GUANYONGYU = 4;
+  EXPRESSION_SUBTYPE_SUYU = 5;
+}
+
+enum FormKind {
+  FORM_KIND_UNSPECIFIED = 0;
+  FORM_KIND_ABBREVIATION = 1;
+  FORM_KIND_VARIANT = 2;
+  FORM_KIND_ALTERNATIVE_READING = 3;
+  FORM_KIND_FULL_FORM = 4;
+}
+
+enum GrammaticalClass {
+  GRAMMATICAL_CLASS_UNSPECIFIED = 0;
+  GRAMMATICAL_CLASS_NOUN = 1;
+  GRAMMATICAL_CLASS_PROPER_NOUN = 2;
+  GRAMMATICAL_CLASS_VERB = 3;
+  GRAMMATICAL_CLASS_ADJECTIVE = 4;
+  GRAMMATICAL_CLASS_ADVERB = 5;
+  GRAMMATICAL_CLASS_PRONOUN = 6;
+  GRAMMATICAL_CLASS_NUMERAL = 7;
+  GRAMMATICAL_CLASS_CLASSIFIER = 8;
+  GRAMMATICAL_CLASS_PREPOSITION = 9;
+  GRAMMATICAL_CLASS_CONJUNCTION = 10;
+  GRAMMATICAL_CLASS_PARTICLE = 11;
+  GRAMMATICAL_CLASS_AUXILIARY = 12;
+  GRAMMATICAL_CLASS_INTERJECTION = 13;
+  GRAMMATICAL_CLASS_ONOMATOPOEIA = 14;
+  GRAMMATICAL_CLASS_LOCALIZER = 15;
+  GRAMMATICAL_CLASS_TIME_WORD = 16;
+}
+
+enum UsageQualifier {
+  USAGE_QUALIFIER_UNSPECIFIED = 0;
+  USAGE_QUALIFIER_LITERAL = 1;
+  USAGE_QUALIFIER_FIGURATIVE = 2;
+  USAGE_QUALIFIER_LITERARY = 3;
+  USAGE_QUALIFIER_FORMAL = 4;
+  USAGE_QUALIFIER_COLLOQUIAL = 5;
+  USAGE_QUALIFIER_SLANG = 6;
+  USAGE_QUALIFIER_INTERNET_SLANG = 7;
+  USAGE_QUALIFIER_VULGAR = 8;
+  USAGE_QUALIFIER_HUMOROUS = 9;
+  USAGE_QUALIFIER_EUPHEMISTIC = 10;
+  USAGE_QUALIFIER_DEROGATORY = 11;
+  USAGE_QUALIFIER_ARCHAIC = 12;
+  USAGE_QUALIFIER_OBSOLETE = 13;
+  USAGE_QUALIFIER_HISTORICAL = 14;
+  USAGE_QUALIFIER_HONORIFIC = 15;
+  USAGE_QUALIFIER_HUMBLE = 16;
+  USAGE_QUALIFIER_POLITE = 17;
+  USAGE_QUALIFIER_DIALECTAL = 18;
+  USAGE_QUALIFIER_LOANWORD = 19;
+  USAGE_QUALIFIER_TRANSLITERATION = 20;
+  USAGE_QUALIFIER_BOUND_FORM = 21;
+  USAGE_QUALIFIER_PREFIX = 22;
+  USAGE_QUALIFIER_SUFFIX = 23;
+}
+
+enum GrammarRole {
+  GRAMMAR_ROLE_UNSPECIFIED = 0;
+  GRAMMAR_ROLE_PREDICATE = 1;
+  GRAMMAR_ROLE_PREPOSITION = 2;
+  GRAMMAR_ROLE_ASPECT_MARKER = 3;
+  GRAMMAR_ROLE_PARTICLE = 4;
+  GRAMMAR_ROLE_AUXILIARY = 5;
+  GRAMMAR_ROLE_CONJUNCTION = 6;
+  GRAMMAR_ROLE_FIXED_COMPONENT = 7;
+  GRAMMAR_ROLE_SLOT_FILLER = 8;
+}
+
+enum RelationKind {
+  RELATION_KIND_UNSPECIFIED = 0;
+  RELATION_KIND_SYNONYM = 1;
+  RELATION_KIND_ANTONYM = 2;
+  RELATION_KIND_RELATED_TERM = 3;
+  RELATION_KIND_SEE_ALSO = 4;
+}
+
+enum SourceKind {
+  SOURCE_KIND_UNSPECIFIED = 0;
+  SOURCE_KIND_CC_CEDICT = 1;
+  SOURCE_KIND_PROVERBS = 2;
+  SOURCE_KIND_IDIOMS = 3;
+  SOURCE_KIND_HISTORICAL_CLASSIFICATION = 4;
+  SOURCE_KIND_HSK = 5;
+}
+
+enum ReviewStatus {
+  REVIEW_STATUS_UNSPECIFIED = 0;
+  REVIEW_STATUS_PENDING = 1;
+  REVIEW_STATUS_REVIEWED = 2;
+}
+
+enum Hsk2Band {
+  HSK2_BAND_UNSPECIFIED = 0;
+  HSK2_BAND_ONE = 1;
+  HSK2_BAND_TWO = 2;
+  HSK2_BAND_THREE = 3;
+  HSK2_BAND_FOUR = 4;
+  HSK2_BAND_FIVE = 5;
+  HSK2_BAND_SIX = 6;
+}
+
+enum Hsk3Band {
+  HSK3_BAND_UNSPECIFIED = 0;
+  HSK3_BAND_ONE = 1;
+  HSK3_BAND_TWO = 2;
+  HSK3_BAND_THREE = 3;
+  HSK3_BAND_FOUR = 4;
+  HSK3_BAND_FIVE = 5;
+  HSK3_BAND_SIX = 6;
+  HSK3_BAND_SEVEN_TO_NINE = 7;
+}
+
+enum SourceLicenseStatus {
+  SOURCE_LICENSE_STATUS_UNSPECIFIED = 0;
+  SOURCE_LICENSE_STATUS_UNVERIFIED = 1;
+  SOURCE_LICENSE_STATUS_APPROVED = 2;
+}
+
+message SourceSnapshot {
+  uint32 id = 1;
+  SourceKind kind = 2;
+  string filename = 3;
+  string sha256 = 4;
+  string attribution = 5;
+  string license = 6;
+  optional string upstream_reference = 7;
+  uint32 record_count = 8;
+  SourceLicenseStatus license_status = 9;
+}
+
+message SourceReference {
+  uint32 snapshot_id = 1;
+  uint32 record_id = 2;
+  optional string original_text = 3;
+}
+
+message SourceOmission {
+  uint32 snapshot_id = 1;
+  uint32 record_id = 2;
+  string reason = 3;
+}
+
+message LexicalForm {
+  FormKind kind = 1;
+  string simplified = 2;
+  string traditional = 3;
+  string pinyin = 4;
+  repeated uint32 sense_ids = 5;
+  repeated SourceReference sources = 6;
+  HskMembership hsk = 7;
+}
+
+message HskMembership {
+  optional Hsk2Band hsk2 = 1;
+  optional Hsk3Band hsk3 = 2;
+}
+
+message GrammarLink {
+  optional uint32 pattern_id = 1;
+  GrammarRole role = 2;
+  optional string note = 3;
+}
+
+message LexicalReference {
+  uint32 entry_id = 1;
+  optional uint32 sense_id = 2;
+}
+
+message LexicalRelation {
+  RelationKind kind = 1;
+  LexicalReference target = 2;
+}
+
+message UsageExample {
+  string chinese = 1;
+  optional string english = 2;
+  optional string pinyin = 3;
+  repeated SourceReference sources = 4;
+}
+
+message LexicalSense {
+  uint32 id = 1;
+  repeated string glosses = 2;
+  optional string definition = 3;
+  optional string definition_zh = 4;
+  repeated GrammaticalClass parts_of_speech = 5;
+  repeated uint32 category_ids = 6;
+  repeated UsageQualifier qualifiers = 7;
+  repeated string regions = 8;
+  repeated LexicalReference classifiers = 9;
+  repeated GrammarLink grammar = 10;
+  repeated LexicalRelation relations = 11;
+  repeated UsageExample examples = 12;
+  repeated SourceReference sources = 13;
+  optional string usage_note = 14;
+}
+
+message LexicalEntry {
+  uint32 id = 1;
+  string simplified = 2;
+  string traditional = 3;
+  string pinyin = 4;
+  EntryKind kind = 5;
+  optional ExpressionSubtype expression_subtype = 6;
+  repeated LexicalForm forms = 7;
+  HskMembership hsk = 8;
+  repeated LexicalSense senses = 9;
+  optional string literal_gloss = 10;
+  optional string origin = 11;
+  optional string story = 12;
+  repeated SourceReference sources = 13;
+  ReviewStatus review_status = 14;
+  repeated LexicalRelation relations = 15;
+  optional uint32 frequency_rank = 16;
+}
+
+message CategoryDefinition {
+  uint32 id = 1;
+  string slug = 2;
+  string label = 3;
+  optional uint32 parent_id = 4;
+  string description = 5;
+  bool retired = 6;
+}
+
+message Dictionary {
+  uint32 schema_version = 1;
+  uint32 taxonomy_version = 2;
+  repeated CategoryDefinition categories = 3;
+  repeated LexicalEntry entries = 4;
+  repeated uint32 retired_entry_ids = 5;
+  repeated uint32 retired_sense_ids = 6;
+  string grammar_catalogue_sha256 = 7;
+  repeated SourceSnapshot source_snapshots = 8;
+  repeated uint32 grammar_pattern_ids = 9;
+  string category_catalogue_sha256 = 10;
+  uint32 entry_id_high_water = 11;
+  uint32 sense_id_high_water = 12;
+  repeated SourceOmission omissions = 13;
+}

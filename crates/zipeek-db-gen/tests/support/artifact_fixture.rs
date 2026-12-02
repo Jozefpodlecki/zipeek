@@ -3,7 +3,8 @@ use std::{
     error::Error,
     fs,
     path::{Path, PathBuf},
-    process::id,
+    io::Write,
+    process::{Command, Stdio, id},
     sync::atomic::{AtomicU64, Ordering},
 };
 
@@ -64,20 +65,19 @@ impl Fixture {
             add_input(&mut manifest, &root, name, path, false, "LICENSE.txt")?;
         }
 
-        let original_index: serde_json::Value =
-            serde_json::from_slice(&fs::read(data.join("hanzi-writer/source.json"))?)?;
-        let revision = original_index["revision"].as_str().ok_or("missing Hanzi revision")?;
-        let path = "hanzi-writer/data/女.json";
-        stage_file(&data.join(path), &root.join(path))?;
-        let strokes = fs::read(root.join(path))?;
-        let license = fs::read(data.join("hanzi-writer/ARPHICPL.TXT"))?;
+        let stroke_root = root.join("hanzi-writer-source");
+        fs::create_dir_all(&stroke_root)?;
+        let strokes = br#"{"strokes":["M 0 0 L 1 1"],"medians":[[[0,0],[1,1]]]}"#;
+        let license = fs::read(data.join("hanzi-writer-source/ARPHICPL.TXT"))?;
+        fs::write(stroke_root.join("ARPHICPL.TXT"), &license)?;
+        let revision = stroke_fixture_commit(&stroke_root, strokes, &license)?;
         let index = serde_json::json!({
             "repository": "https://github.com/chanind/hanzi-writer-data.git",
             "revision": revision,
             "files": [{
                 "path": "data/女.json",
                 "size_bytes": strokes.len(),
-                "sha256": checksum(&strokes),
+                "sha256": checksum(strokes),
             }],
             "license": {
                 "path": "ARPHICPL.TXT",
@@ -85,16 +85,19 @@ impl Fixture {
                 "sha256": checksum(&license),
             },
         });
-        fs::create_dir_all(root.join("hanzi-writer"))?;
-        fs::write(root.join("hanzi-writer/source.json"), serde_json::to_vec(&index)?)?;
+        fs::write(stroke_root.join("source.json"), serde_json::to_vec(&index)?)?;
         add_input(
             &mut manifest,
             &root,
             "hanzi-writer",
-            "hanzi-writer/source.json",
-            true,
-            "ARPHICPL.TXT",
+            "hanzi-writer-source/source.json",
+            false,
+            "hanzi-writer-source/ARPHICPL.TXT",
         )?;
+        manifest.push_str(&format!(
+            "\n[[notices]]\npath = \"hanzi-writer-source/ARPHICPL.TXT\"\nsha256 = \"{}\"\n",
+            checksum(&license)
+        ));
 
         let corpus = "好:a(女,子)\n林:ra(木)\n超:sbl(走,召)\n召:d(刀,口)\n".as_bytes();
         let license = b"Apache License Version 2.0 (synthetic fixture)";
@@ -130,7 +133,6 @@ impl Fixture {
         for (source, name) in [
             (fixture.join("NOTICE.txt"), "NOTICE.txt"),
             (data.join("unicode/17.0.0/LICENSE.txt"), "LICENSE.txt"),
-            (data.join("hanzi-writer/ARPHICPL.TXT"), "ARPHICPL.TXT"),
         ] {
             let target = root.join(name);
             stage_file(&source, &target)?;
@@ -143,6 +145,39 @@ impl Fixture {
         fs::write(&manifest_path, manifest)?;
         Ok(manifest_path)
     }
+}
+
+fn stroke_fixture_commit(root: &Path, strokes: &[u8], license: &[u8]) -> Result<String, Box<dyn Error>> {
+    git(root, &["init", "--bare", "cache.git"], b"")?;
+    let blob = git(root, &["--git-dir=cache.git", "hash-object", "-w", "--stdin"], strokes)?;
+    let notice = git(root, &["--git-dir=cache.git", "hash-object", "-w", "--stdin"], license)?;
+    let data_tree = git(root, &["--git-dir=cache.git", "mktree", "-z"], format!("100644 blob {blob}\t女.json\0").as_bytes())?;
+    let tree = git(root, &["--git-dir=cache.git", "mktree", "-z"], format!("100644 blob {notice}\tARPHICPL.TXT{}040000 tree {data_tree}\tdata\0", '\0').as_bytes())?;
+    let revision = git(root, &["--git-dir=cache.git", "commit-tree", &tree], b"stroke fixture\n")?;
+    git(root, &["--git-dir=cache.git", "update-ref", "refs/zipeek/pinned", &revision], b"")?;
+    Ok(revision)
+}
+
+fn git(root: &Path, args: &[&str], input: &[u8]) -> Result<String, Box<dyn Error>> {
+    let mut child = Command::new("git")
+        .current_dir(root)
+        .args(args)
+        .env("GIT_AUTHOR_NAME", "Zipeek Test")
+        .env("GIT_AUTHOR_EMAIL", "test@example.invalid")
+        .env("GIT_COMMITTER_NAME", "Zipeek Test")
+        .env("GIT_COMMITTER_EMAIL", "test@example.invalid")
+        .env("GIT_AUTHOR_DATE", "2000-01-01T00:00:00Z")
+        .env("GIT_COMMITTER_DATE", "2000-01-01T00:00:00Z")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    child.stdin.take().ok_or("Missing fixture Git stdin")?.write_all(input)?;
+    let output = child.wait_with_output()?;
+    if !output.status.success() {
+        return Err(format!("Fixture Git failed: {}", String::from_utf8_lossy(&output.stderr)).into());
+    }
+    Ok(String::from_utf8(output.stdout)?.trim().to_owned())
 }
 
 fn checksum(bytes: &[u8]) -> String {

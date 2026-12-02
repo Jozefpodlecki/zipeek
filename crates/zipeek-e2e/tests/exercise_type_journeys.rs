@@ -1,29 +1,6 @@
 use thirtyfour::prelude::*;
-use zipeek_e2e::page_objects::{WebDriverActions, practice_config};
-use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
-
-const EXERCISE_TABS: [(&str, &str); 20] = [
-    ("write-hanzi", "write-hanzi"),
-    ("build-hanzi", "build-hanzi"),
-    ("matching", "matching"),
-    ("multiple-choice", "multiple-choice"),
-    ("sentence-translation", "translation"),
-    ("story-builder", "story-builder"),
-    ("reading-comprehension", "reading-comprehension"),
-    ("conversation-practice", "conversation-practice"),
-    ("speaking", "speaking"),
-    ("listening-choice", "listening"),
-    ("type", "type"),
-    ("character-builder", "character-builder"),
-    ("word-mosaics", "word-mosaics"),
-    ("character-hunt", "hunt"),
-    ("fill-blank", "fill-blank"),
-    ("audio-dictation", "audio-dictation"),
-    ("sentence-builder", "sentence-builder"),
-    ("sentence-transformation", "sentence-transformation"),
-    ("spot-mistake", "spot-mistake"),
-    ("image-vocabulary", "image"),
-];
+use zipeek_e2e::page_objects::{WebDriverActions, practice_config, practice_setup::ExerciseId};
+use zipeek_e2e::{HarnessResult, ScenarioContext, SuiteKind};
 
 async fn choose_only(driver: &WebDriver, id: &str) -> HarnessResult<()> {
     for tile in driver.find_all_css("[data-practice-exercise]").await? {
@@ -61,7 +38,7 @@ async fn all_exercise_types_are_selectable_and_configurable(
         .await?;
     zipeek_e2e::e2e_ensure_eq!(
         driver.find_all_css("[data-practice-exercise]").await?.len(),
-        EXERCISE_TABS.len(),
+        ExerciseId::ALL.len(),
         "Advanced Practice must expose every registered exercise type"
     );
     zipeek_e2e::e2e_ensure!(
@@ -103,7 +80,8 @@ async fn all_exercise_types_are_selectable_and_configurable(
     driver
         .query_single("[data-practice-exercise='matching'][data-external-services='none']")
         .await?;
-    for (id, tab) in EXERCISE_TABS {
+    for exercise in ExerciseId::ALL {
+        let (id, tab) = (exercise.key(), exercise.config_tab());
         let tile = driver
             .query_single(&format!("[data-practice-exercise='{id}']"))
             .await?;
@@ -190,7 +168,8 @@ async fn quick_mode_hides_advanced_exercises(ctx: ScenarioContext) -> HarnessRes
         driver.find_all_css("[data-practice-exercise]").await?.len(),
         quick.len()
     );
-    for (id, _) in EXERCISE_TABS {
+    for exercise in ExerciseId::ALL {
+        let id = exercise.key();
         let visible = !driver
             .find_all_css(&format!("[data-practice-exercise='{id}']"))
             .await?
@@ -604,62 +583,22 @@ async fn spot_mistake_requires_detection_and_repair(ctx: ScenarioContext) -> Har
     Ok(())
 }
 
-#[tokio::test]
-async fn exercise_type_journeys() -> HarnessResult<()> {
-    let mut harness = Harness::start(SuiteKind::Root).await?;
-    harness
-        .run(
-            "all-exercise-types-select-configure",
-            all_exercise_types_are_selectable_and_configurable,
-        )
-        .await?;
-    harness
-        .run(
-            "quick-mode-exercise-catalog",
-            quick_mode_hides_advanced_exercises,
-        )
-        .await?;
-    harness
-        .run(
-            "fill-blank-incorrect-feedback",
-            fill_blank_incorrect_answer_is_reviewed,
-        )
-        .await?;
-    harness
-        .run(
-            "fill-blank-accepted-traditional-hanzi",
-            fill_blank_correct_hanzi_is_accepted,
-        )
-        .await?;
-    harness
-        .run(
-            "audio-dictation-playback-gate",
-            audio_dictation_requires_playback,
-        )
-        .await?;
-    harness
-        .run(
-            "audio-dictation-playback-grade-continue",
-            audio_dictation_plays_grades_and_continues,
-        )
-        .await?;
-    harness
-        .run(
-            "sentence-builder-undo",
-            sentence_builder_undo_clear_and_grade,
-        )
-        .await?;
-    harness
-        .run(
-            "sentence-transformation-tile-recovery",
-            sentence_transformation_tile_recovery,
-        )
-        .await?;
-    harness
-        .run(
-            "spot-mistake-detection-repair",
-            spot_mistake_requires_detection_and_repair,
-        )
-        .await?;
-    harness.finish().await
+fn scenarios() -> Vec<zipeek_e2e::ScenarioCase> {
+ vec![
+zipeek_e2e::ScenarioCase::new("all-exercise-types-select-configure", all_exercise_types_are_selectable_and_configurable),
+zipeek_e2e::ScenarioCase::new("quick-mode-exercise-catalog", quick_mode_hides_advanced_exercises),
+zipeek_e2e::ScenarioCase::new("fill-blank-incorrect-feedback", fill_blank_incorrect_answer_is_reviewed),
+zipeek_e2e::ScenarioCase::new("fill-blank-accepted-traditional-hanzi", fill_blank_correct_hanzi_is_accepted),
+zipeek_e2e::ScenarioCase::new("audio-dictation-playback-gate", audio_dictation_requires_playback),
+zipeek_e2e::ScenarioCase::new("audio-dictation-playback-grade-continue", audio_dictation_plays_grades_and_continues),
+zipeek_e2e::ScenarioCase::new("sentence-builder-undo", sentence_builder_undo_clear_and_grade),
+zipeek_e2e::ScenarioCase::new("sentence-transformation-tile-recovery", sentence_transformation_tile_recovery),
+zipeek_e2e::ScenarioCase::new("spot-mistake-detection-repair", spot_mistake_requires_detection_and_repair),
+]
 }
+
+#[tokio::test]
+async fn exercise_type_journeys_root() -> HarnessResult<()> { zipeek_e2e::run_cases(SuiteKind::Root, scenarios()).await }
+
+#[tokio::test]
+async fn exercise_type_journeys_pages() -> HarnessResult<()> { zipeek_e2e::run_cases(SuiteKind::Pages, scenarios()).await }

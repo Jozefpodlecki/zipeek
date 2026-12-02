@@ -136,4 +136,4 @@ product rules for source vs AI classification are decided.
 
 ## Hierarchical category filtering
 
-A root category filter includes senses assigned directly to it or to its children. Category suggestions are based on available assignments; new unpopulated leaves are not presented as classified vocabulary.
+Any category filter includes senses assigned directly to it or to descendants at every depth through `category_ancestry`. Suggestions include active ancestors of assigned categories. Category suggestions are based on available assignments; new unpopulated leaves are not presented as classified vocabulary.

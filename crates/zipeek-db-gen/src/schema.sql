@@ -289,13 +289,23 @@ CREATE TABLE parts_of_speech (
     label VARCHAR NOT NULL
 );
 CREATE TABLE categories (
+    id UINTEGER NOT NULL UNIQUE CHECK (id > 0),
     slug VARCHAR PRIMARY KEY,
     label VARCHAR NOT NULL,
+    parent_id UINTEGER REFERENCES categories(id),
     taxonomy_version INTEGER NOT NULL CHECK (taxonomy_version > 0),
-    parent_slug VARCHAR REFERENCES categories(slug),
+    status VARCHAR NOT NULL CHECK (status IN ('active', 'retired')),
     description VARCHAR NOT NULL CHECK (length(trim(description)) > 0),
-    CHECK (parent_slug IS NULL OR parent_slug <> slug)
+    CHECK (parent_id IS NULL OR parent_id <> id)
 );
+CREATE VIEW category_ancestry AS
+WITH RECURSIVE ancestry(descendant_slug, ancestor_slug, parent_id) AS (
+    SELECT slug, slug, parent_id FROM categories
+    UNION ALL
+    SELECT a.descendant_slug, p.slug, p.parent_id
+    FROM ancestry a JOIN categories p ON p.id = a.parent_id
+)
+SELECT descendant_slug, ancestor_slug FROM ancestry;
 CREATE TABLE classification_runs (
     id BIGINT PRIMARY KEY,
     model VARCHAR NOT NULL,

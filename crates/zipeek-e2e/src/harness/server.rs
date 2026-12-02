@@ -1,5 +1,3 @@
-use std::panic::AssertUnwindSafe;
-use std::panic::catch_unwind;
 use std::thread::sleep;
 
 #[cfg(test)]
@@ -394,6 +392,7 @@ pub(super) fn start(kind: SuiteKind, output: &Path) -> HarnessResult<BuiltWeb> {
 
 #[cfg(test)]
 mod tests {
+    use std::panic::{catch_unwind, AssertUnwindSafe};
     use std::time::SystemTime;
     use std::env::temp_dir;
     use std::process::id;

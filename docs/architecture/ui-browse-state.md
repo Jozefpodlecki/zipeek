@@ -1,5 +1,9 @@
 # Ui Browse State
 
+## R734 current implementation checkpoint
+
+The Browse provider and reducer remain route-local and are shared by `/browse` and `/browse/:id`. The reducer separates the pending status from the completed page, exact total, visible offset, visible generation and list scroll position. `BrowsePage` is the typed result returned by the dictionary query service. Count and page SQL share the same parameterized FROM/WHERE fragment; count does not evaluate the displayed-definition projection or paging order. A 180 ms text debounce uses the existing abortable, generation-checked provider effect. Initial query parameters build the first request directly. The results viewport is responsive but stable; existing Animato stage infrastructure drives opacity only in the list and respects reduced motion. The entry route validates `WordId`, queries the existing database and reuses the sense and reference components. No schema or dependency changes. Full URL-authoritative state and persistent IDs across regenerations are outside this checkpoint. Browser acceptance remains pending. Earlier descriptions below are historical where they conflict with R734.
+
 ## Browse feature state
 
 Browse is composed in `pages/browse.rs`; it no longer owns dictionary queries,

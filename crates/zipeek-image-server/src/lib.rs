@@ -18,7 +18,9 @@ mod storage;
 use std::{net::SocketAddr, sync::Arc};
 
 use config::{BackendKind, Config};
-use inference::{ImageBackend, PlaceholderBackend, SdxlBackend};
+use inference::{ImageBackend, PlaceholderBackend};
+#[cfg(feature = "local-inference")]
+use inference::SdxlBackend;
 use jobs::JobCoordinator;
 use storage::ImageStore;
 use tokio::{net::TcpListener, sync::oneshot, task::JoinHandle};
@@ -112,7 +114,13 @@ impl ImageServer {
         let (backend, backend_name): (Arc<dyn ImageBackend>, &'static str) = match options.backend {
             ImageBackendOptions::Placeholder => (Arc::new(PlaceholderBackend), "placeholder"),
             ImageBackendOptions::Sdxl { model_dir, steps } => {
-                (Arc::new(SdxlBackend::new(model_dir, steps)?), "sdxl")
+                #[cfg(feature = "local-inference")]
+                { (Arc::new(SdxlBackend::new(model_dir, steps)?), "sdxl") }
+                #[cfg(not(feature = "local-inference"))]
+                {
+                    let _ = (model_dir, steps);
+                    return Err("SDXL inference is unavailable in this build".into());
+                }
             }
         };
         let store = ImageStore::new(options.data_dir).await?;

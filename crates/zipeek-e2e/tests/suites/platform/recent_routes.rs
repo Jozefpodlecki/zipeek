@@ -134,6 +134,7 @@ pub async fn dictionary_autocomplete_keyboard_and_pagination(
     driver
         .query_single("[data-component='browse-search-form']")
         .await?;
+    driver.query_single("[data-browse-filter-toggle]").await?.click().await?;
     let input = driver.find_css("[data-browse-filter-autocomplete]").await?;
     input.send_keys("noun").await?;
     driver
@@ -150,7 +151,7 @@ pub async fn dictionary_autocomplete_keyboard_and_pagination(
         .await?;
     zipeek_e2e::e2e_ensure!(
         driver
-            .find_all_css("button[aria-label='Remove PoS: noun']")
+            .find_all_css("button[aria-label='Remove noun']")
             .await?
             .is_empty()
     );

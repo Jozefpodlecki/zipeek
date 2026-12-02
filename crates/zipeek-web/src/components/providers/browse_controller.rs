@@ -27,6 +27,14 @@ impl BrowseController {
         self.0.dispatch(BrowseAction::ClearFilters);
     }
 
+    pub(crate) fn set_scroll_top(&self, value: i32) {
+        self.0.dispatch(BrowseAction::Scroll(value));
+    }
+
+    pub(crate) fn first_page(&self) { self.0.dispatch(BrowseAction::First); }
+
+    pub(crate) fn last_page(&self) { self.0.dispatch(BrowseAction::Last); }
+
     pub(crate) fn previous_page(&self) {
         self.0.dispatch(BrowseAction::Previous);
     }

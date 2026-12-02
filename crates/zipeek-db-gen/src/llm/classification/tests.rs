@@ -28,7 +28,7 @@ fn structured_schemas_cover_single_and_multi_sense_without_unbounded_labels() {
             .as_array()
             .unwrap()
             .len(),
-        CATEGORIES.len()
+        categories().len()
     );
     assert_eq!(single["additionalProperties"], false);
     assert_eq!(

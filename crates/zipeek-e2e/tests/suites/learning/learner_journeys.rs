@@ -334,6 +334,7 @@ pub async fn browse_filter_listen_and_save_word(ctx: ScenarioContext) -> Harness
         .await?;
     ctx.open_route("/browse").await?;
 
+    driver.query_single("[data-browse-filter-toggle]").await?.click().await?;
     let category = driver.find_css("[data-browse-filter-autocomplete]").await?;
     category.send_keys("noun").await?;
     driver

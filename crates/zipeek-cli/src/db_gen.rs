@@ -353,7 +353,8 @@ async fn import_cedict_classifications(manifest: &Path, output: &Path) -> ExitCo
         zipeek_db_gen::cedict_classifications::import(
             &data.join("classifications/cc-cedict-2026-10-26-classified.json"),
             &data.join("classifications/manifest.json"),
-            &data.join("cc-cedict-2026-10-26.u8"),
+            prepared.inputs().source("cc-cedict-fallback")
+                .ok_or("missing verified CC-CEDICT source")?.file().path(),
             &imported.words,
             &imported.senses,
             output,

@@ -1,3 +1,4 @@
+#[cfg(test)]
 use crate::e2e_ensure_eq;
 use std::{any::Any, future::Future, panic::AssertUnwindSafe, time::Duration};
 

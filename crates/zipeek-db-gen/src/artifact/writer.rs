@@ -155,9 +155,9 @@ fn copy_dictionary_tables(connection: &Connection) -> Result<(), ArtifactError> 
             source,
         })?;
     let result = (|| -> Result<(), ArtifactError> {
-        for predicate in ["IS NULL", "IS NOT NULL"] {
+        for ids in crate::reference_data::category_levels() {
             transaction.execute(&format!(
-                "INSERT INTO artifact.categories SELECT * FROM memory.categories WHERE parent_slug {predicate}"
+                "INSERT INTO artifact.categories SELECT * FROM memory.categories WHERE id IN ({ids})"
             ))?;
         }
         BULK_COPY_TABLES.iter().try_for_each(|table| {

@@ -44,6 +44,15 @@ pub(crate) fn browse_search_form() -> Html {
     let filter_text = use_state(String::new);
     let focused = use_state(|| false);
     let highlighted = use_state(|| 0usize);
+    let filter_input = use_node_ref();
+    {
+        let filter_input = filter_input.clone();
+        use_effect_with(*focused, move |open| {
+            if *open {
+                if let Some(input) = filter_input.cast::<HtmlInputElement>() { let _ = input.focus(); }
+            }
+        });
+    }
     let normalized_filter = filter_text.trim().to_lowercase();
     let filter_options: Vec<_> = filter_choices()
         .into_iter()
@@ -52,11 +61,12 @@ pub(crate) fn browse_search_form() -> Html {
                 || choice.label.to_lowercase().contains(&normalized_filter)
                 || choice.value.to_lowercase().contains(&normalized_filter)
         })
-        .take(8)
         .collect();
     let on_query = {
         let state = state.clone();
+        let focused = focused.clone();
         Callback::from(move |event: InputEvent| {
+            focused.set(false);
             state.set_input(BrowseInput::QueryText(
                 event.target_unchecked_into::<HtmlInputElement>().value(),
             ))
@@ -124,12 +134,12 @@ pub(crate) fn browse_search_form() -> Html {
         );
         use_effect_with(dependencies, move |(query, _, _, _, _)| {
             let delay = if *last_query.borrow() != *query {
-                320
+                180
             } else {
                 0
             };
             *last_query.borrow_mut() = query.clone();
-            let timeout = Timeout::new(delay, move || state.submit_search(SearchMode::FirstPage));
+            let timeout = (state.blocked.is_none() && state.search_request(SearchMode::CurrentPage) != state.request).then(|| Timeout::new(delay, move || state.submit_search(SearchMode::FirstPage)));
             move || drop(timeout)
         });
     }
@@ -164,7 +174,7 @@ pub(crate) fn browse_search_form() -> Html {
             if state.pos.is_empty() {
                 String::new()
             } else {
-                format!("PoS: {}", state.pos)
+                state.pos.clone()
             },
             "pos",
         ),
@@ -172,7 +182,7 @@ pub(crate) fn browse_search_form() -> Html {
             if state.category.is_empty() {
                 String::new()
             } else {
-                format!("Topic: {}", state.category)
+                state.category.clone()
             },
             "category",
         ),
@@ -201,7 +211,7 @@ pub(crate) fn browse_search_form() -> Html {
                     type="button"
                     aria-label="Clear all filters"
                     title="Clear all filters"
-                    class="absolute right-1 top-6 inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
+                    class="absolute right-1 top-0 inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
                     onclick={clear}
                 >
                     <Icon
@@ -216,39 +226,43 @@ pub(crate) fn browse_search_form() -> Html {
         }
     };
 
+    let toggle_filters = {
+        let focused = focused.clone();
+        Callback::from(move |_| focused.set(!*focused))
+    };
+    let close_filters = { let focused = focused.clone(); Callback::from(move |_| focused.set(false)) };
     html! {
         <section
             data-component="browse-search-form"
             data-state={if *focused { "suggesting" } else { "idle" }}
-            class="relative flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-sm"
+            class="relative flex flex-col gap-2 rounded-xl border border-line bg-surface p-3"
         >
-            <label
-                class="flex flex-col gap-1 text-xs text-muted"
-            >
-                <span>
-                    {"Dictionary search"}
-                </span>
+            <div class="flex items-center gap-2">
+            <label class="relative flex flex-1 items-center">
+                <span class="absolute left-3 text-muted"><Icon data={IconData::LUCIDE_SEARCH} width="18px" height="18px" /></span>
                 <input
                     data-browse-query=""
                     type="search"
                     aria-label="Search dictionary"
-                    class="min-h-12 w-full rounded-lg border border-line bg-surface px-4 text-base"
+                    class="min-h-12 w-full rounded-lg border border-line bg-surface pl-10 pr-3 text-base"
                     value={state.query_text.clone()}
                     oninput={on_query}
-                    placeholder="Search Hanzi, pinyin or English meanings"
+                    onfocus={close_filters}
+                    placeholder="Hanzi, pinyin or English"
                     maxlength="128"
                 />
             </label>
-            <div
-                class="relative"
-            >
+            <button type="button" class="grid size-12 place-items-center rounded-lg border border-line" aria-label="Filters" title="Filters" data-browse-filter-toggle="" aria-expanded={(*focused).to_string()} onclick={toggle_filters}>
+                <Icon data={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="20px" height="20px" />
+            </button>
+            </div>
+            <div class="absolute inset-x-3 top-[3.75rem] z-30 rounded-lg border border-line bg-canvas p-2 shadow-xl" hidden={!*focused}>
                 <label
                     class="flex flex-col gap-1 text-xs text-muted"
                 >
-                    <span>
-                        {"Add a filter · use ↑ ↓ and Enter to choose"}
-                    </span>
+
                     <input
+                        ref={filter_input}
                         data-browse-filter-autocomplete=""
                         data-action="search-browse-filters"
                         type="text"
@@ -257,7 +271,8 @@ pub(crate) fn browse_search_form() -> Html {
                         aria-autocomplete="list"
                         aria-expanded={(*focused).to_string()}
                         aria-controls="browse-filter-suggestions"
-                        class="min-h-11 w-full rounded-lg border border-line bg-surface px-4 pr-12 text-sm"
+                        aria-activedescendant={if *focused && !filter_options.is_empty() { format!("browse-filter-option-{}", *highlighted) } else { String::new() }}
+                        class="min-h-11 w-full rounded-lg border border-line bg-canvas px-4 pr-12 text-sm"
                         value={(*filter_text).clone()}
                         oninput={on_filter_input}
                         onkeydown={on_filter_key}
@@ -265,7 +280,6 @@ pub(crate) fn browse_search_form() -> Html {
                         placeholder="Try HSK 3, noun, animals or English…"
                     />
                 </label>
-                {clear_filters_action}
                 <BrowseFilterSuggestions
                     choices={filter_options.clone()}
                     highlighted={*highlighted}
@@ -274,8 +288,9 @@ pub(crate) fn browse_search_form() -> Html {
                 />
             </div>
             <div
-                class="flex min-h-9 flex-wrap items-center gap-2"
+                class="relative flex h-9 items-center gap-2 overflow-x-auto pr-10"
             >
+                {clear_filters_action}
                 {for chips.into_iter().map(|(label,kind)| {
                     let state = state.clone();
                     let on_remove_filter = Callback::from(move |_| {
@@ -292,7 +307,7 @@ pub(crate) fn browse_search_form() -> Html {
                             key={kind}
                             type="button"
                             data-action="remove-browse-filter"
-                            class="rounded-full border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
+                            class="shrink-0 rounded-full border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
                             aria-label={format!("Remove {label}")}
                             onclick={on_remove_filter}
                         >

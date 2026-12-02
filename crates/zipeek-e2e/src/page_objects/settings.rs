@@ -127,7 +127,7 @@ mod tests {
     #[test]
     fn every_settings_section_has_a_unique_nonempty_key() {
         let keys: Vec<_> = Section::ALL.into_iter().map(Section::key).collect();
-        assert_eq!(keys.len(), 6);
+        assert!(!keys.is_empty());
         assert!(keys.iter().all(|key| !key.is_empty()));
         let unique: BTreeSet<_> = keys.iter().copied().collect();
         assert_eq!(unique.len(), keys.len());

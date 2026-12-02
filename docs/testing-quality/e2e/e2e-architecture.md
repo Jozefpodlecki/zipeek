@@ -232,3 +232,8 @@ Import `zipeek_e2e::page_objects::WebDriverActions` at the call site to use `dri
 The native speech crate exports `server::SpeechServer`. An E2E caller binds `tokio::net::TcpListener` to `127.0.0.1:0`, then passes the owned listener and `Speech` configuration to `SpeechServer::start`. The server returns the assigned address and base URL. Use `shutdown().await` on successful completion; `Drop` aborts its task if a test unwinds or exits early. Graceful shutdown has a five-second bound and reports timeout as an error. The server rejects non-loopback listeners.
 
 `crates/zipeek-e2e/tests/speech_server_lifecycle.rs` verifies live HTTP health/capabilities and listener release without Chrome or downloaded weights. This is an in-process lifecycle contract test, not an executable launch test or evidence of neural inference. The separate real-binary speech HTTP suite remains the process-boundary check. The API does not change the browser fixture's default speech mode.
+
+
+## R738 WIP scenario and feature boundaries
+
+Shared ScenarioCase and run_cases register repeatable root and Pages journeys. Narrative and vocabulary fixtures support story, reading, conversation and saved Word Set practice. Browser-only E2E disables local inference features on AI and image servers; native speech lifecycle tests require native-service-contracts. Use cargo make e2e-browser or cargo make e2e-native-contracts. These paths await local execution. Browse tests retain current dedicated entry routes and ten-entry pagination.

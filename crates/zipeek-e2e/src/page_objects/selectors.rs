@@ -71,7 +71,7 @@ pub mod word_sets {
 }
 
 pub mod browse {
-    pub const REMOVE_NOUN_FILTER: &str = "button[aria-label='Remove PoS: noun']";
+    pub const REMOVE_NOUN_FILTER: &str = "button[aria-label='Remove noun']";
 }
 
 pub mod shell {

@@ -1,5 +1,5 @@
 use zipeek_e2e::{
-    Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions,
+    HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions,
 };
 
 async fn browser_speech_configuration(ctx: ScenarioContext) -> HarnessResult<()> {
@@ -55,17 +55,19 @@ async fn browser_speech_configuration(ctx: ScenarioContext) -> HarnessResult<()>
     Ok(())
 }
 
-#[tokio::test]
-async fn browser_speech_settings_only_offer_working_providers() -> HarnessResult<()> {
-    let kind = if std::env::var_os("ZIPEEK_E2E_MAINTENANCE_PAGES").is_some() {
-        SuiteKind::Pages
-    } else {
-        SuiteKind::Root
-    };
-    let mut harness = Harness::start(kind).await?;
-    let result = harness
-        .run("speech_settings", browser_speech_configuration)
-        .await;
-    let cleanup = harness.finish().await;
-    result.and(cleanup)
+fn scenarios() -> Vec<zipeek_e2e::ScenarioCase> {
+    vec![
+        zipeek_e2e::ScenarioCase::new("speech_settings", browser_speech_configuration),
+    ]
 }
+
+#[tokio::test]
+async fn speech_settings_root() -> HarnessResult<()> {
+    zipeek_e2e::run_cases(SuiteKind::Root, scenarios()).await
+}
+
+#[tokio::test]
+async fn speech_settings_pages() -> HarnessResult<()> {
+    zipeek_e2e::run_cases(SuiteKind::Pages, scenarios()).await
+}
+

@@ -19,7 +19,7 @@ mod word_queries;
 pub use stroke_reference::GlyphReference;
 pub use stroke_queries::RecognitionStrokeReference;
 
-pub use browse_queries::{BrowseField, BrowseSearch};
+pub use browse_queries::{BrowseField, BrowsePage, BrowseSearch};
 pub(crate) use debug_queries::{
     CatalogTable, DatabaseDebugService, MAX_ROWS, TABLE_PAGE_SIZE, TableColumn, TablePreview,
     TableSort, bounded_select,

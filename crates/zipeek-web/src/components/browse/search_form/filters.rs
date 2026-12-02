@@ -18,8 +18,8 @@ pub(super) fn filter_choices() -> Vec<FilterChoice> {
         ("all", "All fields"),
         ("hanzi", "Search Hanzi"),
         ("pinyin", "Search Pinyin"),
-        ("english", "Search English meanings"),
-        ("english_fts", "English relevance (FTS / BM25)"),
+        ("english", "English meanings"),
+        ("english_fts", "English relevance"),
     ] {
         choices.push(FilterChoice {
             field: "field",

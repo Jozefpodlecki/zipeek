@@ -61,3 +61,8 @@ Browse separates free-text search from structured filter suggestions for HSK sys
 ## Source provenance
 
 A full pre-reconciliation copy is retained in [historical source evidence](../archive-history/audits/maintained-source-snapshots/dictionary-data-dictionary-browse.md). Dated implementation claims in that snapshot are not current build or browser verification.
+
+
+## R734 query contract
+
+Browse returns a typed page containing the matching words and exact total. The total is computed from the identical parameterized membership and text predicates, without the display projection or page limit. The runtime uses ten records per page. No lexical schema, source content, classification, or generated database is changed. Verify SQL and the current generated database locally before acceptance.

@@ -4,30 +4,11 @@ use thirtyfour::WebDriver;
 
 use crate::{HarnessResult, ScenarioContext, page_objects::{WebDriverActions, selectors::practice}};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ExerciseId {
-    Speaking,
-    CharacterHunt,
-    WordMosaics,
-    PictureVocabulary,
-    SentenceTranslation,
-    Matching,
-    MultipleChoice,
-}
-
-impl ExerciseId {
-    pub fn key(self) -> &'static str {
-        match self {
-            Self::Speaking => "speaking",
-            Self::CharacterHunt => "character-hunt",
-            Self::WordMosaics => "word-mosaics",
-            Self::PictureVocabulary => "image-vocabulary",
-            Self::SentenceTranslation => "sentence-translation",
-            Self::Matching => "matching",
-            Self::MultipleChoice => "multiple-choice",
-        }
-    }
-}
+mod catalog;
+mod vocabulary;
+pub mod profiles;
+pub use catalog::ExerciseId;
+pub use vocabulary::VocabularyPreset;
 
 pub struct PracticeSetup<'a> {
     context: &'a ScenarioContext,
@@ -60,11 +41,26 @@ impl<'a> PracticeSetup<'a> {
     }
 
     pub async fn start(&self, marker: &str) -> HarnessResult<String> {
+        self.start_with_vocabulary(marker, &VocabularyPreset::Dictionary).await
+    }
+
+    pub async fn start_with_vocabulary(&self, marker: &str, vocabulary: &VocabularyPreset) -> HarnessResult<String> {
+        self.review(vocabulary).await?;
+        self.launch_reviewed(marker).await
+    }
+
+    pub async fn review(&self, vocabulary: &VocabularyPreset) -> HarnessResult<()> {
         let driver = &self.context.driver;
         driver.click(practice::CONTINUE).await?;
         driver.query_single("[data-practice-step='vocabulary'][aria-current='step']").await?;
+        vocabulary.apply(driver).await?;
         driver.click(practice::CONTINUE).await?;
         driver.query_single("[data-practice-step='summary'][aria-current='step']").await?;
+        Ok(())
+    }
+
+    pub async fn launch_reviewed(&self, marker: &str) -> HarnessResult<String> {
+        let driver = &self.context.driver;
         driver.click("[data-practice-start]:not([disabled])").await?;
         driver.query_single(marker).await?;
         let url = driver.current_url().await?.to_string();

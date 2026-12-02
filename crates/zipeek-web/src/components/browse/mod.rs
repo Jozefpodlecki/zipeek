@@ -1,3 +1,5 @@
+mod detail;
+pub(crate) use detail::BrowseDetail;
 mod results;
 mod search_form;
 mod word_set_panel;

@@ -1,8 +1,10 @@
 mod placeholder;
 mod png;
+#[cfg(feature = "local-inference")]
 mod sdxl;
 
 pub use placeholder::PlaceholderBackend;
+#[cfg(feature = "local-inference")]
 pub use sdxl::SdxlBackend;
 
 use std::{error::Error, fmt, future::Future, pin::Pin};

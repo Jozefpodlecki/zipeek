@@ -1,3 +1,36 @@
+## R736 canonical lexical protocol
+
+- [x] Implement lexical domain types, identity wrappers, structural validation and Protobuf schema, including sense-specific grammar links.
+- [ ] Run locked Rust formatting, compilation, Clippy and unit tests.
+- [x] R737 source implementation: approved Prost codec, strict buffered JSONL, deterministic compile/export, source coverage/omission ledger, identity high-water and source/grammar/category verification.
+- [ ] R737 locked Cargo resolution, Rust formatting, native compilation, Clippy, compiler/protocol tests and real compile/export/reimport with reviewed records. Initial metadata is source-verified structurally; no curated records yet.
+- [ ] Confirm historical classification redistribution status and resolve idiom source licensing before final publication.
+- [ ] Review idiom source licensing and preserve required attribution.
+- [ ] Manually curate numbered batches, verify all source dispositions and regenerate the dictionary only after full migration acceptance.
+
+## R735 category taxonomy
+
+- [x] Implement explicit numeric category identities, expanded taxonomy v4, hierarchy validation, reference import, publication and transitive filter query changes.
+- [ ] Locked formatting and compilation, DuckDB reference import and artifact reopening tests, regenerated database installation, and Browse/practice nested-filter acceptance.
+- [ ] Subsequent manual lexical review across five source datasets and Protobuf compilation tracked under R736 and follow-up work.
+
+## R734 Browse redesign
+
+- [x] Implement compact search/filter/results UI, exact count pagination, separate entry route, stable viewport and existing Animato animation wiring.
+- [ ] Locked WASM build, formatting, reducer/query tests, browser acceptance at root and `/zipeek/`, keyboard/focus and reduced-motion checks, and route-state restoration.
+- [ ] Future, not part of this checkpoint: sense-level POS, lexical identities, classifier/abbreviation/expression relationships, JSONL editorial pipeline and Protobuf.
+
+## R733 DB source cleanup
+
+- [x] Remove db-gen build script, obsolete October dictionary and WebSocket diagnostic from source candidate.
+- [ ] Locked compilation, formatting, category tests, dictionary regeneration and classification export regeneration for the November source.
+
+## R732 Hanzi Writer Git object acquisition
+
+- [x] Replace extracted stroke JSON inputs with explicit bare Git object acquisition, pinned SHA-256 validation and streaming transactional insertion. Keep source index and original notice outside the obsolete folder.
+- [ ] Locked compilation, formatting and focused tests; actual upstream acquisition and offline reuse; full dictionary regeneration, logical geometry comparison and read-only reopening.
+- [ ] Retain the earlier AI-server migration and E2E acceptance work below; the previous snapshot reported native checks in progress, not verified by this handoff.
+
 ## AI server mistralrs migration (2026-12-02)
 
 - [x] Replace llama-cpp-2 implementation and backend-specific public module; preserve HTTP and binary realtime boundaries.
@@ -15,7 +48,7 @@
 
 - [x] Add two empty workspace packages and root lockfile entries.
 - [ ] Local locked compilation of both packages.
-- [ ] Future scope, not approved for implementation yet: Protobuf contracts, offline authoring compiler and dictionary integration.
+- [ ] R737 implements the offline compiler in source; native verification and dictionary integration remain follow-up work.
 
 ## R730 Category CSV, schema separation and AI probe fix
 
@@ -765,3 +798,8 @@ R706 WIP: SpeechService now owns browser synthesis, request/cooldown state, utte
 - [ ] Reconcile repository-wide Rustfmt drift and Clippy findings in a separately scoped cleanup. `cargo fmt --all -- --check` fails on existing formatting; WASM web Clippy with `-D warnings` stops in core, pedagogy and database dependencies. Compiler repair formats only its affected Rust files.
 
 - [ ] Reconcile existing `settings_diagnostics` Chrome tests with settings font controls and tabbed diagnostics. The normal-permission compiler-repair retry opened Chrome but failed on `[data-hanzi-font-options]` and `[data-duckdb-diagnostics]`; diagnostics remained on Overview while the test expected DuckDB-tab content. Root evidence: `target/e2e/root-27508-1796047150183918300`. SQL inspector interactions and Pages-base browser acceptance remain unverified.
+
+
+## R738 E2E reconciliation acceptance
+
+- Run locked E2E checks, GPU-free dependency tree, root and Pages browser suites, and opt-in native speech lifecycle contracts. Verify new narrative and vocabulary fixtures and retained Browse detail/pagination assertions.

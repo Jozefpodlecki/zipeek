@@ -1,6 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
-use mistralrs_core::{
+use mistralrs::{
     Constraint, DeviceLayerMapMetadata, DeviceMapMetadata, GgufModelBuilder, Model, RequestBuilder,
     Response, TextMessageRole, TokenSource,
 };

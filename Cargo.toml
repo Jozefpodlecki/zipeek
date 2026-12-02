@@ -57,7 +57,7 @@ resolver = "2"
 [workspace.package]
 version = "0.1.0"
 repository = "https://github.com/Jozefpodlecki/zipeek"
-description = ""
+description = "A local-first, AI-powered Chinese language learning platform featuring an integrated dictionary, interactive exercises, linguistic analysis, and intelligent learning tools."
 edition = "2024"
 license = "PolyForm-Noncommercial-1.0.0"
 rust-version = "1.100.1"
@@ -83,3 +83,4 @@ futures = "0.3.29"
 log = "0.4.35"
 tracing = "0.1.44"
 chrono = { version = "0.4.44", features = ["serde"] }
+prost = "=0.14.4"

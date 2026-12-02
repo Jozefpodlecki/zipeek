@@ -26,10 +26,22 @@ pub struct BrowseSearch {
     pub limit: u32,
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct BrowsePage {
+    pub words: Vec<Word>,
+    pub total: u32,
+}
+
 impl Database {
-    pub async fn browse_search(&self, request: &BrowseSearch) -> Result<Vec<Word>, DbError> {
+    pub async fn browse_search(&self, request: &BrowseSearch) -> Result<BrowsePage, DbError> {
+        #[derive(serde::Deserialize)]
+        struct Count { count: u32 }
+        let (filter_sql, filter_parameters) = browse_filter(request)?;
+        let count_sql = format!("SELECT count(*) AS count {filter_sql}");
+        let counts: Vec<Count> = self.query(&count_sql, filter_parameters).await?;
+        let total = counts.first().map_or(0, |row| row.count);
         let (sql, parameters) = browse_query(request)?;
-        self.words(&sql, parameters).await
+        Ok(BrowsePage { words: self.words(&sql, parameters).await?, total })
     }
 
     pub async fn english_full_text_search(
@@ -136,7 +148,7 @@ impl Database {
     }
 }
 
-fn browse_query(request: &BrowseSearch) -> Result<(String, Vec<Value>), DbError> {
+fn browse_filter(request: &BrowseSearch) -> Result<(String, Vec<Value>), DbError> {
     if request.limit == 0 || request.limit > 100 {
         return Err(DbError::Decode(
             "Browse page size must be between 1 and 100".to_owned(),
@@ -148,9 +160,7 @@ fn browse_query(request: &BrowseSearch) -> Result<(String, Vec<Value>), DbError>
             "Browse search is limited to 128 characters".to_owned(),
         ));
     }
-    let mut sql = String::from(
-        "SELECT w.* REPLACE (CASE WHEN EXISTS (SELECT 1 FROM sense_display AS present WHERE present.word_id = w.id AND present.definition IS NOT NULL) THEN (SELECT string_agg(d.definition, '|' ORDER BY d.sense_order) FROM sense_display AS d WHERE d.word_id = w.id AND d.definition IS NOT NULL) ELSE w.english END AS english) FROM words AS w",
-    );
+    let mut sql = String::from("FROM words AS w");
     let mut parameters = Vec::new();
     let ranked = !text.is_empty() && request.field == BrowseField::EnglishFts;
     if ranked {
@@ -241,6 +251,13 @@ fn browse_query(request: &BrowseSearch) -> Result<(String, Vec<Value>), DbError>
         parameters.extend(set.vocabulary.iter().map(|word| json!(word)));
     }
 
+    Ok((sql, parameters))
+}
+
+fn browse_query(request: &BrowseSearch) -> Result<(String, Vec<Value>), DbError> {
+    let (filter_sql, mut parameters) = browse_filter(request)?;
+    let mut sql = format!("SELECT w.* REPLACE (CASE WHEN EXISTS (SELECT 1 FROM sense_display AS present WHERE present.word_id = w.id AND present.definition IS NOT NULL) THEN (SELECT string_agg(d.definition, '|' ORDER BY d.sense_order) FROM sense_display AS d WHERE d.word_id = w.id AND d.definition IS NOT NULL) ELSE w.english END AS english) {filter_sql}");
+    let text = request.text.trim();
     if text.is_empty() {
         sql.push_str(" ORDER BY w.id ASC LIMIT ? OFFSET ?");
     } else {
@@ -254,7 +271,7 @@ fn browse_query(request: &BrowseSearch) -> Result<(String, Vec<Value>), DbError>
             _ => sql.push_str(" ORDER BY w.frequency ASC NULLS LAST, w.id ASC LIMIT ? OFFSET ?"),
         }
     }
-    parameters.push(json!(request.limit + 1));
+    parameters.push(json!(request.limit));
     parameters.push(json!(request.offset));
     Ok((sql, parameters))
 }
@@ -282,8 +299,7 @@ fn append_membership_filter(
     }
     let placeholders = vec!["?"; codes.len()].join(",");
     if table == "sense_categories" {
-        sql.push_str(&format!(" AND EXISTS (SELECT 1 FROM word_senses AS s JOIN sense_categories AS m ON m.word_id = s.word_id AND m.sense_order = s.sense_order WHERE s.word_id = w.id AND (m.{column} IN ({placeholders}) OR m.{column} IN (SELECT slug FROM categories WHERE parent_slug IN ({placeholders}))))"));
-        parameters.extend(codes.iter().map(|code| json!(code)));
+        sql.push_str(&format!(" AND EXISTS (SELECT 1 FROM word_senses AS s JOIN sense_categories AS m ON m.word_id = s.word_id AND m.sense_order = s.sense_order WHERE s.word_id = w.id AND m.{column} IN (SELECT descendant_slug FROM category_ancestry WHERE ancestor_slug IN ({placeholders})))"));
     } else {
         sql.push_str(&format!(" AND EXISTS (SELECT 1 FROM {table} AS m WHERE m.word_id = w.id AND m.{column} IN ({placeholders}))"));
     }
@@ -311,14 +327,14 @@ mod tests {
             params,
             vec![json!("火车"); 5]
                 .into_iter()
-                .chain([json!(21), json!(0)])
+                .chain([json!(20), json!(0)])
                 .collect::<Vec<_>>()
         );
         assert!(sql.contains("FROM word_senses AS s"));
         assert!(sql.contains("string_agg(d.definition"));
         assert!(sql.contains("EXISTS"));
         assert!(!sql.contains(" JOIN "));
-        assert!(sql.ends_with("ORDER BY w.id ASC LIMIT ? OFFSET ?"));
+        assert!(sql.ends_with("ORDER BY w.frequency ASC NULLS LAST, w.id ASC LIMIT ? OFFSET ?"));
     }
 
     #[test]
@@ -336,6 +352,7 @@ mod tests {
         assert!(sql.contains("h.system = ? AND h.level = ?"));
         assert!(sql.contains("FROM word_pos_membership"));
         assert!(sql.contains("JOIN sense_categories AS m"));
+        assert!(sql.contains("category_ancestry WHERE ancestor_slug IN"));
         assert!(!sql.contains("火车"));
         assert_eq!(
             params,
@@ -348,9 +365,7 @@ mod tests {
                 json!("noun"),
                 json!("travel"),
                 json!("transport"),
-                json!("travel"),
-                json!("transport"),
-                json!(21),
+                json!(20),
                 json!(40)
             ]
         );
@@ -375,13 +390,13 @@ mod tests {
         request.text = " ".into();
         let (sql, params) = browse_query(&request).unwrap();
         assert!(!sql.contains("word_senses"));
-        assert_eq!(params, vec![json!(21), json!(0)]);
+        assert_eq!(params, vec![json!(20), json!(0)]);
         request.text = "train".into();
         request.field = BrowseField::English;
         let (sql, params) = browse_query(&request).unwrap();
         assert!(sql.contains("word_senses"));
         assert!(!sql.contains("w.pinyin"));
-        assert_eq!(params, vec![json!("train"), json!(21), json!(0)]);
+        assert_eq!(params, vec![json!("train"), json!("train"), json!("train"), json!(20), json!(0)]);
     }
     #[test]
     fn fts_browse_uses_bm25_and_preserves_filters_and_pagination() {
@@ -396,7 +411,7 @@ mod tests {
         assert!(sql.contains("ORDER BY relevance.score DESC"));
         assert!(sql.contains("h.system = ? AND h.level = ?"));
         assert_eq!(params.first(), Some(&json!("beautiful house")));
-        assert_eq!(params[params.len() - 2..], [json!(21), json!(10)]);
+        assert_eq!(params[params.len() - 2..], [json!(20), json!(10)]);
     }
 
     #[test]
@@ -426,13 +441,27 @@ mod tests {
     }
 
     #[test]
-    fn pagination_fetches_one_extra_row_to_detect_the_last_page() {
+    fn pagination_fetches_exact_page_size() {
         let mut request = request();
         request.limit = 100;
         request.offset = 200;
         let (sql, params) = browse_query(&request).unwrap();
-        assert!(sql.ends_with("ORDER BY w.id ASC LIMIT ? OFFSET ?"));
-        assert_eq!(&params[params.len() - 2..], &[json!(101), json!(200)]);
+        assert!(sql.ends_with("ORDER BY w.frequency ASC NULLS LAST, w.id ASC LIMIT ? OFFSET ?"));
+        assert_eq!(&params[params.len() - 2..], &[json!(100), json!(200)]);
+    }
+
+    #[test]
+    fn count_uses_identical_filters_without_order_or_page_bindings() {
+        let mut request = request();
+        request.field = BrowseField::English;
+        request.categories = vec!["travel".to_owned()];
+        request.offset = 200;
+        let (filters, count_params) = browse_filter(&request).unwrap();
+        let (page, page_params) = browse_query(&request).unwrap();
+        assert!(filters.starts_with("FROM words AS w"));
+        assert!(!filters.contains("ORDER BY"));
+        assert!(page.contains(&filters));
+        assert_eq!(count_params, page_params[..page_params.len() - 4]);
     }
 
     #[test]

@@ -1,3 +1,29 @@
+# R737 WIP: offline lexical data compiler
+
+Archive: `zipeek-R737-WIP-data-compiler-20261202-205455.zip`. Baseline: `zipeek-R736-WIP-lexical-protocol-20261202-202741.zip`. Strict JSONL, Prost codec, five-source metadata, coverage and identity ledgers, compile/export/inspect and publication gate. Protoc, descriptor parity and Python wire/metadata checks passed; Cargo resolution, Rust checks and actual compiler execution pending. No curated records or DB changes.
+
+# R736 WIP: canonical lexical protocol
+
+Archive: `zipeek-R736-WIP-lexical-protocol-20261202-202741.zip`. Baseline: `zipeek-R735-WIP-category-taxonomy-20261202-201916.zip`. Dependency-free lexical model, structural validation and Protobuf schema, including sense-specific grammar links. Protoc/Python wire checks passed; Rust checks and compiler pending. No lexical data migrated.
+
+# R735 WIP: category taxonomy
+
+Archive: `zipeek-R735-WIP-category-taxonomy-20261202-201916.zip`. Baseline: `zipeek-R734-WIP-browse-redesign-20261202-200631.zip`. Taxonomy v4 expands to 573 categories with numeric identities and transitive filters. Static and SQLite structural checks only; native and browser verification pending.
+
+# R734 WIP: Browse redesign
+
+Archive: `zipeek-R734-WIP-browse-redesign-20261202-200631.zip`. Baseline: `zipeek-R733-WIP-db-source-cleanup-20261202-192914.zip`. Compact Browse layout, exact pagination, retained results, existing Animato integration and dedicated entry route. Static module and ZIP checks only; Rust and browser acceptance pending.
+
+# R733 WIP: DB source cleanup
+
+Archive: `zipeek-R733-WIP-db-source-cleanup-20261202-192914.zip`. Baseline: `zipeek-R732-WIP-hanzi-writer-git-cache-20261202-192232.zip`. Three obsolete files removed; embedded category validation and November dictionary pin; historical classification export rejected for changed source. Static and ZIP checks passed; Rust and database acceptance pending.
+
+# R732 WIP: Hanzi Writer Git object acquisition
+
+Archive: `zipeek-R732-WIP-hanzi-writer-git-cache-20261202-192232.zip`. Baseline: `zipeek-source-0.1.0-20261202-181325(1).zip`.
+
+Bare filtered Git cache, missing-blob batch acquisition and checksum-verified streaming insertion; retained pinned revision, index, licence and geometry schema. Local Git protocol experiment and 9,574 original member checksums verified; Rust build, actual upstream fetch and DuckDB acceptance blocked in this environment. Existing unrelated source preserved.
+
 # R731 WIP: Data crate scaffolds
 
 Archive: `zipeek-R731-WIP-data-crate-scaffolds-20261202-135739.zip`.
@@ -1440,3 +1466,10 @@ Updated current Postcard/pinyin/visible-tile fixtures and assertions, corrected 
 ## R728 WIP
 
 `zipeek-R728-WIP-language-ai-model-resolution-services-20261202-121924.zip`: Language AI provider/models/diagnostics subtabs; shared GGUF resolution and running-model provenance; themed transfer progress and icon controls; external LM Studio health and shared endpoint configuration. Local acceptance pending.
+
+
+## R738 WIP: E2E reconciliation
+
+Baseline: R737 data compiler; incoming Codex snapshot `zipeek-source-0.1.0-20261202-205402.zip`.
+
+Static verification only; Cargo and Chrome checks pending.

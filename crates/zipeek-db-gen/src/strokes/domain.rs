@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Component, Path};
 
 use serde::{Deserialize, Serialize};
 
@@ -161,6 +161,23 @@ impl SourceIndex {
             || self.repository != HANZI_WRITER_REPOSITORY
         {
             return Err(StrokeImportError::Invalid("Invalid source identity".to_owned()));
+        }
+        if self.files.is_empty() || self.license.path != "ARPHICPL.TXT" {
+            return Err(StrokeImportError::Invalid("Empty source inventory or invalid licence path".into()));
+        }
+        for file in &self.files {
+            let path = Path::new(&file.path);
+            if path.components().count() != 2 || !path.starts_with("data")
+                || !path.components().all(|part| matches!(part, Component::Normal(_)))
+            {
+                return Err(StrokeImportError::Invalid(format!("Invalid indexed path: {}", file.path)));
+            }
+            HanziCharacter::from_path(path)?;
+        }
+        for file in self.files.iter().chain(std::iter::once(&self.license)) {
+            if file.size_bytes == 0 || file.sha256.len() != 64 || !file.sha256.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+                return Err(StrokeImportError::Invalid(format!("Invalid indexed checksum or size: {}", file.path)));
+            }
         }
         Ok(())
     }
