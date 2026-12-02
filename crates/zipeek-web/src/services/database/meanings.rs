@@ -3,7 +3,7 @@ use serde_json::json;
 use std::collections::BTreeMap;
 use zipeek_core::WordId;
 
-use super::{Database, DbError};
+use super::{Database, DbError, lexical_query::SENSE_TEXT};
 
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
 pub struct DictionaryMeaning {
@@ -23,13 +23,14 @@ pub struct MeaningQualifier {
 impl MeaningQualifier {
     pub fn label(&self) -> &str {
         match (self.kind.as_str(), self.code.as_str()) {
-            ("region", "taiwan") => "Taiwan",
+            ("region", "taiwan" | "TW") => "Taiwan",
+            ("region", "CN") => "Mainland China",
             ("usage", "loanword") => "Loanword",
             ("usage", "figurative") => "Figurative",
-            ("register", "colloquial") => "Colloquial",
-            ("register", "archaic") => "Archaic",
-            ("register", "literary") => "Literary",
-            ("register", "slang") => "Slang",
+            ("register" | "usage", "colloquial") => "Colloquial",
+            ("register" | "usage", "archaic") => "Archaic",
+            ("register" | "usage", "literary") => "Literary",
+            ("register" | "usage", "slang") => "Slang",
             _ => &self.code,
         }
     }
@@ -92,17 +93,18 @@ impl Database {
     pub async fn word_meanings(&self, word_id: WordId) -> Result<Vec<DictionaryMeaning>, DbError> {
         let params = vec![json!(word_id.as_i32())];
         let rows: Vec<MeaningRow> = self.query(
-            "SELECT sense_order, definition FROM sense_display WHERE word_id = ? AND definition IS NOT NULL ORDER BY sense_order",
+            &format!("SELECT sense_order, definition FROM ({SENSE_TEXT}) d WHERE entry_id = ? AND definition IS NOT NULL ORDER BY sense_order"),
             params.clone(),
         ).await?;
         let metadata: Vec<MetadataRow> = self.query(
-            r#"SELECT sc.sense_order, 'category' AS kind, sc.category_slug AS code, c.label AS label
-FROM sense_categories AS sc JOIN categories AS c ON c.slug = sc.category_slug WHERE sc.word_id = ?
+            r#"SELECT s.sense_order, 'category' AS kind, c.slug AS code, c.label AS label
+FROM lexical_senses s JOIN lexical_sense_categories sc ON sc.sense_id = s.id JOIN categories c ON c.id = sc.category_id WHERE s.entry_id = ?
 UNION ALL
-SELECT sq.sense_order, sq.qualifier_kind AS kind, sq.qualifier_code AS code, sq.source_annotation AS label
-FROM sense_qualifiers AS sq WHERE sq.word_id = ?
+SELECT s.sense_order, 'usage', q.code, q.code FROM lexical_senses s JOIN lexical_sense_qualifiers q ON q.sense_id=s.id WHERE s.entry_id = ?
+UNION ALL
+SELECT s.sense_order, 'region', r.region, r.region FROM lexical_senses s JOIN lexical_sense_regions r ON r.sense_id=s.id WHERE s.entry_id = ?
 ORDER BY sense_order, kind, code"#,
-            vec![json!(word_id.as_i32()), json!(word_id.as_i32())],
+            vec![json!(word_id.as_i32()), json!(word_id.as_i32()), json!(word_id.as_i32())],
         ).await?;
         Ok(assemble_meanings(
             rows.into_iter()

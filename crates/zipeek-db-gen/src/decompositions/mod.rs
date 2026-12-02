@@ -1,7 +1,8 @@
 use std::collections::BTreeSet;
 
 use thiserror::Error;
-use zipeek_core::{Word, hanzi_composition::{Decomposition, is_component_glyph}};
+use zipeek_core::hanzi_composition::{Decomposition, is_component_glyph};
+use zipeek_data_protocol::LexicalEntry;
 use zipeek_db::native::Connection;
 
 use crate::inputs::VerifiedInputs;
@@ -88,7 +89,7 @@ pub fn validate_corpus(bytes: &[u8]) -> Result<CorpusSummary, DecompositionImpor
 pub fn import_decompositions(
     connection: &Connection,
     inputs: &VerifiedInputs,
-    words: &[Word],
+    words: &[LexicalEntry],
 ) -> Result<ImportSummary, DecompositionImportError> {
     let source = inputs.source(SOURCE_NAME).ok_or(DecompositionImportError::MissingSource)?;
     let index: DecompositionSourceIndex = serde_json::from_slice(source.file().bytes())?;
@@ -102,7 +103,7 @@ pub fn import_decompositions(
         simplified_dictionary_characters: dictionary.len(),
         playable_dictionary_characters: dictionary.intersection(&playable).count(),
         playable_dictionary_words: words.iter().filter(|word| {
-            word.english.as_deref().is_some_and(|text| !text.trim().is_empty())
+            word.senses.iter().any(|sense| !sense.glosses.is_empty() || sense.definition.is_some())
                 && !word.pinyin.trim().is_empty()
                 && word.simplified.chars().any(|glyph| playable.contains(&glyph))
         }).count(),

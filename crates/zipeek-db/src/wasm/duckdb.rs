@@ -120,7 +120,7 @@ impl DuckDb {
         }
         let rows = session
             .connection
-            .query("SELECT version() AS engine, CAST(count(*) AS INTEGER) AS row_count FROM words")
+            .query("SELECT version() AS engine, CAST(count(*) AS INTEGER) AS row_count FROM lexical_entries")
             .await
             .map_err(|e| js_error("Reading dictionary metadata", e))
             .and_then(|table| {

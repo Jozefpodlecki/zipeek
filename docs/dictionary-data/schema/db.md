@@ -79,3 +79,11 @@ The generated `character_gloss_candidates` table references `(word_id, sense_ord
 Relationship resolution counters are now a mutually exclusive partition: `fully_resolved`, `ambiguous_only`, `missing_only`, and `ambiguous_and_missing`. This avoids double-counting rows that have one ambiguous and one missing endpoint. The source spellings remain intact irrespective of resolution.
 
 The database workflow is implemented by `zipeek-cli`. Use `cargo make db-generate`, `cargo make db-compress`, `cargo make db-install`, then `cargo make db-browse-check`. The final command verifies the installed dictionary manifest, bundled file checksums, pinned inputs, Browse tables and normalized search tables. No Node-based `db-workflow.cjs` implementation is retained.
+
+## R741 WIP lexical input
+
+The current generator takes compiled Protobuf (`target/dictionary-wip.pb` by default) instead of direct raw lexical ingestion. Canonical sense tables and derived read projections are populated from curated data. Earlier descriptions of raw ingestion are historical. Native generation is not yet verified.
+
+## Current canonical lexical schema (R742 source)
+
+R742 WIP consolidates 48 physical tables to 40, merges lexical entry metadata, removes stored flattened English/POS and redundant lexical membership/display/proverb tables, retains search indexes, and extends batch 001 to 50 entries / 92 senses (162 unique source references). No new views or dependency changes. `lexical_entries` replaces `words` and `lexical_entry_details`; normalized lexical senses and their child tables replace legacy sense/display/qualifier/POS/category memberships. The separate proverb table is replaced by expression-kind filtering. Numeric and display pinyin remain available. Existing installed artifacts may not match the source; regenerate. The generator uses only compiled curated lexical input, while raw source datasets remain editorial references.

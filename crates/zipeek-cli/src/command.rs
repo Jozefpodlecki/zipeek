@@ -82,8 +82,8 @@ pub enum Command {
     },
 
     DbGenerate {
-        #[arg(long)]
-        selected_classification_cache: bool,
+        #[arg(long, value_name = "FILE")]
+        dictionary: Option<PathBuf>,
     },
 
     E2eClean,
@@ -272,8 +272,8 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
         Command::DbCompress => database::compress_latest(&root)
             .map_err(|error| CliError::command("db-compress", error)),
         Command::DbGenerate {
-            selected_classification_cache,
-        } => generation::generate(&root, selected_classification_cache)
+            dictionary,
+        } => generation::generate(&root, dictionary.as_deref())
             .map_err(|error| CliError::command("db-generate", error)),
         Command::E2eClean => evidence::clean(&root)
             .map(|_| ())
@@ -648,8 +648,6 @@ mod tests {
         assert!(!makefile.contains("\"-p\", \"zipeek-db-gen\""));
         for command in [
             "\"db-gen\", \"check\"",
-            "\"db-gen\", \"ai-workflow\", \"--smoke\"",
-            "\"db-gen\", \"ai-workflow\", \"--classify-only\"",
         ] {
             assert!(makefile.contains(command), "missing CLI task: {command}");
         }

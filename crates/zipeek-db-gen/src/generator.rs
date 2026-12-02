@@ -1,42 +1,25 @@
-use crate::schema::create_schema;
-
 use std::path::Path;
-
 use thiserror::Error;
-
 use crate::{
     database::{DbError, GeneratorDatabase},
     decompositions::{self, DecompositionImportError},
-    import::{
-        HskImport, ImportError, apply_cedict_fallback, expand_with_cedict, import_relationship_csv,
-        insert_full_dictionary, parse_hsk,
-    },
     inputs::{InputError, VerifiedInputs, verify},
-    proverbs::{ProverbImportError, import_proverbs},
+    lexical::{self, CompiledDictionary, LexicalImportError},
+    schema::create_schema,
     strokes::{self, StrokeImportError},
     unicode::{self, UnicodeImportError},
 };
 
 #[derive(Debug, Error)]
 pub enum GeneratorError {
-    #[error(transparent)]
-    Strokes(#[from] StrokeImportError),
-    #[error(transparent)]
-    Decompositions(#[from] DecompositionImportError),
-    #[error(transparent)]
-    Inputs(#[from] InputError),
-    #[error(transparent)]
-    Database(#[from] DbError),
-    #[error(transparent)]
-    Import(#[from] ImportError),
-    #[error(transparent)]
-    Unicode(#[from] UnicodeImportError),
-    #[error(transparent)]
-    Proverbs(#[from] ProverbImportError),
-    #[error(transparent)]
-    Grammar(#[from] crate::grammar::GrammarImportError),
-    #[error(transparent)]
-    ReferenceData(#[from] crate::reference_data::ReferenceDataError),
+    #[error(transparent)] Strokes(#[from] StrokeImportError),
+    #[error(transparent)] Decompositions(#[from] DecompositionImportError),
+    #[error(transparent)] Inputs(#[from] InputError),
+    #[error(transparent)] Database(#[from] DbError),
+    #[error(transparent)] Lexical(#[from] LexicalImportError),
+    #[error(transparent)] Unicode(#[from] UnicodeImportError),
+    #[error(transparent)] Grammar(#[from] crate::grammar::GrammarImportError),
+    #[error(transparent)] ReferenceData(#[from] crate::reference_data::ReferenceDataError),
 }
 
 #[derive(Debug)]
@@ -46,13 +29,17 @@ pub struct PreparedGeneration {
 }
 
 impl PreparedGeneration {
-    pub fn inputs(&self) -> &VerifiedInputs {
-        &self.inputs
-    }
+    pub fn inputs(&self) -> &VerifiedInputs { &self.inputs }
+    pub fn database(&self) -> &GeneratorDatabase { &self.database }
+}
 
-    pub fn database(&self) -> &GeneratorDatabase {
-        &self.database
-    }
+#[derive(Debug)]
+pub struct GenerationSummary {
+    pub entries: usize,
+    pub senses: usize,
+    pub pending: usize,
+    pub dictionary_sha256: String,
+    pub dictionary_size_bytes: usize,
 }
 
 pub fn prepare(manifest_path: &Path) -> Result<PreparedGeneration, GeneratorError> {
@@ -62,52 +49,25 @@ pub fn prepare(manifest_path: &Path) -> Result<PreparedGeneration, GeneratorErro
     Ok(PreparedGeneration { inputs, database })
 }
 
-pub async fn import_primary(prepared: &PreparedGeneration) -> Result<HskImport, GeneratorError> {
-    let reference_data = crate::reference_data::import_reference_data(
-        prepared.database.connection(),
-        &prepared.inputs,
-    )?;
+pub async fn import_primary(prepared: &PreparedGeneration, dictionary_path: &Path) -> Result<GenerationSummary, GeneratorError> {
+    let compiled = CompiledDictionary::read(dictionary_path)?;
+    let connection = prepared.database.connection();
+    let inputs = &prepared.inputs;
+    let reference_data = crate::reference_data::import_reference_data(connection, inputs)?;
     tracing::info!(?reference_data, "Dictionary reference data imported");
-    let source = prepared
-        .inputs
-        .source("hsk-primary")
-        .ok_or(ImportError::MissingSource {
-            name: "hsk-primary",
-        })?;
-    let mut imported = parse_hsk(source.file().bytes())?;
-    {
-        let fallback = prepared
-            .inputs
-            .source("cc-cedict-fallback")
-            .ok_or(ImportError::MissingSource {
-                name: "cc-cedict-fallback",
-            })?;
-        apply_cedict_fallback(&mut imported, fallback.file().bytes())?;
-        let expansion = expand_with_cedict(&mut imported, fallback.file().bytes())?;
-        imported.character_readings = expansion.character_readings;
-        tracing::info!(
-            added_words = expansion.added_words,
-            "CC-CEDICT vocabulary expanded"
-        );
-    }
-    insert_full_dictionary(
-        prepared.database.connection(),
-        &imported.words,
-        &imported.senses,
-        &imported.character_readings,
-    )?;
-    tracing::info!("Importing word relationships from the bundled CSV");
-    import_relationship_csv(prepared.database.connection())?;
-    unicode::import_unicode(prepared.database.connection(), &prepared.inputs).await?;
-    let strokes = strokes::import_strokes(prepared.database.connection(), &prepared.inputs)?;
+    let grammar = crate::grammar::import_grammar(connection, inputs)?;
+    tracing::info!(?grammar, "Grammar catalogue imported");
+    lexical::import(connection, &compiled, inputs)?;
+    unicode::import_unicode(connection, inputs).await?;
+    let strokes = strokes::import_strokes(connection, inputs)?;
     tracing::info!(strokes, "Hanzi Writer geometry imported");
-    let decompositions = decompositions::import_decompositions(
-        prepared.database.connection(), &prepared.inputs, &imported.words,
-    )?;
+    let decompositions = decompositions::import_decompositions(connection, inputs, &compiled.dictionary.entries)?;
     tracing::info!(?decompositions, "CJK Decomposition corpus and spatial layouts imported");
-    let proverbs = import_proverbs(prepared.database.connection(), &prepared.inputs)?;
-    tracing::info!(?proverbs, "Proverbs imported and refined");
-    let grammar = crate::grammar::import_grammar(prepared.database.connection(), &prepared.inputs)?;
-    tracing::info!(?grammar, "Grammar CSV catalogue imported");
-    Ok(imported)
+    Ok(GenerationSummary {
+        entries: compiled.dictionary.entries.len(),
+        senses: compiled.dictionary.entries.iter().map(|entry| entry.senses.len()).sum(),
+        pending: compiled.dictionary.entries.iter().filter(|entry| entry.review_status == zipeek_data_protocol::ReviewStatus::Pending).count(),
+        dictionary_sha256: compiled.sha256,
+        dictionary_size_bytes: compiled.size_bytes,
+    })
 }

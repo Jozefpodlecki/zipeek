@@ -79,8 +79,8 @@ fn raw_inventory_count_handles_multiline_csv_and_rejects_duplicate_object_keys()
 #[test]
 fn pinned_repository_sources_match_metadata() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../zipeek-db-gen/data");
-    let dictionary = metadata();
-    zipeek_data_protocol::validate_dictionary(&dictionary).unwrap();
+    let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+    let dictionary = editorial::load(&directory, Some(&root)).unwrap();
     assert_eq!(dictionary.source_snapshots.iter().map(|source| source.record_count).sum::<u32>(), 370_031);
     sources::verify_sources(&root, &dictionary).unwrap();
 }
@@ -110,4 +110,12 @@ fn compile_export_and_recompile_are_byte_identical_and_do_not_overwrite() {
     editorial::compile(editorial::load(&exported, None).unwrap(), &second, true).unwrap();
     assert_eq!(fs::read(&second).unwrap(), expected);
     assert!(editorial::export(dictionary, &exported).is_err());
+}
+
+#[test]
+fn oversized_lexical_batch_is_rejected() {
+    let directory = TestDirectory::new();
+    jsonl::write_json(&directory.0.join("metadata.json"), &metadata()).unwrap();
+    fs::write(directory.0.join("001.jsonl"), format!("{ENTRY}\n").repeat(1_001)).unwrap();
+    assert!(matches!(editorial::load(&directory.0, None), Err(CompilerError::BatchTooLarge { limit: 1_000, .. })));
 }

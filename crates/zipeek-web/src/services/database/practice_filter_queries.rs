@@ -1,4 +1,4 @@
-use super::{Database, DbError};
+use super::{Database, DbError, lexical_query::{meaning_expression, MeaningSelection}};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
@@ -6,10 +6,8 @@ use zipeek_core::Word;
 use zipeek_core::WordId;
 use zipeek_exercises::practice_draft::DictionaryFilters;
 
-const ELIGIBLE_MEANING: &str = "(SELECT d.definition FROM sense_display AS d WHERE d.word_id = w.id AND d.sense_kind = 'lexical' AND d.definition IS NOT NULL ORDER BY d.sense_order LIMIT 1)";
-
-fn eligible_word_projection() -> String {
-    format!("w.* REPLACE ({ELIGIBLE_MEANING} AS english)")
+fn eligible_meaning() -> String {
+    meaning_expression(MeaningSelection::First)
 }
 
 impl Database {
@@ -18,9 +16,10 @@ impl Database {
         sql: &str,
         parameters: Vec<Value>,
     ) -> Result<Vec<Word>, DbError> {
-        self.words(
-            &format!("SELECT {} FROM ({sql}) AS w WHERE {ELIGIBLE_MEANING} IS NOT NULL ORDER BY w.id ASC", eligible_word_projection()),
-            parameters,
+        let meaning = eligible_meaning();
+        self.words_with_meaning(
+            &format!("SELECT w.* FROM ({sql}) AS w WHERE {meaning} IS NOT NULL ORDER BY w.id ASC"),
+            parameters, MeaningSelection::First,
         ).await
     }
 
@@ -32,12 +31,10 @@ impl Database {
             return Ok(Vec::new());
         }
         let placeholders = vec!["?"; ids.len()].join(",");
-        self.words(
-            &format!(
-                "SELECT {} FROM words AS w WHERE w.id IN ({placeholders}) AND {ELIGIBLE_MEANING} IS NOT NULL ORDER BY w.id ASC",
-                eligible_word_projection()
-            ),
-            ids.iter().map(|id| json!(id.as_i32())).collect(),
+        let meaning = eligible_meaning();
+        self.words_with_meaning(
+            &format!("SELECT w.* FROM lexical_entries AS w WHERE w.id IN ({placeholders}) AND {meaning} IS NOT NULL ORDER BY w.id ASC"),
+            ids.iter().map(|id| json!(id.as_i32())).collect(), MeaningSelection::First,
         ).await
     }
 
@@ -52,13 +49,11 @@ impl Database {
                 "Practice vocabulary sample must contain 1–128 words".to_owned(),
             ));
         }
-        let sql = format!(
-            "SELECT {} FROM words AS w WHERE {predicate} AND {ELIGIBLE_MEANING} IS NOT NULL ORDER BY w.id ASC LIMIT ?",
-            eligible_word_projection()
-        );
+        let meaning = eligible_meaning();
+        let sql = format!("SELECT w.* FROM lexical_entries AS w WHERE {predicate} AND {meaning} IS NOT NULL ORDER BY w.id ASC LIMIT ?");
         let mut parameters = parameters;
         parameters.push(json!(limit));
-        self.words(&sql, parameters).await
+        self.words_with_meaning(&sql, parameters, MeaningSelection::First).await
     }
     pub async fn practice_exact_pool_for_filters(
         &self,
@@ -66,17 +61,15 @@ impl Database {
         exclusions: &BTreeSet<WordId>,
     ) -> Result<Vec<Word>, DbError> {
         let (predicate, mut parameters) = practice_filter_predicate(filters)?;
-        let mut sql = format!(
-            "SELECT {} FROM words AS w WHERE {predicate} AND {ELIGIBLE_MEANING} IS NOT NULL",
-            eligible_word_projection()
-        );
+        let meaning = eligible_meaning();
+        let mut sql = format!("SELECT w.* FROM lexical_entries AS w WHERE {predicate} AND {meaning} IS NOT NULL");
         if !exclusions.is_empty() {
             let placeholders = vec!["?"; exclusions.len()].join(",");
             sql.push_str(&format!(" AND w.id NOT IN ({placeholders})"));
             parameters.extend(exclusions.iter().map(|id| json!(id.as_i32())));
         }
         sql.push_str(" ORDER BY w.id ASC");
-        self.words(&sql, parameters).await
+        self.words_with_meaning(&sql, parameters, MeaningSelection::First).await
     }
 
     pub async fn practice_words_for_filters(
@@ -110,12 +103,13 @@ impl Database {
             count: u32,
         }
         let (predicate, parameters) = practice_filter_predicate(filters)?;
+        let meaning = eligible_meaning();
         let rows: Vec<CountRow> = self
             .query(
                 &format!(
                     r#"SELECT CAST(count(*) AS INTEGER) AS count
-FROM words AS w
-WHERE {predicate} AND {ELIGIBLE_MEANING} IS NOT NULL"#
+FROM lexical_entries AS w
+WHERE {predicate} AND {meaning} IS NOT NULL"#
                 ),
                 parameters,
             )
@@ -146,7 +140,7 @@ WHERE {predicate} AND {ELIGIBLE_MEANING} IS NOT NULL"#
             .query(
                 r#"SELECT DISTINCT
     available.category_slug
-FROM (SELECT a.ancestor_slug AS category_slug FROM sense_categories sc JOIN category_ancestry a ON a.descendant_slug = sc.category_slug JOIN categories c ON c.slug = a.ancestor_slug WHERE c.status = 'active') AS available
+FROM (SELECT a.ancestor_slug AS category_slug FROM lexical_sense_categories sc JOIN categories leaf ON leaf.id=sc.category_id JOIN category_ancestry a ON a.descendant_slug = leaf.slug JOIN categories c ON c.slug = a.ancestor_slug WHERE c.status = 'active') AS available
 WHERE starts_with(available.category_slug, lower(?))
 ORDER BY available.category_slug
 LIMIT 64"#,
@@ -161,9 +155,9 @@ fn crossword_filter_query(filters: &DictionaryFilters) -> Result<(String, Vec<Va
     let (predicate, parameters) = practice_filter_predicate(filters)?;
     let sql = format!(
         r#"SELECT w.*
-FROM words AS w
+FROM lexical_entries AS w
 WHERE {predicate}
-    AND length(w.simplified) BETWEEN 2 AND 5
+    AND w.hanzi_count = w.character_count AND w.character_count BETWEEN 2 AND 5
 ORDER BY hash(w.id)
 LIMIT 1024"#
     );
@@ -174,9 +168,9 @@ fn character_hunt_query(filters: &DictionaryFilters) -> Result<(String, Vec<Valu
     let (predicate, parameters) = practice_filter_predicate(filters)?;
     let sql = format!(
         r#"SELECT w.*
-FROM words AS w
+FROM lexical_entries AS w
 WHERE {predicate}
-    AND length(w.simplified) BETWEEN 2 AND 3
+    AND w.hanzi_count = w.character_count AND w.character_count BETWEEN 2 AND 3
 ORDER BY w.id ASC
 LIMIT 1024"#
     );
@@ -197,7 +191,7 @@ fn practice_filter_query(
     Ok((
         format!(
             r#"SELECT w.*
-FROM words AS w
+FROM lexical_entries AS w
 WHERE {predicate}
 ORDER BY w.id ASC
 LIMIT ?"#
@@ -222,14 +216,9 @@ fn practice_filter_predicate(filters: &DictionaryFilters) -> Result<(String, Vec
     let mut sql = String::from("TRUE");
     let mut parameters = Vec::new();
     if !filters.hsk.is_empty() {
-        let predicates = vec!["(h.system = ? AND h.level = ?)"; filters.hsk.len()].join(" OR ");
+        let predicates = vec!["(CASE ? WHEN 'hsk2' THEN w.hsk2_level WHEN 'hsk3' THEN w.hsk3_level END = ?)"; filters.hsk.len()].join(" OR ");
         sql.push_str(&format!(
-            r#" AND EXISTS (
-    SELECT 1
-    FROM word_hsk_membership AS h
-    WHERE h.word_id = w.id
-        AND ({predicates})
-)"#
+            r#" AND ({predicates})"#
         ));
         for band in &filters.hsk {
             let system = match band.system {
@@ -250,12 +239,11 @@ fn practice_filter_predicate(filters: &DictionaryFilters) -> Result<(String, Vec
         sql.push_str(&format!(
             r#" AND EXISTS (
     SELECT 1
-    FROM word_senses AS s
-    JOIN sense_categories AS c
-        ON c.word_id = s.word_id
-        AND c.sense_order = s.sense_order
-    WHERE s.word_id = w.id
-        AND c.category_slug IN (SELECT descendant_slug FROM category_ancestry WHERE ancestor_slug IN ({placeholders}))
+    FROM lexical_senses AS s
+    JOIN lexical_sense_categories AS sc ON sc.sense_id = s.id
+    JOIN categories AS c ON c.id = sc.category_id
+    WHERE s.entry_id = w.id
+        AND c.slug IN (SELECT descendant_slug FROM category_ancestry WHERE ancestor_slug IN ({placeholders}))
 )"#
         ));
         parameters.extend(filters.categories.iter().map(|code| json!(code)));
@@ -265,9 +253,10 @@ fn practice_filter_predicate(filters: &DictionaryFilters) -> Result<(String, Vec
         sql.push_str(&format!(
             r#" AND EXISTS (
     SELECT 1
-    FROM word_pos_membership AS p
-    WHERE p.word_id = w.id
-        AND p.pos IN ({placeholders})
+    FROM lexical_senses AS s
+    JOIN lexical_sense_pos AS p ON p.sense_id = s.id
+    WHERE s.entry_id = w.id
+        AND p.code IN ({placeholders})
 )"#
         ));
         parameters.extend(filters.parts_of_speech.iter().map(|code| json!(code)));
@@ -306,10 +295,10 @@ mod tests {
         filters.categories.insert("shopping".into());
         filters.parts_of_speech.insert("noun".into());
         let (sql, parameters) = practice_filter_query(&filters, 24).unwrap();
-        assert!(sql.contains("h.system = ? AND h.level = ?) OR (h.system = ? AND h.level = ?"));
-        assert!(sql.contains("JOIN sense_categories AS c"));
-        assert!(sql.contains("word_pos_membership AS p"));
-        assert!(sql.contains("category_slug IN (?,?)"));
+        assert!(sql.contains("CASE ? WHEN 'hsk2' THEN w.hsk2_level WHEN 'hsk3' THEN w.hsk3_level END = ?) OR (CASE ? WHEN 'hsk2' THEN w.hsk2_level WHEN 'hsk3' THEN w.hsk3_level END = ?"));
+        assert!(sql.contains("JOIN lexical_sense_categories AS sc"));
+        assert!(sql.contains("lexical_sense_pos AS p"));
+        assert!(sql.contains("ancestor_slug IN (?,?)"));
         assert!(!sql.contains("travel"));
         assert_eq!(
             parameters,
@@ -318,8 +307,6 @@ mod tests {
                 json!(6),
                 json!("hsk3"),
                 json!(7),
-                json!("shopping"),
-                json!("travel"),
                 json!("shopping"),
                 json!("travel"),
                 json!("noun"),
@@ -339,7 +326,7 @@ mod tests {
         let (predicate, expected_parameters) = practice_filter_predicate(&filters).unwrap();
         let (query, parameters) = character_hunt_query(&filters).unwrap();
         assert!(query.contains(&format!("WHERE {predicate}")));
-        assert!(query.contains("length(w.simplified) BETWEEN 2 AND 3"));
+        assert!(query.contains("w.character_count BETWEEN 2 AND 3"));
         assert!(query.contains("ORDER BY w.id ASC\nLIMIT 1024"));
         assert!(!query.contains("travel"));
         assert_eq!(parameters, expected_parameters);
@@ -351,7 +338,7 @@ mod tests {
         filters.hsk.clear();
         filters.add_category("Travel").unwrap();
         let (query, parameters) = character_hunt_query(&filters).unwrap();
-        assert!(!query.contains("word_hsk_membership"));
+        assert!(!query.contains("CASE ? WHEN 'hsk2'"));
         assert_eq!(parameters, vec![json!("travel")]);
         filters.categories.clear();
         assert!(character_hunt_query(&filters).is_err());
@@ -362,8 +349,8 @@ mod tests {
         let mut filters = DictionaryFilters::default();
         filters.hsk.insert(HskBand::new(3, 1).unwrap());
         let (sql, params) = crossword_filter_query(&filters).unwrap();
-        assert!(sql.contains("word_hsk_membership"));
-        assert!(sql.contains("length(w.simplified) BETWEEN 2 AND 5"));
+        assert!(sql.contains("CASE ? WHEN 'hsk2'"));
+        assert!(sql.contains("w.character_count BETWEEN 2 AND 5"));
         assert!(sql.contains("ORDER BY hash(w.id)\nLIMIT 1024"));
         assert_eq!(params, vec![json!("hsk3"), json!(1)]);
     }
@@ -374,7 +361,7 @@ mod tests {
         filters.hsk.clear();
         filters.add_category("Travel").unwrap();
         let (sql, parameters) = practice_filter_query(&filters, 128).unwrap();
-        assert!(!sql.contains("word_hsk_membership"));
+        assert!(!sql.contains("CASE ? WHEN 'hsk2'"));
         assert_eq!(parameters, vec![json!("travel"), json!(128)]);
     }
 
@@ -399,7 +386,7 @@ mod tests {
         assert!(practice_filter_query(&filters, 24).is_err());
         filters
             .categories
-            .insert("travel'); DROP TABLE words; --".into());
+            .insert("travel'); DROP TABLE lexical_entries; --".into());
         assert!(practice_filter_query(&filters, 24).is_err());
         filters.categories.clear();
         filters.parts_of_speech.insert("noun".into());

@@ -18,10 +18,10 @@ async fn independent_exports_have_identical_logical_content_schema_ids_and_diagn
 -> Result<(), Box<dyn Error>> {
     let fixture = Fixture::new()?;
     let manifest = fixture.manifest(false)?;
-    let first = generate(&manifest, &fixture.directory("first")).await?;
-    let second = generate(&manifest, &fixture.directory("second")).await?;
-    assert_eq!(first.rows, 9);
-    assert_eq!(first.proverb_count, 1);
+    let first = generate(&manifest, &fixture.dictionary(false)?, &fixture.directory("first")).await?;
+    let second = generate(&manifest, &fixture.dictionary(false)?, &fixture.directory("second")).await?;
+    assert_eq!(first.rows, include_str!("../../zipeek-data-compiler/data/001.jsonl").lines().count());
+    assert_eq!(first.proverb_count, 0);
     assert_eq!(first.stroke_reference_count, 1);
     assert_eq!(first.decomposition_record_count, 4);
     assert_eq!(first.decomposition_component_count, 7);
@@ -36,7 +36,7 @@ async fn independent_exports_have_identical_logical_content_schema_ids_and_diagn
         verify_database(&fixture.directory("first/hanzi.duckdb"))?
             .search_keys
             .len(),
-        first.rows
+        first.rows + 3
     );
     assert_eq!(first.identity_candidates, first.rows);
     assert!(first.character_occurrences >= first.rows);
@@ -62,9 +62,9 @@ async fn independent_exports_have_identical_logical_content_schema_ids_and_diagn
         .collect();
     expected_tables.sort();
     assert_eq!(first.tables, expected_tables);
-    assert_eq!(first.columns.len(), 10);
+    assert_eq!(first.columns.len(), 16);
     assert_eq!(first.indexes.len(), 2);
-    assert_eq!(first.constraints.len(), 5);
+    assert_eq!(first.constraints.len(), 15);
     assert_eq!(first.engine, "v2.0.0");
     assert_eq!(first.storage_compatibility, "v2.0.0");
     for file in &first.files {
@@ -90,12 +90,12 @@ async fn existing_output_is_preserved_and_failed_preparation_leaves_no_published
     fs::create_dir(&output)?;
     fs::write(output.join("keep.txt"), "preserve me")?;
     assert!(matches!(
-        generate(&fixture.manifest(false)?, &output).await,
+        generate(&fixture.manifest(false)?, &fixture.dictionary(false)?, &output).await,
         Err(ArtifactError::ExistingOutput { .. })
     ));
     assert_eq!(fs::read_to_string(output.join("keep.txt"))?, "preserve me");
     let fresh = fixture.directory("first");
-    assert!(generate(&fixture.directory("missing.toml"), &fresh).await.is_err());
+    assert!(generate(&fixture.directory("missing.toml"), &fixture.dictionary(false)?, &fresh).await.is_err());
     assert!(!fresh.exists());
     assert!(output.exists());
     Ok(())
@@ -106,8 +106,8 @@ async fn quoted_output_paths_are_sql_literals_and_missing_databases_are_not_crea
 -> Result<(), Box<dyn Error>> {
     let fixture = Fixture::new()?;
     let output = fixture.directory("quoted'output");
-    generate(&fixture.manifest(false)?, &output).await?;
-    assert_eq!(verify_database(&output.join("hanzi.duckdb"))?.rows.len(), 9);
+    generate(&fixture.manifest(false)?, &fixture.dictionary(false)?, &output).await?;
+    assert_eq!(verify_database(&output.join("hanzi.duckdb"))?.rows.len(), include_str!("../../zipeek-data-compiler/data/001.jsonl").lines().count());
     let missing = fixture.directory("absent.duckdb");
     assert!(verify_database(&missing).is_err());
     assert!(!missing.exists());
@@ -118,7 +118,7 @@ async fn quoted_output_paths_are_sql_literals_and_missing_databases_are_not_crea
 async fn read_only_attachment_rejects_mutation_without_changing_rows() -> Result<(), Box<dyn Error>> {
     let fixture = Fixture::new()?;
     let output = fixture.directory("first");
-    generate(&fixture.manifest(false)?, &output).await?;
+    generate(&fixture.manifest(false)?, &fixture.dictionary(false)?, &output).await?;
     let file = output.join("hanzi.duckdb");
     let before = verify_database(&file)?;
     let database = database::GeneratorDatabase::open()?;
@@ -134,7 +134,7 @@ async fn read_only_attachment_rejects_mutation_without_changing_rows() -> Result
     )?;
     let error = database
         .connection()
-        .execute("DELETE FROM saved.words", Parameters::None)
+        .execute("DELETE FROM saved.lexical_entries", Parameters::None)
         .unwrap_err();
     assert!(error.to_string().to_lowercase().contains("read-only"));
     database
@@ -149,15 +149,15 @@ async fn empty_dictionary_keeps_complete_schema_and_produces_valid_checksums()
 -> Result<(), Box<dyn Error>> {
     let fixture = Fixture::new()?;
     let manifest = fixture.manifest(true)?;
-    let report = generate(&manifest, &fixture.directory("empty")).await?;
+    let report = generate(&manifest, &fixture.dictionary(true)?, &fixture.directory("empty")).await?;
     assert_eq!(report.rows, 0);
     assert_eq!(report.diagnostics, 0);
     let snapshot = verify_database(&fixture.directory("empty/hanzi.duckdb"))?;
     assert!(snapshot.rows.is_empty());
     assert!(snapshot.search_documents.is_empty());
     assert!(snapshot.search_keys.is_empty());
-    assert_eq!(snapshot.columns.len(), 10);
-    assert_eq!(snapshot.constraints.len(), 5);
+    assert_eq!(snapshot.columns.len(), 16);
+    assert_eq!(snapshot.constraints.len(), 15);
     assert_eq!(snapshot.indexes.len(), 2);
     Ok(())
 }
@@ -176,11 +176,12 @@ fn character_readings_participate_in_bundle_snapshot_and_manifest()
 
 #[tokio::test]
 async fn incomplete_fixture_cannot_bypass_required_sources() -> Result<(), Box<dyn Error>> {
+    let fixture = Fixture::new()?;
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/fallback/MANIFEST.toml");
     let prepared = zipeek_db_gen::prepare(&path)?;
-    let error = zipeek_db_gen::import_primary(&prepared).await
-        .expect_err("missing Unicode and other pinned sources must fail");
-    assert!(error.to_string().contains("unicode-cjk-radicals"));
+    let error = zipeek_db_gen::import_primary(&prepared, &fixture.dictionary(false)?).await
+        .expect_err("missing reference catalogues must fail");
+    assert!(error.to_string().contains("vocabulary-categories"));
     Ok(())
 }

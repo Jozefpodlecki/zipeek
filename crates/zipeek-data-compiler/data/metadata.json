@@ -1,0 +1,5132 @@
+{
+  "schema_version": 1,
+  "taxonomy_version": 4,
+  "categories": [
+    {
+      "id": 1,
+      "slug": "travel",
+      "label": "Travel and tourism",
+      "description": "Include: Trips, tourism, visas, itineraries, sightseeing and travel arrangements (旅程, 签证). Exclude: Vehicle operation, ordinary commuting or a location merely visited.",
+      "retired": false
+    },
+    {
+      "id": 2,
+      "slug": "transport",
+      "label": "Transport",
+      "description": "Include: Moving passengers or goods, vehicles, routes, fares and transit operation (交通, 车票). Exclude: Tourism motives, generic motion verbs or logistics metaphor.",
+      "retired": false
+    },
+    {
+      "id": 3,
+      "slug": "food",
+      "label": "Food and drink",
+      "description": "Include: Edible food, drinks, meals, ingredients and their sensory properties (饭, 食物). Exclude: Food preparation methods, restaurants, crops as agricultural products or nutrition as science.",
+      "retired": false
+    },
+    {
+      "id": 4,
+      "slug": "cooking",
+      "label": "Cooking and recipes",
+      "description": "Include: Preparing, processing, preserving or serving food as a cooking technique; kitchen tools. Exclude: Food itself, agricultural production or restaurant customer service.",
+      "retired": false
+    },
+    {
+      "id": 5,
+      "slug": "restaurants",
+      "label": "Restaurants and dining",
+      "description": "Include: Dining establishments, ordering, menus and restaurant-specific service. Exclude: Food names or general buying and selling.",
+      "retired": false
+    },
+    {
+      "id": 6,
+      "slug": "shopping",
+      "label": "Shopping and retail",
+      "description": "Include: Consumer purchases, stores, prices in retail transactions and shopping activity. Exclude: General commerce, abstract value or goods merely sold in shops.",
+      "retired": false
+    },
+    {
+      "id": 7,
+      "slug": "money",
+      "label": "Money and payments",
+      "description": "Include: Currency, funds, prices, debt, cash and payment transactions. Exclude: Banking institutions, investment instruments or economic value used figuratively.",
+      "retired": false
+    },
+    {
+      "id": 8,
+      "slug": "finance",
+      "label": "Finance and banking",
+      "description": "Include: Banking, lending, insurance, accounting, investing and financial markets. Exclude: Ordinary retail payment or general business operations.",
+      "retired": false
+    },
+    {
+      "id": 9,
+      "slug": "business",
+      "label": "Business and commerce",
+      "description": "Include: Commercial organisations, trading, marketing, management and entrepreneurial activity. Exclude: Employment status, specific manufacturing processes or personal transactions.",
+      "retired": false
+    },
+    {
+      "id": 10,
+      "slug": "work",
+      "label": "Employment and work",
+      "description": "Include: Jobs, employment conditions, workplace roles, wages and hiring. Exclude: Generic action, corporate trade or occupations mentioned only as context.",
+      "retired": false
+    },
+    {
+      "id": 11,
+      "slug": "industry",
+      "label": "Industry and manufacturing",
+      "description": "Include: Industrial production, factories, energy generation, mining and manufacturing operations. Exclude: Household crafts, scientific theory or consumer device use.",
+      "retired": false
+    },
+    {
+      "id": 12,
+      "slug": "agriculture",
+      "label": "Agriculture and farming",
+      "description": "Include: Cultivation of crops, livestock husbandry, agricultural land and farming operations. Exclude: Wild plants or animals, food as consumed, gardening as domestic recreation.",
+      "retired": false
+    },
+    {
+      "id": 13,
+      "slug": "family",
+      "label": "Family and kinship",
+      "description": "Include: Kinship, relatives, marriage, household family roles and parenting. Exclude: Friendship, non-family relationships or generic affection.",
+      "retired": false
+    },
+    {
+      "id": 14,
+      "slug": "relationships",
+      "label": "Personal relationships",
+      "description": "Include: Interpersonal relationships, friendship, dating and social encounters. Exclude: Kinship, emotional states without a relationship, institutions or broad social problems.",
+      "retired": false
+    },
+    {
+      "id": 15,
+      "slug": "education",
+      "label": "Education and learning",
+      "description": "Include: Teaching, learning, schooling, training, examinations and academic instruction. Exclude: A word simply used at school or an academic subject without teaching meaning.",
+      "retired": false
+    },
+    {
+      "id": 16,
+      "slug": "language",
+      "label": "Language and linguistics",
+      "description": "Include: Linguistic structures, language names, words, scripts, translation and speech as language. Exclude: Generic communication, literary works or physiological speech organs.",
+      "retired": false
+    },
+    {
+      "id": 17,
+      "slug": "literature",
+      "label": "Literature and writing",
+      "description": "Include: Literary texts, authorship, genres, literary composition and criticism. Exclude: Ordinary written messages, script systems or journalism.",
+      "retired": false
+    },
+    {
+      "id": 18,
+      "slug": "arts",
+      "label": "Visual and performing arts",
+      "description": "Include: Visual art, stage performance, artistic creation and artistic objects. Exclude: Music, film, literature or ordinary movement without artistic sense.",
+      "retired": false
+    },
+    {
+      "id": 19,
+      "slug": "music",
+      "label": "Music and sound arts",
+      "description": "Include: Musical works, instruments, singing, musical composition and performance. Exclude: Ordinary sound, speaking or nonmusical noise.",
+      "retired": false
+    },
+    {
+      "id": 20,
+      "slug": "film_media",
+      "label": "Film and media",
+      "description": "Include: Cinema, television, journalism, broadcasting and media production. Exclude: Literary works, general messaging or online technology alone.",
+      "retired": false
+    },
+    {
+      "id": 21,
+      "slug": "entertainment",
+      "label": "Entertainment and leisure",
+      "description": "Include: Leisure, amusement, recreation and hobbies not covered by a more specific category. Exclude: Professional art, formal sport or games with a dedicated category.",
+      "retired": false
+    },
+    {
+      "id": 22,
+      "slug": "sports",
+      "label": "Sports and competitions",
+      "description": "Include: Athletic disciplines, competition rules, sporting equipment and participants. Exclude: Ordinary exercise for wellness, nonathletic games or generic competition.",
+      "retired": false
+    },
+    {
+      "id": 23,
+      "slug": "games",
+      "label": "Games and play",
+      "description": "Include: Games with rules, recreational play, puzzles and digital gaming. Exclude: Sporting disciplines or generic leisure activities.",
+      "retired": false
+    },
+    {
+      "id": 24,
+      "slug": "health",
+      "label": "Health and well-being",
+      "description": "Include: Wellness, fitness, nutrition and nonclinical physical or mental well-being. Exclude: Specific disease, symptom, clinical treatment or anatomical structure.",
+      "retired": false
+    },
+    {
+      "id": 25,
+      "slug": "medicine",
+      "label": "Medicine and clinical care",
+      "description": "Include: Clinical practice, diseases, symptoms, diagnosis, healthcare facilities, medication and treatments. Exclude: General wellness, ordinary body parts and nonmedical uses of treatment vocabulary.",
+      "retired": false
+    },
+    {
+      "id": 26,
+      "slug": "body",
+      "label": "Anatomy and physiology",
+      "description": "Include: Human anatomical parts, organs, physiological functions and body structures. Exclude: Disease, medical procedures, animal anatomy or figurative body-part meanings.",
+      "retired": false
+    },
+    {
+      "id": 27,
+      "slug": "psychology",
+      "label": "Psychology and cognition",
+      "description": "Include: Mental processes, cognition, personality, memory and behavioural concepts. Exclude: A specific feeling alone, clinical psychiatric diagnoses or ordinary social actions.",
+      "retired": false
+    },
+    {
+      "id": 28,
+      "slug": "emotions",
+      "label": "Emotions and feelings",
+      "description": "Include: Named feelings, moods, affective reactions and emotional states (喜悦, 悲伤). Exclude: Physical sensations, personality traits or judgments not denoting emotion.",
+      "retired": false
+    },
+    {
+      "id": 29,
+      "slug": "nature",
+      "label": "Nature and ecosystems",
+      "description": "Include: Wild habitats, ecological systems, landscapes as natural environments and ecological relations. Exclude: Specific species, meteorology, geographic forms or conservation policy when those categories apply.",
+      "retired": false
+    },
+    {
+      "id": 30,
+      "slug": "animals",
+      "label": "Animals",
+      "description": "Include: Animal species, taxa, animal attributes and explicitly zoological senses. Exclude: Animal-derived food, livestock management, figurative references or generic people.",
+      "retired": false
+    },
+    {
+      "id": 31,
+      "slug": "plants",
+      "label": "Plants",
+      "description": "Include: Botanical organisms, trees, flowers, plant structures and nonagricultural plant senses. Exclude: Vegetables and fruit as food, agricultural work or plant medicines as treatment.",
+      "retired": false
+    },
+    {
+      "id": 32,
+      "slug": "weather",
+      "label": "Weather and climate",
+      "description": "Include: Atmospheric conditions, meteorological events and ordinary climate descriptions. Exclude: Climate-change policy, water bodies or physics of temperature without weather context.",
+      "retired": false
+    },
+    {
+      "id": 33,
+      "slug": "geography",
+      "label": "Geography and landforms",
+      "description": "Include: Landforms, geographic regions, water bodies and geographical terminology. Exclude: A named place without geographical sense, travel itineraries or spatial directions alone.",
+      "retired": false
+    },
+    {
+      "id": 34,
+      "slug": "environment",
+      "label": "Environmental issues",
+      "description": "Include: Pollution, resource conservation, sustainability and human environmental impacts. Exclude: Nature itself, ordinary weather or industrial processes without environmental meaning.",
+      "retired": false
+    },
+    {
+      "id": 35,
+      "slug": "time",
+      "label": "Time and chronology",
+      "description": "Include: Dates, duration, frequency, temporal relations and chronological expressions. Exclude: Historical events as named events or numbers without temporal meaning.",
+      "retired": false
+    },
+    {
+      "id": 36,
+      "slug": "space",
+      "label": "Space and spatial relations",
+      "description": "Include: Spatial position, distance, direction and relative location. Exclude: Travel, route planning or abstract figurative direction without physical sense.",
+      "retired": false
+    },
+    {
+      "id": 37,
+      "slug": "home",
+      "label": "Home and household",
+      "description": "Include: Domestic objects, household maintenance, chores and home living. Exclude: Building construction, hotels or general devices without domestic meaning.",
+      "retired": false
+    },
+    {
+      "id": 38,
+      "slug": "buildings",
+      "label": "Buildings and architecture",
+      "description": "Include: Built structures, architecture, construction and structural components. Exclude: Household contents, establishments defined by their service or generic locations.",
+      "retired": false
+    },
+    {
+      "id": 39,
+      "slug": "clothing",
+      "label": "Clothing and fashion",
+      "description": "Include: Garments, footwear, fashion accessories, dress styles and clothing-related action. Exclude: Textile material alone, personal hygiene or generic appearance.",
+      "retired": false
+    },
+    {
+      "id": 40,
+      "slug": "personal_care",
+      "label": "Personal care and hygiene",
+      "description": "Include: Grooming, washing, cosmetics and personal hygiene products or activities. Exclude: Medical treatment, household cleaning or fashion clothing.",
+      "retired": false
+    },
+    {
+      "id": 41,
+      "slug": "communication",
+      "label": "Communication and messages",
+      "description": "Include: Interpersonal messages, conversations, correspondence, speech acts and information exchange. Exclude: Grammar, technical networking or media industry without communicative meaning.",
+      "retired": false
+    },
+    {
+      "id": 42,
+      "slug": "technology",
+      "label": "Technology and devices",
+      "description": "Include: Applied engineering, equipment, electronics and non-computing devices. Exclude: Software, computer-specific hardware, online services or pure scientific theory.",
+      "retired": false
+    },
+    {
+      "id": 43,
+      "slug": "computing",
+      "label": "Computing and software",
+      "description": "Include: Computers, software, programming, AI, digital data and cybersecurity. Exclude: General electronic appliances or internet service concepts without computing-specific meaning.",
+      "retired": false
+    },
+    {
+      "id": 44,
+      "slug": "internet",
+      "label": "Internet and networks",
+      "description": "Include: Websites, networking, online communication infrastructure and internet services. Exclude: Offline software, generic interpersonal communication or retail merely conducted online.",
+      "retired": false
+    },
+    {
+      "id": 45,
+      "slug": "science",
+      "label": "Science and research",
+      "description": "Include: Scientific investigation, research methods, experiments and general scientific concepts. Exclude: A specific discipline when a dedicated category covers the sense, or school attendance.",
+      "retired": false
+    },
+    {
+      "id": 46,
+      "slug": "mathematics",
+      "label": "Mathematics",
+      "description": "Include: Mathematical quantities, operations, algebra, geometry and statistics. Exclude: Currency, measurement units or numbers used without mathematical meaning.",
+      "retired": false
+    },
+    {
+      "id": 47,
+      "slug": "physics",
+      "label": "Physics",
+      "description": "Include: Physical phenomena, laws, forces, energy, optics and mechanics. Exclude: Industrial power generation or practical electrical equipment without physical concept.",
+      "retired": false
+    },
+    {
+      "id": 48,
+      "slug": "chemistry",
+      "label": "Chemistry",
+      "description": "Include: Chemical substances as chemical entities, reactions, elements and chemical methods. Exclude: Ordinary materials, foods or clinical medications without chemical meaning.",
+      "retired": false
+    },
+    {
+      "id": 49,
+      "slug": "biology",
+      "label": "Biology",
+      "description": "Include: Living systems, cells, organisms as biological entities, genetics and life processes. Exclude: Species names alone, human anatomy or agricultural activity unless specifically biological.",
+      "retired": false
+    },
+    {
+      "id": 50,
+      "slug": "law",
+      "label": "Law and justice",
+      "description": "Include: Legal rules, rights, contracts, courts, criminal offences and legal procedures. Exclude: Government administration, political opinions or accidents without legal meaning.",
+      "retired": false
+    },
+    {
+      "id": 51,
+      "slug": "government",
+      "label": "Government and public administration",
+      "description": "Include: Public administration, governmental bodies, civil institutions and delivery of public services. Exclude: Party politics, ideology or private management.",
+      "retired": false
+    },
+    {
+      "id": 52,
+      "slug": "politics",
+      "label": "Politics and ideology",
+      "description": "Include: Political institutions, parties, governance as political activity, ideologies and diplomacy. Exclude: Routine public administration or law without political meaning.",
+      "retired": false
+    },
+    {
+      "id": 53,
+      "slug": "military",
+      "label": "Military and defense",
+      "description": "Include: Armed forces, military operations, military ranks, defence and military equipment. Exclude: Generic violence, ordinary sporting competition or nonmilitary tools.",
+      "retired": false
+    },
+    {
+      "id": 54,
+      "slug": "religion",
+      "label": "Religion and spirituality",
+      "description": "Include: Religious beliefs, worship, spiritual institutions, ritual and religious practitioners. Exclude: Secular customs, moral philosophy or figurative uses of religious terms.",
+      "retired": false
+    },
+    {
+      "id": 55,
+      "slug": "philosophy",
+      "label": "Philosophy and ethics",
+      "description": "Include: Philosophical theories, epistemology, metaphysics, ethics and reasoning principles. Exclude: Generic opinions, everyday choices or clinical psychology.",
+      "retired": false
+    },
+    {
+      "id": 56,
+      "slug": "history",
+      "label": "History and historical periods",
+      "description": "Include: Historical periods, dynasties, events, historical research and chronology of past societies. Exclude: Generic past tense/time expressions or present-day political institutions.",
+      "retired": false
+    },
+    {
+      "id": 57,
+      "slug": "culture",
+      "label": "Culture and customs",
+      "description": "Include: Customs, traditions, cultural practices, festivals and socially inherited rituals. Exclude: Specific arts, religion or ordinary habits without cultural meaning.",
+      "retired": false
+    },
+    {
+      "id": 58,
+      "slug": "society",
+      "label": "Society and social issues",
+      "description": "Include: Social institutions, demographics, inequality, collective social phenomena and social issues. Exclude: Individual friendship, family relations or ordinary business activity.",
+      "retired": false
+    },
+    {
+      "id": 59,
+      "slug": "safety",
+      "label": "Safety and emergencies",
+      "description": "Include: Accidents, hazards, rescue, emergency preparedness and protective measures. Exclude: Routine clinical care, generic danger used figuratively or ordinary precautions without safety sense.",
+      "retired": false
+    },
+    {
+      "id": 60,
+      "slug": "measurement",
+      "label": "Measurement and quantities",
+      "description": "Include: Units, dimensions, weight, quantities and instruments used for measurement. Exclude: Pure numbers, abstract magnitude or mathematical operations alone.",
+      "retired": false
+    },
+    {
+      "id": 61,
+      "slug": "colors",
+      "label": "Colors and appearance",
+      "description": "Include: Colors, shades, patterns and explicitly visual appearance. Exclude: Material composition, figurative color meanings or general beauty judgments.",
+      "retired": false
+    },
+    {
+      "id": 62,
+      "slug": "materials",
+      "label": "Materials and substances",
+      "description": "Include: Substances considered as materials (wood, metal, fabric, plastics) and material properties. Exclude: Finished objects, chemical reactions or a substance used only as food or medicine.",
+      "retired": false
+    },
+    {
+      "id": 63,
+      "slug": "air_travel",
+      "label": "Air travel",
+      "parent_id": 1,
+      "description": "Include: Passenger aviation and air journeys: flight, boarding pass, airline, airport terminal. Exclude: Aircraft engineering, generic travel or airport as a building without travel meaning.",
+      "retired": false
+    },
+    {
+      "id": 64,
+      "slug": "accommodation",
+      "label": "Accommodation",
+      "parent_id": 1,
+      "description": "Include: Temporary lodging for travellers: hotel, hostel, reservation, check-in, guest room. Exclude: Private residences, hospital admission or generic booking.",
+      "retired": false
+    },
+    {
+      "id": 65,
+      "slug": "rail_transport",
+      "label": "Rail transport",
+      "parent_id": 2,
+      "description": "Include: Train and railway transit: locomotive, platform, railway ticket, rail journey. Exclude: Road vehicles or figurative tracks and lines.",
+      "retired": false
+    },
+    {
+      "id": 66,
+      "slug": "road_transport",
+      "label": "Road transport",
+      "parent_id": 2,
+      "description": "Include: Road vehicles and their use: car, truck, driving licence, road traffic. Exclude: Road as geographic surface alone, rail transit or public transport explicitly described as such.",
+      "retired": false
+    },
+    {
+      "id": 67,
+      "slug": "public_transit",
+      "label": "Public transit",
+      "parent_id": 2,
+      "description": "Include: Scheduled shared passenger services: bus route, metro fare, public transport pass. Exclude: Private vehicles, sightseeing tours or a generic train without public-transit meaning.",
+      "retired": false
+    },
+    {
+      "id": 68,
+      "slug": "fruit",
+      "label": "Fruit",
+      "parent_id": 3,
+      "description": "Include: Edible fruit in its food sense: apple, pear, orange, peach. Exclude: Fruit trees as plants, fruit farming or metaphorical fruits/results.",
+      "retired": false
+    },
+    {
+      "id": 69,
+      "slug": "vegetables",
+      "label": "Vegetables",
+      "parent_id": 3,
+      "description": "Include: Edible vegetables as food: cabbage, spinach, cucumber, potato. Exclude: Plants as botanical organisms, farming methods or figurative greens.",
+      "retired": false
+    },
+    {
+      "id": 70,
+      "slug": "meat_seafood",
+      "label": "Meat and seafood",
+      "parent_id": 3,
+      "description": "Include: Animal flesh and seafood as food: pork, beef, fish fillet, shrimp meat. Exclude: Live animals, livestock breeding, fishing as work or animal anatomy.",
+      "retired": false
+    },
+    {
+      "id": 71,
+      "slug": "grains_staples",
+      "label": "Grains and staples",
+      "parent_id": 3,
+      "description": "Include: Staple foods and edible cereal grains: rice, wheat flour, noodles, bread. Exclude: Crop cultivation, cereal plants as species or restaurant service.",
+      "retired": false
+    },
+    {
+      "id": 72,
+      "slug": "beverages",
+      "label": "Beverages",
+      "parent_id": 3,
+      "description": "Include: Liquids intended for drinking: tea, coffee, juice, beer, drinking water. Exclude: Water as a natural body, chemical liquids or generic drinking action without beverage meaning.",
+      "retired": false
+    },
+    {
+      "id": 73,
+      "slug": "dairy",
+      "label": "Dairy products",
+      "parent_id": 3,
+      "description": "Include: Milk and milk-derived foods: yogurt, cheese, butter, cream. Exclude: Dairy farming, live cattle or non-dairy figurative uses.",
+      "retired": false
+    },
+    {
+      "id": 74,
+      "slug": "snacks_sweets",
+      "label": "Snacks and sweets",
+      "parent_id": 3,
+      "description": "Include: Confections, desserts and snack foods: candy, chocolate, biscuits, ice cream. Exclude: Sweetness as a taste or ordinary staple meals.",
+      "retired": false
+    },
+    {
+      "id": 75,
+      "slug": "seasonings",
+      "label": "Seasonings",
+      "parent_id": 3,
+      "description": "Include: Ingredients used to flavor food: salt, soy sauce, vinegar, spices. Exclude: Chemical salt compounds, herbs as plants or general cooking action.",
+      "retired": false
+    },
+    {
+      "id": 76,
+      "slug": "taste_texture",
+      "label": "Taste and texture",
+      "parent_id": 3,
+      "description": "Include: Food sensory properties: sour, spicy, crispy, tender, mouthfeel. Exclude: Emotional bitterness, temperature alone or textile texture.",
+      "retired": false
+    },
+    {
+      "id": 77,
+      "slug": "cooking_methods",
+      "label": "Cooking methods",
+      "parent_id": 4,
+      "description": "Include: Food preparation techniques: boiling, steaming, frying, baking, chopping food. Exclude: Chemical heating, general cutting or prepared food names.",
+      "retired": false
+    },
+    {
+      "id": 78,
+      "slug": "kitchen_utensils",
+      "label": "Kitchen utensils",
+      "parent_id": 4,
+      "description": "Include: Tools specifically used for preparing food: wok, spatula, chopping board, colander. Exclude: General industrial tools, dining service or appliances without kitchen use.",
+      "retired": false
+    },
+    {
+      "id": 79,
+      "slug": "food_preservation",
+      "label": "Food preservation",
+      "parent_id": 4,
+      "description": "Include: Processes for extending food shelf life: pickling, curing, drying food, refrigeration of food. Exclude: Preservation of artifacts, data storage or a refrigerator as a household appliance alone.",
+      "retired": false
+    },
+    {
+      "id": 80,
+      "slug": "menus_ordering",
+      "label": "Menus and ordering",
+      "parent_id": 5,
+      "description": "Include: Restaurant selection and ordering terms: menu, order a dish, set meal, ordering waiter. Exclude: Generic orders, legal orders or retail shopping unrelated to dining.",
+      "retired": false
+    },
+    {
+      "id": 81,
+      "slug": "dining_service",
+      "label": "Dining service",
+      "parent_id": 5,
+      "description": "Include: Service and hospitality in restaurants: table service, bill, waiter, table reservation. Exclude: Ordinary payment, general hospitality or food preparation without customer service.",
+      "retired": false
+    },
+    {
+      "id": 82,
+      "slug": "retail_goods",
+      "label": "Retail goods",
+      "parent_id": 6,
+      "description": "Include: Goods described as merchandise or retail stock: commodity for retail, store stock, retail item. Exclude: Every ordinary object that happens to be sold, financial securities or wholesale trade.",
+      "retired": false
+    },
+    {
+      "id": 83,
+      "slug": "online_shopping",
+      "label": "Online shopping",
+      "parent_id": 6,
+      "description": "Include: E-commerce purchases and consumer transaction operations: online order, shopping cart, checkout. Exclude: Website engineering, generic retail or online messaging.",
+      "retired": false
+    },
+    {
+      "id": 84,
+      "slug": "currency",
+      "label": "Currency",
+      "parent_id": 7,
+      "description": "Include: Money as units or circulating legal tender: yuan, banknote, coin, exchange currency. Exclude: Numerals, metal coins as artifacts or securities.",
+      "retired": false
+    },
+    {
+      "id": 85,
+      "slug": "payment_methods",
+      "label": "Payment methods",
+      "parent_id": 7,
+      "description": "Include: Means of settling transactions: cash payment, card payment, transfer, mobile payment. Exclude: Banking products, debt itself or prices without a payment method.",
+      "retired": false
+    },
+    {
+      "id": 86,
+      "slug": "banking",
+      "label": "Banking",
+      "parent_id": 8,
+      "description": "Include: Bank services and institutions: deposit account, loan, interest on savings, bank branch. Exclude: Ordinary payment, investment trading or general lending without banking context.",
+      "retired": false
+    },
+    {
+      "id": 87,
+      "slug": "investment",
+      "label": "Investment",
+      "parent_id": 8,
+      "description": "Include: Investment assets, transactions and returns: shares, bonds, portfolio, dividends. Exclude: Ordinary savings, retail purchases or metaphorical investment of effort.",
+      "retired": false
+    },
+    {
+      "id": 88,
+      "slug": "insurance",
+      "label": "Insurance",
+      "parent_id": 8,
+      "description": "Include: Risk-transfer contracts and coverage: policy, premium, insured party, claim. Exclude: General protection, legal assurance or medical treatment.",
+      "retired": false
+    },
+    {
+      "id": 89,
+      "slug": "trade",
+      "label": "Trade",
+      "parent_id": 9,
+      "description": "Include: Commercial exchange, imports, exports and wholesale trade: trading partner, tariff, trade balance. Exclude: Consumer purchases, employment or generic swapping.",
+      "retired": false
+    },
+    {
+      "id": 90,
+      "slug": "marketing",
+      "label": "Marketing",
+      "parent_id": 9,
+      "description": "Include: Promotion, advertising and market positioning: campaign, brand promotion, market research. Exclude: Journalism, neutral product descriptions or managerial planning unrelated to marketing.",
+      "retired": false
+    },
+    {
+      "id": 91,
+      "slug": "management",
+      "label": "Management",
+      "parent_id": 9,
+      "description": "Include: Organisational planning and supervision: manager, corporate strategy, resource allocation. Exclude: Government administration, personal time management without organisational sense or recruitment alone.",
+      "retired": false
+    },
+    {
+      "id": 92,
+      "slug": "occupations",
+      "label": "Occupations",
+      "parent_id": 10,
+      "description": "Include: Explicit jobs or professional roles: carpenter, accountant, teacher, engineer. Exclude: Personal names, generic work action or an institution alone.",
+      "retired": false
+    },
+    {
+      "id": 93,
+      "slug": "recruitment",
+      "label": "Recruitment",
+      "parent_id": 10,
+      "description": "Include: Hiring and job seeking: vacancy, interview, application, recruitment, employer selection. Exclude: Military conscription or school admission without employment meaning.",
+      "retired": false
+    },
+    {
+      "id": 94,
+      "slug": "manufacturing",
+      "label": "Manufacturing",
+      "parent_id": 11,
+      "description": "Include: Factory production and industrial processing: assembly line, production equipment, batch manufacturing. Exclude: Home cooking, farming or generic creation.",
+      "retired": false
+    },
+    {
+      "id": 95,
+      "slug": "energy",
+      "label": "Energy production",
+      "parent_id": 11,
+      "description": "Include: Industrial energy supply and generation: power plant, electricity generation, fuel production. Exclude: Physics energy, personal vitality or a battery as a consumer device.",
+      "retired": false
+    },
+    {
+      "id": 96,
+      "slug": "mining",
+      "label": "Mining",
+      "parent_id": 11,
+      "description": "Include: Extraction and processing of geological resources: mine, ore extraction, coal mining. Exclude: Data mining, minerals as materials or geological research.",
+      "retired": false
+    },
+    {
+      "id": 97,
+      "slug": "crop_farming",
+      "label": "Crop farming",
+      "parent_id": 12,
+      "description": "Include: Cultivating and harvesting agricultural crops: sow, irrigate farmland, harvest crops. Exclude: Vegetables as food, wild plants or domestic gardening.",
+      "retired": false
+    },
+    {
+      "id": 98,
+      "slug": "livestock",
+      "label": "Livestock",
+      "parent_id": 12,
+      "description": "Include: Raising farm animals for agriculture: animal husbandry, cattle herd, poultry farming. Exclude: Animal species alone, pets or meat as food.",
+      "retired": false
+    },
+    {
+      "id": 99,
+      "slug": "parenting",
+      "label": "Parenting",
+      "parent_id": 13,
+      "description": "Include: Care and upbringing of children as family roles: raise a child, parental responsibility, childcare. Exclude: School teaching, generic protection or family kinship alone.",
+      "retired": false
+    },
+    {
+      "id": 100,
+      "slug": "marriage",
+      "label": "Marriage",
+      "parent_id": 13,
+      "description": "Include: Marriage as legal or social family union: spouse, wedding, divorce, betrothal. Exclude: Dating, friendship or generic ceremonial events.",
+      "retired": false
+    },
+    {
+      "id": 101,
+      "slug": "friendship",
+      "label": "Friendship",
+      "parent_id": 14,
+      "description": "Include: Friendship and friendships as interpersonal bonds: friend, close friendship, make friends. Exclude: Family kinship, romance or generic colleague relations.",
+      "retired": false
+    },
+    {
+      "id": 102,
+      "slug": "social_interaction",
+      "label": "Social interaction",
+      "parent_id": 14,
+      "description": "Include: Interpersonal encounters and etiquette in relationships: greet, visit socially, introduce oneself. Exclude: Technical communication, public institutions or broad social phenomena.",
+      "retired": false
+    },
+    {
+      "id": 103,
+      "slug": "schooling",
+      "label": "Schooling",
+      "parent_id": 15,
+      "description": "Include: Formal schooling institutions and study structures: primary school, classroom, semester, enrollment. Exclude: Scientific disciplines, teaching methods or exams without institutional meaning.",
+      "retired": false
+    },
+    {
+      "id": 104,
+      "slug": "examinations",
+      "label": "Examinations",
+      "parent_id": 15,
+      "description": "Include: Educational testing and credentials assessment: exam, test paper, pass an examination, grade. Exclude: Medical examinations, routine inspections or experimental testing.",
+      "retired": false
+    },
+    {
+      "id": 105,
+      "slug": "teaching",
+      "label": "Teaching",
+      "parent_id": 15,
+      "description": "Include: Instructional practice and pedagogy: teach a lesson, curriculum, instructor, teaching method. Exclude: Learning independently, occupational roles without instructional sense or examination administration.",
+      "retired": false
+    },
+    {
+      "id": 106,
+      "slug": "grammar",
+      "label": "Grammar",
+      "parent_id": 16,
+      "description": "Include: Morphology, syntax and grammatical categories: particle, subject, aspect, word order, complement. Exclude: General translation, pronunciation or literary style without grammatical meaning.",
+      "retired": false
+    },
+    {
+      "id": 107,
+      "slug": "phonetics",
+      "label": "Phonetics",
+      "parent_id": 16,
+      "description": "Include: Speech sound structure and phonological concepts: tone, syllable, initial, final, phoneme. Exclude: Music, audio devices or pronunciation used as generic reading aloud.",
+      "retired": false
+    },
+    {
+      "id": 108,
+      "slug": "writing_systems",
+      "label": "Writing systems",
+      "parent_id": 16,
+      "description": "Include: Scripts and orthography: Hanzi, radical, character stroke, alphabet, spelling system. Exclude: Literary composition, handwriting tools or grammatical word classes.",
+      "retired": false
+    },
+    {
+      "id": 109,
+      "slug": "translation",
+      "label": "Translation",
+      "parent_id": 16,
+      "description": "Include: Conversion between languages: translator, translation, interpreting, bilingual equivalence. Exclude: Physical displacement, ordinary writing or generic explanation.",
+      "retired": false
+    },
+    {
+      "id": 110,
+      "slug": "poetry",
+      "label": "Poetry",
+      "parent_id": 17,
+      "description": "Include: Poems, poetic forms, verses and poetic composition: sonnet, quatrain, poetry anthology. Exclude: Song as musical work, prose fiction or everyday rhyme alone.",
+      "retired": false
+    },
+    {
+      "id": 111,
+      "slug": "fiction",
+      "label": "Fiction",
+      "parent_id": 17,
+      "description": "Include: Invented literary narrative: novel, short story, fictional character, narrative fiction. Exclude: History, factual reporting, film as medium or ordinary anecdotes without fictional meaning.",
+      "retired": false
+    },
+    {
+      "id": 112,
+      "slug": "painting",
+      "label": "Painting",
+      "parent_id": 18,
+      "description": "Include: Visual art created with pigment: painting, brushwork, oil painting, portrait painting. Exclude: House painting, ordinary drawing tools or photography without painting sense.",
+      "retired": false
+    },
+    {
+      "id": 113,
+      "slug": "theatre",
+      "label": "Theatre",
+      "parent_id": 18,
+      "description": "Include: Live dramatic performance and stagecraft: play, theatre troupe, stage actor, dramatic script. Exclude: Cinema, ordinary imitation or non-dramatic dance.",
+      "retired": false
+    },
+    {
+      "id": 114,
+      "slug": "dance",
+      "label": "Dance",
+      "parent_id": 18,
+      "description": "Include: Dance as performed or recreational art: ballet, folk dance, choreography. Exclude: Ordinary bodily movement, martial arts or fitness exercise without dance meaning.",
+      "retired": false
+    },
+    {
+      "id": 115,
+      "slug": "musical_instruments",
+      "label": "Musical instruments",
+      "parent_id": 19,
+      "description": "Include: Devices explicitly used to make music: piano, violin, erhu, flute. Exclude: General audio equipment, laboratory instruments or metaphorical instrument.",
+      "retired": false
+    },
+    {
+      "id": 116,
+      "slug": "singing",
+      "label": "Singing",
+      "parent_id": 19,
+      "description": "Include: Vocal musical performance: sing a song, choir, singer, vocal technique. Exclude: Speech, animal calls or figurative singing without musical meaning.",
+      "retired": false
+    },
+    {
+      "id": 117,
+      "slug": "cinema",
+      "label": "Cinema",
+      "parent_id": 20,
+      "description": "Include: Motion pictures and film production or exhibition: film director, movie, cinema, screenplay. Exclude: Photography alone, live theatre or journalistic reporting.",
+      "retired": false
+    },
+    {
+      "id": 118,
+      "slug": "journalism",
+      "label": "Journalism",
+      "parent_id": 20,
+      "description": "Include: News reporting and editorial production: journalist, news report, editor, press conference. Exclude: Generic messages, fictional literature or web hosting technology.",
+      "retired": false
+    },
+    {
+      "id": 119,
+      "slug": "hobbies",
+      "label": "Hobbies",
+      "parent_id": 21,
+      "description": "Include: Personal recreational pursuits: collecting stamps, hobby photography, recreational crafting. Exclude: Professional work, organised sports, games or a generic interest without leisure sense.",
+      "retired": false
+    },
+    {
+      "id": 120,
+      "slug": "ball_sports",
+      "label": "Ball sports",
+      "parent_id": 22,
+      "description": "Include: Athletic games using a ball: football, basketball, volleyball, tennis, ball-game rules. Exclude: Ordinary balls as objects, non-ball sports or computer simulations without sport meaning.",
+      "retired": false
+    },
+    {
+      "id": 121,
+      "slug": "martial_arts",
+      "label": "Martial arts",
+      "parent_id": 22,
+      "description": "Include: Codified combat sports and martial disciplines: wushu, judo, taekwondo, boxing technique. Exclude: Military combat, street violence or fitness exercise unrelated to martial practice.",
+      "retired": false
+    },
+    {
+      "id": 122,
+      "slug": "board_games",
+      "label": "Board games",
+      "parent_id": 23,
+      "description": "Include: Tabletop games and their components: chess, mahjong, board-game pieces, game rules. Exclude: Sport, video-game hardware or generic boards.",
+      "retired": false
+    },
+    {
+      "id": 123,
+      "slug": "video_games",
+      "label": "Video games",
+      "parent_id": 23,
+      "description": "Include: Digital games and gaming mechanics: video game, level, game controller, game character. Exclude: General software development, board games or ordinary competition.",
+      "retired": false
+    },
+    {
+      "id": 124,
+      "slug": "fitness",
+      "label": "Fitness",
+      "parent_id": 24,
+      "description": "Include: Physical conditioning and wellness exercise: workout, stretching, aerobic exercise, gym training. Exclude: Formal competitive sports, medical rehabilitation or generic movement.",
+      "retired": false
+    },
+    {
+      "id": 125,
+      "slug": "nutrition",
+      "label": "Nutrition",
+      "parent_id": 24,
+      "description": "Include: Dietary nutrients and nutritional processes: protein intake, vitamins, balanced diet, nutritional deficiency. Exclude: Foods merely named as dishes, clinical diseases without nutritional meaning or cooking technique.",
+      "retired": false
+    },
+    {
+      "id": 126,
+      "slug": "mental_health",
+      "label": "Mental health",
+      "parent_id": 24,
+      "description": "Include: Psychological well-being, stress management and mental wellness services. Exclude: Specific diagnosed disorders when diseases apply, generic emotions or cognition alone.",
+      "retired": false
+    },
+    {
+      "id": 127,
+      "slug": "symptoms",
+      "label": "Symptoms",
+      "parent_id": 25,
+      "description": "Include: Subjective or observed clinical complaints/signs: fever, cough, dizziness, nausea, pain. Exclude: Named diseases, ordinary emotion or figurative pain without clinical meaning.",
+      "retired": false
+    },
+    {
+      "id": 128,
+      "slug": "diseases",
+      "label": "Diseases",
+      "parent_id": 25,
+      "description": "Include: Named illnesses, syndromes and pathological conditions: influenza, diabetes, infection, fracture as diagnosis. Exclude: Symptoms alone, medical procedure or metaphorical illness.",
+      "retired": false
+    },
+    {
+      "id": 129,
+      "slug": "medication",
+      "label": "Medication",
+      "parent_id": 25,
+      "description": "Include: Medicines and pharmaceutical administration: antibiotic, tablet as drug, dose, prescription. Exclude: Chemical compounds without therapeutic meaning, medical devices or general cure.",
+      "retired": false
+    },
+    {
+      "id": 130,
+      "slug": "medical_examinations",
+      "label": "Medical examinations",
+      "parent_id": 25,
+      "description": "Include: Clinical diagnostic or screening procedures: blood test, physical examination, X-ray examination. Exclude: Educational exams, scientific experiments or treatment interventions.",
+      "retired": false
+    },
+    {
+      "id": 131,
+      "slug": "surgery",
+      "label": "Surgery",
+      "parent_id": 25,
+      "description": "Include: Operative clinical treatment and surgical procedures: incision, operation, surgical anesthesia, transplant. Exclude: Generic operation, non-surgical treatment or physical cutting without clinical meaning.",
+      "retired": false
+    },
+    {
+      "id": 132,
+      "slug": "dentistry",
+      "label": "Dentistry",
+      "parent_id": 25,
+      "description": "Include: Oral healthcare and dental procedures: dentist, filling, extraction, orthodontics, dental clinic. Exclude: Teeth as anatomical structures, routine grooming or generic medical examination.",
+      "retired": false
+    },
+    {
+      "id": 133,
+      "slug": "healthcare_facilities",
+      "label": "Healthcare facilities",
+      "parent_id": 25,
+      "description": "Include: Clinical care establishments and units: hospital, clinic, ward, emergency department. Exclude: Generic buildings, pharmacy retail without clinical facility meaning or healthcare profession alone.",
+      "retired": false
+    },
+    {
+      "id": 134,
+      "slug": "first_aid",
+      "label": "First aid",
+      "parent_id": 25,
+      "description": "Include: Immediate care before definitive treatment: CPR, emergency bandaging, first-aid kit. Exclude: Routine surgery, medication alone or rescue operations without immediate medical care.",
+      "retired": false
+    },
+    {
+      "id": 135,
+      "slug": "body_parts",
+      "label": "Body parts",
+      "parent_id": 26,
+      "description": "Include: Externally named human body regions and parts: hand, knee, face, finger, shoulder. Exclude: Internal organs, abstract body metaphors or animal-only anatomy.",
+      "retired": false
+    },
+    {
+      "id": 136,
+      "slug": "organs",
+      "label": "Organs",
+      "parent_id": 26,
+      "description": "Include: Human internal anatomical organs and tissues: heart, lung, liver, kidney, brain as organ. Exclude: Emotional heart, institutional organs or organ as musical instrument.",
+      "retired": false
+    },
+    {
+      "id": 137,
+      "slug": "physiology",
+      "label": "Physiology",
+      "parent_id": 26,
+      "description": "Include: Normal human bodily functions: breathing, digestion, heartbeat, circulation, reflexes. Exclude: Diseases, physical anatomy without function or exercise as wellness activity.",
+      "retired": false
+    },
+    {
+      "id": 138,
+      "slug": "cognition",
+      "label": "Cognition",
+      "parent_id": 27,
+      "description": "Include: Mental information processing: attention, memory, perception, reasoning, decision-making. Exclude: Emotions, personality traits or academic study without cognitive process meaning.",
+      "retired": false
+    },
+    {
+      "id": 139,
+      "slug": "personality",
+      "label": "Personality",
+      "parent_id": 27,
+      "description": "Include: Stable psychological dispositions and temperament: introversion, impulsiveness, conscientiousness. Exclude: Momentary feelings, moral judgment alone or proper personal names.",
+      "retired": false
+    },
+    {
+      "id": 140,
+      "slug": "behavior",
+      "label": "Behavior",
+      "parent_id": 27,
+      "description": "Include: Psychological or behavioural patterns: habit formation, conditioned response, behavioral inhibition. Exclude: Any generic action, etiquette without psychological sense or clinical diagnosis alone.",
+      "retired": false
+    },
+    {
+      "id": 141,
+      "slug": "mammals",
+      "label": "Mammals",
+      "parent_id": 30,
+      "description": "Include: Mammal species and explicitly mammalian taxa: dog, whale as mammal, elephant, mammalian. Exclude: Meat, livestock production or figurative animal names.",
+      "retired": false
+    },
+    {
+      "id": 142,
+      "slug": "birds",
+      "label": "Birds",
+      "parent_id": 30,
+      "description": "Include: Avian species and avian taxa: sparrow, eagle, chicken as bird, avian. Exclude: Poultry meat, flying as an action or bird-like metaphors.",
+      "retired": false
+    },
+    {
+      "id": 143,
+      "slug": "insects",
+      "label": "Insects",
+      "parent_id": 30,
+      "description": "Include: Insect species and insect-specific taxonomy: mosquito, ant, butterfly, beetle. Exclude: Spiders and worms not insects, insect-derived products or figurative bugs.",
+      "retired": false
+    },
+    {
+      "id": 144,
+      "slug": "marine_animals",
+      "label": "Marine animals",
+      "parent_id": 30,
+      "description": "Include: Animals explicitly denoted as marine or aquatic sea species: shark, jellyfish, octopus, coral animal. Exclude: Seafood as food, marine habitat itself or a freshwater-only species.",
+      "retired": false
+    },
+    {
+      "id": 145,
+      "slug": "reptiles_amphibians",
+      "label": "Reptiles and amphibians",
+      "parent_id": 30,
+      "description": "Include: Reptile and amphibian taxa and species: snake, turtle, lizard, frog. Exclude: Other animals, figurative snake or reptile leather as material.",
+      "retired": false
+    },
+    {
+      "id": 146,
+      "slug": "trees",
+      "label": "Trees",
+      "parent_id": 31,
+      "description": "Include: Trees and woody tree taxa: pine, willow, oak, tree trunk as botanical structure. Exclude: Wood as material, timber production or fruit as food.",
+      "retired": false
+    },
+    {
+      "id": 147,
+      "slug": "flowers",
+      "label": "Flowers",
+      "parent_id": 31,
+      "description": "Include: Flowering structures and flowers considered botanically or ornamentally: rose, blossom, petal. Exclude: Flower-like patterns, fruit, culinary vegetables or figurative blossoming.",
+      "retired": false
+    },
+    {
+      "id": 148,
+      "slug": "herbs",
+      "label": "Herbs",
+      "parent_id": 31,
+      "description": "Include: Herbaceous aromatic or medicinal plants in their plant sense: mint, basil, medicinal herb. Exclude: Seasoning as food ingredient, a prepared drug or grasses without herb meaning.",
+      "retired": false
+    },
+    {
+      "id": 149,
+      "slug": "precipitation",
+      "label": "Precipitation",
+      "parent_id": 32,
+      "description": "Include: Water falling from atmosphere: rain, snow, hail, drizzle, snowfall. Exclude: Chemical precipitation, ground water or figurative rain.",
+      "retired": false
+    },
+    {
+      "id": 150,
+      "slug": "temperature",
+      "label": "Temperature",
+      "parent_id": 32,
+      "description": "Include: Ambient meteorological temperature: heatwave, air temperature, frost, cold weather. Exclude: Body temperature in clinical context, food temperature or thermodynamic concepts alone.",
+      "retired": false
+    },
+    {
+      "id": 151,
+      "slug": "landforms",
+      "label": "Landforms",
+      "parent_id": 33,
+      "description": "Include: Natural terrestrial relief: mountain, valley, plateau, canyon, dune. Exclude: Named locations without landform meaning, built structures or abstract peaks.",
+      "retired": false
+    },
+    {
+      "id": 152,
+      "slug": "water_bodies",
+      "label": "Water bodies",
+      "parent_id": 33,
+      "description": "Include: Named types of natural surface water: river, lake, sea, bay, ocean, pond. Exclude: Drinking water, rain, swimming activity or a figurative sea.",
+      "retired": false
+    },
+    {
+      "id": 153,
+      "slug": "pollution",
+      "label": "Pollution",
+      "parent_id": 34,
+      "description": "Include: Contamination of environment and pollutants: air pollution, emissions, wastewater, smog as pollution. Exclude: General dirt, domestic cleaning or chemistry without environmental impact.",
+      "retired": false
+    },
+    {
+      "id": 154,
+      "slug": "conservation",
+      "label": "Conservation",
+      "parent_id": 34,
+      "description": "Include: Protection and sustainable management of habitats and resources: reserve, habitat restoration, wildlife conservation. Exclude: Food preservation, generic saving or physical conservation laws.",
+      "retired": false
+    },
+    {
+      "id": 155,
+      "slug": "climate_change",
+      "label": "Climate change",
+      "parent_id": 34,
+      "description": "Include: Long-term anthropogenic climate shifts and related concepts: global warming, carbon footprint, mitigation. Exclude: Ordinary weather, seasonal variation or general industrial energy without climate context.",
+      "retired": false
+    },
+    {
+      "id": 156,
+      "slug": "duration",
+      "label": "Duration",
+      "parent_id": 35,
+      "description": "Include: Length of time and elapsed intervals: hour-long, for three days, duration, elapsed time. Exclude: Spatial length, calendar dates alone or historical periods without duration sense.",
+      "retired": false
+    },
+    {
+      "id": 157,
+      "slug": "directions",
+      "label": "Directions",
+      "parent_id": 36,
+      "description": "Include: Spatial orientation and directional relations: north, left, right, upward, toward. Exclude: Travel destinations, commands or political left/right.",
+      "retired": false
+    },
+    {
+      "id": 158,
+      "slug": "furniture",
+      "label": "Furniture",
+      "parent_id": 37,
+      "description": "Include: Movable household furnishings: chair, table, sofa, bed, wardrobe. Exclude: Built-in architectural parts, industrial equipment or appliances.",
+      "retired": false
+    },
+    {
+      "id": 159,
+      "slug": "household_appliances",
+      "label": "Household appliances",
+      "parent_id": 37,
+      "description": "Include: Powered household devices: washing machine, refrigerator, vacuum cleaner, microwave. Exclude: Industrial machines, computer hardware or hand tools without domestic appliance meaning.",
+      "retired": false
+    },
+    {
+      "id": 160,
+      "slug": "cleaning",
+      "label": "Cleaning",
+      "parent_id": 37,
+      "description": "Include: Domestic cleaning and surface maintenance: sweep, mop, dust, household detergent. Exclude: Personal bathing, industrial treatment, environmental decontamination or generic cleanliness.",
+      "retired": false
+    },
+    {
+      "id": 161,
+      "slug": "gardening",
+      "label": "Gardening",
+      "parent_id": 37,
+      "description": "Include: Domestic or ornamental horticulture: prune garden plants, flowerpot, garden cultivation. Exclude: Commercial crop farming, wild plants or construction work.",
+      "retired": false
+    },
+    {
+      "id": 162,
+      "slug": "residential_buildings",
+      "label": "Residential buildings",
+      "parent_id": 38,
+      "description": "Include: Buildings or units for permanent living: house, apartment, residential block. Exclude: Hotels, workplaces, household furniture or family as social unit.",
+      "retired": false
+    },
+    {
+      "id": 163,
+      "slug": "architectural_elements",
+      "label": "Architectural elements",
+      "parent_id": 38,
+      "description": "Include: Structural or architectural components: wall, roof, column, foundation, stairway. Exclude: Movable furniture, abstract foundations or body parts.",
+      "retired": false
+    },
+    {
+      "id": 164,
+      "slug": "garments",
+      "label": "Garments",
+      "parent_id": 39,
+      "description": "Include: Items of clothing covering the body: shirt, trousers, dress, coat, skirt. Exclude: Footwear, textile material alone or figurative clothing terms.",
+      "retired": false
+    },
+    {
+      "id": 165,
+      "slug": "footwear",
+      "label": "Footwear",
+      "parent_id": 39,
+      "description": "Include: Items worn on feet: shoes, boots, sandals, slippers. Exclude: Bare feet, socks as garments or animal hooves.",
+      "retired": false
+    },
+    {
+      "id": 166,
+      "slug": "hygiene",
+      "label": "Hygiene",
+      "parent_id": 40,
+      "description": "Include: Personal cleanliness and grooming: toothbrush, soap for bathing, wash hands, oral hygiene. Exclude: Household cleaning, clinical surgery or general cosmetic fashion.",
+      "retired": false
+    },
+    {
+      "id": 167,
+      "slug": "correspondence",
+      "label": "Correspondence",
+      "parent_id": 41,
+      "description": "Include: Addressed messages and written communication: letter, email, reply, envelope in mail context. Exclude: Generic writing, internet infrastructure or literary works.",
+      "retired": false
+    },
+    {
+      "id": 168,
+      "slug": "public_speaking",
+      "label": "Public speaking",
+      "parent_id": 41,
+      "description": "Include: Addressing audiences: speech, presentation, lectern, public oratory. Exclude: Private conversation, grammar, vocal music or generic speaking.",
+      "retired": false
+    },
+    {
+      "id": 169,
+      "slug": "electronics",
+      "label": "Electronics",
+      "parent_id": 42,
+      "description": "Include: Electronic circuits and non-computing electronic devices: transistor, amplifier, electronic sensor. Exclude: Pure electrical physics, computer-specific hardware or non-electronic tools.",
+      "retired": false
+    },
+    {
+      "id": 170,
+      "slug": "engineering",
+      "label": "Engineering",
+      "parent_id": 42,
+      "description": "Include: Applied design and engineering of systems or structures: mechanical engineering, design specification, engineering project. Exclude: Generic construction, manufacturing production or pure physics.",
+      "retired": false
+    },
+    {
+      "id": 171,
+      "slug": "computer_hardware",
+      "label": "Computer hardware",
+      "parent_id": 43,
+      "description": "Include: Physical computing components and peripherals: CPU, keyboard, RAM, disk drive, computer mouse. Exclude: Generic electronics, software, animal mouse or ordinary memory.",
+      "retired": false
+    },
+    {
+      "id": 172,
+      "slug": "software",
+      "label": "Software",
+      "parent_id": 43,
+      "description": "Include: Computer programs and operating systems: application, operating system, software package, driver. Exclude: Physical devices, internet infrastructure or programming activity alone.",
+      "retired": false
+    },
+    {
+      "id": 173,
+      "slug": "programming",
+      "label": "Programming",
+      "parent_id": 43,
+      "description": "Include: Creating and maintaining code: algorithm implementation, function, variable, compiler, debug code. Exclude: Generic writing, mathematical functions without computing sense or completed software alone.",
+      "retired": false
+    },
+    {
+      "id": 174,
+      "slug": "artificial_intelligence",
+      "label": "Artificial intelligence",
+      "parent_id": 43,
+      "description": "Include: Computational AI models and methods: machine learning, neural network, language model, inference. Exclude: Human intelligence, ordinary statistics or generic automation without AI meaning.",
+      "retired": false
+    },
+    {
+      "id": 175,
+      "slug": "cybersecurity",
+      "label": "Cybersecurity",
+      "parent_id": 43,
+      "description": "Include: Security of digital systems: malware, encryption for security, authentication, firewall, vulnerability. Exclude: Physical safety, legal crime without digital meaning or generic passwords without security context.",
+      "retired": false
+    },
+    {
+      "id": 176,
+      "slug": "web_services",
+      "label": "Web services",
+      "parent_id": 44,
+      "description": "Include: Online application services and web concepts: website, HTTP service, web hosting, API endpoint. Exclude: Offline applications, network hardware or general shopping unrelated to web-service meaning.",
+      "retired": false
+    },
+    {
+      "id": 177,
+      "slug": "social_media",
+      "label": "Social media",
+      "parent_id": 44,
+      "description": "Include: Platforms and social-media-specific activity: feed, repost, online follower, social network platform. Exclude: Friendship, mass-media journalism or generic communication without platform meaning.",
+      "retired": false
+    },
+    {
+      "id": 178,
+      "slug": "networking",
+      "label": "Networking",
+      "parent_id": 44,
+      "description": "Include: Computer network infrastructure and protocols: router, IP address, LAN, packet, network connection. Exclude: Interpersonal networking, transportation networks or generic connections.",
+      "retired": false
+    },
+    {
+      "id": 179,
+      "slug": "astronomy",
+      "label": "Astronomy",
+      "parent_id": 45,
+      "description": "Include: Celestial objects and astronomical observation: star, planet, galaxy, orbit, telescope as astronomy tool. Exclude: Celebrity stars, weather, astrology or ordinary time terms.",
+      "retired": false
+    },
+    {
+      "id": 180,
+      "slug": "arithmetic",
+      "label": "Arithmetic",
+      "parent_id": 46,
+      "description": "Include: Numerical computation and operations: addition, subtraction, multiplication, division, fraction. Exclude: Numbers as identifiers, currency or measuring units.",
+      "retired": false
+    },
+    {
+      "id": 181,
+      "slug": "geometry",
+      "label": "Geometry",
+      "parent_id": 46,
+      "description": "Include: Mathematical shapes and spatial properties: angle, triangle, radius, geometric proof. Exclude: Physical buildings, ordinary direction or measurement values without geometry sense.",
+      "retired": false
+    },
+    {
+      "id": 182,
+      "slug": "statistics",
+      "label": "Statistics",
+      "parent_id": 46,
+      "description": "Include: Quantitative statistical methods and measures: mean, variance, sample, regression, probability distribution. Exclude: Generic counting, anecdotes or ordinary business data without statistical sense.",
+      "retired": false
+    },
+    {
+      "id": 183,
+      "slug": "electricity",
+      "label": "Electricity",
+      "parent_id": 47,
+      "description": "Include: Physical electrical phenomena and quantities: voltage, charge, current, resistance, electric field. Exclude: Electric appliance, billing or industrial power supply without physical quantity meaning.",
+      "retired": false
+    },
+    {
+      "id": 184,
+      "slug": "optics",
+      "label": "Optics",
+      "parent_id": 47,
+      "description": "Include: Physical behavior of light: refraction, diffraction, focal length, optical lens as scientific concept. Exclude: Vision as physiology, eyewear as accessory or photography without optical meaning.",
+      "retired": false
+    },
+    {
+      "id": 185,
+      "slug": "chemical_elements",
+      "label": "Chemical elements",
+      "parent_id": 48,
+      "description": "Include: Elements as chemical entities: oxygen, hydrogen, sodium, periodic table elements. Exclude: Iron as a material, oxygen supply as treatment or metaphorical elemental concepts.",
+      "retired": false
+    },
+    {
+      "id": 186,
+      "slug": "genetics",
+      "label": "Genetics",
+      "parent_id": 49,
+      "description": "Include: Heredity and genetic mechanisms: gene, chromosome, allele, mutation, inheritance of traits. Exclude: Legal inheritance, family kinship or general cell biology without genetic meaning.",
+      "retired": false
+    },
+    {
+      "id": 187,
+      "slug": "microbiology",
+      "label": "Microbiology",
+      "parent_id": 49,
+      "description": "Include: Microorganisms and microbial biology: bacteria, viruses as microbes, fermentation microorganisms. Exclude: Diseases they cause, food fermentation as culinary technique or general animals.",
+      "retired": false
+    },
+    {
+      "id": 188,
+      "slug": "criminal_law",
+      "label": "Criminal law",
+      "parent_id": 50,
+      "description": "Include: Criminal offences, criminal liability and punishment: theft as offence, criminal charge, sentencing. Exclude: Generic wrongdoing, civil contracts, violence without legal meaning or political policy.",
+      "retired": false
+    },
+    {
+      "id": 189,
+      "slug": "legal_procedure",
+      "label": "Legal procedure",
+      "parent_id": 50,
+      "description": "Include: Formal court or legal-process acts: lawsuit, hearing, appeal, evidence in court, verdict. Exclude: Generic argument, ordinary evidence or nonlegal appeals.",
+      "retired": false
+    },
+    {
+      "id": 190,
+      "slug": "public_services",
+      "label": "Public services",
+      "parent_id": 51,
+      "description": "Include: Government-provided civic services: public administration service, municipal sanitation, public benefits. Exclude: Private businesses, emergency services specifically, or political campaigning.",
+      "retired": false
+    },
+    {
+      "id": 191,
+      "slug": "elections",
+      "label": "Elections",
+      "parent_id": 52,
+      "description": "Include: Electoral systems and procedures: vote, candidate, ballot, constituency, polling station. Exclude: Ordinary choices, sports voting or public administration not involving elections.",
+      "retired": false
+    },
+    {
+      "id": 192,
+      "slug": "international_relations",
+      "label": "International relations",
+      "parent_id": 52,
+      "description": "Include: Relations between states: diplomacy, treaty as interstate agreement, embassy, diplomatic relations. Exclude: Tourism, international retail trade or private interpersonal relationships.",
+      "retired": false
+    },
+    {
+      "id": 193,
+      "slug": "armed_forces",
+      "label": "Armed forces",
+      "parent_id": 53,
+      "description": "Include: Military institutions, personnel and ranks: army, navy, soldier, battalion, military commander. Exclude: Generic violence, police without military role or sporting combat.",
+      "retired": false
+    },
+    {
+      "id": 194,
+      "slug": "religious_practices",
+      "label": "Religious practices",
+      "parent_id": 54,
+      "description": "Include: Acts of worship and religious observance: prayer, pilgrimage, fasting as ritual, religious ceremony. Exclude: Secular travel, ordinary dietary fasting or cultural festivals without religious meaning.",
+      "retired": false
+    },
+    {
+      "id": 195,
+      "slug": "ethics",
+      "label": "Ethics",
+      "parent_id": 55,
+      "description": "Include: Normative moral philosophy and moral principles: ethical duty, virtue, moral obligation, moral theory. Exclude: Generic feelings, legal obligations alone or everyday approval without moral meaning.",
+      "retired": false
+    },
+    {
+      "id": 196,
+      "slug": "logic",
+      "label": "Logic",
+      "parent_id": 55,
+      "description": "Include: Formal reasoning and logical relations: proposition, inference, contradiction, syllogism, logical validity. Exclude: Everyday logical praise, programming syntax or grammar without formal reasoning sense.",
+      "retired": false
+    },
+    {
+      "id": 197,
+      "slug": "historical_events",
+      "label": "Historical events",
+      "parent_id": 56,
+      "description": "Include: Specific past events, wars, dynastic transitions and historically framed occurrences. Exclude: Ordinary past happenings, dates alone or ongoing politics without historical framing.",
+      "retired": false
+    },
+    {
+      "id": 198,
+      "slug": "archaeology",
+      "label": "Archaeology",
+      "parent_id": 56,
+      "description": "Include: Study and excavation of past material remains: archaeological site, excavation, artifact as find. Exclude: General digging, modern buildings or historical writing without material evidence sense.",
+      "retired": false
+    },
+    {
+      "id": 199,
+      "slug": "customs",
+      "label": "Customs",
+      "parent_id": 57,
+      "description": "Include: Socially transmitted traditional practices and etiquette: customary greeting, traditional ceremony, folk practice. Exclude: Individual habits, border customs authorities or legal customs duties.",
+      "retired": false
+    },
+    {
+      "id": 200,
+      "slug": "traditional_festivals",
+      "label": "Traditional festivals",
+      "parent_id": 57,
+      "description": "Include: Culturally established recurring festivals: Spring Festival, Mid-Autumn Festival, festival rituals. Exclude: Ordinary holidays, private parties or commercial promotions without traditional festival meaning.",
+      "retired": false
+    },
+    {
+      "id": 201,
+      "slug": "social_issues",
+      "label": "Social issues",
+      "parent_id": 58,
+      "description": "Include: Collective societal problems and structural conditions: poverty, discrimination, unemployment as social issue, inequality. Exclude: An individual hardship, private friendship or an occupation alone.",
+      "retired": false
+    },
+    {
+      "id": 202,
+      "slug": "accidents",
+      "label": "Accidents",
+      "parent_id": 59,
+      "description": "Include: Unintended harmful incidents: collision, workplace accident, accidental injury event. Exclude: Deliberate acts, disease or random chance without safety implications.",
+      "retired": false
+    },
+    {
+      "id": 203,
+      "slug": "natural_disasters",
+      "label": "Natural disasters",
+      "parent_id": 59,
+      "description": "Include: Large destructive natural events: earthquake, flood as disaster, typhoon disaster, landslide. Exclude: Ordinary weather or geographic landforms without disaster meaning.",
+      "retired": false
+    },
+    {
+      "id": 204,
+      "slug": "emergency_services",
+      "label": "Emergency services",
+      "parent_id": 59,
+      "description": "Include: Organised emergency response and rescue: ambulance service, fire brigade, emergency dispatch, rescue team. Exclude: Routine hospital care, generic public administration or nonemergency assistance.",
+      "retired": false
+    },
+    {
+      "id": 205,
+      "slug": "units",
+      "label": "Units",
+      "parent_id": 60,
+      "description": "Include: Standard measurement units: metre, kilogram, litre, degree Celsius, unit of measure. Exclude: Numerals alone, money units when currency meaning applies or military units.",
+      "retired": false
+    },
+    {
+      "id": 206,
+      "slug": "dimensions",
+      "label": "Dimensions",
+      "parent_id": 60,
+      "description": "Include: Measurable extent and dimensional properties: length, width, height, thickness, volume as measured quantity. Exclude: Abstract greatness, spatial direction or geometric shapes without measurement meaning.",
+      "retired": false
+    },
+    {
+      "id": 207,
+      "slug": "hues",
+      "label": "Hues",
+      "parent_id": 61,
+      "description": "Include: Specific colors and shades: red, navy blue, purple, turquoise, color tone. Exclude: Figurative colors, political color labels or dyes as substances.",
+      "retired": false
+    },
+    {
+      "id": 208,
+      "slug": "metals",
+      "label": "Metals",
+      "parent_id": 62,
+      "description": "Include: Metallic materials and alloys in material sense: steel, iron, copper, bronze. Exclude: Chemical elements as chemical entities, finished tools or money as currency.",
+      "retired": false
+    },
+    {
+      "id": 209,
+      "slug": "textiles",
+      "label": "Textiles",
+      "parent_id": 62,
+      "description": "Include: Woven, knitted and fiber-based materials: cotton fabric, silk cloth, wool, polyester textile. Exclude: Finished garments, plant species or fibers in biological sense.",
+      "retired": false
+    },
+    {
+      "id": 210,
+      "slug": "plastics",
+      "label": "Plastics",
+      "parent_id": 62,
+      "description": "Include: Synthetic polymer materials and plastics as material: polyethylene, PVC, plastic resin. Exclude: Finished plastic objects alone, generic flexibility or chemical reactions without material meaning.",
+      "retired": false
+    },
+    {
+      "id": 211,
+      "slug": "named_entities",
+      "label": "Named entities",
+      "description": "Include: identifiable named persons places organizations and works. Exclude: generic objects and concepts.",
+      "retired": false
+    },
+    {
+      "id": 212,
+      "slug": "people",
+      "label": "People",
+      "parent_id": 211,
+      "description": "Include: identifiable real individuals. Exclude: personal names without a specific referent.",
+      "retired": false
+    },
+    {
+      "id": 213,
+      "slug": "scientists",
+      "label": "Scientists",
+      "parent_id": 212,
+      "description": "Include: identified scientific researchers. Exclude: scientific concepts.",
+      "retired": false
+    },
+    {
+      "id": 214,
+      "slug": "political_figures",
+      "label": "Political figures",
+      "parent_id": 212,
+      "description": "Include: identified politicians and political leaders. Exclude: political offices.",
+      "retired": false
+    },
+    {
+      "id": 215,
+      "slug": "historical_figures",
+      "label": "Historical figures",
+      "parent_id": 212,
+      "description": "Include: identified persons of historical significance without a more specific role. Exclude: historical events.",
+      "retired": false
+    },
+    {
+      "id": 216,
+      "slug": "writers",
+      "label": "Writers",
+      "parent_id": 212,
+      "description": "Include: identified authors. Exclude: literary genres.",
+      "retired": false
+    },
+    {
+      "id": 217,
+      "slug": "artists",
+      "label": "Artists",
+      "parent_id": 212,
+      "description": "Include: identified visual artists. Exclude: art techniques.",
+      "retired": false
+    },
+    {
+      "id": 218,
+      "slug": "musicians",
+      "label": "Musicians",
+      "parent_id": 212,
+      "description": "Include: identified musical performers and composers. Exclude: musical instruments.",
+      "retired": false
+    },
+    {
+      "id": 219,
+      "slug": "athletes",
+      "label": "Athletes",
+      "parent_id": 212,
+      "description": "Include: identified sports competitors. Exclude: sports disciplines.",
+      "retired": false
+    },
+    {
+      "id": 220,
+      "slug": "philosophers",
+      "label": "Philosophers",
+      "parent_id": 212,
+      "description": "Include: identified philosophical thinkers. Exclude: philosophical doctrines.",
+      "retired": false
+    },
+    {
+      "id": 221,
+      "slug": "religious_figures",
+      "label": "Religious figures",
+      "parent_id": 212,
+      "description": "Include: identified religious leaders and teachers. Exclude: religious practices.",
+      "retired": false
+    },
+    {
+      "id": 222,
+      "slug": "actors",
+      "label": "Actors",
+      "parent_id": 212,
+      "description": "Include: identified dramatic performers. Exclude: acting techniques.",
+      "retired": false
+    },
+    {
+      "id": 223,
+      "slug": "fictional_characters",
+      "label": "Fictional characters",
+      "parent_id": 211,
+      "description": "Include: named characters in fiction. Exclude: real people and unnamed character types.",
+      "retired": false
+    },
+    {
+      "id": 224,
+      "slug": "named_places",
+      "label": "Named places",
+      "parent_id": 211,
+      "description": "Include: identifiable geographic locations. Exclude: generic geographic features.",
+      "retired": false
+    },
+    {
+      "id": 225,
+      "slug": "countries",
+      "label": "Countries",
+      "parent_id": 224,
+      "description": "Include: identified sovereign states. Exclude: generic political systems.",
+      "retired": false
+    },
+    {
+      "id": 226,
+      "slug": "cities",
+      "label": "Cities",
+      "parent_id": 224,
+      "description": "Include: identified cities. Exclude: generic urban features.",
+      "retired": false
+    },
+    {
+      "id": 227,
+      "slug": "organizations",
+      "label": "Organizations",
+      "parent_id": 211,
+      "description": "Include: named organized institutions. Exclude: generic institutional roles.",
+      "retired": false
+    },
+    {
+      "id": 228,
+      "slug": "companies",
+      "label": "Companies",
+      "parent_id": 227,
+      "description": "Include: named commercial enterprises. Exclude: generic business activities.",
+      "retired": false
+    },
+    {
+      "id": 229,
+      "slug": "brands",
+      "label": "Brands",
+      "parent_id": 211,
+      "description": "Include: commercial brand names. Exclude: generic product names.",
+      "retired": false
+    },
+    {
+      "id": 230,
+      "slug": "personal_names",
+      "label": "Personal names",
+      "parent_id": 211,
+      "description": "Include: given names and surnames without a specific referent. Exclude: identified individuals.",
+      "retired": false
+    },
+    {
+      "id": 231,
+      "slug": "named_works",
+      "label": "Named works",
+      "parent_id": 211,
+      "description": "Include: titles of identifiable creative works. Exclude: generic genres.",
+      "retired": false
+    },
+    {
+      "id": 232,
+      "slug": "mythological_figures",
+      "label": "Mythological figures",
+      "parent_id": 211,
+      "description": "Include: named beings in myth and legend. Exclude: ordinary fictional characters and real people.",
+      "retired": false
+    },
+    {
+      "id": 233,
+      "slug": "mathematicians",
+      "label": "Mathematicians",
+      "parent_id": 212,
+      "description": "Include: identified mathematical researchers. Exclude: mathematical concepts.",
+      "retired": false
+    },
+    {
+      "id": 234,
+      "slug": "physicians",
+      "label": "Physicians",
+      "parent_id": 212,
+      "description": "Include: identified medical practitioners. Exclude: medical professions generally.",
+      "retired": false
+    },
+    {
+      "id": 235,
+      "slug": "inventors",
+      "label": "Inventors",
+      "parent_id": 212,
+      "description": "Include: identified creators of inventions. Exclude: inventions themselves.",
+      "retired": false
+    },
+    {
+      "id": 236,
+      "slug": "monarchs",
+      "label": "Monarchs",
+      "parent_id": 212,
+      "description": "Include: identified kings queens and emperors. Exclude: royal titles.",
+      "retired": false
+    },
+    {
+      "id": 237,
+      "slug": "military_figures",
+      "label": "Military figures",
+      "parent_id": 212,
+      "description": "Include: identified military leaders. Exclude: military ranks.",
+      "retired": false
+    },
+    {
+      "id": 238,
+      "slug": "explorers",
+      "label": "Explorers",
+      "parent_id": 212,
+      "description": "Include: identified geographic explorers. Exclude: travel activities.",
+      "retired": false
+    },
+    {
+      "id": 239,
+      "slug": "directors",
+      "label": "Directors",
+      "parent_id": 212,
+      "description": "Include: identified film or theatre directors. Exclude: production roles.",
+      "retired": false
+    },
+    {
+      "id": 240,
+      "slug": "poets",
+      "label": "Poets",
+      "parent_id": 216,
+      "description": "Include: identified authors of poetry. Exclude: poems and poetic forms.",
+      "retired": false
+    },
+    {
+      "id": 241,
+      "slug": "composers",
+      "label": "Composers",
+      "parent_id": 218,
+      "description": "Include: identified composers of music. Exclude: musical compositions.",
+      "retired": false
+    },
+    {
+      "id": 242,
+      "slug": "chinese_surnames",
+      "label": "Chinese surnames",
+      "parent_id": 230,
+      "description": "Include: Chinese family names without individual referents. Exclude: identified people.",
+      "retired": false
+    },
+    {
+      "id": 243,
+      "slug": "foreign_surnames",
+      "label": "Foreign surnames",
+      "parent_id": 230,
+      "description": "Include: non-Chinese family names. Exclude: identified people.",
+      "retired": false
+    },
+    {
+      "id": 244,
+      "slug": "given_names",
+      "label": "Given names",
+      "parent_id": 230,
+      "description": "Include: personal given names without individual referents. Exclude: surnames.",
+      "retired": false
+    },
+    {
+      "id": 245,
+      "slug": "continents",
+      "label": "Continents",
+      "parent_id": 224,
+      "description": "Include: named continents. Exclude: generic landforms.",
+      "retired": false
+    },
+    {
+      "id": 246,
+      "slug": "provinces",
+      "label": "Provinces",
+      "parent_id": 224,
+      "description": "Include: named province-level divisions. Exclude: generic administration.",
+      "retired": false
+    },
+    {
+      "id": 247,
+      "slug": "prefectures",
+      "label": "Prefectures",
+      "parent_id": 224,
+      "description": "Include: named prefecture-level divisions. Exclude: generic administration.",
+      "retired": false
+    },
+    {
+      "id": 248,
+      "slug": "counties",
+      "label": "Counties",
+      "parent_id": 224,
+      "description": "Include: named county-level divisions. Exclude: generic administration.",
+      "retired": false
+    },
+    {
+      "id": 249,
+      "slug": "districts",
+      "label": "Districts",
+      "parent_id": 224,
+      "description": "Include: named districts. Exclude: generic neighborhoods.",
+      "retired": false
+    },
+    {
+      "id": 250,
+      "slug": "towns_villages",
+      "label": "Towns and villages",
+      "parent_id": 224,
+      "description": "Include: named towns and villages. Exclude: generic settlement types.",
+      "retired": false
+    },
+    {
+      "id": 251,
+      "slug": "historical_places",
+      "label": "Historical places",
+      "parent_id": 224,
+      "description": "Include: named locations primarily known historically. Exclude: current generic settlements.",
+      "retired": false
+    },
+    {
+      "id": 252,
+      "slug": "natural_landmarks",
+      "label": "Natural landmarks",
+      "parent_id": 224,
+      "description": "Include: named natural geographic features. Exclude: generic landform vocabulary.",
+      "retired": false
+    },
+    {
+      "id": 253,
+      "slug": "named_mountains",
+      "label": "Named mountains",
+      "parent_id": 252,
+      "description": "Include: individual mountains and ranges. Exclude: generic mountains.",
+      "retired": false
+    },
+    {
+      "id": 254,
+      "slug": "named_rivers",
+      "label": "Named rivers",
+      "parent_id": 252,
+      "description": "Include: individual rivers. Exclude: generic waterways.",
+      "retired": false
+    },
+    {
+      "id": 255,
+      "slug": "named_lakes",
+      "label": "Named lakes",
+      "parent_id": 252,
+      "description": "Include: individual lakes. Exclude: generic lakes.",
+      "retired": false
+    },
+    {
+      "id": 256,
+      "slug": "named_seas",
+      "label": "Named seas and oceans",
+      "parent_id": 252,
+      "description": "Include: individual seas and oceans. Exclude: generic marine features.",
+      "retired": false
+    },
+    {
+      "id": 257,
+      "slug": "named_islands",
+      "label": "Named islands",
+      "parent_id": 252,
+      "description": "Include: individual islands and archipelagos. Exclude: generic islands.",
+      "retired": false
+    },
+    {
+      "id": 258,
+      "slug": "named_deserts",
+      "label": "Named deserts",
+      "parent_id": 252,
+      "description": "Include: individual deserts. Exclude: generic desert terrain.",
+      "retired": false
+    },
+    {
+      "id": 259,
+      "slug": "government_agencies",
+      "label": "Government agencies",
+      "parent_id": 227,
+      "description": "Include: named public agencies. Exclude: generic government functions.",
+      "retired": false
+    },
+    {
+      "id": 260,
+      "slug": "international_organizations",
+      "label": "International organizations",
+      "parent_id": 227,
+      "description": "Include: named multinational institutions. Exclude: international relations concepts.",
+      "retired": false
+    },
+    {
+      "id": 261,
+      "slug": "political_parties",
+      "label": "Political parties",
+      "parent_id": 227,
+      "description": "Include: named political parties. Exclude: political ideologies.",
+      "retired": false
+    },
+    {
+      "id": 262,
+      "slug": "educational_institutions",
+      "label": "Educational institutions",
+      "parent_id": 227,
+      "description": "Include: named schools and universities. Exclude: schooling concepts.",
+      "retired": false
+    },
+    {
+      "id": 263,
+      "slug": "research_institutions",
+      "label": "Research institutions",
+      "parent_id": 227,
+      "description": "Include: named research organizations. Exclude: research methods.",
+      "retired": false
+    },
+    {
+      "id": 264,
+      "slug": "literary_works",
+      "label": "Literary works",
+      "parent_id": 231,
+      "description": "Include: named literary titles. Exclude: literary genres.",
+      "retired": false
+    },
+    {
+      "id": 265,
+      "slug": "films",
+      "label": "Films",
+      "parent_id": 231,
+      "description": "Include: named films. Exclude: cinema techniques.",
+      "retired": false
+    },
+    {
+      "id": 266,
+      "slug": "television_programmes",
+      "label": "Television programmes",
+      "parent_id": 231,
+      "description": "Include: named television programmes. Exclude: broadcasting techniques.",
+      "retired": false
+    },
+    {
+      "id": 267,
+      "slug": "musical_works",
+      "label": "Musical works",
+      "parent_id": 231,
+      "description": "Include: named musical compositions. Exclude: music theory.",
+      "retired": false
+    },
+    {
+      "id": 268,
+      "slug": "classical_texts",
+      "label": "Classical texts",
+      "parent_id": 231,
+      "description": "Include: named classical or canonical texts. Exclude: classical language terminology.",
+      "retired": false
+    },
+    {
+      "id": 269,
+      "slug": "mechanics",
+      "label": "Mechanics",
+      "parent_id": 47,
+      "description": "Include: forces motion and mechanical systems. Exclude: mechanical manufacturing.",
+      "retired": false
+    },
+    {
+      "id": 270,
+      "slug": "thermodynamics",
+      "label": "Thermodynamics",
+      "parent_id": 47,
+      "description": "Include: heat work entropy and energy transfer. Exclude: weather descriptions.",
+      "retired": false
+    },
+    {
+      "id": 271,
+      "slug": "acoustics",
+      "label": "Acoustics",
+      "parent_id": 47,
+      "description": "Include: physical sound and wave propagation. Exclude: music performance.",
+      "retired": false
+    },
+    {
+      "id": 272,
+      "slug": "magnetism",
+      "label": "Magnetism",
+      "parent_id": 47,
+      "description": "Include: magnetic fields and materials. Exclude: generic electrical appliances.",
+      "retired": false
+    },
+    {
+      "id": 273,
+      "slug": "electromagnetism",
+      "label": "Electromagnetism",
+      "parent_id": 47,
+      "description": "Include: coupled electric and magnetic phenomena. Exclude: electronic devices.",
+      "retired": false
+    },
+    {
+      "id": 274,
+      "slug": "quantum_physics",
+      "label": "Quantum physics",
+      "parent_id": 47,
+      "description": "Include: quantum states and phenomena. Exclude: classical mechanics.",
+      "retired": false
+    },
+    {
+      "id": 275,
+      "slug": "particle_physics",
+      "label": "Particle physics",
+      "parent_id": 47,
+      "description": "Include: elementary particles and interactions. Exclude: chemical elements.",
+      "retired": false
+    },
+    {
+      "id": 276,
+      "slug": "nuclear_physics",
+      "label": "Nuclear physics",
+      "parent_id": 47,
+      "description": "Include: atomic nuclei and nuclear reactions. Exclude: power plant operations.",
+      "retired": false
+    },
+    {
+      "id": 277,
+      "slug": "relativity",
+      "label": "Relativity",
+      "parent_id": 47,
+      "description": "Include: relativistic spacetime and gravitation. Exclude: everyday relative descriptions.",
+      "retired": false
+    },
+    {
+      "id": 278,
+      "slug": "fluid_dynamics",
+      "label": "Fluid dynamics",
+      "parent_id": 47,
+      "description": "Include: motion of fluids. Exclude: plumbing equipment.",
+      "retired": false
+    },
+    {
+      "id": 279,
+      "slug": "organic_chemistry",
+      "label": "Organic chemistry",
+      "parent_id": 48,
+      "description": "Include: carbon compound structures and reactions. Exclude: organisms.",
+      "retired": false
+    },
+    {
+      "id": 280,
+      "slug": "inorganic_chemistry",
+      "label": "Inorganic chemistry",
+      "parent_id": 48,
+      "description": "Include: inorganic compounds and reactions. Exclude: chemical elements alone.",
+      "retired": false
+    },
+    {
+      "id": 281,
+      "slug": "analytical_chemistry",
+      "label": "Analytical chemistry",
+      "parent_id": 48,
+      "description": "Include: chemical identification and measurement. Exclude: clinical diagnosis.",
+      "retired": false
+    },
+    {
+      "id": 282,
+      "slug": "physical_chemistry",
+      "label": "Physical chemistry",
+      "parent_id": 48,
+      "description": "Include: physical principles of chemical systems. Exclude: general physics.",
+      "retired": false
+    },
+    {
+      "id": 283,
+      "slug": "chemical_compounds",
+      "label": "Chemical compounds",
+      "parent_id": 48,
+      "description": "Include: identified chemical substances and compounds. Exclude: elements and finished products.",
+      "retired": false
+    },
+    {
+      "id": 284,
+      "slug": "chemical_reactions",
+      "label": "Chemical reactions",
+      "parent_id": 48,
+      "description": "Include: chemical transformations and mechanisms. Exclude: physical mixing.",
+      "retired": false
+    },
+    {
+      "id": 285,
+      "slug": "polymers",
+      "label": "Polymers",
+      "parent_id": 48,
+      "description": "Include: polymeric molecular substances. Exclude: finished plastic goods.",
+      "retired": false
+    },
+    {
+      "id": 286,
+      "slug": "cell_biology",
+      "label": "Cell biology",
+      "parent_id": 49,
+      "description": "Include: cell structure and cellular processes. Exclude: whole-organism anatomy.",
+      "retired": false
+    },
+    {
+      "id": 287,
+      "slug": "molecular_biology",
+      "label": "Molecular biology",
+      "parent_id": 49,
+      "description": "Include: molecular mechanisms of living systems. Exclude: generic chemistry.",
+      "retired": false
+    },
+    {
+      "id": 288,
+      "slug": "biochemistry",
+      "label": "Biochemistry",
+      "parent_id": 49,
+      "description": "Include: chemical processes and molecules in organisms. Exclude: generic chemical substances without biological context.",
+      "retired": false
+    },
+    {
+      "id": 289,
+      "slug": "evolution",
+      "label": "Evolution",
+      "parent_id": 49,
+      "description": "Include: biological evolutionary processes. Exclude: historical social change.",
+      "retired": false
+    },
+    {
+      "id": 290,
+      "slug": "ecology",
+      "label": "Ecology",
+      "parent_id": 49,
+      "description": "Include: organism-environment interactions. Exclude: pollution policy.",
+      "retired": false
+    },
+    {
+      "id": 291,
+      "slug": "taxonomy",
+      "label": "Biological taxonomy",
+      "parent_id": 49,
+      "description": "Include: scientific organism classification and nomenclature. Exclude: individual organism names.",
+      "retired": false
+    },
+    {
+      "id": 292,
+      "slug": "zoology",
+      "label": "Zoology",
+      "parent_id": 49,
+      "description": "Include: scientific study of animals. Exclude: individual animal names.",
+      "retired": false
+    },
+    {
+      "id": 293,
+      "slug": "botany",
+      "label": "Botany",
+      "parent_id": 49,
+      "description": "Include: scientific study of plants. Exclude: individual plant names.",
+      "retired": false
+    },
+    {
+      "id": 294,
+      "slug": "arachnids",
+      "label": "Arachnids",
+      "parent_id": 30,
+      "description": "Include: spiders scorpions and related animals. Exclude: insects.",
+      "retired": false
+    },
+    {
+      "id": 295,
+      "slug": "crustaceans",
+      "label": "Crustaceans",
+      "parent_id": 30,
+      "description": "Include: crabs shrimp and related animals. Exclude: prepared seafood.",
+      "retired": false
+    },
+    {
+      "id": 296,
+      "slug": "molluscs",
+      "label": "Molluscs",
+      "parent_id": 30,
+      "description": "Include: snails bivalves and cephalopods. Exclude: prepared seafood.",
+      "retired": false
+    },
+    {
+      "id": 297,
+      "slug": "freshwater_animals",
+      "label": "Freshwater animals",
+      "parent_id": 30,
+      "description": "Include: aquatic animals chiefly associated with fresh water. Exclude: marine species.",
+      "retired": false
+    },
+    {
+      "id": 298,
+      "slug": "animal_breeds",
+      "label": "Animal breeds",
+      "parent_id": 30,
+      "description": "Include: recognized domesticated animal breeds. Exclude: generic species.",
+      "retired": false
+    },
+    {
+      "id": 299,
+      "slug": "grasses",
+      "label": "Grasses",
+      "parent_id": 31,
+      "description": "Include: grass species and grass plants. Exclude: prepared grains.",
+      "retired": false
+    },
+    {
+      "id": 300,
+      "slug": "algae",
+      "label": "Algae",
+      "parent_id": 31,
+      "description": "Include: algal organisms. Exclude: prepared seaweed dishes.",
+      "retired": false
+    },
+    {
+      "id": 301,
+      "slug": "seeds",
+      "label": "Seeds",
+      "parent_id": 31,
+      "description": "Include: plant reproductive seeds. Exclude: processed food products.",
+      "retired": false
+    },
+    {
+      "id": 302,
+      "slug": "medicinal_plants",
+      "label": "Medicinal plants",
+      "parent_id": 31,
+      "description": "Include: plants explicitly identified for medicinal use. Exclude: prepared medicines.",
+      "retired": false
+    },
+    {
+      "id": 303,
+      "slug": "fungi",
+      "label": "Fungi",
+      "parent_id": 29,
+      "description": "Include: fungal organisms including mushrooms. Exclude: prepared mushroom dishes.",
+      "retired": false
+    },
+    {
+      "id": 304,
+      "slug": "earth_sciences",
+      "label": "Earth sciences",
+      "parent_id": 45,
+      "description": "Include: scientific study of Earth materials and processes. Exclude: administrative geography.",
+      "retired": false
+    },
+    {
+      "id": 305,
+      "slug": "atmospheric_science",
+      "label": "Atmospheric science",
+      "parent_id": 45,
+      "description": "Include: physical study of the atmosphere. Exclude: everyday weather descriptions.",
+      "retired": false
+    },
+    {
+      "id": 306,
+      "slug": "geology",
+      "label": "Geology",
+      "parent_id": 304,
+      "description": "Include: rock structures geological formations and processes. Exclude: generic landforms.",
+      "retired": false
+    },
+    {
+      "id": 307,
+      "slug": "mineralogy",
+      "label": "Mineralogy",
+      "parent_id": 304,
+      "description": "Include: mineral species and properties. Exclude: finished metal products.",
+      "retired": false
+    },
+    {
+      "id": 308,
+      "slug": "paleontology",
+      "label": "Paleontology",
+      "parent_id": 304,
+      "description": "Include: fossils and prehistoric life research. Exclude: living animal species.",
+      "retired": false
+    },
+    {
+      "id": 309,
+      "slug": "seismology",
+      "label": "Seismology",
+      "parent_id": 304,
+      "description": "Include: earthquake science and seismic waves. Exclude: disaster response.",
+      "retired": false
+    },
+    {
+      "id": 310,
+      "slug": "volcanology",
+      "label": "Volcanology",
+      "parent_id": 304,
+      "description": "Include: volcano science and eruptive processes. Exclude: named mountains.",
+      "retired": false
+    },
+    {
+      "id": 311,
+      "slug": "soil_science",
+      "label": "Soil science",
+      "parent_id": 304,
+      "description": "Include: soil composition classification and properties. Exclude: generic gardening.",
+      "retired": false
+    },
+    {
+      "id": 312,
+      "slug": "meteorology",
+      "label": "Meteorology",
+      "parent_id": 305,
+      "description": "Include: scientific weather observation and prediction. Exclude: everyday weather words.",
+      "retired": false
+    },
+    {
+      "id": 313,
+      "slug": "atmospheric_layers",
+      "label": "Atmospheric layers",
+      "parent_id": 305,
+      "description": "Include: named atmospheric strata. Exclude: generic altitude.",
+      "retired": false
+    },
+    {
+      "id": 314,
+      "slug": "constellations",
+      "label": "Constellations",
+      "parent_id": 179,
+      "description": "Include: recognized star constellations. Exclude: astrological signs.",
+      "retired": false
+    },
+    {
+      "id": 315,
+      "slug": "planets",
+      "label": "Planets",
+      "parent_id": 179,
+      "description": "Include: planetary bodies and planet types. Exclude: stars.",
+      "retired": false
+    },
+    {
+      "id": 316,
+      "slug": "stars",
+      "label": "Stars",
+      "parent_id": 179,
+      "description": "Include: stellar objects and types. Exclude: constellations.",
+      "retired": false
+    },
+    {
+      "id": 317,
+      "slug": "galaxies",
+      "label": "Galaxies",
+      "parent_id": 179,
+      "description": "Include: galactic objects and structures. Exclude: individual stars.",
+      "retired": false
+    },
+    {
+      "id": 318,
+      "slug": "celestial_phenomena",
+      "label": "Celestial phenomena",
+      "parent_id": 179,
+      "description": "Include: astronomical events and appearances. Exclude: ordinary weather.",
+      "retired": false
+    },
+    {
+      "id": 319,
+      "slug": "space_exploration",
+      "label": "Space exploration",
+      "parent_id": 179,
+      "description": "Include: space missions and exploration activities. Exclude: astronomical objects.",
+      "retired": false
+    },
+    {
+      "id": 320,
+      "slug": "algebra",
+      "label": "Algebra",
+      "parent_id": 46,
+      "description": "Include: algebraic structures expressions and equations. Exclude: basic arithmetic.",
+      "retired": false
+    },
+    {
+      "id": 321,
+      "slug": "calculus",
+      "label": "Calculus",
+      "parent_id": 46,
+      "description": "Include: derivatives integrals and limits. Exclude: generic calculation.",
+      "retired": false
+    },
+    {
+      "id": 322,
+      "slug": "trigonometry",
+      "label": "Trigonometry",
+      "parent_id": 46,
+      "description": "Include: trigonometric functions and relations. Exclude: generic shapes.",
+      "retired": false
+    },
+    {
+      "id": 323,
+      "slug": "probability",
+      "label": "Probability",
+      "parent_id": 46,
+      "description": "Include: mathematical chance and random events. Exclude: everyday uncertainty.",
+      "retired": false
+    },
+    {
+      "id": 324,
+      "slug": "number_theory",
+      "label": "Number theory",
+      "parent_id": 46,
+      "description": "Include: integers and their theoretical properties. Exclude: ordinary numerals.",
+      "retired": false
+    },
+    {
+      "id": 325,
+      "slug": "mathematical_analysis",
+      "label": "Mathematical analysis",
+      "parent_id": 46,
+      "description": "Include: rigorous analysis of functions and spaces. Exclude: generic analysis.",
+      "retired": false
+    },
+    {
+      "id": 326,
+      "slug": "discrete_mathematics",
+      "label": "Discrete mathematics",
+      "parent_id": 46,
+      "description": "Include: combinatorics graphs and discrete structures. Exclude: computer hardware.",
+      "retired": false
+    },
+    {
+      "id": 327,
+      "slug": "mathematical_notation",
+      "label": "Mathematical notation",
+      "parent_id": 46,
+      "description": "Include: mathematical symbols and notation. Exclude: ordinary punctuation.",
+      "retired": false
+    },
+    {
+      "id": 328,
+      "slug": "anatomy",
+      "label": "Anatomy",
+      "parent_id": 25,
+      "description": "Include: technical anatomical structures and study. Exclude: everyday body-part terms.",
+      "retired": false
+    },
+    {
+      "id": 329,
+      "slug": "pathology",
+      "label": "Pathology",
+      "parent_id": 25,
+      "description": "Include: disease mechanisms and tissue abnormalities. Exclude: generic symptoms.",
+      "retired": false
+    },
+    {
+      "id": 330,
+      "slug": "diagnostics",
+      "label": "Diagnostics",
+      "parent_id": 25,
+      "description": "Include: clinical diagnostic methods and findings. Exclude: generic examination activities.",
+      "retired": false
+    },
+    {
+      "id": 331,
+      "slug": "epidemiology",
+      "label": "Epidemiology",
+      "parent_id": 25,
+      "description": "Include: disease distribution and epidemiological methods. Exclude: individual clinical symptoms.",
+      "retired": false
+    },
+    {
+      "id": 332,
+      "slug": "immunology",
+      "label": "Immunology",
+      "parent_id": 25,
+      "description": "Include: immune mechanisms and disorders. Exclude: generic infection terms.",
+      "retired": false
+    },
+    {
+      "id": 333,
+      "slug": "neurology",
+      "label": "Neurology",
+      "parent_id": 25,
+      "description": "Include: clinical nervous-system medicine. Exclude: general psychology.",
+      "retired": false
+    },
+    {
+      "id": 334,
+      "slug": "cardiology",
+      "label": "Cardiology",
+      "parent_id": 25,
+      "description": "Include: clinical heart medicine. Exclude: generic heart anatomy.",
+      "retired": false
+    },
+    {
+      "id": 335,
+      "slug": "oncology",
+      "label": "Oncology",
+      "parent_id": 25,
+      "description": "Include: cancer medicine and treatment. Exclude: generic tumours without clinical context.",
+      "retired": false
+    },
+    {
+      "id": 336,
+      "slug": "dermatology",
+      "label": "Dermatology",
+      "parent_id": 25,
+      "description": "Include: clinical skin medicine. Exclude: cosmetic skincare.",
+      "retired": false
+    },
+    {
+      "id": 337,
+      "slug": "ophthalmology",
+      "label": "Ophthalmology",
+      "parent_id": 25,
+      "description": "Include: clinical eye medicine. Exclude: optical instruments.",
+      "retired": false
+    },
+    {
+      "id": 338,
+      "slug": "psychiatry",
+      "label": "Psychiatry",
+      "parent_id": 25,
+      "description": "Include: medical mental disorder diagnosis and treatment. Exclude: everyday emotions.",
+      "retired": false
+    },
+    {
+      "id": 339,
+      "slug": "paediatrics",
+      "label": "Paediatrics",
+      "parent_id": 25,
+      "description": "Include: clinical child medicine. Exclude: parenting.",
+      "retired": false
+    },
+    {
+      "id": 340,
+      "slug": "obstetrics",
+      "label": "Obstetrics",
+      "parent_id": 25,
+      "description": "Include: pregnancy and childbirth medicine. Exclude: generic family relationships.",
+      "retired": false
+    },
+    {
+      "id": 341,
+      "slug": "gynaecology",
+      "label": "Gynaecology",
+      "parent_id": 25,
+      "description": "Include: clinical female reproductive medicine. Exclude: generic anatomy.",
+      "retired": false
+    },
+    {
+      "id": 342,
+      "slug": "pharmacology",
+      "label": "Pharmacology",
+      "parent_id": 25,
+      "description": "Include: drug actions and therapeutic substances. Exclude: generic retail goods.",
+      "retired": false
+    },
+    {
+      "id": 343,
+      "slug": "traditional_chinese_medicine",
+      "label": "Traditional Chinese medicine",
+      "parent_id": 25,
+      "description": "Include: traditional Chinese medical theories and therapies. Exclude: modern clinical medicine without TCM context.",
+      "retired": false
+    },
+    {
+      "id": 344,
+      "slug": "nursing",
+      "label": "Nursing",
+      "parent_id": 25,
+      "description": "Include: professional patient care practices. Exclude: generic occupations.",
+      "retired": false
+    },
+    {
+      "id": 345,
+      "slug": "medical_equipment",
+      "label": "Medical equipment",
+      "parent_id": 25,
+      "description": "Include: clinical instruments and equipment. Exclude: generic electronics.",
+      "retired": false
+    },
+    {
+      "id": 346,
+      "slug": "rehabilitation",
+      "label": "Rehabilitation",
+      "parent_id": 25,
+      "description": "Include: therapeutic restoration of function. Exclude: ordinary exercise.",
+      "retired": false
+    },
+    {
+      "id": 347,
+      "slug": "public_health",
+      "label": "Public health",
+      "parent_id": 25,
+      "description": "Include: population health interventions and systems. Exclude: individual medical treatment.",
+      "retired": false
+    },
+    {
+      "id": 348,
+      "slug": "antibiotics",
+      "label": "Antibiotics",
+      "parent_id": 342,
+      "description": "Include: antibacterial drug substances and classes. Exclude: general infection vocabulary.",
+      "retired": false
+    },
+    {
+      "id": 349,
+      "slug": "vaccines",
+      "label": "Vaccines",
+      "parent_id": 342,
+      "description": "Include: immunizing preparations and vaccine types. Exclude: generic injection tools.",
+      "retired": false
+    },
+    {
+      "id": 350,
+      "slug": "drug_administration",
+      "label": "Drug administration",
+      "parent_id": 342,
+      "description": "Include: routes dosing and administration of medicines. Exclude: generic medication names.",
+      "retired": false
+    },
+    {
+      "id": 351,
+      "slug": "acupuncture",
+      "label": "Acupuncture",
+      "parent_id": 343,
+      "description": "Include: needle-based traditional treatment and points. Exclude: generic needles.",
+      "retired": false
+    },
+    {
+      "id": 352,
+      "slug": "moxibustion",
+      "label": "Moxibustion",
+      "parent_id": 343,
+      "description": "Include: moxa-based therapeutic methods. Exclude: generic heating.",
+      "retired": false
+    },
+    {
+      "id": 353,
+      "slug": "herbal_medicine",
+      "label": "Herbal medicine",
+      "parent_id": 343,
+      "description": "Include: traditional medicinal herbal preparations. Exclude: ordinary plants.",
+      "retired": false
+    },
+    {
+      "id": 354,
+      "slug": "medicinal_formulas",
+      "label": "Medicinal formulas",
+      "parent_id": 343,
+      "description": "Include: named traditional medicinal prescriptions. Exclude: individual generic substances.",
+      "retired": false
+    },
+    {
+      "id": 355,
+      "slug": "meridians",
+      "label": "Meridians",
+      "parent_id": 343,
+      "description": "Include: traditional channels and associated concepts. Exclude: modern anatomy.",
+      "retired": false
+    },
+    {
+      "id": 356,
+      "slug": "traditional_diagnosis",
+      "label": "Traditional diagnosis",
+      "parent_id": 343,
+      "description": "Include: TCM diagnostic theories and techniques. Exclude: modern diagnostic procedures.",
+      "retired": false
+    },
+    {
+      "id": 357,
+      "slug": "infectious_diseases",
+      "label": "Infectious diseases",
+      "parent_id": 128,
+      "description": "Include: identified infectious illnesses. Exclude: microorganism names.",
+      "retired": false
+    },
+    {
+      "id": 358,
+      "slug": "genetic_disorders",
+      "label": "Genetic disorders",
+      "parent_id": 128,
+      "description": "Include: identified inherited and genetic disorders. Exclude: general genetics.",
+      "retired": false
+    },
+    {
+      "id": 359,
+      "slug": "cardiovascular_diseases",
+      "label": "Cardiovascular diseases",
+      "parent_id": 128,
+      "description": "Include: identified heart and vascular diseases. Exclude: cardiology procedures.",
+      "retired": false
+    },
+    {
+      "id": 360,
+      "slug": "respiratory_diseases",
+      "label": "Respiratory diseases",
+      "parent_id": 128,
+      "description": "Include: identified respiratory illnesses. Exclude: generic respiratory anatomy.",
+      "retired": false
+    },
+    {
+      "id": 361,
+      "slug": "neurological_disorders",
+      "label": "Neurological disorders",
+      "parent_id": 128,
+      "description": "Include: identified nervous-system disorders. Exclude: neurology procedures.",
+      "retired": false
+    },
+    {
+      "id": 362,
+      "slug": "mechanical_engineering",
+      "label": "Mechanical engineering",
+      "parent_id": 170,
+      "description": "Include: design and engineering of mechanical systems. Exclude: generic tools.",
+      "retired": false
+    },
+    {
+      "id": 363,
+      "slug": "electrical_engineering",
+      "label": "Electrical engineering",
+      "parent_id": 170,
+      "description": "Include: engineering of electrical systems. Exclude: physical electricity concepts.",
+      "retired": false
+    },
+    {
+      "id": 364,
+      "slug": "civil_engineering",
+      "label": "Civil engineering",
+      "parent_id": 170,
+      "description": "Include: engineering of infrastructure and structures. Exclude: generic buildings.",
+      "retired": false
+    },
+    {
+      "id": 365,
+      "slug": "chemical_engineering",
+      "label": "Chemical engineering",
+      "parent_id": 170,
+      "description": "Include: industrial chemical process engineering. Exclude: chemical theory.",
+      "retired": false
+    },
+    {
+      "id": 366,
+      "slug": "aerospace_engineering",
+      "label": "Aerospace engineering",
+      "parent_id": 170,
+      "description": "Include: aircraft and spacecraft engineering. Exclude: air travel.",
+      "retired": false
+    },
+    {
+      "id": 367,
+      "slug": "automotive_engineering",
+      "label": "Automotive engineering",
+      "parent_id": 170,
+      "description": "Include: vehicle engineering and design. Exclude: road travel.",
+      "retired": false
+    },
+    {
+      "id": 368,
+      "slug": "semiconductors",
+      "label": "Semiconductors",
+      "parent_id": 169,
+      "description": "Include: semiconductor materials and devices. Exclude: generic metals.",
+      "retired": false
+    },
+    {
+      "id": 369,
+      "slug": "electronic_components",
+      "label": "Electronic components",
+      "parent_id": 169,
+      "description": "Include: individual electronic circuit components. Exclude: complete consumer appliances.",
+      "retired": false
+    },
+    {
+      "id": 370,
+      "slug": "electrical_circuits",
+      "label": "Electrical circuits",
+      "parent_id": 169,
+      "description": "Include: circuit structures and operation. Exclude: generic power supply services.",
+      "retired": false
+    },
+    {
+      "id": 371,
+      "slug": "sensors",
+      "label": "Sensors",
+      "parent_id": 169,
+      "description": "Include: devices detecting physical quantities. Exclude: generic measurement units.",
+      "retired": false
+    },
+    {
+      "id": 372,
+      "slug": "operating_systems",
+      "label": "Operating systems",
+      "parent_id": 43,
+      "description": "Include: operating system concepts and components. Exclude: generic applications.",
+      "retired": false
+    },
+    {
+      "id": 373,
+      "slug": "databases",
+      "label": "Databases",
+      "parent_id": 43,
+      "description": "Include: data management systems and concepts. Exclude: generic records.",
+      "retired": false
+    },
+    {
+      "id": 374,
+      "slug": "algorithms",
+      "label": "Algorithms",
+      "parent_id": 43,
+      "description": "Include: computational algorithms and methods. Exclude: generic procedures.",
+      "retired": false
+    },
+    {
+      "id": 375,
+      "slug": "data_structures",
+      "label": "Data structures",
+      "parent_id": 43,
+      "description": "Include: computational data organization. Exclude: physical storage equipment.",
+      "retired": false
+    },
+    {
+      "id": 376,
+      "slug": "computer_graphics",
+      "label": "Computer graphics",
+      "parent_id": 43,
+      "description": "Include: computer-generated graphical techniques. Exclude: traditional visual art.",
+      "retired": false
+    },
+    {
+      "id": 377,
+      "slug": "distributed_systems",
+      "label": "Distributed systems",
+      "parent_id": 43,
+      "description": "Include: distributed computation and coordination. Exclude: generic communication.",
+      "retired": false
+    },
+    {
+      "id": 378,
+      "slug": "data_storage",
+      "label": "Data storage",
+      "parent_id": 43,
+      "description": "Include: digital storage systems and formats. Exclude: physical household storage.",
+      "retired": false
+    },
+    {
+      "id": 379,
+      "slug": "cryptography",
+      "label": "Cryptography",
+      "parent_id": 175,
+      "description": "Include: cryptographic primitives and protocols. Exclude: generic secrecy.",
+      "retired": false
+    },
+    {
+      "id": 380,
+      "slug": "authentication",
+      "label": "Authentication",
+      "parent_id": 175,
+      "description": "Include: verification of digital identity. Exclude: ordinary identity documents.",
+      "retired": false
+    },
+    {
+      "id": 381,
+      "slug": "access_control",
+      "label": "Access control",
+      "parent_id": 175,
+      "description": "Include: digital authorization and permissions. Exclude: generic physical entry.",
+      "retired": false
+    },
+    {
+      "id": 382,
+      "slug": "telecommunications",
+      "label": "Telecommunications",
+      "parent_id": 42,
+      "description": "Include: remote electronic communication systems. Exclude: ordinary correspondence.",
+      "retired": false
+    },
+    {
+      "id": 383,
+      "slug": "robotics",
+      "label": "Robotics",
+      "parent_id": 42,
+      "description": "Include: robot design and operation. Exclude: generic machines.",
+      "retired": false
+    },
+    {
+      "id": 384,
+      "slug": "radio_communication",
+      "label": "Radio communication",
+      "parent_id": 382,
+      "description": "Include: radio transmission and reception. Exclude: broadcast content.",
+      "retired": false
+    },
+    {
+      "id": 385,
+      "slug": "mobile_communication",
+      "label": "Mobile communication",
+      "parent_id": 382,
+      "description": "Include: cellular communications technology. Exclude: generic mobile devices.",
+      "retired": false
+    },
+    {
+      "id": 386,
+      "slug": "satellite_communication",
+      "label": "Satellite communication",
+      "parent_id": 382,
+      "description": "Include: satellite-based communications. Exclude: space exploration.",
+      "retired": false
+    },
+    {
+      "id": 387,
+      "slug": "signal_processing",
+      "label": "Signal processing",
+      "parent_id": 382,
+      "description": "Include: technical processing of communication signals. Exclude: generic signals.",
+      "retired": false
+    },
+    {
+      "id": 388,
+      "slug": "machine_learning",
+      "label": "Machine learning",
+      "parent_id": 174,
+      "description": "Include: statistical learning methods. Exclude: ordinary human learning.",
+      "retired": false
+    },
+    {
+      "id": 389,
+      "slug": "neural_networks",
+      "label": "Neural networks",
+      "parent_id": 174,
+      "description": "Include: computational neural models. Exclude: biological nerves.",
+      "retired": false
+    },
+    {
+      "id": 390,
+      "slug": "natural_language_processing",
+      "label": "Natural language processing",
+      "parent_id": 174,
+      "description": "Include: computational language analysis. Exclude: general linguistics.",
+      "retired": false
+    },
+    {
+      "id": 391,
+      "slug": "renewable_energy",
+      "label": "Renewable energy",
+      "parent_id": 95,
+      "description": "Include: renewable energy technologies and sources. Exclude: generic weather phenomena.",
+      "retired": false
+    },
+    {
+      "id": 392,
+      "slug": "fossil_fuels",
+      "label": "Fossil fuels",
+      "parent_id": 95,
+      "description": "Include: coal oil and gas as fuels. Exclude: generic minerals.",
+      "retired": false
+    },
+    {
+      "id": 393,
+      "slug": "nuclear_energy",
+      "label": "Nuclear energy",
+      "parent_id": 95,
+      "description": "Include: nuclear power technologies and operations. Exclude: nuclear physics theory.",
+      "retired": false
+    },
+    {
+      "id": 394,
+      "slug": "power_generation",
+      "label": "Power generation",
+      "parent_id": 95,
+      "description": "Include: electricity generation systems. Exclude: generic electrical appliances.",
+      "retired": false
+    },
+    {
+      "id": 395,
+      "slug": "machining",
+      "label": "Machining",
+      "parent_id": 94,
+      "description": "Include: industrial cutting and shaping processes. Exclude: ordinary kitchen cutting.",
+      "retired": false
+    },
+    {
+      "id": 396,
+      "slug": "welding",
+      "label": "Welding",
+      "parent_id": 94,
+      "description": "Include: joining materials by welding. Exclude: generic adhesive joining.",
+      "retired": false
+    },
+    {
+      "id": 397,
+      "slug": "industrial_equipment",
+      "label": "Industrial equipment",
+      "parent_id": 94,
+      "description": "Include: industrial production machinery. Exclude: household appliances.",
+      "retired": false
+    },
+    {
+      "id": 398,
+      "slug": "automation",
+      "label": "Automation",
+      "parent_id": 94,
+      "description": "Include: industrial automated control and production. Exclude: generic automatic behavior.",
+      "retired": false
+    },
+    {
+      "id": 399,
+      "slug": "quality_control",
+      "label": "Quality control",
+      "parent_id": 94,
+      "description": "Include: production quality inspection and assurance. Exclude: general quality descriptions.",
+      "retired": false
+    },
+    {
+      "id": 400,
+      "slug": "economics",
+      "label": "Economics",
+      "description": "Include: economic theory and economic systems. Exclude: personal shopping and generic business.",
+      "retired": false
+    },
+    {
+      "id": 401,
+      "slug": "macroeconomics",
+      "label": "Macroeconomics",
+      "parent_id": 400,
+      "description": "Include: aggregate economic theory. Exclude: individual firm behavior.",
+      "retired": false
+    },
+    {
+      "id": 402,
+      "slug": "microeconomics",
+      "label": "Microeconomics",
+      "parent_id": 400,
+      "description": "Include: individual market and consumer theory. Exclude: aggregate indicators.",
+      "retired": false
+    },
+    {
+      "id": 403,
+      "slug": "economic_indicators",
+      "label": "Economic indicators",
+      "parent_id": 400,
+      "description": "Include: measures of economic performance. Exclude: generic measurements.",
+      "retired": false
+    },
+    {
+      "id": 404,
+      "slug": "economic_policy",
+      "label": "Economic policy",
+      "parent_id": 400,
+      "description": "Include: policy directed at economic outcomes. Exclude: generic politics.",
+      "retired": false
+    },
+    {
+      "id": 405,
+      "slug": "labour_economics",
+      "label": "Labour economics",
+      "parent_id": 400,
+      "description": "Include: labour markets and economic employment theory. Exclude: job titles.",
+      "retired": false
+    },
+    {
+      "id": 406,
+      "slug": "development_economics",
+      "label": "Development economics",
+      "parent_id": 400,
+      "description": "Include: economic development theory and processes. Exclude: generic growth.",
+      "retired": false
+    },
+    {
+      "id": 407,
+      "slug": "accounting",
+      "label": "Accounting",
+      "parent_id": 8,
+      "description": "Include: bookkeeping financial statements and accounting concepts. Exclude: generic counting.",
+      "retired": false
+    },
+    {
+      "id": 408,
+      "slug": "taxation",
+      "label": "Taxation",
+      "parent_id": 8,
+      "description": "Include: tax liabilities rates and financial tax concepts. Exclude: generic government services.",
+      "retired": false
+    },
+    {
+      "id": 409,
+      "slug": "securities",
+      "label": "Securities",
+      "parent_id": 8,
+      "description": "Include: financial securities and instruments. Exclude: generic investments.",
+      "retired": false
+    },
+    {
+      "id": 410,
+      "slug": "stock_markets",
+      "label": "Stock markets",
+      "parent_id": 8,
+      "description": "Include: equity trading and market concepts. Exclude: generic business.",
+      "retired": false
+    },
+    {
+      "id": 411,
+      "slug": "bonds",
+      "label": "Bonds",
+      "parent_id": 8,
+      "description": "Include: debt securities and bond terms. Exclude: generic debts.",
+      "retired": false
+    },
+    {
+      "id": 412,
+      "slug": "derivatives",
+      "label": "Derivatives",
+      "parent_id": 8,
+      "description": "Include: financial derivatives and contracts. Exclude: mathematical derivatives.",
+      "retired": false
+    },
+    {
+      "id": 413,
+      "slug": "foreign_exchange",
+      "label": "Foreign exchange",
+      "parent_id": 8,
+      "description": "Include: currency trading and exchange markets. Exclude: ordinary cash payments.",
+      "retired": false
+    },
+    {
+      "id": 414,
+      "slug": "entrepreneurship",
+      "label": "Entrepreneurship",
+      "parent_id": 9,
+      "description": "Include: business formation and venture creation. Exclude: generic work.",
+      "retired": false
+    },
+    {
+      "id": 415,
+      "slug": "corporate_governance",
+      "label": "Corporate governance",
+      "parent_id": 9,
+      "description": "Include: corporate oversight and governance structures. Exclude: generic management.",
+      "retired": false
+    },
+    {
+      "id": 416,
+      "slug": "logistics",
+      "label": "Logistics",
+      "parent_id": 9,
+      "description": "Include: commercial movement and storage of goods. Exclude: personal travel.",
+      "retired": false
+    },
+    {
+      "id": 417,
+      "slug": "supply_chains",
+      "label": "Supply chains",
+      "parent_id": 9,
+      "description": "Include: production and distribution networks. Exclude: generic chains.",
+      "retired": false
+    },
+    {
+      "id": 418,
+      "slug": "international_commerce",
+      "label": "International commerce",
+      "parent_id": 9,
+      "description": "Include: cross-border trade operations. Exclude: international diplomacy.",
+      "retired": false
+    },
+    {
+      "id": 419,
+      "slug": "e_commerce",
+      "label": "E-commerce",
+      "parent_id": 9,
+      "description": "Include: online commercial operations. Exclude: consumer shopping alone.",
+      "retired": false
+    },
+    {
+      "id": 420,
+      "slug": "civil_law",
+      "label": "Civil law",
+      "parent_id": 50,
+      "description": "Include: noncriminal civil legal rules. Exclude: criminal offenses.",
+      "retired": false
+    },
+    {
+      "id": 421,
+      "slug": "commercial_law",
+      "label": "Commercial law",
+      "parent_id": 50,
+      "description": "Include: business and commercial legal rules. Exclude: ordinary business.",
+      "retired": false
+    },
+    {
+      "id": 422,
+      "slug": "constitutional_law",
+      "label": "Constitutional law",
+      "parent_id": 50,
+      "description": "Include: constitutional legal principles. Exclude: generic government.",
+      "retired": false
+    },
+    {
+      "id": 423,
+      "slug": "administrative_law",
+      "label": "Administrative law",
+      "parent_id": 50,
+      "description": "Include: legal rules governing public administration. Exclude: generic public services.",
+      "retired": false
+    },
+    {
+      "id": 424,
+      "slug": "international_law",
+      "label": "International law",
+      "parent_id": 50,
+      "description": "Include: legal rules between states. Exclude: generic diplomacy.",
+      "retired": false
+    },
+    {
+      "id": 425,
+      "slug": "intellectual_property",
+      "label": "Intellectual property",
+      "parent_id": 50,
+      "description": "Include: patents copyright and trademark rights. Exclude: generic creative works.",
+      "retired": false
+    },
+    {
+      "id": 426,
+      "slug": "contracts",
+      "label": "Contracts",
+      "parent_id": 50,
+      "description": "Include: legal contractual rights and obligations. Exclude: ordinary agreements without legal context.",
+      "retired": false
+    },
+    {
+      "id": 427,
+      "slug": "property_law",
+      "label": "Property law",
+      "parent_id": 50,
+      "description": "Include: legal property rights and interests. Exclude: generic possessions.",
+      "retired": false
+    },
+    {
+      "id": 428,
+      "slug": "family_law",
+      "label": "Family law",
+      "parent_id": 50,
+      "description": "Include: legal family relationships and proceedings. Exclude: ordinary family terms.",
+      "retired": false
+    },
+    {
+      "id": 429,
+      "slug": "public_administration",
+      "label": "Public administration",
+      "parent_id": 51,
+      "description": "Include: administrative governance functions. Exclude: generic organizations.",
+      "retired": false
+    },
+    {
+      "id": 430,
+      "slug": "legislation",
+      "label": "Legislation",
+      "parent_id": 51,
+      "description": "Include: lawmaking processes and legislative instruments. Exclude: generic legal concepts.",
+      "retired": false
+    },
+    {
+      "id": 431,
+      "slug": "diplomacy",
+      "label": "Diplomacy",
+      "parent_id": 51,
+      "description": "Include: formal diplomatic practices and roles. Exclude: ordinary negotiation.",
+      "retired": false
+    },
+    {
+      "id": 432,
+      "slug": "political_ideologies",
+      "label": "Political ideologies",
+      "parent_id": 52,
+      "description": "Include: political doctrines and ideological systems. Exclude: generic opinions.",
+      "retired": false
+    },
+    {
+      "id": 433,
+      "slug": "political_systems",
+      "label": "Political systems",
+      "parent_id": 52,
+      "description": "Include: forms of political organization and rule. Exclude: individual political figures.",
+      "retired": false
+    },
+    {
+      "id": 434,
+      "slug": "political_movements",
+      "label": "Political movements",
+      "parent_id": 52,
+      "description": "Include: organized political campaigns and movements. Exclude: generic social activities.",
+      "retired": false
+    },
+    {
+      "id": 435,
+      "slug": "demography",
+      "label": "Demography",
+      "parent_id": 58,
+      "description": "Include: population structure and change. Exclude: individual people.",
+      "retired": false
+    },
+    {
+      "id": 436,
+      "slug": "sociology",
+      "label": "Sociology",
+      "parent_id": 58,
+      "description": "Include: scientific study of society. Exclude: ordinary social interactions.",
+      "retired": false
+    },
+    {
+      "id": 437,
+      "slug": "anthropology",
+      "label": "Anthropology",
+      "parent_id": 58,
+      "description": "Include: scientific study of human cultures. Exclude: generic customs.",
+      "retired": false
+    },
+    {
+      "id": 438,
+      "slug": "migration",
+      "label": "Migration",
+      "parent_id": 58,
+      "description": "Include: human population movement and settlement. Exclude: tourism.",
+      "retired": false
+    },
+    {
+      "id": 439,
+      "slug": "social_welfare",
+      "label": "Social welfare",
+      "parent_id": 58,
+      "description": "Include: social assistance and welfare systems. Exclude: generic charity.",
+      "retired": false
+    },
+    {
+      "id": 440,
+      "slug": "chinese_history",
+      "label": "Chinese history",
+      "parent_id": 56,
+      "description": "Include: historical Chinese institutions and periods. Exclude: modern Chinese culture.",
+      "retired": false
+    },
+    {
+      "id": 441,
+      "slug": "world_history",
+      "label": "World history",
+      "parent_id": 56,
+      "description": "Include: historical non-Chinese societies and periods. Exclude: modern geography.",
+      "retired": false
+    },
+    {
+      "id": 442,
+      "slug": "dynasties",
+      "label": "Dynasties",
+      "parent_id": 440,
+      "description": "Include: identified dynastic regimes and periods. Exclude: individual monarchs.",
+      "retired": false
+    },
+    {
+      "id": 443,
+      "slug": "imperial_administration",
+      "label": "Imperial administration",
+      "parent_id": 440,
+      "description": "Include: historical Chinese imperial offices and administration. Exclude: modern government.",
+      "retired": false
+    },
+    {
+      "id": 444,
+      "slug": "imperial_examinations",
+      "label": "Imperial examinations",
+      "parent_id": 440,
+      "description": "Include: historical Chinese civil service examination institutions. Exclude: modern schooling.",
+      "retired": false
+    },
+    {
+      "id": 445,
+      "slug": "historical_titles",
+      "label": "Historical titles",
+      "parent_id": 440,
+      "description": "Include: historical ranks titles and honorific offices. Exclude: identified title holders.",
+      "retired": false
+    },
+    {
+      "id": 446,
+      "slug": "military_ranks",
+      "label": "Military ranks",
+      "parent_id": 53,
+      "description": "Include: military rank titles and grades. Exclude: identified military personnel.",
+      "retired": false
+    },
+    {
+      "id": 447,
+      "slug": "military_organization",
+      "label": "Military organization",
+      "parent_id": 53,
+      "description": "Include: military units and command structures. Exclude: generic organizations.",
+      "retired": false
+    },
+    {
+      "id": 448,
+      "slug": "military_equipment",
+      "label": "Military equipment",
+      "parent_id": 53,
+      "description": "Include: military-specific equipment and weapon terminology. Exclude: generic tools.",
+      "retired": false
+    },
+    {
+      "id": 449,
+      "slug": "military_strategy",
+      "label": "Military strategy",
+      "parent_id": 53,
+      "description": "Include: military tactics and strategic concepts. Exclude: generic planning.",
+      "retired": false
+    },
+    {
+      "id": 450,
+      "slug": "naval_forces",
+      "label": "Naval forces",
+      "parent_id": 53,
+      "description": "Include: military maritime forces and operations. Exclude: commercial shipping.",
+      "retired": false
+    },
+    {
+      "id": 451,
+      "slug": "air_forces",
+      "label": "Air forces",
+      "parent_id": 53,
+      "description": "Include: military aviation forces and operations. Exclude: civil air travel.",
+      "retired": false
+    },
+    {
+      "id": 452,
+      "slug": "buddhism",
+      "label": "Buddhism",
+      "parent_id": 54,
+      "description": "Include: Buddhist doctrines institutions and terms. Exclude: generic religious practices.",
+      "retired": false
+    },
+    {
+      "id": 453,
+      "slug": "taoism",
+      "label": "Taoism",
+      "parent_id": 54,
+      "description": "Include: Taoist religious doctrines and practices. Exclude: generic Chinese philosophy.",
+      "retired": false
+    },
+    {
+      "id": 454,
+      "slug": "christianity",
+      "label": "Christianity",
+      "parent_id": 54,
+      "description": "Include: Christian doctrines rites and institutions. Exclude: generic religious practices.",
+      "retired": false
+    },
+    {
+      "id": 455,
+      "slug": "islam",
+      "label": "Islam",
+      "parent_id": 54,
+      "description": "Include: Islamic doctrines rites and institutions. Exclude: generic religious practices.",
+      "retired": false
+    },
+    {
+      "id": 456,
+      "slug": "judaism",
+      "label": "Judaism",
+      "parent_id": 54,
+      "description": "Include: Jewish religious doctrines rites and institutions. Exclude: generic religious practices.",
+      "retired": false
+    },
+    {
+      "id": 457,
+      "slug": "hinduism",
+      "label": "Hinduism",
+      "parent_id": 54,
+      "description": "Include: Hindu religious doctrines rites and institutions. Exclude: generic religious practices.",
+      "retired": false
+    },
+    {
+      "id": 458,
+      "slug": "folk_religion",
+      "label": "Folk religion",
+      "parent_id": 54,
+      "description": "Include: popular religious beliefs and worship practices. Exclude: generic folklore.",
+      "retired": false
+    },
+    {
+      "id": 459,
+      "slug": "buddhist_schools",
+      "label": "Buddhist schools",
+      "parent_id": 452,
+      "description": "Include: named Buddhist traditions and doctrinal schools. Exclude: generic educational schools.",
+      "retired": false
+    },
+    {
+      "id": 460,
+      "slug": "buddhist_scriptures",
+      "label": "Buddhist scriptures",
+      "parent_id": 452,
+      "description": "Include: canonical Buddhist texts and textual terminology. Exclude: generic literature.",
+      "retired": false
+    },
+    {
+      "id": 461,
+      "slug": "buddhist_philosophy",
+      "label": "Buddhist philosophy",
+      "parent_id": 452,
+      "description": "Include: Buddhist philosophical doctrines and concepts. Exclude: generic philosophical terms.",
+      "retired": false
+    },
+    {
+      "id": 462,
+      "slug": "chinese_philosophy",
+      "label": "Chinese philosophy",
+      "parent_id": 55,
+      "description": "Include: Chinese philosophical schools and ideas. Exclude: generic Chinese customs.",
+      "retired": false
+    },
+    {
+      "id": 463,
+      "slug": "confucianism",
+      "label": "Confucianism",
+      "parent_id": 462,
+      "description": "Include: Confucian doctrines and concepts. Exclude: identified philosophers.",
+      "retired": false
+    },
+    {
+      "id": 464,
+      "slug": "legalism",
+      "label": "Legalism",
+      "parent_id": 462,
+      "description": "Include: Chinese Legalist philosophical doctrine. Exclude: modern legal terminology.",
+      "retired": false
+    },
+    {
+      "id": 465,
+      "slug": "mohism",
+      "label": "Mohism",
+      "parent_id": 462,
+      "description": "Include: Mohist philosophical doctrine. Exclude: identified philosophers.",
+      "retired": false
+    },
+    {
+      "id": 466,
+      "slug": "mythology",
+      "label": "Mythology",
+      "parent_id": 57,
+      "description": "Include: mythic narratives and supernatural traditions. Exclude: identified fictional characters.",
+      "retired": false
+    },
+    {
+      "id": 467,
+      "slug": "chinese_zodiac",
+      "label": "Chinese zodiac",
+      "parent_id": 57,
+      "description": "Include: traditional zodiac signs and cycle. Exclude: ordinary animal names.",
+      "retired": false
+    },
+    {
+      "id": 468,
+      "slug": "traditional_calendar",
+      "label": "Traditional calendar",
+      "parent_id": 57,
+      "description": "Include: traditional calendrical systems. Exclude: modern dates.",
+      "retired": false
+    },
+    {
+      "id": 469,
+      "slug": "solar_terms",
+      "label": "Solar terms",
+      "parent_id": 57,
+      "description": "Include: traditional twenty-four solar terms. Exclude: generic weather.",
+      "retired": false
+    },
+    {
+      "id": 470,
+      "slug": "divination",
+      "label": "Divination",
+      "parent_id": 57,
+      "description": "Include: traditional divinatory practices and concepts. Exclude: scientific prediction.",
+      "retired": false
+    },
+    {
+      "id": 471,
+      "slug": "classical_chinese_literature",
+      "label": "Classical Chinese literature",
+      "parent_id": 17,
+      "description": "Include: classical Chinese literary genres and concepts. Exclude: individual named works.",
+      "retired": false
+    },
+    {
+      "id": 472,
+      "slug": "literary_criticism",
+      "label": "Literary criticism",
+      "parent_id": 17,
+      "description": "Include: critical interpretation and literary theory. Exclude: ordinary opinions.",
+      "retired": false
+    },
+    {
+      "id": 473,
+      "slug": "essays",
+      "label": "Essays",
+      "parent_id": 17,
+      "description": "Include: essay forms and terminology. Exclude: individual named works.",
+      "retired": false
+    },
+    {
+      "id": 474,
+      "slug": "drama",
+      "label": "Drama",
+      "parent_id": 17,
+      "description": "Include: dramatic literary forms. Exclude: stage equipment.",
+      "retired": false
+    },
+    {
+      "id": 475,
+      "slug": "linguistics",
+      "label": "Linguistics",
+      "parent_id": 16,
+      "description": "Include: scientific language analysis and terminology. Exclude: ordinary language use.",
+      "retired": false
+    },
+    {
+      "id": 476,
+      "slug": "chinese_language",
+      "label": "Chinese language",
+      "parent_id": 16,
+      "description": "Include: Chinese language varieties and language-specific concepts. Exclude: ordinary Chinese vocabulary.",
+      "retired": false
+    },
+    {
+      "id": 477,
+      "slug": "languages",
+      "label": "Languages",
+      "parent_id": 16,
+      "description": "Include: names and families of languages. Exclude: regional usage qualifiers.",
+      "retired": false
+    },
+    {
+      "id": 478,
+      "slug": "historical_linguistics",
+      "label": "Historical linguistics",
+      "parent_id": 475,
+      "description": "Include: language change and historical reconstruction. Exclude: general history.",
+      "retired": false
+    },
+    {
+      "id": 479,
+      "slug": "morphology",
+      "label": "Morphology",
+      "parent_id": 475,
+      "description": "Include: word structure and morphological processes. Exclude: ordinary word meanings.",
+      "retired": false
+    },
+    {
+      "id": 480,
+      "slug": "syntax",
+      "label": "Syntax",
+      "parent_id": 475,
+      "description": "Include: sentence structure and syntactic relations. Exclude: generic grammar labels.",
+      "retired": false
+    },
+    {
+      "id": 481,
+      "slug": "semantics",
+      "label": "Semantics",
+      "parent_id": 475,
+      "description": "Include: linguistic meaning and semantic relations. Exclude: ordinary definitions.",
+      "retired": false
+    },
+    {
+      "id": 482,
+      "slug": "pragmatics",
+      "label": "Pragmatics",
+      "parent_id": 475,
+      "description": "Include: contextual language interpretation. Exclude: generic social interaction.",
+      "retired": false
+    },
+    {
+      "id": 483,
+      "slug": "phonology",
+      "label": "Phonology",
+      "parent_id": 475,
+      "description": "Include: sound systems and phonological processes. Exclude: physical acoustics.",
+      "retired": false
+    },
+    {
+      "id": 484,
+      "slug": "lexicography",
+      "label": "Lexicography",
+      "parent_id": 475,
+      "description": "Include: dictionary compilation and lexical reference. Exclude: ordinary dictionary entries.",
+      "retired": false
+    },
+    {
+      "id": 485,
+      "slug": "chinese_characters",
+      "label": "Chinese characters",
+      "parent_id": 108,
+      "description": "Include: character structure and script terminology. Exclude: ordinary words written in Hanzi.",
+      "retired": false
+    },
+    {
+      "id": 486,
+      "slug": "orthography",
+      "label": "Orthography",
+      "parent_id": 108,
+      "description": "Include: writing conventions and spelling. Exclude: generic writing actions.",
+      "retired": false
+    },
+    {
+      "id": 487,
+      "slug": "punctuation",
+      "label": "Punctuation",
+      "parent_id": 108,
+      "description": "Include: punctuation marks and conventions. Exclude: mathematical symbols.",
+      "retired": false
+    },
+    {
+      "id": 488,
+      "slug": "romanization",
+      "label": "Romanization",
+      "parent_id": 108,
+      "description": "Include: Latin-script transcription systems. Exclude: ordinary Latin words.",
+      "retired": false
+    },
+    {
+      "id": 489,
+      "slug": "sculpture",
+      "label": "Sculpture",
+      "parent_id": 18,
+      "description": "Include: sculptural forms and techniques. Exclude: generic stone materials.",
+      "retired": false
+    },
+    {
+      "id": 490,
+      "slug": "calligraphy",
+      "label": "Calligraphy",
+      "parent_id": 18,
+      "description": "Include: artistic writing techniques and styles. Exclude: ordinary handwriting.",
+      "retired": false
+    },
+    {
+      "id": 491,
+      "slug": "photography",
+      "label": "Photography",
+      "parent_id": 18,
+      "description": "Include: photographic techniques and equipment. Exclude: generic images.",
+      "retired": false
+    },
+    {
+      "id": 492,
+      "slug": "design",
+      "label": "Design",
+      "parent_id": 18,
+      "description": "Include: visual and applied design concepts. Exclude: generic planning.",
+      "retired": false
+    },
+    {
+      "id": 493,
+      "slug": "decorative_arts",
+      "label": "Decorative arts",
+      "parent_id": 18,
+      "description": "Include: ornamental craft and art forms. Exclude: generic decoration.",
+      "retired": false
+    },
+    {
+      "id": 494,
+      "slug": "music_theory",
+      "label": "Music theory",
+      "parent_id": 19,
+      "description": "Include: musical structure harmony and rhythm concepts. Exclude: ordinary sound.",
+      "retired": false
+    },
+    {
+      "id": 495,
+      "slug": "musical_genres",
+      "label": "Musical genres",
+      "parent_id": 19,
+      "description": "Include: recognized styles and genres of music. Exclude: individual musical works.",
+      "retired": false
+    },
+    {
+      "id": 496,
+      "slug": "composition",
+      "label": "Composition",
+      "parent_id": 19,
+      "description": "Include: musical composition processes. Exclude: identified composers.",
+      "retired": false
+    },
+    {
+      "id": 497,
+      "slug": "musical_notation",
+      "label": "Musical notation",
+      "parent_id": 19,
+      "description": "Include: written musical symbols and systems. Exclude: ordinary punctuation.",
+      "retired": false
+    },
+    {
+      "id": 498,
+      "slug": "orchestras",
+      "label": "Orchestras",
+      "parent_id": 19,
+      "description": "Include: orchestral ensembles and roles. Exclude: individual instruments.",
+      "retired": false
+    },
+    {
+      "id": 499,
+      "slug": "chinese_opera",
+      "label": "Chinese opera",
+      "parent_id": 113,
+      "description": "Include: traditional Chinese operatic forms and techniques. Exclude: Western opera.",
+      "retired": false
+    },
+    {
+      "id": 500,
+      "slug": "western_opera",
+      "label": "Western opera",
+      "parent_id": 113,
+      "description": "Include: Western operatic forms and techniques. Exclude: Chinese opera.",
+      "retired": false
+    },
+    {
+      "id": 501,
+      "slug": "stage_production",
+      "label": "Stage production",
+      "parent_id": 113,
+      "description": "Include: theatrical staging and technical production. Exclude: literary drama.",
+      "retired": false
+    },
+    {
+      "id": 502,
+      "slug": "animation",
+      "label": "Animation",
+      "parent_id": 20,
+      "description": "Include: animated media production and forms. Exclude: generic movement.",
+      "retired": false
+    },
+    {
+      "id": 503,
+      "slug": "television",
+      "label": "Television",
+      "parent_id": 20,
+      "description": "Include: television media and production. Exclude: named programmes.",
+      "retired": false
+    },
+    {
+      "id": 504,
+      "slug": "broadcasting",
+      "label": "Broadcasting",
+      "parent_id": 20,
+      "description": "Include: radio and television broadcasting operations. Exclude: telecommunications infrastructure.",
+      "retired": false
+    },
+    {
+      "id": 505,
+      "slug": "cinematography",
+      "label": "Cinematography",
+      "parent_id": 20,
+      "description": "Include: film camera and visual production techniques. Exclude: named films.",
+      "retired": false
+    },
+    {
+      "id": 506,
+      "slug": "publishing",
+      "label": "Publishing",
+      "parent_id": 20,
+      "description": "Include: publication processes and industry. Exclude: individual literary works.",
+      "retired": false
+    },
+    {
+      "id": 507,
+      "slug": "printing",
+      "label": "Printing",
+      "parent_id": 506,
+      "description": "Include: printing processes and equipment. Exclude: ordinary handwriting.",
+      "retired": false
+    },
+    {
+      "id": 508,
+      "slug": "typography",
+      "label": "Typography",
+      "parent_id": 506,
+      "description": "Include: type design and typesetting. Exclude: ordinary handwriting.",
+      "retired": false
+    },
+    {
+      "id": 509,
+      "slug": "chinese_chess",
+      "label": "Chinese chess",
+      "parent_id": 122,
+      "description": "Include: xiangqi pieces rules and play. Exclude: international chess.",
+      "retired": false
+    },
+    {
+      "id": 510,
+      "slug": "go_game",
+      "label": "Go",
+      "parent_id": 122,
+      "description": "Include: weiqi pieces rules and play. Exclude: generic movement.",
+      "retired": false
+    },
+    {
+      "id": 511,
+      "slug": "international_chess",
+      "label": "International chess",
+      "parent_id": 122,
+      "description": "Include: chess pieces rules and play. Exclude: Chinese chess.",
+      "retired": false
+    },
+    {
+      "id": 512,
+      "slug": "mahjong",
+      "label": "Mahjong",
+      "parent_id": 122,
+      "description": "Include: mahjong tiles rules and play. Exclude: generic games.",
+      "retired": false
+    },
+    {
+      "id": 513,
+      "slug": "football",
+      "label": "Football",
+      "parent_id": 120,
+      "description": "Include: association football play and terminology. Exclude: other football codes.",
+      "retired": false
+    },
+    {
+      "id": 514,
+      "slug": "basketball",
+      "label": "Basketball",
+      "parent_id": 120,
+      "description": "Include: basketball play and terminology. Exclude: generic balls.",
+      "retired": false
+    },
+    {
+      "id": 515,
+      "slug": "baseball",
+      "label": "Baseball",
+      "parent_id": 120,
+      "description": "Include: baseball play and terminology. Exclude: generic bats.",
+      "retired": false
+    },
+    {
+      "id": 516,
+      "slug": "volleyball",
+      "label": "Volleyball",
+      "parent_id": 120,
+      "description": "Include: volleyball play and terminology. Exclude: generic nets.",
+      "retired": false
+    },
+    {
+      "id": 517,
+      "slug": "tennis",
+      "label": "Tennis",
+      "parent_id": 120,
+      "description": "Include: tennis play and terminology. Exclude: table tennis.",
+      "retired": false
+    },
+    {
+      "id": 518,
+      "slug": "badminton",
+      "label": "Badminton",
+      "parent_id": 120,
+      "description": "Include: badminton play and terminology. Exclude: tennis.",
+      "retired": false
+    },
+    {
+      "id": 519,
+      "slug": "table_tennis",
+      "label": "Table tennis",
+      "parent_id": 120,
+      "description": "Include: table tennis play and terminology. Exclude: tennis.",
+      "retired": false
+    },
+    {
+      "id": 520,
+      "slug": "golf",
+      "label": "Golf",
+      "parent_id": 120,
+      "description": "Include: golf play and terminology. Exclude: generic clubs.",
+      "retired": false
+    },
+    {
+      "id": 521,
+      "slug": "athletics",
+      "label": "Athletics",
+      "parent_id": 22,
+      "description": "Include: track and field disciplines. Exclude: generic exercise.",
+      "retired": false
+    },
+    {
+      "id": 522,
+      "slug": "gymnastics",
+      "label": "Gymnastics",
+      "parent_id": 22,
+      "description": "Include: gymnastic disciplines and techniques. Exclude: generic exercise.",
+      "retired": false
+    },
+    {
+      "id": 523,
+      "slug": "swimming",
+      "label": "Swimming",
+      "parent_id": 22,
+      "description": "Include: competitive swimming disciplines and techniques. Exclude: ordinary bathing.",
+      "retired": false
+    },
+    {
+      "id": 524,
+      "slug": "diving",
+      "label": "Diving",
+      "parent_id": 22,
+      "description": "Include: sport diving disciplines and techniques. Exclude: generic underwater activity.",
+      "retired": false
+    },
+    {
+      "id": 525,
+      "slug": "cycling",
+      "label": "Cycling",
+      "parent_id": 22,
+      "description": "Include: competitive cycling disciplines and techniques. Exclude: ordinary bicycle transport.",
+      "retired": false
+    },
+    {
+      "id": 526,
+      "slug": "winter_sports",
+      "label": "Winter sports",
+      "parent_id": 22,
+      "description": "Include: snow and ice sporting disciplines. Exclude: generic winter weather.",
+      "retired": false
+    },
+    {
+      "id": 527,
+      "slug": "seafood",
+      "label": "Seafood",
+      "parent_id": 70,
+      "description": "Include: edible aquatic food products. Exclude: living aquatic animals.",
+      "retired": false
+    },
+    {
+      "id": 528,
+      "slug": "mushrooms_food",
+      "label": "Mushrooms as food",
+      "parent_id": 3,
+      "description": "Include: edible mushrooms as ingredients. Exclude: fungal taxonomy.",
+      "retired": false
+    },
+    {
+      "id": 529,
+      "slug": "nuts",
+      "label": "Nuts",
+      "parent_id": 3,
+      "description": "Include: edible nuts and nut products. Exclude: generic seeds.",
+      "retired": false
+    },
+    {
+      "id": 530,
+      "slug": "legumes",
+      "label": "Legumes",
+      "parent_id": 3,
+      "description": "Include: edible beans peas and pulses. Exclude: living plant taxonomy.",
+      "retired": false
+    },
+    {
+      "id": 531,
+      "slug": "noodles",
+      "label": "Noodles",
+      "parent_id": 3,
+      "description": "Include: noodle food products and dishes. Exclude: generic grains.",
+      "retired": false
+    },
+    {
+      "id": 532,
+      "slug": "tea",
+      "label": "Tea",
+      "parent_id": 72,
+      "description": "Include: tea beverages and tea products. Exclude: living tea plants.",
+      "retired": false
+    },
+    {
+      "id": 533,
+      "slug": "coffee",
+      "label": "Coffee",
+      "parent_id": 72,
+      "description": "Include: coffee beverages and products. Exclude: living coffee plants.",
+      "retired": false
+    },
+    {
+      "id": 534,
+      "slug": "alcoholic_beverages",
+      "label": "Alcoholic beverages",
+      "parent_id": 72,
+      "description": "Include: alcoholic drinks and drink types. Exclude: industrial alcohol.",
+      "retired": false
+    },
+    {
+      "id": 535,
+      "slug": "baking",
+      "label": "Baking",
+      "parent_id": 77,
+      "description": "Include: oven-based food preparation. Exclude: generic heating.",
+      "retired": false
+    },
+    {
+      "id": 536,
+      "slug": "fermentation",
+      "label": "Fermentation",
+      "parent_id": 77,
+      "description": "Include: food fermentation methods. Exclude: general biochemical fermentation.",
+      "retired": false
+    },
+    {
+      "id": 537,
+      "slug": "maritime_transport",
+      "label": "Maritime transport",
+      "parent_id": 2,
+      "description": "Include: waterborne passenger and freight transport. Exclude: naval operations.",
+      "retired": false
+    },
+    {
+      "id": 538,
+      "slug": "navigation",
+      "label": "Navigation",
+      "parent_id": 2,
+      "description": "Include: route finding and navigational techniques. Exclude: generic directions.",
+      "retired": false
+    },
+    {
+      "id": 539,
+      "slug": "automotive_components",
+      "label": "Automotive components",
+      "parent_id": 2,
+      "description": "Include: road vehicle parts and systems. Exclude: generic machinery.",
+      "retired": false
+    },
+    {
+      "id": 540,
+      "slug": "traffic_regulations",
+      "label": "Traffic regulations",
+      "parent_id": 2,
+      "description": "Include: road traffic rules and signs. Exclude: generic legal rules.",
+      "retired": false
+    },
+    {
+      "id": 541,
+      "slug": "architecture",
+      "label": "Architecture",
+      "parent_id": 38,
+      "description": "Include: architectural styles and design concepts. Exclude: individual named buildings.",
+      "retired": false
+    },
+    {
+      "id": 542,
+      "slug": "construction",
+      "label": "Construction",
+      "parent_id": 38,
+      "description": "Include: building construction techniques and operations. Exclude: generic engineering.",
+      "retired": false
+    },
+    {
+      "id": 543,
+      "slug": "building_materials",
+      "label": "Building materials",
+      "parent_id": 38,
+      "description": "Include: materials explicitly used in construction. Exclude: generic materials.",
+      "retired": false
+    },
+    {
+      "id": 544,
+      "slug": "infrastructure",
+      "label": "Infrastructure",
+      "parent_id": 38,
+      "description": "Include: physical public infrastructure systems. Exclude: generic public services.",
+      "retired": false
+    },
+    {
+      "id": 545,
+      "slug": "horticulture",
+      "label": "Horticulture",
+      "parent_id": 12,
+      "description": "Include: cultivation of garden and commercial plants. Exclude: individual plant names.",
+      "retired": false
+    },
+    {
+      "id": 546,
+      "slug": "forestry",
+      "label": "Forestry",
+      "parent_id": 12,
+      "description": "Include: forest cultivation and management. Exclude: individual tree names.",
+      "retired": false
+    },
+    {
+      "id": 547,
+      "slug": "fisheries",
+      "label": "Fisheries",
+      "parent_id": 12,
+      "description": "Include: commercial fishing and aquatic cultivation. Exclude: individual fish names.",
+      "retired": false
+    },
+    {
+      "id": 548,
+      "slug": "irrigation",
+      "label": "Irrigation",
+      "parent_id": 12,
+      "description": "Include: agricultural water delivery methods. Exclude: generic plumbing.",
+      "retired": false
+    },
+    {
+      "id": 549,
+      "slug": "agricultural_machinery",
+      "label": "Agricultural machinery",
+      "parent_id": 12,
+      "description": "Include: machines for agricultural work. Exclude: generic machinery.",
+      "retired": false
+    },
+    {
+      "id": 550,
+      "slug": "accessories",
+      "label": "Accessories",
+      "parent_id": 39,
+      "description": "Include: wearable fashion accessories. Exclude: generic tools.",
+      "retired": false
+    },
+    {
+      "id": 551,
+      "slug": "jewellery",
+      "label": "Jewellery",
+      "parent_id": 39,
+      "description": "Include: ornamental wearable jewellery. Exclude: raw precious metals.",
+      "retired": false
+    },
+    {
+      "id": 552,
+      "slug": "traditional_clothing",
+      "label": "Traditional clothing",
+      "parent_id": 39,
+      "description": "Include: historically or culturally distinctive garments. Exclude: generic clothing.",
+      "retired": false
+    },
+    {
+      "id": 553,
+      "slug": "cosmetics",
+      "label": "Cosmetics",
+      "parent_id": 40,
+      "description": "Include: makeup products and application. Exclude: clinical dermatology.",
+      "retired": false
+    },
+    {
+      "id": 554,
+      "slug": "skincare",
+      "label": "Skincare",
+      "parent_id": 40,
+      "description": "Include: nonclinical skin care products and routines. Exclude: clinical skin treatment.",
+      "retired": false
+    },
+    {
+      "id": 555,
+      "slug": "hairdressing",
+      "label": "Hairdressing",
+      "parent_id": 40,
+      "description": "Include: hair styling and grooming techniques. Exclude: generic hair anatomy.",
+      "retired": false
+    },
+    {
+      "id": 556,
+      "slug": "wind",
+      "label": "Wind",
+      "parent_id": 32,
+      "description": "Include: wind types and wind phenomena. Exclude: fluid dynamics theory.",
+      "retired": false
+    },
+    {
+      "id": 557,
+      "slug": "clouds",
+      "label": "Clouds",
+      "parent_id": 32,
+      "description": "Include: cloud types and cloud appearances. Exclude: computing cloud services.",
+      "retired": false
+    },
+    {
+      "id": 558,
+      "slug": "storms",
+      "label": "Storms",
+      "parent_id": 32,
+      "description": "Include: storm types and weather events. Exclude: generic disaster response.",
+      "retired": false
+    },
+    {
+      "id": 559,
+      "slug": "household_tools",
+      "label": "Household tools",
+      "parent_id": 37,
+      "description": "Include: tools for household tasks. Exclude: industrial machinery.",
+      "retired": false
+    },
+    {
+      "id": 560,
+      "slug": "plumbing",
+      "label": "Plumbing",
+      "parent_id": 37,
+      "description": "Include: domestic water pipes and fixtures. Exclude: agricultural irrigation.",
+      "retired": false
+    },
+    {
+      "id": 561,
+      "slug": "household_maintenance",
+      "label": "Household maintenance",
+      "parent_id": 37,
+      "description": "Include: repair and upkeep of homes. Exclude: industrial construction.",
+      "retired": false
+    },
+    {
+      "id": 562,
+      "slug": "kinship",
+      "label": "Kinship",
+      "parent_id": 13,
+      "description": "Include: family relationship and kinship terms. Exclude: generic social relationships.",
+      "retired": false
+    },
+    {
+      "id": 563,
+      "slug": "romantic_relationships",
+      "label": "Romantic relationships",
+      "parent_id": 14,
+      "description": "Include: romantic partnership and courtship concepts. Exclude: generic friendship.",
+      "retired": false
+    },
+    {
+      "id": 564,
+      "slug": "interpersonal_conflict",
+      "label": "Interpersonal conflict",
+      "parent_id": 14,
+      "description": "Include: conflict between individuals. Exclude: military conflict.",
+      "retired": false
+    },
+    {
+      "id": 565,
+      "slug": "calendar",
+      "label": "Calendar",
+      "parent_id": 35,
+      "description": "Include: calendar dates and calendrical concepts. Exclude: traditional Chinese calendar specifically.",
+      "retired": false
+    },
+    {
+      "id": 566,
+      "slug": "chronology",
+      "label": "Chronology",
+      "parent_id": 35,
+      "description": "Include: ordering and dating events. Exclude: generic time duration.",
+      "retired": false
+    },
+    {
+      "id": 567,
+      "slug": "seasons",
+      "label": "Seasons",
+      "parent_id": 35,
+      "description": "Include: annual seasonal periods. Exclude: weather phenomena.",
+      "retired": false
+    },
+    {
+      "id": 568,
+      "slug": "distance",
+      "label": "Distance",
+      "parent_id": 60,
+      "description": "Include: measurement of length and distance. Exclude: generic directions.",
+      "retired": false
+    },
+    {
+      "id": 569,
+      "slug": "mass",
+      "label": "Mass",
+      "parent_id": 60,
+      "description": "Include: measurement of mass and weight. Exclude: generic heavy descriptions.",
+      "retired": false
+    },
+    {
+      "id": 570,
+      "slug": "volume",
+      "label": "Volume",
+      "parent_id": 60,
+      "description": "Include: measurement of capacity and volume. Exclude: audio loudness.",
+      "retired": false
+    },
+    {
+      "id": 571,
+      "slug": "area",
+      "label": "Area",
+      "parent_id": 60,
+      "description": "Include: measurement of surface extent. Exclude: generic locations.",
+      "retired": false
+    },
+    {
+      "id": 572,
+      "slug": "speed",
+      "label": "Speed",
+      "parent_id": 60,
+      "description": "Include: measurement of rate of motion. Exclude: generic quickness.",
+      "retired": false
+    },
+    {
+      "id": 573,
+      "slug": "pressure",
+      "label": "Pressure",
+      "parent_id": 60,
+      "description": "Include: measurement of physical pressure. Exclude: psychological stress.",
+      "retired": false
+    }
+  ],
+  "grammar_catalogue_sha256": "22943dc8f921fdab1cf767bc3bf888f6fd252aae1278ba4ecb39755c3f860478",
+  "source_snapshots": [
+    {
+      "id": 1,
+      "kind": "cc_cedict",
+      "filename": "cedict_ts.u8",
+      "sha256": "3d4a85e30279b300a012ebcf3679d597e263b1c7073fd68f5665a3fd5c58ee23",
+      "attribution": "CC-CEDICT community; MDBG; CEDICT copyright Paul Andrew Denisowski (1997, 1998). See db-gen/data/ATTRIBUTION.md.",
+      "license": "CC-BY-SA-4.0",
+      "upstream_reference": "https://cc-cedict.org/; MDBG publication 2026-11-29T02:31:55Z",
+      "record_count": 125492,
+      "license_status": "approved"
+    },
+    {
+      "id": 2,
+      "kind": "proverbs",
+      "filename": "chinese_proverbs.csv",
+      "sha256": "94b026d39616c9f10a3176b9b52f193531dea7965f35369c817e18a14db40d0a",
+      "attribution": "William Scarborough (1875); Wikisource contributors, revision 2680361; project-owner-supplied English translations. See PROVERBS-NOTICE.md.",
+      "license": "CC-BY-SA-4.0 dataset; underlying historical texts public domain",
+      "upstream_reference": "https://archive.org/details/cu31924023892981; https://zh.wikisource.org/w/index.php?title=增廣昔時賢文&oldid=2680361",
+      "record_count": 3036,
+      "license_status": "approved"
+    },
+    {
+      "id": 3,
+      "kind": "idioms",
+      "filename": "成语及俗语词典.json",
+      "sha256": "f607e63e624dd961eee877eecb8670b2daeaee30d4a3b21c8e54c4ba0bfb33f5",
+      "attribution": "Project-owner-supplied idiom and saying dataset; original record source links retained in raw input. Attribution and rights require review.",
+      "license": "Unverified; redistribution of derived content is not approved",
+      "upstream_reference": "Source links in original JSON records",
+      "record_count": 30310,
+      "license_status": "unverified"
+    },
+    {
+      "id": 4,
+      "kind": "historical_classification",
+      "filename": "classifications/cc-cedict-2026-10-26-classified.json",
+      "sha256": "c934f3b7b11fd42e13b890d0c21da46a082111e7ac30df3d7dab59a8b0030847",
+      "attribution": "Zipeek historical deterministic classification export of CC-CEDICT; editorial suggestions only. See classifications/manifest.json.",
+      "license": "CC-BY-SA-4.0 declared in historical manifest; redistribution review pending",
+      "upstream_reference": "October source SHA-256 3d8967fe566bc23a74f8ba008d38ac83269a8c7550bd7dc48218fc9bdf284885; taxonomy v2",
+      "record_count": 199699,
+      "license_status": "unverified"
+    },
+    {
+      "id": 5,
+      "kind": "hsk",
+      "filename": "hsk-complete-a66fd30.json",
+      "sha256": "fc474be223d2196b13bfc7c13e10054f1793c2f840eb1287dfc9620fa0d507d2",
+      "attribution": "jelleverheyen/hsk-vocabulary; MIT notice copyright (c) 2023 Yanis Zafirópulos; upstream dictionary credits retained in HSK-SOURCE-README.txt.",
+      "license": "MIT; retain upstream CC-CEDICT CC-BY-SA-4.0 provenance",
+      "upstream_reference": "https://github.com/jelleverheyen/hsk-vocabulary/tree/a66fd30b9580da2c2af7eb19e4b9d8099a29c061",
+      "record_count": 11494,
+      "license_status": "approved"
+    }
+  ],
+  "grammar_pattern_ids": [
+    0,
+    1,
+    2,
+    3,
+    8,
+    9,
+    10,
+    11,
+    12,
+    16,
+    17,
+    18,
+    19,
+    20,
+    24,
+    25,
+    26,
+    27,
+    28,
+    32,
+    33,
+    34,
+    35,
+    36,
+    40,
+    41,
+    42,
+    43,
+    44,
+    48,
+    49,
+    50,
+    51,
+    52,
+    56,
+    57,
+    58,
+    59,
+    60,
+    64,
+    65,
+    66,
+    67,
+    68,
+    72,
+    73,
+    74,
+    75,
+    76,
+    80,
+    81,
+    82,
+    83,
+    84,
+    88,
+    89,
+    90,
+    91,
+    92,
+    96,
+    97,
+    98,
+    99,
+    100,
+    104,
+    105,
+    106,
+    107,
+    108,
+    112,
+    113,
+    114,
+    115,
+    116,
+    120,
+    121,
+    122,
+    123,
+    124,
+    128,
+    129,
+    130,
+    131,
+    132,
+    136,
+    137,
+    138,
+    139,
+    140,
+    144,
+    145,
+    146,
+    147,
+    148,
+    152,
+    153,
+    154,
+    155,
+    156,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    192,
+    193,
+    194,
+    195,
+    196,
+    197,
+    200,
+    201,
+    202,
+    203,
+    204,
+    205,
+    208,
+    210,
+    212,
+    216,
+    217,
+    224,
+    232,
+    233,
+    234,
+    235,
+    236,
+    237,
+    240,
+    241,
+    242,
+    243,
+    244,
+    245,
+    248,
+    249,
+    250,
+    251,
+    252,
+    253,
+    256,
+    257,
+    258,
+    259,
+    260,
+    261,
+    264,
+    265,
+    266,
+    267,
+    268,
+    269,
+    272,
+    273,
+    274,
+    275,
+    276,
+    277,
+    280,
+    281,
+    282,
+    283,
+    284,
+    285,
+    288,
+    289,
+    290,
+    291,
+    292,
+    293,
+    296,
+    297,
+    298,
+    299,
+    300,
+    301,
+    312,
+    313,
+    314,
+    315,
+    316,
+    317,
+    320,
+    321,
+    322,
+    323,
+    324,
+    325,
+    328,
+    329,
+    330,
+    331,
+    332,
+    333,
+    336,
+    337,
+    338,
+    339,
+    340,
+    341,
+    344,
+    345,
+    346,
+    347,
+    348,
+    349,
+    352,
+    353,
+    354,
+    355,
+    356,
+    357,
+    360,
+    361,
+    362,
+    363,
+    364,
+    365,
+    368,
+    369,
+    370,
+    371,
+    372,
+    373,
+    376,
+    377,
+    378,
+    379,
+    380,
+    381,
+    384,
+    385,
+    386,
+    387,
+    388,
+    389,
+    392,
+    393,
+    394,
+    395,
+    396,
+    397,
+    400,
+    401,
+    402,
+    403,
+    404,
+    405,
+    408,
+    409,
+    410,
+    411,
+    412,
+    413,
+    416,
+    417,
+    418,
+    419,
+    420,
+    421,
+    424,
+    425,
+    426,
+    427,
+    428,
+    429,
+    432,
+    433,
+    434,
+    435,
+    436,
+    437,
+    440,
+    441,
+    442,
+    443,
+    444,
+    445,
+    448,
+    449,
+    450,
+    451,
+    452,
+    453,
+    456,
+    457,
+    458,
+    459,
+    460,
+    461,
+    464,
+    465,
+    472,
+    473,
+    474,
+    475,
+    476,
+    477,
+    480,
+    481,
+    482,
+    483,
+    484,
+    485,
+    488,
+    489,
+    490,
+    491,
+    492,
+    493,
+    496,
+    497,
+    498,
+    499,
+    500,
+    501,
+    504,
+    505,
+    506,
+    507,
+    508,
+    509,
+    512,
+    513,
+    514,
+    515,
+    516,
+    517,
+    520,
+    521,
+    522,
+    523,
+    524,
+    525,
+    528,
+    529,
+    530,
+    532,
+    533,
+    536,
+    537,
+    538,
+    539,
+    540,
+    541,
+    544,
+    545,
+    546,
+    547,
+    548,
+    549,
+    553,
+    554,
+    555,
+    556,
+    557,
+    561,
+    562,
+    563,
+    564,
+    565,
+    568,
+    569,
+    570,
+    571,
+    572,
+    576,
+    577,
+    578,
+    579,
+    580,
+    584,
+    585,
+    586,
+    587,
+    588,
+    592,
+    593,
+    594,
+    595,
+    596,
+    600,
+    601,
+    602,
+    603,
+    604,
+    608,
+    609,
+    610,
+    611,
+    612,
+    616,
+    617,
+    618,
+    619,
+    620,
+    624,
+    625,
+    626,
+    627,
+    628,
+    632,
+    633,
+    634,
+    635,
+    636,
+    640,
+    641,
+    642,
+    643,
+    644,
+    648,
+    649,
+    650,
+    651,
+    652,
+    656,
+    657,
+    658,
+    659,
+    660,
+    664,
+    665,
+    666,
+    667,
+    668,
+    673,
+    674,
+    675,
+    676,
+    680,
+    681,
+    682,
+    683,
+    684,
+    688,
+    689,
+    690,
+    691,
+    692,
+    697,
+    698,
+    699,
+    700,
+    704,
+    705,
+    706,
+    707,
+    708,
+    712,
+    713,
+    714,
+    715,
+    716,
+    721,
+    722,
+    723,
+    724,
+    728,
+    729,
+    730,
+    731,
+    732,
+    736,
+    737,
+    738,
+    739,
+    740,
+    744,
+    745,
+    746,
+    747,
+    748,
+    752,
+    753,
+    754,
+    755,
+    756,
+    760,
+    761,
+    762,
+    763,
+    764,
+    768,
+    769,
+    771,
+    772,
+    776,
+    777,
+    778,
+    779,
+    784,
+    785,
+    786,
+    787,
+    788,
+    792,
+    796,
+    800,
+    801,
+    802,
+    803,
+    804,
+    805,
+    806,
+    807,
+    808,
+    809,
+    810,
+    811,
+    812,
+    813,
+    814,
+    815,
+    816,
+    817,
+    818,
+    819,
+    820,
+    821,
+    822,
+    823,
+    824,
+    825
+  ],
+  "category_catalogue_sha256": "4b260a561ffe041e1cdc9193694df3e769dcc480819c0ffcc44a0a6999f4475f",
+  "entry_id_high_water": 32,
+  "sense_id_high_water": 72
+}

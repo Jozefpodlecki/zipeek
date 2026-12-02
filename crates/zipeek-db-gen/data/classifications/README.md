@@ -1,3 +1,5 @@
+> **R733:** Historical export for the October 26 dictionary. The canonical source is now `../cedict_ts.u8` (November 29); this export is not compatible and the importer rejects its source checksum. Regenerate classifications before using this workflow.
+
 # CC-CEDICT gloss-classification export
 
 Source: CC-CEDICT 2026-10-26 (CC BY-SA 4.0), SHA-256 `3d8967fe566bc23a74f8ba008d38ac83269a8c7550bd7dc48218fc9bdf284885`.

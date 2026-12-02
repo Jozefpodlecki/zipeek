@@ -15,12 +15,11 @@ tracing = { workspace = true }
 sha2 = { version = "0.11.1" }
 hex = { version = "0.4.3" }
 toml = { version = "1.2.1", default-features = false, features = ["std", "serde", "parse"] }
-aimux-core = { version = "0.6.0" }
-aimux-providers = { version = "0.6.0" }
 zipeek-core = { path = "../zipeek-core" }
-futures-util = { version = "0.3.34" }
 tokio = { workspace = true }
 zipeek-ai-protocol = { path = "../zipeek-ai-protocol" }
 zipeek-db = { path = "../zipeek-db", features = ["native"] }
-
+futures-util = { workspace = true, features = ["io"] }
 async_zip = { version = "=0.0.19", default-features = false, features = ["deflate"] }
+
+zipeek-data-protocol = { path = "../zipeek-data-protocol" }

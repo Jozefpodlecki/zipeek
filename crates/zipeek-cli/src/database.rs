@@ -33,7 +33,7 @@ const REQUIRED: &[&str] = &[
     "notices/LICENSE.txt",
 ];
 const BROWSE: &[&str] = &[
-    "words",
+    "lexical_entries",
     "character_readings",
     "character_decompositions",
     "character_components",
@@ -42,16 +42,21 @@ const BROWSE: &[&str] = &[
     "grammar_patterns",
     "grammar_pattern_categories",
     "grammar_pattern_relations",
-    "word_hsk_membership",
-    "word_pos_membership",
-    "word_senses",
-    "sense_categories",
+    "lexical_metadata",
+
+    "lexical_senses",
+    "lexical_glosses",
+    "lexical_sense_pos",
+    "lexical_sense_categories",
+    "lexical_forms",
+    "lexical_classifiers",
+    "lexical_grammar_links",
 ];
 const ENRICHMENT: &[&str] = &[
-    "word_senses",
-    "sense_pos",
-    "sense_categories",
-    "classification_runs",
+    "lexical_senses",
+    "lexical_glosses",
+    "lexical_sense_categories",
+    "lexical_sense_qualifiers",
     "parts_of_speech",
     "categories",
 ];

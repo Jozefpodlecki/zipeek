@@ -6,12 +6,12 @@ use std::path::PathBuf;
 
 use std::{
     fs,
-    path::{Component, Path},
+    path::Path,
     process::Command,
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::{archive::Result, database};
 
@@ -78,7 +78,7 @@ fn configure_duckdb_runtime(command: &mut Command, root: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn generate(root: &Path, selected_classification_cache: bool) -> Result<()> {
+pub fn generate(root: &Path, dictionary: Option<&Path>) -> Result<()> {
     let workflow = root.join("target/db-workflow");
     let generated = workflow.join("generated");
     fs::create_dir_all(&generated)?;
@@ -91,32 +91,8 @@ pub fn generate(root: &Path, selected_classification_cache: bool) -> Result<()> 
         .arg("generate")
         .arg("--output")
         .arg(&output);
-    if selected_classification_cache {
-        let selection: Value = serde_json::from_reader(fs::File::open(
-            workflow.join("selected-classification.json"),
-        )?)?;
-        if selection["version"] != 1 {
-            return Err("Invalid classification cache selection version".into());
-        }
-        let relative = selection["cache"]
-            .as_str()
-            .ok_or("Missing selected classification cache")?;
-        let path = Path::new(relative);
-        if !path
-            .components()
-            .all(|component| matches!(component, Component::Normal(_)))
-        {
-            return Err(
-                "Classification cache path must be relative and cannot traverse directories".into(),
-            );
-        }
-        let selected = workflow.join(path).canonicalize()?;
-        if !selected.starts_with(workflow.canonicalize()?) || !selected.is_file() {
-            return Err(
-                "Selected classification cache is not inside the workflow directory".into(),
-            );
-        }
-        command.arg("--classification-cache").arg(selected);
+    if let Some(dictionary) = dictionary {
+        command.arg("--dictionary").arg(std::path::absolute(dictionary)?);
     }
     #[cfg(windows)]
     configure_duckdb_runtime(&mut command, root)?;

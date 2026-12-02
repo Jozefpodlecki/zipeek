@@ -32,7 +32,7 @@ impl WordQueryService {
         #[derive(serde::Deserialize)]
         struct AmbientRow { simplified: String }
         let rows: Vec<AmbientRow> = self.0.query(
-            "SELECT simplified FROM (SELECT DISTINCT simplified FROM words WHERE length(simplified) BETWEEN 1 AND 4 AND regexp_full_match(simplified, '[一-龯㐀-䶿]+')) AS candidates ORDER BY random() LIMIT 100",
+            "SELECT simplified FROM (SELECT DISTINCT simplified FROM lexical_entries WHERE length(simplified) BETWEEN 1 AND 4 AND regexp_full_match(simplified, '[一-龯㐀-䶿]+')) AS candidates ORDER BY random() LIMIT 100",
             vec![],
         ).await?;
         Ok(rows.into_iter().map(|row| row.simplified).collect())

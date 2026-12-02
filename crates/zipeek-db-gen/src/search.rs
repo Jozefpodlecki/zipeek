@@ -5,37 +5,31 @@ use crate::artifact::ArtifactError;
 
 const POPULATE_DOCUMENTS: &str = r#"
 INSERT INTO word_search_documents (word_id, english_text)
-WITH lexical_definitions AS (
-    SELECT senses.word_id,
-           string_agg(coalesce(display.definition, senses.gloss), ' ' ORDER BY senses.sense_order) AS definitions
-    FROM word_senses AS senses
-    LEFT JOIN sense_display AS display
-      ON display.word_id = senses.word_id AND display.sense_order = senses.sense_order
-    WHERE display.sense_kind IS NULL OR display.sense_kind = 'lexical'
-    GROUP BY senses.word_id
+WITH sense_text AS (
+    SELECT s.entry_id, s.sense_order,
+           concat_ws(' ', string_agg(g.gloss, ' ' ORDER BY g.gloss_order), s.definition) AS text
+    FROM lexical_senses s LEFT JOIN lexical_glosses g ON g.sense_id = s.id
+    GROUP BY s.entry_id, s.sense_order, s.definition
+), documents AS (
+    SELECT entry_id, string_agg(text, ' ' ORDER BY sense_order) AS text
+    FROM sense_text GROUP BY entry_id
 )
-SELECT words.id,
-       trim(concat_ws(' ',
-           nullif(trim(coalesce(words.english, '')), ''),
-           nullif(trim(coalesce(lexical_definitions.definitions, '')), '')
-       ))
-FROM words
-LEFT JOIN lexical_definitions ON lexical_definitions.word_id = words.id
-ORDER BY words.id
+SELECT w.id, coalesce(d.text, '')
+FROM lexical_entries w LEFT JOIN documents d ON d.entry_id = w.id
+ORDER BY w.id
 "#;
 
 const POPULATE_KEYS: &str = r#"
-INSERT INTO word_search_keys (word_id, simplified, traditional, pinyin_plain, pinyin_numeric)
-SELECT id,
-       simplified,
-       coalesce(traditional, ''),
-       regexp_replace(
-           translate(lower(pinyin), 'āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü', 'aaaaeeeeiiiioooouuuuvvvvv'),
-           '[^a-z]', '', 'g'
-       ),
+INSERT INTO word_search_keys (word_id, form_order, simplified, traditional, pinyin_plain, pinyin_numeric)
+WITH forms AS (
+    SELECT id AS word_id, 0 AS form_order, simplified, coalesce(traditional,'') AS traditional, pinyin, pinyin_numeric FROM lexical_entries
+    UNION ALL
+    SELECT entry_id, form_order, simplified, traditional, pinyin, pinyin FROM lexical_forms
+)
+SELECT word_id, form_order, simplified, traditional,
+       regexp_replace(translate(replace(lower(pinyin),'u:','v'), 'āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü', 'aaaaeeeeiiiioooouuuuvvvvv'), '[^a-z]', '', 'g'),
        regexp_replace(replace(replace(lower(coalesce(pinyin_numeric, '')), 'u:', 'v'), 'ü', 'v'), '[^a-z0-9]', '', 'g')
-FROM words
-ORDER BY id
+FROM forms ORDER BY word_id,form_order
 "#;
 
 fn execute(connection: &Connection, statement: &'static str) -> Result<(), ArtifactError> {
@@ -80,11 +74,11 @@ pub(crate) fn count(connection: &Connection, query: &'static str) -> Result<i64,
 
 pub(crate) fn verify(connection: &Connection) -> Result<(), ArtifactError> {
     for query in [
-        "SELECT (SELECT count(*) FROM words) - (SELECT count(*) FROM word_search_documents)",
-        "SELECT (SELECT count(*) FROM words) - (SELECT count(*) FROM word_search_keys)",
+        "SELECT (SELECT count(*) FROM lexical_entries) - (SELECT count(*) FROM word_search_documents)",
+        "SELECT (SELECT count(*) FROM lexical_entries) + (SELECT count(*) FROM lexical_forms) - (SELECT count(*) FROM word_search_keys)",
         "SELECT count(*) FROM word_search_keys WHERE length(simplified) = 0",
-        "SELECT count(*) FROM word_search_documents AS d LEFT JOIN words AS w ON w.id = d.word_id WHERE w.id IS NULL",
-        "SELECT count(*) FROM word_search_keys AS k LEFT JOIN words AS w ON w.id = k.word_id WHERE w.id IS NULL",
+        "SELECT count(*) FROM word_search_documents AS d LEFT JOIN lexical_entries AS w ON w.id = d.word_id WHERE w.id IS NULL",
+        "SELECT count(*) FROM word_search_keys AS k LEFT JOIN lexical_entries AS w ON w.id = k.word_id WHERE w.id IS NULL",
     ] {
         if count(connection, query)? != 0 {
             return Err(ArtifactError::LogicalMismatch {
@@ -107,10 +101,11 @@ mod tests {
         let connection = database.connection();
         create_schema(connection)?;
         connection.execute(
-            "INSERT INTO words (id, simplified, traditional, pinyin, pinyin_numeric, english) VALUES (5, '商店', '商店', 'shāng diàn', 'shang1 dian4', 'shop')",
+            "INSERT INTO lexical_entries (id, simplified, traditional, pinyin, pinyin_numeric, kind, review_status, hanzi_count, character_count) VALUES (5, '商店', '商店', 'shāng diàn', 'shang1 dian4', 'word', 'reviewed', 2, 2)",
             Parameters::None,
         )?;
-        connection.execute("INSERT INTO words (id, simplified, pinyin, pinyin_numeric) VALUES (6, '女', 'nǚ', 'nü3')", Parameters::None)?;
+        connection.execute("INSERT INTO lexical_entries (id, simplified, traditional, pinyin, pinyin_numeric, kind, review_status, hanzi_count, character_count) VALUES (6, '女', '女', 'nǚ', 'nü3', 'word', 'reviewed', 1, 1)", Parameters::None)?;
+        connection.execute("INSERT INTO lexical_senses (id,entry_id,sense_order,definition) VALUES (1,5,1,'shop')", Parameters::None)?;
         populate(connection)?;
         assert_eq!(
             count(
@@ -142,11 +137,10 @@ mod tests {
         let connection = database.connection();
         create_schema(connection)?;
         connection.execute(
-            "INSERT INTO words (id, simplified, pinyin) VALUES (7, '商店', 'shāngdiàn')",
+            "INSERT INTO lexical_entries (id, simplified, traditional, pinyin, pinyin_numeric, kind, review_status, hanzi_count, character_count) VALUES (7, '商店', '商店', 'shāngdiàn', 'shang1 dian4', 'word', 'reviewed', 2, 2)",
             Parameters::None,
         )?;
-        connection.execute("INSERT INTO word_senses (word_id, sense_order, gloss, source, source_ref, source_gloss_order) VALUES (7, 1, 'shop', 'hsk-primary', 1, 1)", Parameters::None)?;
-        connection.execute("INSERT INTO sense_display (word_id, sense_order, definition, derivation, sense_kind) VALUES (7, 1, 'retail store', 'source_verbatim', 'lexical')", Parameters::None)?;
+        connection.execute("INSERT INTO lexical_senses (id,entry_id,sense_order,definition) VALUES (1,7,1,'retail store')", Parameters::None)?;
         populate(connection)?;
         assert_eq!(
             count(

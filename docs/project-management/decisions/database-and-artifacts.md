@@ -395,3 +395,15 @@ Approved R736 scope: stable numeric lexical/sense/category identities, manual re
 ## R737 lexical compiler and source-coverage ledger (2026-12-02)
 
 The user approved proceeding with the offline data compiler and Prost. Use existing Serde/serde_json and buffered standard-library I/O rather than a JSONL-specific dependency; pin Prost 0.14.4 and reuse the already locked CSV and SHA-256 packages for structural source verification. Keep checked-in wire types and no build script. Numeric snapshot-relative source record identities, explicit omissions, active/retired identity high-water ledger and pinned metadata preserve the manual editorial workflow. The JSONL batches and metadata are temporary; the compiled Protobuf must support export without losing editorial information. No semantic automation, no database integration and no original dataset removal. Final compilation requires reviewed entries, complete source coverage and approved referenced-source licensing. See [lexical protocol](../../dictionary-data/schema/lexical-protocol.md).
+
+## R740 editorial batch convention (2026-12-02)
+
+The user approved up to 1,000 canonical entries per numbered JSONL file, with partial files carried across sessions. Export uses the same maximum. Linguistic decisions remain manual; source retrieval and structural checks are mechanical. Root-level maintenance scripts are removed in accordance with the incoming Codex cleanup; preserve web scripts and pinned source datasets.
+
+## R741 curated lexical authority
+
+Approved: Protobuf is the sole lexical input to db-gen, raw source locations unchanged; partial corpus is valid in development. No new views. Use existing driver bulk statements until Appender support is verified.
+
+## Canonical lexical schema consolidation (2026-12-02)
+
+Approved: a single lexical entry table, normalized senses and relationships, derived Han/scalar counts, explicit row mappers and no new views. Query-time projections serve existing consumers; search projections are retained for indexing. Original editorial source locations remain unchanged.

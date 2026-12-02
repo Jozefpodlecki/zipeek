@@ -19,7 +19,7 @@ The filename patterns above are illustrative; obtain the actual sequence and tim
 cargo run -p zipeek-cli --locked -- unpack C:\path\to\archive.zip
 ```
 
-Before delivering an archive, validate that its filename is recognized by the actual parser in `crates/zipeek-cli/src/command.rs`. Check the ZIP structure for `Cargo.toml`, `Cargo.lock`, `AGENTS.md`, the `crates/`, `docs/` and `scripts/` trees at the ZIP root, with no wrapper directory. The CLI also validates required source files before modifying the checkout. Preserve local edits and backups before unpacking.
+Before delivering an archive, validate that its filename is recognized by the actual parser in `crates/zipeek-cli/src/command.rs`. Check the ZIP structure for `Cargo.toml`, `Cargo.lock`, `AGENTS.md`, the `crates/` and `docs/` trees at the ZIP root, with no wrapper directory. The CLI also validates required source files before modifying the checkout. Preserve local edits and backups before unpacking.
 
 The legacy `unpack.ps1` expects an older date-only naming format. The current time-stamped handoff contract is authoritative for `cargo make unpack`; do not assume legacy PowerShell acceptance. Do not silently rename an old archive to a higher release number.
 

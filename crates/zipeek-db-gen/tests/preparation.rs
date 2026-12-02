@@ -269,7 +269,7 @@ fn prepared_database_exposes_structured_sense_qualifiers() -> Result<(), Box<dyn
     let fixture = Fixture::copy()?;
     let prepared = prepare(&fixture.manifest())?;
     let mut result = prepared.database().connection().query(
-        "SELECT qualifier_kind, qualifier_code, source_annotation FROM sense_qualifiers WHERE word_id = 999",
+        "SELECT q.code FROM lexical_sense_qualifiers q JOIN lexical_senses s ON s.id=q.sense_id WHERE s.entry_id=999",
         Parameters::None,
     )?;
     assert!(result.next_chunk()?.is_none());

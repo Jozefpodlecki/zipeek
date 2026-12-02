@@ -34,37 +34,36 @@ fn schema_has_exact_columns_types_nullability_and_only_two_explicit_indexes()
     assert_eq!(
         scalar(
             connection,
-            "SELECT string_agg(column_name || ':' || data_type || ':' || is_nullable, ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_name = 'words'"
+            "SELECT string_agg(column_name || ':' || data_type || ':' || is_nullable, ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_name = 'lexical_entries'"
         )?,
-        "id:INTEGER:NO,simplified:VARCHAR:NO,traditional:VARCHAR:YES,pinyin:VARCHAR:NO,pinyin_numeric:VARCHAR:YES,english:VARCHAR:YES,part_of_speech:VARCHAR:YES,hsk2_level:INTEGER:YES,hsk3_level:INTEGER:YES,frequency:INTEGER:YES"
+        "id:UINTEGER:NO,simplified:VARCHAR:NO,traditional:VARCHAR:NO,pinyin:VARCHAR:NO,pinyin_numeric:VARCHAR:NO,hsk2_level:UTINYINT:YES,hsk3_level:UTINYINT:YES,frequency_rank:UINTEGER:YES,kind:VARCHAR:NO,expression_subtype:VARCHAR:YES,literal_gloss:VARCHAR:YES,origin:VARCHAR:YES,story:VARCHAR:YES,review_status:VARCHAR:NO,hanzi_count:USMALLINT:NO,character_count:USMALLINT:NO"
     );
     assert_eq!(
         scalar(
             connection,
-            "SELECT string_agg(index_name || ':' || expressions, ',' ORDER BY index_name) FROM duckdb_indexes() WHERE table_name = 'words'"
+            "SELECT string_agg(index_name || ':' || expressions, ',' ORDER BY index_name) FROM duckdb_indexes() WHERE table_name = 'lexical_entries'"
         )?,
         "idx_words_hsk2:[hsk2_level],idx_words_hsk3:[hsk3_level]"
     );
     assert_eq!(
         scalar(
             connection,
-            "SELECT string_agg(constraint_type, ',' ORDER BY constraint_type) FROM duckdb_constraints() WHERE table_name = 'words'"
+            "SELECT string_agg(constraint_type, ',' ORDER BY constraint_type) FROM duckdb_constraints() WHERE table_name = 'lexical_entries'"
         )?,
-        "NOT NULL,NOT NULL,NOT NULL,PRIMARY KEY,UNIQUE"
+        "CHECK,CHECK,CHECK,NOT NULL,NOT NULL,NOT NULL,NOT NULL,NOT NULL,NOT NULL,NOT NULL,PRIMARY KEY"
     );
     Ok(())
 }
 
 #[test]
-fn required_fields_primary_key_and_display_key_are_enforced()
+fn required_fields_and_primary_key_are_enforced()
 -> Result<(), Box<dyn StdError>> {
     let database = fixture()?;
     for query in [
-        "INSERT INTO words (id,simplified,pinyin) VALUES (1,'另','lìng')",
-        "INSERT INTO words (id,simplified,pinyin) VALUES (5,'行','háng')",
-        "INSERT INTO words (id,simplified,pinyin) VALUES (NULL,'另','lìng')",
-        "INSERT INTO words (id,simplified,pinyin) VALUES (5,NULL,'lìng')",
-        "INSERT INTO words (id,simplified,pinyin) VALUES (5,'另',NULL)",
+        "INSERT INTO lexical_entries (id,simplified,traditional,pinyin,pinyin_numeric,kind,review_status,hanzi_count,character_count) VALUES (1,'另','另','lìng','ling4','word','reviewed',1,1)",
+        "INSERT INTO lexical_entries (id,simplified,traditional,pinyin,pinyin_numeric,kind,review_status,hanzi_count,character_count) VALUES (NULL,'另','另','lìng','ling4','word','reviewed',1,1)",
+        "INSERT INTO lexical_entries (id,simplified,traditional,pinyin,pinyin_numeric,kind,review_status,hanzi_count,character_count) VALUES (5,NULL,'另','lìng','ling4','word','reviewed',1,1)",
+        "INSERT INTO lexical_entries (id,simplified,traditional,pinyin,pinyin_numeric,kind,review_status,hanzi_count,character_count) VALUES (5,'另','另',NULL,'ling4','word','reviewed',1,1)",
     ] {
         assert!(
             database
@@ -75,7 +74,7 @@ fn required_fields_primary_key_and_display_key_are_enforced()
         );
     }
     assert_eq!(
-        scalar(database.connection(), "SELECT count(*)::VARCHAR FROM words")?,
+        scalar(database.connection(), "SELECT count(*)::VARCHAR FROM lexical_entries")?,
         "4"
     );
     Ok(())
@@ -89,35 +88,35 @@ fn source_text_independent_memberships_and_missing_metadata_survive_sql_storage(
     assert_eq!(
         scalar(
             connection,
-            "SELECT simplified || ':' || traditional || ':' || pinyin || ':' || pinyin_numeric || ':' || english || ':' || part_of_speech FROM words WHERE id = 1"
+            "SELECT simplified || ':' || traditional || ':' || pinyin || ':' || pinyin_numeric FROM lexical_entries WHERE id = 1"
         )?,
-        "学习:學習:xué xí:xue2 xi2:to study|to learn:noun,verb"
+        "学习:學習:xué xí:xue2 xi2"
     );
     assert_eq!(
         scalar(
             connection,
-            "SELECT count(*)::VARCHAR FROM words WHERE simplified = '行'"
+            "SELECT count(*)::VARCHAR FROM lexical_entries WHERE simplified = '行'"
         )?,
         "2"
     );
     assert_eq!(
         scalar(
             connection,
-            "SELECT count(*)::VARCHAR FROM words WHERE id = 2 AND traditional IS NULL AND hsk2_level IS NULL AND hsk3_level = 7 AND frequency IS NULL"
+            "SELECT count(*)::VARCHAR FROM lexical_entries WHERE id = 2 AND traditional = '行' AND hsk2_level IS NULL AND hsk3_level = 7 AND frequency_rank IS NULL"
         )?,
         "1"
     );
     assert_eq!(
         scalar(
             connection,
-            "SELECT count(*)::VARCHAR FROM words WHERE id = 3 AND hsk2_level = 3 AND hsk3_level IS NULL AND english IS NULL"
+            "SELECT count(*)::VARCHAR FROM lexical_entries WHERE id = 3 AND hsk2_level = 3 AND hsk3_level IS NULL"
         )?,
         "1"
     );
     assert_eq!(
         scalar(
             connection,
-            "SELECT pinyin || ':' || pinyin_numeric FROM words WHERE id = 4 AND part_of_speech IS NULL"
+            "SELECT pinyin || ':' || pinyin_numeric FROM lexical_entries WHERE id = 4"
         )?,
         "nǚ:nü3"
     );
@@ -132,7 +131,7 @@ fn preparation_includes_the_empty_words_schema() -> Result<(), Box<dyn StdError>
     assert_eq!(
         scalar(
             prepared.database().connection(),
-            "SELECT count(*)::VARCHAR FROM words"
+            "SELECT count(*)::VARCHAR FROM lexical_entries"
         )?,
         "0"
     );
@@ -140,12 +139,12 @@ fn preparation_includes_the_empty_words_schema() -> Result<(), Box<dyn StdError>
 }
 
 #[test]
-fn identity_candidates_cannot_claim_unapproved_verified_status()
+fn invalid_lexical_sense_and_character_position_are_rejected()
 -> Result<(), Box<dyn StdError>> {
     let database = fixture()?;
     let connection = database.connection();
     assert!(connection.execute(
-        "INSERT INTO vocabulary_identities (word_id, reading_key, candidate_key, identity_status) VALUES (1, 'xue2 xi2', 'candidate', 'guessed')",
+        "INSERT INTO lexical_senses (id,entry_id,sense_order) VALUES (1,999,1)",
         Parameters::None,
     ).is_err());
     assert!(connection.execute(
@@ -178,20 +177,16 @@ fn distinct_polyphonic_character_readings_are_supported_by_schema()
 }
 
 #[test]
-fn sense_qualifiers_reject_orphans_and_unsupported_codes() -> Result<(), Box<dyn StdError>>
-{
+fn sense_qualifiers_reject_orphans_and_duplicates() -> Result<(), Box<dyn StdError>> {
     let database = fixture()?;
     let connection = database.connection();
+    connection.execute("INSERT INTO lexical_senses (id,entry_id,sense_order) VALUES (1,1,1)", Parameters::None)?;
+    connection.execute("INSERT INTO lexical_sense_qualifiers VALUES (1,'literary')", Parameters::None)?;
     for statement in [
-        "INSERT INTO sense_qualifiers VALUES (999, 1, 'region', 'taiwan', '(Tw)', 'explicit_source_annotation')",
-        "INSERT INTO sense_qualifiers VALUES (1, 999, 'region', 'taiwan', '(Tw)', 'explicit_source_annotation')",
-        "INSERT INTO sense_qualifiers VALUES (1, 1, 'made_up', 'unknown', '(unknown)', 'explicit_source_annotation')",
-        "INSERT INTO sense_qualifiers VALUES (1, 1, 'usage', '', '(loanword)', 'explicit_source_annotation')",
+        "INSERT INTO lexical_sense_qualifiers VALUES (999,'literary')",
+        "INSERT INTO lexical_sense_qualifiers VALUES (1,'literary')",
     ] {
-        assert!(
-            connection.execute(statement, Parameters::None).is_err(),
-            "accepted: {statement}"
-        );
+        assert!(connection.execute(statement, Parameters::None).is_err(), "accepted: {statement}");
     }
     Ok(())
 }

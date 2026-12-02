@@ -3,10 +3,12 @@
 - [x] Implement lexical domain types, identity wrappers, structural validation and Protobuf schema, including sense-specific grammar links.
 - [ ] Run locked Rust formatting, compilation, Clippy and unit tests.
 - [x] R737 source implementation: approved Prost codec, strict buffered JSONL, deterministic compile/export, source coverage/omission ledger, identity high-water and source/grammar/category verification.
-- [ ] R737 locked Cargo resolution, Rust formatting, native compilation, Clippy, compiler/protocol tests and real compile/export/reimport with reviewed records. Initial metadata is source-verified structurally; no curated records yet.
+- [ ] R737 locked Cargo resolution, Rust formatting, native compilation, Clippy, compiler/protocol tests and real compile/export/reimport with reviewed records. Initial metadata and the R740 partial editorial batch are source-verified structurally; native compiler checks remain outstanding.
 - [ ] Confirm historical classification redistribution status and resolve idiom source licensing before final publication.
 - [ ] Review idiom source licensing and preserve required attribution.
-- [ ] Manually curate numbered batches, verify all source dispositions and regenerate the dictionary only after full migration acceptance.
+- [ ] Continue manually curating 1,000-entry numbered batches. R742 contains 50 entries and 92 senses; 48 reviewed and 2 pending. Continue from the first unaccounted source ordinal (CC-CEDICT 27). Generate development bundles from the partial curated corpus.
+- [ ] Resolve the HSK-only pan2 gloss "to build" and historical proverb OCR before marking those two entries reviewed.
+- [ ] Establish replacement workflows for the removed root-level model/grammar pinning and pedagogy generation scripts if needed.
 
 ## R735 category taxonomy
 
@@ -767,7 +769,7 @@ R706 WIP: SpeechService now owns browser synthesis, request/cooldown state, utte
 
 - [ ] R706 appearance owner follow-up: build the owned `AppearanceManager` injection on the WASM target and verify initial appearance, palette preview, theme switching, and transition-timer cleanup in browser. Source migration complete; verification pending.
 
-- R706 pedagogy: split recognition into model/evidence/projection modules; move vocabulary regions and grammar course/check content to JSON authored assets, with checked-in generated Rust tables preserving static APIs and offline behavior. Regenerate using `python scripts/generate_pedagogy_curriculum.py`. Characters/Radicals course tracks remain a separate feature task; no new dependencies. Compilation/browser verification pending.
+- R706 pedagogy: split recognition into model/evidence/projection modules; move vocabulary regions and grammar course/check content to JSON authored assets, with checked-in generated Rust tables preserving static APIs and offline behavior. The original root generator script has been removed; a replacement regeneration workflow remains to be established. Characters/Radicals course tracks remain a separate feature task; no new dependencies. Compilation/browser verification pending.
 - [ ] Design and implement actual Characters and Radicals curricula, routes, and progression in a separately approved feature batch.
 
 - [ ] Verify the R706 Practice Setup profile reducer and Summary components in WASM: save, update, load, delete, invalid profile name, disabled launch, and navigation.
@@ -803,3 +805,10 @@ R706 WIP: SpeechService now owns browser synthesis, request/cooldown state, utte
 ## R738 E2E reconciliation acceptance
 
 - Run locked E2E checks, GPU-free dependency tree, root and Pages browser suites, and opt-in native speech lifecycle contracts. Verify new narrative and vocabulary fixtures and retained Browse detail/pagination assertions.
+
+
+## R739 WIP: reconciliation cleanup
+
+Corrected nine missed file deletions from the incoming Codex snapshot. Preserved the pinned idiom source and three documented maintenance scripts pending confirmation. Full path-set audit and duplicate-content checks completed; Cargo and browser acceptance remain outstanding.
+
+- [ ] R742: native compile and tests, import, artifact publication, Browse FTS/WASM and practice checks. Sense-specific exercise selection and query performance measurement remain outstanding.

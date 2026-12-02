@@ -286,7 +286,7 @@ The shared parameterised insertion batch size is 2,048 rows (previously 256). Pr
 
 ## Grammar catalogue (R718 WIP)
 
-Grammar rows are imported from the bundled filesystem CSVs in `crates/zipeek-db-gen/data/grammar/`. The five files are pinned in `data/MANIFEST.toml`; after intentional source edits, run `python scripts/pin_grammar_sources.py` to update only those pins. No external grammar download or HSK alignment is needed. Rebuild and install the dictionary with `cargo make db-check`, `cargo make db-generate`, `cargo make db-compress` and `cargo make db-install` from the repository root. The previous dictionary lacks the grammar tables required by the picker and AI transformation.
+Grammar rows are imported from the bundled filesystem CSVs in `crates/zipeek-db-gen/data/grammar/`. The five files are pinned in `data/MANIFEST.toml`; after intentional source edits, update only the affected manifest pins and verify the checksums. The obsolete root maintenance script has been removed; a replacement pinning command is not yet implemented. No external grammar download or HSK alignment is needed. Rebuild and install the dictionary with `cargo make db-check`, `cargo make db-generate`, `cargo make db-compress` and `cargo make db-install` from the repository root. The previous dictionary lacks the grammar tables required by the picker and AI transformation.
 
 ## R727 category taxonomy
 
@@ -297,3 +297,7 @@ Regenerate the dictionary for taxonomy v3. The normal offline enriched workflow 
 Schema creation is DDL-only. Reference data is imported explicitly before the vocabulary import; the full artifact copies the imported category hierarchy and part-of-speech rows. To install the updated schema and descriptions, run `cargo make db-full` for the existing offline enriched workflow, or `cargo make db-check`, `cargo make db-generate`, `cargo make db-compress`, and `cargo make db-install` for the base dictionary.
 
 When intentionally editing `crates/zipeek-db-gen/data/categories.csv`, update its manifest size and SHA-256 and rebuild the generator. Taxonomy v4 adds numeric identities and arbitrary-depth ancestry. The live classifier prompt is now `sense-classification-v9`; model-specific cache names derive from that version. Do not reuse old live caches as current output. Historical source classifications preserve their source provenance and must still match pinned dictionary bytes. Manual lexical curation is a separate approved direction, not an automatic classification run. Regenerate, compress and install the database before using the updated query contract.
+
+## R741 WIP prerequisite
+
+Before `cargo make db-generate`, compile the editorial corpus with `cargo run --release --locked -p zipeek-data-compiler -- compile target/dictionary-wip.pb --wip`, or reuse that existing file. Raw lexical sources are editorial evidence only. Old AI dictionary classification tasks are removed.

@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 use yew::prelude::*;
 
 const MAX_QUERY_TABS: usize = 8;
-const INITIAL_QUERY: &str = "SELECT id, simplified, pinyin FROM words LIMIT 10";
+const INITIAL_QUERY: &str = "SELECT id, simplified, pinyin FROM lexical_entries LIMIT 10";
 
 #[derive(Clone, PartialEq)]
 pub(super) enum QueryResult {

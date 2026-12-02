@@ -1,8 +1,8 @@
-﻿use serde::Deserialize;
+use serde::Deserialize;
 use serde_json::json;
 use zipeek_core::Word;
 
-use super::{Database, DbError};
+use super::{Database, DbError, lexical_query::{meaning_expression, MeaningSelection}};
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct SimulatorCharacter {
@@ -14,33 +14,11 @@ impl Database {
         self.query("SELECT radical_number,radical_glyph FROM radicals ORDER BY radical_number LIMIT ?",vec![json!(limit)]).await
     }
     pub async fn simulator_vocabulary(&self, limit: usize) -> Result<Vec<Word>, DbError> {
-        self.words(
-            r#"
-                SELECT w.* REPLACE (
-                    (
-                        SELECT d.definition
-                        FROM sense_display AS d
-                        WHERE d.word_id = w.id
-                          AND d.sense_kind = 'lexical'
-                          AND d.definition IS NOT NULL
-                        ORDER BY d.sense_order
-                        LIMIT 1
-                    ) AS english
-                )
-                FROM words AS w
-                WHERE EXISTS (
-                    SELECT 1
-                    FROM sense_display AS d
-                    WHERE d.word_id = w.id
-                      AND d.sense_kind = 'lexical'
-                      AND d.definition IS NOT NULL
-                )
-                ORDER BY w.id
-                LIMIT ?
-            "#,
-            vec![json!(limit)],
-        )
-        .await
+        let meaning = meaning_expression(MeaningSelection::First);
+        self.words_with_meaning(
+            &format!("SELECT w.* FROM lexical_entries AS w WHERE {meaning} IS NOT NULL ORDER BY w.id LIMIT ?"),
+            vec![json!(limit)], MeaningSelection::First,
+        ).await
     }
 
     pub async fn simulator_characters(

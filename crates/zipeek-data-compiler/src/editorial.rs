@@ -11,7 +11,7 @@ use crate::{
     sources::{check_inventory, verify_sources},
 };
 
-const EXPORT_BATCH_SIZE: usize = 100;
+const BATCH_SIZE: usize = 1_000;
 
 pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dictionary> {
     let mut dictionary: Dictionary = read_json(&directory.join("metadata.json"))?;
@@ -22,6 +22,9 @@ pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dicti
         let mut entries = read_records::<LexicalEntry>(&path)?;
         if entries.is_empty() {
             return Err(CompilerError::EmptyBatch { path });
+        }
+        if entries.len() > BATCH_SIZE {
+            return Err(CompilerError::BatchTooLarge { path, limit: BATCH_SIZE });
         }
         dictionary.entries.append(&mut entries);
     }
@@ -93,7 +96,7 @@ pub(crate) fn export(mut dictionary: Dictionary, directory: &Path) -> Result<()>
     let entries = std::mem::take(&mut dictionary.entries);
     let omissions = std::mem::take(&mut dictionary.omissions);
     write_json(&directory.join("metadata.json"), &dictionary)?;
-    for (index, batch) in entries.chunks(EXPORT_BATCH_SIZE).enumerate() {
+    for (index, batch) in entries.chunks(BATCH_SIZE).enumerate() {
         let path = directory.join(format!("{:03}.jsonl", index + 1));
         write_records(&path, batch)?;
     }

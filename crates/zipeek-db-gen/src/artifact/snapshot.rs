@@ -1,10 +1,12 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use zipeek_db::native::{Connection, Parameters};
 
 use super::{ArtifactError, queries};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LogicalSnapshot {
+    pub lexical: BTreeMap<String, Vec<String>>,
     pub grammar_categories: Vec<String>,
     pub grammar_patterns: Vec<String>,
     pub grammar_pattern_categories: Vec<String>,
@@ -23,32 +25,22 @@ pub struct LogicalSnapshot {
     pub proverbs: Vec<String>,
     pub search_documents: Vec<String>,
     pub search_keys: Vec<String>,
-    pub dictionary_versions: Vec<String>,
-    pub vocabulary_identities: Vec<String>,
     pub characters: Vec<String>,
     pub character_readings: Vec<String>,
     pub pinyin_syllable_candidates: Vec<String>,
     pub character_gloss_candidates: Vec<String>,
     pub word_characters: Vec<String>,
-    pub word_relations: Vec<String>,
-    pub hsk_memberships: Vec<String>,
-    pub pos_memberships: Vec<String>,
-    pub senses: Vec<String>,
-    pub sense_display: Vec<String>,
-    pub sense_qualifiers: Vec<String>,
-    pub sense_relations: Vec<String>,
     pub categories: Vec<String>,
     pub parts_of_speech: Vec<String>,
-    pub classification_runs: Vec<String>,
-    pub sense_pos: Vec<String>,
-    pub sense_categories: Vec<String>,
     pub columns: Vec<String>,
     pub constraints: Vec<String>,
     pub indexes: Vec<String>,
 }
 
 pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, ArtifactError> {
+    let lexical = super::queries::LEXICAL_TABLES.iter().map(|(name, query)| Ok(((*name).to_owned(), query_strings(connection, query, true)?))).collect::<Result<BTreeMap<_,_>, ArtifactError>>()?;
     Ok(LogicalSnapshot {
+        lexical,
         grammar_categories: query_strings(connection, queries::GRAMMAR_CATEGORIES, true)?,
         grammar_patterns: query_strings(connection, queries::GRAMMAR_PATTERNS, true)?,
         grammar_pattern_categories: query_strings(connection, queries::GRAMMAR_PATTERN_CATEGORIES, true)?,
@@ -68,8 +60,6 @@ pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, Artifac
         proverbs: query_strings(connection, queries::PROVERBS, true)?,
         search_documents: query_strings(connection, queries::SEARCH_DOCUMENTS, true)?,
         search_keys: query_strings(connection, queries::SEARCH_KEYS, true)?,
-        dictionary_versions: query_strings(connection, queries::DICTIONARY_VERSIONS, true)?,
-        vocabulary_identities: query_strings(connection, queries::VOCABULARY_IDENTITIES, true)?,
         characters: query_strings(connection, queries::CHARACTERS, true)?,
         pinyin_syllable_candidates: query_strings(
             connection,
@@ -82,19 +72,9 @@ pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, Artifac
             true,
         )?,
         character_readings: query_strings(connection, queries::CHARACTER_READINGS, true)?,
-        word_relations: query_strings(connection, queries::WORD_RELATIONS, true)?,
         word_characters: query_strings(connection, queries::WORD_CHARACTERS, true)?,
-        hsk_memberships: query_strings(connection, queries::HSK_MEMBERSHIPS, true)?,
-        pos_memberships: query_strings(connection, queries::POS_MEMBERSHIPS, true)?,
-        senses: query_strings(connection, queries::SENSES, true)?,
-        sense_display: query_strings(connection, queries::SENSE_DISPLAY, true)?,
-        sense_qualifiers: query_strings(connection, queries::SENSE_QUALIFIERS, true)?,
-        sense_relations: query_strings(connection, queries::SENSE_RELATIONS, true)?,
         categories: query_strings(connection, queries::CATEGORIES, true)?,
         parts_of_speech: query_strings(connection, queries::PARTS_OF_SPEECH, true)?,
-        classification_runs: query_strings(connection, queries::CLASSIFICATION_RUNS, true)?,
-        sense_pos: query_strings(connection, queries::SENSE_POS, true)?,
-        sense_categories: query_strings(connection, queries::SENSE_CATEGORIES, true)?,
         columns: query_strings(connection, queries::COLUMNS, false)?,
         constraints: query_strings(connection, queries::CONSTRAINTS, false)?,
         indexes: query_strings(connection, queries::INDEXES, false)?,

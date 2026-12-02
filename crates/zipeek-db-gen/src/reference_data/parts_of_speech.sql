@@ -1,1 +1,17 @@
-INSERT INTO parts_of_speech (code, label) VALUES ('adjective','Adjective'),('adjective_adverbial','AdjectiveAdverbial'),('adjective_morpheme','AdjectiveMorpheme'),('adjective_nominal','AdjectiveNominal'),('non_predicate_adjective','NonPredicateAdjective'),('conjunction','Conjunction'),('adverb','Adverb'),('adverb_morpheme','AdverbMorpheme'),('interjection','Interjection'),('directional_locality','DirectionalLocality'),('morpheme','Morpheme'),('prefix','Prefix'),('idiom','Idiom'),('abbreviation','Abbreviation'),('suffix','Suffix'),('fixed_expression','FixedExpression'),('numeral','Numeral'),('numeric_morpheme','NumericMorpheme'),('noun','Noun'),('noun_morpheme','NounMorpheme'),('personal_name','PersonalName'),('place_name','PlaceName'),('organization_name','OrganizationName'),('nominal_string','NominalString'),('other_proper_noun','OtherProperNoun'),('onomatopoeia','Onomatopoeia'),('preposition','Preposition'),('classifier','Classifier'),('pronoun','Pronoun'),('pronoun_morpheme','PronounMorpheme'),('space_word','SpaceWord'),('time_word','TimeWord'),('time_word_morpheme','TimeWordMorpheme'),('auxiliary','Auxiliary'),('verb','Verb'),('verb_adverbial','VerbAdverbial'),('verb_morpheme','VerbMorpheme'),('verb_nominal','VerbNominal'),('symbol_punctuation','SymbolPunctuation'),('unclassified','Unclassified'),('modal_particle','ModalParticle'),('descriptive','Descriptive');
+INSERT INTO parts_of_speech (code, label) VALUES
+('noun','Noun'),
+('proper_noun','Proper noun'),
+('verb','Verb'),
+('adjective','Adjective'),
+('adverb','Adverb'),
+('pronoun','Pronoun'),
+('numeral','Numeral'),
+('classifier','Classifier'),
+('preposition','Preposition'),
+('conjunction','Conjunction'),
+('particle','Particle'),
+('auxiliary','Auxiliary'),
+('interjection','Interjection'),
+('onomatopoeia','Onomatopoeia'),
+('localizer','Localizer'),
+('time_word','Time word');

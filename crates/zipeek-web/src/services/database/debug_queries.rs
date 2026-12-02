@@ -226,7 +226,7 @@ mod tests {
             table_order_clause(&columns, Some(&valid)).unwrap(),
             " ORDER BY \"column_name\" DESC",
         );
-        let invalid = TableSort { column: "name; DROP TABLE words".into(), descending: false };
+        let invalid = TableSort { column: "name; DROP TABLE lexical_entries".into(), descending: false };
         assert!(table_order_clause(&columns, Some(&invalid)).is_err());
     }
 }

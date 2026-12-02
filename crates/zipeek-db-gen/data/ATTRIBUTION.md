@@ -1,6 +1,6 @@
 # Dictionary input provenance
 
-The approved D21 inputs are preserved byte-for-byte as identified in
+The approved generator inputs are preserved byte-for-byte as identified in
 [MANIFEST.toml](MANIFEST.toml). They are generator inputs, not web assets or a
 generated database. Generator invocation remains manual/offline. The current binary loads the
 manifest, verifies all declared source/notice sizes and hashes, retains those
@@ -22,9 +22,8 @@ The complete [licence text](CC-BY-SA-4.0.txt) is preserved here. The fallback
 retains its original MDBG publication header, licence URL and CEDICT copyright
 notice for Paul Andrew Denisowski (1997, 1998).
 
-The fallback snapshot was published at 2026-10-26T02:33:39Z with 125,320 entries.
-Only gzip decompression was performed; the original text/header, UTF-8 and CRLF
-bytes are retained. The moving MDBG URL must not silently replace this snapshot.
+The fallback snapshot was published at 2026-11-29T02:31:55Z with 125,492 entries.
+The supplied uncompressed snapshot is retained byte-for-byte; its compressed archive and retrieval date are unknown. The moving MDBG URL must not silently replace this snapshot.
 Use the preserved files and reject a different checksum during future input
 verification. Path-specific Git attributes prevent line-ending conversion.
 

@@ -44,6 +44,9 @@ pub enum PartOfSpeech {
     Unclassified,
     ModalParticle,
     Descriptive,
+    ProperNoun,
+    Particle,
+    Localizer,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PartOfSpeechError {
@@ -149,6 +152,9 @@ impl PartOfSpeech {
             Self::Unclassified => "unclassified",
             Self::ModalParticle => "modal_particle",
             Self::Descriptive => "descriptive",
+            Self::ProperNoun => "proper_noun",
+            Self::Particle => "particle",
+            Self::Localizer => "localizer",
         }
     }
     pub fn from_source_codes<'a>(
@@ -209,6 +215,9 @@ impl FromStr for PartOfSpeech {
             "unclassified" => Ok(Self::Unclassified),
             "modal_particle" => Ok(Self::ModalParticle),
             "descriptive" => Ok(Self::Descriptive),
+            "proper_noun" => Ok(Self::ProperNoun),
+            "particle" => Ok(Self::Particle),
+            "localizer" => Ok(Self::Localizer),
             _ => Err(PartOfSpeechError {
                 value: value.to_owned(),
             }),

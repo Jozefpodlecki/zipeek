@@ -65,7 +65,7 @@ impl Database {
                 },
             };
             database
-                .words("SELECT * FROM words ORDER BY id ASC LIMIT 1", vec![])
+                .words("SELECT * FROM lexical_entries ORDER BY id ASC LIMIT 1", vec![])
                 .await?;
             return Ok(database);
         }
@@ -87,7 +87,7 @@ impl Database {
             },
         };
         database
-            .words("SELECT * FROM words ORDER BY id ASC LIMIT 1", vec![])
+            .words("SELECT * FROM lexical_entries ORDER BY id ASC LIMIT 1", vec![])
             .await?;
         log::info!(
             "Dictionary ready: {} rows, WASM engine {}",

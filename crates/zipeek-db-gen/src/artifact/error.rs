@@ -5,8 +5,6 @@ use zipeek_db::native::Error as NativeDbError;
 
 use crate::database::DbError;
 use crate::database::StatementError;
-use crate::import::ImportError;
-use crate::llm::classification::ClassificationError;
 
 use std::path::PathBuf;
 
@@ -15,13 +13,9 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub enum ArtifactError {
     #[error(transparent)]
-    Classification(#[from] ClassificationError),
-    #[error(transparent)]
     Preparation(#[from] GeneratorError),
     #[error(transparent)]
     Database(#[from] DbError),
-    #[error(transparent)]
-    Import(#[from] ImportError),
     #[error("artifact {operation} failed at {path}: {source}")]
     Io {
         operation: &'static str,

@@ -1,5 +1,4 @@
 use thiserror::Error;
-use zipeek_ai_protocol::prompts::classification::POS;
 use zipeek_db::native::{Connection, DatabaseSession, Error as NativeDbError, Parameters, StatementError};
 
 use crate::inputs::{StagedCsv, VerifiedInputs};
@@ -78,7 +77,7 @@ pub(crate) fn import_catalogue(
     let summary = ReferenceDataSummary {
         categories: category_levels().map(|ids| ids.split(',').count()).sum(),
         root_categories: category_levels().next().map_or(0, |ids| ids.split(',').count()),
-        parts_of_speech: POS.len(),
+        parts_of_speech: 16,
     };
     verify_count(connection, "categories", "SELECT count(*) FROM categories", summary.categories)?;
     verify_count(connection, "root categories", "SELECT count(*) FROM categories WHERE parent_id IS NULL", summary.root_categories)?;
@@ -133,13 +132,13 @@ mod tests {
         let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/MANIFEST.toml");
         let source = crate::inputs::verify_source_index(&manifest, SOURCE_NAME).unwrap().unwrap();
         let summary = import_catalogue(connection, source.bytes()).unwrap();
-        assert_eq!(summary, ReferenceDataSummary { categories: 573, root_categories: 64, parts_of_speech: POS.len() });
+        assert_eq!(summary, ReferenceDataSummary { categories: 573, root_categories: 64, parts_of_speech: 16 });
         verify_count(connection, "fruit", "SELECT count(*) FROM categories WHERE slug = 'fruit' AND parent_id = 3 AND description LIKE 'Include:%Exclude:%'", 1).unwrap();
         verify_count(connection, "parent", "SELECT count(*) FROM categories WHERE slug = 'food' AND parent_id IS NULL", 1).unwrap();
         verify_count(connection, "nested ancestors", "SELECT count(*) FROM category_ancestry WHERE descendant_slug = 'scientists' AND ancestor_slug = 'named_entities'", 1).unwrap();
         let snapshot = crate::artifact::read_snapshot(connection).unwrap();
         assert_eq!(snapshot.categories.len(), categories().len());
-        assert_eq!(snapshot.parts_of_speech.len(), POS.len());
+        assert_eq!(snapshot.parts_of_speech.len(), 16);
     }
 
     #[test]

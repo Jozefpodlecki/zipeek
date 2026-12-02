@@ -29,6 +29,22 @@ impl Fixture {
         self.0.join(name)
     }
 
+    pub(super) fn dictionary(&self, empty: bool) -> Result<PathBuf, Box<dyn Error>> {
+        let path = self.directory(if empty { "empty.pb" } else { "curated.pb" });
+        let mut dictionary: zipeek_data_protocol::Dictionary = serde_json::from_str(include_str!("../../../zipeek-data-compiler/data/metadata.json"))?;
+        if empty {
+            dictionary.entry_id_high_water = 0;
+            dictionary.sense_id_high_water = 0;
+            dictionary.retired_entry_ids.clear();
+            dictionary.retired_sense_ids.clear();
+            dictionary.omissions.clear();
+        } else {
+            dictionary.entries = include_str!("../../../zipeek-data-compiler/data/001.jsonl").lines().map(serde_json::from_str).collect::<Result<_,_>>()?;
+        }
+        fs::write(&path, zipeek_data_protocol::encode_dictionary(dictionary)?)?;
+        Ok(path)
+    }
+
     pub(super) fn manifest(&self, empty: bool) -> Result<PathBuf, Box<dyn Error>> {
         let root = self.directory(if empty { "empty-inputs" } else { "fallback-inputs" });
         fs::create_dir_all(&root)?;
@@ -47,15 +63,16 @@ impl Fixture {
             "reproducibility = \"logical-content-with-artifact-checksums\"\n",
         ));
 
-        stage_file(&fixture.join("hsk.json"), &root.join("hsk.json"))?;
-        add_input(&mut manifest, &root, "hsk-primary", "hsk.json", false, "NOTICE.txt")?;
-
-        if empty {
-            fs::write(root.join("cedict.u8"), b"# no dictionary entries\n")?;
-        } else {
-            stage_file(&fixture.join("cedict.u8"), &root.join("cedict.u8"))?;
+        for (name, path) in [
+            ("vocabulary-categories", "categories.csv"),
+            ("grammar-categories", "grammar/categories.csv"),
+            ("grammar-patterns", "grammar/patterns.csv"),
+            ("grammar-pattern-categories", "grammar/pattern_categories.csv"),
+            ("grammar-relations", "grammar/relations.csv"),
+        ] {
+            stage_file(&data.join(path), &root.join(path))?;
+            add_input(&mut manifest, &root, name, path, false, "NOTICE.txt")?;
         }
-        add_input(&mut manifest, &root, "cc-cedict-fallback", "cedict.u8", false, "NOTICE.txt")?;
 
         for (name, path) in [
             ("unicode-cjk-radicals", "unicode/17.0.0/CJKRadicals.txt"),
@@ -112,23 +129,6 @@ impl Fixture {
             fs::write(root.join(&path), bytes)?;
             manifest.push_str(&format!("\n[[notices]]\npath = \"{path}\"\nsha256 = \"{}\"\n", checksum(bytes)));
         }
-
-        fs::write(
-            root.join("proverbs.csv"),
-            concat!(
-                "traditional_chinese,english_translation,source_title\n",
-                "水有源頭,Rivers have sources.,",
-                "\"A Collection of Chinese Proverbs (William Scarborough, 1875)\"\n",
-            ),
-        )?;
-        add_input(
-            &mut manifest,
-            &root,
-            "chinese-proverbs",
-            "proverbs.csv",
-            false,
-            "NOTICE.txt",
-        )?;
 
         for (source, name) in [
             (fixture.join("NOTICE.txt"), "NOTICE.txt"),

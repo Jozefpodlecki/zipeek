@@ -9,7 +9,6 @@ use zipeek_db::native::Connection;
 use crate::{
     database::{DatabaseSession, GeneratorDatabase},
     import_primary,
-    llm::classification::{apply_cache, read_cache},
     prepare,
     schema::create_schema,
     search,
@@ -20,39 +19,18 @@ use super::{
     report::ArtifactReportOptions, sql::sql_path,
 };
 
-pub async fn generate(manifest: &Path, output: &Path) -> Result<ArtifactReport, ArtifactError> {
-    generate_with_cache(manifest, output, None).await
-}
-
-pub async fn generate_with_cache(
-    manifest: &Path,
-    output: &Path,
-    cache: Option<&Path>,
-) -> Result<ArtifactReport, ArtifactError> {
+pub async fn generate(manifest: &Path, dictionary: &Path, output: &Path) -> Result<ArtifactReport, ArtifactError> {
     let mut stage = files::StagedArtifact::create(output)?;
-    let report = build(manifest, stage.path(), cache).await?;
+    let report = build(manifest, dictionary, stage.path()).await?;
     stage.publish()?;
     Ok(report)
 }
 
-async fn build(
-    manifest: &Path,
-    directory: &Path,
-    cache: Option<&Path>,
-) -> Result<ArtifactReport, ArtifactError> {
+async fn build(manifest: &Path, dictionary: &Path, directory: &Path) -> Result<ArtifactReport, ArtifactError> {
     tracing::info!("Verifying inputs and preparing in-memory dictionary");
     let prepared = prepare(manifest)?;
-    let imported = import_primary(&prepared).await?;
-    tracing::info!(
-        words = imported.words.len(),
-        senses = imported.senses.len(),
-        readings = imported.character_readings.len(),
-        "In-memory dictionary import complete"
-    );
-    let cached = cache.map(read_cache).transpose()?;
-    if let Some(ref records) = cached {
-        apply_cache(prepared.database().connection(), &imported.senses, records)?;
-    }
+    let imported = import_primary(&prepared, dictionary).await?;
+    tracing::info!(words = imported.entries, senses = imported.senses, pending = imported.pending, "Curated lexical import complete");
     tracing::info!("Building dictionary search documents and normalized keys");
     search::populate(prepared.database().connection())?;
     tracing::info!("Capturing in-memory dictionary snapshot");
@@ -109,7 +87,7 @@ pub fn verify_database(path: &Path) -> Result<LogicalSnapshot, ArtifactError> {
 }
 
 const BULK_COPY_TABLES: &[&str] = &[
-    "words",
+    "lexical_entries",
     "grammar_categories",
     "grammar_patterns",
     "grammar_pattern_categories",
@@ -120,8 +98,6 @@ const BULK_COPY_TABLES: &[&str] = &[
     "character_components",
     "hanzi_build_layouts",
     "character_stroke_references",
-    "proverbs",
-    "dictionary_versions",
     "characters",
     "radicals",
     "radical_forms",
@@ -129,22 +105,10 @@ const BULK_COPY_TABLES: &[&str] = &[
     "character_stroke_counts",
     "character_readings",
     "pinyin_syllable_candidates",
-    "vocabulary_identities",
-    "word_hsk_membership",
-    "word_pos_membership",
-    "word_senses",
     "word_search_documents",
     "word_search_keys",
-    "character_gloss_candidates",
     "word_characters",
-    "word_relations",
-    "sense_display",
-    "sense_qualifiers",
-    "sense_relations",
     "parts_of_speech",
-    "classification_runs",
-    "sense_pos",
-    "sense_categories",
 ];
 
 fn copy_dictionary_tables(connection: &Connection) -> Result<(), ArtifactError> {
@@ -160,7 +124,7 @@ fn copy_dictionary_tables(connection: &Connection) -> Result<(), ArtifactError> 
                 "INSERT INTO artifact.categories SELECT * FROM memory.categories WHERE id IN ({ids})"
             ))?;
         }
-        BULK_COPY_TABLES.iter().try_for_each(|table| {
+        BULK_COPY_TABLES.iter().chain(crate::lexical::TABLES.iter()).chain([&"character_gloss_candidates"]).try_for_each(|table| {
             tracing::info!(table = *table, "Copying dictionary table");
             transaction.execute(&format!(
                 "INSERT INTO artifact.{table} SELECT * FROM memory.{table}"
@@ -225,8 +189,9 @@ mod tests {
             )?;
             session.execute("INSERT INTO data_sources VALUES ('test','Supplied source','1',repeat('0',64),'test','test')")?;
             session.execute(
-                "INSERT INTO proverbs VALUES (1,'水有源頭','Rivers have sources.','test')",
+                "INSERT INTO lexical_entries (id,simplified,traditional,pinyin,pinyin_numeric,kind,review_status,hanzi_count,character_count) VALUES (1,'水有源头','水有源頭','shuǐ yǒu yuán tóu','shui3 you3 yuan2 tou2','proverb','reviewed',4,4)",
             )?;
+            session.execute("INSERT INTO lexical_senses (id,entry_id,sense_order,definition) VALUES (1,1,1,'Rivers have sources.')")?;
             session.execute("INSERT INTO character_stroke_references VALUES ('⺀', 1, '[\"M 0 0\"]', '[[[0,0],[1,1]]]', 'test')")?;
             let expected = read_snapshot(connection)?;
             session.execute(&format!("ATTACH {} AS artifact", sql_path(&file)?))?;
@@ -246,7 +211,7 @@ mod tests {
             session.execute("USE memory")?;
             session.execute("DETACH artifact")?;
             connection.execute(
-                "UPDATE proverbs SET english_translation = 'Changed meaning.'",
+                "UPDATE lexical_senses SET definition = 'Changed meaning.' WHERE id=1",
                 Parameters::None,
             )?;
             assert_ne!(read_snapshot(connection)?, expected);
@@ -260,15 +225,7 @@ mod tests {
 
     #[test]
     fn bulk_copy_includes_all_regular_tables_in_dependency_order() {
-        assert_eq!(BULK_COPY_TABLES[0], "words");
-        assert!(
-            BULK_COPY_TABLES
-                .iter()
-                .position(|name| *name == "word_senses")
-                < BULK_COPY_TABLES
-                    .iter()
-                    .position(|name| *name == "sense_display")
-        );
+        assert_eq!(BULK_COPY_TABLES[0], "lexical_entries");
         assert!(
             BULK_COPY_TABLES
                 .iter()
@@ -278,7 +235,8 @@ mod tests {
                     .position(|name| *name == "word_characters")
         );
         let mut seen = HashSet::new();
-        for table in BULK_COPY_TABLES {
+        let tables: Vec<_> = BULK_COPY_TABLES.iter().chain(crate::lexical::TABLES.iter()).chain([&"character_gloss_candidates"]).collect();
+        for table in &tables {
             assert!(seen.insert(table), "table copied twice: {table}");
         }
         let schema = include_str!("../schema.sql");
@@ -286,7 +244,7 @@ mod tests {
             let (table, rest) = definition.split_once('(').expect("table definition");
             let table = table.trim();
             let body = rest.split_once(';').expect("table terminator").0;
-            if let Some(child_position) = BULK_COPY_TABLES.iter().position(|name| *name == table) {
+            if let Some(child_position) = tables.iter().position(|name| **name == table) {
                 for foreign_key in body.split("REFERENCES ").skip(1) {
                     let parent = foreign_key
                         .split(|character: char| {
@@ -295,7 +253,7 @@ mod tests {
                         .next()
                         .expect("foreign key parent");
                     if let Some(parent_position) =
-                        BULK_COPY_TABLES.iter().position(|name| *name == parent)
+                        tables.iter().position(|name| **name == parent)
                     {
                         assert!(
                             parent_position < child_position,

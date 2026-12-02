@@ -184,7 +184,7 @@ pub const MATCHING_MATCHING_RECOVERY_SEED_AND_SAME_URL_02: &str = r####"
 const post = Worker.prototype.postMessage;
 Worker.prototype.postMessage = function(message, ...rest) {
     if (message.type === 'CREATE_PREPARED' &&
-        message.data[1].startsWith('SELECT * FROM words WHERE hsk3_level BETWEEN')) {
+        message.data[1].includes('SELECT * FROM lexical_entries WHERE hsk3_level BETWEEN')) {
         message = {
             ...message,
             data: [

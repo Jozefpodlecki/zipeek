@@ -31,17 +31,14 @@ notices = ["HSK-LICENSE.txt", "HSK-SOURCE-README.txt", "CC-BY-SA-4.0.txt"]
 
 [[inputs]]
 name = "cc-cedict-fallback"
-path = "cc-cedict-2026-10-26.u8"
+path = "cedict_ts.u8"
 url = "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz"
-published_at = "2026-10-26T02:33:39Z"
-retrieved_at = "2026-10-26T14:47:06Z"
-entries = 125320
-size_bytes = 9868269
-sha256 = "3d8967fe566bc23a74f8ba008d38ac83269a8c7550bd7dc48218fc9bdf284885"
-archive_size_bytes = 3982067
-archive_sha256 = "bf50c9b8944fb6dce62c1dc3923d189ce11957c97e7ccda8dcb8435bb079b060"
+published_at = "2026-11-29T02:31:55Z"
+entries = 125492
+size_bytes = 9883728
+sha256 = "3d4a85e30279b300a012ebcf3679d597e263b1c7073fd68f5665a3fd5c58ee23"
 license = "CC-BY-SA-4.0"
-transformation = "Gzip decompression only; original header, UTF-8, CRLF and text preserved"
+transformation = "User-supplied uncompressed snapshot; original header and bytes preserved; retrieval date and compressed archive unknown"
 notices = ["CC-BY-SA-4.0.txt"]
 
 [[notices]]
@@ -88,18 +85,17 @@ sha256 = "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"
 
 [[inputs]]
 name = "hanzi-writer"
-path = "hanzi-writer/source.json"
-file_index = true
+path = "hanzi-writer-source/source.json"
 source_release = "hanzi-writer-data 68d10a4b21150cae5e1ebbd223eed289cf32d90c"
 url = "https://github.com/chanind/hanzi-writer-data/tree/68d10a4b21150cae5e1ebbd223eed289cf32d90c"
 size_bytes = 1465041
 sha256 = "5122e6c8146e0746acc997dbd7cdf42483befa56b364a8cf3075cfff8a5d199a"
 license = "Arphic Public License"
 transformation = "Original per-character JSON bytes; ignore upstream aggregate and preserve stroke order, paths and medians"
-notices = ["hanzi-writer/ARPHICPL.TXT"]
+notices = ["hanzi-writer-source/ARPHICPL.TXT"]
 
 [[notices]]
-path = "hanzi-writer/ARPHICPL.TXT"
+path = "hanzi-writer-source/ARPHICPL.TXT"
 sha256 = "50901d54f0878ebd494d9792803f1f44ff56b3ed4e4db8ab86547e850c4d7a78"
 
 [[inputs]]
@@ -157,7 +153,7 @@ sha256 = "0290385aa3c762bd2788c57c7419338c5f73a080dea5d8752c37af4d12dd60c2"
 [[inputs]]
 name = "vocabulary-categories"
 path = "categories.csv"
-size_bytes = 45042
-sha256 = "3781bda7e4c960a255896eb3b373eb03bb19ff9de1b16c86cdbd8d699769a59f"
-source_release = "Zipeek authored vocabulary taxonomy v3; R730 semantic definitions"
+size_bytes = 90473
+sha256 = "4b260a561ffe041e1cdc9193694df3e769dcc480819c0ffcc44a0a6999f4475f"
+source_release = "Zipeek authored vocabulary taxonomy v4; R735 numeric identities and expanded domains"
 notices = []

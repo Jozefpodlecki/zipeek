@@ -63,7 +63,7 @@ The shared recognition pack reflects current source. No separate model contract 
 
 Each file uses an immutable full Hugging Face commit, expected length and SHA-256 hash. SDXL's combined identity hashes all constituent pinned records. Files retain the loader's required names, including TTS codec files and SDXL auxiliary sources. The source catalogue contains URLs/hashes, not weights or learner data. Upstream README/license notices are included in downloaded packs; SDXL includes LICENSE.md and auxiliary source notices.
 
-`python scripts/pin_desktop_models.py` regenerates metadata using frozen revisions, published LFS SHA-256 metadata and hashes of small source/config/tokenizer files. It does not download weights. `--refresh` deliberately chooses new revisions and requires source/licensing review. Installed-app users need neither Python nor the Hugging Face CLI.
+Model metadata uses frozen revisions, published LFS SHA-256 metadata and hashes of small source/config/tokenizer files. The obsolete root pinning script has been removed. Updating revisions requires explicit source/licensing review; no replacement pinning command has been implemented. Installed-app users need neither Python nor the Hugging Face CLI.
 
 ## Storage, integrity and process selection
 

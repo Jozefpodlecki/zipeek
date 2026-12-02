@@ -1,3 +1,3 @@
-# R738 WIP: E2E reconciliation
+# R742 WIP: canonical lexical schema and editorial batch 001
 
-Imported Codex E2E cleanup against R737; preserved current Browse and data compiler contracts. Static checks only; local Cargo and browser acceptance pending. Next: verify E2E and compiler, resolve source licensing and start manual 001.jsonl. Earlier acceptance gates remain in Tasks.
+R742 WIP consolidates 48 physical tables to 40, merges lexical entry metadata, removes stored flattened English/POS and redundant lexical membership/display/proverb tables, retains search indexes, and extends batch 001 to 50 entries / 92 senses (162 unique source references). No new views or dependency changes. Native Rust, DuckDB, FTS and browser verification outstanding. Next: compile and validate updated 50-entry Protobuf, generate database, exercise normalized queries, and continue from CC-CEDICT source ordinal 27.

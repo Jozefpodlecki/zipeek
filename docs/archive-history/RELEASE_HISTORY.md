@@ -1,3 +1,7 @@
+# R742 WIP: lexical schema consolidation
+
+Archive: `zipeek-R742-WIP-lexical-schema-consolidation-20261202-223422.zip`. R742 WIP consolidates 48 physical tables to 40, merges lexical entry metadata, removes stored flattened English/POS and redundant lexical membership/display/proverb tables, retains search indexes, and extends batch 001 to 50 entries / 92 senses (162 unique source references). No new views or dependency changes. Static verification only; native and browser tests pending.
+
 # R737 WIP: offline lexical data compiler
 
 Archive: `zipeek-R737-WIP-data-compiler-20261202-205455.zip`. Baseline: `zipeek-R736-WIP-lexical-protocol-20261202-202741.zip`. Strict JSONL, Prost codec, five-source metadata, coverage and identity ledgers, compile/export/inspect and publication gate. Protoc, descriptor parity and Python wire/metadata checks passed; Cargo resolution, Rust checks and actual compiler execution pending. No curated records or DB changes.
@@ -1473,3 +1477,16 @@ Updated current Postcard/pinyin/visible-tile fixtures and assertions, corrected 
 Baseline: R737 data compiler; incoming Codex snapshot `zipeek-source-0.1.0-20261202-205402.zip`.
 
 Static verification only; Cargo and Chrome checks pending.
+
+
+## R739 WIP: reconciliation cleanup
+
+Corrected nine missed file deletions from the incoming Codex snapshot. Preserved the pinned idiom source and three documented maintenance scripts pending confirmation. Full path-set audit and duplicate-content checks completed; Cargo and browser acceptance remain outstanding.
+
+## R740 WIP: first manual lexical batch
+
+`zipeek-R740-WIP-lexical-batch-001-20261202-211331.zip`: 32 entries, 72 senses, 30 reviewed and 2 pending. 1,000-entry batch convention and root scripts cleanup implemented. Static source/identity/reference checks passed; native compiler and publication gates open.
+
+## R741 WIP: Protobuf DuckDB import
+
+`zipeek-R741-WIP-protobuf-duckdb-import-20261202-220211.zip`: curated importer, normalized schema, canonical form search and derived read models. Static checks passed; native and browser execution outstanding.

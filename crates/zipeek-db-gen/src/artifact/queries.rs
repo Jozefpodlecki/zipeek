@@ -10,8 +10,8 @@ ORDER BY table_name
 
 pub(super) const ROWS: &str = r#"
 SELECT
-    to_json(words)::VARCHAR
-FROM words
+    to_json(lexical_entries)::VARCHAR
+FROM lexical_entries
 ORDER BY id
 "#;
 
@@ -73,10 +73,8 @@ ORDER BY character, source_id
 "#;
 
 pub(super) const PROVERBS: &str = r#"
-SELECT
-    to_json(proverbs)::VARCHAR
-FROM proverbs
-ORDER BY proverb_id
+SELECT to_json(lexical_entries)::VARCHAR FROM lexical_entries
+WHERE kind = 'proverb' AND review_status = 'reviewed' ORDER BY id
 "#;
 
 pub(super) const SEARCH_DOCUMENTS: &str = r#"
@@ -90,21 +88,7 @@ pub(super) const SEARCH_KEYS: &str = r#"
 SELECT
     to_json(word_search_keys)::VARCHAR
 FROM word_search_keys
-ORDER BY word_id
-"#;
-
-pub(super) const DICTIONARY_VERSIONS: &str = r#"
-SELECT
-    to_json(dictionary_versions)::VARCHAR
-FROM dictionary_versions
-ORDER BY snapshot_fingerprint
-"#;
-
-pub(super) const VOCABULARY_IDENTITIES: &str = r#"
-SELECT
-    to_json(vocabulary_identities)::VARCHAR
-FROM vocabulary_identities
-ORDER BY word_id
+ORDER BY word_id, form_order
 "#;
 
 pub(super) const CHARACTERS: &str = r#"
@@ -135,13 +119,6 @@ FROM character_readings
 ORDER BY character, pinyin_numeric
 "#;
 
-pub(super) const WORD_RELATIONS: &str = r#"
-SELECT
-    to_json(word_relations)::VARCHAR
-FROM word_relations
-ORDER BY relation_id
-"#;
-
 pub(super) const WORD_CHARACTERS: &str = r#"
 SELECT
     to_json(word_characters)::VARCHAR
@@ -149,49 +126,10 @@ FROM word_characters
 ORDER BY word_id, character_position
 "#;
 
-pub(super) const HSK_MEMBERSHIPS: &str = r#"
-SELECT
-    to_json(
-        struct_pack(word_id := word_id, system := system, level := level))::VARCHAR
-FROM word_hsk_membership
-ORDER BY word_id, system
-"#;
 
-pub(super) const POS_MEMBERSHIPS: &str = r#"
-SELECT
-    to_json(
-        struct_pack(word_id := word_id, pos := pos))::VARCHAR
-FROM word_pos_membership
-ORDER BY word_id, pos
-"#;
 
-pub(super) const SENSES: &str = r#"
-SELECT
-    to_json(word_senses)::VARCHAR
-FROM word_senses
-ORDER BY word_id, sense_order
-"#;
 
-pub(super) const SENSE_DISPLAY: &str = r#"
-SELECT
-    to_json(sense_display)::VARCHAR
-FROM sense_display
-ORDER BY word_id, sense_order
-"#;
 
-pub(super) const SENSE_QUALIFIERS: &str = r#"
-SELECT
-    to_json(sense_qualifiers)::VARCHAR
-FROM sense_qualifiers
-ORDER BY word_id, sense_order, qualifier_kind, qualifier_code
-"#;
-
-pub(super) const SENSE_RELATIONS: &str = r#"
-SELECT
-    to_json(sense_relations)::VARCHAR
-FROM sense_relations
-ORDER BY word_id, sense_order, relation_order
-"#;
 
 pub(super) const CATEGORIES: &str = r#"
 SELECT
@@ -200,26 +138,6 @@ FROM categories
 ORDER BY slug
 "#;
 
-pub(super) const CLASSIFICATION_RUNS: &str = r#"
-SELECT
-    to_json(classification_runs)::VARCHAR
-FROM classification_runs
-ORDER BY id
-"#;
-
-pub(super) const SENSE_POS: &str = r#"
-SELECT
-    to_json(sense_pos)::VARCHAR
-FROM sense_pos
-ORDER BY word_id, sense_order, pos_code
-"#;
-
-pub(super) const SENSE_CATEGORIES: &str = r#"
-SELECT
-    to_json(sense_categories)::VARCHAR
-FROM sense_categories
-ORDER BY word_id, sense_order, category_slug
-"#;
 
 pub(super) const COLUMNS: &str = r#"
 SELECT
@@ -227,7 +145,7 @@ SELECT
         struct_pack(name := column_name, type := data_type, nullable := is_nullable, position := ordinal_position))::VARCHAR
 FROM information_schema.columns
 WHERE table_catalog = current_database()
-  AND table_name = 'words'
+  AND table_name = 'lexical_entries'
 ORDER BY ordinal_position
 "#;
 
@@ -237,7 +155,7 @@ SELECT
         struct_pack(kind := constraint_type, definition := constraint_text, columns := constraint_column_names))::VARCHAR
 FROM duckdb_constraints()
 WHERE database_name = current_database()
-  AND table_name = 'words'
+  AND table_name = 'lexical_entries'
 ORDER BY constraint_type, constraint_text
 "#;
 
@@ -247,7 +165,7 @@ SELECT
         struct_pack(name := index_name, unique_index := is_unique, primary_index := is_primary, expressions := expressions))::VARCHAR
 FROM duckdb_indexes()
 WHERE database_name = current_database()
-  AND table_name = 'words'
+  AND table_name = 'lexical_entries'
 ORDER BY index_name
 "#;
 
@@ -261,3 +179,8 @@ pub(super) const GRAMMAR_PATTERN_CATEGORIES: &str = "SELECT to_json(grammar_patt
 pub(super) const GRAMMAR_PATTERN_RELATIONS: &str = "SELECT to_json(grammar_pattern_relations)::VARCHAR FROM grammar_pattern_relations ORDER BY pattern_id, related_pattern_id, relation";
 
 pub(super) const PARTS_OF_SPEECH: &str = "SELECT to_json(parts_of_speech)::VARCHAR FROM parts_of_speech ORDER BY code";
+
+macro_rules! lexical_queries {
+    ($($table:literal),+ $(,)?) => { &[$(($table, concat!("SELECT to_json(t)::VARCHAR FROM ", $table, " AS t ORDER BY 1"))),+] };
+}
+pub(super) const LEXICAL_TABLES: &[(&str, &str)] = lexical_queries!("lexical_metadata","lexical_source_snapshots","lexical_retired_ids","lexical_source_omissions","lexical_senses","lexical_glosses","lexical_sense_pos","lexical_sense_categories","lexical_sense_qualifiers","lexical_sense_regions","lexical_forms","lexical_form_senses","lexical_classifiers","lexical_grammar_links","lexical_relations","lexical_examples","lexical_source_references");

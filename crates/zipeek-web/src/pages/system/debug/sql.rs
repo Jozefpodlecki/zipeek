@@ -22,7 +22,7 @@ mod tests {
     #[test]
     fn allows_bounded_dictionary_reads() {
         assert!(
-            bounded_select("SELECT id, simplified FROM words LIMIT 5")
+            bounded_select("SELECT id, simplified FROM lexical_entries LIMIT 5")
                 .unwrap()
                 .contains("LIMIT 100")
         );
@@ -30,21 +30,21 @@ mod tests {
         assert!(bounded_select("SELECT * FROM character_readings LIMIT 5;").is_ok());
         assert!(bounded_select("SELECT 1").is_ok());
         let relations = bounded_select(
-            "SELECT source_resolution, target_resolution, COUNT(*) AS total FROM word_relations GROUP BY 1, 2 ORDER BY total DESC;",
+            "SELECT kind, COUNT(*) AS total FROM lexical_relations GROUP BY 1 ORDER BY total DESC;",
         )
         .unwrap();
-        assert!(relations.contains("FROM word_relations"));
+        assert!(relations.contains("FROM lexical_relations"));
         assert!(!relations.contains("DESC;"));
     }
 
     #[test]
     fn rejects_mutations_and_multiple_statements() {
         for input in [
-            "DELETE FROM words",
-            "SELECT * FROM words; DROP TABLE words",
-            "SELECT * FROM word_relations;;",
+            "DELETE FROM lexical_entries",
+            "SELECT * FROM lexical_entries; DROP TABLE lexical_entries",
+            "SELECT * FROM lexical_relations;;",
             "SELECT * FROM read_csv('a')",
-            "SELECT * FROM words -- hi",
+            "SELECT * FROM lexical_entries -- hi",
             "SELECT read_text('/tmp/private')",
             "SELECT * FROM glob('/tmp/*')",
         ] {

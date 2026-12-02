@@ -7,6 +7,7 @@ mod character_queries;
 mod debug_queries;
 mod error;
 mod meanings;
+mod lexical_query;
 mod practice_filter_queries;
 mod queries;
 mod row;

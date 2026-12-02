@@ -1,4 +1,4 @@
-use super::{Database, DbError, row::WordRow};
+use super::{Database, DbError, row::WordRow, lexical_query::{self, MeaningSelection}};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
@@ -93,7 +93,7 @@ impl Database {
         } else {
             let placeholders = vec!["?"; fragments.len()].join(",");
             self.query(
-                &format!("SELECT DISTINCT simplified, pinyin_numeric FROM words WHERE simplified IN ({placeholders}) AND pinyin_numeric IS NOT NULL ORDER BY simplified, pinyin_numeric"),
+                &format!("SELECT DISTINCT simplified, pinyin_numeric FROM lexical_entries WHERE simplified IN ({placeholders}) AND pinyin_numeric IS NOT NULL ORDER BY simplified, pinyin_numeric"),
                 fragments.iter().map(|fragment| json!(fragment)).collect(),
             ).await?
         };
@@ -105,13 +105,11 @@ impl Database {
 
     pub async fn word_relations(&self, word_id: WordId) -> Result<Vec<BrowseRelation>, DbError> {
         self.query(
-            r#"SELECT
-    relation_type,
-    target_simplified,
-    source_annotation
-FROM sense_relations
-WHERE word_id = ?
-ORDER BY sense_order, relation_order"#,
+            r#"SELECT DISTINCT r.kind AS relation_type, target.simplified AS target_simplified,
+    '' AS source_annotation
+FROM lexical_relations r JOIN lexical_entries target ON target.id = r.target_entry_id
+WHERE r.entry_id = ?
+ORDER BY relation_type, target_simplified"#,
             vec![json!(word_id.as_i32())],
         )
         .await
@@ -123,21 +121,8 @@ ORDER BY sense_order, relation_order"#,
     ) -> Result<Option<String>, DbError> {
         let rows: Vec<SpotlightDefinition> = self
             .query(
-                r#"SELECT CASE
-    WHEN EXISTS (
-        SELECT 1 FROM sense_display WHERE word_id = ? AND definition IS NOT NULL
-    ) THEN (
-        SELECT string_agg(definition, '|' ORDER BY sense_order)
-        FROM sense_display
-        WHERE word_id = ? AND definition IS NOT NULL
-    )
-    ELSE (SELECT english FROM words WHERE id = ?)
-END AS definition"#,
-                vec![
-                    json!(word_id.as_i32()),
-                    json!(word_id.as_i32()),
-                    json!(word_id.as_i32()),
-                ],
+                &format!("SELECT string_agg(definition, '|' ORDER BY sense_order) AS definition FROM ({}) AS d WHERE entry_id = ?", lexical_query::SENSE_TEXT),
+                vec![json!(word_id.as_i32())],
             )
             .await?;
         match rows.as_slice() {
@@ -153,9 +138,10 @@ END AS definition"#,
             .query(
                 r#"SELECT DISTINCT
     c.label AS category
-FROM sense_categories AS sc
-JOIN categories AS c ON c.slug = sc.category_slug
-WHERE sc.word_id = ?
+FROM lexical_senses AS s
+JOIN lexical_sense_categories AS sc ON sc.sense_id = s.id
+JOIN categories AS c ON c.id = sc.category_id
+WHERE s.entry_id = ?
 ORDER BY c.label"#,
                 vec![json!(word_id.as_i32())],
             )
@@ -171,7 +157,7 @@ ORDER BY c.label"#,
         self.words(
             &format!(
                 r#"SELECT *
-FROM words
+FROM lexical_entries
 WHERE {column} = ?
     AND length(simplified) BETWEEN 1 AND 8
 ORDER BY id ASC
@@ -190,7 +176,7 @@ LIMIT 512"#
         self.words(
             &format!(
                 r#"SELECT *
-FROM words
+FROM lexical_entries
 WHERE id IN ({placeholders})
 ORDER BY id ASC"#
             ),
@@ -204,7 +190,14 @@ ORDER BY id ASC"#
         sql: &str,
         parameters: Vec<Value>,
     ) -> Result<Vec<Word>, DbError> {
-        self.query::<Vec<WordRow>>(sql, parameters)
+        self.words_with_meaning(sql, parameters, MeaningSelection::All).await
+    }
+
+    pub(super) async fn words_with_meaning(
+        &self, sql: &str, parameters: Vec<Value>, selection: MeaningSelection,
+    ) -> Result<Vec<Word>, DbError> {
+        let projection = lexical_query::word_projection(sql, selection);
+        self.query::<Vec<WordRow>>(&projection, parameters)
             .await?
             .into_iter()
             .map(TryInto::try_into)
@@ -214,7 +207,7 @@ ORDER BY id ASC"#
     pub async fn word_by_id(&self, id: WordId) -> Result<Option<Word>, DbError> {
         Ok(self
             .words(
-                "SELECT * FROM words WHERE id = ? ORDER BY id ASC",
+                "SELECT * FROM lexical_entries WHERE id = ? ORDER BY id ASC",
                 vec![json!(id.as_i32())],
             )
             .await?
@@ -225,46 +218,12 @@ ORDER BY id ASC"#
     /// Bounded dictionary lookup for the Profile exclusion picker. Query text is bound,
     /// never interpolated into SQL; ranking prefers exact Hanzi and readings.
     pub async fn suggest_words(&self, input: &str, limit: u32) -> Result<Vec<Word>, DbError> {
-        let query = input.trim().to_lowercase();
-        if query.is_empty() {
-            return Ok(Vec::new());
-        }
-        let limit = limit.clamp(1, 20);
-        self.words(
-            r#"SELECT * FROM words
-WHERE strpos(lower(simplified), ?) > 0
-   OR strpos(lower(coalesce(traditional, '')), ?) > 0
-   OR strpos(lower(pinyin), ?) > 0
-   OR strpos(lower(coalesce(pinyin_numeric, '')), ?) > 0
-   OR strpos(lower(coalesce(english, '')), ?) > 0
-ORDER BY CASE
-    WHEN lower(simplified) = ? OR lower(coalesce(traditional, '')) = ? THEN 0
-    WHEN lower(pinyin) = ? OR lower(coalesce(pinyin_numeric, '')) = ? THEN 1
-    WHEN lower(coalesce(english, '')) = ? THEN 2
-    WHEN lower(coalesce(english, '')) LIKE ? OR lower(coalesce(english, '')) LIKE ? THEN 3
-    WHEN strpos(lower(simplified), ?) = 1 THEN 4
-    WHEN strpos(lower(coalesce(english, '')), ?) > 0 THEN 5
-    ELSE 6 END, length(simplified), id
-LIMIT ?"#,
-            vec![
-                json!(query),
-                json!(query),
-                json!(query),
-                json!(query),
-                json!(query),
-                json!(query),
-                json!(query),
-                json!(query),
-                json!(query),
-                json!(query),
-                json!(format!("{};%", query)),
-                json!(format!("%; {}%", query)),
-                json!(query),
-                json!(query),
-                json!(limit),
-            ],
-        )
-        .await
+        let query = input.trim();
+        if query.is_empty() { return Ok(Vec::new()); }
+        let (sql, parameters) = super::browse_queries::browse_query(&super::BrowseSearch {
+            text: query.to_owned(), limit: limit.clamp(1, 20), ..Default::default()
+        })?;
+        self.words(&sql, parameters).await
     }
 
     pub async fn words_by_simplified(&self, spellings: &[&str]) -> Result<Vec<Word>, DbError> {
@@ -277,7 +236,7 @@ LIMIT ?"#,
             let mut found = self
                 .words(
                     &format!(
-                        "SELECT * FROM words WHERE simplified IN ({placeholders}) ORDER BY id ASC"
+                        "SELECT * FROM lexical_entries WHERE simplified IN ({placeholders}) ORDER BY id ASC"
                     ),
                     chunk.iter().map(|spelling| json!(spelling)).collect(),
                 )
@@ -289,7 +248,7 @@ LIMIT ?"#,
 
     pub async fn lookup_hanzi(&self, text: &str) -> Result<Vec<Word>, DbError> {
         self.words(
-            "SELECT * FROM words WHERE simplified = ? OR traditional = ? ORDER BY id ASC",
+            "SELECT w.* FROM lexical_entries w WHERE EXISTS (SELECT 1 FROM word_search_keys k WHERE k.word_id=w.id AND (k.simplified=? OR k.traditional=?)) ORDER BY w.id ASC",
             vec![json!(text), json!(text)],
         )
         .await
@@ -297,7 +256,7 @@ LIMIT ?"#,
 
     pub async fn lookup_pinyin(&self, text: &str) -> Result<Vec<Word>, DbError> {
         self.words(
-            "SELECT * FROM words WHERE pinyin = ? OR pinyin_numeric = ? ORDER BY id ASC",
+            "SELECT * FROM lexical_entries WHERE pinyin = ? OR pinyin_numeric = ? ORDER BY id ASC",
             vec![json!(text), json!(text)],
         )
         .await
@@ -308,7 +267,7 @@ LIMIT ?"#,
         struct Count {
             count: u32,
         }
-        let mut sql = "SELECT CAST(count(*) AS INTEGER) AS count FROM words WHERE (hsk2_level IS NOT NULL OR hsk3_level IS NOT NULL)".to_owned();
+        let mut sql = "SELECT CAST(count(*) AS INTEGER) AS count FROM lexical_entries WHERE (hsk2_level IS NOT NULL OR hsk3_level IS NOT NULL)".to_owned();
         let mut parameters = Vec::new();
         exclude(&mut sql, &mut parameters, exclusions);
         let counts: Vec<Count> = self.query(&sql, parameters).await?;
@@ -326,7 +285,7 @@ LIMIT ?"#,
         exclusions: &BTreeSet<WordId>,
     ) -> Result<Option<Word>, DbError> {
         let mut sql =
-            "SELECT * FROM words WHERE (hsk2_level IS NOT NULL OR hsk3_level IS NOT NULL)"
+            "SELECT * FROM lexical_entries WHERE (hsk2_level IS NOT NULL OR hsk3_level IS NOT NULL)"
                 .to_owned();
         let mut parameters = Vec::new();
         exclude(&mut sql, &mut parameters, exclusions);
@@ -337,7 +296,7 @@ LIMIT ?"#,
 
     pub async fn hsk_union(&self, exclusions: &BTreeSet<WordId>) -> Result<Vec<Word>, DbError> {
         let mut sql =
-            "SELECT * FROM words WHERE (hsk2_level IS NOT NULL OR hsk3_level IS NOT NULL)"
+            "SELECT * FROM lexical_entries WHERE (hsk2_level IS NOT NULL OR hsk3_level IS NOT NULL)"
                 .to_owned();
         let mut parameters = Vec::new();
         exclude(&mut sql, &mut parameters, exclusions);
@@ -424,7 +383,7 @@ fn filtered_query(
         .expect("HSK system must have a supported level")
         .as_i32();
     let delta = i32::from(widen);
-    let mut sql = format!("SELECT * FROM words WHERE {column} BETWEEN ? AND ?");
+    let mut sql = format!("SELECT * FROM lexical_entries WHERE {column} BETWEEN ? AND ?");
     let mut parameters = vec![
         json!((level - delta).max(1)),
         json!((level + delta).min(maximum)),
@@ -436,7 +395,7 @@ fn filtered_query(
             .iter()
             .map(|pos| {
                 parameters.push(json!(pos.as_str()));
-                "list_contains(string_split(coalesce(part_of_speech, ''), ','), ?)"
+                "EXISTS (SELECT 1 FROM lexical_senses s JOIN lexical_sense_pos p ON p.sense_id=s.id WHERE s.entry_id=lexical_entries.id AND p.code=?)"
             })
             .collect::<Vec<_>>();
         sql.push_str(&predicates.join(" OR "));
@@ -511,7 +470,7 @@ mod tests {
         ]);
         let (sql, parameters) = filtered_query(&query.filter, &exclusions, false, false);
         assert!(!sql.contains("991"));
-        assert!(sql.contains("list_contains(string_split"));
+        assert!(sql.contains("JOIN lexical_sense_pos"));
         assert!(sql.ends_with("AND id NOT IN (?,?) ORDER BY id ASC"));
         assert_eq!(
             parameters,
@@ -525,7 +484,7 @@ mod tests {
             ]
         );
         let (any_pos, parameters) = filtered_query(&query.filter, &exclusions, true, true);
-        assert!(!any_pos.contains("list_contains"));
+        assert!(!any_pos.contains("JOIN lexical_sense_pos"));
         assert_eq!(parameters, vec![json!(1), json!(2), json!(991), json!(992)]);
     }
 }
@@ -542,7 +501,7 @@ impl Database {
             }
         };
         self.words(
-            &format!("SELECT w.* REPLACE (CASE WHEN EXISTS (SELECT 1 FROM sense_display AS sd WHERE sd.word_id = w.id) THEN (SELECT string_agg(sd.definition, '|' ORDER BY sd.sense_order) FROM sense_display AS sd WHERE sd.word_id = w.id AND sd.definition IS NOT NULL) ELSE w.english END AS english) FROM words AS w WHERE w.{column} = ? ORDER BY hash(w.id) LIMIT 400"),
+            &format!("SELECT w.* FROM lexical_entries AS w WHERE w.{column} = ? ORDER BY hash(w.id) LIMIT 400"),
             vec![json!(level)],
         ).await
     }

@@ -1,54 +1,47 @@
-CREATE TABLE words (
-    id              INTEGER PRIMARY KEY,
+CREATE TABLE lexical_entries (
+    id              UINTEGER PRIMARY KEY,
     simplified      VARCHAR NOT NULL,
-    traditional     VARCHAR,
+    traditional     VARCHAR NOT NULL,
     pinyin          VARCHAR NOT NULL,
-    pinyin_numeric  VARCHAR,
-    english         VARCHAR,
-    part_of_speech  VARCHAR,
-    hsk2_level      INTEGER,
-    hsk3_level      INTEGER,
-    frequency       INTEGER,
-    CONSTRAINT uq_word UNIQUE (simplified, pinyin)
+    pinyin_numeric  VARCHAR NOT NULL,
+    hsk2_level      UTINYINT CHECK (hsk2_level BETWEEN 1 AND 6),
+    hsk3_level      UTINYINT CHECK (hsk3_level BETWEEN 1 AND 7),
+    frequency_rank  UINTEGER,
+    kind VARCHAR NOT NULL,
+    expression_subtype VARCHAR,
+    literal_gloss VARCHAR,
+    origin VARCHAR,
+    story VARCHAR,
+    review_status VARCHAR NOT NULL,
+    hanzi_count USMALLINT NOT NULL,
+    character_count USMALLINT NOT NULL,
+    CHECK (id > 0),
+    CHECK (character_count = length(simplified)),
+    CHECK (hanzi_count <= character_count)
 );
 
-CREATE INDEX idx_words_hsk3 ON words (hsk3_level);
-CREATE INDEX idx_words_hsk2 ON words (hsk2_level);
+CREATE INDEX idx_words_hsk3 ON lexical_entries (hsk3_level);
+CREATE INDEX idx_words_hsk2 ON lexical_entries (hsk2_level);
 
 CREATE TABLE word_search_documents (
-    word_id INTEGER PRIMARY KEY REFERENCES words(id),
+    word_id UINTEGER PRIMARY KEY REFERENCES lexical_entries(id),
     english_text VARCHAR NOT NULL
 );
 
 CREATE TABLE word_search_keys (
-    word_id INTEGER PRIMARY KEY REFERENCES words(id),
+    word_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
+    form_order INTEGER NOT NULL DEFAULT 0,
     simplified VARCHAR NOT NULL,
     traditional VARCHAR NOT NULL,
     pinyin_plain VARCHAR NOT NULL,
-    pinyin_numeric VARCHAR NOT NULL
+    pinyin_numeric VARCHAR NOT NULL,
+    PRIMARY KEY(word_id,form_order)
 );
 
 CREATE INDEX idx_word_search_keys_simplified ON word_search_keys (simplified);
 CREATE INDEX idx_word_search_keys_traditional ON word_search_keys (traditional);
 CREATE INDEX idx_word_search_keys_pinyin_plain ON word_search_keys (pinyin_plain);
 CREATE INDEX idx_word_search_keys_pinyin_numeric ON word_search_keys (pinyin_numeric);
-
-
-CREATE TABLE dictionary_versions (
-    snapshot_fingerprint VARCHAR PRIMARY KEY,
-    provenance VARCHAR NOT NULL,
-    word_count INTEGER NOT NULL CHECK (word_count >= 0),
-    sense_count INTEGER NOT NULL CHECK (sense_count >= 0)
-);
-
-CREATE TABLE vocabulary_identities (
-    word_id INTEGER NOT NULL REFERENCES words(id),
-    reading_key VARCHAR NOT NULL,
-    candidate_key VARCHAR NOT NULL,
-    identity_status VARCHAR NOT NULL CHECK (identity_status IN ('unresolved', 'verified')),
-    PRIMARY KEY (word_id),
-    UNIQUE (candidate_key)
-);
 
 CREATE TABLE characters (
     character VARCHAR PRIMARY KEY,
@@ -128,36 +121,6 @@ CREATE TABLE character_stroke_references (
     source_id VARCHAR NOT NULL REFERENCES data_sources(source_id)
 );
 
-CREATE TABLE proverbs (
-    proverb_id BIGINT PRIMARY KEY CHECK (proverb_id > 0),
-    traditional VARCHAR NOT NULL CHECK (length(trim(traditional)) > 0),
-    english_translation VARCHAR NOT NULL CHECK (length(trim(english_translation)) > 0),
-    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
-    UNIQUE (traditional, english_translation)
-);
-
-CREATE TABLE expressions (
-    expression_id BIGINT PRIMARY KEY,
-    simplified VARCHAR NOT NULL,
-    traditional VARCHAR,
-    pinyin VARCHAR,
-    expression_kind VARCHAR NOT NULL CHECK (expression_kind IN ('chengyu', 'yanyu', 'xiehouyu', 'other')),
-    literal_gloss VARCHAR,
-    figurative_gloss VARCHAR,
-    usage_note VARCHAR,
-    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
-    linked_word_id INTEGER REFERENCES words(id)
-);
-
-CREATE TABLE expression_examples (
-    expression_id BIGINT NOT NULL REFERENCES expressions(expression_id),
-    example_order INTEGER NOT NULL CHECK (example_order > 0),
-    chinese_text VARCHAR NOT NULL,
-    english_translation VARCHAR,
-    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
-    PRIMARY KEY (expression_id, example_order)
-);
-
 CREATE TABLE character_readings (
     character VARCHAR NOT NULL,
     traditional VARCHAR NOT NULL,
@@ -172,117 +135,11 @@ CREATE TABLE pinyin_syllable_candidates (
 );
 
 CREATE TABLE word_characters (
-    word_id INTEGER NOT NULL REFERENCES words(id),
+    word_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
     character_position INTEGER NOT NULL CHECK (character_position > 0),
     character VARCHAR NOT NULL REFERENCES characters(character),
     PRIMARY KEY (word_id, character_position)
 );
-
-CREATE TABLE word_relations (
-    relation_id BIGINT PRIMARY KEY,
-    source_spelling VARCHAR NOT NULL,
-    relation_type VARCHAR NOT NULL,
-    target_spelling VARCHAR NOT NULL,
-    source_word_id INTEGER REFERENCES words(id),
-    target_word_id INTEGER REFERENCES words(id),
-    source_resolution VARCHAR NOT NULL CHECK (source_resolution IN ('resolved', 'missing', 'ambiguous')),
-    target_resolution VARCHAR NOT NULL CHECK (target_resolution IN ('resolved', 'missing', 'ambiguous'))
-);
-
-CREATE TABLE word_hsk_membership (
-    word_id INTEGER NOT NULL REFERENCES words(id),
-    system VARCHAR NOT NULL CHECK (system IN ('hsk2', 'hsk3')),
-    level INTEGER NOT NULL CHECK (level BETWEEN 1 AND 7),
-    PRIMARY KEY (word_id, system)
-);
-
-CREATE TABLE word_pos_membership (
-    word_id INTEGER NOT NULL REFERENCES words(id),
-    pos VARCHAR NOT NULL,
-    PRIMARY KEY (word_id, pos)
-);
-
-CREATE TABLE word_senses (
-    word_id INTEGER NOT NULL REFERENCES words(id),
-    sense_order INTEGER NOT NULL CHECK (sense_order > 0),
-    gloss VARCHAR NOT NULL CHECK (length(trim(gloss)) > 0),
-    source VARCHAR NOT NULL CHECK (source IN ('hsk-primary', 'cc-cedict-fallback', 'cc-cedict')),
-    source_ref INTEGER NOT NULL CHECK (source_ref > 0),
-    source_gloss_order INTEGER NOT NULL CHECK (source_gloss_order > 0),
-    PRIMARY KEY (word_id, sense_order)
-);
-
-CREATE TABLE character_gloss_candidates (
-    character VARCHAR NOT NULL REFERENCES characters(character),
-    source_word_id INTEGER NOT NULL REFERENCES words(id),
-    sense_order INTEGER NOT NULL,
-    gloss VARCHAR NOT NULL,
-    PRIMARY KEY (character, source_word_id, sense_order),
-    FOREIGN KEY (source_word_id, sense_order) REFERENCES word_senses(word_id, sense_order)
-);
-
-CREATE TABLE sense_display (
-    word_id INTEGER NOT NULL,
-    sense_order INTEGER NOT NULL,
-    definition VARCHAR CHECK (definition IS NULL OR length(trim(definition)) > 0),
-    derivation VARCHAR NOT NULL CHECK (derivation IN ('source_verbatim', 'explicit_annotation_removed', 'relation_only')),
-    sense_kind VARCHAR NOT NULL CHECK (sense_kind IN ('lexical', 'usage_reference', 'cross_reference')),
-    CHECK (derivation = 'relation_only' AND definition IS NULL OR derivation <> 'relation_only' AND definition IS NOT NULL),
-    PRIMARY KEY (word_id, sense_order),
-    FOREIGN KEY (word_id, sense_order) REFERENCES word_senses(word_id, sense_order)
-);
-
-CREATE TABLE sense_qualifiers (
-    word_id INTEGER NOT NULL,
-    sense_order INTEGER NOT NULL,
-    qualifier_kind VARCHAR NOT NULL CHECK (qualifier_kind IN ('region', 'usage', 'register')),
-    qualifier_code VARCHAR NOT NULL CHECK (length(trim(qualifier_code)) > 0),
-    source_annotation VARCHAR NOT NULL CHECK (length(trim(source_annotation)) > 0),
-    extraction_method VARCHAR NOT NULL CHECK (extraction_method = 'explicit_source_annotation'),
-    PRIMARY KEY (word_id, sense_order, qualifier_kind, qualifier_code),
-    FOREIGN KEY (word_id, sense_order) REFERENCES word_senses(word_id, sense_order)
-);
-
-CREATE TABLE sense_relations (
-    word_id INTEGER NOT NULL,
-    sense_order INTEGER NOT NULL,
-    relation_order INTEGER NOT NULL CHECK (relation_order > 0),
-    relation_type VARCHAR NOT NULL CHECK (relation_type IN ('abbreviation_of', 'short_for', 'variant_of', 'also_written_as', 'see_also')),
-    target_simplified VARCHAR NOT NULL CHECK (length(trim(target_simplified)) > 0),
-    target_traditional VARCHAR,
-    target_pinyin VARCHAR,
-    source_annotation VARCHAR NOT NULL CHECK (length(trim(source_annotation)) > 0),
-    extraction_method VARCHAR NOT NULL CHECK (extraction_method IN ('explicit_source_annotation')),
-    PRIMARY KEY (word_id, sense_order, relation_order),
-    FOREIGN KEY (word_id, sense_order) REFERENCES word_senses(word_id, sense_order)
-);
-
-CREATE TABLE classifiers (
-    classifier_id BIGINT PRIMARY KEY,
-    simplified VARCHAR NOT NULL CHECK (length(trim(simplified)) > 0),
-    traditional VARCHAR,
-    pinyin_numeric VARCHAR NOT NULL CHECK (length(trim(pinyin_numeric)) > 0),
-    linked_word_id INTEGER REFERENCES words(id),
-    usage_note VARCHAR,
-    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
-    UNIQUE (simplified, pinyin_numeric, source_id)
-);
-
-CREATE TABLE word_classifiers (
-    relation_id BIGINT PRIMARY KEY,
-    word_id INTEGER NOT NULL REFERENCES words(id),
-    sense_order INTEGER,
-    classifier_id BIGINT NOT NULL REFERENCES classifiers(classifier_id),
-    classifier_order INTEGER NOT NULL CHECK (classifier_order > 0),
-    usage_note VARCHAR,
-    source_annotation VARCHAR,
-    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
-    FOREIGN KEY (word_id, sense_order) REFERENCES word_senses(word_id, sense_order),
-    UNIQUE (word_id, sense_order, classifier_id, source_id)
-);
-
-CREATE INDEX idx_word_classifiers_word ON word_classifiers (word_id, classifier_order);
-CREATE INDEX idx_word_classifiers_classifier ON word_classifiers (classifier_id);
 
 CREATE TABLE parts_of_speech (
     code VARCHAR PRIMARY KEY,
@@ -306,30 +163,6 @@ WITH RECURSIVE ancestry(descendant_slug, ancestor_slug, parent_id) AS (
     FROM ancestry a JOIN categories p ON p.id = a.parent_id
 )
 SELECT descendant_slug, ancestor_slug FROM ancestry;
-CREATE TABLE classification_runs (
-    id BIGINT PRIMARY KEY,
-    model VARCHAR NOT NULL,
-    prompt_version VARCHAR NOT NULL,
-    taxonomy_version INTEGER NOT NULL CHECK (taxonomy_version > 0),
-    input_digest VARCHAR NOT NULL
-);
-CREATE TABLE sense_pos (
-    word_id INTEGER NOT NULL,
-    sense_order INTEGER NOT NULL,
-    pos_code VARCHAR NOT NULL REFERENCES parts_of_speech(code),
-    classification_run_id BIGINT NOT NULL REFERENCES classification_runs(id),
-    PRIMARY KEY (word_id, sense_order, pos_code),
-    FOREIGN KEY (word_id, sense_order) REFERENCES word_senses(word_id, sense_order)
-);
-CREATE TABLE sense_categories (
-    word_id INTEGER NOT NULL,
-    sense_order INTEGER NOT NULL,
-    category_slug VARCHAR NOT NULL REFERENCES categories(slug),
-    classification_run_id BIGINT NOT NULL REFERENCES classification_runs(id),
-    PRIMARY KEY (word_id, sense_order, category_slug),
-    FOREIGN KEY (word_id, sense_order) REFERENCES word_senses(word_id, sense_order)
-);
-
 
 CREATE TABLE grammar_categories (
     id INTEGER PRIMARY KEY CHECK (id BETWEEN 1 AND 100),
@@ -355,3 +188,98 @@ CREATE TABLE grammar_pattern_relations (
     CHECK (pattern_id <> related_pattern_id),
     PRIMARY KEY (pattern_id, related_pattern_id, relation)
 );
+
+CREATE TABLE lexical_metadata (
+    schema_version UINTEGER NOT NULL, taxonomy_version UINTEGER NOT NULL,
+    category_sha256 VARCHAR NOT NULL, grammar_sha256 VARCHAR NOT NULL,
+    entry_id_high_water UINTEGER NOT NULL, sense_id_high_water UINTEGER NOT NULL,
+    dictionary_sha256 VARCHAR PRIMARY KEY
+);
+CREATE TABLE lexical_source_snapshots (
+    id UINTEGER PRIMARY KEY, kind VARCHAR NOT NULL, filename VARCHAR NOT NULL,
+    sha256 VARCHAR NOT NULL, attribution VARCHAR NOT NULL, license VARCHAR NOT NULL,
+    upstream_reference VARCHAR, record_count UINTEGER NOT NULL, license_status VARCHAR NOT NULL
+);
+CREATE TABLE lexical_retired_ids (
+    kind VARCHAR NOT NULL, id UINTEGER NOT NULL, PRIMARY KEY (kind, id)
+);
+CREATE TABLE lexical_source_omissions (
+    snapshot_id UINTEGER REFERENCES lexical_source_snapshots(id), record_id UINTEGER NOT NULL,
+    reason VARCHAR NOT NULL, PRIMARY KEY (snapshot_id, record_id)
+);
+CREATE TABLE lexical_senses (
+    id UINTEGER PRIMARY KEY, entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
+    sense_order INTEGER NOT NULL CHECK (sense_order > 0), definition VARCHAR,
+    definition_zh VARCHAR, usage_note VARCHAR, UNIQUE(entry_id, sense_order), UNIQUE(entry_id,id)
+);
+CREATE TABLE lexical_glosses (
+    sense_id UINTEGER REFERENCES lexical_senses(id), gloss_order INTEGER NOT NULL,
+    gloss VARCHAR NOT NULL, PRIMARY KEY(sense_id,gloss_order)
+);
+CREATE TABLE lexical_sense_pos (
+    sense_id UINTEGER REFERENCES lexical_senses(id), code VARCHAR NOT NULL REFERENCES parts_of_speech(code),
+    PRIMARY KEY(sense_id,code)
+);
+CREATE TABLE lexical_sense_categories (
+    sense_id UINTEGER REFERENCES lexical_senses(id), category_id UINTEGER NOT NULL REFERENCES categories(id),
+    PRIMARY KEY(sense_id,category_id)
+);
+CREATE TABLE lexical_sense_qualifiers (
+    sense_id UINTEGER REFERENCES lexical_senses(id), code VARCHAR NOT NULL, PRIMARY KEY(sense_id,code)
+);
+CREATE TABLE lexical_sense_regions (
+    sense_id UINTEGER REFERENCES lexical_senses(id), region VARCHAR NOT NULL, PRIMARY KEY(sense_id,region)
+);
+CREATE TABLE lexical_forms (
+    entry_id UINTEGER REFERENCES lexical_entries(id), form_order INTEGER NOT NULL, kind VARCHAR NOT NULL,
+    simplified VARCHAR NOT NULL, traditional VARCHAR NOT NULL, pinyin VARCHAR NOT NULL,
+    hsk2_level UTINYINT CHECK (hsk2_level BETWEEN 1 AND 6), hsk3_level UTINYINT CHECK (hsk3_level BETWEEN 1 AND 7), PRIMARY KEY(entry_id,form_order)
+);
+CREATE TABLE lexical_form_senses (
+    entry_id UINTEGER NOT NULL, form_order INTEGER NOT NULL, sense_id UINTEGER NOT NULL,
+    PRIMARY KEY(entry_id,form_order,sense_id),
+    FOREIGN KEY(entry_id,form_order) REFERENCES lexical_forms(entry_id,form_order),
+    FOREIGN KEY(entry_id,sense_id) REFERENCES lexical_senses(entry_id,id)
+);
+CREATE TABLE lexical_classifiers (
+    sense_id UINTEGER REFERENCES lexical_senses(id), relation_order INTEGER NOT NULL,
+    target_entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id), target_sense_id UINTEGER,
+    PRIMARY KEY(sense_id,relation_order), FOREIGN KEY(target_entry_id,target_sense_id) REFERENCES lexical_senses(entry_id,id)
+);
+CREATE TABLE lexical_grammar_links (
+    sense_id UINTEGER REFERENCES lexical_senses(id), pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
+    role VARCHAR NOT NULL, note VARCHAR, PRIMARY KEY(sense_id,pattern_id,role)
+);
+CREATE TABLE lexical_relations (
+    entry_id UINTEGER REFERENCES lexical_entries(id), sense_id UINTEGER, relation_order INTEGER NOT NULL,
+    kind VARCHAR NOT NULL, target_entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id), target_sense_id UINTEGER,
+    FOREIGN KEY(entry_id,sense_id) REFERENCES lexical_senses(entry_id,id),
+    FOREIGN KEY(target_entry_id,target_sense_id) REFERENCES lexical_senses(entry_id,id)
+);
+CREATE TABLE lexical_examples (
+    sense_id UINTEGER REFERENCES lexical_senses(id), example_order INTEGER NOT NULL,
+    chinese VARCHAR NOT NULL, english VARCHAR, pinyin VARCHAR, PRIMARY KEY(sense_id,example_order)
+);
+CREATE TABLE lexical_source_references (
+    entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id), sense_id UINTEGER, form_order INTEGER, example_order INTEGER,
+    reference_order INTEGER NOT NULL, snapshot_id UINTEGER NOT NULL REFERENCES lexical_source_snapshots(id),
+    record_id UINTEGER NOT NULL, original_text VARCHAR,
+    FOREIGN KEY(entry_id,sense_id) REFERENCES lexical_senses(entry_id,id),
+    FOREIGN KEY(entry_id,form_order) REFERENCES lexical_forms(entry_id,form_order),
+    FOREIGN KEY(sense_id,example_order) REFERENCES lexical_examples(sense_id,example_order),
+    CHECK (form_order IS NULL OR sense_id IS NULL), CHECK (example_order IS NULL OR sense_id IS NOT NULL)
+);
+CREATE TABLE character_gloss_candidates (
+    character VARCHAR NOT NULL REFERENCES characters(character),
+    source_word_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
+    sense_order INTEGER NOT NULL,
+    gloss VARCHAR NOT NULL,
+    PRIMARY KEY (character, source_word_id, sense_order),
+    FOREIGN KEY (source_word_id, sense_order) REFERENCES lexical_senses(entry_id, sense_order)
+);
+
+CREATE INDEX idx_lexical_forms_simplified ON lexical_forms(simplified);
+CREATE INDEX idx_lexical_forms_traditional ON lexical_forms(traditional);
+CREATE INDEX idx_lexical_senses_entry ON lexical_senses(entry_id);
+CREATE INDEX idx_lexical_categories_category ON lexical_sense_categories(category_id);
+CREATE INDEX idx_lexical_grammar_pattern ON lexical_grammar_links(pattern_id);

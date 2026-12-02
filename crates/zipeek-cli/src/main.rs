@@ -4,7 +4,6 @@ mod asset_preflight;
 mod build;
 mod command;
 mod database;
-mod db_ai_workflow;
 mod db_gen;
 mod desktop_frontend;
 mod desktop_sidecars;

@@ -357,7 +357,7 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
                         .dictionary;
                     let mut rows = execute_json(
                         dictionary,
-                        "SELECT version() AS engine, CAST(count(*) AS INTEGER) AS row_count FROM words",
+                        "SELECT version() AS engine, CAST(count(*) AS INTEGER) AS row_count FROM lexical_entries",
                         &[],
                     )?;
                     let metadata = rows.pop().ok_or("Dictionary metadata is missing")?;
@@ -685,11 +685,11 @@ mod tests {
     fn parameters_escape_quotes_and_reject_mismatch() {
         assert_eq!(
             bind_parameters(
-                "SELECT * FROM words WHERE simplified = ?",
+                "SELECT * FROM lexical_entries WHERE simplified = ?",
                 &[Value::String("a'b".into())]
             )
             .unwrap(),
-            "SELECT * FROM words WHERE simplified = 'a''b'"
+            "SELECT * FROM lexical_entries WHERE simplified = 'a''b'"
         );
         assert!(bind_parameters("SELECT ?", &[]).is_err());
         assert!(bind_parameters("SELECT 1", &[Value::Null]).is_err());
@@ -837,10 +837,10 @@ mod tests {
 
     #[test]
     fn rejects_non_select_sql() {
-        assert!(read_only_query("DELETE FROM words").is_err());
-        assert!(read_only_query("SELECT 1; DROP TABLE words").is_err());
+        assert!(read_only_query("DELETE FROM lexical_entries").is_err());
+        assert!(read_only_query("SELECT 1; DROP TABLE lexical_entries").is_err());
         assert!(read_only_query("SELECT * FROM read_csv('/secret')").is_err());
-        assert!(read_only_query("SELECT * FROM words LIMIT 10").is_ok());
+        assert!(read_only_query("SELECT * FROM lexical_entries LIMIT 10").is_ok());
     }
 }
 

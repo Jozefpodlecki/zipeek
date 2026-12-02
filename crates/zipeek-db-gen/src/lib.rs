@@ -5,23 +5,20 @@
 
 pub mod artifact;
 mod bulk;
-pub mod cedict_classifications;
 pub mod decompositions;
 pub use zipeek_db::native as database;
 mod generator;
+pub mod lexical;
 mod grammar;
-pub mod import;
 pub mod inputs;
-pub mod llm;
 mod policy;
-pub mod proverbs;
 mod reference_data;
 pub mod schema;
 pub mod search;
 pub mod strokes;
 pub mod unicode;
 
-pub use generator::{GeneratorError, PreparedGeneration, import_primary, prepare};
+pub use generator::{GenerationSummary, GeneratorError, PreparedGeneration, import_primary, prepare};
 
 pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};

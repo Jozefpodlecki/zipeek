@@ -3,7 +3,7 @@ use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 use zipeek_ai_protocol::sentence_analysis::VocabularyObservation;
 
-use super::{Database, DbError};
+use super::{Database, DbError, lexical_query::{meaning_expression, MeaningSelection}};
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct SentenceDictionaryEntry {
@@ -83,17 +83,18 @@ impl Database {
             return Ok(reconcile_vocabulary(observations, vec![]));
         }
         let placeholders = vec!["?"; distinct.len()].join(",");
+        let meaning = meaning_expression(MeaningSelection::All);
         let sql = format!(
             r#"SELECT
     id,
     simplified,
     traditional,
     pinyin,
-    english,
+    {meaning} AS english,
     hsk2_level,
     hsk3_level,
-    frequency
-FROM words
+    frequency_rank AS frequency
+FROM lexical_entries AS w
 WHERE simplified IN ({placeholders})
     OR traditional IN ({placeholders})
 ORDER BY id ASC"#

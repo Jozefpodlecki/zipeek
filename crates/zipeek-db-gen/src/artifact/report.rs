@@ -5,7 +5,7 @@ use std::{collections::BTreeSet, fs, path::Path};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 
-use crate::{PreparedGeneration, import::HskImport};
+use crate::{PreparedGeneration, GenerationSummary};
 
 use super::{ArtifactError, LogicalSnapshot, files};
 
@@ -49,6 +49,7 @@ pub struct ArtifactReport {
     pub storage_compatibility: String,
     pub wasm_package: String,
     pub reproducibility: String,
+    pub dictionary_sha256: String,
     pub source_entries: usize,
     pub rejected_entries: usize,
     pub rows: usize,
@@ -69,7 +70,7 @@ pub struct ArtifactReport {
 pub(super) struct ArtifactReportOptions<'a> {
     pub directory: &'a Path,
     pub prepared: &'a PreparedGeneration,
-    pub imported: &'a HskImport,
+    pub imported: &'a GenerationSummary,
     pub snapshot: &'a LogicalSnapshot,
 }
 
@@ -86,7 +87,7 @@ impl ArtifactReport {
             "hanzi.duckdb".to_owned(),
             &directory.join("hanzi.duckdb"),
         )?);
-        let diagnostics = serde_json::to_vec_pretty(&imported.diagnostics)?;
+        let diagnostics = serde_json::to_vec_pretty(&serde_json::json!({"pending_entries": imported.pending}))?;
         for (name, bytes) in [
             ("hanzi.diagnostics.json", diagnostics.as_slice()),
             ("INPUTS.toml", prepared.inputs().manifest_bytes()),
@@ -132,13 +133,14 @@ impl ArtifactReport {
             storage_compatibility: prepared.database().storage_version().to_owned(),
             wasm_package: WASM_PACKAGE.to_owned(),
             reproducibility: REPRODUCIBILITY.to_owned(),
-            source_entries: imported.source_entries,
-            rejected_entries: imported.rejected_entries,
-            rows: imported.words.len(),
-            identity_candidates: snapshot.vocabulary_identities.len(),
+            dictionary_sha256: imported.dictionary_sha256.clone(),
+            source_entries: imported.entries,
+            rejected_entries: 0,
+            rows: imported.entries,
+            identity_candidates: snapshot.rows.len(),
             character_occurrences: snapshot.word_characters.len(),
             character_reading_count: snapshot.character_readings.len(),
-            diagnostics: imported.diagnostics.len(),
+            diagnostics: imported.pending,
             logical_sha256: files::hash(&serde_json::to_vec(snapshot)?),
             diagnostics_sha256: files::hash(&diagnostics),
             tables: snapshot.tables.clone(),
@@ -150,6 +152,7 @@ impl ArtifactReport {
                 .sources()
                 .iter()
                 .map(|source| FileChecksum::new(source.name().to_owned(), source.file().bytes()))
+                .chain(std::iter::once(FileChecksum { path: "compiled-dictionary".into(), size_bytes: imported.dictionary_size_bytes, sha256: imported.dictionary_sha256.clone() }))
                 .collect(),
             files: checksums,
         };

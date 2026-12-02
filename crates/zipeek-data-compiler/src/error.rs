@@ -23,6 +23,8 @@ pub(crate) enum CompilerError {
     BatchGap { expected: usize },
     #[error("{path:?}: expected at least one lexical entry")]
     EmptyBatch { path: PathBuf },
+    #[error("{path:?}: lexical batch exceeds {limit} entries")]
+    BatchTooLarge { path: PathBuf, limit: usize },
     #[error("{path:?}: SHA-256 mismatch; expected {expected}, got {actual}")]
     Checksum { path: PathBuf, expected: String, actual: String },
     #[error("{path:?}: expected {expected} source records, found {actual}")]

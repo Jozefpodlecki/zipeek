@@ -431,7 +431,7 @@ mod tests {
             ));
         }
         for sql in [
-            "DELETE FROM words",
+            "DELETE FROM lexical_entries",
             "SELECT 1; SELECT 2",
             "SELECT * FROM read_csv('private.csv')",
             "SELECT 1 -- comment",
