@@ -10,12 +10,23 @@ license.workspace = true
 postcard = { workspace = true }
 axum = { workspace = true, features = ["json", "ws"] }
 tokio = { workspace = true }
-llama-cpp-2 = { version = "0.1.161" }
 zipeek-ai-core = { path = "../zipeek-ai-core" }
 zipeek-ai-protocol = { path = "../zipeek-ai-protocol" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 futures-util = { workspace = true }
+
+# [dependencies.mistralrs]
+# git = "https://github.com/EricLBuehler/mistral.rs.git"
+# rev = "21da642f"
+# default-features = false
+# features = ["cuda"]
+
+[dependencies.mistralrs-core]
+git = "https://github.com/EricLBuehler/mistral.rs.git"
+rev = "21da642fdd2210c30ca4028e1eabdd28e9c602fd"
+default-features = false
+features = ["cuda"]
 
 [dev-dependencies]
 zipeek-exercises = { path = "../zipeek-exercises" }

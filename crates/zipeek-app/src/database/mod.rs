@@ -2,7 +2,9 @@ use std::error::Error as StdError;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
-use std::fs::metadata;
+use std::fs::{metadata, File};
+use std::io::BufWriter;
+use zipeek_db::query_export::{QueryFileRequest, QueryExportWriter, MAX_NATIVE_QUERY_EXPORT_BYTES};
 
 use std::env::var_os;
 use std::fs::create_dir_all;
@@ -48,6 +50,7 @@ enum Request {
     Checkpoint(mpsc::Sender<Result<(), String>>),
     Open(mpsc::Sender<Result<DatabaseInfo, String>>),
     Query(String, Vec<Value>, mpsc::Sender<Result<Vec<Value>, String>>),
+    ExportQuery(QueryFileRequest, File, mpsc::Sender<Result<(), String>>),
     CommitHistory(String, String, mpsc::Sender<Result<(), String>>),
     ReadHistory(mpsc::Sender<Result<Vec<HistoryRow>, String>>),
     LearningQuery(LearningQuery, mpsc::Sender<Result<Vec<Value>, String>>),
@@ -267,6 +270,15 @@ impl NativeDatabase {
             .map_err(|_| DatabaseError::WorkerUnavailable)?.map_err(DatabaseError::Operation)
     }
 
+    pub async fn export_query(&self, request: QueryFileRequest, file: File) -> Result<(), DatabaseError> {
+        let (tx, rx) = mpsc::channel();
+        self.tx.send(Request::ExportQuery(request, file, tx)).map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv()).await
+            .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+            .map_err(|_| DatabaseError::WorkerUnavailable)?
+            .map_err(DatabaseError::Operation)
+    }
+
     pub async fn query(
         &self,
         sql: String,
@@ -395,6 +407,11 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
                     .and_then(|connections| execute_json(&connections.dictionary, &sql, &params));
                 let _ = reply.send(result);
             }
+            Request::ExportQuery(request, file, reply) => {
+                let result = connections.as_ref().ok_or_else(|| "Open native dictionary before exporting".to_owned())
+                    .and_then(|connections| export_query_file(&connections.dictionary, request, file));
+                let _ = reply.send(result);
+            }
             Request::CommitHistory(id, evidence, reply) => {
                 let result = personal_connection(connections.as_ref())
                     .and_then(|connection| commit_history(connection, &id, &evidence));
@@ -496,6 +513,7 @@ fn open_dictionary_connection(path: &Path) -> Result<Connection, String> {
     connection
         .execute("USE dictionary", Parameters::None)
         .map_err(|error| error.to_string())?;
+    connection.execute("SET enable_external_access = false", Parameters::None).map_err(|error| error.to_string())?;
     Ok(connection)
 }
 
@@ -620,6 +638,26 @@ fn execute_json(
         }
     }
     Ok(rows)
+}
+
+fn export_query_file(connection: &Connection, request: QueryFileRequest, file: File) -> Result<(), String> {
+    let statement = request.statement().map_err(|error| error.to_string())?;
+    read_only_query(statement)?;
+    let query = format!("SELECT to_json(row_value)::VARCHAR FROM ({statement}) AS row_value");
+    let mut result = connection.query(&query, Parameters::None).map_err(|error| error.to_string())?;
+    let mut writer = QueryExportWriter::new(BufWriter::new(file), request.format, request.columns, MAX_NATIVE_QUERY_EXPORT_BYTES)
+        .map_err(|error| error.to_string())?;
+    while let Some(chunk) = result.next_chunk().map_err(|error| error.to_string())? {
+        let vector = chunk.get_vector_at::<String>(0).map_err(|error| error.to_string())?;
+        let reader = vector.reader().map_err(|error| error.to_string())?;
+        for item in reader.iter() {
+            let json = item.ok_or("Null dictionary JSON row")?;
+            let row = serde_json::from_str(json).map_err(|error| error.to_string())?;
+            writer.write_row(&row).map_err(|error| error.to_string())?;
+        }
+    }
+    let writer = writer.finish().map_err(|error| error.to_string())?;
+    writer.get_ref().sync_all().map_err(|error| error.to_string())
 }
 
 #[cfg(test)]

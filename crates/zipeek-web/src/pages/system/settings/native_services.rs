@@ -1,5 +1,6 @@
 use crate::contexts::service_management::{ServiceAvailability, ServiceHandle, ServiceOperation};
 use yew::prelude::*;
+use super::service_actions::{ServiceCapability, ServiceOwnership};
 use yew_icons::{Icon, IconData};
 
 #[derive(Clone, PartialEq, Properties)]
@@ -10,6 +11,7 @@ pub struct NativeServicePanelProps {
 #[function_component(NativeServicePanel)]
 pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
     let service = &props.service;
+    let owner = if service.managed { ServiceOwnership::Managed } else { ServiceOwnership::External };
     let on_start = {
         let action = service.start.clone();
         Callback::from(move |_: MouseEvent| action.emit(()))
@@ -23,7 +25,7 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
         Callback::from(move |_: MouseEvent| action.emit(()))
     };
     let (label, description, icon) = match service.name {
-        "ai" => ("Local AI", "Llama.cpp GGUF inference", IconData::LUCIDE_CPU),
+        "ai" => ("Language AI", "Llama.cpp GGUF inference", IconData::LUCIDE_CPU),
         "image" => (
             "Image generation",
             "Local image backend",
@@ -46,9 +48,9 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
     let failed =
         matches!(&service.availability, ServiceAvailability::Failed(_)) || phase == Some("failed");
     let (phase_label, phase_color, phase_icon) = if starting || phase == Some("starting") {
-        ("Starting", "text-amber-500", IconData::LUCIDE_REFRESH_CW)
+        ("Starting", "text-accent", IconData::LUCIDE_REFRESH_CW)
     } else if stopping || phase == Some("stopping") {
-        ("Stopping", "text-amber-500", IconData::LUCIDE_REFRESH_CW)
+        ("Stopping", "text-accent", IconData::LUCIDE_REFRESH_CW)
     } else if running {
         (
             if phase == Some("reconnected") {
@@ -62,13 +64,13 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
     } else if external {
         (
             "External",
-            "text-amber-500",
+            "text-accent",
             IconData::LUCIDE_ALERT_TRIANGLE,
         )
     } else if failed {
         (
             "Issue detected",
-            "text-red-500",
+            "text-muted",
             IconData::LUCIDE_ALERT_TRIANGLE,
         )
     } else {
@@ -91,7 +93,7 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
         }
     };
     let error = service.error.as_deref();
-    let button_classes = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-raised px-3 py-2 text-sm font-medium transition-colors hover:border-accent/50 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
+    let button_classes = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-raised size-9 text-sm font-medium transition-colors hover:border-accent/50 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
 
     html! {
         <section class="rounded-2xl border border-line bg-surface p-4 sm:p-5" data-native-service={service.name} aria-busy={service.busy.to_string()}>
@@ -117,27 +119,27 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
                 </div>
                 <div class="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
                     <button type="button" onclick={on_refresh} disabled={checking || service.busy}
-                        data-service-health={service.name} aria-label={format!("Check {label} health")}
+                        data-service-health={service.name} aria-label={format!("Check {label} health")} title="Check health"
                         class={button_classes}>
                         <Icon data={IconData::LUCIDE_REFRESH_CW} width="16px" height="16px" class={if checking {"animate-spin motion-reduce:animate-none"} else {""}} />
-                        {if checking {"Checking..."} else {"Check health"}}
+
                     </button>
-                    if service.managed {
+                    if owner.supports(ServiceCapability::Start) && owner.supports(ServiceCapability::Stop) {
                         <button type="button" onclick={on_start} disabled={!service.can_start()}
-                            data-service-start={service.name} class={button_classes}>
+                            data-service-start={service.name} title="Start service" aria-label={format!("Start {label}")} class={button_classes}>
                             <Icon data={if starting {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_PLAY}} width="16px" height="16px" class={if starting {"animate-spin motion-reduce:animate-none"} else {""}} />
-                            {if starting {"Starting..."} else {"Start"}}
+
                         </button>
                         <button type="button" onclick={on_stop} disabled={!service.can_stop()}
-                            data-service-stop={service.name} class={button_classes}>
+                            data-service-stop={service.name} title="Stop service" aria-label={format!("Stop {label}")} class={button_classes}>
                             <Icon data={if stopping {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_SQUARE}} width="16px" height="16px" class={if stopping {"animate-spin motion-reduce:animate-none"} else {""}} />
-                            {if stopping {"Stopping..."} else {"Stop"}}
+
                         </button>
                     }
                 </div>
             </div>
             if let Some(message) = error {
-                <p class="mt-3 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-500" role="alert">{message}</p>
+                <p class="mt-3 rounded-lg bg-raised px-3 py-2 text-sm text-muted" role="alert">{message}</p>
             }
         </section>
     }

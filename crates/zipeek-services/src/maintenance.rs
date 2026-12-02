@@ -33,6 +33,34 @@ impl UpdatePhase {
     }
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum UpdateFailureStage {
+    Manifest,
+    Download,
+    Verification,
+    Preparation,
+    Installation,
+    Unknown,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum UpdateFailureKind {
+    Configuration,
+    Connection,
+    Timeout,
+    HttpResponse,
+    Authentication,
+    InvalidMetadata,
+    UnsupportedPlatform,
+    ManifestUnavailable,
+    Signature,
+    Transport,
+    Other,
+}
+
+
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct UpdateStatus {
     pub phase: UpdatePhase,
@@ -42,6 +70,14 @@ pub struct UpdateStatus {
     pub received: u64,
     pub total: Option<u64>,
     pub error: Option<String>,
+    #[serde(default)]
+    pub failure_stage: Option<UpdateFailureStage>,
+    #[serde(default)]
+    pub failure_kind: Option<UpdateFailureKind>,
+    #[serde(default)]
+    pub http_status: Option<u16>,
+    #[serde(default)]
+    pub server_origin: Option<String>,
     pub ready: bool,
 }
 
@@ -103,8 +139,32 @@ pub struct ModelView {
     pub status: DownloadStatus,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ModelOrigin { Managed, External, EnvironmentVariable, DefaultDirectory }
+
+impl ModelOrigin {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Managed => "Managed model",
+            Self::External => "External model",
+            Self::EnvironmentVariable => "ZIPEEK_AI_MODEL_PATH",
+            Self::DefaultDirectory => "Default model directory",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum AiModelResolution {
+    Detected { path: String, origin: ModelOrigin },
+    Missing,
+    Invalid { message: String },
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct ModelOverview {
+    pub ai_resolution: AiModelResolution,
     pub packs: Vec<ModelView>,
     pub selections: HashMap<ModelSlot, String>,
 }
@@ -148,6 +208,10 @@ impl MaintenanceService {
             .native()?
             .execute::<commands::ModelOverview>(&())
             .await?)
+    }
+
+    pub async fn reveal_ai_model(&self) -> Result<(), ServiceError> {
+        self.0.native()?.execute::<commands::RevealAiModel>(&()).await.map_err(ServiceError::from)
     }
 
     pub async fn act(&self, action: MaintenanceAction) -> Result<(), ServiceError> {

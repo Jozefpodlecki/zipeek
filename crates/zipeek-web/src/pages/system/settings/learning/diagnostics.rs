@@ -6,6 +6,7 @@ use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::status::{StatusKind, StatusNotice};
 use zipeek_browser::pedagogy_worker::inspect_worker;
 
 #[derive(Clone, PartialEq)]
@@ -93,7 +94,7 @@ pub(super) fn learning_diagnostics() -> Html {
                 <button type="button" data-learning-worker-check="" onclick={on_check} disabled={matches!(&*status, WorkerCheck::Checking)} class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
                     <Icon data={IconData::LUCIDE_ACTIVITY} width="16px" />{"Check worker"}
                 </button>
-                <p role={if failed { "alert" } else { "status" }} data-learning-worker-status="" class={classes!("break-words", "text-sm", if failed { "text-red-500" } else { "text-muted" })}>{message}</p>
+                <div data-learning-worker-status="" class="min-w-0 flex-1"><StatusNotice kind={if failed { StatusKind::Error } else { StatusKind::Information }} message={message}/></div>
             </div>
         </details>
     }

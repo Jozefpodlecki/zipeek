@@ -14,6 +14,15 @@ pub async fn ai_models(
 }
 
 #[command]
+pub async fn ai_probe(
+    endpoint: String,
+    key: String,
+    service: State<'_, NativeAi>,
+) -> Result<crate::services::ai::AiHealthReport, CommandError> {
+    Ok(service.probe(endpoint, key).await)
+}
+
+#[command]
 pub async fn ai_complete(
     endpoint: String,
     model: String,

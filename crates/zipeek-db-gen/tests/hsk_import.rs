@@ -329,7 +329,7 @@ fn source_senses_are_inserted_with_provenance_and_can_be_joined_by_reading()
     );
     assert_eq!(
         scalar(connection, "SELECT count(*)::VARCHAR FROM categories")?,
-        "12"
+        "0"
     );
     assert_eq!(
         scalar(connection, "SELECT count(*)::VARCHAR FROM sense_categories")?,

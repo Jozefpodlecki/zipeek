@@ -13,6 +13,10 @@ pub enum AiError {
     Rejected(String),
     #[error("{0}")]
     InvalidResponse(String),
+    #[error("Authentication required or credentials rejected")]
+    AuthenticationRequired,
+    #[error("AI service response timed out")]
+    Timeout,
     #[error("AI output limit reached")]
     OutputLimit,
     #[error("AI {0} task stopped")]

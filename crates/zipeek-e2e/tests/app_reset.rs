@@ -59,7 +59,12 @@ async fn confirmation_and_cleanup(ctx: ScenarioContext) -> HarnessResult<()> {
         .await?
         .click()
         .await?;
-    ctx.driver.dismiss_alert().await?;
+    ctx.driver
+        .query_single("[data-cancel-action=confirmation]")
+        .await?
+        .click()
+        .await?;
+    zipeek_e2e::page_objects::browser::wait_for_confirmation_closed(&ctx.driver).await?;
     let retained = ctx.driver.execute("return localStorage.getItem('zipeek.reset.fixture') === 'private' && !sessionStorage.getItem('zipeek.reset.confirmed');", vec![]).await?.convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(
         retained,
@@ -69,9 +74,48 @@ async fn confirmation_and_cleanup(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.driver
         .query_single("[data-reset-app]")
         .await?
+        .send_keys(thirtyfour::prelude::Key::Enter)
+        .await?;
+    ctx.driver.query_single("[role=alertdialog]").await?;
+    let focused: bool = ctx.driver.execute("return document.activeElement?.matches('[data-cancel-action=confirmation]') && document.getElementById('root').hasAttribute('inert');", vec![]).await?.convert()?;
+    zipeek_e2e::e2e_ensure!(focused);
+    ctx.driver
+        .active_element()
+        .await?
+        .send_keys(thirtyfour::prelude::Key::Shift + thirtyfour::prelude::Key::Tab)
+        .await?;
+    let trapped: bool = ctx
+        .driver
+        .execute(
+            "return document.activeElement?.matches('[data-confirm-action=reset-app]');",
+            vec![],
+        )
+        .await?
+        .convert()?;
+    zipeek_e2e::e2e_ensure!(trapped);
+    ctx.driver
+        .active_element()
+        .await?
+        .send_keys(thirtyfour::prelude::Key::Tab)
+        .await?;
+    ctx.driver
+        .active_element()
+        .await?
+        .send_keys(thirtyfour::prelude::Key::Escape)
+        .await?;
+    zipeek_e2e::page_objects::browser::wait_for_confirmation_closed(&ctx.driver).await?;
+    let restored: bool = ctx.driver.execute("return document.activeElement?.matches('[data-reset-app]') && !document.getElementById('root').hasAttribute('inert') && localStorage.getItem('zipeek.reset.fixture') === 'private';", vec![]).await?.convert()?;
+    zipeek_e2e::e2e_ensure!(restored);
+    ctx.driver
+        .query_single("[data-reset-app]")
+        .await?
         .click()
         .await?;
-    ctx.driver.accept_alert().await?;
+    ctx.driver
+        .query_single("[data-confirm-action=reset-app]")
+        .await?
+        .click()
+        .await?;
     assert_reset_finished(&ctx).await
 }
 
@@ -122,7 +166,11 @@ async fn another_tab_blocks_reset(ctx: ScenarioContext) -> HarnessResult<()> {
         .await?
         .click()
         .await?;
-    ctx.driver.accept_alert().await?;
+    ctx.driver
+        .query_single("[data-confirm-action=reset-app]")
+        .await?
+        .click()
+        .await?;
     let error = ctx.driver.query_single("[data-reset-error]").await?;
     zipeek_e2e::e2e_ensure!(error.text().await?.contains("Close other Zipeek tabs"));
     let retained = ctx
@@ -175,7 +223,11 @@ async fn native_failure_requires_successful_retry(ctx: ScenarioContext) -> Harne
         .await?
         .click()
         .await?;
-    ctx.driver.accept_alert().await?;
+    ctx.driver
+        .query_single("[data-confirm-action=reset-app]")
+        .await?
+        .click()
+        .await?;
     let error = ctx.driver.query_single("[data-reset-error]").await?;
     zipeek_e2e::e2e_ensure!(error.text().await?.contains("Native reset fixture failure"));
     let retained = ctx

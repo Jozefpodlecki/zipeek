@@ -145,3 +145,7 @@ Acquire [CJK Decomposition](https://github.com/amake/cjk-decomp) with `cargo mak
 ## Authored grammar catalogue
 
 The local `crates/zipeek-db-gen/data/grammar/` directory contains categories, patterns, memberships and relations as normalized CSVs. All four are verified against `data/MANIFEST.toml` before import. No external HSK source is required; the catalogue is Zipeek-authored.
+
+## Vocabulary taxonomy (R730)
+
+`crates/zipeek-db-gen/data/categories.csv` is the single authored vocabulary-category source, distinct from the grammar curriculum categories. It is pinned as `vocabulary-categories` in `data/MANIFEST.toml`. Each CSV record has five fields (`slug,label,taxonomy_version,parent_slug,description`), with an empty parent field for roots. Keep each record on one physical line; standard quoted fields and doubled quotes are supported. Define roots before children. A dependency-free db-gen build step validates identifiers, versions, parent references and semantic descriptions, and generates the classifier's typed definitions and allowed codes from that file. The native import reads the verified CSV bytes from the filesystem and refuses a catalogue that differs from the compiled classifier. No external taxonomy source or additional dependency is required.

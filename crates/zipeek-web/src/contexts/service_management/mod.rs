@@ -156,6 +156,7 @@ mod tests {
                 healthy,
                 owned,
                 pid: None,
+                model_path: None,
                 message: String::new(),
             }),
             availability: if healthy {

@@ -4,6 +4,7 @@
 #![allow(unused_imports)]
 
 pub mod contracts;
+pub mod query_export;
 mod evidence_summary;
 
 pub use evidence_summary::{EvidenceError, PracticeOutcomeSummary};

@@ -60,21 +60,20 @@ pub(super) fn use_ai_settings_controller() -> AiSettingsController {
     let request_gate = use_mut_ref(RequestGate::default);
 
     let on_local = {
+        let state = state.clone();
+        let gate = request_gate.clone();
+        Callback::from(move |_: MouseEvent| {
+            gate.borrow_mut().cancel();
+            state.dispatch(AiSettingsAction::ProviderChanged(AiProvider::Local));
+        })
+    };
+    let on_lmstudio = {
         let ai_client = ai_client.clone();
         let state = state.clone();
         let gate = request_gate.clone();
         Callback::from(move |_: MouseEvent| {
             gate.borrow_mut().cancel();
-            ai_client.clear_key();
-            state.dispatch(AiSettingsAction::ProviderChanged(AiProvider::Local));
-        })
-    };
-    let on_lmstudio = {
-        let state = state.clone();
-        let gate = request_gate.clone();
-        Callback::from(move |_: MouseEvent| {
-            gate.borrow_mut().cancel();
-            state.dispatch(AiSettingsAction::ProviderChanged(AiProvider::LmStudio));
+            state.dispatch(AiSettingsAction::ExternalProviderSelected(ai_client.external_configuration()));
         })
     };
     let on_url = {
@@ -115,6 +114,7 @@ pub(super) fn use_ai_settings_controller() -> AiSettingsController {
         let gate = request_gate.clone();
         Callback::from(move |_: MouseEvent| {
             let url = state.url.clone();
+            let key = if state.key.is_empty() { ai_client.key_for_endpoint(&url) } else { state.key.clone() };
             let Some(ticket) = gate.borrow_mut().start() else {
                 return;
             };
@@ -123,7 +123,7 @@ pub(super) fn use_ai_settings_controller() -> AiSettingsController {
             let gate = gate.clone();
             let ai_client = ai_client.clone();
             spawn_local(async move {
-                let result = ai_client.discover_models(&url).await;
+                let result = ai_client.discover_models_with_key(&url, &key).await;
                 if !gate.borrow_mut().finish(ticket) {
                     return;
                 }
@@ -155,15 +155,11 @@ pub(super) fn use_ai_settings_controller() -> AiSettingsController {
         let gate = request_gate.clone();
         Callback::from(move |_: MouseEvent| {
             gate.borrow_mut().cancel();
-            if state.provider() == AiProvider::Local {
-                ai_client.clear_key();
-            }
             match ai_client.save_configuration(&state.url, &state.model, &state.key) {
                 Ok(()) => {
                     notifications.publish();
                     state.dispatch(AiSettingsAction::Saved {
-                        has_key: state.provider() != AiProvider::Local
-                            && (state.has_key || !state.key.is_empty()),
+                        has_key: ai_client.configuration().key_present,
                     });
                 }
                 Err(message) => state.dispatch(AiSettingsAction::SaveFailed(message)),
@@ -190,6 +186,7 @@ pub(super) fn use_ai_settings_controller() -> AiSettingsController {
             }
             let url = state.url.clone();
             let model = state.model.clone();
+            let key = if state.key.is_empty() { ai_client.key_for_endpoint(&url) } else { state.key.clone() };
             let Some(ticket) = gate.borrow_mut().start() else {
                 return;
             };
@@ -198,7 +195,7 @@ pub(super) fn use_ai_settings_controller() -> AiSettingsController {
             let gate = gate.clone();
             let ai_client = ai_client.clone();
             spawn_local(async move {
-                let response = ai_client.test_connection_details(&url, &model).await;
+                let response = ai_client.test_connection_details_with_key(&url, &model, &key).await;
                 if !gate.borrow_mut().finish(ticket) {
                     return;
                 }

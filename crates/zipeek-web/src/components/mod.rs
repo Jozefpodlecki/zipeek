@@ -53,7 +53,7 @@ pub(crate) use providers::browse_provider::BrowseProvider;
 pub use providers::database_boundary::DatabaseBoundary;
 pub use providers::database_provider::DatabaseProvider;
 pub use providers::theme_provider::ThemeProvider;
-pub(crate) use providers::toast_provider::{ToastBus, ToastProvider};
+pub(crate) use providers::notification_provider::{ExportOperation, Notification, NotificationKind, NotificationService, NotificationProvider};
 pub(crate) use providers::word_sets_provider::{WordSetsCommand, WordSetsProvider};
 
 pub use shell::app_shell::AppShell;
@@ -74,3 +74,5 @@ pub(crate) use setup_choice::SetupChoice;
 
 pub(crate) use ai_stream_progress::AiStreamProgress;
 pub(crate) mod course_learning_progress;
+
+pub(crate) mod confirmation_dialog;

@@ -153,6 +153,9 @@ fn input_mutation_invalidates_cache() {
     let mut old_prompt = record.clone();
     old_prompt.prompt_version = "sense-classification-v2".into();
     assert!(old_prompt.validate(&original).is_err());
+    old_prompt.prompt_version = "sense-classification-v7".into();
+    assert!(old_prompt.validate(&original).is_err());
+    assert!(old_prompt.validate_for_import(&original).is_ok());
     let mut changed = original;
     changed.gloss = "different gloss".into();
     assert!(record.validate(&changed).is_err());

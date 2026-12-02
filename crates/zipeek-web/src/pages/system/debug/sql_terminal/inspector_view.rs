@@ -91,7 +91,7 @@ pub(super) fn inspector_view(props: &InspectorViewProps) -> Html {
                             if let Some(result) = query.and_then(|tab| tab.result.as_ref()) {
                                 html! {
                                     <div class="min-h-0 flex-1 overflow-auto rounded-lg border border-line bg-surface p-3">
-                                        {render_result(result)}
+                                        {render_result(result, &query.map(|tab| tab.statement.as_str()).unwrap_or_default(), workspace.selected)}
                                     </div>
                                 }
                             } else {
@@ -136,6 +136,7 @@ pub(super) fn inspector_view(props: &InspectorViewProps) -> Html {
                                 <TablePreviewGrid
                                     key={chosen.as_deref().unwrap_or("").to_string()}
                                     preview={preview.clone()}
+                                    table={chosen.clone().unwrap_or_default()}
                                     page={inspector.displayed_page}
                                     sort={displayed_sort.clone()}
                                     on_page={on_page}

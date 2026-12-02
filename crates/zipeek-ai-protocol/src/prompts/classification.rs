@@ -1,7 +1,6 @@
 use serde::Serialize;
 
-pub const VERSION: &str = "sense-classification-v6";
-pub const TAXONOMY_VERSION: u32 = 2;
+pub const VERSION: &str = "sense-classification-v8";
 
 pub const POS: &[&str] = &[
     "adjective",
@@ -47,70 +46,13 @@ pub const POS: &[&str] = &[
     "modal_particle",
     "descriptive",
 ];
-pub const CATEGORIES: &[&str] = &[
-    "travel",
-    "transport",
-    "food",
-    "cooking",
-    "restaurants",
-    "shopping",
-    "money",
-    "finance",
-    "business",
-    "work",
-    "industry",
-    "agriculture",
-    "family",
-    "relationships",
-    "education",
-    "language",
-    "literature",
-    "arts",
-    "music",
-    "film_media",
-    "entertainment",
-    "sports",
-    "games",
-    "health",
-    "medicine",
-    "body",
-    "psychology",
-    "emotions",
-    "nature",
-    "animals",
-    "plants",
-    "weather",
-    "geography",
-    "environment",
-    "time",
-    "space",
-    "home",
-    "buildings",
-    "clothing",
-    "personal_care",
-    "communication",
-    "technology",
-    "computing",
-    "internet",
-    "science",
-    "mathematics",
-    "physics",
-    "chemistry",
-    "biology",
-    "law",
-    "government",
-    "politics",
-    "military",
-    "religion",
-    "philosophy",
-    "history",
-    "culture",
-    "society",
-    "safety",
-    "measurement",
-    "colors",
-    "materials",
-];
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CategoryDefinition {
+    pub slug: &'static str,
+    pub label: &'static str,
+    pub parent_slug: Option<&'static str>,
+    pub description: &'static str,
+}
 
 #[derive(Debug, Clone, Copy, Serialize)]
 pub struct ClassificationInput<'a> {
@@ -146,270 +88,47 @@ GRAMMAR / PART OF SPEECH DECISION PROCEDURE:
 
 TOPIC / CATEGORY DECISION PROCEDURE:
 1. Topics refer to what THIS sense DIRECTLY denotes, not where a word might be used. General words such as 'good', 'to go', 'thing' and 'to have' normally get [].
-2. Select the narrowest applicable code(s), normally 0-2. Do not use a broad category solely because a narrow related category applies; multiple categories require independently supported meanings in this same sense.
-3. Distinguish travel (tourism/itineraries) from transport (vehicles/transit); money (currency/payments) from finance (banking/investment); health (wellness/symptoms) from medicine (clinical care); nature (ecosystems) from environment (pollution/conservation).
-4. Food names -> food; cooking techniques -> cooking; restaurant menus/service -> restaurants. 'Apple' -> food, not agriculture or restaurants. 'Railway ticket' -> transport, not necessarily travel.
+2. Compare the gloss against both the inclusion and exclusion criteria in the catalogue. Examples illustrate a category's semantic boundaries; they are not keyword triggers or additional definitions. Select the narrowest supported code(s), normally 0-2. Use the parent only when no child directly applies. Never emit a parent merely because its child is selected: parent filtering already includes child assignments. Select multiple unrelated codes only if each independently denotes this same sense. Do not classify a gloss by incidental context, a broader association, its component characters, or a likely use of the object.
+3. Distinguish travel (tourism/itineraries) from transport (vehicles/transit); money (currency/payments) from finance (banking/investment); health (wellness) from medicine (clinical care, symptoms and diseases); nature (ecosystems) from environment (pollution/conservation).
+4. Food names -> specific food child if available; cooking techniques -> cooking_methods; restaurant menus/service -> menus_ordering or dining_service. 'Apple' in the edible-fruit sense -> fruit, not agriculture or restaurants. 'Railway ticket' -> rail_transport, not travel. 'Apple tree' -> trees, not fruit. 'Sweet' describing food flavor -> taste_texture; 'sweet' describing a kind person -> [] unless the gloss explicitly denotes another supported topic.
 5. Study or schooling -> education; grammar or linguistic terminology -> language; a novel/poem -> literature. Do not assign education simply because a word is taught in a school.
-6. Hardware/electronics -> technology; software/programming -> computing; internet sites/networks -> internet. A 'mouse' without a computer sense -> animals, not computing.
+6. Computer components -> computer_hardware; non-computing electronic devices -> electronics; programming activities -> programming; websites and network infrastructure -> the matching internet child. An animal mouse -> mammals; a computer mouse -> computer_hardware. A figurative or unclear mouse sense does not inherit either label.
 7. Explicit names of places or political institutions should be classified grammatically as proper nouns when supported; add geography/government/politics only if the gloss explicitly refers to that subject.
-8. Never assign topic labels based only on pinyin, character associations or potential contexts. If no directly supported topic exists, categories must be [].
+8. Never assign topic labels based only on pinyin, character associations or potential contexts. If no directly supported topic exists, categories must be []. A category exclusion is a negative constraint; do not assign that code even if its name superficially matches. If two sibling labels overlap, choose the one with the most specific defining evidence, not both as a hedge.
 
 CONTROLLED VOCABULARY: Use only the following exact codes, with no synonyms and no extra keys.
 Allowed pos codes: {pos}
-Allowed category codes and inclusion definitions:
+Allowed category codes, hierarchy and inclusion/exclusion definitions:
 {category_guide}
 
 VALIDATION BEFORE OUTPUT: Every code must be on its allowlist, each array contains unique permitted codes, pos contains at least one code, categories may be empty, no nulls or confidence fields. Output only the JSON object for the requested mode."#;
 
-fn category_guide() -> String {
-    const DEFINITIONS: &[(&str, &str)] = &[
-        (
-            "travel",
-            "tourism, visas, sightseeing and journeys as trips",
-        ),
-        (
-            "transport",
-            "vehicles, transit, tickets and transportation operations",
-        ),
-        (
-            "food",
-            "edible items, beverages, meals and cooking ingredients",
-        ),
-        (
-            "cooking",
-            "food preparation, recipes, kitchen cooking methods",
-        ),
-        (
-            "restaurants",
-            "ordering meals, restaurant service, menus and dining venues",
-        ),
-        (
-            "shopping",
-            "buying goods, stores, retail transactions and consumer purchases",
-        ),
-        ("money", "currency, payment, prices, funds, cash and debts"),
-        (
-            "finance",
-            "banking, investments, lending, accounting and financial markets",
-        ),
-        (
-            "business",
-            "companies, markets, trade, commercial activity and entrepreneurship",
-        ),
-        (
-            "work",
-            "occupations, hiring, employment, wages and workplace activity",
-        ),
-        (
-            "industry",
-            "factories, production, manufacturing and industrial processes",
-        ),
-        (
-            "agriculture",
-            "crops, farming, livestock cultivation and agricultural work",
-        ),
-        ("family", "relatives, marriage and family relationships"),
-        (
-            "relationships",
-            "friendship, dating, interpersonal bonds outside explicit kinship",
-        ),
-        (
-            "education",
-            "schools, teaching, studying, exams and academic instruction",
-        ),
-        (
-            "language",
-            "speech systems, grammar, words, translation and linguistics",
-        ),
-        (
-            "literature",
-            "books as literary works, authorship, literary genres and writing",
-        ),
-        (
-            "arts",
-            "painting, sculpture, artistic practice and performances",
-        ),
-        (
-            "music",
-            "instruments, songs, composition, music performance",
-        ),
-        (
-            "film_media",
-            "movies, television, journalism and broadcasting",
-        ),
-        (
-            "entertainment",
-            "amusements, recreation and hobbies not more specifically described",
-        ),
-        (
-            "sports",
-            "athletics, games with sporting rules and sports competitions",
-        ),
-        (
-            "games",
-            "board games, gaming, puzzles and recreational play",
-        ),
-        (
-            "health",
-            "general health, wellness, symptoms, injuries and care",
-        ),
-        (
-            "medicine",
-            "diagnosis, treatments, medicines, hospitals and clinical terms",
-        ),
-        (
-            "body",
-            "body parts, organs, and biological functions of the human body",
-        ),
-        (
-            "psychology",
-            "mental processes, memory, cognition, psychological states",
-        ),
-        ("emotions", "explicit emotional states, moods and affect"),
-        (
-            "nature",
-            "natural environments, ecological systems and wild habitats",
-        ),
-        ("animals", "animal species and animal characteristics"),
-        ("plants", "plants, trees, flowers and botanical terms"),
-        (
-            "weather",
-            "weather events, atmospheric conditions and climate",
-        ),
-        ("geography", "terrain, geographical features and regions"),
-        (
-            "environment",
-            "pollution, conservation, sustainability and environmental protection",
-        ),
-        (
-            "time",
-            "dates, durations, frequency and temporal expressions",
-        ),
-        (
-            "space",
-            "position, distance, spatial location and direction",
-        ),
-        (
-            "home",
-            "domestic living spaces, household objects and domestic chores",
-        ),
-        (
-            "buildings",
-            "structures, construction, architecture and building parts",
-        ),
-        ("clothing", "garments, footwear, accessories and dress"),
-        ("personal_care", "grooming, bathing, cosmetics and hygiene"),
-        (
-            "communication",
-            "conversations, messages, informing and interpersonal communication",
-        ),
-        (
-            "technology",
-            "hardware, electronics, gadgets and applied technology",
-        ),
-        (
-            "computing",
-            "programming, software, computers, databases and digital systems",
-        ),
-        (
-            "internet",
-            "websites, online services, networking and web communication",
-        ),
-        (
-            "science",
-            "scientific investigation, experiments and research methods",
-        ),
-        (
-            "mathematics",
-            "numbers in mathematical operations, geometry, algebra and statistics",
-        ),
-        (
-            "physics",
-            "forces, mechanics, energy, optics and physical principles",
-        ),
-        (
-            "chemistry",
-            "chemical elements, molecules, reactions and laboratory chemistry",
-        ),
-        (
-            "biology",
-            "organisms, cells, genetics and biological processes",
-        ),
-        (
-            "law",
-            "legal systems, contracts, courts, legal rights and crimes",
-        ),
-        (
-            "government",
-            "government bodies, elections, governance and public institutions",
-        ),
-        (
-            "politics",
-            "political activity, parties, doctrines and political debates",
-        ),
-        (
-            "military",
-            "armed forces, weapons as military terms, battles and defense",
-        ),
-        (
-            "religion",
-            "belief, ritual, worship, religions and spiritual practice",
-        ),
-        (
-            "philosophy",
-            "metaphysical, epistemological and ethical concepts",
-        ),
-        (
-            "history",
-            "historical events, dynasties, eras and historical scholarship",
-        ),
-        (
-            "culture",
-            "customs, traditions, cultural practices and festivals",
-        ),
-        (
-            "society",
-            "social groups, inequality, institutions and social phenomena",
-        ),
-        (
-            "safety",
-            "hazards, accidents, rescue and emergency preparedness",
-        ),
-        (
-            "measurement",
-            "units, dimensions, weights, measuring instruments and amounts",
-        ),
-        ("colors", "colors, visual appearance, patterns and hues"),
-        (
-            "materials",
-            "wood, metal, fabric, matter and physical substances",
-        ),
-    ];
-    debug_assert_eq!(DEFINITIONS.len(), CATEGORIES.len());
-    DEFINITIONS
-        .iter()
-        .map(|(code, description)| format!("- {code}: {description}"))
-        .collect::<Vec<_>>()
-        .join("\n")
+fn category_guide(categories: &[CategoryDefinition]) -> String {
+    categories.iter().map(|category| {
+        match category.parent_slug {
+            Some(parent) => format!("- {}: [child of {}] {}", category.slug, parent, category.description),
+            None => format!("- {}: {}", category.slug, category.description),
+        }
+    }).collect::<Vec<_>>().join("\n")
 }
 
-fn instructions() -> String {
+fn instructions(categories: &[CategoryDefinition]) -> String {
     RULES
         .replace("{pos}", &POS.join(", "))
-        .replace("{category_guide}", &category_guide())
+        .replace("{category_guide}", &category_guide(categories))
 }
 
-pub fn single_system() -> String {
+pub fn single_system(categories: &[CategoryDefinition]) -> String {
     format!(
-        "{}\n\nSINGLE-SENSE CONTRACT: Return one JSON object with EXACTLY these two properties: pos and categories. Example for the sense apple (fruit): {{\"pos\":[\"noun\"],\"categories\":[\"food\"]}}. This example is not the classification for the supplied sense.",
-        instructions()
+        "{}\n\nSINGLE-SENSE CONTRACT: Return one JSON object with EXACTLY these two properties: pos and categories. Example for the sense apple (fruit): {{\"pos\":[\"noun\"],\"categories\":[\"fruit\"]}}. This example is not the classification for the supplied sense.",
+        instructions(categories)
     )
 }
 
-pub fn batch_system() -> String {
+pub fn batch_system(categories: &[CategoryDefinition]) -> String {
     format!(
-        "{}\n\nBATCH CONTRACT: Return one JSON object with exactly the results array. Example: {{\"results\":[{{\"word_id\":1,\"sense_order\":1,\"pos\":[\"noun\"],\"categories\":[\"food\"]}}]}}. Each input sense must appear once, with unchanged integer word_id and sense_order. No missing, extra, or duplicate IDs; each result contains exactly those four properties. Classify independently, never transfer evidence across records.",
-        instructions()
+        "{}\n\nBATCH CONTRACT: Return one JSON object with exactly the results array. Example: {{\"results\":[{{\"word_id\":1,\"sense_order\":1,\"pos\":[\"noun\"],\"categories\":[\"fruit\"]}}]}}. Each input sense must appear once, with unchanged integer word_id and sense_order. No missing, extra, or duplicate IDs; each result contains exactly those four properties. Classify independently, never transfer evidence across records.",
+        instructions(categories)
     )
 }
 
@@ -441,10 +160,40 @@ mod tests {
         english_gloss: "railway ticket",
     };
 
+    const FIXTURE: &[CategoryDefinition] = &[
+        CategoryDefinition {
+            slug: "travel",
+            label: "Travel and tourism",
+            parent_slug: None,
+            description: "Include trips. Exclude generic movement.",
+        },
+        CategoryDefinition {
+            slug: "medicine",
+            label: "Medicine",
+            parent_slug: None,
+            description: "Include clinical care. Exclude generic wellness.",
+        },
+        CategoryDefinition {
+            slug: "symptoms",
+            label: "Symptoms",
+            parent_slug: Some("medicine"),
+            description: "Include clinical complaints. Exclude named diseases.",
+        },
+    ];
+
+    #[test]
+    fn category_guide_uses_supplied_definitions_and_parent_relationships() {
+        let guide = category_guide(FIXTURE);
+        assert!(guide.contains("- medicine: Include clinical care."));
+        assert!(guide.contains("- symptoms: [child of medicine] Include clinical complaints."));
+        assert!(guide.contains("Exclude named diseases."));
+        assert!(!guide.contains("- fruit:"));
+    }
+
     #[test]
     fn shared_rules_and_distinct_json_contracts() {
-        let single = single_system();
-        let batch = batch_system();
+        let single = single_system(FIXTURE);
+        let batch = batch_system(FIXTURE);
         for prompt in [&single, &batch] {
             assert!(prompt.contains("English gloss"));
             assert!(prompt.contains("unclassified"));
@@ -479,18 +228,9 @@ mod tests {
     }
 
     #[test]
-    fn classification_taxonomy_has_unique_codes_and_fallback() {
+    fn part_of_speech_codes_are_unique_and_have_a_fallback() {
         use std::collections::BTreeSet;
         assert_eq!(POS.len(), POS.iter().collect::<BTreeSet<_>>().len());
-        assert_eq!(
-            CATEGORIES.len(),
-            CATEGORIES.iter().collect::<BTreeSet<_>>().len()
-        );
         assert!(POS.contains(&"unclassified"));
-        assert!(CATEGORIES.len() >= 50);
-        let guide = category_guide();
-        for code in CATEGORIES {
-            assert!(guide.contains(&format!("- {code}:")));
-        }
     }
 }

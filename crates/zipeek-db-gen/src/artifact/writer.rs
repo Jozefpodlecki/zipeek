@@ -141,6 +141,7 @@ const BULK_COPY_TABLES: &[&str] = &[
     "sense_display",
     "sense_qualifiers",
     "sense_relations",
+    "parts_of_speech",
     "classification_runs",
     "sense_pos",
     "sense_categories",
@@ -153,14 +154,19 @@ fn copy_dictionary_tables(connection: &Connection) -> Result<(), ArtifactError> 
             query: "BEGIN TRANSACTION".to_owned(),
             source,
         })?;
-    let result = BULK_COPY_TABLES.iter().try_for_each(|table| {
-        tracing::info!(table = *table, "Copying dictionary table");
-        transaction
-            .execute(&format!(
+    let result = (|| -> Result<(), ArtifactError> {
+        for predicate in ["IS NULL", "IS NOT NULL"] {
+            transaction.execute(&format!(
+                "INSERT INTO artifact.categories SELECT * FROM memory.categories WHERE parent_slug {predicate}"
+            ))?;
+        }
+        BULK_COPY_TABLES.iter().try_for_each(|table| {
+            tracing::info!(table = *table, "Copying dictionary table");
+            transaction.execute(&format!(
                 "INSERT INTO artifact.{table} SELECT * FROM memory.{table}"
-            ))
-            .map_err(ArtifactError::from)
-    });
+            )).map_err(ArtifactError::from)
+        })
+    })();
     match result {
         Ok(()) => match transaction.commit() {
             Ok(()) => Ok(()),
@@ -213,6 +219,10 @@ mod tests {
             let connection = database.connection();
             let session = DatabaseSession::new(connection);
             create_schema(connection)?;
+            crate::reference_data::import_catalogue(
+                connection,
+                include_bytes!("../../data/categories.csv"),
+            )?;
             session.execute("INSERT INTO data_sources VALUES ('test','Supplied source','1',repeat('0',64),'test','test')")?;
             session.execute(
                 "INSERT INTO proverbs VALUES (1,'水有源頭','Rivers have sources.','test')",
@@ -249,7 +259,7 @@ mod tests {
     }
 
     #[test]
-    fn bulk_copy_includes_all_non_seed_tables_in_dependency_order() {
+    fn bulk_copy_includes_all_regular_tables_in_dependency_order() {
         assert_eq!(BULK_COPY_TABLES[0], "words");
         assert!(
             BULK_COPY_TABLES
@@ -295,7 +305,7 @@ mod tests {
                 }
             }
         }
-        assert!(!BULK_COPY_TABLES.contains(&"parts_of_speech"));
+        assert!(BULK_COPY_TABLES.contains(&"parts_of_speech"));
         assert!(!BULK_COPY_TABLES.contains(&"categories"));
     }
 }

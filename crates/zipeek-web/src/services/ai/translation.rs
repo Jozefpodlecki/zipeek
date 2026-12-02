@@ -324,16 +324,15 @@ impl AiRuntime {
         Ok(sentence.to_owned())
     }
 
-    pub(crate) async fn test_connection_details(
+    pub(crate) async fn test_connection_details_with_key(
         &self,
         url: &str,
         model: &str,
+        key: &str,
     ) -> Result<AiConnectionTrace, String> {
         if self.capability.enabled() {
             let messages = vec![serde_json::json!({"role":"user","content":"Say hello briefly."})];
-            let reply = self
-                .native_or_web_complete(url, model, messages.clone())
-                .await?;
+            let reply = native_ai::complete(&self.capability, url, model, messages, key, None, None).await?;
             return Ok(AiConnectionTrace {
                 model: model.to_owned(),
                 messages: vec![AiTraceMessage {
@@ -346,18 +345,20 @@ impl AiRuntime {
         }
         let client = AiClient::new(url, model).map_err(|error| error.to_string())?;
         let text = client
-            .connection_details(&self.api_key_for_request())
+            .connection_details(key)
             .await
             .map_err(|error| error.to_string())?;
         serde_json::from_str(&text).map_err(|_| "Invalid connection-test diagnostics".to_owned())
     }
 
     pub(crate) async fn discover_models(&self, url: &str) -> Result<Vec<String>, String> {
+        self.discover_models_with_key(url, &self.key_for_endpoint(url)).await
+    }
+
+    pub(crate) async fn discover_models_with_key(&self, url: &str, key: &str) -> Result<Vec<String>, String> {
         if self.capability.enabled() {
-            return native_ai::models(&self.capability, url, &self.api_key_for_request()).await;
+            return native_ai::models(&self.capability, url, key).await;
         }
-        zipeek_ai_client::discover_models(url, &self.api_key_for_request())
-            .await
-            .map_err(|error| error.to_string())
+        zipeek_ai_client::discover_models(url, key).await.map_err(|error| error.to_string())
     }
 }

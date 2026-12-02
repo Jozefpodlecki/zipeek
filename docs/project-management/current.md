@@ -1,7 +1,7 @@
-# R725 WIP frontend ownership fixes
+# AI server backend migration
 
-Source checkpoint: `zipeek-R725-WIP-frontend-ownership-fixes-20261202-105243.zip`.
+The user prioritized replacing the removed llama-cpp-2 backend with their mistralrs dependency after upgrading Rust to 1.100.1.
 
-Corrected three Yew children-property errors and two ambient vocabulary moved-value errors reported in the local build of the reconciled R725 tree. The supplied log confirms native desktop compilation, not frontend acceptance. No dependency or database changes.
+Implemented source: local_model module, async SDK streaming, local GGUF loading, structured JSON Schema constraints, reasoning controls, cooperative cancellation, output validation and downstream Tauri imports. Lockfile no longer contains llama-cpp-2. Native all-target compilation is running; tests and actual model acceptance are pending.
 
-Verification: source corrections and archive integrity only. WASM build and runtime checks pending locally. Run `cargo check --locked -p zipeek-web --target wasm32-unknown-unknown` before desktop launch. Remaining migration, updater and model-download acceptance is listed in [Tasks](tasks.md).
+Next: finish native checks, run focused AI server/client tests, check Tauri consumers and package a verified source snapshot. Preserve the earlier E2E repair edits; browser verification remains unfinished. Existing R731 and other acceptance work stays in [Tasks](tasks.md).

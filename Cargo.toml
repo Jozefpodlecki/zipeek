@@ -1,6 +1,8 @@
 [workspace]
 members = [
     "crates/zipeek-db-gen",
+    "crates/zipeek-data-protocol",
+    "crates/zipeek-data-compiler",
     "crates/zipeek-core",
     "crates/zipeek-exercises",
     "crates/zipeek-hanzi-writing",
@@ -28,6 +30,8 @@ members = [
 ]
 default-members = [
     "crates/zipeek-db-gen",
+    "crates/zipeek-data-protocol",
+    "crates/zipeek-data-compiler",
     "crates/zipeek-core",
     "crates/zipeek-simulator",
     "crates/zipeek-exercises",
@@ -56,7 +60,7 @@ repository = "https://github.com/Jozefpodlecki/zipeek"
 description = ""
 edition = "2024"
 license = "PolyForm-Noncommercial-1.0.0"
-rust-version = "1.97.1"
+rust-version = "1.100.1"
 
 [workspace.dependencies]
 uuid = "1.29.2"

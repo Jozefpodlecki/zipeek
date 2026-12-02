@@ -16,6 +16,8 @@ The root Cargo workspace contains:
 | `zipeek-ai-server` | Injectable local GGUF chat-completion server with HTTP JSON/SSE and a WIP text-only WebSocket endpoint; restricted browser origins and bounded generation concurrency |
 | `zipeek-ai-client` | OpenAI-compatible HTTP transport for native and WASM clients |
 | `zipeek-db` | Native/WASM database infrastructure, typed queries and personal-storage probe |
+| `zipeek-data-protocol` | Empty library reserved for future curated dataset contracts |
+| `zipeek-data-compiler` | No-op binary reserved for future offline curated-data compilation |
 | `zipeek-db-gen` | Native generator for the read-only DuckDB dictionary and manifest |
 | `zipeek-ui`, `zipeek-browser` | UI and browser-specific reusable functionality |
 | `zipeek-hanzi-writing` | Pure Hanzi stroke/ink geometry |
@@ -94,7 +96,7 @@ The `/stats` route is a dictionary-independent Yew page with Overview, Hanzi, Sk
 
 `zipeek-web` now declares `[[bin]] pedagogy_worker` with an explicit `src/bin/pedagogy_worker/mod.rs` path. `browser.rs` is the only module depending on browser globals; `runtime.rs` validates and dispatches the Rust endpoint; `wire.rs` holds Serde v1 envelopes and stable health/result/error codes; `error.rs` defines typed errors; `evidence.rs` converts recognition DTOs without treating caller-supplied `snapshot_verified` as a proof of durability. The browser JS loader is unchanged. Rust worker still starts disabled. Do not activate analysis based on first-run preferences alone.
 
-The first-run landing form chooses one of the six existing theme presets and stores an inert, default-off pedagogical opt-in preference. Settings permits changing/revoking that preference. Neither UI writes recognition evidence, enables the worker nor alters OPFS ownership. The debug-only dictionary SQL terminal is bounded and read-only, with a tabular result and CSV export of the displayed (at most 100) rows. A fresh WASM database storage-version probe is **not implemented**: the loaded dictionary's manifest compatibility value and engine `version()` are not equivalent to independently reading a newly created database file's physical storage format.
+The first-run landing form chooses one of the six existing theme presets and stores an inert, default-off pedagogical opt-in preference. Settings permits changing/revoking that preference. Neither UI writes recognition evidence, enables the worker nor alters OPFS ownership. The debug-only dictionary SQL terminal is bounded and read-only, with a tabular result and CSV/JSON export of the displayed (at most 100) rows. A fresh WASM database storage-version probe is **not implemented**: the loaded dictionary's manifest compatibility value and engine `version()` are not equivalent to independently reading a newly created database file's physical storage format.
 
 ## Vocabulary curriculum ownership
 

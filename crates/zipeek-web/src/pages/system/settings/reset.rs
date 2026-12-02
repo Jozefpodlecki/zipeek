@@ -1,5 +1,6 @@
-use crate::{hooks::use_app_environment, services::app_reset};
+use crate::{components::confirmation_dialog::ConfirmationDialog, hooks::use_app_environment, services::app_reset};
 use yew::prelude::*;
+use zipeek_ui::status::{StatusKind, StatusNotice};
 use yew_icons::{Icon, IconData};
 
 #[function_component(ResetSettings)]
@@ -7,50 +8,39 @@ pub(super) fn reset_settings() -> Html {
     let environment = use_app_environment();
     let error = use_state(|| None::<String>);
     let busy = use_state(|| false);
+    let open = use_state(|| false);
     let pending = use_mut_ref(|| false);
+    let on_open = { let open = open.clone(); Callback::from(move |_| open.set(true)) };
+    let on_cancel = { let open = open.clone(); Callback::from(move |()| open.set(false)) };
     let on_reset = {
         let window = environment.window.clone();
         let error = error.clone();
         let busy = busy.clone();
         let pending = pending.clone();
-        Callback::from(move |_| {
-            if *pending.borrow() {
-                return;
-            }
-            let confirmation = window.confirm_with_message("Permanently clear all Zipeek preferences, progress, Word Sets, exclusions, saved sessions and personal snapshots? You will return to the landing page. Dictionary files, models and exported backups will be kept.");
-            match confirmation {
-                Ok(true) => {
-                    *pending.borrow_mut() = true;
-                    busy.set(true);
-                    error.set(None);
-                    if let Err(message) = app_reset::request(&window) {
-                        error.set(Some(message));
-                        *pending.borrow_mut() = false;
-                        busy.set(false);
-                    }
-                }
-                Ok(false) => {}
-                Err(_) => error.set(Some(
-                    "Could not open the reset confirmation. No data was cleared.".into(),
-                )),
+        let open = open.clone();
+        Callback::from(move |()| {
+            if *pending.borrow() { return; }
+            *pending.borrow_mut() = true;
+            busy.set(true);
+            error.set(None);
+            if let Err(message) = app_reset::request(&window) {
+                error.set(Some(message));
+                *pending.borrow_mut() = false;
+                busy.set(false);
+                open.set(false);
             }
         })
     };
     html! {
-        <section class="space-y-4 rounded-2xl border border-red-500/35 bg-surface p-5 sm:p-6" aria-labelledby="reset-app-heading" data-component="reset-settings">
-            <div class="flex items-center gap-2">
-                <Icon data={IconData::LUCIDE_TRASH_2} width="20px" />
-                <h2 id="reset-app-heading" class="text-xl font-semibold">{"Reset app"}</h2>
+        <section class="space-y-4 rounded-2xl border border-line bg-surface p-5" aria-labelledby="reset-app-heading" data-component="reset-settings">
+            <h2 id="reset-app-heading" class="text-xl font-semibold">{"Reset app"}</h2>
+            <div class="grid gap-3 sm:grid-cols-2">
+                <div class="space-y-2 rounded-lg border border-line p-4"><h3 class="text-sm font-semibold">{"Removed"}</h3>{for ["Preferences", "Learning progress", "Word Sets and exclusions", "Saved sessions and personal snapshots"].into_iter().map(|label| html!{<p class="flex items-center gap-2 text-sm text-muted"><Icon data={IconData::LUCIDE_MINUS} width="16px"/>{label}</p>})}</div>
+                <div class="space-y-2 rounded-lg border border-line p-4"><h3 class="text-sm font-semibold">{"Preserved"}</h3>{for ["Dictionary and grammar", "Downloaded model files", "Exported backups"].into_iter().map(|label| html!{<p class="flex items-center gap-2 text-sm text-muted"><Icon data={IconData::LUCIDE_CHECK} width="16px"/>{label}</p>})}</div>
             </div>
-            <p class="text-sm text-muted">{"Permanently clear your preferences, learning progress, Word Sets, exclusions, saved sessions and personal snapshots. Zipeek will reopen at the landing page so you can start again."}</p>
-            <p class="text-sm text-muted">{"Dictionary files, model files and exported backups are kept. Close other Zipeek tabs and windows first. This cannot be undone."}</p>
-            <button type="button" onclick={on_reset} disabled={*busy} data-reset-app="" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-red-500/50 px-4 py-2 font-semibold text-ink hover:bg-red-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50">
-                <Icon data={IconData::LUCIDE_TRASH_2} width="18px" />
-                {if *busy { "Preparing reset..." } else { "Clear all data and start over" }}
-            </button>
-            if let Some(message) = &*error {
-                <p role="alert">{message}</p>
-            }
+            <div class="flex justify-end border-t border-line pt-3"><button type="button" onclick={on_open} disabled={*busy} data-reset-app="" class="inline-flex min-h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"><Icon data={IconData::LUCIDE_TRASH_2} width="18px"/>{"Reset app"}</button></div>
+            if let Some(message) = &*error { <StatusNotice kind={StatusKind::Error} message={message.clone()}/> }
+            if *open { <ConfirmationDialog title="Reset Zipeek?" description="Permanently remove personal data and return to onboarding? Close other Zipeek windows first. Dictionary files, models and exported backups are kept. This cannot be undone." confirm_label="Reset" on_cancel={on_cancel} on_confirm={on_reset} busy={*busy} confirm_test_id={Some(AttrValue::from("reset-app"))}/> }
         </section>
     }
 }

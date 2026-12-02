@@ -1,23 +1,17 @@
-use js_sys::encode_uri_component;
-use serde_json::Value;
+use std::rc::Rc;
+use super::cell_interactions::{CellAction, CellInteractionState, CellOverlay, GridCell, use_cell_copy};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use crate::services::database::{TableColumn, TablePreview, TableSort, TABLE_PAGE_SIZE};
 
-use super::super::sql::as_csv_with_columns;
-
-pub(super) fn cell_text(value: &Value) -> String {
-    match value {
-        Value::String(text) => text.clone(),
-        Value::Null => "NULL".into(),
-        other => other.to_string(),
-    }
-}
+use super::export::ExportButtons;
+use zipeek_services::file_export::ExportSource;
 
 #[derive(Properties, PartialEq)]
 pub(super) struct PreviewProps {
     pub preview: TablePreview,
+    pub table: String,
     pub page: usize,
     pub sort: Option<TableSort>,
     pub on_page: Callback<usize>,
@@ -26,7 +20,12 @@ pub(super) struct PreviewProps {
 
 #[function_component(TablePreviewGrid)]
 pub(super) fn table_preview_grid(props: &PreviewProps) -> Html {
-    let inspected = use_state(|| None::<(String, String)>);
+    let cell_state = use_reducer_eq(CellInteractionState::default);
+    let copy = use_cell_copy();
+    {
+        let dispatcher = cell_state.dispatcher();
+        use_effect_with((props.table.clone(), props.page, props.sort.clone()), move |_| dispatcher.dispatch(CellAction::Clear));
+    }
 
     let previous = {
         let on_page = props.on_page.clone();
@@ -38,15 +37,6 @@ pub(super) fn table_preview_grid(props: &PreviewProps) -> Html {
         let page = props.page;
         Callback::from(move |_: MouseEvent| on_page.emit(page.saturating_add(1)))
     };
-    let close_inspector = {
-        let inspected = inspected.clone();
-        Callback::from(move |_: MouseEvent| inspected.set(None))
-    };
-    let export = format!(
-        "data:text/csv;charset=utf-8,{}",
-        encode_uri_component(&as_csv_with_columns(&props.preview.rows, &props.preview.columns))
-    );
-
     html! {
         <div data-debug-table-preview="" class="flex min-h-0 flex-1 flex-col gap-2">
             <div class="min-h-0 flex-1 overflow-auto rounded-lg border border-line">
@@ -83,24 +73,15 @@ pub(super) fn table_preview_grid(props: &PreviewProps) -> Html {
                         </tr>
                     </thead>
                     <tbody>
-                        {for props.preview.rows.iter().enumerate().map(|(index, row)| html! {
-                            <tr key={index} class="border-b border-line/60 even:bg-surface/40 hover:bg-accent-soft/40">
-                                {for props.preview.columns.iter().map(|column| {
-                                    let value = row.get(column).map(cell_text).unwrap_or_default();
-                                    let inspected = inspected.clone();
-                                    let name = column.clone();
-                                    let content = value.clone();
-                                    let onclick = Callback::from(move |_: MouseEvent| inspected.set(Some((name.clone(), content.clone()))));
-                                    html! {
-                                        <td key={column.clone()} class="max-w-64 p-0">
-                                            <button type="button" {onclick} title="Inspect complete cell value"
-                                                class="block min-h-9 w-full truncate px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-accent">
-                                                {value}
-                                            </button>
-                                        </td>
-                                    }
-                                })}
-                            </tr>
+                        {for props.preview.rows.iter().enumerate().map(|(index, row)| {
+                            let row = Rc::new(row.clone());
+                            html! {
+                                <tr key={index} class="border-b border-line/60 even:bg-surface/40 hover:bg-accent-soft/40">
+                                    {for props.preview.columns.iter().map(|column| html! {
+                                        <GridCell key={column.clone()} row_index={index} row={row.clone()} column={column.clone()} state={cell_state.clone()} copy={copy.clone()} />
+                                    })}
+                                </tr>
+                            }
                         })}
                     </tbody>
                 </table>
@@ -125,11 +106,7 @@ pub(super) fn table_preview_grid(props: &PreviewProps) -> Html {
                     }}
                 </span>
                 <div class="flex items-center gap-1">
-                    <a href={export} download="zipeek-table-preview.csv" title="Export displayed rows as CSV"
-                        aria-label="Export displayed rows as CSV"
-                        class="inline-flex size-9 items-center justify-center rounded-lg border border-line hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
-                        <Icon data={IconData::LUCIDE_DOWNLOAD} width="16" height="16" />
-                    </a>
+                    <ExportButtons statement={format!("SELECT * FROM \"{}\"", props.table)} name={props.table.clone()} columns={props.preview.columns.clone()} source={ExportSource::TablePreview} />
                     <button type="button" aria-label="Previous table page" title="Previous page" disabled={props.page == 0}
                         onclick={previous} class="inline-flex size-9 items-center justify-center rounded-lg border border-line disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent">
                         <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="17" height="17" />
@@ -140,22 +117,7 @@ pub(super) fn table_preview_grid(props: &PreviewProps) -> Html {
                     </button>
                 </div>
             </div>
-            {if let Some((name, value)) = &*inspected {
-                html! {
-                    <section aria-label="Full cell value" class="shrink-0 rounded-lg border border-line bg-raised p-3 shadow-lg">
-                        <div class="flex items-center justify-between gap-2">
-                            <strong class="min-w-0 truncate text-sm">{name}</strong>
-                            <button type="button" onclick={close_inspector} aria-label="Close cell inspector"
-                                class="inline-flex size-8 items-center justify-center rounded-md border border-line focus-visible:outline-2 focus-visible:outline-accent">
-                                <Icon data={IconData::LUCIDE_X} width="15" height="15" />
-                            </button>
-                        </div>
-                        <pre class="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-all text-xs">{value}</pre>
-                    </section>
-                }
-            } else {
-                Html::default()
-            }}
+            <CellOverlay state={cell_state} {copy} />
         </div>
     }
 }

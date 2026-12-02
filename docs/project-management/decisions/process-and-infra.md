@@ -283,3 +283,8 @@ The user approved Local AI WebSocket generation and evaluation for UUID-backed S
 ## Single archive delivery (2026-12-01)
 
 The user approved replacing the multi-file numbered handoff with a single complete numbered source ZIP containing canonical RELEASE_NOTES.md and all changes. Individual changed files are not delivered separately unless explicitly requested. The artifact naming and WIP acceptance rules remain in force.
+
+
+## Local AI mistralrs backend (2026-12-02)
+
+The user explicitly replaced llama-cpp-2 with their mistralrs Git dependency and prioritized fixing the AI-server crate after upgrading the project toolchain to Rust 1.100.1. Use one current backend, update shared model-resolver consumers and retain the existing local GGUF selection and HTTP/realtime contracts. No legacy backend or compatibility exports are required. The user also approved regex 1.12.4 to resolve the new dependency graph; smallvec 2 remains locked to 2.0.0-alpha.12 from the earlier toolchain reconciliation. Model downloads, remote inference and learner-data disclosure are not added by this migration. Implementation and runtime acceptance are distinct; see [AI server](../../architecture/modules/ai-server.md).

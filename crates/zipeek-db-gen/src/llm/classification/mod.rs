@@ -1,7 +1,6 @@
 use super::LlmError;
 use super::cache_store::read_checkpoints;
 use super::recovery::classify_with_recovery;
-use zipeek_ai_protocol::prompts::classification::TAXONOMY_VERSION as PROTOCOL_TAXONOMY_VERSION;
 use zipeek_ai_protocol::prompts::classification::batch_system;
 use zipeek_ai_protocol::prompts::classification::batch_user;
 use zipeek_ai_protocol::prompts::classification::single_system;
@@ -25,13 +24,14 @@ use thiserror::Error;
 use zipeek_db::native::{Connection, Parameters};
 
 use crate::{database::DatabaseSession, import::SourceSense};
-use zipeek_ai_protocol::prompts::classification::{CATEGORIES, ClassificationInput, POS};
+use zipeek_ai_protocol::prompts::classification::{ClassificationInput, POS};
+use crate::reference_data::{CATEGORIES, CATEGORY_DEFINITIONS};
 use zipeek_core::Word;
 
 use super::LlmClient;
 
 pub const PROMPT_VERSION: &str = VERSION;
-pub const TAXONOMY_VERSION: u32 = PROTOCOL_TAXONOMY_VERSION;
+pub const TAXONOMY_VERSION: u32 = crate::reference_data::TAXONOMY_VERSION;
 
 #[derive(Debug, Error)]
 pub enum ClassificationError {
@@ -281,6 +281,7 @@ pub(crate) fn imported_record(
     sense: &SourceSense,
     model: &str,
     labels: ClassificationLabels,
+    source_taxonomy: u32,
 ) -> Result<CachedClassification, ClassificationError> {
     validate_labels(&labels)?;
     let record = CachedClassification {
@@ -288,21 +289,39 @@ pub(crate) fn imported_record(
         sense_order: sense.sense_order,
         input_digest: digest(sense),
         model: model.to_owned(),
-        prompt_version: PROMPT_VERSION.to_owned(),
-        taxonomy_version: TAXONOMY_VERSION,
+        prompt_version: match source_taxonomy {
+            2 => "sense-classification-v6".into(),
+            3 => "sense-classification-v7".into(),
+            _ => return Err(ClassificationError::Invalid("unsupported imported taxonomy version".into())),
+        },
+        taxonomy_version: source_taxonomy,
         labels,
     };
-    record.validate(sense)?;
+    record.validate_for_import(sense)?;
     Ok(record)
 }
 
 impl CachedClassification {
     pub fn validate(&self, sense: &SourceSense) -> Result<(), ClassificationError> {
+        let current = self.prompt_version == PROMPT_VERSION && self.taxonomy_version == TAXONOMY_VERSION;
+        let offline_source = self.model == crate::cedict_classifications::MODEL
+            && matches!(self.taxonomy_version, 2 | 3);
+        if !current && !offline_source {
+            return Err(ClassificationError::Invalid("Classification cache requires the current taxonomy and prompt".into()));
+        }
+        self.validate_for_import(sense)
+    }
+
+    fn validate_for_import(&self, sense: &SourceSense) -> Result<(), ClassificationError> {
+        let current = self.prompt_version == PROMPT_VERSION && self.taxonomy_version == TAXONOMY_VERSION;
+        let historical_v2 = self.prompt_version == "sense-classification-v6"
+            && self.taxonomy_version == 2
+            && self.labels.categories.iter().all(|slug| CATEGORY_DEFINITIONS.iter().any(|category| category.slug == slug.as_str() && category.parent_slug.is_none()));
+        let historical_v3 = self.prompt_version == "sense-classification-v7" && self.taxonomy_version == 3;
         if self.word_id != sense.word_id.as_i32()
             || self.sense_order != sense.sense_order
             || self.input_digest != digest(sense)
-            || self.prompt_version != PROMPT_VERSION
-            || self.taxonomy_version != TAXONOMY_VERSION
+            || !(current || historical_v2 || historical_v3)
             || self.model.trim().is_empty()
         {
             return Err(ClassificationError::Invalid(format!(
@@ -315,7 +334,7 @@ impl CachedClassification {
 }
 
 pub fn system_prompt() -> String {
-    batch_system()
+    batch_system(CATEGORY_DEFINITIONS)
 }
 
 fn prompt_input<'a>(word: &'a Word, sense: &'a SourceSense) -> ClassificationInput<'a> {
@@ -355,7 +374,7 @@ pub async fn classify(
                 .complete_classification(
                     model,
                     &prompt(word, sense),
-                    &single_system(),
+                    &single_system(CATEGORY_DEFINITIONS),
                     classification_output(false),
                     batch_token_budget(1),
                 )
@@ -503,7 +522,7 @@ pub fn apply_cache(
                 key.0, key.1
             )));
         }
-        record.validate(sense)?;
+        record.validate_for_import(sense)?;
     }
     let mut transaction = DatabaseSession::new(connection).transaction()?;
     let result = (|| -> Result<(), ClassificationError> {

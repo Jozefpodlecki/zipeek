@@ -4,7 +4,7 @@
   "decomposition_component_count": 171460,
   "build_hanzi_character_count": 64187,
   "proverb_count": 3035,
-  "created_on": "2026-12-01T23:55:55Z",
+  "created_on": "2026-12-02T14:04:32Z",
   "generator_version": "0.1.0",
   "generator_manifest_sha256": "6135162926d6925cebf3248975d819c3c46ca21e084a9b687d213add5ca84de6",
   "engine": "v2.0.0",
@@ -18,7 +18,7 @@
   "character_occurrences": 312649,
   "character_reading_count": 11846,
   "diagnostics": 10187,
-  "logical_sha256": "20e5ceb6780937c3431ed3e57c3622932306a2da9be97be82e30502e3ea976bc",
+  "logical_sha256": "c6fbd0c873948f88f8885ccd152036f99884c34c4568a717318555b1c04c15d8",
   "diagnostics_sha256": "38b3e83cffe5911cf7f1d3cbfd0661ddef85ea1c8b13303e0d8ac344c31767e3",
   "tables": [
     "categories",
@@ -140,13 +140,18 @@
       "path": "cjk-decomposition",
       "size_bytes": 617,
       "sha256": "04c00fe46168e37d54be200cb8d11cff41104e6c301dc0810f2e4b98eed811ad"
+    },
+    {
+      "path": "vocabulary-categories",
+      "size_bytes": 45042,
+      "sha256": "3781bda7e4c960a255896eb3b373eb03bb19ff9de1b16c86cdbd8d699769a59f"
     }
   ],
   "files": [
     {
-      "path": "hanzi-20261201-235732.duckdb",
-      "size_bytes": 214708224,
-      "sha256": "7f54ebd0f1e773e46b0bd2928025283b78e9cf1c9e61e3df5a4cec05002396c8"
+      "path": "hanzi-20261202-141133.duckdb",
+      "size_bytes": 264253440,
+      "sha256": "ccdd7b16baa67948ca9779ffdf5ad6f93d1f0fcc32425438b269b32e46745493"
     },
     {
       "path": "hanzi.diagnostics.json",
@@ -155,8 +160,8 @@
     },
     {
       "path": "INPUTS.toml",
-      "size_bytes": 6077,
-      "sha256": "0bffe85df1f2693084c43ffd5c3deb4087eee56599f5e6f3a8cf99b766ff12e5"
+      "size_bytes": 6337,
+      "sha256": "68f9678ebc90fe41fcbe31699948156edb5446f029347432868038915c3e8ae5"
     },
     {
       "path": "ATTRIBUTION.md",
@@ -204,9 +209,9 @@
       "sha256": "0290385aa3c762bd2788c57c7419338c5f73a080dea5d8752c37af4d12dd60c2"
     },
     {
-      "path": "hanzi-20261201-235732.duckdb.gz",
-      "size_bytes": 61500791,
-      "sha256": "4aee015aeb3abf9561df846449f8c23ea3fec900090c77f62ef511a393aa86a6"
+      "path": "hanzi-20261202-141133.duckdb.gz",
+      "size_bytes": 80902093,
+      "sha256": "cf7f2f4a2e101cb534947769672c3a419b76247401e542912c50bd84b05564d0"
     }
   ]
 }

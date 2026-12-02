@@ -287,3 +287,13 @@ The shared parameterised insertion batch size is 2,048 rows (previously 256). Pr
 ## Grammar catalogue (R718 WIP)
 
 Grammar rows are imported from the bundled filesystem CSVs in `crates/zipeek-db-gen/data/grammar/`. The five files are pinned in `data/MANIFEST.toml`; after intentional source edits, run `python scripts/pin_grammar_sources.py` to update only those pins. No external grammar download or HSK alignment is needed. Rebuild and install the dictionary with `cargo make db-check`, `cargo make db-generate`, `cargo make db-compress` and `cargo make db-install` from the repository root. The previous dictionary lacks the grammar tables required by the picker and AI transformation.
+
+## R727 category taxonomy
+
+Regenerate the dictionary for taxonomy v3. The normal offline enriched workflow (`cargo make db-full`) preserves historical v2 root assignments. New subcategory assignments require fresh model classification using the v7 prompt; definitions alone do not populate them.
+
+## R730 reference-data import and classification prompt v8
+
+Schema creation is DDL-only. Reference data is imported explicitly before the vocabulary import; the full artifact copies the imported category hierarchy and part-of-speech rows. To install the updated schema and descriptions, run `cargo make db-full` for the existing offline enriched workflow, or `cargo make db-check`, `cargo make db-generate`, `cargo make db-compress`, and `cargo make db-install` for the base dictionary.
+
+When intentionally editing `crates/zipeek-db-gen/data/categories.csv`, update the `vocabulary-categories` manifest entry's byte size and SHA-256 and rebuild the generator. New AI runs use `sense-classification-v8` and the corresponding model-specific `-v8.jsonl` cache. The 210 category identifiers and taxonomy version 3 are unchanged. Historical v6/v2 and v7/v3 assignments can still be imported without altering their provenance; they are not treated as fresh v8 AI output. The default offline CC-CEDICT workflow does not automatically produce new child-category assignments. Live LM Studio classification still requires a model with enough context for the richer definitions; use `cargo make db-ai-smoke` to check the actual configured service before a new classification run.

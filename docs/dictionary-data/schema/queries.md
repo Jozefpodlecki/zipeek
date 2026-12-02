@@ -133,3 +133,7 @@ filters use `sense_categories` (AI-derived sense-level labels). An entry with no
 AI classification does not match a category filter; an unfiltered search still
 returns it. Future sense-level PoS filtering can be added explicitly once the
 product rules for source vs AI classification are decided.
+
+## Hierarchical category filtering
+
+A root category filter includes senses assigned directly to it or to its children. Category suggestions are based on available assignments; new unpopulated leaves are not presented as classified vocabulary.

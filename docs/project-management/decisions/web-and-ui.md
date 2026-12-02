@@ -530,3 +530,7 @@ Approved R715 scope: group development diagnostics and consolidate personal file
 ## Practice results and shared sentence presentation (2026-12-01)
 
 Approved R716: use Practice complete!, vertically centre the completed session composition where feasible, and replace the stacked verdict bar with theme-derived individually labelled bars. Reuse existing translation sentence presentation for transformation with icon actions, draggable assembly, optional authored pinyin and unchanged grading. Global exercise Hanzi size belongs under a separate Settings > Exercises section, not Appearance. See the maintained UX and shared exercise foundation specifications.
+
+## Notifications and query exports (2026-12-02)
+
+Approved a shared typed notification queue, palette-derived presentation, reduced-motion-aware entry/exit transitions, separate saved-practice placement, and CSV/JSON export actions with actual native file receipts and restricted reveal. Browser-only downloads must not claim a known filesystem destination.

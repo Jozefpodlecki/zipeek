@@ -1,3 +1,52 @@
+# R731 WIP: Data crate scaffolds
+
+Archive: `zipeek-R731-WIP-data-crate-scaffolds-20261202-135739.zip`.
+
+Added dependency-free workspace scaffolds for `zipeek-data-protocol` (empty library) and `zipeek-data-compiler` (no-op binary). No Protobuf schema, dependencies, compiler commands, data migration or database integration. Existing behavior and dictionary assets are unchanged. Root Cargo.lock includes the two local packages. Cargo is unavailable; compilation not run. No dictionary regeneration required.
+
+# R730 WIP: Category CSV, schema separation and AI probe fix
+
+Archive: `zipeek-R730-WIP-category-csv-schema-ai-probe-20261202-133256.zip`. Baseline: user-uploaded `zipeek-source-0.1.0-20261202-131303.zip`.
+
+- Tauri async AI probe Result contract fix, DDL-only schema, explicit reference-data import and copy.
+- Checksum-pinned 210-category CSV, richer definitions, typed classifier catalogue and v8 prompt/cache identity. Historical classification provenance retained.
+- New category description column requires dictionary regeneration. No new dependencies; source-only WIP with local build and runtime acceptance pending.
+
+# R729 WIP: Settings UX consolidation
+
+Archive: `zipeek-R729-WIP-settings-ux-consolidation-20261202-123831.zip`. Baseline: R728.
+
+- Stable top-aligned Settings navigation, responsive minimum heights and motion-aware panel entrance. Shared theme-neutral status feedback and modal confirmations for reset, wipe, Word Set deletion and session exit.
+- Structured update failure stages and causes, diagnostics copy and R728 transfer progress. Generic manifest failures remain explicitly ambiguous. Existing updater safety gates retained.
+- Speech Provider, Models, Playback and Diagnostics subtabs reuse existing model and speech infrastructure. Additional speech-service preferences deferred; no new dependency or schema changes.
+- Source-only WIP; local compilation and acceptance pending.
+
+# R727 WIP: full query exports, category taxonomy and practice recovery
+
+Archive: `zipeek-R727-WIP-full-exports-category-taxonomy-20261202-120000.zip`. Baseline: `zipeek-R726-WIP-notifications-query-export-20261202-111604.zip`.
+
+- Table exports use the full table, not the visible page. SQL exports execute the selected SQL again, preserving explicit LIMIT. Names include table/query name and UTC timestamp. Native exports stream database chunks to a collision-safe Downloads file, with a 1 GiB limit. Browser exports remain bounded to 16 MiB and 500,000 query rows; oversized results fail rather than silently truncate.
+- Shared cell selection, keyboard copying, context actions and on-demand inspection replace automatic scalar-value panels.
+- Incompatible saved practice records have a discard-only recovery path; genuine storage failures retain retry. Completed learning data and Word Sets are not discarded.
+- Taxonomy v3 defines 210 categories (62 original roots and 148 children) with stable root slugs and parent references. The protocol catalogue seeds the dictionary schema and supplies the v7 classification prompt. Existing v2/v6 classifications retain their historical provenance; new fine-grained assignments require a new classification run. Parent filters include child assignments.
+- No new dependencies. Dictionary regeneration required. Use `cargo make db-full` for the existing offline enriched workflow, or the documented check/generate/compress/install sequence for the base dictionary. The default offline classifications do not populate new leaf assignments.
+
+Verification: source changes and archive integrity only; Rust/WASM compilation, formatting, database regeneration, classifier output and UI acceptance remain unverified. Local compilation and runtime verification by the user.
+
+# R726 WIP: notification architecture and query export
+
+Archive: `zipeek-R726-WIP-notifications-query-export-20261202-111604.zip`. Baseline: `zipeek-R725-WIP-frontend-ownership-fixes-20261202-105243.zip`.
+
+- Typed notification identities, severity, lifetime, correlated export operations and a bounded queue. Four notifications may be visible at once; equivalent active/pending messages are deduplicated. Timed notifications pause on hover and keyboard focus. Errors persist until dismissed. Entry and exit use Tailwind opacity, translation and grid-row transitions with reduced-motion overrides.
+- Theme-derived borders, surfaces and text with Yew icons; speech fallback is a warning. Notifications occupy the bottom-right on large screens and top-right on smaller screens to separate them from the saved-practice reminder.
+- Shared CSV/JSON export controls for table previews and SQL results; export only displayed rows. JSON preserves the value types returned by the database adapter. Existing spreadsheet-formula protection is retained for CSV. Shared request/receipt contracts and bounded payload validation live in `zipeek-db::query_export`.
+- Desktop exports use a blocking-worker native command to write uniquely named files into Downloads without overwriting existing files. The receipt contains the actual path, with reveal and copy actions. Reveal is restricted to the bounded in-memory registry of exported paths. Browser downloads use object URLs and report initiation, not filesystem completion.
+- No new dependencies, schema changes or dictionary regeneration. Existing data assets and acquisition pins retained.
+
+Limitations: 16 MiB per export, 24 queued notifications, 128 native reveal receipts per process. If the queue is full, pending timed entries may be evicted; if all pending entries are persistent, new messages are dropped. Native filesystem paths are not available to browser-only builds. Existing updater and model-download widgets remain separate.
+
+Verification: source implementation and archive integrity only. Rust/WASM compilation, formatting, tests, animation, clipboard, filesystem reveal and desktop/browser acceptance not run here. Local checks: `cargo check --locked -p zipeek-web --target wasm32-unknown-unknown`, `cargo check --locked -p zipeek-app`, `cargo test --locked -p zipeek-db query_export`, then `cargo make desktop-dev`.
+
 ## R725 WIP: frontend ownership fixes (2026-12-02)
 
 Archive: `zipeek-R725-WIP-frontend-ownership-fixes-20261202-105243.zip`. Baseline: `zipeek-R725-WIP-desktop-maintenance-reconciliation-20261202-102003.zip`.
@@ -1387,3 +1436,7 @@ Updated current Postcard/pinyin/visible-tile fixtures and assertions, corrected 
 - R722 WIP (2026-12-02): unified Sentences workspace, shared analysis pipeline and vocabulary/grammar generation entry points. Local build and provider acceptance pending.
 
 - R725 WIP (2026-12-02): reconciled R720-R724 with the user-supplied desktop updater/model-download snapshot, preserving source inputs and dependency locks. Local merged build and runtime acceptance pending.
+
+## R728 WIP
+
+`zipeek-R728-WIP-language-ai-model-resolution-services-20261202-121924.zip`: Language AI provider/models/diagnostics subtabs; shared GGUF resolution and running-model provenance; themed transfer progress and icon controls; external LM Studio health and shared endpoint configuration. Local acceptance pending.

@@ -73,7 +73,7 @@ pub fn import(
     cache: &Path,
 ) -> Result<Summary, Box<dyn StdError>> {
     let manifest: Manifest = serde_json::from_slice(&fs::read(manifest_path)?)?;
-    if manifest.taxonomy_version != classification::TAXONOMY_VERSION {
+    if !matches!(manifest.taxonomy_version, 2 | classification::TAXONOMY_VERSION) {
         return Err("CC-CEDICT export taxonomy does not match db-gen".into());
     }
     let checksum = sha256_hex(&fs::read(cedict_source)?);
@@ -180,7 +180,7 @@ pub fn import(
                 categories: Vec::new(),
             }
         };
-        records.push(classification::imported_record(sense, MODEL, labels)?);
+        records.push(classification::imported_record(sense, MODEL, labels, manifest.taxonomy_version)?);
     }
 
     if cache.exists() {

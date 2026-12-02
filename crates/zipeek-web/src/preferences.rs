@@ -237,6 +237,8 @@ pub(crate) struct Preferences {
     pub image_server_url: Option<String>,
     pub ai_url: String,
     pub ai_model: String,
+    pub ai_external_url: String,
+    pub ai_external_model: String,
 }
 
 impl Default for Preferences {
@@ -260,6 +262,8 @@ impl Default for Preferences {
             image_server_url: None,
             ai_url: "http://127.0.0.1:1234/v1/".to_owned(),
             ai_model: String::new(),
+            ai_external_url: String::new(),
+            ai_external_model: String::new(),
         }
     }
 }

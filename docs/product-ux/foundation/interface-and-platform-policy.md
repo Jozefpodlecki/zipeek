@@ -57,3 +57,8 @@ The user approved a Settings Reset app section on 2026-11-26. Its destructive ac
 
 
 Confirmed Reset app also clears native model-selection preferences introduced by the model downloader. Downloaded model files, external model files and partial transfers remain on disk. Cleared selections restore existing service defaults on the next actual start.
+
+
+## Settings workspace and confirmation dialogs (R729 WIP)
+
+Settings navigation stays top-aligned and sticky on desktop, with a responsive minimum panel height and natural scrolling. Section entrance uses the existing stage animator with reduced-motion handling. Feedback uses theme surfaces, line borders, accessible icons and concise diagnostic details rather than unrelated severity border colors. Reset, learning-data wipe, Word Set deletion and practice-session exit use a shared portal confirmation with a dimmed backdrop, focus containment/restoration, Escape cancellation and explicit confirmation. Existing reset and deletion scopes remain unchanged. Speech separates provider, models, playback sample and microphone diagnostics; unsupported provider and playback settings are not exposed.

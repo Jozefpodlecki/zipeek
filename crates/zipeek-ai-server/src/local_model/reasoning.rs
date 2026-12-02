@@ -11,7 +11,11 @@ impl ReasoningSplitter {
         self.pending.push_str(chunk);
         let mut events = Vec::new();
         loop {
-            let marker = if self.reasoning { "</think>" } else { "<think>" };
+            let marker = if self.reasoning {
+                "</think>"
+            } else {
+                "<think>"
+            };
             if let Some(index) = self.pending.find(marker) {
                 self.emit(index, &mut events);
                 self.pending.drain(..marker.len());
@@ -64,11 +68,14 @@ mod tests {
             events.extend(splitter.push(chunk));
         }
         events.extend(splitter.finish().unwrap());
-        assert_eq!(events, vec![
-            GenerationEvent::Reasoning("分析".into()),
-            GenerationEvent::Reasoning("过程".into()),
-            GenerationEvent::Content("你好".into()),
-        ]);
+        assert_eq!(
+            events,
+            vec![
+                GenerationEvent::Reasoning("分析".into()),
+                GenerationEvent::Reasoning("过程".into()),
+                GenerationEvent::Content("你好".into()),
+            ]
+        );
     }
 
     #[test]
@@ -76,10 +83,13 @@ mod tests {
         let mut splitter = ReasoningSplitter::default();
         let mut events = splitter.push("hello <thi");
         events.extend(splitter.finish().unwrap());
-        assert_eq!(events, vec![
-            GenerationEvent::Content("hello ".into()),
-            GenerationEvent::Content("<thi".into()),
-        ]);
+        assert_eq!(
+            events,
+            vec![
+                GenerationEvent::Content("hello ".into()),
+                GenerationEvent::Content("<thi".into()),
+            ]
+        );
     }
 
     #[test]

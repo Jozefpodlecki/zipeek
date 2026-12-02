@@ -35,6 +35,8 @@ pub enum GeneratorError {
     Proverbs(#[from] ProverbImportError),
     #[error(transparent)]
     Grammar(#[from] crate::grammar::GrammarImportError),
+    #[error(transparent)]
+    ReferenceData(#[from] crate::reference_data::ReferenceDataError),
 }
 
 #[derive(Debug)]
@@ -61,6 +63,11 @@ pub fn prepare(manifest_path: &Path) -> Result<PreparedGeneration, GeneratorErro
 }
 
 pub async fn import_primary(prepared: &PreparedGeneration) -> Result<HskImport, GeneratorError> {
+    let reference_data = crate::reference_data::import_reference_data(
+        prepared.database.connection(),
+        &prepared.inputs,
+    )?;
+    tracing::info!(?reference_data, "Dictionary reference data imported");
     let source = prepared
         .inputs
         .source("hsk-primary")

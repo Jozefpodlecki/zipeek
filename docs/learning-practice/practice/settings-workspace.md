@@ -6,7 +6,7 @@ The Settings route is [`#/settings`](../../../crates/zipeek-web/src/route/mod.rs
 | --- | --- |
 | Appearance | Preset, light/dark and layout density via the shared preferences/theme state |
 | Chinese Characters | Hanzi font preference and Character Builder sizes (Standard, Large, Extra large) |
-| AI Translation | OpenAI-compatible endpoint, model ID, memory-only optional API key |
+| Language AI | Provider, model discovery and downloads, diagnostics, memory-only optional API key |
 | Image Generation | Local image server configuration and test controls |
 | Practice | Practice/matching audio preference |
 | Learning | Practice history preference/status, saved outcome inspection, grouped backup/restore and deletion, and diagnostic worker check |

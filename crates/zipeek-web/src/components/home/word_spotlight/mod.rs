@@ -23,7 +23,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_core::{HskLevel, Word};
 
 use crate::{
-    components::ToastBus,
+    components::NotificationService,
     services::ai,
 };
 
@@ -77,7 +77,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
             move || active.set(false)
         });
     }
-    let toast = use_context::<ToastBus>();
+    let toast = use_context::<NotificationService>();
     let on_refresh = {
         let refresh = refresh.clone();
         let meaning_index = meaning_index.clone();

@@ -297,7 +297,7 @@ pub fn practice_setup() -> Html {
         } else {
             match session_inventory_result {
                 Ok(inventory) if inventory.invalid_records > 0 => Some(format!(
-                    "{} saved Practice record(s) need recovery. No records were deleted.",
+                    "{} saved session(s) are no longer compatible.",
                     inventory.invalid_records,
                 )),
                 Err(error) => Some(format!(
@@ -339,14 +339,12 @@ pub fn practice_setup() -> Html {
             let refresh = session_inventory.refresh.clone();
             let blocked_feedback = blocked_feedback.clone();
             Callback::from(move |_: MouseEvent| match store.clear_invalid_sessions() {
-                Ok(removed) => {
-                    blocked_feedback.set(Some(format!(
-                        "Removed {removed} broken saved Practice record(s)."
-                    )));
+                Ok(_) => {
+                    blocked_feedback.set(None);
                     refresh.emit(());
                 }
                 Err(error) => blocked_feedback.set(Some(format!(
-                    "Could not remove broken saved Practice records: {error:?}"
+                    "Could not discard saved sessions: {error:?}"
                 ))),
             })
         };

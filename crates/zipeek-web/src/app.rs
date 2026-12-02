@@ -11,7 +11,7 @@ use crate::{
     AppEnvironment,
     components::{
         AppShell, DatabaseBoundary, DatabaseProvider, PlannedSessionProvider, QuizSessionProvider,
-        ThemeProvider, ToastProvider,
+        ThemeProvider, NotificationProvider,
     },
     contexts::service_management::ServiceProvider,
     route::*,
@@ -37,7 +37,7 @@ pub fn app(props: &AppEnvironment) -> Html {
             appearance_manager={props.appearance_manager.clone()}
         >
             <DesktopLifecycle>
-            <ToastProvider>
+            <NotificationProvider>
             <ServiceProvider>
             <DatabaseProvider>
                 <DatabaseBoundary>
@@ -57,7 +57,7 @@ pub fn app(props: &AppEnvironment) -> Html {
                 </DatabaseBoundary>
             </DatabaseProvider>
             </ServiceProvider>
-            </ToastProvider>
+            </NotificationProvider>
             </DesktopLifecycle>
         </ThemeProvider>
         </ContextProvider<AppEnvironment>>

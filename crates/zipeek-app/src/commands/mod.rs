@@ -3,6 +3,7 @@ use crate::shutdown;
 mod ai;
 mod database;
 mod error;
+pub(crate) mod file_export;
 mod image;
 mod multiplayer;
 mod services;
@@ -20,12 +21,14 @@ pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + 
         crate::downloads::model_cancel,
         crate::downloads::model_select,
         crate::downloads::model_choose_existing,
+        crate::downloads::reveal_ai_model,
         shutdown::shutdown_status,
         shutdown::shutdown_force_exit,
         image::image_generate,
         image::image_health,
         speech::speech_request,
         ai::ai_models,
+        ai::ai_probe,
         ai::ai_complete,
         services::start_service,
         services::stop_service,
@@ -35,6 +38,9 @@ pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + 
         multiplayer::multiplayer_room_status,
         multiplayer::multiplayer_discover_rooms,
         multiplayer::multiplayer_join_room,
+        file_export::export_file,
+        file_export::export_dictionary_query,
+        file_export::reveal_export,
         database::database_open,
         database::personal_storage_info,
         database::personal_storage_reveal,

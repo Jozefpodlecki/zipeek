@@ -175,23 +175,30 @@ pub async fn deleting_personal_set_persists_without_touching_dictionary(
         .await?;
     driver.click(selectors::word_sets::DELETE).await?;
     driver
-        .query_single("[role='dialog'][aria-modal='true']")
+        .query_single("[role='alertdialog'][aria-modal='true']")
         .await?;
     driver
-        .find_css("[data-cancel-delete-word-set]")
+        .find_css("[data-cancel-action=delete-word-set]")
         .await?
         .click()
         .await?;
+    zipeek_e2e::page_objects::browser::wait_for_confirmation_closed(driver).await?;
     zipeek_e2e::e2e_ensure!(
-        driver.find_all_css("[data-confirm-delete-word-set]").await?.is_empty(),
+        driver.find_all_css("[data-confirm-action=delete-word-set]").await?.is_empty(),
         "Cancelling deletion must close the confirmation dialog"
     );
     driver.click(selectors::word_sets::DELETE).await?;
     driver
-        .find_css("[data-confirm-delete-word-set]")
+        .find_css("[data-confirm-action=delete-word-set]")
         .await?
         .click()
         .await?;
+    zipeek_e2e::page_objects::browser::wait_for_confirmation_closed(driver).await?;
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
+    while !zipeek_e2e::page_objects::browser::saved_word_sets(driver).await?.is_empty() {
+        if tokio::time::Instant::now() >= deadline { return Err("Word Set deletion did not finish".into()); }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
     driver.refresh().await?;
     zipeek_e2e::e2e_ensure!(
         driver

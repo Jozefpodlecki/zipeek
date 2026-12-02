@@ -120,11 +120,13 @@ pub struct ServiceStatus {
     pub healthy: bool,
     pub owned: bool,
     pub pid: Option<u32>,
+    pub model_path: Option<String>,
     pub message: String,
 }
 
 pub(super) struct ManagedProcess {
     pub(super) child: ManagedChild,
+    pub(super) model_path: Option<std::path::PathBuf>,
 }
 
 pub(super) enum ManagedChild {
@@ -323,6 +325,7 @@ impl NativeServices {
         if let Some(process) = candidate {
             registry.processes.entry(kind).or_insert(ManagedProcess {
                 child: ManagedChild::Recovered(process),
+                model_path: None,
             });
         }
         #[cfg(not(windows))]
@@ -395,6 +398,7 @@ impl NativeServices {
             healthy,
             owned: pid.is_some(),
             pid,
+            model_path: registry.processes.get(&kind).and_then(|p| p.model_path.as_ref()).map(|path| path.display().to_string()),
             message,
         })
     }

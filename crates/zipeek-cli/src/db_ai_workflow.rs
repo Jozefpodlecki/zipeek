@@ -9,12 +9,11 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
-use zipeek_db_gen::cedict_classifications::MODEL;
+use zipeek_db_gen::{cedict_classifications::MODEL, llm::classification::PROMPT_VERSION};
 
 use sha2::{Digest, Sha256};
 
 const DEFAULT_MODEL: &str = "qwen3-14b-claude-4.5-opus-high-reasoning-distill";
-const CACHE_VERSION: &str = "v6";
 
 #[derive(Debug, PartialEq, Eq)]
 struct Config {
@@ -67,9 +66,12 @@ impl Config {
             .iter()
             .map(|byte| format!("{byte:02x}"))
             .collect::<String>();
+        let cache_version = PROMPT_VERSION
+            .strip_prefix("sense-classification-")
+            .ok_or("Invalid classification prompt version")?;
         let cache = root
             .join("target/db-workflow/classification-cache")
-            .join(format!("{hash}-{CACHE_VERSION}.jsonl"));
+            .join(format!("{hash}-{cache_version}.jsonl"));
         Ok(Self {
             model,
             endpoint: endpoint.trim_end_matches('/').to_owned(),
@@ -308,7 +310,7 @@ mod tests {
             timeout_ms: 300000,
             retries: 1,
             batch_size: 2,
-            cache: "cache-v6.jsonl".into(),
+            cache: "cache-v8.jsonl".into(),
         }
     }
 
@@ -358,7 +360,7 @@ mod tests {
             }
         })
         .unwrap();
-        assert_eq!(result, Some(PathBuf::from("cache-v6.jsonl")));
+        assert_eq!(result, Some(PathBuf::from("cache-v8.jsonl")));
         assert_eq!(
             actions,
             ["classify-plan", "ai-smoke", "classify", "classify-plan"]

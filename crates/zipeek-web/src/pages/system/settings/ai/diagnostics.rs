@@ -1,6 +1,6 @@
 use super::state::AiSettingsState;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use zipeek_ui::status::{StatusKind, StatusNotice};
 
 pub(super) fn status(state: &AiSettingsState) -> Html {
     if state.message.is_empty() || state.test_busy() {
@@ -8,12 +8,8 @@ pub(super) fn status(state: &AiSettingsState) -> Html {
     }
     let failed = state.test_ok == Some(false);
     html! {
-        <div data-ai-diagnostic-status="" role={if failed {"alert"} else {"status"}}
-            class={classes!("mt-3", "flex", "items-start", "gap-2", "rounded-lg", "px-3", "py-2", "text-sm", if failed {"bg-amber-500/10 text-amber-700 dark:text-amber-300"} else {"bg-raised/70 text-muted"})}>
-            if failed {
-                <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="16px" height="16px" />
-            }
-            <span>{&state.message}</span>
+        <div class="mt-3" data-ai-diagnostic-status="">
+            <StatusNotice kind={if failed { StatusKind::Error } else { StatusKind::Information }} message={state.message.clone()}/>
         </div>
     }
 }

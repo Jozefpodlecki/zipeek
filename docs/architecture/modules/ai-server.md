@@ -1,14 +1,22 @@
 # Local AI server boundary
 
-The native `zipeek-ai-server` executable now starts a real `llama-cpp-2` GGUF inference backend, not the fixture provider. It requires an explicitly selected local model. The executable accepts `--bind 127.0.0.1:1430` and rejects non-loopback binds. The service is managed by the existing Tauri Services manager as the `ai` sidecar.
+The native `zipeek-ai-server` executable uses the Git-locked `mistralrs` GGUF backend. It accepts `--bind 127.0.0.1:1430` and rejects non-loopback binds. The existing Tauri Services manager owns the `ai` sidecar.
 
-## Model selection
+## Model selection and inference
 
-Set `ZIPEEK_AI_MODEL_PATH` to the GGUF file before starting Tauri, or install exactly one `.gguf` file under `models/ai` relative to the process working directory or executable directory. Multiple GGUF candidates require an explicit environment variable to avoid nondeterministic model selection. Startup fails if the file is missing. `ZIPEEK_AI_GPU_LAYERS` selects GPU offload (default 0), and `ZIPEEK_AI_CONTEXT` selects the context window (default 8192, accepted 512–131072).
+`local_model` owns the backend and the shared `ModelResolver` used by Tauri. An explicit managed or external selection takes precedence over `ZIPEEK_AI_MODEL_PATH`, followed by exactly one GGUF under `models/ai` relative to the working or executable directory. Ambiguous directories, missing files and invalid GGUF headers fail explicitly. No compatibility module for the removed llama.cpp backend is provided.
 
-The server advertises model ID `local-gguf` and retains one loaded model for the process lifetime. A per-request llama.cpp context is created on a blocking worker. Requests are serialized by the Axum semaphore, tokens are generated with the checkpoint's own embedded chat template, streaming output is bounded, and cancellation is checked during prompt and generation loops. Sampling uses the requested temperature and a fixed seed for repeatable diagnostics. Request cancellation is cooperative and can only interrupt between native decode calls.
+The loader passes the canonical local directory and selected filename to `GgufModelBuilder`, with no Hub token source. Existing local files supply weights and GGUF metadata; startup does not select a remote repository or download a model. The SDK uses the embedded tokenizer/chat template when available. Unsupported model architectures or missing required metadata remain startup errors.
 
-The existing Axum OpenAI-compatible endpoints remain `/health`, `/v1/models`, and `/v1/chat/completions`; generation supports text chat with SSE or JSON output. Structured provider-side JSON Schema is not implemented here; the web translation workflow retains its prompt-enforced fallback when structured requests are rejected. This is a text-only backend, not a vision-capable model. The AI-server crate publishes `AiServer` and `RunningAiServer` from `server.rs`; its `lib.rs` contains only module declarations and exports. The private HTTP unit-test module defines its own deterministic backend so tests do not require a GGUF. There is no `fixture-backend` production Cargo feature or public fixture backend. The E2E crate owns its own `GenerationBackend` stub for server-contract tests, while browser journeys use the independent loopback HTTP fixture managed by the E2E harness. No fixture-mode executable is shipped.
+`ZIPEEK_AI_GPU_LAYERS` retains its default of 0 for CPU execution. A positive value maps that many layers to device 0 through the SDK device map. `ZIPEEK_AI_CONTEXT` defaults to 8192 and accepts 512 through 131072. The builder limits concurrent sequences to one; the Axum semaphore also serializes requests. The manifest enables the CUDA feature selected by the user, so native compilation requires the corresponding CUDA toolchain even when runtime configuration selects CPU.
+
+The model is loaded once on a blocking worker. Generation uses the SDK async stream and keeps the advertised `local-gguf` ID, HTTP endpoints, SSE/JSON responses and binary realtime protocol. Sampling carries the requested temperature and output budget; temperature zero uses the deterministic sampler. Positive-temperature requests do not claim a fixed sampling seed. Prompt truncation is disabled, so context overflow fails instead of silently discarding input.
+
+Structured requests use the owning JSON Schema through `Constraint::JsonSchema`, followed by independent final schema validation. Content and reasoning are emitted separately; a reasoning-tag splitter also handles tags in raw content. Total emitted text is bounded to 4 MiB. Only a normal stop with valid structured content emits Complete. Token/context limits, unfinished reasoning, SDK errors and stream closure without a terminal marker fail explicitly.
+
+Cancellation is checked while waiting for a stream and between chunks, with a 25 ms polling interval while idle. Cancellation or dropping the generation future drops the SDK response receiver; the SDK scheduler detects closed response groups and cooperatively cancels them. It cannot interrupt an active GPU kernel immediately.
+
+HTTP tests use a private deterministic backend and do not load weights. E2E fixtures remain owned by the E2E crate. No production fixture mode is shipped.
 
 ## Sentence Practice realtime transport
 
@@ -32,7 +40,7 @@ The approved Postcard dependency is pinned at 1.2.0, already present transitivel
 
 The process only binds to loopback. The server only authorizes known browser origins, including development localhost. The model file and user prompts remain on this computer when Local AI is selected. The model itself is not included in source ZIPs or Tauri bundles. Services settings control process startup; AI settings select the provider and model, without duplicating process actions.
 
-LM Studio uses the configured HTTP-compatible endpoint and model discovered through `/v1/models`. The default proposal is `http://192.168.1.148:1234/v1/`, but the user can edit it. In browser/WebView mode the existing reqwest/WASM transport remains subject to CORS and mixed-content rules; a native Tauri HTTP proxy is not yet integrated. Credentials are not persisted; the client rejects transmitting keys over non-loopback unencrypted HTTP.
+LM Studio uses the configured HTTP-compatible endpoint and model discovered through `/v1/models`. The default external endpoint is `http://127.0.0.1:1234/v1/`; the user can edit it in Language AI or Services. In browser/WebView mode the existing reqwest/WASM transport remains subject to CORS and mixed-content rules; a native Tauri HTTP proxy is not yet integrated. Credentials are not persisted; the client rejects transmitting keys over non-loopback unencrypted HTTP.
 
 ## Acceptance still required
 
@@ -42,9 +50,7 @@ The Rust and WASM builds, native DLL linkage, model loading, true GGUF inference
 
 The realtime `start.request` and the local HTTP `/v1/chat/completions` request accept a `reasoning` string enum: `auto`, `disabled`, or `enabled`. Omitted values default to `auto`. The typed protocol validates values strictly, and the server maps them into `GenerationOptions.reasoning`. The browser's Sentence Translation request currently sends `auto`, preserving existing behavior rather than making exercises fail.
 
-The pinned `llama-cpp-2` interface exposes `LlamaModel::apply_chat_template` but does not expose template keyword arguments such as `enable_thinking`. The local backend therefore rejects explicit `disabled` and `enabled` with an invalid-request error rather than pretending to comply. Model-level reasoning control is still unresolved. The existing reasoning splitter keeps `<think>` output out of final answer text, but does not disable thought token generation or reduce its token budget. No dependency or model change was made.
-
-To test the contract, encode a `ClientFrame::Start` with `RealtimeReasoningMode::Disabled` as a Postcard binary WebSocket frame; the server must return `started` followed by `failed` stating the unsupported capability. With `auto`, the request follows the existing inference path and may emit `reasoning_delta`, `delta`, and `completed`. These checks still require a running Windows server with an installed GGUF.
+The mistralrs adapter leaves `auto` unspecified in the SDK request and maps `disabled`/`enabled` to `enable_thinking(false/true)`. The SDK validates model reasoning capabilities and can reject unsupported controls. Reasoning deltas remain separate from answer text. Unit tests verify the mapping; actual model reasoning behavior remains a live-model acceptance gate.
 
 ## Realtime server transport boundary (R711 WIP, 2026-12-01)
 

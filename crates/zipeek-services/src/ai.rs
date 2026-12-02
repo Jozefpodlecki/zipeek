@@ -2,6 +2,19 @@ use serde_json::{Value, json};
 
 use crate::{AppServices, RuntimeKind, ServiceError, tauri::commands};
 
+#[derive(Clone, Debug, serde::Deserialize, PartialEq, Eq)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum AiHealthReport {
+    Reachable { models: Vec<String> },
+    NoModels,
+    Unreachable { message: String },
+    Timeout,
+    AuthenticationRequired,
+    Incompatible { message: String },
+    Rejected { message: String },
+    InvalidConfiguration { message: String },
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct AiService(pub(crate) AppServices);
 
@@ -27,6 +40,10 @@ impl AiService {
             }))
             .await
             .map_err(ServiceError::from)
+    }
+
+    pub async fn probe(&self, endpoint: &str, key: &str) -> Result<AiHealthReport, ServiceError> {
+        self.0.native()?.execute::<commands::AiProbe>(&json!({"endpoint": endpoint, "key": key})).await.map_err(ServiceError::from)
     }
 
     pub async fn models(&self, endpoint: &str, key: &str) -> Result<Vec<String>, ServiceError> {

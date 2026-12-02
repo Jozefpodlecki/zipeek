@@ -46,7 +46,9 @@ These documentation placeholders are not a working configuration. Endpoint/key p
 
 ## Model controls and current catalogue
 
-Settings > AI Translation, Image Generation and Speech show local model cards with source/license links, download size, hardware guidance, progress, Cancel, Resume/Retry, Use this model and Use existing model. Selection is explicit and takes effect on the next actual service start. Downloading never silently changes selection or restarts a service. Stop a running service before starting it with another model. Download/selection is not evidence of successful loading or inference.
+Settings > Language AI contains Provider, Models and Diagnostics subtabs. Image Generation and Speech reuse the model download cards. The model controls show source, licence, size, hardware guidance, a theme-token transfer track, sampled transfer rate and estimated remaining time, and accessible icon actions for download, cancel, retry, resume and selecting a verified download. Browse local files explicitly selects an existing model. Selection is applied at the next service start; downloading does not change selection or restart a service.
+
+The GGUF resolver is shared with the llama.cpp runtime. Resolution precedence is explicit selection, `ZIPEEK_AI_MODEL_PATH`, then an unambiguous GGUF in `models/ai` under the working or executable directory. The resolver validates the GGUF file header; managed selections additionally retain full pinned checksums at selection and startup. The overview does not rehash multi-gigabyte files on every poll. Selected model path and origin are distinct from the model path captured at managed-process launch. For external or recovered processes whose launch path is unknown, the UI does not infer it from the current selection. Reveal resolves the path natively rather than accepting arbitrary paths from the WebView. The progress indicator is shared with application updates and respects reduced motion.
 
 The catalogue is compiled from `zipeek-app/src/downloads/catalog.json`:
 
@@ -91,3 +93,8 @@ Before public release, verify a signed upgrade between two installed versions, b
 - [Hugging Face pinned downloads](https://huggingface.co/docs/huggingface_hub/en/guides/download)
 - [SDXL layout and auxiliary sources](../../build-deployment/services/sdxl-image-server.md)
 - [Native ownership and shutdown](tauri-managed-services.md#desktop-shutdown-lifecycle)
+
+
+## R729 settings and diagnostics
+
+The shared update status DTO carries optional native failure stage, failure kind, HTTP status and credential-free server origin. Known updater error variants are mapped at the native boundary; a generic ReleaseNotFound does not prove an unreachable server, HTTP error or malformed JSON. The page shows a themed status surface and copyable diagnostic details, without bypassing signature verification or changing install authorization. Speech and Language AI reuse the model cards and transfer-progress implementation.

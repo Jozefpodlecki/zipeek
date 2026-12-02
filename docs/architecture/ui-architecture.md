@@ -70,3 +70,13 @@ The notice and installation screen use a body portal so ancestor animation trans
 ## Hanzi Writing workspace ownership
 
 Hanzi Writing owns one `WritingState` reducer for session progress, ink, assistance and replay epochs. `WritingCommands` adapts user actions to reducer dispatch without owning state. `WritingViewState` is a pure character-scoped projection, not another persisted or reactive state authority. `use_writing_assistance` coordinates the configured assistance and timed epoch completions; `use_writing_canvas` owns the canvas resize/paint effect while pointer handlers dispatch the same reducer actions. The workspace composes these pieces with existing presentational components. No provider or context is required for this feature-local state.
+
+## Application notifications and query exports (R726 WIP)
+
+The root `NotificationProvider` owns a reducer-backed bounded queue (24 total, four visible) with typed identities, operation correlation, severity and lifetime policies. Each card owns its animation and expiry timer, with cleanup on unmount. The speech event subscription remains independent from the UI notification service. The saved-practice widget stays in its existing separate position.
+
+`zipeek-db::query_export` owns SQL export DTOs, serialization and payload bounds. `zipeek-services::file_export` is the typed desktop IPC adapter. The web `FileExportService` owns browser download initiation and dispatch to the native adapter. Native `ExportRegistry` bounds reveal permissions to files written during the current process. Native exports run on a blocking worker, never overwrite a file and return the actual path only after writing and syncing. The browser cannot verify the user's filesystem destination.
+
+## Query export and cell interaction
+
+The SQL terminal shares cell selection, copy, context actions and explicit inspection across result grids. Desktop exports stream native query chunks independently of preview pagination; browser exports are bounded. SQL exports re-execute the statement and respect explicit LIMIT. Timestamped filenames and file receipts are handled by the shared export service.

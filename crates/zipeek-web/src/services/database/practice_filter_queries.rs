@@ -145,10 +145,10 @@ WHERE {predicate} AND {ELIGIBLE_MEANING} IS NOT NULL"#
         let rows: Vec<CategoryRow> = self
             .query(
                 r#"SELECT DISTINCT
-    sca.category_slug
-FROM sense_categories AS sca
-WHERE starts_with(sca.category_slug, lower(?))
-ORDER BY sca.category_slug
+    available.category_slug
+FROM (SELECT category_slug FROM sense_categories UNION SELECT c.parent_slug AS category_slug FROM sense_categories sc JOIN categories c ON c.slug = sc.category_slug WHERE c.parent_slug IS NOT NULL) AS available
+WHERE starts_with(available.category_slug, lower(?))
+ORDER BY available.category_slug
 LIMIT 64"#,
                 vec![json!(trimmed)],
             )
@@ -255,9 +255,10 @@ fn practice_filter_predicate(filters: &DictionaryFilters) -> Result<(String, Vec
         ON c.word_id = s.word_id
         AND c.sense_order = s.sense_order
     WHERE s.word_id = w.id
-        AND c.category_slug IN ({placeholders})
+        AND (c.category_slug IN ({placeholders}) OR c.category_slug IN (SELECT slug FROM categories WHERE parent_slug IN ({placeholders})))
 )"#
         ));
+        parameters.extend(filters.categories.iter().map(|code| json!(code)));
         parameters.extend(filters.categories.iter().map(|code| json!(code)));
     }
     if !filters.parts_of_speech.is_empty() {
@@ -318,6 +319,8 @@ mod tests {
                 json!(6),
                 json!("hsk3"),
                 json!(7),
+                json!("shopping"),
+                json!("travel"),
                 json!("shopping"),
                 json!("travel"),
                 json!("noun"),

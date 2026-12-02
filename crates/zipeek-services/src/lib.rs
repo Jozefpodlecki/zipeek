@@ -4,6 +4,7 @@ use web_sys::Window;
 pub mod ai;
 pub mod database;
 pub mod image;
+pub mod file_export;
 pub mod lifecycle;
 pub mod maintenance;
 pub mod multiplayer;
@@ -79,6 +80,9 @@ impl ServiceFactory {
 impl AppServices {
     pub fn maintenance(&self) -> maintenance::MaintenanceService {
         maintenance::MaintenanceService(self.clone())
+    }
+    pub fn file_export(&self) -> file_export::NativeFileExportService {
+        file_export::NativeFileExportService(self.clone())
     }
     pub fn runtime(&self) -> RuntimeKind {
         self.runtime

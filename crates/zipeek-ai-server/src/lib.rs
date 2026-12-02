@@ -3,7 +3,7 @@
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
 
-pub mod llama_cpp;
+pub mod local_model;
 
 mod completion;
 mod contract_schema;

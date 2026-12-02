@@ -35,7 +35,7 @@ pub(super) fn settings_navigation(props: &SettingsNavigationProps) -> Html {
             "Chinese Characters",
             IconData::LUCIDE_LANGUAGES,
         ),
-        ("ai", "AI Translation", IconData::LUCIDE_FLAME),
+        ("ai", "Language AI", IconData::LUCIDE_CPU),
         ("images", "Image Generation", IconData::LUCIDE_IMAGE),
         ("practice", "Practice", IconData::LUCIDE_VOLUME_2),
         ("exercises", "Exercises", IconData::LUCIDE_PENCIL),
@@ -49,7 +49,7 @@ pub(super) fn settings_navigation(props: &SettingsNavigationProps) -> Html {
         <nav
             aria-label="Settings sections"
             data-settings-tabs=""
-            class="flex flex-wrap content-start gap-1 rounded-2xl border border-line bg-surface p-3 lg:flex-col"
+            class="flex flex-wrap content-start gap-1 rounded-2xl border border-line bg-surface p-3 lg:flex-col lg:sticky lg:top-[calc(var(--topbar-height)+1.5rem)] lg:max-h-[calc(100dvh-var(--topbar-height)-3rem)] lg:overflow-y-auto"
         >
             {for tabs.into_iter().filter(|(name, _, _)| props.is_desktop || !matches!(*name, "services" | "updates")).map(|(name, label, icon)| {
                 let select_tab = props.on_select.clone();
@@ -57,7 +57,7 @@ pub(super) fn settings_navigation(props: &SettingsNavigationProps) -> Html {
                 let element_classes_1 = classes!(
                                 "rounded-lg",
                                 "px-3",
-                                "py-3",
+                                "py-2.5",
                                 "text-left",
                                 "text-sm",
                                 "font-semibold",

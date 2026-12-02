@@ -5,7 +5,7 @@ use zipeek_e2e::{
 };
 
 const NATIVE_FIXTURE: &str = r#"
-const status = {phase:'idle',current:'0.1.0',version:null,notes:null,received:0,total:null,error:null,ready:false};
+const status = {phase:'idle',current:'0.1.0',version:null,notes:null,received:0,total:null,error:null,failure_stage:null,failure_kind:null,http_status:null,server_origin:null,ready:false};
 const model = {id:'fixture-model',name:'Fixture model',slot:'ai',source:'https://huggingface.co/Qwen/Qwen3-ASR-0.6B',license:'Apache 2.0',license_url:'https://huggingface.co/Qwen/Qwen3-ASR-0.6B',hardware:'Fixture only',selected:false,status:{phase:'missing',received:0,total:1024,error:null}};
 window.maintenanceFixture = {checks:0,downloads:0,installs:0,modelStarts:0,status,model};
 window.__TAURI__ = {
@@ -17,10 +17,11 @@ window.__TAURI__ = {
   if(command==='database_query'||command==='history_rows'||command==='learning_query') return [];
   if(command==='service_status') return {service:args.service,label:args.service,phase:'stopped',running:false,healthy:false,owned:false,pid:null,message:'Stopped'};
   if(command==='update_status') return structuredClone(status);
-  if(command==='model_overview') return {packs:[structuredClone(model)],selections:model.selected?{ai:model.name}:{}};
+  if(command==='model_overview') return {packs:[structuredClone(model)],selections:model.selected?{ai:model.name}:{},ai_resolution:model.selected?{state:"detected",path:"C:/models/fixture.gguf",origin:"managed"}:{state:"missing"}};
   if(command==='update_check'){fixture.checks++;Object.assign(status,{phase:'available',version:'0.2.0',notes:'Fixture release'});return;}
   if(command==='update_download'){fixture.downloads++;Object.assign(status,{phase:'downloading',received:256,total:1024});setTimeout(()=>Object.assign(status,{phase:'ready',received:1024,ready:true}),500);return;}
-  if(command==='update_install'){fixture.installs++;Object.assign(status,{phase:'failed',error:'Fixture cleanup failed',ready:true});return;}
+  if(command==='update_install'){fixture.installs++;Object.assign(status,{phase:'failed',error:'Fixture cleanup failed '+fixture.installs,failure_stage:'preparation',failure_kind:'other',ready:true});return;}
+  if(command==='ai_probe') return {state:"reachable",models:["fixture-model"]};
   if(command==='model_download'){fixture.modelStarts++;Object.assign(model.status,{phase:'downloading',received:256});return;}
   if(command==='model_cancel'){Object.assign(model.status,{phase:'cancelled'});return;}
   if(command==='model_select'){model.selected=true;return;}
@@ -41,7 +42,10 @@ async fn native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.driver.refresh().await?;
     ctx.open_route("/settings?section=updates").await?;
     let updates = ctx.driver.query_single("[data-app-updates]").await?;
-    zipeek_e2e::e2e_ensure!(updates.text().await?.contains("Installed version: 0.1.0"));
+    zipeek_e2e::e2e_ensure!(
+        updates.text().await?.contains("Installed version")
+            && updates.text().await?.contains("0.1.0")
+    );
     ctx.driver
         .query_single("[data-update-download]")
         .await?
@@ -60,10 +64,27 @@ async fn native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
         .await?;
     let calls: Vec<u64> = ctx.driver.execute("return [maintenanceFixture.checks,maintenanceFixture.downloads,maintenanceFixture.installs]",vec![]).await?.convert()?;
     zipeek_e2e::e2e_ensure_eq!(calls, vec![1, 1, 1]);
+    ctx.driver
+        .query_single("[data-update-install]")
+        .await?
+        .click()
+        .await?;
+    ctx.driver
+        .query(By::Css("[data-app-updates] [role='alert']"))
+        .with_text("Fixture cleanup failed 2")
+        .first()
+        .await?;
+    let calls: Vec<u64> = ctx.driver.execute("return [maintenanceFixture.checks,maintenanceFixture.downloads,maintenanceFixture.installs]",vec![]).await?.convert()?;
+    zipeek_e2e::e2e_ensure_eq!(calls, vec![1, 1, 2]);
     ctx.checkpoint("native-update-retry-after-cleanup-failure")
         .await?;
     ctx.driver
         .query_single("[data-settings-tab-button='ai']")
+        .await?
+        .click()
+        .await?;
+    ctx.driver
+        .query_single("[data-ai-settings-subtab='models']")
         .await?
         .click()
         .await?;
@@ -79,8 +100,9 @@ async fn native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
         .await?;
     let resume = ctx
         .driver
-        .query(By::Css("[data-model-download='fixture-model']"))
-        .with_text("Resume download")
+        .query(By::Css(
+            "[data-model-download='fixture-model'][aria-label='Resume download']",
+        ))
         .first()
         .await?;
     resume.click().await?;
@@ -94,8 +116,9 @@ async fn native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
         .click()
         .await?;
     ctx.driver
-        .query(By::Css("[data-model-select='fixture-model']"))
-        .with_text("Selected")
+        .query(By::Css(
+            "[data-model-pack='fixture-model'][data-model-selected='true']",
+        ))
         .first()
         .await?;
     let starts: u64 = ctx
@@ -131,6 +154,228 @@ async fn native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
     Ok(())
 }
 
+async fn open_export_query(ctx: &ScenarioContext) -> HarnessResult<()> {
+    ctx.open_route("/debug").await?;
+    ctx.driver
+        .query_single("[data-debug-tab='SQL terminal']")
+        .await?
+        .click()
+        .await?;
+    let editor = ctx.driver.query_single("[data-debug-sql-input]").await?;
+    editor.clear().await?;
+    editor.send_keys("SELECT 'export-fixture' AS value").await?;
+    ctx.driver
+        .query_single("[data-debug-sql-run]")
+        .await?
+        .click()
+        .await?;
+    ctx.driver.query_single("[data-debug-sql-results]").await?;
+    Ok(())
+}
+
+async fn browser_export_notifications(ctx: ScenarioContext) -> HarnessResult<()> {
+    ctx.add_init_script(
+        r#"
+        window.exportFixture = {downloads: []};
+        const create = URL.createObjectURL.bind(URL);
+        URL.createObjectURL = blob => { window.exportFixture.blob = blob; return create(blob); };
+        const click = HTMLAnchorElement.prototype.click;
+        HTMLAnchorElement.prototype.click = function() {
+            if (this.download) { window.exportFixture.downloads.push(this.download); return; }
+            return click.call(this);
+        };
+    "#,
+    )
+    .await?;
+    ctx.driver.refresh().await?;
+    open_export_query(&ctx).await?;
+    for format in ["csv", "json"] {
+        ctx.driver
+            .query_single(&format!(
+                "[data-debug-sql-results] [data-debug-sql-export='{format}']"
+            ))
+            .await?
+            .click()
+            .await?;
+        let notice = ctx
+            .driver
+            .query(By::Css("[data-component='app-toast']"))
+            .with_text("Download requested")
+            .first()
+            .await?;
+        let valid: bool = ctx.driver.execute_async(r#"
+            const done = arguments[arguments.length - 1];
+            const format = arguments[0];
+            exportFixture.blob.text().then(text => done(
+                exportFixture.downloads.at(-1).endsWith('.' + format) &&
+                (format === 'json' ? JSON.parse(text)[0].value === 'export-fixture' : text.includes('"export-fixture"'))
+            ), () => done(false));
+        "#,vec![format.into()]).await?.convert()?;
+        zipeek_e2e::e2e_ensure!(valid);
+        zipeek_e2e::e2e_ensure!(
+            notice
+                .find_all(By::Css("[aria-label='Show exported file in folder']"))
+                .await?
+                .is_empty()
+        );
+        notice
+            .find(By::Css("[aria-label='Dismiss notification']"))
+            .await?
+            .click()
+            .await?;
+        ctx.driver
+            .query(By::Css("[data-component='app-toast']"))
+            .not_exists()
+            .await?;
+    }
+    ctx.driver
+        .query_single("[data-debug-sql-results] [data-debug-sql-export='json']")
+        .await?
+        .click()
+        .await?;
+    let notice = ctx
+        .driver
+        .query(By::Css("[data-component='app-toast']"))
+        .with_text("Download requested")
+        .first()
+        .await?;
+    let dismiss = notice
+        .find(By::Css("[aria-label='Dismiss notification']"))
+        .await?;
+    ctx.driver
+        .execute("arguments[0].focus();", vec![dismiss.to_json()?])
+        .await?;
+    tokio::time::sleep(std::time::Duration::from_millis(4500)).await;
+    zipeek_e2e::e2e_ensure!(notice.is_displayed().await?);
+    ctx.driver
+        .execute("document.activeElement.blur();", vec![])
+        .await?;
+    ctx.driver
+        .query(By::Css("[data-component='app-toast']"))
+        .not_exists()
+        .await?;
+    ctx.checkpoint("browser-export-format-and-notification-lifetime")
+        .await
+}
+
+async fn native_exports_and_health(ctx: ScenarioContext) -> HarnessResult<()> {
+    ctx.add_init_script(NATIVE_FIXTURE).await?;
+    ctx.add_init_script(r#"
+        const invoke = window.__TAURI__.core.invoke;
+        window.exportFixture = {requests:[],revealed:[],fail:false,health:{state:'reachable',models:['fixture-model']}};
+        window.__TAURI__.core.invoke = async (command,args) => {
+            if(command==='database_query' && JSON.stringify(args).includes('export-fixture')) return [{value:'export-fixture'}];
+            if(command==='export_dictionary_query') {
+                exportFixture.requests.push(args.request);
+                await new Promise(resolve=>setTimeout(resolve,600));
+                if(exportFixture.fail) throw {kind:'write',details:'Fixture disk failure'};
+                const filename=args.request.filename_stem+'.'+args.request.format;
+                return {filename,path:'C:/Downloads/'+filename};
+            }
+            if(command==='reveal_export') {exportFixture.revealed.push(args.path);return;}
+            if(command==='ai_probe') return exportFixture.health;
+            return invoke(command,args);
+        };
+    "#).await?;
+    ctx.driver.refresh().await?;
+    open_export_query(&ctx).await?;
+    ctx.driver
+        .query_single("[data-debug-sql-results] [data-debug-sql-export='csv']")
+        .await?
+        .click()
+        .await?;
+    ctx.driver
+        .query(By::Css("[data-component='app-toast']"))
+        .with_text("Exporting CSV")
+        .first()
+        .await?;
+    let notice = ctx
+        .driver
+        .query(By::Css("[data-component='app-toast']"))
+        .with_text("CSV exported")
+        .first()
+        .await?;
+    notice
+        .find(By::Css("[aria-label='Show exported file in folder']"))
+        .await?
+        .click()
+        .await?;
+    let valid: bool = ctx.driver.execute("return exportFixture.requests.length===1 && exportFixture.requests[0].sql.includes('export-fixture') && exportFixture.revealed.length===1 && exportFixture.revealed[0].endsWith('.csv');",vec![]).await?.convert()?;
+    zipeek_e2e::e2e_ensure!(valid);
+    notice
+        .find(By::Css("[aria-label='Dismiss notification']"))
+        .await?
+        .click()
+        .await?;
+    ctx.driver
+        .query(By::Css("[data-component='app-toast']"))
+        .not_exists()
+        .await?;
+    ctx.driver
+        .execute("exportFixture.fail=true;", vec![])
+        .await?;
+    ctx.driver
+        .query_single("[data-debug-sql-results] [data-debug-sql-export='json']")
+        .await?
+        .click()
+        .await?;
+    let failure = ctx
+        .driver
+        .query(By::Css("[data-component='app-toast'][role=alert]"))
+        .with_text("Fixture disk failure")
+        .first()
+        .await?;
+    zipeek_e2e::e2e_ensure!(
+        failure
+            .find_all(By::Css("[aria-label='Show exported file in folder']"))
+            .await?
+            .is_empty()
+    );
+    failure
+        .find(By::Css("[aria-label='Dismiss notification']"))
+        .await?
+        .click()
+        .await?;
+    ctx.open_route("/settings?section=services").await?;
+    for (state, label) in [
+        ("reachable", "Reachable"),
+        ("timeout", "Timed out"),
+        ("authentication_required", "Authentication required"),
+        ("no_models", "Reachable, no models available"),
+    ] {
+        ctx.driver
+            .execute(
+                "exportFixture.health={state:arguments[0],models:['fixture-model']};",
+                vec![state.into()],
+            )
+            .await?;
+        ctx.driver
+            .query_single("[aria-label='Check external server health']")
+            .await?
+            .click()
+            .await?;
+        ctx.driver
+            .query(By::Css("[data-external-service] [role=status]"))
+            .with_text(label)
+            .first()
+            .await?;
+    }
+    let external = ctx.driver.query_single("[data-external-service]").await?;
+    let input = external.find(By::Css("input")).await?;
+    input.clear().await?;
+    input.send_keys("https://example.com/v1").await?;
+    zipeek_e2e::e2e_ensure!(
+        !external
+            .find(By::Css("[aria-label='Check external server health']"))
+            .await?
+            .is_enabled()
+            .await?
+    );
+    external.find(By::Css("[role=alert]")).await?;
+    ctx.checkpoint("native-export-receipt-failure-and-health-states")
+        .await
+}
+
 #[tokio::test]
 async fn desktop_update_and_model_controls() -> HarnessResult<()> {
     let kind = if std::env::var_os("ZIPEEK_E2E_MAINTENANCE_PAGES").is_some() {
@@ -145,6 +390,12 @@ async fn desktop_update_and_model_controls() -> HarnessResult<()> {
             .await?;
         harness
             .run("maintenance_native_controls", native_controls)
+            .await?;
+        harness
+            .run("browser_export_notifications", browser_export_notifications)
+            .await?;
+        harness
+            .run("native_exports_and_health", native_exports_and_health)
             .await
     }
     .await;

@@ -5,7 +5,7 @@ use yew::prelude::*;
 use crate::services::ai;
 
 const LOCAL_URL: &str = "http://127.0.0.1:1430/v1/";
-const LM_STUDIO_URL: &str = "http://192.168.1.148:1234/v1/";
+const LM_STUDIO_URL: &str = "http://127.0.0.1:1234/v1/";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum AiProvider {
@@ -31,6 +31,7 @@ pub(super) struct AiSettingsState {
 pub(super) enum AiSettingsAction {
     UrlChanged(String),
     ProviderChanged(AiProvider),
+    ExternalProviderSelected(ai::AiConfiguration),
     DiscoverModels {
         ticket: u64,
     },
@@ -151,6 +152,16 @@ impl Reducible for AiSettingsState {
                         next.model.clear();
                     }
                 }
+            }
+            AiSettingsAction::ExternalProviderSelected(config) => {
+                next.model_discovery = None;
+                next.models.clear();
+                next.discovery_error = None;
+                next.clear_diagnostic();
+                next.url = config.url;
+                next.model = config.model;
+                next.key.clear();
+                next.has_key = config.key_present;
             }
             AiSettingsAction::UrlChanged(url) => {
                 next.model_discovery = None;

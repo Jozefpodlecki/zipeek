@@ -40,7 +40,7 @@ impl AiRuntime {
                 endpoint,
                 model,
                 values,
-                &self.api_key_for_request(),
+                &self.key_for_endpoint(endpoint),
                 None,
                 None,
             )
@@ -48,7 +48,7 @@ impl AiRuntime {
         }
         let client = AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
         client
-            .complete(messages, &self.api_key_for_request())
+            .complete(messages, &self.key_for_endpoint(endpoint))
             .await
             .map_err(|error| error.to_string())
     }

@@ -12,17 +12,23 @@ pub enum Section {
     Ai,
     Images,
     Practice,
-    Data,
+    Exercises,
+    Speech,
+    Learning,
+    Reset,
 }
 
 impl Section {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 9] = [
         Self::Appearance,
         Self::Characters,
         Self::Ai,
         Self::Images,
         Self::Practice,
-        Self::Data,
+        Self::Exercises,
+        Self::Speech,
+        Self::Learning,
+        Self::Reset,
     ];
 
     pub const fn key(self) -> &'static str {
@@ -32,7 +38,10 @@ impl Section {
             Self::Ai => "ai",
             Self::Images => "images",
             Self::Practice => "practice",
-            Self::Data => "data",
+            Self::Exercises => "exercises",
+            Self::Speech => "speech",
+            Self::Learning => "learning",
+            Self::Reset => "reset",
         }
     }
 }
@@ -112,8 +121,8 @@ pub async fn choose_character_size(driver: &WebDriver, key: &str) -> WebDriverRe
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
     use super::Section;
+    use std::collections::BTreeSet;
 
     #[test]
     fn every_settings_section_has_a_unique_nonempty_key() {

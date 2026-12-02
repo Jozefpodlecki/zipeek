@@ -6,7 +6,7 @@ use super::{Database, DbError, StorageStatistics};
 
 pub(crate) const TABLE_PAGE_SIZE: usize = 50;
 pub(crate) const MAX_ROWS: usize = 100;
-const MAX_QUERY_BYTES: usize = 2_048;
+use zipeek_db::query_export::{validated_select, ExportRequest, QueryFileRequest, QueryExportWriter, MAX_QUERY_EXPORT_BYTES};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct CatalogTable {
@@ -75,6 +75,38 @@ impl DatabaseDebugService {
     pub(crate) async fn select(&self, sql: &str) -> Result<Vec<Map<String, Value>>, DbError> {
         let bounded = bounded_select(sql).map_err(|message| DbError::Decode(message.into()))?;
         self.0.debug_select(&bounded).await
+    }
+
+    pub(crate) async fn export_file(&self, request: &QueryFileRequest) -> Result<ExportRequest, DbError> {
+        let statement = request.statement().map_err(|error| DbError::Decode(error.to_string()))?;
+        let mut writer = QueryExportWriter::new(Vec::new(), request.format, request.columns.clone(), MAX_QUERY_EXPORT_BYTES as u64)
+            .map_err(|error| DbError::Decode(error.to_string()))?;
+        if request.source == zipeek_db::query_export::ExportSource::TablePreview {
+            const BATCH_ROWS: usize = 2048;
+            let mut offset = 0usize;
+            loop {
+                let sql = format!("SELECT * FROM ({statement}) AS export_result ORDER BY ALL LIMIT {BATCH_ROWS} OFFSET {offset}");
+                let rows = self.0.debug_select(&sql).await?;
+                for row in &rows {
+                    writer.write_row(row).map_err(|error| DbError::Decode(error.to_string()))?;
+                }
+                if rows.len() < BATCH_ROWS { break; }
+                offset += rows.len();
+            }
+        } else {
+            let rows = self.0.debug_select(&format!("SELECT * FROM ({statement}) AS export_result LIMIT 500001")).await?;
+            if rows.len() > 500000 {
+                return Err(DbError::Decode("Browser query export exceeds 500,000 rows; use desktop or narrow the query".into()));
+            }
+            for row in &rows {
+                writer.write_row(row).map_err(|error| DbError::Decode(error.to_string()))?;
+            }
+        }
+        let bytes = writer.finish().map_err(|error| DbError::Decode(error.to_string()))?;
+        let contents = String::from_utf8(bytes).map_err(|error| DbError::Decode(error.to_string()))?;
+        let export = ExportRequest { source: request.source, filename_stem: request.filename_stem.clone(), format: request.format, contents };
+        export.validate().map_err(|error| DbError::Decode(error.to_string()))?;
+        Ok(export)
     }
 
     pub(crate) async fn list_tables(&self) -> Result<Vec<CatalogTable>, DbError> {
@@ -162,30 +194,9 @@ impl DatabaseDebugService {
     }
 }
 
+
 pub(crate) fn bounded_select(sql: &str) -> Result<String, &'static str> {
-    let trimmed = sql.trim();
-    if trimmed.is_empty() || trimmed.len() > MAX_QUERY_BYTES {
-        return Err("Enter a SELECT query of at most 2048 bytes");
-    }
-    let statement = trimmed.strip_suffix(';').unwrap_or(trimmed).trim_end();
-    let normalized = statement.to_ascii_lowercase();
-    if !normalized.starts_with("select ") && !normalized.starts_with("select\n") {
-        return Err("Only SELECT statements are supported");
-    }
-    if normalized.contains(';') || normalized.contains("--") || normalized.contains("/*") {
-        return Err("Multiple statements and SQL comments are not supported");
-    }
-    for token in [
-        "read_csv", "read_json", "read_parquet", "read_text(", "read_blob(",
-        "parquet_scan", "delta_scan", "iceberg_scan", "glob(", "httpfs",
-        "duckdb_extensions", "attach", "install", "load ", "copy ", "export ",
-        "pragma ", " from read_", "sqlite_scan", "postgres_scan", "mysql_scan",
-        "query_table", "getenv(", "current_setting(", "secret",
-    ] {
-        if normalized.contains(token) {
-            return Err("External I/O and administrative SQL are unavailable here");
-        }
-    }
+    let statement = validated_select(sql)?;
     Ok(format!("SELECT * FROM ({statement}) AS debug_preview LIMIT {MAX_ROWS}"))
 }
 

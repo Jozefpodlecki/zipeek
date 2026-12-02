@@ -161,6 +161,7 @@ fn shutdown_reaps_only_owned_children() {
         ServiceKey::parse("image").unwrap(),
         ManagedProcess {
             child: ManagedChild::Spawned(child),
+            model_path: None,
         },
     );
     services.shutdown().expect("shutdown owned children");

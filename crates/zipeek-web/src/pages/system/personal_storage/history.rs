@@ -1,3 +1,4 @@
+use crate::components::confirmation_dialog::ConfirmationDialog;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -21,6 +22,7 @@ pub(super) fn personal_learning_history_panel() -> Html {
     let environment = use_app_environment();
     let simulator = use_context::<SimulatorTaskContext>();
     let simulator_busy = simulator.is_some_and(|context| matches!(context.state.phase, TaskPhase::Running | TaskPhase::Stopping));
+    let confirm_wipe = use_state(|| false);
     let busy = use_state_eq(|| None::<Operation>);
     let feedback = use_state(|| None::<Result<String, String>>);
     let in_flight = use_mut_ref(|| false);
@@ -36,13 +38,6 @@ pub(super) fn personal_learning_history_panel() -> Html {
         let mounted = mounted.clone();
         Callback::from(move |operation: Operation| {
             if *in_flight.borrow() || !*mounted.borrow() || simulator_busy { return; }
-            if operation == Operation::Wipe {
-                match environment.window.confirm_with_message("Permanently wipe recorded Practice and game outcomes, recognition progress and course checkpoints? Your personal Word Sets, character study collections, preferences and dictionary will be kept. This cannot be undone.") {
-                    Ok(true) => {}
-                    Ok(false) => return,
-                    Err(_) => { feedback.set(Some(Err("Confirmation unavailable. No data was changed.".into()))); return; }
-                }
-            }
             *in_flight.borrow_mut() = true;
             busy.set(Some(operation));
             feedback.set(None);
@@ -70,7 +65,9 @@ pub(super) fn personal_learning_history_panel() -> Html {
         })
     };
     let on_export = run.reform(|_: MouseEvent| Operation::Export);
-    let on_wipe = run.reform(|_: MouseEvent| Operation::Wipe);
+    let on_wipe = { let confirm_wipe = confirm_wipe.clone(); Callback::from(move |_| confirm_wipe.set(true)) };
+    let on_cancel_wipe = { let confirm_wipe = confirm_wipe.clone(); Callback::from(move |()| confirm_wipe.set(false)) };
+    let on_confirm_wipe = { let confirm_wipe = confirm_wipe.clone(); Callback::from(move |()| { confirm_wipe.set(false); run.emit(Operation::Wipe); }) };
     let disabled = busy.is_some() || simulator_busy;
     html! {
         <section data-personal-learning-history="" class="divide-y divide-line rounded-lg border border-line" aria-label="Learning database controls">
@@ -94,6 +91,7 @@ pub(super) fn personal_learning_history_panel() -> Html {
                     <Icon data={IconData::LUCIDE_TRASH_2} width="18px" height="18px" />
                 </button>
             </div>
+            if *confirm_wipe { <ConfirmationDialog title="Wipe learning progress?" description="Permanently clear recorded activity and course progress. Word Sets, character collections, preferences and dictionary data are kept." confirm_label="Wipe progress" on_cancel={on_cancel_wipe} on_confirm={on_confirm_wipe} /> }
             if simulator_busy { <p role="status" class="p-3 text-xs text-muted">{"Stop the Learning Simulator before managing learning data."}</p> }
             if let Some(operation) = *busy {
                 <p role="status" class="p-3 text-sm text-muted">{match operation { Operation::Export => "Preparing database snapshot...", Operation::Wipe => "Clearing learning progress..." }}</p>

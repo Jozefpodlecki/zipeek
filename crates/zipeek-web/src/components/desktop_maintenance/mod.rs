@@ -1,3 +1,4 @@
+mod progress;
 mod models;
 mod state;
 mod updates;

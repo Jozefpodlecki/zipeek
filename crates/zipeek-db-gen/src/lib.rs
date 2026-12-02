@@ -15,6 +15,7 @@ pub mod inputs;
 pub mod llm;
 mod policy;
 pub mod proverbs;
+mod reference_data;
 pub mod schema;
 pub mod search;
 pub mod strokes;

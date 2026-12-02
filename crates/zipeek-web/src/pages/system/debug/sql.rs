@@ -1,54 +1,18 @@
+#[cfg(test)]
 use serde_json::{Map, Value};
+#[cfg(test)]
+use zipeek_db::query_export::as_csv_with_columns;
 
 pub(super) use crate::services::database::bounded_select;
 pub(super) use crate::services::database::MAX_ROWS;
 
+#[cfg(test)]
 pub(super) fn as_csv(rows: &[Map<String, Value>]) -> String {
     let Some(first) = rows.first() else {
         return String::new();
     };
     let columns: Vec<String> = first.keys().cloned().collect();
     as_csv_with_columns(rows, &columns)
-}
-
-pub(super) fn as_csv_with_columns(rows: &[Map<String, Value>], columns: &[String]) -> String {
-    let mut csv = columns
-        .iter()
-        .map(|column| csv_cell(column))
-        .collect::<Vec<_>>()
-        .join(",");
-    csv.push_str("\r\n");
-    for row in rows {
-        csv.push_str(
-            &columns
-                .iter()
-                .map(|column| {
-                    let raw = match row.get(column) {
-                        Some(Value::String(text)) => text.clone(),
-                        Some(Value::Null) | None => String::new(),
-                        Some(value) => value.to_string(),
-                    };
-                    csv_cell(&raw)
-                })
-                .collect::<Vec<_>>()
-                .join(","),
-        );
-        csv.push_str("\r\n");
-    }
-    csv
-}
-
-fn csv_cell(text: &str) -> String {
-    let safe = if text
-        .chars()
-        .next()
-        .is_some_and(|first| matches!(first, '=' | '+' | '-' | '@' | '\t' | '\r'))
-    {
-        format!("'{text}")
-    } else {
-        text.to_owned()
-    };
-    format!("\"{}\"", safe.replace('"', "\"\""))
 }
 
 #[cfg(test)]

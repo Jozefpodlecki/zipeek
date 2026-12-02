@@ -1,4 +1,6 @@
 mod catalog;
+mod cell_interactions;
+mod export;
 mod inspector;
 mod inspector_state;
 mod inspector_view;

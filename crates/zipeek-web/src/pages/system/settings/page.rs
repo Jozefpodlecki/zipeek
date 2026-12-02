@@ -1,5 +1,6 @@
 use crate::components::desktop_maintenance::{AppUpdateSettings, ModelDownloads};
 use crate::route::Route;
+use crate::components::StageEntrance;
 use zipeek_services::maintenance::ModelSlot;
 
 use super::{
@@ -51,14 +52,14 @@ pub fn settings_page() -> Html {
         "exercises" => html! { <exercises::ExerciseSettings /> },
         "practice" => html! { <practice::PracticeSettings /> },
         "ai" => {
-            html! { <div class="space-y-4"><ai::AiTranslationSettings /><ModelDownloads slots={vec![ModelSlot::Ai]} /></div> }
+            html! { <ai::AiTranslationSettings /> }
         }
         "images" => {
             html! { <div class="space-y-4"><image_server::ImageServerSettings /><ModelDownloads slots={vec![ModelSlot::Image]} /></div> }
         }
         "learning" => html! { <learning::LearningSettings /> },
         "speech" => {
-            html! { <div class="space-y-4"><speech::SpeechSettings /><ModelDownloads slots={vec![ModelSlot::Tts, ModelSlot::Stt]} /></div> }
+            html! { <speech::SpeechSettings /> }
         }
         "updates" if is_desktop => html! { <AppUpdateSettings /> },
         "services" if is_desktop => html! { <services::DesktopServicesSettings /> },
@@ -68,7 +69,7 @@ pub fn settings_page() -> Html {
     html! {
         <section
             data-component="settings-page"
-            class="mx-auto flex w-full max-w-7xl flex-col justify-center gap-4 py-2 md:min-h-[calc(100dvh-var(--topbar-height)-3rem)]"
+            class="mx-auto flex w-full max-w-7xl flex-col justify-start gap-4 py-4 md:min-h-[calc(100dvh-var(--topbar-height)-3rem)]"
             data-settings-tab={(*active_tab).clone()}
         >
             <div
@@ -81,12 +82,12 @@ pub fn settings_page() -> Html {
                 />
                 <div
                     id="settings-active-panel"
-                    class="min-w-0"
+                    class="min-w-0 min-h-[24rem] lg:min-h-[38rem] lg:[&>div>section]:min-h-[38rem]"
                     data-settings-active-panel=""
                     role="region"
                     aria-label="Selected settings section"
                 >
-                    {active_settings_panel}
+                    <StageEntrance key={(*active_tab).clone()}>{active_settings_panel}</StageEntrance>
                 </div>
             </div>
         </section>

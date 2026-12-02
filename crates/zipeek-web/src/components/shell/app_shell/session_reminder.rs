@@ -36,7 +36,7 @@ fn reminder_inventory(
         Ok(inventory) => ReminderInventory {
             stored: inventory.sessions.first().cloned(),
             warning: (inventory.invalid_records > 0).then(|| format!(
-                "{} saved practice record(s) could not be restored. The records were not deleted.",
+                "{} saved session(s) expired. Discard to start again.",
                 inventory.invalid_records,
             )),
             invalid_records: inventory.invalid_records,
@@ -141,11 +141,6 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
         })
     };
 
-    let on_reload = {
-        let refresh = inventory_snapshot.refresh.clone();
-        Callback::from(move |_: MouseEvent| refresh.emit(()))
-    };
-
     let on_dismiss = {
         let dismissed = dismissed.clone();
         let reminder = current_reminder.clone();
@@ -163,7 +158,7 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
             <div class="flex items-center gap-2">
                 <Icon data={IconData::LUCIDE_PAUSE} width="15px" height="15px" class="text-muted" />
                 <h2 class="flex-1 text-sm font-medium text-ink">
-                    {if completed { "Practice complete" } else if inventory.stored.is_some() { "Practice paused" } else { "Saved practice" }}
+                    {if completed { "Practice complete" } else if inventory.stored.is_some() { "Practice paused" } else { "Practice session expired" }}
                 </h2>
                 <button
                     type="button"
@@ -237,25 +232,20 @@ pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
                 } else {
                     Html::default()
                 }}
+                {if inventory.invalid_records == 0 && inventory.stored.is_none() && inventory.warning.is_some() {
+                    let refresh = inventory_snapshot.refresh.clone();
+                    let onclick = Callback::from(move |_: MouseEvent| refresh.emit(()));
+                    html! { <button type="button" {onclick} title="Retry storage check" aria-label="Retry storage check" class={icon_button_classes}><Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16" /></button> }
+                } else { Html::default() }}
                 {if inventory.invalid_records > 0 {
                     html! {
                         <>
                             <button
                                 type="button"
-                                onclick={on_reload.clone()}
-                                class={icon_button_classes}
-                                title="Retry checking saved sessions"
-                                aria-label="Retry checking saved sessions"
-                                data-practice-recovery-refresh=""
-                            >
-                                <Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16" />
-                            </button>
-                            <button
-                                type="button"
                                 onclick={on_clear_invalid.clone()}
                                 class={icon_button_classes}
-                                title="Delete broken saved sessions"
-                                aria-label="Delete broken saved sessions"
+                                title="Discard expired sessions"
+                                aria-label="Discard expired sessions"
                                 data-practice-recovery-clear-invalid=""
                             >
                                 <Icon data={IconData::LUCIDE_TRASH_2} width="16" height="16" />

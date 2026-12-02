@@ -1,3 +1,5 @@
+mod external_service;
+mod service_actions;
 mod ai;
 mod appearance;
 mod characters;

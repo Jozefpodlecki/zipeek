@@ -282,7 +282,8 @@ fn append_membership_filter(
     }
     let placeholders = vec!["?"; codes.len()].join(",");
     if table == "sense_categories" {
-        sql.push_str(&format!(" AND EXISTS (SELECT 1 FROM word_senses AS s JOIN sense_categories AS m ON m.word_id = s.word_id AND m.sense_order = s.sense_order WHERE s.word_id = w.id AND m.{column} IN ({placeholders}))"));
+        sql.push_str(&format!(" AND EXISTS (SELECT 1 FROM word_senses AS s JOIN sense_categories AS m ON m.word_id = s.word_id AND m.sense_order = s.sense_order WHERE s.word_id = w.id AND (m.{column} IN ({placeholders}) OR m.{column} IN (SELECT slug FROM categories WHERE parent_slug IN ({placeholders}))))"));
+        parameters.extend(codes.iter().map(|code| json!(code)));
     } else {
         sql.push_str(&format!(" AND EXISTS (SELECT 1 FROM {table} AS m WHERE m.word_id = w.id AND m.{column} IN ({placeholders}))"));
     }
@@ -345,6 +346,8 @@ mod tests {
                 json!(2),
                 json!("verb"),
                 json!("noun"),
+                json!("travel"),
+                json!("transport"),
                 json!("travel"),
                 json!("transport"),
                 json!(21),

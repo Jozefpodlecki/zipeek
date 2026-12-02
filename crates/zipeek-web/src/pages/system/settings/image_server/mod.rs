@@ -5,6 +5,7 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::status::{StatusKind, StatusNotice};
 
 use crate::{hooks::use_app_environment, services::image_generation};
 
@@ -22,14 +23,9 @@ fn image_service_feedback(props: &ImageServiceFeedbackProps) -> Html {
         Feedback::Reset => "Default endpoint restored".to_owned(),
     };
     html! {
-        <p
-            data-component="image-service-feedback"
-            data-state={if is_error { "error" } else { "success" }}
-            class={classes!("mt-4", "text-sm", if is_error { "text-amber-600 dark:text-amber-400" } else { "text-muted" })}
-            role={if is_error { "alert" } else { "status" }}
-        >
-            {text}
-        </p>
+        <div class="mt-4" data-component="image-service-feedback" data-state={if is_error { "error" } else { "success" }}>
+            <StatusNotice kind={if is_error { StatusKind::Error } else { StatusKind::Success }} message={text}/>
+        </div>
     }
 }
 

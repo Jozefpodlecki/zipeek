@@ -153,3 +153,11 @@ sha256 = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
 [[notices]]
 path = "cjk-decomposition/CJK-DECOMP-README.md"
 sha256 = "0290385aa3c762bd2788c57c7419338c5f73a080dea5d8752c37af4d12dd60c2"
+
+[[inputs]]
+name = "vocabulary-categories"
+path = "categories.csv"
+size_bytes = 45042
+sha256 = "3781bda7e4c960a255896eb3b373eb03bb19ff9de1b16c86cdbd8d699769a59f"
+source_release = "Zipeek authored vocabulary taxonomy v3; R730 semantic definitions"
+notices = []

@@ -259,3 +259,5 @@ pub(super) const GRAMMAR_PATTERN_CATEGORIES: &str = "SELECT to_json(grammar_patt
 
 
 pub(super) const GRAMMAR_PATTERN_RELATIONS: &str = "SELECT to_json(grammar_pattern_relations)::VARCHAR FROM grammar_pattern_relations ORDER BY pattern_id, related_pattern_id, relation";
+
+pub(super) const PARTS_OF_SPEECH: &str = "SELECT to_json(parts_of_speech)::VARCHAR FROM parts_of_speech ORDER BY code";

@@ -1,11 +1,11 @@
-use std::error::Error as StdError;
 use std::env::args;
+use std::error::Error as StdError;
 
 use std::{io, net::SocketAddr, sync::Arc};
 
 use zipeek_ai_server::{
     AiServer,
-    llama_cpp::{LocalLlama, LocalModelConfig},
+    local_model::{LocalModel, LocalModelConfig},
 };
 
 fn bind_address(args: impl IntoIterator<Item = String>) -> io::Result<SocketAddr> {
@@ -35,7 +35,7 @@ async fn main() -> Result<(), Box<dyn StdError>> {
     let address = bind_address(args().skip(1))?;
     let config = LocalModelConfig::from_environment()
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
-    let backend = LocalLlama::load(config).await.map_err(io::Error::other)?;
+    let backend = LocalModel::load(config).await.map_err(io::Error::other)?;
     let server = AiServer::new(Arc::new(backend), "local-gguf", 1)?;
     let listener = tokio::net::TcpListener::bind(address).await?;
     axum::serve(listener, server.router()).await?;

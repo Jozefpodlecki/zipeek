@@ -366,3 +366,11 @@ Use CJK Decomposition under Apache-2.0. Centralize Git operations in the CLI Git
 
 Learning activation selects the storage provider. Transfer verifies the destination before changing activation; recovery preserves conflicting snapshots. Progress-only wipe preserves user collections. No dictionary rebuild is required for these personal schema additions.
 
+## Filesystem vocabulary taxonomy and DDL-only schema creation (2026-12-02)
+
+The vocabulary category definitions are authored in a single checksum-pinned CSV, with stable category identifiers and explicit semantic inclusion and exclusion rules. Database reference-data import is separate from schema creation; the classifier consumes the same catalogue, and publication copies actual reference rows rather than regenerating them. Existing category identifiers and historical classification provenance are preserved. The changed classification instructions use a new prompt version.
+
+
+## Curated data crate scaffolds (2026-12-02)
+
+The user approved adding `zipeek-data-protocol` and `zipeek-data-compiler` only, without implementing their internals. Protobuf dependencies, schemas, authoring commands and database integration are deferred.

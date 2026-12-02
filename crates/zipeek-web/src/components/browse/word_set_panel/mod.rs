@@ -77,7 +77,7 @@ pub(crate) fn word_set_panel() -> Html {
     let on_confirm_delete = {
         let sets = sets.clone();
         let confirm_delete = confirm_delete.clone();
-        Callback::from(move |_: MouseEvent| {
+        Callback::from(move |()| {
             if *confirm_delete {
                 sets.execute.emit(WordSetsCommand::Delete);
                 confirm_delete.set(false);

@@ -1,3 +1,51 @@
+## AI server mistralrs migration (2026-12-02)
+
+- [x] Replace llama-cpp-2 implementation and backend-specific public module; preserve HTTP and binary realtime boundaries.
+- [x] Use local GGUF selection, SDK JSON Schema constraints and reasoning control; retain validated completion, cancellation and bounded output.
+- [ ] Native locked compilation and focused tests; downstream Tauri check; real GGUF and CUDA acceptance.
+- [ ] Verify and deliver complete source snapshot with current evidence.
+
+## E2E and coverage repair, implementation retained
+
+- [x] Update stale Settings tests; add updater retry, export/notification, dialog focus and external service health assertions.
+- [x] Expose notification reducer tests to native CI and extend export validation tests.
+- [ ] Complete browser execution at root and Pages after the prioritized AI server migration. Earlier 13-test unit evidence predates the Rust upgrade; a lifetime test was added later and awaits execution.
+
+## R731 Data crate scaffolds
+
+- [x] Add two empty workspace packages and root lockfile entries.
+- [ ] Local locked compilation of both packages.
+- [ ] Future scope, not approved for implementation yet: Protobuf contracts, offline authoring compiler and dictionary integration.
+
+## R730 Category CSV, schema separation and AI probe fix
+
+- [x] Source implementation: Result-returning async native AI health command; pinned vocabulary category CSV and richer semantic definitions; DDL-only schema creation and transactional reference import; reference table publication and snapshot checks; classifier v8 and cache version derivation.
+- [ ] Local locked compilation, formatting, database generation/installation, AI smoke and runtime acceptance.
+- [ ] Run fresh fine-grained classification if new subcategory assignments are desired.
+
+## R729 Settings UX consolidation
+
+- [x] Source implementation: stable layout and animated navigation, themed status notices, shared confirmation dialog for reset/wipe/Word Sets/session exit, structured updater failures, Speech subtabs and existing model cards.
+- [ ] Local native/WASM compilation and desktop/browser acceptance: theme contrast, stable settings geometry, modal focus/animation and deletion boundaries, updater error states, microphone and playback tests.
+- [ ] Separate speech-service work for global playback rate, independent TTS provider/voice selection. Model removal remains subject to a separate storage/removal policy.
+
+## R728 Language AI and services
+
+- [x] Source implementation: provider subtabs, model resolution and actual launch path, shared transfer bar, external service health and endpoint configuration.
+- [ ] Local native/WASM compilation, GGUF detection and startup, LM Studio health and custom loopback ports, transfer and theme acceptance.
+
+## R727 Full exports and taxonomy v3
+
+- [x] Source implementation: full exports, timestamped filenames, cell interactions, expired-session discard and hierarchical taxonomy.
+- [ ] Local compilation, dictionary regeneration, export and UI acceptance.
+- [ ] Populate new subcategories with fresh v3 classification output.
+
+## R726 Notifications and query export
+
+- [x] Typed bounded queue, lifetime policies, fade transitions, reduced motion, theme-aware icons and surfaces.
+- [x] Shared CSV/JSON query export, native Downloads receipt and restricted reveal, browser download initiation.
+- [ ] Local native/WASM compilation and runtime acceptance; check notification deduplication, hover/focus pause, queue overflow, light/dark themes, repeated exports, clipboard and folder reveal.
+
 ## Desktop app update widget and model downloads (2026-12-02)
 
 The source implementation and focused evidence are recorded in [completed work](../archive-history/completed/2026-12-02.md#desktop-updater-and-model-downloader-implementation). The owning [workflow](../architecture/modules/desktop-updates-and-model-downloads.md) distinguishes implemented controls from remaining release acceptance. Startup plus manual checks and current-family model packs are approved; STT and Live STT share the current ASR model.
@@ -712,7 +760,7 @@ R706 WIP: SpeechService now owns browser synthesis, request/cooldown state, utte
 ## Compiler repair follow-up verification (2026-11-30)
 
 - [ ] Resolve existing exercise runtime failures: `cloud_match::tests::unlimited_lives_keep_mistakes_and_finish_after_all_waves`, `practice_draft::tests::local_vocabulary_session_support_requires_fixed_count_and_hosted_types`, and `sentence_builder::tests::session_uses_distinct_prompts_for_twenty_steps`. Compiler repair changes only test imports in the affected domain files.
-- [ ] Resolve existing AI server runtime failures: `completion::tests::complete_stream_emits_stop_and_done`, `llama_cpp::scene_output::tests::grammar_covers_nested_array_objects_and_enum_strings`, and `request::tests::accepts_only_the_exact_image_scene_schema`.
+- [ ] Reverify existing AI server runtime failures: `completion::tests::complete_stream_emits_stop_and_done` and `request::tests::accepts_only_the_exact_image_scene_schema`. The removed llama.cpp GBNF test is superseded by SDK JSON Schema mapping and final structured-output tests in `local_model` as part of the approved mistralrs migration.
 - [ ] Complete the existing Characters route-matrix coverage gap: `route_matrix_tracks_all_declared_paths` compiles again and fails because `/courses/characters` has no matrix entry. Preserve the assertion.
 - [ ] Reconcile repository-wide Rustfmt drift and Clippy findings in a separately scoped cleanup. `cargo fmt --all -- --check` fails on existing formatting; WASM web Clippy with `-D warnings` stops in core, pedagogy and database dependencies. Compiler repair formats only its affected Rust files.
 

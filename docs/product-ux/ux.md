@@ -43,3 +43,7 @@ Settings > Exercises contains Hanzi text size (Small, Normal, Large, Extra large
 ## Learning settings (R723)
 
 General controls opt-in and automatic header animal visibility. Progression exposes existing assessment and replay settings; Review selects the evidence shown in Statistics. Data provides icon-only database export and confirmed progress reset. Keep statistics out of these panels; do not expose unimplemented mastery or scheduling controls.
+
+## Application notifications (R726 WIP)
+
+Notifications use active palette surfaces and borders, severity icons, and a compact stack separate from saved practice. Entry/exit transitions fade and shift subtly, with reduced-motion overrides. Warnings and exports have longer lifetimes than routine success messages; errors persist until dismissed. Desktop query export notifications show the actual file path and allow reveal/copy. CSV and JSON share a download icon with a format label. Browser notifications confirm download initiation only.

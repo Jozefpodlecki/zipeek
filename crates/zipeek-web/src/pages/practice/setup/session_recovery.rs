@@ -69,14 +69,14 @@ pub(super) fn practice_session_recovery(props: &PracticeSessionRecoveryProps) ->
             data-practice-session-blocked=""
             class="flex min-h-[calc(100dvh-var(--topbar-height)-2rem)] w-full items-center justify-center px-4 py-6"
         >
-            <div class="w-full max-w-xl rounded-2xl border border-line bg-surface/95 p-6 shadow-2xl backdrop-blur sm:p-7">
-                <h1 class="text-2xl font-bold">{"Continue practice"}</h1>
+            <div class="w-full max-w-md rounded-xl border border-line bg-surface p-5 shadow-lg">
+                <h1 class="text-lg font-semibold">{if props.has_invalid_records && props.session.is_none() { "Practice session expired" } else { "Continue practice" }}</h1>
 
                 <div class="mt-5 space-y-5">
                     {if let Some(session) = &props.session {
                         html! { <PracticeSessionProgress session={session.clone()} /> }
                     } else { Html::default() }}
-                    {if let Some(warning) = &props.warning { html! { <p role="alert" class="text-sm text-red-400">{warning}</p> } } else { Html::default() }}
+                    {if let Some(warning) = &props.warning { html! { <p role="status" class="text-sm text-muted">{warning}</p> } } else { Html::default() }}
 
                     <div class="flex flex-wrap items-center gap-3 lg:justify-end">
                         {if let Some(session) = &props.session {
@@ -92,7 +92,7 @@ pub(super) fn practice_session_recovery(props: &PracticeSessionRecoveryProps) ->
                         } else {
                             Html::default()
                         }}
-                        <button
+                        {if props.session.is_some() { html! { <button
                             type="button"
                             aria-label="Delete saved session" title="Delete saved session"
                             data-action="discard-practice-session"
@@ -101,23 +101,23 @@ pub(super) fn practice_session_recovery(props: &PracticeSessionRecoveryProps) ->
                             disabled={props.session.is_none()}
                         >
                             <Icon data={IconData::LUCIDE_TRASH_2} width="18" height="18" />
-                        </button>
+                        </button> } } else { Html::default() }}
                         {if props.has_invalid_records {
                             html! {
                                 <button
                                     type="button"
                                     data-action="clear-invalid-practice-sessions"
                                     onclick={props.on_clear_invalid_records.clone()}
-                                    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-4 py-3 font-semibold transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                                    class="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-medium transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                                 >
-                                    <Icon data={IconData::LUCIDE_TRASH_2} width="18" height="18" />
-                                    {"Delete broken records"}
+                                    <Icon data={IconData::LUCIDE_TRASH_2} width="16" height="16" />
+                                    {"Discard session"}
                                 </button>
                             }
                         } else {
                             Html::default()
                         }}
-                        {if props.session.is_none() || props.warning.is_some() { html! { <button
+                        {if !props.has_invalid_records && (props.session.is_none() || props.warning.is_some()) { html! { <button
                             type="button"
                             data-action="retry-practice-session-inventory"
                             onclick={props.on_retry.clone()}

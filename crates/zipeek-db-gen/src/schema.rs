@@ -12,7 +12,7 @@ pub fn create_schema(connection: &Connection) -> Result<(), DbError> {
         connection
             .execute(query, Parameters::None)
             .map_err(|source| DbError::Query {
-                query: SCHEMA_SQL,
+                query,
                 source,
             })?;
     }

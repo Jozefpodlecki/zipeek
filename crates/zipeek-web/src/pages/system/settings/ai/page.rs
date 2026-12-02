@@ -3,30 +3,48 @@ use super::diagnostics::trace;
 
 use super::{controller::use_ai_settings_controller, state::AiProvider};
 use crate::hooks::use_app_environment;
+use crate::components::desktop_maintenance::ModelDownloads;
+use zipeek_services::maintenance::ModelSlot;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum AiSettingsTab { Provider, Models, Diagnostics }
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[function_component(AiTranslationSettings)]
 pub(crate) fn ai_translation_settings() -> Html {
     let controller = use_ai_settings_controller();
+    let tab = use_state(|| AiSettingsTab::Provider);
     let environment = use_app_environment();
     let state = &controller.state;
     let local = state.provider() == AiProvider::Local && environment.is_desktop;
-    let provider_card = "flex min-h-24 flex-col items-start gap-2 rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+    let provider_card = "flex min-h-20 flex-col items-start gap-2 rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
     let field = "min-h-11 w-full rounded-lg border border-line bg-raised px-3 text-sm font-normal text-ink focus-visible:outline-2 focus-visible:outline-accent";
     let action = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm font-medium transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50";
     let busy = state.test_busy() || state.model_discovery.is_some();
     let discovered_model = state.models.iter().any(|name| name == &state.model);
 
     html! {
-        <section data-settings-ai="" class="rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8">
+        <section data-settings-ai="" class="rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5">
             <div class="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                    <h2 class="text-xl font-semibold">{"AI translation"}</h2>
+                    <h2 class="text-xl font-semibold">{"Language AI"}</h2>
                     <p class="mt-1 text-sm text-muted">{"Choose where language generation runs."}</p>
                 </div>
             </div>
-            <div class="mt-6 grid gap-3 sm:grid-cols-2" role="group" aria-label="AI provider">
+            <nav class="mt-4 flex flex-wrap gap-1 border-b border-line pb-2" aria-label="Language AI sections">
+                {for [(AiSettingsTab::Provider, "Provider", IconData::LUCIDE_SERVER), (AiSettingsTab::Models, "Models", IconData::LUCIDE_FILE_BOX), (AiSettingsTab::Diagnostics, "Diagnostics", IconData::LUCIDE_INFO)].into_iter().filter(|(value, _, _)| *value != AiSettingsTab::Models || environment.is_desktop).map(|(value, label, icon)| {
+                    let tab = tab.clone();
+                    let active = *tab == value;
+                    let onclick = Callback::from(move |_| tab.set(value));
+                    html! { <button type="button" {onclick} data-ai-settings-subtab={match value { AiSettingsTab::Provider => "provider", AiSettingsTab::Models => "models", AiSettingsTab::Diagnostics => "diagnostics" }} aria-pressed={active.to_string()} class={classes!("inline-flex", "items-center", "gap-2", "rounded-lg", "px-3", "py-2", "text-sm", if active { "bg-accent-soft text-accent" } else { "text-muted hover:bg-raised" })}><Icon data={icon} width="16px" height="16px" />{label}</button> }
+                })}
+            </nav>
+            if *tab == AiSettingsTab::Models {
+                <div class="mt-3"><ModelDownloads slots={vec![ModelSlot::Ai]} embedded={true} /></div>
+            }
+            if *tab == AiSettingsTab::Provider {
+            <div class="mt-4 grid gap-3 sm:grid-cols-2" role="group" aria-label="AI provider">
                 if environment.is_desktop {
                     <button type="button" onclick={controller.on_local.clone()} data-ai-provider="local"
                         aria-pressed={local.to_string()}
@@ -44,7 +62,7 @@ pub(crate) fn ai_translation_settings() -> Html {
                     <span class="text-xs font-normal text-muted">{"Connect to a model server"}</span>
                 </button>
             </div>
-            <div class="mt-5 min-h-72 space-y-4">
+            <div class="mt-4 space-y-4">
                 if local {
                     <div class="rounded-xl border border-line bg-raised/50 p-4">
                         <div class="flex items-center gap-3">
@@ -54,7 +72,7 @@ pub(crate) fn ai_translation_settings() -> Html {
                                 <p class="text-xs text-muted">{"models/ai or ZIPEEK_AI_MODEL_PATH"}</p>
                             </div>
                         </div>
-                        <p class="mt-3 text-sm text-muted">{"Place a GGUF model in models/ai, or configure its absolute path before starting the AI service. Manage the process in Settings > Services."}</p>
+                        <p class="mt-3 text-xs text-muted">{"Choose or discover a GGUF in Models. Start the local server in Services."}</p>
                         <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
                             <div>
                                 <p class="text-xs text-muted">{"Endpoint"}</p>
@@ -67,7 +85,7 @@ pub(crate) fn ai_translation_settings() -> Html {
                     <label class="flex flex-col gap-2 text-sm font-semibold">
                         {"Server URL"}
                         <input data-ai-base-url="" type="url" value={state.url.clone()}
-                            oninput={controller.on_url.clone()} placeholder="http://192.168.1.148:1234/v1/"
+                            oninput={controller.on_url.clone()} placeholder="http://127.0.0.1:1234/v1/"
                             class={field} />
                     </label>
                     <div class="space-y-2">
@@ -100,7 +118,7 @@ pub(crate) fn ai_translation_settings() -> Html {
                                 placeholder="Choose a model or enter its ID" class={field} />
                         }
                         if let Some(message) = &state.discovery_error {
-                            <p role="alert" class="flex items-start gap-2 text-xs text-amber-600 dark:text-amber-400">
+                            <p role="alert" class="flex items-start gap-2 text-xs text-muted">
                                 <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="15px" height="15px" />
                                 <span>{message}</span>
                             </p>
@@ -125,33 +143,41 @@ pub(crate) fn ai_translation_settings() -> Html {
                     </details>
                 }
             </div>
-            <div class="mt-5 border-t border-line pt-4">
+            <div class="mt-4 flex justify-end">
+                <button type="button" onclick={controller.on_save.clone()} data-ai-save="" disabled={busy || state.model.trim().is_empty()} title="Save provider" aria-label="Save provider" class={action}><Icon data={IconData::LUCIDE_SAVE} width="16px" height="16px" /></button>
+            </div>
+            {status(state)}
+            }
+            if *tab == AiSettingsTab::Diagnostics {
+            <div class="mt-4 space-y-2 text-sm">
+                <p class="break-all">{format!("Endpoint: {}", state.url)}</p>
+                <p class="break-all">{format!("Requested model: {}", state.model)}</p>
+                <p class="text-xs text-muted">{"Test the selected endpoint and model. A successful model listing does not establish successful inference."}</p>
+            </div>
+            <div class="mt-4 border-t border-line pt-4">
                 <div class="flex flex-wrap items-center justify-end gap-2">
                     <button type="button" onclick={controller.on_test.clone()} data-ai-test-connection=""
-                        disabled={busy || state.model.trim().is_empty()} class={action}>
+                        disabled={busy || state.model.trim().is_empty()} class={action} title="Test inference" aria-label="Test inference">
                         if state.test_busy() {
                             <Icon data={IconData::LUCIDE_REFRESH_CW} width="16px" height="16px" class="animate-spin motion-reduce:animate-none" />
-                            {"Testing model"}
+
                         } else {
                             <Icon data={IconData::LUCIDE_PLUG} width="16px" height="16px" />
-                            {"Test"}
+
                         }
                     </button>
                     if state.test_busy() {
                         <button type="button" onclick={controller.on_cancel_test.clone()}
-                            class="min-h-10 rounded-lg px-3 text-sm text-muted hover:bg-raised hover:text-ink">
-                            {"Dismiss"}
+                            title="Dismiss connection test" aria-label="Dismiss connection test" class="min-h-10 rounded-lg px-3 text-sm text-muted hover:bg-raised hover:text-ink">
+                            <Icon data={IconData::LUCIDE_X} width="16px" height="16px" />
                         </button>
                     }
-                    <button type="button" onclick={controller.on_save.clone()} data-ai-save=""
-                        disabled={busy || state.model.trim().is_empty()}
-                        class="inline-flex min-h-10 items-center justify-center rounded-lg border border-brand-action bg-brand-action px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
-                        {"Save"}
-                    </button>
+
                 </div>
                 {status(state)}
                 {trace(state)}
             </div>
+            }
         </section>
     }
 }

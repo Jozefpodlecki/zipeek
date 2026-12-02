@@ -75,7 +75,7 @@ mod tests {
     fn snapshot(version: &str) -> (UpdateStatus, ModelOverview) {
         (
             serde_json::from_value(serde_json::json!({"phase":"available","current":"0.1.0","version":version,"notes":null,"received":0,"total":null,"error":null,"ready":false})).unwrap(),
-            ModelOverview { packs: vec![], selections: Default::default() },
+            ModelOverview { packs: vec![], selections: Default::default(), ai_resolution: zipeek_services::maintenance::AiModelResolution::Missing },
         )
     }
 

@@ -59,6 +59,7 @@ pub struct ServiceStatus {
     pub healthy: bool,
     pub owned: bool,
     pub pid: Option<u32>,
+    pub model_path: Option<String>,
     pub message: String,
 }
 
@@ -168,6 +169,8 @@ command!(
 );
 command!(AiComplete, "ai_complete", Value, String);
 command!(AiModels, "ai_models", Value, Vec<String>);
+command!(AiProbe, "ai_probe", Value, crate::ai::AiHealthReport);
+command!(RevealAiModel, "reveal_ai_model", (), ());
 command!(ImageHealth, "image_health", Value, String);
 command!(ImageGenerate, "image_generate", Value, Value);
 command!(DatabaseOpen, "database_open", (), DatabaseInfo);
@@ -274,3 +277,22 @@ mod tests {
 pub struct LearningQueryArguments {
     pub query: zipeek_db::learning::queries::LearningQuery,
 }
+
+#[derive(Serialize)]
+pub struct ExportFileArgs {
+    pub request: crate::file_export::ExportRequest,
+}
+
+#[derive(Serialize)]
+pub struct RevealExportArgs {
+    pub path: String,
+}
+
+command!(ExportFile, "export_file", ExportFileArgs, crate::file_export::ExportReceipt);
+command!(RevealExport, "reveal_export", RevealExportArgs, ());
+
+#[derive(Serialize)]
+pub struct ExportDictionaryQueryArgs {
+    pub request: crate::file_export::QueryFileRequest,
+}
+command!(ExportDictionaryQuery, "export_dictionary_query", ExportDictionaryQueryArgs, crate::file_export::ExportReceipt);

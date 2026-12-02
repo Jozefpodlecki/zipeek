@@ -25,14 +25,14 @@ fn validated_endpoint(endpoint: &str) -> Result<SocketAddr, AiError> {
     })?;
     match address {
         SocketAddr::V4(value)
-            if (value.ip().is_loopback() && value.port() == 1430)
+            if (value.ip().is_loopback() && value.port() != 0)
                 || ((value.ip().is_private() || value.ip().is_loopback())
                     && value.port() == 1234) =>
         {
             Ok(address)
         }
         _ => Err(AiError::InvalidEndpoint(
-            "Native AI permits local service :1430 or private-network LM Studio :1234".into(),
+            "Native AI permits loopback ports or private-network LM Studio :1234".into(),
         )),
     }
 }
@@ -90,7 +90,8 @@ pub(super) async fn models(endpoint: String, key: String) -> Result<Vec<String>,
             MAX_AI_BODY,
             Duration::from_secs(20),
         )
-        .map_err(AiError::Transport)?;
+        .map_err(|message| if message == "Native service response timed out" { AiError::Timeout } else { AiError::Transport(message) })?;
+        if matches!(status, 401 | 403) { return Err(AiError::AuthenticationRequired); }
         if status != 200 {
             return Err(AiError::Rejected(format!(
                 "AI model discovery returned HTTP {status}"
@@ -102,16 +103,15 @@ pub(super) async fn models(endpoint: String, key: String) -> Result<Vec<String>,
     .map_err(|_| AiError::TaskFailed("discovery"))??;
     let response: Value = serde_json::from_slice(&bytes)
         .map_err(|_| AiError::InvalidResponse("Invalid AI model list".into()))?;
-    let models = response
-        .get("data")
-        .and_then(Value::as_array)
-        .ok_or_else(|| AiError::InvalidResponse("AI model list is missing data".into()))?
-        .iter()
-        .filter_map(|model| model.get("id").and_then(Value::as_str))
-        .filter(|id| !id.is_empty() && id.len() <= 256)
-        .map(str::to_owned)
-        .take(100)
-        .collect();
+    let entries = response.get("data").and_then(Value::as_array)
+        .ok_or_else(|| AiError::InvalidResponse("AI model list is missing data".into()))?;
+    let mut models = Vec::new();
+    for entry in entries.iter().take(100) {
+        let id = entry.get("id").and_then(Value::as_str)
+            .filter(|id| !id.trim().is_empty() && id.len() <= 256)
+            .ok_or_else(|| AiError::InvalidResponse("AI model list contains an invalid model identifier".into()))?;
+        if !models.iter().any(|model: &String| model == id) { models.push(id.to_owned()); }
+    }
     Ok(models)
 }
 
@@ -199,6 +199,8 @@ mod tests {
     #[test]
     fn blocks_untrusted_destination_and_credentials() {
         assert!(validated_endpoint("http://127.0.0.1:1430/v1").is_ok());
+        assert!(validated_endpoint("http://127.0.0.1:1235/v1").is_ok());
+        assert!(validated_endpoint("http://127.0.0.1:0/v1").is_err());
         assert!(validated_endpoint("http://192.168.1.148:1234/v1/").is_ok());
         for url in [
             "https://example.com/v1",

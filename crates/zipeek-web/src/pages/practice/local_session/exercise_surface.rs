@@ -1,8 +1,9 @@
+use crate::components::confirmation_dialog::ConfirmationDialog;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
-use crate::{route::Route, hooks::{use_app_environment, use_practice_session_store, use_required_navigator}};
+use crate::{route::Route, hooks::{use_practice_session_store, use_required_navigator}};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum ExerciseSurfaceState {
@@ -30,22 +31,21 @@ pub(super) struct ExerciseSurfaceProps {
 
 #[function_component(ExerciseSurface)]
 pub(super) fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
-    let environment = use_app_environment();
     let store = use_practice_session_store();
     let navigator = use_required_navigator();
     let error = use_state(|| None::<String>);
-    let on_exit = {
+    let confirm_exit = use_state(|| false);
+    let on_exit = { let confirm_exit = confirm_exit.clone(); Callback::from(move |_| confirm_exit.set(true)) };
+    let on_cancel = { let confirm_exit = confirm_exit.clone(); Callback::from(move |()| confirm_exit.set(false)) };
+    let on_confirm = {
         let session_id = props.session_id.clone();
         let error = error.clone();
-        let window = environment.window.clone();
-        Callback::from(move |_: MouseEvent| {
-            match window.confirm_with_message("Exit and discard this unfinished practice session?") {
-                Ok(true) => match store.discard(&session_id) {
-                    Ok(()) => navigator.push(&Route::PracticeSetup),
-                    Err(failure) => error.set(Some(format!("Could not exit session: {failure:?}"))),
-                },
-                Ok(false) => {},
-                Err(failure) => error.set(Some(format!("Could not confirm exit: {failure:?}"))),
+        let confirm_exit = confirm_exit.clone();
+        Callback::from(move |()| {
+            confirm_exit.set(false);
+            match store.discard(&session_id) {
+                Ok(()) => navigator.push(&Route::PracticeSetup),
+                Err(failure) => error.set(Some(format!("Could not exit session: {failure:?}"))),
             }
         })
     };
@@ -80,6 +80,7 @@ pub(super) fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
             </button>
             </div>
             if let Some(message) = error.as_ref() { <p role="alert" class="text-sm text-muted">{message}</p> }
+            if *confirm_exit { <ConfirmationDialog title="Exit practice?" description="Discard this unfinished session? Completed learning history is kept." confirm_label="Discard session" {on_cancel} {on_confirm}/> }
             {for props.children.iter()}
         </section>
     }

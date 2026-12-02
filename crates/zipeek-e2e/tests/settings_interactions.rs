@@ -95,29 +95,31 @@ async fn browser_service_availability_is_read_only(ctx: ScenarioContext) -> Harn
         ctx.open_route("/settings").await?;
         settings::select_section(driver, section).await?;
         let selector = format!("[data-native-service='{name}']");
-        let panel = driver.query_single(&selector).await?;
-        zipeek_e2e::e2e_ensure!(panel.is_displayed().await?);
         zipeek_e2e::e2e_ensure!(
-            driver
-                .find_all_css(&format!("{selector} button"))
-                .await?
-                .len()
-                == 1,
-            "Browser service monitoring must offer Refresh without native Start/Stop controls"
+            driver.find_all_css(&selector).await?.is_empty(),
+            "Managed native services belong in desktop Services settings"
         );
-        driver
-            .find_css(&format!("{selector} button"))
-            .await?
-            .click()
-            .await?;
     }
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .find_all_css(
+                "[data-settings-tab-button='services'],[data-settings-tab-button='updates']"
+            )
+            .await?
+            .is_empty()
+    );
     ctx.checkpoint("browser-service-availability").await?;
     Ok(())
 }
 
 #[tokio::test]
 async fn settings_interactions() -> HarnessResult<()> {
-    let mut harness = Harness::start(SuiteKind::Root).await?;
+    let kind = if std::env::var_os("ZIPEEK_E2E_MAINTENANCE_PAGES").is_some() {
+        SuiteKind::Pages
+    } else {
+        SuiteKind::Root
+    };
+    let mut harness = Harness::start(kind).await?;
     harness
         .run(
             "settings_sections_have_matching_panels",

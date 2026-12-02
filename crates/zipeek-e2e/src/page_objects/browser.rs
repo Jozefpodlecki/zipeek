@@ -170,3 +170,14 @@ pub async fn persisted_json(
     })
     .transpose()
 }
+
+
+pub async fn wait_for_confirmation_closed(driver: &WebDriver) -> HarnessResult<()> {
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    loop {
+        let closed = driver.execute("return !document.querySelector('[role=alertdialog][aria-modal=true]');", vec![]).await?.convert::<bool>()?;
+        if closed { return Ok(()); }
+        if tokio::time::Instant::now() >= deadline { return Err("Confirmation dialog did not close".into()); }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}

@@ -30,6 +30,34 @@ pub enum UpdatePhase {
     Failed,
 }
 
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum UpdateFailureStage {
+    Manifest,
+    Download,
+    Verification,
+    Preparation,
+    Installation,
+    Unknown,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum UpdateFailureKind {
+    Configuration,
+    Connection,
+    Timeout,
+    HttpResponse,
+    Authentication,
+    InvalidMetadata,
+    UnsupportedPlatform,
+    ManifestUnavailable,
+    Signature,
+    Transport,
+    Other,
+}
+
+
 #[derive(Clone, Serialize)]
 pub struct UpdateStatus {
     pub phase: UpdatePhase,
@@ -39,6 +67,10 @@ pub struct UpdateStatus {
     pub received: u64,
     pub total: Option<u64>,
     pub error: Option<String>,
+    pub failure_stage: Option<UpdateFailureStage>,
+    pub failure_kind: Option<UpdateFailureKind>,
+    pub http_status: Option<u16>,
+    pub server_origin: Option<String>,
     pub ready: bool,
 }
 
@@ -67,6 +99,10 @@ impl NativeUpdates {
                 received: 0,
                 total: None,
                 error: None,
+                failure_stage: None,
+                failure_kind: None,
+                http_status: None,
+                server_origin: None,
                 ready: false,
             },
             update: None,
@@ -95,6 +131,9 @@ impl NativeUpdates {
         inner.busy = true;
         inner.status.phase = phase;
         inner.status.error = None;
+        inner.status.failure_stage = None;
+        inner.status.failure_kind = None;
+        inner.status.http_status = None;
         Ok(())
     }
 
@@ -102,10 +141,30 @@ impl NativeUpdates {
         self.mutate(|inner| {
             inner.busy = false;
             if let Err(error) = result {
+                inner.status.failure_stage = Some(match inner.status.phase {
+                    UpdatePhase::Checking => UpdateFailureStage::Manifest,
+                    UpdatePhase::Downloading => UpdateFailureStage::Download,
+                    UpdatePhase::Verifying => UpdateFailureStage::Verification,
+                    UpdatePhase::Preparing => UpdateFailureStage::Preparation,
+                    UpdatePhase::Installing => UpdateFailureStage::Installation,
+                    _ => UpdateFailureStage::Unknown,
+                });
                 inner.status.phase = UpdatePhase::Failed;
                 inner.status.error = Some(error);
             }
         });
+    }
+
+    fn plugin_failure(&self, error: tauri_plugin_updater::Error) -> String {
+        let (kind, http_status) = classify_plugin_error(&error);
+        self.mutate(|inner| {
+            inner.status.failure_kind = Some(kind);
+            inner.status.http_status = http_status;
+        });
+        match error {
+            tauri_plugin_updater::Error::Reqwest(error) => error.without_url().to_string(),
+            other => other.to_string(),
+        }
     }
 
     async fn check(&self, app: AppHandle) -> Result<(), String> {
@@ -117,16 +176,20 @@ impl NativeUpdates {
             });
             return Ok(());
         };
-        let endpoint = https_url(&endpoint).map_err(|e| e.to_string())?;
+        let endpoint = https_url(&endpoint).map_err(|error| {
+            self.mutate(|inner| inner.status.failure_kind = Some(UpdateFailureKind::Configuration));
+            error.to_string()
+        })?;
+        self.mutate(|inner| inner.status.server_origin = Some(endpoint.origin().ascii_serialization()));
         let updater = app
             .updater_builder()
             .endpoints(vec![endpoint])
-            .map_err(|e| e.to_string())?
+            .map_err(|error| self.plugin_failure(error))?
             .pubkey(pubkey)
             .timeout(Duration::from_secs(30))
             .build()
-            .map_err(|e| e.to_string())?;
-        let update = updater.check().await.map_err(|e| e.to_string())?;
+            .map_err(|error| self.plugin_failure(error))?;
+        let update = updater.check().await.map_err(|error| self.plugin_failure(error))?;
         if let Some(update) = &update {
             https_url(update.download_url.as_str()).map_err(|e| e.to_string())?;
         }
@@ -182,7 +245,7 @@ impl NativeUpdates {
             move || verifying.mutate(|inner| inner.status.phase = UpdatePhase::Verifying),
         );
         let bytes = tokio::select! {
-            result = download => result.map_err(|e| e.to_string())?,
+            result = download => result.map_err(|error| self.plugin_failure(error))?,
             _ = too_large.notified() => return Err("The update exceeds the maximum supported installer size".into()),
         };
         self.mutate(|inner| {
@@ -250,6 +313,31 @@ impl NativeUpdates {
             app.state::<Shutdown>().end_install();
         }
         result
+    }
+}
+
+fn classify_plugin_error(error: &tauri_plugin_updater::Error) -> (UpdateFailureKind, Option<u16>) {
+    use tauri_plugin_updater::Error;
+    use UpdateFailureKind as Kind;
+    match error {
+        Error::EmptyEndpoints | Error::UrlParse(_) | Error::InsecureTransportProtocol => (Kind::Configuration, None),
+        Error::Reqwest(error) => {
+            if error.is_timeout() { return (Kind::Timeout, None); }
+            if error.is_connect() { return (Kind::Connection, None); }
+            if let Some(status) = error.status() {
+                let code = status.as_u16();
+                return (if matches!(code, 401 | 403) { Kind::Authentication } else { Kind::HttpResponse }, Some(code));
+            }
+            if error.is_decode() { return (Kind::InvalidMetadata, None); }
+            (Kind::Transport, None)
+        }
+        Error::ReleaseNotFound => (Kind::ManifestUnavailable, None),
+        Error::Serialization(_) | Error::Semver(_) | Error::InvalidUpdaterFormat => (Kind::InvalidMetadata, None),
+        Error::UnsupportedArch | Error::UnsupportedOs | Error::TargetNotFound(_) | Error::TargetsNotFound(_) => (Kind::UnsupportedPlatform, None),
+        Error::AuthenticationFailed => (Kind::Authentication, None),
+        Error::Minisign(_) | Error::Base64(_) | Error::SignatureUtf8(_) | Error::SignedVersionMismatch { .. } | Error::MissingSignedVersion => (Kind::Signature, None),
+        Error::Network(_) => (Kind::Transport, None),
+        _ => (Kind::Other, None),
     }
 }
 
@@ -334,6 +422,10 @@ mod tests {
                 received: 0,
                 total: None,
                 error: None,
+                failure_stage: None,
+                failure_kind: None,
+                http_status: None,
+                server_origin: None,
                 ready: false,
             },
             update: None,
@@ -354,6 +446,13 @@ mod tests {
         assert!(!inner.busy);
         assert_eq!(inner.status.phase, UpdatePhase::Failed);
         assert_eq!(inner.status.error.as_deref(), Some("offline"));
+        assert_eq!(inner.status.failure_stage, Some(UpdateFailureStage::Manifest));
+    }
+
+    #[test]
+    fn ambiguous_manifest_failure_is_not_reported_as_connection_failure() {
+        assert_eq!(classify_plugin_error(&tauri_plugin_updater::Error::ReleaseNotFound), (UpdateFailureKind::ManifestUnavailable, None));
+        assert_eq!(classify_plugin_error(&tauri_plugin_updater::Error::UnsupportedOs), (UpdateFailureKind::UnsupportedPlatform, None));
     }
 
     #[test]

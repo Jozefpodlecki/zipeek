@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 
 use catalog::{ModelPack, ModelSlot};
+use zipeek_ai_server::local_model::{ModelOrigin, ModelResolutionError, ModelResolver, ResolvedModel};
 use error::{DownloadError, Result};
 
 #[derive(Clone, Copy, Default, Debug, Serialize, PartialEq, Eq)]
@@ -56,8 +57,17 @@ enum Selection {
 
 #[derive(Serialize)]
 pub struct ModelOverview {
+    pub ai_resolution: AiModelResolution,
     pub packs: Vec<ModelView>,
     pub selections: HashMap<ModelSlot, String>,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum AiModelResolution {
+    Detected { path: PathBuf, origin: ModelOrigin },
+    Missing,
+    Invalid { message: String },
 }
 
 #[derive(Clone)]
@@ -168,6 +178,29 @@ impl NativeDownloads {
         })
     }
 
+    fn resolve_ai(&self, selection: Option<&Selection>) -> std::result::Result<ResolvedModel, DownloadError> {
+        let explicit = match selection {
+            Some(Selection::Managed { id }) => {
+                let pack = self.pack(id)?;
+                if pack.slot != ModelSlot::Ai { return Err(DownloadError::Invalid("Model selection service mismatch".into())); }
+                Some((self.installed(&pack).join(&pack.entry), ModelOrigin::Managed))
+            }
+            Some(Selection::External { path }) => Some((path.clone(), ModelOrigin::External)),
+            None => None,
+        };
+        ModelResolver::resolve(explicit).map_err(|error| DownloadError::Invalid(error.to_string()))
+    }
+
+    fn ai_overview(&self, selection: Option<&Selection>) -> AiModelResolution {
+        if selection.is_none() && matches!(ModelResolver::resolve(None), Err(ModelResolutionError::Missing)) {
+            return AiModelResolution::Missing;
+        }
+        match self.resolve_ai(selection) {
+            Ok(model) => AiModelResolution::Detected { path: model.path.into_path(), origin: model.origin },
+            Err(error) => AiModelResolution::Invalid { message: error.to_string() },
+        }
+    }
+
     pub fn overview(&self) -> Result<ModelOverview> {
         let selections = self.read_selections()?;
         let mut labels = HashMap::new();
@@ -206,6 +239,7 @@ impl NativeDownloads {
             });
         }
         Ok(ModelOverview {
+            ai_resolution: self.ai_overview(selections.get(&ModelSlot::Ai)),
             packs,
             selections: labels,
         })
@@ -404,6 +438,11 @@ impl NativeDownloads {
             };
             result.insert(slot.variable().to_owned(), path);
         }
+        if service == "ai" {
+            let selections = self.read_selections()?;
+            let resolved = self.resolve_ai(selections.get(&ModelSlot::Ai))?;
+            result.insert(ModelSlot::Ai.variable().to_owned(), resolved.path.into_path());
+        }
         Ok(result)
     }
 
@@ -476,17 +515,9 @@ fn validate_external(slot: ModelSlot, path: &Path) -> Result<()> {
             }
         }
         ModelSlot::Ai => {
-            if path.extension().and_then(|s| s.to_str()) != Some("gguf")
-                || storage::regular(path)?.unwrap_or(0) < 4
-            {
-                return Err(DownloadError::Invalid("Select a GGUF model file".into()));
-            }
-            use std::io::Read;
-            let mut magic = [0u8; 4];
-            fs::File::open(path)?.read_exact(&mut magic)?;
-            if &magic != b"GGUF" {
-                return Err(DownloadError::Invalid("Invalid GGUF model header".into()));
-            }
+            if storage::regular(path)?.is_none() { return Err(DownloadError::Invalid("Select a GGUF model file".into())); }
+            zipeek_ai_server::local_model::ModelPath::new(path.to_owned())
+                .map_err(|error| DownloadError::Invalid(error.to_string()))?;
         }
         ModelSlot::Tts | ModelSlot::Stt => {
             if path.file_name().and_then(|s| s.to_str()) != Some("model.safetensors")
@@ -579,4 +610,22 @@ pub async fn model_choose_existing(
     })
     .await
     .map_err(|e| DownloadError::Io(e.to_string()))?
+}
+
+#[tauri::command]
+pub async fn reveal_ai_model(downloads: State<'_, NativeDownloads>) -> Result<()> {
+    let downloads = downloads.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let selections = downloads.read_selections()?;
+        let model = downloads.resolve_ai(selections.get(&ModelSlot::Ai))?;
+        let path = model.path.as_path();
+        use std::process::Command;
+        #[cfg(target_os = "windows")]
+        let result = Command::new("explorer.exe").arg("/select,").arg(path).spawn();
+        #[cfg(target_os = "macos")]
+        let result = Command::new("open").arg("-R").arg(path).spawn();
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+        let result = Command::new("xdg-open").arg(path.parent().ok_or_else(|| DownloadError::Invalid("Model directory unavailable".into()))?).spawn();
+        result.map(|_| ()).map_err(|error| DownloadError::Io(error.to_string()))
+    }).await.map_err(|error| DownloadError::Io(error.to_string()))?
 }
