@@ -11,8 +11,7 @@ Zipeek uses a consistent violet visual system, accessible controls, and a Chines
 - [Screenshot-based review](references/ui-screenshot-review.md): approved changes derived from the working application.
 - [Landing page](pages/landing-page.md) and [Browse](pages/ux-browse.md): individual screen contracts.
 
-## Development diagnostics (R715 WIP)
-
+## Development diagnostics
 Overview groups build, preferences, appearance, AI configuration and runtime details. The Storage tab combines browser-origin storage estimates and localStorage diagnostics with native personal database details or browser OPFS inspection. Refresh actions use accessible icon buttons and loading states. Raw user-agent text is expandable; navigation icons inherit the active palette. Origin quota is not physical disk capacity.
 
 ## Practice presentation
@@ -25,7 +24,7 @@ Sentence Builder provides drag-to-reorder tiles with a keyboard-accessible alter
 
 The global header omits active page and exercise titles where these merely repeat context. The long dragon-shaped indicator represents persisted pedagogical evidence, not a plain exercise completion score. A dedicated Practice shell supplies consistent feedback and navigation without forcing different gameplay layouts into one component.
 
-The earlier dated UX compilation is retained only in [historical UX notes](../archive-history/audits/UX.md).
+The earlier dated UX compilation is retained only in historical UX notes.
 
 For the approved Statistics 2.0 design, including the deterministic sample-data preview and the separate production evidence gate, see [Statistics product and interaction design](pages/learning-statistics-preview.md).
 
@@ -36,14 +35,11 @@ Approved 2026-11-27: place the icon-only Back action at the left of the four-ste
 
 Approved 2026-11-28: Practice Setup automatically discovers a loaded text model from the managed local AI endpoint when no text model is configured and the original external-provider default is unchanged. Do not replace a user-selected external endpoint or model. Retry discovery while Setup remains open. Continue to require a generation-capable image backend; a healthy preview-only image server is insufficient.
 
-## Sentence exercise typography (R716 WIP)
-
+## Sentence exercise typography
 Settings > Exercises contains Hanzi text size (Small, Normal, Large, Extra large) with a live sentence and tile preview. Apply it to Chinese prompts and tiles in sentence Practice without resizing dictionary entries, English words or navigation. Pinyin visibility is an independent exercise configuration setting. Transform Sentence uses the existing translation drop zone and word bank with icon-only undo/reset/check actions, theme-neutral feedback and keyboard reordering.
 
-## Learning settings (R723)
-
+## Learning settings
 General controls opt-in and automatic header animal visibility. Progression exposes existing assessment and replay settings; Review selects the evidence shown in Statistics. Data provides icon-only database export and confirmed progress reset. Keep statistics out of these panels; do not expose unimplemented mastery or scheduling controls.
 
-## Application notifications (R726 WIP)
-
+## Application notifications
 Notifications use active palette surfaces and borders, severity icons, and a compact stack separate from saved practice. Entry/exit transitions fade and shift subtly, with reduced-motion overrides. Warnings and exports have longer lifetimes than routine success messages; errors persist until dismissed. Desktop query export notifications show the actual file path and allow reveal/copy. CSV and JSON share a download icon with a format label. Browser notifications confirm download initiation only.

@@ -30,6 +30,6 @@ Zipeek helps learners study Chinese vocabulary, Hanzi, pronunciation, grammar an
 
 ## State and verification
 
-The browser stores learner-local data separately from the packaged dictionary and optional AI services. An application route, drafted feature or test file alone does not establish successful behavior. Consult [current verification](../project-management/current.md), [open tasks](../project-management/tasks.md), [issues](../issues/OPEN.md) and the [E2E matrix](../testing-quality/e2e/e2e-requirements-matrix.md).
+The browser stores learner-local data separately from the packaged dictionary and optional AI services. An application route, drafted feature or test file alone does not establish successful behavior. Consult [current verification](../project-management/current.md), [Current state](../project-management/current.md), [issues](../issues/OPEN.md) and the [E2E matrix](../testing-quality/e2e/e2e-requirements-matrix.md).
 
-Historical implementation chronicles are preserved in [archived product source](../archive-history/audits/superseded-maintained/product-ux--product-source.md) and are not requirements.
+Historical implementation chronicles are preserved in archived product source and are not requirements.

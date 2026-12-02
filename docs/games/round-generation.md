@@ -356,4 +356,4 @@ tracks this future policy. Current v1 implementation still applies the
 right-label-only rules above; no selection, draw-order or canonical encoding
 was changed by A53. Before altering the builder, present the replay impact and
 obtain explicit format/compatibility approval required by AGENTS. Do not merge
-source reading identities. See [FUTURE](../archive-history/audits/FUTURE.md#matching-feedback-and-ambiguous-entries).
+source reading identities. See FUTURE.

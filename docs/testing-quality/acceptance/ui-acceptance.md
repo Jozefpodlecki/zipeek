@@ -1,6 +1,6 @@
 # UI feature acceptance - Cloud Match, CSS, Write Hanzi
 
-This document consolidates the current non-crossword UI checks. Previous release-specific checklists are superseded; versioned evidence remains in [Release history](../../archive-history/RELEASE_HISTORY.md).
+This document consolidates the current non-crossword UI checks. Previous release-specific checklists are superseded; versioned evidence remains in Release history.
 
 ## Cloud Match
 
@@ -27,7 +27,7 @@ This document consolidates the current non-crossword UI checks. Previous release
 
 ## Verification
 
-Run `cargo make release-check` and the focused Rust/web tests appropriate to the change. Check behavior in Chrome with real browser data. Node source-contract successes are not build proof. Historical test counts and known missing gates are documented in [Release history](../../archive-history/RELEASE_HISTORY.md).
+Run `cargo make release-check` and the focused Rust/web tests appropriate to the change. Check behavior in Chrome with real browser data. Node source-contract successes are not build proof. Historical test counts and known missing gates are documented in Release history.
 
 ## Practice setupacceptance)
 
@@ -36,7 +36,3 @@ Run `cargo make release-check` and the focused Rust/web tests appropriate to the
 3. In Categories & filters, confirm suggestions load before typing, filter immediately, prevent stale response overwrite, and allow selection/removal. With dictionary unavailable, no fabricated category options should appear.
 4. Review the Summary icons, HSK and category chips, Word Set alternative, chosen session mode, and truthful practice-only limitations. Test zero and multiple selected filters.
 5. Verify initial and per-session loading statuses, screen-reader announcements, light/dark contrast and `prefers-reduced-motion`; confirm no Animato transition is being claimed for this release.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/testing-quality-acceptance-ui-acceptance.md). Dated implementation claims in that snapshot are not current build or browser verification.

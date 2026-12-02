@@ -36,17 +36,13 @@ Rust browser suites for Settings, font persistence, Debug and panel navigation e
 
 Add verified portable history export/import, retention policy, schema migrations, user-data deletion integration, concurrency and quota recovery coverage before the personal database is considered fully production-ready. See [learning evidence](learning-evidence.md).
 
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/learning-practice-practice-settings-workspace.md). Dated implementation claims in that snapshot are not current build or browser verification.
-
-## R596 Learning Data clarity checkpoint
+## Learning Data clarity checkpoint
 
 The current settings UI displays the persisted `learning_history_enabled` preference as Practice history saving: On, Off or Unavailable. This preference is not a pedagogy-analysis enablement switch. A separate Pedagogical assessment status explicitly says the analysis is not connected to saved Practice evidence. The worker check remains a one-shot availability diagnostic under Technical diagnostics and cannot record or award proficiency. Backup/restore and deletion are grouped under collapsed sections, with separate history inspection and irreversible-history confirmation. Source changes are unverified by Rust/WASM/Chrome.
 
 The approved long evidence-driven dragon in `docs/product-ux/foundation/header-and-dragon.md` is still open. Current `AppShell` uses a small conditional SVG and redundant centered route title; this does not satisfy the artwork or authoritative evidence contract.
 
-## R600 Learning controls and ownership
+## Learning controls and ownership
 
 The Settings > Learning page is limited to the persisted Practice recording preference, the current absence of authoritative pedagogical assessment, personal data backup/restore, deletion, and technical diagnostics. Counts, summaries, and activity history inspection belong to Statistics rather than Settings.
 

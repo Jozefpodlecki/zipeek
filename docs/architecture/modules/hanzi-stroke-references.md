@@ -17,20 +17,15 @@ This is geometric guided tracing against canonical data, not optical recognition
 The generated dictionary owns stroke geometry. The pinned index and original Arphic licence live in `crates/zipeek-db-gen/data/hanzi-writer-source/`. From the workspace root:
 
 ```text
-cargo make prepare-hanzi
 cargo make db-generate
 ```
 
-Preparation acquires the pinned Git commit and tree into a bare repository (`cache.git`), checks object presence without lazy fetch, and fetches only missing indexed blobs in bounded batches. The generator streams the verified blob bytes directly into Rust, validates paths and medians, and inserts bounded batches within one DuckDB transaction. No checkout, extracted character JSON, aggregate bundle, web JSON download or new dependency is required. The cache is excluded from source snapshots; the index and licence are included. A warmed cache supports offline database regeneration. The original geometry, provenance and independent character inventory are unchanged. See [regeneration](../../dictionary-data/schema/regeneration.md) for failure recovery and verification.
+Database generation acquires the pinned Git commit and tree into a bare repository (`cache.git`), checks object presence without lazy fetch, and fetches only missing indexed blobs in bounded batches with fetch negotiation disabled. `cargo make prepare-hanzi` is an optional prefetch and verification command, not a prerequisite. The generator streams and verifies blob bytes directly in Rust, validates paths and medians, and inserts bounded batches within one DuckDB transaction. No checkout, extracted character JSON, aggregate bundle, web JSON download or new dependency is required. The cache is excluded from source snapshots; the index and licence are included. A warmed cache supports offline database regeneration. The original geometry, provenance and independent character inventory are unchanged. See [regeneration](../../dictionary-data/schema/regeneration.md) for failure recovery and verification.
 
 The runtime queries the packaged read-only dictionary rather than a third-party CDN or aggregate JSON asset. Without valid reference data, handwriting acceptance is disabled.
 
 ## Verification
 
-Run `cargo test --locked -p zipeek-hanzi-writing`, `cargo check --locked -p zipeek-web --target wasm32-unknown-unknown`, and `cargo test --locked -p zipeek-e2e --test writing_interactions -- --nocapture` on Windows, after preparing the relevant assets. Inspect stroke orientation and pointer behavior in Chrome. The new E2E scenario also verifies the unavailable-data state if no assets were packaged.
+Run `cargo test -p zipeek-hanzi-writing`, `cargo check -p zipeek-web --target wasm32-unknown-unknown`, and `cargo test -p zipeek-e2e --test writing_interactions -- --nocapture` on Windows, after preparing the relevant assets. Inspect stroke orientation and pointer behavior in Chrome. The new E2E scenario also verifies the unavailable-data state if no assets were packaged.
 
 Pure Rust regression tests cover near-correct curves, reverse direction, translated strokes, truncated strokes, unrelated curvature, stroke order, undo, and reset. Browser and real-device calibration is outstanding.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/architecture-modules-hanzi-stroke-references.md). Dated implementation claims in that snapshot are not current build or browser verification.

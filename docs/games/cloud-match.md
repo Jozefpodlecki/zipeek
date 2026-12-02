@@ -14,6 +14,6 @@ Cloud Match is a Chinese vocabulary matching game. Its presentation uses legible
 
 ## Implementation boundary
 
-Actual movement algorithms, match semantics and selected game settings must be verified in the game source before refactoring. See [games source audit](games-source-audit.md), [learning evidence](../learning-practice/practice/learning-evidence.md), and [testing](../testing-quality/acceptance/testing.md).
+Actual movement algorithms, match semantics and selected game settings must be verified in the game source before refactoring. See [Current specification](round-generation.md), [learning evidence](../learning-practice/practice/learning-evidence.md), and [testing](../testing-quality/acceptance/testing.md).
 
-Historical source observations and prior visual experiments are preserved in [Cloud Match implementation history](../archive-history/audits/superseded-maintained/games--cloud-match-source.md).
+Historical source observations and prior visual experiments are preserved in Cloud Match implementation history.

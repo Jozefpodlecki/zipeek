@@ -16,3 +16,6 @@
 crates/zipeek-web/static/hanzi-*.duckdb.gz filter=lfs diff=lfs merge=lfs -text
 
 /crates/zipeek-db-gen/data/cjk-decomposition/** -text
+
+/crates/zipeek-db-gen/data/hanzi-writer-source/source.json -text
+/crates/zipeek-db-gen/data/hanzi-writer-source/ARPHICPL.TXT -text

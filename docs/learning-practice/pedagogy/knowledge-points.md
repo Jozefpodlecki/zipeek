@@ -1,5 +1,4 @@
-# Knowledge Points (R608 approved scoring model)
-
+# Knowledge Points
 **Status:** Product rules approved on 2026-11-22; R612 extends the standalone pure-Rust scoring-core candidate, not connected to live Practice, AI, persistence or Statistics. Cargo compilation/tests are unverified in this environment.
 
 ## Canonical catalogue and access

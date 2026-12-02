@@ -37,27 +37,24 @@ Use a single scrollable column without decorative filler, in this order:
 
 Do not add audio, example sentences or stroke order to setup.
 
-## Current Practice Summary launch UI (2026-11-30)
-
+## Current Practice Summary launch UI
 The Summary step shows compact, editable exercise rows (format and substantive options), a compact vocabulary selection, and session length controls. Default matching column order and implementation-detail labels do not appear. Profile saving is optional and collapsed by default, with feedback preserved. Start practice keeps Summary visible while preparing the session, animates out after successful creation, and animates the practice entry using the existing Animato stage system. Honor reduced motion.
 
 ## Active exercise generation failure
 
 The preparing and failure states occupy the same centered card with a stable minimum height. The session exit X belongs inside the card. A failed generation offers an icon-only Refresh/Retry action with accessible name and tooltip `Retry`; no change-selection action, user-visible generation-attempt counter, or fixed three-attempt retry cap is present. Keep diagnostic details available without putting attempt numbers in the main UI. The Ink progress crane uses a wide illustration and a horizontal progress frame.
 
-## R711 Practice skill navigation and translation controls (2026-12-01)
-
+## Practice skill navigation and translation controls
 The Exercises step uses skill category tabs in place of the former top-level Choose button. Categories filter the visible exercise cards without changing the selected exercise set; Configure remains available beside the categories.
 
 Sentence Translation uses a shared reorderable word bank in its compact presentation. No visible "Word bank" heading, instructional drag sentence or "Chinese sentence with configurable pinyin" label appears. A checked Show pinyin option displays tone-marked pinyin immediately below Chinese source text, never below an English source prompt. Clear/Cancel and Check answer are accessible icon buttons. The exercise exit X is inside the stable centered card.
 
 Ink Minimal uses a compact 3:1 transparent horizontal crane with plum-blossom embellishments and the existing progress reveal.
 
-## Sentence Translation boundary-word assistance (2026-12-01)
-
+## Sentence Translation boundary-word assistance
 The learner may enable **Highlight first and last words** only in Practice > Exercises > Configure > Sentence Translation. It is off by default and saved per Sentence Translation exercise configuration when the Practice session is created. The active exercise contains no hint toggle, extra start/end labels, or persistent legend. The first correct word receives `bg-accent-soft` with a brand-action outline; the last correct word uses a lighter brand-action tint and a dashed outline. All colors come from the active theme, including Ink Minimal and dark mode. Normal tiles remain neutral. One-word answers expose both hints to assistive technology. Hinted tiles keep their treatment when moved into the answer. No solution positions or first/last flags may appear in the rendered DOM as `data-*` attributes.
 
 
-## R720 configuration refinements
+## configuration refinements
 
 Compact shared controls use theme tokens and Tailwind utilities. Grammar selection uses a bounded search overlay, without curriculum filtering. Supported exercise-specific settings and limitations are recorded in the R720 release notes.

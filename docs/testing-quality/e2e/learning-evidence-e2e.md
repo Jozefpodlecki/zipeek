@@ -45,8 +45,7 @@ Use the approved [Courses spec](../../learning-practice/courses/courses-mosaic.m
 
 Tests should live in the Rust E2E harness (not a new Node server), reuse the shared page objects, and isolate fixtures per scenario. Do not advance the real machine clock, bypass the actual Practice/storage flow by directly writing mastered flags, or call a simulation-only Stats URL in production. A passing test must verify results *from the personal DuckDB and public UI* and must report whether real microphone/acoustic scoring was exercised or simulated.
 
-## full-run harness checkpoint (2026-11-12)
-
+## full-run harness checkpoint
 Two explicit Rust/Thirtyfour suites now exist: `full_run_standard` and `full_run_pedagogical`. Both use a seed from `ZIPEEK_E2E_SEED` (default `20261112`), a hard execution budget from `ZIPEEK_E2E_MAX_MINUTES` (default 60, valid 1-120), a clean landing/onboarding choice, and mandatory PNG screenshots with a JSONL screenshot manifest. The standard run captures the complete route itinerary and five seeded exercise *entry* views; the pedagogical run captures the course/practice/writing/game/Stats itinerary. Both verify persisted opt-in selection. A route visit is never reported as an answered exercise, completed session, or acquired Hanzi.
 
 These suites have `#[ignore]` and are deliberately **non-passing** when invoked explicitly: the standard variant records the missing five scored rounds, word-set editing and AI practice finish gates; the pedagogical variant records the missing independently validated recognition producer, consent-gated personal DuckDB journal, worker verified readback, browser clock injection, and 90%-HSK Golden Dragon award. They emit `full-run-prerequisites.txt` and existing harness failure artifacts. Until these gates are implemented, do not remove `#[ignore]` or assert these journeys passed.
@@ -61,7 +60,3 @@ cargo make e2e-full-pedagogical
 ```
 
 `zipeek-pedagogy::RecognitionClock` abstracts the projection's as-of timestamp; the E2E-only `SimulatedClock` advances monotonically by 86,400,000 ms/day and has unit tests for seven-day spacing. This does **not** yet inject virtual timestamps into the browser's practice and persistence pipeline. Production exposes no simulated-time control or unlock endpoint. Simulated time will be meaningful to the full run only after the same clock is used to timestamp real scored evidence through the approved pipeline.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/testing-quality-e2e-learning-evidence-e2e.md). Dated implementation claims in that snapshot are not current build or browser verification.

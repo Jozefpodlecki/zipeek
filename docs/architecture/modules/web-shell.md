@@ -1,6 +1,6 @@
 # Web shell and startup boundaries
 
-This page describes the checked-in Rust/Yew implementation. Approved changes that have not been implemented are kept in [interface and platform policy](../../product-ux/foundation/interface-and-platform-policy.md), [visual review](../../product-ux/references/ui-screenshot-review.md) and [tasks](../../project-management/tasks.md).
+This page describes the checked-in Rust/Yew implementation. Approved changes that have not been implemented are kept in [interface and platform policy](../../product-ux/foundation/interface-and-platform-policy.md), [visual review](../../product-ux/references/ui-screenshot-review.md) and [Current state](../../project-management/current.md).
 
 ## Bootstrap and theme
 
@@ -21,7 +21,3 @@ This page describes the checked-in Rust/Yew implementation. Approved changes tha
 ## Deployment and verification
 
 The hash router runs at local root and the hosted `/zipeek/` prefix. Static source checks establish file wiring, not successful boot, database loading, browser storage persistence or layout. Verify relevant startup and navigation journeys at both base paths with an actual build and browser test.
-
-## Source provenance
-
-Older descriptions are preserved in [historical architecture audits](../../archive-history/audits/SOURCE_RECONCILIATION.md) and release history. They do not establish current runtime acceptance.

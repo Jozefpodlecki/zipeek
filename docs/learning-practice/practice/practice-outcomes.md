@@ -2,7 +2,7 @@
 
 ## Authority and implementation boundary
 
-This document states approved target behavior. It does not assert that the current application implements or passes every requirement. Individual implementation and verification gaps are recorded in [open tasks](../../project-management/tasks.md) and the [issue library](../../issues/OPEN.md).
+This document states approved target behavior. It does not assert that the current application implements or passes every requirement. Individual implementation and verification gaps are recorded in [Current state](../../project-management/current.md) and the [issue library](../../issues/OPEN.md).
 
 ## Exercise verdicts
 
@@ -45,6 +45,6 @@ Word mosaics is an interactive Chinese-to-meaning matching exercise. This sectio
 
 An actual browser run is required to verify timings, semantic hints, screen-reader announcements, input handling, persistence and result scoring. Screenshot evidence of the current generic message does not establish that these requirements are implemented.
 
-## R704 typed-outcome integration status
+## typed-outcome integration status
 
 The persisted `ExerciseOutcome::Assessed(ExerciseAssessment)` shape now supports explicit `Correct`, `PartiallyCorrect` and `Incorrect` verdicts, cumulative attempts/mistakes/hints and an assistance flag. `Completed` remains unassessed, and old `Scored { earned, possible }` values remain readable for existing saved sessions. The session summary uses verdict bars based only on assessed outcomes, with completed-but-unassessed outcomes reported separately rather than classified as correct. Binary generated evaluators supply a minimum one-attempt assessment; they cannot infer partial correctness, prior retries or hint use. Migrating every exercise to report full evidence remains outstanding and requires actual evaluator integration and browser acceptance.

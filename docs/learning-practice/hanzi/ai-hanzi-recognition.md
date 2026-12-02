@@ -22,13 +22,13 @@ Provide Listen when the existing Mandarin audio service is available, Open in Di
 
 Do **not** persist recognition history, source images or recognition results. Keep input and candidates only in the current interaction state; release them on Clear, navigation or unmount. Never upload automatically. No image data belongs in analytics, saved profiles or crash logs. Respect configured service privacy disclosures and browser permissions. See [AI service architecture](../../architecture/modules/ai-client.md) and [acceptance](../../testing-quality/acceptance/approved-behavior-acceptance.md).
 
-## R532 implementation status
+## implementation status
 
 The initial route and single workspace are authored in `zipeek-web/src/pages/learning/recognize_hanzi.rs` and `recognition_workspace.js`. Drawing, Undo, Clear, focus-scoped image paste, PNG/JPEG/WebP upload, explicit submission, temporary results, a small strictly validated candidate list, local dictionary matching and existing Word Set/audio/writing actions are wired. The AI call sends an image URL data payload to the configured chat-completions endpoint only on button activation. Stale responses cannot update the page after another input event, Clear or unmount; the native browser request may continue because the WASM HTTP client has no explicit abort interface.
 
 Unverified requirements: actual vision-capable model discovery, service-capability gating beyond requiring a configured model, cross-browser clipboard support, detailed candidate quality, cropped/whitespace optimized inputs, live source-image privacy audit and Chrome accessibility. No recognition history or source images are deliberately persisted. This is an unverified WIP implementation, not finished acceptance.
 
-## R536 interface review
+## interface review
 
 Recognition input now occupies a compact, centred canvas card with a single main
 Recognize action. The Word Set picker is removed from the empty recognition workspace;
@@ -37,15 +37,15 @@ The provider response parser accepts strictly fenced JSON in addition to raw JSO
 but continues to reject invalid or non-Hanzi candidates. Browser recognition quality
 and visual UX still require actual acceptance screenshots and tests.
 
-## R537 theme and failure-diagnostic corrections
+## theme and failure-diagnostic corrections
 
 The drawing surface uses the active application surface and ink colors in light, dark and System modes, including when the appearance changes while a workspace is mounted. The canvas must remain compact enough for a standard desktop viewport while allowing the page to scroll normally when candidate results extend beyond the viewport. Error feedback must distinguish malformed JSON from invalid Hanzi, empty candidates and upstream request failures. Log only bounded structural response information such as response length, parsing location and classification; never log the submitted image, raw model text, credentials or character candidates.
 
-## R539 interface redesign
+## interface redesign
 
 The current source presents a responsive two-column writing-and-action workspace on wide viewports, a stacked layout on narrow screens, and candidate cards below. The canvas keeps the active theme surface and ink, and empty/input/error states are contextual. Undo is available only for editable strokes, Clear only for content, and recognition only after content is present and a model is configured. No history is saved. This update has not been visually accepted in Chrome or on mobile.
 
-## R550 responsive results layout
+## responsive results layout
 
 On desktop the writing workspace and candidate results share a two-column layout, with the canvas occupying roughly three-fifths of the available width. The writing workspace remains visible during candidate inspection. Results have their own bounded vertical scroll region on large viewports; do not put scroll containers inside individual cards. On narrow screens the canvas comes first, followed by the candidate list, and successful recognition scrolls the results into view. The initial empty results panel stays quiet without repetitive instructions or fabricated candidate data. A visible busy indicator and accessible results announcement appear only when relevant. The page preserves normal mobile scrolling, theme support, and existing dictionary/Word Set actions. The implementation has not yet passed browser visual acceptance.
 
@@ -55,7 +55,7 @@ Use a single concise JSON-only recognition contract with a bounded output budget
 
 On desktop, align drawing and suggestions panels in one grid row and keep candidate suggestions concise. Each row includes the candidate, local dictionary pinyin/meaning when available, and accessible actions for listening, dictionary, writing and Word Sets. Keep an ordinary page flow on mobile. Do not repeat the same controls as large text-only action rows.
 
-## R711 dual-engine recognition (2026-12-01, unverified WIP)
+## dual-engine recognition (2026-12-01, unverified WIP)
 
 The Recognize Hanzi workspace has two explicit actions: primary **Recognize strokes**, for a stroke-only canvas drawing, and secondary **Recognize with AI**, for a drawing or uploaded image when an image-capable model is configured. The offline engine queries dictionary-owned stroke medians for nearby stroke counts, normalizes input/reference paths, resamples them by arclength and ranks candidates with a deterministic geometric distance. It does not require a native AI server, access the network or submit image pixels. The stroke matcher is a first-pass heuristic rather than a validated production-grade handwriting recognition model; candidate ranking must be tested against actual mouse, stylus and touch handwriting, and large-reference query latency measured in browser and desktop runtimes. Uploaded images and mixed image-plus-stroke input are not supported by this engine.
 

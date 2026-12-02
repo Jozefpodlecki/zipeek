@@ -15,7 +15,7 @@ pub enum GitObjectError {
     Command { operation: String, stderr: String },
     #[error("Invalid Git object protocol: {0}")]
     Protocol(String),
-    #[error("Hanzi Writer Git cache is missing at {0}; run cargo make prepare-hanzi")]
+    #[error("Hanzi Writer Git cache is missing at {0} after initialization")]
     MissingCache(PathBuf),
     #[error("Missing pinned Git object: {0}")]
     Missing(String),
@@ -114,7 +114,10 @@ impl GitObjectCache {
         println!("Hanzi Writer objects: {} cached, {} missing", ids.len() - missing.len(), missing.len());
         for batch in missing.chunks(512) {
             let mut command = self.command();
-            command.args(["fetch", "--no-tags", "--no-write-fetch-head", "--filter=blob:none", "origin", "--stdin"]);
+            command.args([
+                "-c", "fetch.negotiationAlgorithm=noop", "fetch", "--no-tags",
+                "--no-write-fetch-head", "--filter=blob:none", "origin", "--stdin",
+            ]);
             command.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::inherit());
             let mut child = command.spawn()?;
             let result = (|| -> io::Result<()> {

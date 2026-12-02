@@ -1,5 +1,4 @@
-# Knowledge scoring architecture (R612 WIP)
-
+# Knowledge scoring architecture
 The R608 Knowledge Points product rules are consolidated in [Knowledge Points](../../learning-practice/pedagogy/knowledge-points.md). The pure Rust candidate is `zipeek_pedagogy::knowledge`. It is not connected to live Practice, AI, storage or Statistics.
 
 | Module | Responsibility |
@@ -20,7 +19,7 @@ Polyphonic Hanzi requires `required_readings` to be supplied from the fixed cura
 
 R612 source review does not establish Cargo, WASM, Clippy, E2E or persistence acceptance. Run locked Rust tests and verification before promoting the candidate.
 
-## R612 validated evidence and Comeback core
+## validated evidence and Comeback core
 
 The pure `knowledge::evidence` module validates manifest-authorized targets, dimension compatibility, modality, independent demonstration, cue leakage, required reading keys and per-attempt target uniqueness before producing `AssessmentEvent` values. A manifest must be built from trusted exercise-generation metadata and the fixed catalogue; the standalone validator does not itself verify catalogue membership or certify semantic context equivalence.
 

@@ -20,4 +20,4 @@ The top panel owns navigation, Zipeek branding, the [long evidence-based dragon]
 
 Reduced-motion preference disables nonessential progress shimmers, tile movement and transition effects without removing state feedback. Themes, layout and status must be accessible even when motion is suppressed.
 
-See [platform policy](interface-and-platform-policy.md), [global UX](../ux.md) and [acceptance](../../testing-quality/acceptance/approved-behavior-acceptance.md). A prior dark-default theme contract is preserved in [historical source](../../archive-history/audits/superseded-maintained/product-ux--foundation--ux-appearance-source.md) only.
+See [platform policy](interface-and-platform-policy.md), [global UX](../ux.md) and [acceptance](../../testing-quality/acceptance/approved-behavior-acceptance.md). A prior dark-default theme contract is preserved in historical source only.

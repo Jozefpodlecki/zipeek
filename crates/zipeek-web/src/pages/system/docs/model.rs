@@ -22,12 +22,11 @@ pub(super) enum DocumentationSection {
     TestingQuality,
     BuildDeployment,
     ProjectManagement,
-    ArchiveHistory,
     Issues,
 }
 
 impl DocumentationSection {
-    const ORDER: [Self; 12] = [
+    const ORDER: [Self; 11] = [
         Self::GettingStarted,
         Self::ProductUx,
         Self::LearningPractice,
@@ -38,7 +37,6 @@ impl DocumentationSection {
         Self::TestingQuality,
         Self::BuildDeployment,
         Self::ProjectManagement,
-        Self::ArchiveHistory,
         Self::Issues,
     ];
 
@@ -54,7 +52,6 @@ impl DocumentationSection {
             Self::TestingQuality => "Testing & Quality",
             Self::BuildDeployment => "Build & Deployment",
             Self::ProjectManagement => "Project Management",
-            Self::ArchiveHistory => "Archive & History",
             Self::Issues => "Issues",
         }
     }
@@ -63,7 +60,6 @@ impl DocumentationSection {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum DocumentStatus {
     Maintained,
-    Historical,
     Internal,
 }
 
@@ -92,12 +88,7 @@ pub(super) fn display_name(value: &str) -> String {
 pub(super) fn document_metadata(path: &str) -> DocumentMetadata {
     use DocumentationSection as Section;
     let name = path.rsplit('/').next().unwrap_or(path);
-    let historical = path.starts_with("archive-history/");
-    let status = if historical {
-        DocumentStatus::Historical
-    } else {
-        DocumentStatus::Maintained
-    };
+    let status = DocumentStatus::Maintained;
     let section = if path == "README.md" || path.starts_with("getting-started/") {
         Section::GettingStarted
     } else if path.starts_with("product-ux/") {
@@ -118,8 +109,6 @@ pub(super) fn document_metadata(path: &str) -> DocumentMetadata {
         Section::BuildDeployment
     } else if path.starts_with("project-management/") {
         Section::ProjectManagement
-    } else if historical {
-        Section::ArchiveHistory
     } else if path.starts_with("issues/") {
         Section::Issues
     } else {
@@ -198,15 +187,6 @@ pub(super) fn document_metadata(path: &str) -> DocumentMetadata {
                 "Current work".into()
             }
         }
-        Section::ArchiveHistory => {
-            if path.starts_with("archive-history/completed/") {
-                "Completed records".into()
-            } else if path.starts_with("archive-history/audits/") {
-                "Historical audits".into()
-            } else {
-                "Release history".into()
-            }
-        }
     };
     let order = match name {
         "README.md" => 0,
@@ -219,9 +199,8 @@ pub(super) fn document_metadata(path: &str) -> DocumentMetadata {
         "db.md" => 10,
         "testing.md" => 10,
         "current.md" => 10,
-        "tasks.md" => 20,
+        "documentation-quality.md" => 20,
         "user-reported-issues.md" => 25,
-        "technical-debt.md" => 30,
         "release-naming.md" => 10,
         _ => 100,
     };
@@ -368,15 +347,11 @@ mod tests {
         );
         assert_eq!(topic("dictionary-data/schema/db.md"), "Database");
         assert_eq!(
-            category("archive-history/completed/2026-11-16.md"),
-            "Archive & History"
-        );
-        assert_eq!(
             category("learning-practice/hanzi/write-hanzi-activity.md"),
             "Learning & Practice"
         );
         assert_eq!(
-            category("project-management/tasks.md"),
+            category("project-management/documentation-quality.md"),
             "Project Management"
         );
         assert_eq!(category("issues/practice/ISS-005-example.md"), "Issues");
@@ -386,7 +361,11 @@ mod tests {
     #[test]
     fn search_ranks_document_titles_first() {
         let entries = vec![
-            entry("project-management/tasks.md", "Tasks", true),
+            entry(
+                "project-management/documentation-quality.md",
+                "Documentation maintenance",
+                true,
+            ),
             entry("project-management/current.md", "Current", true),
         ];
         let matches = group_entries(&entries, "searchable");
@@ -398,21 +377,26 @@ mod tests {
                 .sum::<usize>(),
             2
         );
-        let matching = group_entries(&entries, "tasks");
+        let matching = group_entries(&entries, "documentation maintenance");
         assert_eq!(
             matching["Project Management"]["Current work"][0].title,
-            "Tasks"
+            "Documentation maintenance"
         );
     }
 
     #[test]
     fn reading_order_uses_navigation_instead_of_input_order() {
         let entries = vec![
-            entry("project-management/tasks.md", "Tasks", true),
+            entry(
+                "project-management/documentation-quality.md",
+                "Documentation maintenance",
+                true,
+            ),
             entry("README.md", "Home", true),
             entry("logo.png", "Artwork", false),
         ];
-        let (previous, next) = reading_neighbours(&entries, "project-management/tasks.md");
+        let (previous, next) =
+            reading_neighbours(&entries, "project-management/documentation-quality.md");
         assert_eq!(previous.map(|entry| entry.path.as_str()), Some("README.md"));
         assert!(next.is_none());
     }
@@ -422,7 +406,10 @@ mod tests {
         assert_eq!(document_metadata("product-ux/product.md").order, 10);
         assert_eq!(document_metadata("product-ux/ux.md").order, 20);
         assert_eq!(document_metadata("project-management/current.md").order, 10);
-        assert_eq!(document_metadata("project-management/tasks.md").order, 20);
+        assert_eq!(
+            document_metadata("project-management/documentation-quality.md").order,
+            20
+        );
         assert_eq!(
             document_metadata("testing-quality/acceptance/testing.md").order,
             10
@@ -432,7 +419,11 @@ mod tests {
     #[test]
     fn section_order_is_curated() {
         let entries = [
-            entry("project-management/tasks.md", "Tasks", true),
+            entry(
+                "project-management/documentation-quality.md",
+                "Documentation maintenance",
+                true,
+            ),
             entry("README.md", "Home", true),
         ];
         let groups = group_entries(&entries, "");

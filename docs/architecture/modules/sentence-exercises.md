@@ -23,9 +23,9 @@ Local AI generation and evaluation in the UUID-backed exercise use the realtime 
 - `crates/zipeek-e2e/tests/translation_fixture.rs` tests generation, tile assembly, progression and interruption; `ai_learner.rs` is optional and requires LM Studio or a compatible provider.
 - `crates/zipeek-e2e/tests/translation_realtime.rs` tests the actual AI server WebSocket transport with a deterministic backend at root and Pages. It does not load a GGUF model. Execution evidence is recorded separately in CURRENT and completed history.
 
-Implementation detail and acceptance status: [current state](../../project-management/current.md), [E2E](../../archive-history/audits/e2e.md).
+Implementation detail and acceptance status: [current state](../../project-management/current.md), E2E.
 
 
 ## Practice generated translation: state ownership and R608 boundary
 
-The generated Practice translation path owns answer ordering and evaluation in `pages/practice/generated_session/translation.rs`; image-vocabulary loading and answer state live in its sibling `image.rs`. These are different independently mounted components. The current source does **not** implement the prospective R608 audio-only prompt and free-text response policy; see [Knowledge Points](../../learning-practice/pedagogy/knowledge-points.md). An AI evaluation presently returns sentence-level accuracy, feedback and suggested translation, not validated per-entity/per-dimension evidence. Dismissing a pending UI result is not a transport cancellation. Historical extraction notes are in [release engineering history](../../archive-history/audits/release-engineering-review-history.md).
+The generated Practice translation path owns answer ordering and evaluation in `pages/practice/generated_session/translation.rs`; image-vocabulary loading and answer state live in its sibling `image.rs`. These are different independently mounted components. The current source does **not** implement the prospective R608 audio-only prompt and free-text response policy; see [Knowledge Points](../../learning-practice/pedagogy/knowledge-points.md). An AI evaluation presently returns sentence-level accuracy, feedback and suggested translation, not validated per-entity/per-dimension evidence. Dismissing a pending UI result is not a transport cancellation. Historical extraction notes are in release engineering history.

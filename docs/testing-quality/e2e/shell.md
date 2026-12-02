@@ -86,7 +86,7 @@ failure modes differ (blank frame vs. wrong colour flash).
 The baseline evidence above describes the existing shell. Later A35/feature
 coverage must replace decorative-navigation/drawer-repository expectations with
 label-only links and aria-current="page", plus the preserved external repository
-link in the dot-separated footer row. Assert the agreed copy in [UX](../../archive-history/audits/UX.md#copy-rules-answered-part-of-ux-copy01),
+link in the dot-separated footer row. Assert the agreed copy in UX,
 including neutral sentence case, HSK 7-9 and Listen, as surfaces are implemented.
 
 Cover keyboard operation of every control, visible focus, committed route focus
@@ -125,4 +125,4 @@ The minimum muted-text contrast bound on surface/card layers is about 5.39:1
 (dark) and 5.43:1 (light). Focus/accent against surface is about 8.75:1 and 5.50:1.
 These use conservative black/white backing composition, not a full rendered-pixel
 or WCAG audit. Future exercise feedback and daily word field contrast still need
-checks when those features exist. See [evidence](evidence.md#a35-tailwind-component-migration--2026-10-28).
+checks when those features exist. See [evidence](review-workflow.md).

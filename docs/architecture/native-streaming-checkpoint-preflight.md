@@ -1,5 +1,4 @@
-# Native streaming ASR checkpoint preflight (R680)
-
+# Native streaming ASR checkpoint preflight
 This document specifies the inspection boundary for the provisional `pkufool/zipformer-small-streaming` model. The published repository lists separate `encoder-chunk-16-left-64.onnx`, `decoder-chunk-16-left-64.onnx`, `joiner-chunk-16-left-64.onnx` files and `data/tokens.txt`. The upstream page currently lists an Apache-2.0 license, but the full revision SHA, each downloaded file hash, and any redistributed assets must be verified before packaging. The model repository contains TorchScript artifacts flagged as suspicious by the hosting service. **Do not deserialize or execute untrusted `.pt`/pickle files for this workflow.** The first conversion path uses data-only ONNX initializers.
 
 Reference:
@@ -13,7 +12,7 @@ Download the chosen ONNX exports and `data/tokens.txt` from a pinned repository 
 Run the new source-local inspection program:
 
 ```powershell
-cargo run --locked -p zipeek-tts-stt --bin streaming_checkpoint_inspect -- `
+cargo run -p zipeek-tts-stt --bin streaming_checkpoint_inspect -- `
   "C:\models\zipformer\encoder-chunk-16-left-64.onnx" `
   "C:\models\zipformer\decoder-chunk-16-left-64.onnx" `
   "C:\models\zipformer\joiner-chunk-16-left-64.onnx" `
@@ -26,7 +25,7 @@ The optional last argument is the blank token ID; 0 is a diagnostic starting val
 For each ONNX component, a data-only conversion can be attempted:
 
 ```powershell
-cargo run --locked -p zipeek-tts-stt --bin streaming_checkpoint_inspect -- `
+cargo run -p zipeek-tts-stt --bin streaming_checkpoint_inspect -- `
   --export "C:\models\zipformer\encoder-chunk-16-left-64.onnx" `
   "C:\models\zipformer\encoder.safetensors"
 ```

@@ -14,4 +14,4 @@ Source contract: [`zipeek-db-gen/inputs`](../../../crates/zipeek-db-gen/src/inpu
 
 Run the generator's locked Rust tests on the native toolchain and follow [regeneration](../../dictionary-data/schema/regeneration.md) for explicit, approved output generation and installation. This is not triggered by ordinary website serving.
 
-Historical D06/D16 HSK-only counts, source audit arithmetic and A06 browser results are preserved in [release history](../../archive-history/RELEASE_HISTORY.md) and [completed](../../archive-history/completed/); they are not the current artifact acceptance totals. See [current DB](../../dictionary-data/schema/db.md) and [source reconciliation](../../archive-history/audits/SOURCE_RECONCILIATION.md).
+Historical D06/D16 HSK-only counts, source audit arithmetic and A06 browser results are preserved in release history and completed; they are not the current artifact acceptance totals. See [current DB](../../dictionary-data/schema/db.md) and source reconciliation.

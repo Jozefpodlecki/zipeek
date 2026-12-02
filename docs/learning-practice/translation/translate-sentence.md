@@ -31,7 +31,3 @@ The inspected but browser-unverified source includes an unverified opt-in Practi
 - Deterministic HTTP and actual server-backed realtime Chrome tests: `crates/zipeek-e2e/tests/translation_fixture.rs` and `translation_realtime.rs`. `ai_learner.rs` is optional live-model acceptance.
 
 See [current validation](../../project-management/current.md) before claiming the latest Practice integration is browser-verified.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/learning-practice-translation-translate-sentence.md). Dated implementation claims in that snapshot are not current build or browser verification.

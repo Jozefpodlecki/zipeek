@@ -46,13 +46,13 @@ async fn docs_reader_navigation_and_markdown_rendering() -> HarnessResult<()> {
 
 async fn docs_cross_document_heading(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    let heading = "e2e-evidence-verification";
-    ctx.open_route("/docs/project-management~tasks.md?heading=e2e-evidence-verification")
+    let heading = "editorial-checkpoint";
+    ctx.open_route("/docs/project-management~current.md?heading=editorial-checkpoint")
         .await?;
-    driver.query_single("#e2e-evidence-verification").await?;
+    driver.query_single("#editorial-checkpoint").await?;
     let positioned = driver
         .execute(
-            "const heading = document.getElementById('e2e-evidence-verification'); if (!heading) return false; const top = heading.getBoundingClientRect().top; return top >= -100 && top < window.innerHeight;",
+            "const heading = document.getElementById('editorial-checkpoint'); if (!heading) return false; const top = heading.getBoundingClientRect().top; return top >= -100 && top < window.innerHeight;",
             vec![],
         )
         .await?
@@ -63,10 +63,10 @@ async fn docs_cross_document_heading(ctx: ScenarioContext) -> HarnessResult<()> 
     );
     ctx.checkpoint("docs-deep-link-positioned").await?;
     driver.refresh().await?;
-    driver.query_single("#e2e-evidence-verification").await?;
+    driver.query_single("#editorial-checkpoint").await?;
     let positioned_after_reload = driver
         .execute(
-            "const heading = document.getElementById('e2e-evidence-verification'); if (!heading) return false; const top = heading.getBoundingClientRect().top; return top >= -100 && top < window.innerHeight;",
+            "const heading = document.getElementById('editorial-checkpoint'); if (!heading) return false; const top = heading.getBoundingClientRect().top; return top >= -100 && top < window.innerHeight;",
             vec![],
         )
         .await?
@@ -85,7 +85,7 @@ async fn docs_cross_document_heading(ctx: ScenarioContext) -> HarnessResult<()> 
             .current_url()
             .await?
             .as_str()
-            .contains("heading=e2e-evidence-verification"),
+            .contains("heading=editorial-checkpoint"),
         "Browser back must restore the Docs heading route"
     );
     Ok(())
@@ -119,8 +119,7 @@ async fn docs_all_sections_and_issue_images(ctx: ScenarioContext) -> HarnessResu
             "Testing & Quality",
         ),
         ("build-deployment/ci.md", "Build & Deployment"),
-        ("project-management/tasks.md", "Project Management"),
-        ("archive-history/RELEASE_HISTORY.md", "Archive & History"),
+        ("project-management/current.md", "Project Management"),
         (
             "issues/practice/ISS-002-practice-path-layout-and-empty-guidance.md",
             "Issues",
@@ -140,7 +139,7 @@ async fn docs_all_sections_and_issue_images(ctx: ScenarioContext) -> HarnessResu
             "Docs article {path} has an incorrect section breadcrumb: {section}"
         );
     }
-    ctx.checkpoint("docs-twelve-sections-rendered").await?;
+    ctx.checkpoint("docs-eleven-sections-rendered").await?;
     let image = driver.query_single("[data-docs-markdown] img").await?;
     let valid_image = driver
         .execute(
@@ -159,10 +158,10 @@ async fn docs_all_sections_and_issue_images(ctx: ScenarioContext) -> HarnessResu
 }
 
 #[tokio::test]
-async fn docs_twelve_sections_and_issue_image_rendering() -> HarnessResult<()> {
+async fn docs_eleven_sections_and_issue_image_rendering() -> HarnessResult<()> {
     let mut harness = Harness::start(SuiteKind::Root).await?;
     let result = harness
-        .run("docs_twelve_sections", docs_all_sections_and_issue_images)
+        .run("docs_eleven_sections", docs_all_sections_and_issue_images)
         .await;
     let cleanup = harness.finish().await;
     result.and(cleanup)

@@ -1,6 +1,6 @@
 # Startup loading checks
 
-**Historical acceptance scenarios:** old 12,100-row readiness numbers refer to an earlier artifact, not the checked-in 120,970-row manifest. Current startup implementation and current acceptance are in [browser-db](../../architecture/modules/browser-db.md) and [CURRENT](../../project-management/current.md).
+**Historical acceptance scenarios:** old 12,100-row readiness numbers refer to an earlier artifact, not the checked-in the locally generated entry count-row manifest. Current startup implementation and current acceptance are in [browser-db](../../architecture/modules/browser-db.md) and [CURRENT](../../project-management/current.md).
 
 Static loading shell, handoff, and database readiness coverage. Part of the
 [testing index](../acceptance/testing.md). Approved requirement in
@@ -67,7 +67,3 @@ of Yew, but a WASM download failure cannot be caught by Rust code that did not
 start. Check dark and light saved preferences, invalid and blocked localStorage,
 root absence, and the browser console manually. The initial HTML defaults to
 dark, so a saved light theme may flash dark before WASM initialization.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/testing-quality-e2e-startup.md). Dated implementation claims in that snapshot are not current build or browser verification.

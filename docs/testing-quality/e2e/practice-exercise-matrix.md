@@ -40,7 +40,3 @@ model remains an optional integration run. Keep route smoke checks as a separate
 The new Type Pinyin preference exposes the expected Pinyin as a placeholder when guided hints are enabled. The hint is not evidence of independent recall. Character Builder offers optional automatic validation when the bank fills, including red incorrect-feedback and reset when retries are enabled. The browser suite now exercises configuration independence, the configured hint on launch and refresh, automatic answer submission, and same-tab restoration of `/practice` after the reminder discards a session. These additions are unverified until the Windows Chrome run completes.
 
 The persistent `PracticeExerciseOptions` model contains configurable options for Character Builder and Type Pinyin only. It is not a statement that every option of all sixteen exercise types is snapshotted there. Other configuration fields (for example Matching variants, translation direction, and Character Hunt difficulty) are stored in the session's step metadata or vocabulary map where implemented. The remaining per-type option completeness audit is open.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/testing-quality-e2e-practice-exercise-matrix.md). Dated implementation claims in that snapshot are not current build or browser verification.

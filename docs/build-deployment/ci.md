@@ -5,7 +5,7 @@ A16 implements the workflow migration on 2026-10-28. Configuration and local
 validation are recorded here; GitHub-hosted execution is not claimed by a local run.
 
 A10 adds exact chart.js 4.6.1 and dev-only esbuild 0.28.2 under D35.
-CI runs locked npm installation, then `cargo run -p zipeek-cli --locked -- web prepare`
+CI runs locked npm installation, then `cargo run -p zipeek-cli -- web prepare`
 to prepare DuckDB/Arrow and the tree-shaken summary bundle with licenses.
 Trunk never regenerates these files on each Yew rebuild. Both root/Pages
 Chrome builds and the standalone Pages gate consume prepared vendor files.
@@ -22,9 +22,9 @@ The current `.github/workflows/ci.yml` does **not** run the retired Node source-
 
 ```powershell
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
-cargo check --target wasm32-unknown-unknown -p zipeek-web --locked
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo check --target wasm32-unknown-unknown -p zipeek-web
 ```
 
 ```powershell
@@ -130,7 +130,3 @@ uses `target/zipeek-source-<version>-<UTC-timestamp>.zip` for pack snapshots. Se
 
 
 The supported `unpack.ps1` mirrors `crates/*/src`, `docs`, and `scripts` as **managed directories**. Each old directory is moved into `.unpack-backups` before the new release copy is installed; this removes retired source, release-note, and script files. It preserves `.git`, target caches, and local configuration outside these managed directories. Installing this release using an older unpacker that only mirrors `src` will **leave old docs/scripts behind**. Replace your local unpacker with the version included in the historical source once. The installer itself is excluded from installation to avoid overwriting the running script.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../archive-history/audits/maintained-source-snapshots/build-deployment-ci.md). Dated implementation claims in that snapshot are not current build or browser verification.

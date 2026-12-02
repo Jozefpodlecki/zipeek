@@ -1,47 +1,18 @@
 # Getting started with Zipeek
 
-Zipeek is a Rust/Yew WASM application for Chinese learning. The application uses a pregenerated DuckDB dictionary and has separate build, test, and E2E workflows.
+Zipeek provides a searchable Chinese dictionary, vocabulary collections, grammar learning, writing activities and practice exercises. The current dictionary is under manual editorial refinement, so vocabulary coverage is incomplete.
 
-## Before the first run
+## Using the application
 
-Read the [repository README](../../README.md) for current prerequisites and platform instructions. Consult [AGENTS](../../AGENTS.md) for code policy, approved-decision precedence and validation expectations. Do not run dependency upgrades without explicit approval.
+- Open Browse to search simplified or traditional Chinese, pinyin or English. Filter by available HSK levels, parts of speech and categories. Select an entry to inspect its meanings.
+- Save useful vocabulary in Word Sets. Select a set when preparing a Practice session.
+- Open Practice to select the exercises and vocabulary you want to work on. Available exercises depend on the selected vocabulary and required services.
+- Use Settings for appearance, speech and optional AI services. Your browser's speech voices and service configuration affect audio availability.
 
-## Find your way around
+The packaged dictionary is read-only. Personal preferences and collections are stored separately. See [personal data](../dictionary-data/personal/personal-data-storage.md) for backup and storage guidance.
 
-- [Product and UX](../product-ux/product.md) introduces the application.
-- [Practice overview](../learning-practice/practice/practice-overview.md) explains the learner workflow and authoritative outcomes.
-- [Architecture](../architecture/architecture.md) identifies the main runtime components.
-- [Dictionary and regeneration](../dictionary-data/schema/db.md) describes data preparation and validation.
-- [Build and deployment](../build-deployment/ci.md) documents build gates and CI tasks.
-- [Testing](../testing-quality/acceptance/testing.md) explains the validation levels.
-- [Project tasks](../project-management/tasks.md) distinguishes unfinished work from verified implementation.
+## Running locally
 
-## Rebuilding the dictionary
+Follow the root repository README for prerequisites. A source archive does not contain every generated asset. Compile the curated lexical data and generate the database using [regeneration](../dictionary-data/schema/regeneration.md), then complete the web setup and start the application with `cargo make serve`.
 
-Run these commands from the repository root after completing the prerequisites in the repository README. Git and network access are required for the first acquisition of missing source data. Keep the acquired source manifests and pinned inputs for subsequent builds.
-
-```powershell
-cargo make prepare-decompositions
-cargo make db-check
-cargo make db-generate
-cargo make db-compress
-cargo make db-install
-cargo make db-browse-check
-```
-
-| Step | What it does |
-| --- | --- |
-| prepare-decompositions | Acquires and verifies the pinned Hanzi component corpus. |
-| db-check | Validates and imports source data in memory without publishing a database. |
-| db-generate | Generates a fresh dictionary candidate under target/db-workflow/generated; automatically prepares the required decomposition source. |
-| db-compress | Compresses the generated candidate for installation. |
-| db-install | Installs the latest successful candidate and its associated reports and notices. |
-| db-browse-check | Verifies the installed dictionary through the native browse check. |
-
-Stop if any command fails. Do not install a failed candidate or modify DuckDB files manually. For missing tools, failed source verification or artifact recovery, consult the [regeneration reference](../dictionary-data/schema/regeneration.md). Once installation and verification succeed, run `cargo make serve` for the browser application or use the desktop launch instructions in the [repository README](../../README.md).
-
-## First verification
-
-From the project root, use the commands appropriate to the change. For documentation edits, regenerate the Docs index with `cargo make docs`, then run `cargo make docs-validate`. For Rust and browser work, follow the [testing specification](../testing-quality/acceptance/testing.md).
-
-A successful documentation validation is not evidence that Rust, WASM or Chrome builds pass.
+For development see [architecture](../architecture/architecture.md), [testing](../testing-quality/acceptance/testing.md) and [Current state](../project-management/current.md).

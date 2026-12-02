@@ -49,7 +49,7 @@ the only format.
 
 **Status:** Approved 2026-10-26; refined by D15.
 **Owner:** [PRODUCT](../../product-ux/product.md), [DB](../../dictionary-data/schema/db.md),
-[TESTING](../../archive-history/audits/practice-url.md).
+TESTING.
 **Index row:** [D13](index.md#approved-decisions).
 
 Fixed 5/10/20, default 10, no custom count. Canonical HSK/level and optional PoS
@@ -285,4 +285,4 @@ English glosses, so the current builder can select both for hanzi-to-English.
 Changing candidate acceptance/draw order may break v1 replay. A55 must present
 the compatibility/format proposal and obtain the explicit approval required by
 AGENTS before changing the builder; this decision alone approves no v2 format
-or RNG change. See [future requirements](../../archive-history/audits/FUTURE.md#matching-feedback-and-ambiguous-entries).
+or RNG change. See future requirements.

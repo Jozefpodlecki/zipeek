@@ -12,7 +12,7 @@
 
 Follow [UI state ownership](../ui-state-ownership.md), [Rust/WASM interop](rust-wasm-interop.md) and [coding standards](../../engineering/coding-standards.md). No dependency additions are approved in this design.
 
-## R571 typed paginated query contract
+## typed paginated query contract
 
 The `stats/query.rs` query boundary is the first API-shaped data contract for the Vocabulary, Grammar and History explorers. `StatisticsQuerySource` exposes three asynchronous methods returning owned `QueryPage<T>` values. `DemoStatisticsSource` implements the same trait against in-memory records; future services must implement the contract rather than expose unbounded `Vec<T>` responses.
 
@@ -151,7 +151,7 @@ Pure reducer tests: phase transitions, stale loading completion, invalid tab cha
 
 The formal stepwise gate and scenario matrix live in [Statistics design acceptance](../../testing-quality/e2e/statistics-dashboard-design-acceptance.md). This architecture alone does not authorize production evidence wiring, schema changes or new dependencies.
 
-## R567 implementation boundaries
+## implementation boundaries
 
 The route-scoped reducer owns vocabulary and grammar queries, deterministic sorting, page indices, selected identities and selection-review visibility. Explorer components consult the existing scoped context and receive immutable demo fixture data. Each selection uses a stable string identity, not a row index, and remains selected when pagination changes. Changing a query resets the relevant page.
 
@@ -161,11 +161,11 @@ The Chart.js bridge now uses `serde_wasm_bindgen::Serializer::json_compatible()`
 
 Temporary selection review does **not** mutate Word Sets or transfer its IDs to Practice. Its link opens the independent Practice setup with no selected-item payload. A typed, explicitly reviewed transfer contract is still required before offering a true bulk-practice action. Production evidence and stored learning records remain out of scope.
 
-## R568 preview-state controls
+## preview-state controls
 
 `DashboardState` remains the sole reducer owner of preview lifecycle, tab selection, vocabulary page index and page size, query/sort state, selected vocabulary and grammar IDs, and Overview tile selection. `DashboardPreset` supplies immutable initial card selections for Focused, Activity and Detailed; a subsequent individual toggle changes the selection without maintaining a redundant preset flag. Page sizes are allowlisted at 10, 25, 50 and 100. Reducer actions reject oversized matching-result bulk selections (over 250) and preserve off-page selected identities. The UI reports the selection ceiling before a user can invoke it. All state stays in memory and is cleared on a new preview; no browser storage, network transfer, DuckDB schema or dependencies change.
 
-## R570: section-scoped asynchronous projection loading
+## section-scoped asynchronous projection loading
 
 Statistics no longer renders the seven demo sections by reading fixture constants in their presentation components. A route-scoped `StatsSourceContext` provides a `StatisticsSource` implementation with an asynchronous `load(DashboardTab)` contract. The `DemoStatisticsSource` converts immutable sample constants into owned `WordRecord`, `GrammarRecord`, and `SessionRecord` projections. A future verified implementation can supply the same typed results, but it must separately satisfy provenance, privacy, and assessment authorization requirements. Merely swapping the source does not constitute approval to use personal records or infer proficiency.
 
@@ -177,17 +177,17 @@ A separate `StatsDataContext` owns `StatisticsDataState` and `SectionLoad` trans
 
 The two-second demonstration transition is only the initial preview gate; each section has a separate real request lifecycle and no artificial section delay. The module's error UI offers Retry and does not treat an empty result as a transport error. In the future, ensure provider errors are mapped to safe user-facing text and do not expose raw personal records or credentials.
 
-## R575 metrics registry and ownership
+## metrics registry and ownership
 
 `stats/tiles.rs` owns a typed twenty-entry optional tile registry with labels, category, evidence-safe explanation and pure projection aggregation. It owns the order/visibility data structure, while `DashboardState` owns state transitions and `stats/settings/mod.rs` owns the searchable library and keyboard-operable up/down controls. `stats/overview/mod.rs` renders additional cards only when selected. Do not move these aggregates into components that read global fixture arrays; they consume `LoadedSectionContext`'s owned Overview projection and must remain replaceable by the asynchronous source. Four existing core cards remain independently toggled. Preview closing resets the ephemeral tile configuration. No persistence or new dependencies are introduced.
 
-## R576 History view ownership and insight projection
+## History view ownership and insight projection
 
 `DashboardState.history_view` is a typed route-scoped `HistoryView` with Timeline and Table variants. Changing the view does not change the underlying `HistoryQuery` or reset the current page. Selecting a date dispatches the existing `HistoryQuery` action, which resets pagination and triggers a new bounded async session request. The `ActivityQuery` retains the seven-day context when the search value represents one of those dates, and otherwise honors the user's search/category filter. This deliberate split avoids misleading chart changes caused by choosing a single date while preserving query-keyed async safety.
 
 Skills and Insights continue to consume owned, async-loaded `WordRecord` projections, never private storage. Presentation computes category counts only from fixture evidence statuses. Assessed performance remains unavailable unless separately qualified assessor projections are introduced under the learning-evidence approval gate. Neither the added view variant nor the expanded insight cards require a new dependency or new persistent schema.
 
-## R577 Grammar detail identity and provenance boundary
+## Grammar detail identity and provenance boundary
 
 Grammar `GrammarRecord` contains separately nullable `canonical_id`, `course_id`, and `assessed_attempts` fields. The demo source intentionally supplies `None` for all three. The existing `id` remains a stable **preview-only** row identity, suitable for pagination, disclosure and local selection but **not** for a canonical grammar-point or Practice transfer. The course title is a sample category, not a verified course attribution. `attempts` counts fictional practice activity; only independently qualified `assessed_attempts` can be described as assessed evidence. Production adapters must verify identifiers and provenance before populating these optional fields.
 
@@ -195,8 +195,7 @@ The Grammar detail panel consumes the current async page's owned `GrammarRecord`
 
 The selection review remains an explicit no-transfer boundary. Its Practice link only opens the independent setup route without carrying fixture IDs or changing Word Sets. The approved ST2-017/ST2-018 handoff still requires canonical stable IDs, explicit exclusions, a preview/confirmation stage, Sentence Transformation preselection, default Word Set validation and no auto-start. These are not implemented by R577.
 
-## R578 component and technical-debt audit (2026-11-19)
-
+## component and technical-debt audit
 The Statistics feature retains a coherent module structure. `stats.rs` composes the route. `state.rs` and `context.rs` own route-scoped UI state, selection and section navigation. `data.rs` owns typed owned section projections, the Demo source and its separate async data reducer. `query.rs` owns validated query requests and deterministic pure filtering, sorting and aggregation. `query_hook.rs` owns request-generation and disposal behavior. `overview.rs`, `explorer.rs`, `grammar.rs`, `skills.rs`, `history.rs`, `insights.rs`, `settings.rs`, `tiles.rs` and `controls.rs` remain independently focused presentation features. This is intentional, not a reason to introduce another global state manager or props through unrelated parents.
 
 R578 expands `SessionRecord` with `started_at` (a UTC ISO 8601 timestamp with a `Z` suffix) and `duration_minutes`. The Demo source synthesizes these deterministic values in one place; components **only format** them and cannot invent a timestamp from a date. History sorts by full timestamp with an ID tie-breaker and searches either the date or the timestamp. The seven-day `ActivityBucket` query now returns Practice and Games counts as well as the daily total, and the compact chart composes a two-category stacked bar with a visible legend. The demo intentionally displays UTC until a production local-time policy and browser formatting adapter are approved. Its expanded dataset combines 72 declared catalogue sessions and 84 recent interleaved records, without qualifying any fictional outcomes as learner evidence. The Overview chart and breakdown read the **same** loaded session projection and the chart remains independent of History page queries.
@@ -216,7 +215,7 @@ R578 expands `SessionRecord` with `started_at` (a UTC ISO 8601 timestamp with a 
 
 **Audit outcome:** No new dependencies, global contexts, cross-crate state manager or second fixture access layer are justified. Continue to keep data-model generation out of view components. Technical debt is tracked in current TASKS rather than being described as complete or being buried in a historical release note.
 
-## R579 interaction and simulator ownership audit
+## interaction and simulator ownership audit
 
 `stats/simulator.rs` owns the deterministic preview-data generator, separate from `data.rs` which implements the asynchronous `StatisticsSource` and `StatisticsQuerySource` contracts. The default preview maintains its small owned projections; test scenarios can create 5,000 or 10,000 uniquely keyed vocabulary rows and request bounded pages. Fixture generation is deterministic, with stable result ordering and explicit scored/unscored session categories. The current fixture is not a production identity source.
 
@@ -224,7 +223,7 @@ UI-only control styling remains within the explorer components, while select/tog
 
 **Debt retained:** Reconstructing the same fixture vectors on each async query is CPU-expensive for larger scenarios; introduce a shared snapshot or indexed fixture source after an actual profile. Grammar source fixtures remain defined in the Grammar module, and production identity validation, browser timezone preferences, remote date ranges, source cache invalidation, responsive testing and browser benchmarks remain open. Do not merge reducer/UI state with source/query state to solve these issues.
 
-## R580 ownership and technical-debt checkpoint
+## ownership and technical-debt checkpoint
 
 The grammar catalogue is sourced at compile time from the repository-maintained `docs/learning-practice/GRAMMAR_TEACHING_INDEX.tsv`. The Statistics simulator parses that source into owned `GrammarRecord` projections, preserving its teaching ID, region and editorial status. The Yew Grammar explorer sees only asynchronously queried page projections, never the source TSV itself. The simulator caches immutable vocabulary, session and grammar snapshots in per-thread `Rc` storage. This is a fixture-source optimization, not a production API cache policy.
 
@@ -232,19 +231,19 @@ The existing UI reducer still owns search, selected identities, sorting, page po
 
 Remaining debt: true source-backed suggestion endpoint instead of page-scoped suggestions; production canonical learner/grammar identities and guarded draft handoffs; query cancellation and responsive/browser performance measurement; timezone-aware History presentation and time-range navigation; complete keyboard interaction audit and production selection descriptors for very large filtered sets.
 
-## R581 Grammar query extension
+## Grammar query extension
 
 `GrammarQuery` now owns a typed teaching-region group, a five-mode deterministic sort and validated page request. `DashboardState` retains the active region, sort and page size, resetting the current page and expanded detail when any of these changes; selected preview teaching IDs are retained. The demo query applies search, region filtering, stable sorting, total calculation and slicing in that order. Both the main table and the independent six-item suggestion query go through the same `StatisticsQuerySource::grammar` async contract and response validation. The suggestion query no longer inherits the currently selected table page.
 
 The teaching-region grouping is not course attribution or HSK level: the source index exposes teaching regions but not verified course relationships. The current `GrammarRecord` is a demo projection. All 550 source records have pending editorial review; no evaluated grammar proficiency or assessment score can be inferred from the generated `attempts` count. Query callbacks currently issue independent requests for suggestion results on changed input; dedicated debouncing, combobox focus semantics and a canonical API suggestion index remain tracked debt. Do not move suggestion search, region filtering or row sorting into the Yew table view when a production adapter is introduced.
 
-## R582 async interaction ownership and remaining debt
+## async interaction ownership and remaining debt
 
 History week offset is coupled to active date filters and belongs in the route-scoped `DashboardState` reducer, not local per-row hook state. Date-window construction is a pure query-layer function. `ActivityQuery` accepts the seven dates independently from `HistoryQuery`, so the activity chart does not silently change when the table changes page. Week controls remain mounted during async transitions to prevent avoidable layout shifts. The preview reference date is intentionally fixed for deterministic fixtures and must be replaced by a validated local-calendar contract in production.
 
 Grammar suggestion focus and keyboard interaction is component-local ephemeral state; the search string remains in the dashboard reducer, while suggestion page requests remain owned by `use_query_page`. The source-wide query is bounded and guarded against stale updates but is not debounced and is not a dedicated semantic suggestion endpoint. The current combobox needs browser and assistive-technology acceptance for blur/pointer dismissal. These are tracked debt, not completed compliance claims.
 
-## R583 ownership and technical-debt checkpoint
+## ownership and technical-debt checkpoint
 
 `DashboardState.grammar_view` owns the current Grammar layout; the toggle is an independent display preference and must not reset query pages or selected IDs. Grammar table and card presentations read the same `QueryPage<GrammarRecord>` from `use_query_page`. The Grammar inspector receives a cloned item from that bounded page and must never reach into TSV fixtures or issue independent unmanaged remote reads. A future full detail endpoint can be introduced through the typed source interface if content cannot fit the page projection.
 
@@ -252,7 +251,7 @@ Selection review is composed once by `StatsContent` and uses the existing route 
 
 **Technical debt:** The separate dialog/sheet implementations share spacing and focus-management patterns that warrant consolidation into a reusable accessible overlay primitive once browser validation confirms behavior. Modal focus trapping, Escape, focus restoration, body-scroll ownership and small-screen handling are not yet complete. Production selection handoffs, provenance, canonical IDs, chart lifecycle, history timezone and 10,000-row browser performance remain tracked independently.
 
-## R584 seeded simulation and themed controls: ownership audit
+## seeded simulation and themed controls: ownership audit
 
 `stats/vocabulary_seed.tsv` is a generated preview-only compact extract of the packaged HSK vocabulary dataset. `stats/simulator.rs` is its single parser and sampler: a seed-dependent full-cycle permutation through 11,470 unique lexical entries preserves reproducible identity without recycling the same 30 rows. The standard demo uses 240 sampled words and 292 session projections. Each session focus is chosen from that vocabulary; default word encounter, session and active-day totals are rolled up from those same sessions. The independent 550-entry grammar teaching index and editorial identities are unchanged. 5k/10k word stress scenarios reuse the seeded sampling contract, not the browser UI. Never expose these preview IDs as canonical learner identities.
 
@@ -262,11 +261,10 @@ Long desktop Vocabulary/Grammar tables and Grammar cards use capped display regi
 
 **Remaining technical debt:** verify ComboBox/ChoiceSelect focus restoration, click-away, key handling and mobile semantics; improve usage-based grammar taxonomy with approved editorial mappings rather than guessing; measure 5k/10k browser data-source performance; implement canonical Practice/Word Set transfer after identity approval; verify local time and Chart.js theme changes. Rust/WASM and Chrome acceptance were not available during this source handoff.
 
-## R701 recorded Practice activity
+## recorded Practice activity
 
 Statistics now contains a separate read-only Recorded practice activity view backed by saved personal learning history rather than the simulator. `learning_history::recorded_rows` returns a bounded and validated set of evidence documents from OPFS on web or the existing Tauri native database command. The presentation derives session counts, exercise attempts, completed and skipped steps, UTC completion times, and exercise identity labels. It neither reads generated lesson content nor treats these records as verified mastery. Empty and unavailable data have distinct UI states. The demo Statistics tabs remain intentionally separate until the complete assessed data-source contract is implemented. The validation and rendering path requires Windows/WASM and browser acceptance.
 
 
-## Grammar Explorer (R718 WIP)
-
+## Grammar Explorer
 The active Statistics > Grammar section mounts a searchable, category-filtered, paginated grammar catalogue using the same typed database query and loading hook as the Practice grammar picker. Recorded assessment evidence remains separate; a catalogue entry does not imply mastery.

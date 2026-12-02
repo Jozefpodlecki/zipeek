@@ -1,6 +1,3 @@
-# Historical schema and search review
+# Schema review priorities
 
-Current dictionary structures and installed artifacts are described by the schema and runtime specifications. The earlier FTS and database proposals were exploratory.
-
-- [Current related specification](schema.md)
-- [Preserved source audit](../../archive-history/audits/maintained-source-snapshots/dictionary-data-schema-review.md)
+The current normalized schema is defined in [schema](schema.md). Open improvements: traditional and alternative Hanzi inventory, explicit character-variant relationships, non-lossy character readings, sense-aware practice selection, and browser search acceptance. Do not introduce new practice views without approval. Track work in [Current state](../../project-management/current.md).

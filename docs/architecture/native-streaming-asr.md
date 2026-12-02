@@ -33,7 +33,7 @@ See [checkpoint preflight](native-streaming-checkpoint-preflight.md) for local i
 
 The next release should consume a pinned checkpoint inventory and target exact encoder modules and cache conventions. Do not add WebSocket transport or Live UI before genuine incremental model inference works.
 
-## R683: checkpoint-backed decoder and joiner parity gate
+## checkpoint-backed decoder and joiner parity gate
 
 R683 corrects the checkpoint decoder convolution to `conv1d_no_bias`. The exported decoder contains `decoder.conv.weight` `[512,4,2]` and **no** `decoder.conv.bias`, so a bias-requiring Candle constructor cannot load the real checkpoint. The existing grouping (128) and kernel (2) are preserved.
 
@@ -44,14 +44,14 @@ Run from the repository root in PowerShell, after installing the optional Python
 ```powershell
 $checkpoint = 'models/speech/zipformer-small-streaming'
 New-Item -ItemType Directory -Force target/zipformer-parity | Out-Null
-cargo run --locked -p zipeek-tts-stt --bin streaming_checkpoint_inspect -- --export "$checkpoint/decoder-chunk-32-left-128.onnx" target/zipformer-parity/decoder.safetensors
-cargo run --locked -p zipeek-tts-stt --bin streaming_checkpoint_inspect -- --export "$checkpoint/joiner-chunk-32-left-128.onnx" target/zipformer-parity/joiner.safetensors
-cargo run --locked -p zipeek-tts-stt --bin streaming_head_parity -- target/zipformer-parity/decoder.safetensors target/zipformer-parity/joiner.safetensors target/zipformer-parity/reference.json
+cargo run -p zipeek-tts-stt --bin streaming_checkpoint_inspect -- --export "$checkpoint/decoder-chunk-32-left-128.onnx" target/zipformer-parity/decoder.safetensors
+cargo run -p zipeek-tts-stt --bin streaming_checkpoint_inspect -- --export "$checkpoint/joiner-chunk-32-left-128.onnx" target/zipformer-parity/joiner.safetensors
+cargo run -p zipeek-tts-stt --bin streaming_head_parity -- target/zipformer-parity/decoder.safetensors target/zipformer-parity/joiner.safetensors target/zipformer-parity/reference.json
 ```
 
 The export command refuses to overwrite existing output, so remove or rename only the **generated** target/zipformer-parity files before repeating. The parity command fails on missing tensors, malformed or nonfinite reference values, or mismatched decoder vectors or joiner logits. Its tolerances (decoder `2e-4 + 2e-4 * abs(reference)`; joiner `2e-3 + 5e-4 * abs(reference)`) are initial CPU tolerances, not a claim of verified numeric equivalence. Explicitly capture the console output and checkpoint SHA-256 hashes. The experimental pipeline cannot transcribe until the encoder and streaming-state transfer are fully implemented.
 
 
-## R686 experimental WebSocket transport
+## experimental WebSocket transport
 
 `GET /v1/stt/live` is an experimental localhost-only WebSocket route backed by the persistent Qwen3-ASR worker for best-effort partial/final transcripts. It does **not** use the unfinished Zipformer encoder. See root `RELEASE_NOTES.md` for the frame protocol, limits and initial acceptance commands. This represents a deliberate, separately approved transport milestone before full native model parity; the R682 historical warning against enabling an unverified Zipformer model remains valid. The R685 embedding source and parity tools have been restored into the Tauri mainline, but remain unverified on Windows.

@@ -28,7 +28,7 @@ Tauri's `bundle.externalBin` declares all three binary basenames, and bundles th
 
 On Windows, a desktop rebuild can fail in `tauri_build::build()` with `os error 32` when another process has a bundled sidecar executable or DLL open. Stop running Zipeek desktop instances and owned AI/image/speech sidecar processes, then retry `cargo make desktop-dev`. Do not delete the generated dictionary, rebuild it, or terminate unrelated processes to resolve a file lock. The sidecar staging command compares existing files byte-for-byte and skips unchanged binaries and dictionary bytes, reducing unnecessary overwrites; it cannot bypass a lock held by the Tauri build itself or another process.
 
-`cargo tauri` requires the Tauri CLI to be installed (`cargo install tauri-cli --locked`). Web development still requires Trunk and the usual prepared vendor assets. The existing Zipeek favicon is used for the bundled desktop icon files.
+`cargo tauri` requires the Tauri CLI to be installed (`cargo install tauri-cli`). Web development still requires Trunk and the usual prepared vendor assets. The existing Zipeek favicon is used for the bundled desktop icon files.
 
 ## Supported service modes
 
@@ -42,7 +42,7 @@ Inference/model assets are deliberately outside the source package and the Tauri
 
 The implemented [desktop update widget and model download workflow](desktop-updates-and-model-downloads.md) keeps installer updates separate from per-service model acquisition. Managed selections configure owned children on their next start. Installation checks saved practice, checkpoints native learning data and stops owned services before invoking the updater. Release endpoint/key provisioning, actual installed updates and model-backed acceptance remain pending.
 
-## R699 image client boundary
+## image client boundary
 
 The Tauri image Settings view uses `image_health` and `image_generate` native IPC commands. The native implementation connects only to `127.0.0.1:1431`, using bounded HTTP requests, validates returned job identifiers and paths, and polls image jobs off the UI thread. It does not accept URLs from WebView arguments. The Yew image-generation client automatically uses IPC when the desktop runtime is present. The hosted browser version retains the configured image endpoint and direct HTTP workflow. The image element displays the resulting loopback image URL without a cross-origin `fetch`; native health/generation requests no longer depend on WebView CORS.
 
@@ -64,20 +64,18 @@ The native tests and mocked-IPC Chrome checks establish source and presentation 
 
 On 2026-11-27 the user approved a machine-specific `ZIPEEK_AI_MODEL_PATH` entry under `tasks.desktop-dev.env` in Makefile.toml. Every `cargo make desktop-dev` launch uses the specified existing Qwen3.5-9B Q4_K_M GGUF in the user's LM Studio model directory, and the native child service inherits it. The environment value is scoped to desktop development; it is not a bundled model resource or a change to installed application discovery. Changing the model file location requires updating this explicit task setting. The configured file exists, but model loading and inference remain unverified.
 
-## R706 service factory extraction (2026-11-28)
-
+## service factory extraction
 The new `crates/zipeek-services` workspace member contains native command models, the low-level `TauriClient`, native event registration and five application capability wrappers. `ServiceFactory::create(&Window)` performs runtime detection, while `initialize` and `shared` cache the selected adapter for the WASM thread. Only the factory inspects the Tauri bridge. `zipeek-web` uses a desktop capability flag and calls typed application-facing operations, instead of importing the native command layer. Browser speech remains in `zipeek-browser` and browser database access remains in its existing browser implementation.
 
-This is a source candidate, pending locked WASM compilation and Windows desktop/hosted runtime acceptance. Native capability functions retain current IPC response/error message contracts and no stored data formats change. The factory does not transfer native process ownership; that remains in the Tauri-side native services registry.
+This is a source candidate, pending WASM compilation and Windows desktop/hosted runtime acceptance. Native capability functions retain current IPC response/error message contracts and no stored data formats change. The factory does not transfer native process ownership; that remains in the Tauri-side native services registry.
 
-## R706 capability injection continuation (2026-11-28)
-
+## capability injection continuation
 `AppEnvironment` now retains the factory-created `AppServices` value so Yew providers do not rediscover global process or lifecycle capabilities. `ServiceProvider` passes a `ProcessService` handle into monitoring and start/stop callbacks, and `DesktopLifecycle` obtains its `LifecycleService` from the application environment. The app lifetime owns these handles; asynchronous tasks keep owned clones and retain their existing cancellation guards.
 
 Process and image adapter methods now return the crate's typed `ServiceError` instead of allocating string errors at the IPC boundary. The image path uses typed command execution and explicitly rejects malformed persistent-image identifiers or invalid response shapes. Existing free-function call sites still convert errors to user-facing strings at the frontend boundary; remaining database, AI, image and personal-data callers should be migrated to explicit capability injection in a subsequent coherent stage rather than in unrelated components. No native IPC command names, service endpoints, persistence formats or dependency versions changed.
 
 This work has not been verified by a Rust/WASM build or actual desktop shutdown run in the packaging environment.
 
-## R728 external inference services
+## external inference services
 
 Services separates managed processes from external LM Studio/OpenAI-compatible endpoints. External services provide a manual model-list health check and endpoint configuration, without process lifecycle authority. The typed report distinguishes reachable, empty model list, transport failure, timeout, authentication, invalid configuration, incompatible response and HTTP rejection. The external endpoint is shared with the Language AI provider configuration. Loopback IPv4 ports are configurable (1234 by default, 1430 reserved for the managed AI provider); existing private LAN native access remains restricted to port 1234. The configuration changes the destination port only. The endpoint must be saved before checking. Model IDs and in-memory credentials are cleared on endpoint change; no credentials are stored in the preferences document. Native authentication remains restricted to loopback HTTP. Browser provider transport retains its existing HTTP(S) configuration and CORS rules.

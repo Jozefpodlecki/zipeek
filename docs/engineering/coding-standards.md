@@ -270,7 +270,7 @@ The implemented styling boundary and visual checks are in
   a second `foo/mod.rs`; do not use `#[path]` to paper over moves.
 - A source-only Node suite does **not** validate Rust syntax or type checking.
   Before declaring a refactor compiled, run `cargo fmt --all -- --check`,
-  `cargo check --workspace --locked`, `cargo test --workspace --locked`, Clippy,
+  `cargo check --workspace`, `cargo test --workspace`, Clippy,
   and the WASM target. Report unexecuted checks explicitly.
 
 ### Events and handlers
@@ -385,10 +385,6 @@ in the relevant `docs/` file.
 - **Async performance:** Review browser work, cancellation, stale results and cleanup before adding timers or workers. Use measurable evidence before claiming performance improvements; deferring synchronous computation does not make it nonblocking.
 - **Source audits:** For material findings cite file/line evidence, observed behavior, concrete impact, minimal remedy, priority and remaining uncertainty. Avoid judgments based only on line count, hook count or stylistic preference.
 - **No legacy compatibility:** The development-phase policy in [AGENTS](../../AGENTS.md) applies to all historical formats. Deterministic current behavior, input validation and intentional handling of local data loss remain required.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../archive-history/audits/maintained-source-snapshots/engineering-coding-standards.md). Dated implementation claims in that snapshot are not current build or browser verification.
 
 ## Cargo dependency version requirements
 

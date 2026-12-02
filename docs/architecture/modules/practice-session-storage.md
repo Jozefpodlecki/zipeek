@@ -20,17 +20,17 @@ A completed practice outcome may be finalized into optional personal history. Se
 
 Run locked native/WASM tests and Chrome E2E for rapid route navigation, stale generation, restart/restore, completion/history idempotency, quota errors, invalid saved records, two-tab writes and inventory changes. Failed storage commits must not silently discard the last recoverable record.
 
-Historical R602-R606 source-review detail is preserved in [release engineering history](../../archive-history/audits/release-engineering-review-history.md).
+Historical R602-R606 source-review detail is preserved in release engineering history.
 
-## R701 reviewed-answer progress preview
+## reviewed-answer progress preview
 
 Character Builder reports reviewed correctness through an optional typed callback. The local resumable session uses its existing step-identified preview state so the theme creature animates on a correct reviewed answer without marking the persisted step complete. Continue remains the sole completion action. Wrong/retried answers do not grant preview progress. The page hides its Leave control after session completion, and the existing round transition honours reduced-motion CSS.
 
-## R704 saved-session recovery controls
+## saved-session recovery controls
 
 The setup recovery panel and compact session reminder provide direct one-click deletion of a saved session with no confirmation step. Deleting a valid session can lose results not yet committed to personal history. Recovery or resumption is the non-destructive alternative. Invalid records can be deleted separately; the storage service rechecks each record before removal and must not remove a record that has become decodable. Corrupt session-key suffixes are handled by the invalid-record cleanup path without relaxing the validation of loadable session IDs. This is browser-storage cleanup, not a migration or restoration of data.
 
-## R704 immediate observation recording and Endless setup
+## immediate observation recording and Endless setup
 
 Practice setup now exposes Endless for any selection of registered exercises with a resumable host, not only translation. Translation-only setup and mixed setup share `SessionLength` as the launch authority; the translation-only count picker updates that same state. The existing deterministic scheduler and three-step lookahead remain in place. The hard 1,000-step limit is still enforced; genuinely unlimited practice needs a bounded active-session window plus lossless chunked history persistence and updated readers.
 

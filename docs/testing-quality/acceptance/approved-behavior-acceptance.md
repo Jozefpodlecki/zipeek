@@ -112,7 +112,7 @@ These are acceptance contracts, not recorded test passes. Source implementation 
 - [ ] The Credits page distinguishes bundled resources and applicable notices from design inspirations, without implying endorsement.
 - [ ] Referenced license files and attribution statements match what is actually shipped.
 
-## R716 sentence presentation acceptance
+## sentence presentation acceptance
 
 - [ ] Transform Sentence supports click, drag from bank, drag to reorder, keyboard arrow reordering, undo, reset, typing and checked-state locking without changing authored grading.
 - [ ] Transformation pinyin appears on prompts and tiles only when enabled in exercise configuration; the setting persists through Practice profiles/session configuration.

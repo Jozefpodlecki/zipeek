@@ -31,7 +31,3 @@ The guided-writing route has a Yew reducer for the active character, in-progress
 `matching.rs` validates endpoint placement, net direction and plausible length before calling `elastic.rs` for constrained dynamic-time-warp alignment and symmetric robust path coverage. The latter relaxes timing/vertex alignment, not stroke identity. `session.rs` checks candidate scores against later reference strokes to give stroke-order feedback; indistinguishable overlaps advance in supplied canonical order. The web reducer exposes `StrokeRejection::message()` without leaking matcher internals into views. No handwriting input leaves the browser.
 
 `WriteHanziOptions` in `zipeek-web` owns three independently persisted boolean prompt flags. `practice_exercise_settings/writing.rs` configures them; `write_hanzi_exercise.rs` renders dictionary-sourced word title metadata and reuses `ListenButton` / `SpeechService` for user-initiated `zh-CN` playback. The `HanziWriting` canvas and stroke loading remain isolated from word metadata. The new strict options format intentionally has no old-format reader.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/architecture-modules-hanzi-writing.md). Dated implementation claims in that snapshot are not current build or browser verification.

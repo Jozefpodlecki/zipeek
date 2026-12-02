@@ -8,7 +8,7 @@ From the repository root after `cargo make unpack`:
 
 ```powershell
 $env:ZIPEEK_E2E_RECORD = '1'
-cargo test -p zipeek-e2e --test smoke --locked -- --nocapture
+cargo test -p zipeek-e2e --test smoke -- --nocapture
 ```
 
 `ZIPEEK_E2E_VISIBLE=1` shows the managed Chrome window. Leave it unset for headless execution. Each scenario saves `target/e2e/root-*/<scenario>/timeline/steps.jsonl`, with PNG screenshots unless `ZIPEEK_E2E_SCREENSHOTS=0`. The harness also writes `agent-feedback.md`, `scenario.json`, and either `passed.txt` or `failure.txt`; failure screenshots are conditional. Even if the Rust test fails, the evidence directory is retained. The new `ai_sentence_uuid_generates_restores_and_continues` scenario uses the deterministic local fixture and the browser's real Practice setup and UUID session. The harness runs its own fixture server, so it does not require LM Studio or a cloud provider.
@@ -19,7 +19,7 @@ For an **actual configured model** (optional; must be running and accessible fro
 $env:ZIPEEK_E2E_RECORD = '1'
 $env:ZIPEEK_E2E_AI_ENDPOINT = 'http://127.0.0.1:1234/v1/'
 $env:ZIPEEK_E2E_AI_MODEL = 'your-loaded-model-id'
-cargo test -p zipeek-e2e --test ai_learner --locked -- --ignored --nocapture
+cargo test -p zipeek-e2e --test ai_learner -- --ignored --nocapture
 ```
 
 The live-model test is opt-in. Its outcome is not deterministic and must not be reported as CI fixture success. No API credentials are included in the source archive.
@@ -55,7 +55,7 @@ CDP video capture is on by default; use `ZIPEEK_E2E_VIDEO=0` to disable it. Set 
 From the repository root, with no LM Studio instance required:
 
 ```powershell
-cargo test -p zipeek-e2e --test smoke deterministic_ai_practice --locked -- --nocapture --test-threads=1
+cargo test -p zipeek-e2e --test smoke deterministic_ai_practice -- --nocapture --test-threads=1
 ```
 
 This runs two independently recorded scenarios: the missing-model launch guard and a fixture-generated Sentence Translation flow with reload, answer feedback and continuation. Each scenario gets a fresh browser; the local fixture server is shared per suite. Inspect `target/e2e/root-*/suite.json` and each scenario's `scenario.json` for success/failure, then use `cargo make pack-e2e` to prepare an uploadable ZIP. The test binary is not a substitute for the optional live-model `ai_learner` target.

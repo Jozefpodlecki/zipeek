@@ -23,7 +23,3 @@ Only new visitors to the root Home route receive a short first-visit landing exp
 ## Verification
 
 Source contract tests are not equivalent to a compiled/browser pass. Run Windows Rust/WASM checks, then verify first root visit, entry and reload, existing-user bypass, direct deep links, theme colors, touch/keyboard navigation and the explicit startup failure when localStorage is blocked. Do not reset actual learning data to test onboarding; use a clean browser profile or an isolated origin.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/product-ux-pages-landing-page.md). Dated implementation claims in that snapshot are not current build or browser verification.

@@ -41,7 +41,3 @@ The ordinary lesson and draft assessment have different feedback rules.
 All drafted answers need independent Mandarin linguistic review, particularly
 nuances around 很, 太…了 and comparison interpretation. No achievements or mosaic
 regions can be revealed based on these drafts.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/learning-practice-courses-courses-curriculum-registry.md). Dated implementation claims in that snapshot are not current build or browser verification.

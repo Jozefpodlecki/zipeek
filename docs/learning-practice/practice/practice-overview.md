@@ -11,7 +11,7 @@ Practice has separate setup, active-session and completion stages. The shared se
 - [Learning evidence](../practice/learning-evidence.md) distinguishes learning evidence from simple completion.
 - [Vocabulary eligibility](../../dictionary-data/vocabulary/vocabulary-selection.md) controls exclusions and visitation policy.
 
-For current visual design see [Practice UX](../../product-ux/practice/ux-practice-setup.md) and [global UX](../../product-ux/ux.md). Historical Practice notes have been retained for provenance in [the archive](../../archive-history/audits/PRODUCT_PRACTICE.md), not as active behavior.
+For current visual design see [Practice UX](../../product-ux/practice/ux-practice-setup.md) and [global UX](../../product-ux/ux.md). Historical Practice notes have been retained for provenance in the archive, not as active behavior.
 
 ## AI narrative exercises
 

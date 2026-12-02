@@ -1,6 +1,6 @@
 # Hanzi Crosswords - testing and acceptance
 
-This is the **current** acceptance checklist for `#/games/crosswords`. It replaces release-specific checklists that described intermediate implementations; historical results remain in [Release history](../../archive-history/RELEASE_HISTORY.md).
+This is the **current** acceptance checklist for `#/games/crosswords`. It replaces release-specific checklists that described intermediate implementations; historical results remain in Release history.
 
 ## Source and state contracts
 
@@ -25,11 +25,11 @@ This is the **current** acceptance checklist for `#/games/crosswords`. It replac
 
 ```sh
 cargo fmt --all -- --check
-cargo check --workspace --locked
-cargo check -p zipeek-web --target wasm32-unknown-unknown --locked
-cargo test -p zipeek-exercises --locked crossword
-cargo test -p zipeek-web --locked
-cargo test --locked -p zipeek-e2e
+cargo check --workspace
+cargo check -p zipeek-web --target wasm32-unknown-unknown
+cargo test -p zipeek-exercises crossword
+cargo test -p zipeek-web
+cargo test -p zipeek-e2e
 ```
 
 `cargo make release-check` runs the configured gates. Source-text Node tests do not certify Rust compilation, DuckDB integration or rendered Chrome behaviour. See [Testing](../acceptance/testing.md) and [UI architecture](../../architecture/ui-architecture.md).

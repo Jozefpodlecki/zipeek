@@ -53,8 +53,8 @@ opt-in; no runtime inference or image-quality acceptance has been completed in
 this packaging environment.
 
 ```powershell
-cargo test --locked -p zipeek-image-server clip_chunks_preserve_all_250_content_tokens
-cargo test --locked -p zipeek-image-server sdxl_generates_png_from_250_token_prompt -- --ignored --nocapture
+cargo test -p zipeek-image-server clip_chunks_preserve_all_250_content_tokens
+cargo test -p zipeek-image-server sdxl_generates_png_from_250_token_prompt -- --ignored --nocapture
 ```
 
 ## Run on Windows PowerShell
@@ -114,7 +114,3 @@ if ($status.status -eq "completed") {
   persist in `ZIPEEK_IMAGE_DATA_DIR` as `.png` or `.svg` plus `.json`.
 - Prompts and images are local. No remote model/API calls occur.
 - Image exercise answer correctness and visual validation are separate work.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/build-deployment-services-sdxl-image-server.md). Dated implementation claims in that snapshot are not current build or browser verification.

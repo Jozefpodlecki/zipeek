@@ -3,15 +3,15 @@
 > **Current approved target behavior:** [Approved behavior acceptance](approved-behavior-acceptance.md). Older implementation descriptions below record prior contracts and may not match the latest approved behavior or verified source.
 
 
-Rust unit/integration tests and real Chrome runs answer different questions. JavaScript source-contract tests under `scripts/` were retired by decision in the historical source. A test appearing in the repository is not proof that it has run successfully. Current acceptance state is maintained in [CURRENT](../../project-management/current.md); open gates are in [TASKS](../../project-management/tasks.md). Historical evidence belongs in [release history](../../archive-history/RELEASE_HISTORY.md).
+Rust unit/integration tests and real Chrome runs answer different questions. JavaScript source-contract tests under `scripts/` were retired by decision in the historical source. A test appearing in the repository is not proof that it has run successfully. Current acceptance state is maintained in [CURRENT](../../project-management/current.md); open gates are in [Current state](../../project-management/current.md). Use actual current test output as evidence.
 
 ## Commands from the workspace root
 
 ```powershell
 cargo fmt --all -- --check
-cargo test --workspace --locked
-cargo check --locked --target wasm32-unknown-unknown -p zipeek-web
-cargo check --locked -p zipeek-e2e --tests
+cargo test --workspace
+cargo check --target wasm32-unknown-unknown -p zipeek-web
+cargo check -p zipeek-e2e --tests
 ```
 
 Run affected Rust tests first for routine work. For comprehensive release acceptance use:
@@ -21,19 +21,19 @@ cargo make e2e-full
 cargo make pack-e2e
 ```
 
-`e2e-full` first checks WASM, compiles all release E2E targets, then runs the managed Rust/Chrome suites serially. The pack task prepares evidence for review. Browser suites use a managed server, an isolated Chrome profile and scenario-specific artifacts; see [E2E](../../archive-history/audits/e2e.md) and [E2E architecture](../e2e/e2e-architecture.md).
+`e2e-full` first checks WASM, compiles all release E2E targets, then runs the managed Rust/Chrome suites serially. The pack task prepares evidence for review. Browser suites use a managed server, an isolated Chrome profile and scenario-specific artifacts; see E2E and [E2E architecture](../e2e/e2e-architecture.md).
 
 ## Desktop updates and model downloads
 
 The [owning workflow](../../architecture/modules/desktop-updates-and-model-downloads.md) separates native transfer/selection tests, IPC contracts, UI state, mocked desktop Chrome and actual installed-app/model acceptance. Run focused checks from the workspace root:
 
 ```powershell
-cargo test --locked -p zipeek-app --lib downloads::
-cargo test --locked -p zipeek-app --lib updates::
-cargo test --locked -p zipeek-services --lib maintenance::
-cargo test --locked -p zipeek-web --test desktop_maintenance_state
-cargo check --locked -p zipeek-web --target wasm32-unknown-unknown
-cargo test --locked -p zipeek-e2e --test desktop_maintenance -- --nocapture
+cargo test -p zipeek-app --lib downloads::
+cargo test -p zipeek-app --lib updates::
+cargo test -p zipeek-services --lib maintenance::
+cargo test -p zipeek-web --test desktop_maintenance_state
+cargo check -p zipeek-web --target wasm32-unknown-unknown
+cargo test -p zipeek-e2e --test desktop_maintenance -- --nocapture
 ```
 
 Repeat the last command with `ZIPEEK_E2E_MAINTENANCE_PAGES=1` for `/zipeek/`. The Chrome suite asserts hosted-control absence, mocked update download/installation failure/retry, model cancellation/resume/selection, narrow-screen fit and keyboard version dismissal. It does not install an update or fetch model weights. Reset that task-scoped environment variable before unrelated E2E work.
@@ -47,13 +47,13 @@ The real `/v1/tts` endpoint prefers the local Qwen3-TTS-12Hz-0.6B-CustomVoice mo
 The new dependency requires lockfile resolution and review before accepted use. After that, run:
 
 ```powershell
-cargo test --locked -p zipeek-tts-stt --test neural_tts -- --ignored --nocapture
-cargo test --locked -p zipeek-tts-stt --test speech_tts_stt_roundtrip -- --ignored --nocapture
+cargo test -p zipeek-tts-stt --test neural_tts -- --ignored --nocapture
+cargo test -p zipeek-tts-stt --test speech_tts_stt_roundtrip -- --ignored --nocapture
 ```
 
 The first test saves `target/speech-e2e/mandarin_nihao_shijie.wav` and `target/speech-e2e/mandarin_nihao_shijie.opus` when neural inference succeeds. Listen to this output before accepting exact STT text comparison. Neural outputs must be non-silent and at 24 kHz; compilation alone does not establish model accuracy. Kokoro remains future work.
 
-## R662 speech worker reliability and performance acceptance
+## speech worker reliability and performance acceptance
 
 The native speech service uses one persistent TTS worker and one independent STT worker. A request holds its backend permit through worker completion even when the caller abandons it. Cancellation is cooperative, not a forced CUDA interruption. `/v1/capabilities` reports `neural_tts_status`, `neural_stt_status`, and non-sensitive `neural_tts_failure`/`neural_stt_failure` categories (`none`, `model_load`, `inference`). Explicit shutdown transitions workers to `stopped`. Internal diagnostics are logged, not exposed in HTTP bodies.
 
@@ -61,10 +61,10 @@ Run the checkpoint-free unit and HTTP checks and then the ignored model-backed a
 
 ```powershell
 cargo fmt --all -- --check
-cargo check --locked -p zipeek-tts-stt
-cargo clippy --locked -p zipeek-tts-stt --all-targets -- -D warnings
-cargo test --locked -p zipeek-tts-stt
-cargo test --locked -p zipeek-tts-stt --test speech_worker_acceptance -- --ignored --nocapture
+cargo check -p zipeek-tts-stt
+cargo clippy -p zipeek-tts-stt --all-targets -- -D warnings
+cargo test -p zipeek-tts-stt
+cargo test -p zipeek-tts-stt --test speech_worker_acceptance -- --ignored --nocapture
 ```
 
 Additionally verify timeout during active CUDA inference, prompt cancellation, shutdown while a request is executing, failed-load retry, worker-thread exit after all runtime clones drop, and correct audio playback using the Windows runtime. A passed synthetic permit test alone does not establish those end-to-end behaviours.
@@ -76,7 +76,7 @@ The canonical native speech integration suite lives under `crates/zipeek-tts-stt
 From the workspace root, run the non-model-dependent suite:
 
 ```powershell
-cargo test --locked -p zipeek-tts-stt --test speech_http_e2e --test speech_security --test model_loading
+cargo test -p zipeek-tts-stt --test speech_http_e2e --test speech_security --test model_loading
 ```
 
 `model_loading` has one fast missing-file test and one ignored checkpoint-backed test. The baseline HTTP test can accept an explicit `503` when eSpeak is absent, but never mistakes this for synthesized speech. Baseline HTTP/security tests explicitly launch the server with an absent STT checkpoint path so they can verify a deterministic `503` regardless of local assets.
@@ -86,15 +86,15 @@ Run real eSpeak synthesis acceptance (requires a working installed eSpeak NG exe
 ```powershell
 $env:ZIPEEK_ESPEAK_BIN = 'C:\path\to\espeak-ng.exe'
 $env:ZIPEEK_ESPEAK_DATA = 'C:\path\to\resources'
-cargo test --locked -p zipeek-tts-stt --test tts_inference -- --ignored --nocapture
+cargo test -p zipeek-tts-stt --test tts_inference -- --ignored --nocapture
 ```
 
 Run full Qwen3-ASR checkpoint and spoken-Mandarin HTTP acceptance separately. The test embeds the checked-in 16 kHz mono PCM16 Mandarin audio fixture with `include_bytes!` and compares the transcript to the fixed text `你好世界`. It is generated with eSpeak and must be listened to for Mandarin pronunciation verification; the local synthesis tool reported a missing full Chinese dictionary. Unlike a sine wave, it contains a speech synthesis signal, but this does not independently prove accurate speech content:
 
 ```powershell
 $env:ZIPEEK_CANDLE_STT_MODEL = (Resolve-Path .\models\speech\Qwen3-ASR-0.6B\model.safetensors).Path
-cargo test --locked -p zipeek-tts-stt --test model_loading -- --ignored --nocapture
-cargo test --locked -p zipeek-tts-stt --test stt_inference -- --ignored --nocapture
+cargo test -p zipeek-tts-stt --test model_loading -- --ignored --nocapture
+cargo test -p zipeek-tts-stt --test stt_inference -- --ignored --nocapture
 ```
 
 A successful HTTP 200 and nonempty text are insufficient: the strict STT test compares the normalized transcript with the provided reference. Model-backed tests are ignored by default because the safetensors are not included in source archives and can require substantial memory/time. Passing a test is evidence only of that specific check; it does not establish numerical model parity, multiple-speaker accuracy, or full product/browser acceptance. The Rust toolchain and model files must exist on the testing machine.
@@ -119,53 +119,48 @@ Provide a running OpenAI-compatible endpoint and exact model ID, then run:
 ```powershell
 $env:ZIPEEK_E2E_AI_ENDPOINT = 'http://127.0.0.1:1234/v1/'
 $env:ZIPEEK_E2E_AI_MODEL = 'your-loaded-model-id'
-cargo test --release --locked -p zipeek-e2e --test ai_learner -- --ignored --nocapture
+cargo test --release -p zipeek-e2e --test ai_learner -- --ignored --nocapture
 ```
 
 The live test is intentionally excluded from deterministic CI. It sends actual requests to the locally configured provider; it is not a general assertion of model correctness.
 
 ## Related focused guides
 
-[Browser database](../e2e/browser-db.md), [matching](../e2e/matching.md), [MCQ](../e2e/mcq.md), [startup](../e2e/startup.md), [shell](../e2e/shell.md), [E2E recording](../e2e/e2e-recording.md), [evidence](../e2e/evidence.md), [UI acceptance](ui-acceptance.md).
+[Browser database](../e2e/browser-db.md), [matching](../e2e/matching.md), [MCQ](../e2e/mcq.md), [startup](../e2e/startup.md), [shell](../e2e/shell.md), [E2E recording](../e2e/e2e-recording.md), [evidence](../e2e/review-workflow.md), [UI acceptance](ui-acceptance.md).
 
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/testing-quality-acceptance-testing.md). Dated implementation claims in that snapshot are not current build or browser verification.
-
-## Record automatic microphone termination (R673)
-
+## Record automatic microphone termination
 Record route microphone capture may end automatically after sustained speech and a trailing silent interval. Its adaptive energy detector uses browser Web Audio analyser PCM with an 80 ms sampling callback. Speech must be sustained for at least 200 ms to arm stop detection; use 900 ms trailing silence for HSK words and 1500 ms for custom sentences. Maximum capture duration is 9 seconds for words and 28 seconds for sentences. The detector does not perform neural voice classification or know whether the target word has been completed. Manual stop and cancellation must remain functional. Recording bytes remain in browser memory and STT is called only after capture completes.
 
-Acceptance requires noisy and quiet microphones, starting speech immediately or after silence, naturally spaced sentences, no-speech recordings, manually stopped recordings, permission refusal, service failure, target switching during capture, cancellation after stop and repeated recording/replay. Verify that no STT request is made when automatic capture ends without confirmed speech. Run the pure Rust `zipeek-browser` unit tests as well as the locked WASM build and actual Chrome interaction tests.
+Acceptance requires noisy and quiet microphones, starting speech immediately or after silence, naturally spaced sentences, no-speech recordings, manually stopped recordings, permission refusal, service failure, target switching during capture, cancellation after stop and repeated recording/replay. Verify that no STT request is made when automatic capture ends without confirmed speech. Run the pure Rust `zipeek-browser` unit tests as well as the WASM build and actual Chrome interaction tests.
 
 ## Tauri frontend/database separation checks
 
 After staging the native dictionary and sidecars with `cargo make desktop-sidecars`, run:
 
 ```powershell
-cargo test --locked -p zipeek-db --lib
-cargo test --locked -p zipeek-cli desktop_frontend
-cargo test --locked -p zipeek-cli native_selection_uses_verified_manifest_without_a_browser_gzip
-cargo check --locked -p zipeek-web --target wasm32-unknown-unknown
-cargo check --locked -p zipeek-app
-cargo test --locked -p zipeek-app --lib
-cargo run --locked -p zipeek-cli -- desktop-frontend
+cargo test -p zipeek-db --lib
+cargo test -p zipeek-cli desktop_frontend
+cargo test -p zipeek-cli native_selection_uses_verified_manifest_without_a_browser_gzip
+cargo check -p zipeek-web --target wasm32-unknown-unknown
+cargo check -p zipeek-app
+cargo test -p zipeek-app --lib
+cargo run -p zipeek-cli -- desktop-frontend
 ```
 
 Native tests require the pinned DuckDB DLL on PATH. Desktop output must omit database preload links, manifest/download files and DuckDB-WASM/Arrow vendor files, while retaining shared worker/assets and notices. A missing native bridge or failed native open must surface an error without requesting browser database assets. Browser builds must still load the dictionary at both `/` and `/zipeek/`. Local Chrome with an injected IPC fixture establishes frontend behavior only; actual WebView/installed acceptance still requires `cargo make desktop-dev` and `cargo make desktop-build` on Windows.
 
 ## Settings reset regression
 
-`cargo test --locked -p zipeek-app --lib` covers native personal-file/WAL removal, reopen with empty history, dictionary preservation, repeat reset and invalid/removal-failure paths. The focused browser suite is:
+`cargo test -p zipeek-app --lib` covers native personal-file/WAL removal, reopen with empty history, dictionary preservation, repeat reset and invalid/removal-failure paths. The focused browser suite is:
 
 ```powershell
-cargo test --locked -p zipeek-e2e --test app_reset -- --test-threads=1 --nocapture
+cargo test -p zipeek-e2e --test app_reset -- --test-threads=1 --nocapture
 ```
 
 It uses fresh managed Chrome profiles and the existing screenshot/video harness. Both root and Pages suites cover cancellation, full owned-storage cleanup, retention of unrelated data, fresh landing, unconfirmed reset URL, another active app tab, and mocked native failure/retry. The harness reinjects its silent-speech session flag on each document; reset assertions account for this test-only reinjection while verifying all seeded user data is gone. Native frontend fixture checks are not actual installed WebView acceptance. No tests clear the developer's real app profile.
 
 ## Local GGUF exercise contract integration
 
-`crates/zipeek-ai-server/tests/image_scene_contract.rs` contains deterministic HTTP/SSE tests and one opt-in test that starts and stops its own compiled GGUF server, using a single model process per run. Set `ZIPEEK_AI_MODEL_PATH` to a local GGUF model. Run `cargo test --locked -p zipeek-ai-server --test image_scene_contract` for deterministic checks. To exercise actual inference, run `cargo test --locked -p zipeek-ai-server --test image_scene_contract -- --ignored --nocapture`. `ZIPEEK_AI_TEST_CASE` selects `all` (default), `scene`, `translation`, `analysis`, `narrative`, or `matching`; selecting individual cases makes triage less expensive. The live test uses 1024, 2048 or 4096 context tokens depending on the selected case, rather than testing the production default.
+`crates/zipeek-ai-server/tests/image_scene_contract.rs` contains deterministic HTTP/SSE tests and one opt-in test that starts and stops its own compiled GGUF server, using a single model process per run. Set `ZIPEEK_AI_MODEL_PATH` to a local GGUF model. Run `cargo test -p zipeek-ai-server --test image_scene_contract` for deterministic checks. To exercise actual inference, run `cargo test -p zipeek-ai-server --test image_scene_contract -- --ignored --nocapture`. `ZIPEEK_AI_TEST_CASE` selects `all` (default), `scene`, `translation`, `analysis`, `narrative`, or `matching`; selecting individual cases makes triage less expensive. The live test uses 1024, 2048 or 4096 context tokens depending on the selected case, rather than testing the production default.
 
 The scene case uses the real `image_scene` protocol contract in streaming and non-streaming modes; translation uses the shared generated-sentence and evaluation parsers, Matching uses the same parser as `zipeek-web`, and narrative cases use the actual `zipeek-exercises` validators. Narrative prompts currently live inline in the web service and are mirrored in this test; changes to those instructions must be reconciled. `analysis` explicitly verifies the current server's 400 response to the unsupported `sentence_analysis` schema. A passing `analysis` case is not a successful structured analysis result. Plain free-form translation, browser exercise persistence, external providers, and Yew behavior require separate acceptance.

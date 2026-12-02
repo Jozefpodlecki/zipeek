@@ -20,6 +20,5 @@ The distribution must be understandable without color. Respect reduced motion. R
 
 Session recovery is governed by locally persisted state, not URL round offsets. Where source implementation still uses older behavior, track the mismatch as an open acceptance issue, not an alternative product requirement. See [acceptance criteria](../../testing-quality/acceptance/approved-behavior-acceptance.md).
 
-## Completion save feedback (2026-11-28)
-
+## Completion save feedback
 Successful local history persistence is silent in the results card. Keep visible saving, disabled-history and failed-save/retry feedback so the user can distinguish pending or unsuccessful persistence from successful completion.

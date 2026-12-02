@@ -19,7 +19,3 @@ Generated databases must be rebuilt with the updated `sense_qualifiers` table. T
 ## Ordered meanings and source labels
 
 Word Discovery and expanded Browse results use ordered `sense_display` records rather than reconstructing meanings from a combined English string. `sense_categories` provides the categories for an individual sense and `sense_qualifiers` stores strictly parsed leading source annotations. Only recognized markers are converted into structured labels; unrecognized tags remain visible as source gloss text. Example generation uses the currently selected sense and its response is invalidated when the sense changes. The generator requires a full database rebuild; there is no migration.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/learning-practice-translation-word-discovery-ai-examples.md). Dated implementation claims in that snapshot are not current build or browser verification.

@@ -40,7 +40,3 @@ without pushing the board or bottom actions offscreen. Progress is displayed
 with a blue accessible determinate bar rather than native browser styling.
 Both the game board and controls remain accessible by keyboard. Browser
 viewport validation is pending.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../archive-history/audits/maintained-source-snapshots/games-character-hunt.md). Dated implementation claims in that snapshot are not current build or browser verification.

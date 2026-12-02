@@ -16,7 +16,7 @@ The filename patterns above are illustrative; obtain the actual sequence and tim
 `cargo make unpack` searches Downloads for the highest numbered native release or checkpoint. When both a completed release and a WIP checkpoint have the same number, the completed release has priority. An explicit archive path avoids relying on Downloads selection:
 
 ```powershell
-cargo run -p zipeek-cli --locked -- unpack C:\path\to\archive.zip
+cargo run -p zipeek-cli -- unpack C:\path\to\archive.zip
 ```
 
 Before delivering an archive, validate that its filename is recognized by the actual parser in `crates/zipeek-cli/src/command.rs`. Check the ZIP structure for `Cargo.toml`, `Cargo.lock`, `AGENTS.md`, the `crates/` and `docs/` trees at the ZIP root, with no wrapper directory. The CLI also validates required source files before modifying the checkout. Preserve local edits and backups before unpacking.
@@ -41,10 +41,6 @@ Do not inflate the count by splitting modules, adding hypothetical features or m
 
 Before delivering an accepted numbered major release, provide a file-by-file qualifying Rust inventory, separate non-Rust/filtered counts, the actual final diff baseline, applicable test commands and results, unresolved verification, known failures, data-loss implications and archive layout validation. With unavailable build/browser tooling label the output **unverified release candidate**, not a tested release.
 
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../archive-history/audits/maintained-source-snapshots/build-deployment-release-naming.md). Dated implementation claims in that snapshot are not current build or browser verification.
-
-## Delivery format (2026-12-01)
+## Delivery format
 
 Provide one complete source ZIP per numbered delivery, including the canonical root RELEASE_NOTES.md. Do not attach individual Rust files, patches or separate notes unless explicitly requested.

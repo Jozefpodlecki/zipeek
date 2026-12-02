@@ -11,13 +11,13 @@ All files in `docs/` remain published. `#/docs/` links and `/zipeek/` asset base
 ## Acceptance
 
 ```powershell
-cargo test --locked -p zipeek-docs
-cargo check --locked --target wasm32-unknown-unknown -p zipeek-web
-cargo run --locked -p zipeek-cli -- build docs
+cargo test -p zipeek-docs
+cargo check --target wasm32-unknown-unknown -p zipeek-web
+cargo run -p zipeek-cli -- build docs
 cargo make serve
 ```
 
-In Chrome, verify nested Markdown, footnotes, checkboxes, tables, raw/source toggle, duplicate headings, CJK heading IDs, internal links, relative images and browser security under `/zipeek/`. These checks have not run here. TD-006 remains open until this the historical source route/scroll behavior and prior renderer behavior pass locked WASM and real-browser acceptance.
+In Chrome, verify nested Markdown, footnotes, checkboxes, tables, raw/source toggle, duplicate headings, CJK heading IDs, internal links, relative images and browser security under `/zipeek/`. These checks have not run here. Keep browser acceptance open until route/scroll behavior passes WASM and real-browser checks.
 
 ## Static publication
 
@@ -30,7 +30,3 @@ setup. `cargo make setup-all` includes this preparation. `cargo make serve`
 does not regenerate the index on every invocation. CI and deployment continue
 to generate the index before building. GitHub Pages uses the same relative
 `docs/` assets under `/zipeek/`.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../archive-history/audits/maintained-source-snapshots/engineering-docs-markdown-renderer.md). Dated implementation claims in that snapshot are not current build or browser verification.

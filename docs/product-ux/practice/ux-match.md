@@ -105,6 +105,5 @@ within their existing tile footprint, and keep matching buttons accessible and d
 Matched prompt and answer tiles use a noticeably subdued neutral surface and muted but readable
 text, without a selected outline, check icon, or position changes.
 
-### Viewport placement (2026-11-28)
-
+### Viewport placement
 Center the practice workspace vertically within the remaining viewport after the Back and creature-progress toolbar whenever space allows. Allow the document to grow and scroll naturally for tall exercises and small windows. The local quiz card may use a subtly translucent violet surface while preserving legibility and theme contrast.

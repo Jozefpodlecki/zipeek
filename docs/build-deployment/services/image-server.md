@@ -31,8 +31,8 @@ The native polling loop runs in `spawn_blocking`, with a bounded 2-second interv
 
 ```powershell
 cargo fmt --all -- --check
-cargo test --locked -p zipeek-image-server -p zipeek-app -p zipeek-web
-cargo check --locked -p zipeek-web --target wasm32-unknown-unknown
+cargo test -p zipeek-image-server -p zipeek-app -p zipeek-web
+cargo check -p zipeek-web --target wasm32-unknown-unknown
 cargo make desktop-sidecars-rebuild
 ```
 

@@ -31,7 +31,3 @@ The validator catches missing or duplicated authored identifiers, blank content,
 ## Explicitly out of scope
 
 No validation result is a mastery grant. Draft scores remain in memory; all 150 mosaic regions stay concealed. Award rules, verified evidence/provenance, DuckDB writes, completed grammar records, and artwork-reveal predicates require their separately approved implementation and browser acceptance.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../archive-history/audits/maintained-source-snapshots/engineering-courses-authoring.md). Dated implementation claims in that snapshot are not current build or browser verification.

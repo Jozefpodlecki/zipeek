@@ -63,7 +63,3 @@ No worker, browser persistence adapter, production capture, award writes, or
 `/stats` view was described in the historical source. The independent choice-validation gate,
 learner timezone authority, consent controls, and authoritative OPFS durability
 remain prerequisites to production integration.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/dictionary-data-schema-pedagogy.md). Dated implementation claims in that snapshot are not current build or browser verification.

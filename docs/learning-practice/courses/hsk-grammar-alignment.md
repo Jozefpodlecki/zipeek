@@ -38,7 +38,3 @@ The first Grammar region contains four points, while the intended curriculum str
 ## verification status
 
 The grammar reference is discoverable online, but downloading the 593-row TSV into the local project remains blocked by the environment network restriction. The tooling changes are tested with synthetic samples, not with a full 593-row import. The published level distribution for the 2025 transcription is HSK 1: 70, HSK 2: 78, HSK 3: 96, HSK 4: 95, HSK 5: 70, HSK 6: 50 and HSK 7-9: 134, totaling 593. Those figures are external-source metadata, not Zipeek verified teaching coverage.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/learning-practice-courses-hsk-grammar-alignment.md). Dated implementation claims in that snapshot are not current build or browser verification.

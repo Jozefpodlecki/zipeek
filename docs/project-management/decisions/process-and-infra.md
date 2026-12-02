@@ -1,11 +1,9 @@
 # Process and infrastructure
 
-## Desktop updater and model acquisition (2026-12-02)
-
+## Desktop updater and model acquisition
 **Initial scope, followed by the amendment below:** The user approved adding the Tauri updater dependency, documenting a native shared model downloader with per-service Settings buttons, and tracking implementation separately. The user also required a widget announcing a new app version for download and installation. Pin the stable Tauri 2 updater in `zipeek-app` and resolve its required dependencies in the root lockfile without upgrading existing packages. The owning [desktop updates and model downloads design](../../architecture/modules/desktop-updates-and-model-downloads.md) defines the future widget, explicit download/install actions, owned-service cleanup, verified model packs and privacy boundaries. This task does not implement those UI/runtime workflows, provision release keys/endpoints, select recommended model packs, add downloader dependencies, download actual models or modify personal data. Unresolved release configuration and model choices remain in TASKS.
 
-### Runtime implementation amendment (2026-12-02)
-
+### Runtime implementation amendment
 The user subsequently approved the remaining runtime/UI scope, selected the current model families for the release catalogue, and chose one startup update check plus manual Settings checks. Implement the registered updater, native check/download/install capability, dismissible shell notice and Settings flow, shared verified/resumable model downloader, explicit local/managed model selection and child-environment wiring. Direct dependencies reuse the existing locked reqwest, sha2 and fs2 versions; no unrelated upgrades are authorized. Current Live STT shares Qwen ASR with ordinary recognition, so expose the real shared pack rather than inventing a second runtime model. Preserve explicit development paths until the user selects a replacement. No actual model-weight download, signing-key generation, release publication, storage migration or learner-data disclosure is part of implementation verification. Release endpoint/key provisioning, installed upgrades and model-backed acceptance remain in TASKS.
 
 Approved e2e, lockfile, and crate-extraction decisions. Each entry links back
@@ -18,7 +16,7 @@ implemented.
 ## D09 E2e lifecycle
 
 **Status:** Approved 2026-10-26.
-**Owner:** [TESTING](../../archive-history/audits/e2e.md), [AGENTS](../../../AGENTS.md).
+**Owner:** TESTING, [AGENTS](../../../AGENTS.md).
 **Index row:** [D09](index.md#approved-decisions).
 
 Harness owns a Trunk child and one managed Chrome WebDriver session per test
@@ -28,7 +26,7 @@ binary.
   install ChromeDriver separately or put it on PATH; the `manager` feature
   handles matching, download, subprocess and teardown. Driver download/cache
   availability is a prerequisite.
-- **Serial by default:** `cargo test -p e2e --locked -- --test-threads=1`. One session
+- **Serial by default:** `cargo test -p e2e -- --test-threads=1`. One session
   per binary avoids port/browser conflicts.
 - **Readiness helper:** shared once in the e2e crate. 30-second timeout,
   100 ms exponential backoff capped at 2 s, HTTP-response or TCP-connect
@@ -78,11 +76,11 @@ unresolved.
 
 **Status:** Proposed 2026-10-27; concrete A15 scope approved and implemented
 2026-10-28. No dependency additions or upgrades.
-**Owner:** [TESTING](../../archive-history/audits/e2e.md).
+**Owner:** TESTING.
 **Index row:** [D28](index.md#approved-decisions).
 
 The user's 2026-10-27 review identified e2e/tests/smoke.rs as a dumping ground.
-A15 implements the layout in [testing/e2e.md](../../archive-history/audits/e2e.md#implemented-layout-and-ownership),
+A15 implements the layout in testing/e2e.md,
 with a typed harness error module and failure-process fixture in addition to the
 proposed modules. Named scenarios share one session per binary.
 
@@ -120,7 +118,7 @@ approval before A33 starts.
 
 Extract the A06 browser adapter into a dedicated crate
 `crates/zipeek-db-wasm` (package `zipeek-db-wasm`). Detailed proposal at
-[ARCHITECTURE §A33](../../architecture/modules/target-architecture.md).
+[Current specification](../../architecture/architecture.md).
 
 Dependency direction:
 
@@ -248,43 +246,34 @@ publication. Refuse unsafe paths, symlinks, partial bundles and checksum mismatc
 User approval covers this workflow's real bundle installation and focused smoke
 validation. Candidates/backups remain under target/db-workflow for review.
 
-## Tauri frontend/database separation (2026-11-26)
-
+## Tauri frontend/database separation
 Approved by the user in this session: separate desktop database/assets first. The Yew/WASM UI remains shared; a Tauri frontend must omit browser dictionary preloads, compressed dictionary downloads and DuckDB-WASM/Arrow vendor assets. Browser builds retain their existing engine and `/zipeek/` deployment behavior. Select the database backend once during startup and keep shared metadata, history-row contracts and pure evidence summaries independent of the WASM transport. Native resource staging must select the installed manifest's dictionary, validate bytes and SHA-256, and package a stable native resource without regeneration or dependency changes.
 
 This scope reuses the existing dictionary and Practice-history IPC handlers. Remaining personal storage and speech commands require separate scopes. No migration, data deletion or model integration is approved by this decision. Owners: [native database](../../architecture/modules/tauri-native-database.md) and [web assets](../../architecture/modules/web-assets.md).
 
-## Confirmed Settings reset (2026-11-26)
-
+## Confirmed Settings reset
 The user explicitly approved **Settings > Reset app > Clear all data and start over** after reviewing the permanent data-deletion scope. Delete Zipeek-owned preferences, progress, Word Sets, exclusions, saved sessions and personal snapshots in browser/WebView storage and native Tauri learning history. Preserve dictionary/model files, exported backups and unrelated origin data. Require an explicit in-app confirmation, isolate cleanup from normal providers, block conflicting active app sessions, and return to fresh landing/onboarding only after complete success. Show partial failures with Retry. No dependency addition, migration or broader native storage adapter is approved by this change. Owner: [personal storage](../../dictionary-data/personal/personal-data-storage.md#confirmed-app-reset-2026-11-26).
 
 
-## Desktop shutdown screen (2026-11-27)
-
+## Desktop shutdown screen
 Approved by the user: keep the desktop window visible while stopping Zipeek-owned local services. Intercept close/exit requests, show a themed spinner with Closing Zipeek and Stopping local services, reject duplicate shutdown and new service starts, and close after cleanup. A ten-second timeout or cleanup failure offers Close now; a later native close request also permits exit. External services remain untouched. This preserves the existing process termination approach and adds no dependency or personal-data format change. See [native services](../../architecture/modules/tauri-managed-services.md#desktop-shutdown-lifecycle) for implementation and pending acceptance.
 
 
-## Desktop development GGUF path (2026-11-27)
-
+## Desktop development GGUF path
 The user approved setting `ZIPEEK_AI_MODEL_PATH` on every `desktop-dev` task invocation to the exact absolute LM Studio GGUF path supplied in the conversation. The owning value lives in Makefile.toml under `tasks.desktop-dev.env`; the selected model is Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf. Scope is the development launch and its inherited child-process environment, with no model copy, dependency change or installed application policy change. See [native services](../../architecture/modules/tauri-managed-services.md#approved-desktop-development-model-path).
 
-## Application licensing decision (2026-11-28)
-
+## Application licensing decision
 Approved: replace the MIT terms for original Zipeek application code with the unmodified standard PolyForm Noncommercial 1.0.0 terms; supply a `Required Notice:` for Jozef Podlecki and the repository URL, and document an inquiry process for separate written commercial licensing. The noncommercial license's educational, charitable and governmental permissions remain intact. Retain all independent third-party licenses and attribution. Existing MIT grants cannot be revoked retroactively. This decision is documentation and licensing metadata only; it does not approve UI, data or dependency changes. Verify contributor ownership and asset provenance before redistribution.
 
-## Application service factory and native adapter crate (2026-11-28)
-
+## Application service factory and native adapter crate
 Approved `crates/zipeek-services` as a dedicated workspace crate rather than extending `zipeek-browser`. Application-facing capability wrappers and a single factory-selected runtime keep Tauri-specific IPC behind an infrastructure boundary, while browser-specific platform APIs stay in `zipeek-browser` or their existing browser services. The extraction deliberately preserves native command names, third-party dependency versions and storage contracts. Validation on Windows remains mandatory.
 
-## Local AI sentence translation realtime (2026-12-01)
-
+## Local AI sentence translation realtime
 The user approved Local AI WebSocket generation and evaluation for UUID-backed Sentence translation, including real `AiServer` transport coverage with a deterministic test backend at root and Pages, explicit cancellation, stale-response rejection, bounded validated output and disconnect recovery. Other providers retain HTTP. Browser bindings belong to `zipeek-browser`, pure response validation to `zipeek-ai-protocol`, and request orchestration and exercise state to the web service/component owners. No dependency, dictionary, storage reset or additional personal-data disclosure is approved. Actual GGUF inference and native WebView acceptance are separate gates. Owner: [AI server](../../architecture/modules/ai-server.md#sentence-practice-realtime-transport). The existing reserved model ID `local-gguf` selects this transport; only credential-free loopback endpoints are accepted.
 
-## Single archive delivery (2026-12-01)
-
+## Single archive delivery
 The user approved replacing the multi-file numbered handoff with a single complete numbered source ZIP containing canonical RELEASE_NOTES.md and all changes. Individual changed files are not delivered separately unless explicitly requested. The artifact naming and WIP acceptance rules remain in force.
 
 
-## Local AI mistralrs backend (2026-12-02)
-
+## Local AI mistralrs backend
 The user explicitly replaced llama-cpp-2 with their mistralrs Git dependency and prioritized fixing the AI-server crate after upgrading the project toolchain to Rust 1.100.1. Use one current backend, update shared model-resolver consumers and retain the existing local GGUF selection and HTTP/realtime contracts. No legacy backend or compatibility exports are required. The user also approved regex 1.12.4 to resolve the new dependency graph; smallvec 2 remains locked to 2.0.0-alpha.12 from the earlier toolchain reconciliation. Model downloads, remote inference and learner-data disclosure are not added by this migration. Implementation and runtime acceptance are distinct; see [AI server](../../architecture/modules/ai-server.md).

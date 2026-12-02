@@ -32,6 +32,5 @@ Test actual artwork at the target desktop header width, intermediate breakpoints
 
 The current header source uses `components/shell/app_shell/header/dragon.rs` and the unassessed artwork at `static/practice/header-dragon-unassessed.webp`. The illustration is shown only when the learning activation (Practice recording) preference is enabled and explicitly reports unavailable/unassessed evidence, not a completion percentage. The diagnostic pedagogy worker and optional Practice outcome records do not authorize a dragon progress projection. Connect only validated, durable, policy-approved R608 scoring after the evidence journal, canonical denominator, access and UI states are established. Visual fidelity, responsive and reduced-motion acceptance remain open.
 
-## Width follow-up (2026-11-28)
-
+## Width follow-up
 The header dragon should visibly span more of the available central desktop header space, rather than remaining a tiny icon. The current wide presentation uses the existing unassessed asset in a shallow header slot; review the visible proportions against the original artwork and replace with properly proportioned wide art if the display looks stretched. Do not attach unverified pedagogical progress to its appearance.

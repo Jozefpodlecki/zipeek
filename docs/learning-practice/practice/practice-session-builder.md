@@ -18,12 +18,10 @@ Start without implicitly preselecting exercise types. Provide **Select all** and
 
 Use the same visual controls for equivalent option types: segmented controls for short exclusive options, radio cards for descriptive alternatives, switches for independent flags, and clearly marked multi-selection cards. Exercise-specific differences in available settings are permitted. See [shared exercise foundation](shared-exercise-foundation.md).
 
-### Configuration navigation and grammar selection (R718 WIP)
-
+### Configuration navigation and grammar selection
 Configure uses a categorised vertical list of selected exercises, with shared panel, choice and switch treatments. Sentence Transformation supports selecting individual or multiple entries from the 543-entry grammar catalogue or using the entire catalogue. Search includes Hanzi, English and pattern pinyin (with or without tone marks). Topic filtering does not change the effective selection. Each question selects a pattern deterministically from the effective set using its instance seed; only that pattern and its explanation are supplied to AI. Saved generated questions are validated against the same selection. The installed DuckDB catalogue supplies the 543 grammar patterns and their curriculum topics. Arrow keys, Enter and Escape operate the picker. HSK alignment is outside this scope.
 
-### Shared configuration controls (R718 WIP)
-
+### Shared configuration controls
 `zipeek-ui::config` owns reusable section, labelled field and segmented/card group layout primitives. The Practice configuration widgets in `exercise_settings/widgets.rs` bind these primitives to typed callbacks and preserve the existing browser test hooks. Every exercise settings panel uses the shared panel, and the matching panel combines its hints and formats rather than stacking separate panel shells. Shared switches, radio choices, rich option cards, numeric pickers, multi-select cards, constrained numeric fields, selects and the autocomplete input are reused across exercise families. Grammar catalogue loading, filtering, multi-selection and AI generation remain separate from the generic input chrome. No new persisted options, grading rules, dependencies or database schema changes are introduced in this follow-up. Browser behavior remains subject to local verification.
 
 ### Vocabulary
@@ -52,8 +50,7 @@ The [outcome contract](practice-outcomes.md), [shared foundation](shared-exercis
 
 Inspect `crates/zipeek-web/src/pages/practice/setup/`, `crates/zipeek-web/src/components/practice/setup/`, `crates/zipeek-exercises/src/practice_draft/` and session persistence services before changing code. This specification is the target behavior, not proof of current implementation.
 
-Earlier implementation snapshots and checkpoint details are preserved in [archived setup source](../../archive-history/audits/superseded-maintained/learning-practice--practice--practice-session-builder-source.md).
+Earlier implementation snapshots and checkpoint details are preserved in archived setup source.
 
-### Sentence Translation component ownership (2026-12-01)
-
+### Sentence Translation component ownership
 Generated Practice Sentence Translation keeps one reducer for selected tile identity, evaluation status, and request revision. The shared `SentenceWordBank` delegates answer and available tile rendering to separate components and owns only transient drag state. Tile moves use the same pure `zipeek_core::sentence_tiles::apply_tile_move` operation as standalone Translation, including invalid-index rejection and repeated-word identity. The compact Practice presentation omits instructional labels; the guided standalone presentation retains its existing guidance. Optional first/last-word assistance is computed by Practice from its answer key and passed only as two tile identities. The word bank never receives the complete solution order and does not expose it through DOM attributes. Async evaluation, abortion and stale-result protection belong to a dedicated local Yew hook. Pinyin and boundary assistance remain configured exclusively in Practice setup; no global provider is introduced. Runtime WASM and browser acceptance remain outstanding.

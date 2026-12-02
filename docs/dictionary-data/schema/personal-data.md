@@ -57,17 +57,12 @@ pending; do not treat source-level tests as durability proof.
 4. Prove write, checkpoint, restart, cross-tab lock, failure recovery, export/import and corruption handling in real browsers for the approved DuckDB-WASM package.
 5. Only after durable-write verification, show a success confirmation; when disabled show a privacy notice, and on real write errors show an explicit failure.
 
-Historical exploratory steps and proposed tables are recorded in [completed history](../../archive-history/completed/) and [release history](../../archive-history/RELEASE_HISTORY.md). They must not be read as a deployed learner database specification.
+Historical exploratory steps and proposed tables are recorded in completed history and release history. They must not be read as a deployed learner database specification.
 
 ## Approved pedagogical evidence direction (not implemented)
 
 Persist Practice sessions as the evidence authority; derive attempt and skill observations linked to their original session/step, normalized word/Hanzi IDs, exercise kind, HSK/category labels and assessed grammar point. The approved eligibility floor is **seven distinct active local calendar days**, **at least ten qualifying scored encounters over three or more distinct Practice sessions**, a per-session counting cap, and separately successful evidence for recognition, listening, assessed speaking and sentence use. The per-session cap, exact modality thresholds, learner timezone policy and audio privacy/retention remain undecided; never grant mastery automatically on the tenth encounter. Inject a test clock so E2E can advance dates without altering the OS clock. Preserve a distinct irreversible grammar course-completion record once all required grammar-point assessments pass. See [learning evidence](../../learning-practice/practice/learning-evidence.md) and [future Courses spec](../../learning-practice/courses/courses-mosaic.md).
 
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/dictionary-data-schema-personal-data.md). Dated implementation claims in that snapshot are not current build or browser verification.
-
-## R724 personal Word Set schema
+## personal Word Set schema
 
 The writable personal schema adds `word_set_repository` (activation marker), `word_sets` (stable identity, ordered name and optional course source) and `word_set_members` (unique set and dictionary reading ID). Repository writes validate the complete replacement and expected prior snapshot within a transaction. An active empty repository is distinct from an inactive repository. The dictionary artifact schema is unchanged.
-

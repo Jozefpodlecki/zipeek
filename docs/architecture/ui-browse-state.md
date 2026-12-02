@@ -1,6 +1,6 @@
 # Ui Browse State
 
-## R734 current implementation checkpoint
+## current implementation checkpoint
 
 The Browse provider and reducer remain route-local and are shared by `/browse` and `/browse/:id`. The reducer separates the pending status from the completed page, exact total, visible offset, visible generation and list scroll position. `BrowsePage` is the typed result returned by the dictionary query service. Count and page SQL share the same parameterized FROM/WHERE fragment; count does not evaluate the displayed-definition projection or paging order. A 180 ms text debounce uses the existing abortable, generation-checked provider effect. Initial query parameters build the first request directly. The results viewport is responsive but stable; existing Animato stage infrastructure drives opacity only in the list and respects reduced motion. The entry route validates `WordId`, queries the existing database and reuses the sense and reference components. No schema or dependency changes. Full URL-authoritative state and persistent IDs across regenerations are outside this checkpoint. Browser acceptance remains pending. Earlier descriptions below are historical where they conflict with R734.
 
@@ -55,7 +55,3 @@ shape; Rust/Chrome checks remain local validation steps.
 ### Browse results component boundaries
 
 The Browse input form observes query text, filter values and saved-set snapshots. Typing cancels the previous 320 ms debounce; filter changes and initial mount run immediately. Refresh explicitly reissues the current search, Clear resets the filter input state, and the reducer generation discards stale database responses. Word Set deletion clears the removed selection and reruns the query without an obsolete manual Search step. `BrowseResults` computes a `status_component` from the reducer state before its outer `html!` block. `BrowseLoading`, `BrowseEmpty`, and `BrowseError` are presentational status views; `BrowseWordCard` (now rendered as a compact single-column row) and `BrowsePagination` receive focused props/callbacks. The container alone resolves the required search and Word Set contexts and dispatches actions. `data-component` values and the older `data-browse-*` hooks remain stable. Do not fold these separate views back into nested match expressions inside `html!`. This source refactor still requires local Rust/Chrome validation.
-
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../archive-history/audits/maintained-source-snapshots/architecture-ui-browse-state.md). Dated implementation claims in that snapshot are not current build or browser verification.

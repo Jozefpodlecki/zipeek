@@ -29,6 +29,8 @@ pub enum StrokeImportError {
     Checksum { path: String },
     #[error(transparent)]
     Git(#[from] GitObjectError),
+    #[error("Could not read pinned Hanzi Writer blob {path}: {source}")]
+    BlobRead { path: String, source: GitObjectError },
     #[error(transparent)]
     Input(#[from] crate::inputs::InputError),
     #[error(transparent)]

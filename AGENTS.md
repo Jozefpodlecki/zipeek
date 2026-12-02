@@ -8,17 +8,17 @@ Zipeek is a Chinese Hanzi dictionary and practice application using Rust 2024, Y
 
 - **Authority:** Explicit current user decisions and approved project policies govern intended behavior. Source code, manifests and tests establish *what is implemented*, not what is approved or verified. If sources disagree, explain the discrepancy and request approval before changing controlled requirements.
 - **Approved decisions:** Read affected entries under [decisions](docs/project-management/decisions/index.md), but do not treat historical compatibility commitments as active requirements.
-- **Current task status:** [CURRENT](docs/project-management/current.md), [TASKS](docs/project-management/tasks.md), and dated [COMPLETED](docs/archive-history/completed/) are the task-state authorities. Unresolved architecture proposals belong in TASKS; recorded decisions live under [decisions](docs/project-management/decisions/index.md).
+- **Current task status:** [Current state](docs/project-management/current.md) records ongoing work and the lexical editorial checkpoint. Keep it concise and accurate; do not recreate historical task ledgers.
 - **Documentation index:** [docs/README.md](docs/README.md) identifies the maintained owner of each specification. The root README is for first-clone setup, not checkpoint history.
 
 ## 2. Before work and approval
 
-1. Read this guide, CURRENT, TASKS, and the architecture/product or specialist documents relevant to the request. For read-only reviews, do not mutate task or decision records.
+1. Read this guide, current state, and the architecture/product or specialist documents relevant to the request. For read-only reviews, do not mutate task or decision records.
 2. Inspect relevant current source, manifests, tests, and changed files before claiming behavior or proposing technical changes. Record uncertainties; do not extrapolate completion from docs or prior snapshots.
-3. Follow the user's specified task. Select the next ready TASKS entry only if asked to choose work.
+3. Follow the user's specified task. Select the next ready item in current state only if asked to choose work.
 4. Propose the task, affected paths, behavior and data impacts, validation, dependencies, and decisions requiring approval. **Wait for approval before editing.** Approval covers the agreed scope, not unrelated refactoring or additional dependencies.
 5. During approved implementation, preserve user modifications, including staged changes. Ask again only for a material change of scope, destructive consequence not covered by the plan, dependency change, or unresolved decision. Routine steps need no second approval.
-6. Apply approved decisions to the owning documents and record their outcomes in the relevant decision and task history. Keep unresolved questions in TASKS until decided; do not delete unresolved work.
+6. Apply approved decisions to the owning documents and record active decisions in the owning specification. Keep unresolved questions in current state or the issue library until decided.
 
 ## 3. Development-phase policy: zero backward compatibility
 
@@ -28,7 +28,7 @@ Choose one clean current representation within *approved scope*. Changes that ma
 
 ## 4. Protected project contracts
 
-- **Dependency change control:** Do not add, upgrade, move or replace dependencies without explicit approval. Use the root `Cargo.lock` and `--locked`; do not create a crate-local lockfile. Report conflicts with approved decisions instead of silently changing dependencies.
+- **Dependency change control:** Do not add, upgrade, move or replace dependencies without explicit approval. Use the root `Cargo.lock`; do not create a crate-local lockfile. Cargo commands need not use `--locked`. Retain dependency pins. Report conflicts with approved decisions instead of silently changing dependencies.
 - **Toolchain and dependency versions:** Inspect `rust-toolchain.toml`, the relevant `Cargo.toml` manifests, the root `Cargo.lock`, and frontend package manifests and lockfiles for actual configured versions. Do not duplicate version numbers in this guide. Consult [decisions](docs/project-management/decisions/index.md) for approved constraints and rationale; if these disagree with the manifests, report the discrepancy rather than assuming either is current approval to change versions.
 - **Browser database:** Do not hand-edit `*.duckdb` or generated vendor binaries. Generate, verify and install through approved commands, never as an incidental Trunk rebuild. Preserve third-party licenses and notices. See [DB](docs/dictionary-data/schema/db.md) and [web assets](docs/architecture/modules/web-assets.md).
 - **Deployment:** Keep GitHub Pages builds, assets and navigation under `/zipeek/`; root `/` is used deliberately by development E2E tests. Check both when routing, assets or startup change.
@@ -56,9 +56,9 @@ Use [CODING_STANDARDS](docs/engineering/coding-standards.md) as the detailed imp
 
 ## 7. Documentation and task-state updates
 
-For tracked, approved implementation, keep `CURRENT.md` restricted to the active task, immediate state, blockers, verification and next steps; never accumulate prior release notes or completed checkpoint chronicles there. Preserve historical work in release history, release notes and dated completed records. Update TASKS, append completed outcomes to the correct dated COMPLETED file before removing completed TASKS entries, and update the relevant owning product, architecture, testing or decision documents. Completed date files are append-only; historical archive records are frozen. Do not recreate `STATUS.md`.
+For approved implementation, maintain a concise current state. Remove completed items once verified, preserve unresolved work, and update the owning specification. Do not maintain release chronicles, completed-task archives, or dated source audits in the documentation route. Keep the single root `RELEASE_NOTES.md` as the current source handoff. For documentation changes, regenerate the Docs search index and check internal links. Source code and actual test evidence establish implementation status.
 
-For read-only audit and proposals, do not mutate task or decision state. For documentation-only edits, validate Markdown, links and factual consistency; Rust/e2e execution is unnecessary unless code or generated outputs changed. Keep release history in [RELEASE_HISTORY](docs/archive-history/RELEASE_HISTORY.md), not the root README. Maintain one root `RELEASE_NOTES.md` for handoff notes; do not create additional `R<number>-RELEASE-NOTES.md` snapshots. Historical release summaries belong in `docs/archive-history/RELEASE_HISTORY.md`.
+For read-only audits and proposals, do not mutate task or decision state. For documentation edits, validate links, factual consistency and the generated Docs index. Run Rust or browser checks when relevant code changes. Maintain one root `RELEASE_NOTES.md` for the current source handoff.
 
 ## 8. Release and source handoffs
 
@@ -84,5 +84,5 @@ For read-only audit and proposals, do not mutate task or decision state. For doc
 | Rust, Yew, Tailwind, hooks, E2E code style | [CODING_STANDARDS](docs/engineering/coding-standards.md) |
 | DuckDB, regeneration, personal storage | [DB](docs/dictionary-data/schema/db.md), [personal data](docs/dictionary-data/personal/personal-data-storage.md) |
 | Browser/e2e/CI validation | [TESTING](docs/testing-quality/acceptance/testing.md), [E2E](docs/testing-quality/e2e/e2e-architecture.md), [CI](docs/build-deployment/ci.md) |
-| Release and source archive | [RELEASE_NAMING](docs/build-deployment/release-naming.md), [release history](docs/archive-history/RELEASE_HISTORY.md) |
-| Current tasks, decisions, evidence | [CURRENT](docs/project-management/current.md), [TASKS](docs/project-management/tasks.md), [decisions](docs/project-management/decisions/index.md) |
+| Source archive | [Packaging and installation](docs/build-deployment/release-naming.md) |
+| Current work and decisions | [Current state](docs/project-management/current.md), [decisions](docs/project-management/decisions/index.md) |

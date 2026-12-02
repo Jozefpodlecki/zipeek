@@ -26,4 +26,4 @@ Course content design, registry updates and validation must follow [authoring](.
 
 ## Source and verification
 
-Inspect the source's course components and pedagogical crates for actually published slugs, lesson steps, region layouts and persistence before claiming implementation. Earlier route snapshots, historical asset directions and content inventory observations are preserved in [archived course source](../../archive-history/audits/superseded-maintained/learning-practice--courses--courses-mosaic-source.md).
+Inspect the source's course components and pedagogical crates for actually published slugs, lesson steps, region layouts and persistence before claiming implementation. Earlier route snapshots, historical asset directions and content inventory observations are preserved in archived course source.

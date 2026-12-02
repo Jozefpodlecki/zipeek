@@ -1,7 +1,7 @@
 # Matching and mixed-session checks
 
 A09 implements the three four-pair variants. A48 adds mixed matching/MCQ sessions
-under D40. [UX](../../archive-history/audits/UX.md#match-interaction-ux-match01) owns interaction
+under D40. UX owns interaction
 rules; D39 clarifies both-pair first-attempt disqualification.
 
 ## Focused commands
@@ -9,9 +9,9 @@ rules; D39 clarifies both-pair first-attempt disqualification.
 From the repository root, using the owned headless Chrome harness:
 
 ```powershell
-cargo test -p zipeek --lib --locked
-cargo test -p e2e --test matching --locked
-cargo test -p e2e --test mixed --locked
+cargo test -p zipeek --lib
+cargo test -p e2e --test matching
+cargo test -p e2e --test mixed
 ```
 
 The matching binary runs three named scenarios; the mixed binary runs two.

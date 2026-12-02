@@ -20,4 +20,4 @@ Options must remain accessible by pointer, touch and keyboard, with appropriatel
 
 Browser tests must cover all enabled variants, the balanced format sequence, default Pinyin and audio settings, user overrides and persistence, audio availability/autoplay failure, manual replay, correct and incorrect answer states, no answer leak, and both desktop and narrow layouts. See [shared exercise foundation](../../learning-practice/practice/shared-exercise-foundation.md) and [E2E matrix](../../testing-quality/e2e/e2e-requirements-matrix.md).
 
-Historical MCQ implementation assumptions are preserved in [the archived source](../../archive-history/audits/superseded-maintained/product-ux--practice--ux-mcq-source.md); they are not current behavior contracts.
+Historical MCQ implementation assumptions are preserved in the archived source; they are not current behavior contracts.

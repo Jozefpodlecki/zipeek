@@ -27,14 +27,13 @@ Configuration controls and stroke progress use component-owned Tailwind utilitie
 
 Implementation should be checked against the actual Yew provider tree, `crates/zipeek-web/src/pages/`, and the responsible domain crates before refactoring. Names in this document are conceptual boundaries, not claims that every shared component already exists. Validate both root and hosted routing, keyboard access, browser storage and in-flight work cancellation.
 
-Older checkpoint observations, including source descriptions of Tailwind, Grammar and course adapters, are preserved in [the archived UI architecture snapshot](../archive-history/audits/superseded-maintained/architecture--ui-architecture-source.md). They are not evidence of current compilation or acceptance.
+Older checkpoint observations, including source descriptions of Tailwind, Grammar and course adapters, are preserved in the archived UI architecture snapshot. They are not evidence of current compilation or acceptance.
 
 ## Statistics dashboard architecture
 
 The approved Statistics 2.0 UI uses a feature reducer and scoped context only for genuinely shared dashboard state. Heavy read-only projections are separate from UI selection state; typed IDs, stable paging, explicit provenance and Rust-owned Chart.js lifecycle are planned in the [Statistics architecture specification](modules/statistics-dashboard.md). This remains a design target, not the implemented R564 state-management structure.
 
-## Record feature ownership (R670 WIP)
-
+## Record feature ownership
 The Record reference and replay panels read `currentTime / duration` from the active local browser audio element to render a progressing PCM waveform and offer accessible seeking; the reference text highlights progressively by character index. This highlight approximates timing and does not represent forced speech alignment. Playback progress is transient component state, not the reducer or persistent learning data.
 
 The `/record` route is composed within `crates/zipeek-web/src/pages/record/`. `mod.rs` mounts the feature controller and typed child views. `state.rs` owns target and workflow transitions, with a `RecordingId` identifying the current captured utterance. `audio.rs` owns the transient microphone WAV and its PCM-derived waveform. `controller.rs` owns local TTS/STT callbacks, cancellation, stale-request invalidation and the audio resource lifecycle. Target selection, reference, microphone, waveform and transcription panels render from typed properties and emit callbacks; they do not independently own speech requests or WAV buffers. The recorded payload is never in a Yew render-state value, and no audio persists beyond the route lifecycle. This is an authored, not yet WASM/browser-verified source boundary.
@@ -71,8 +70,7 @@ The notice and installation screen use a body portal so ancestor animation trans
 
 Hanzi Writing owns one `WritingState` reducer for session progress, ink, assistance and replay epochs. `WritingCommands` adapts user actions to reducer dispatch without owning state. `WritingViewState` is a pure character-scoped projection, not another persisted or reactive state authority. `use_writing_assistance` coordinates the configured assistance and timed epoch completions; `use_writing_canvas` owns the canvas resize/paint effect while pointer handlers dispatch the same reducer actions. The workspace composes these pieces with existing presentational components. No provider or context is required for this feature-local state.
 
-## Application notifications and query exports (R726 WIP)
-
+## Application notifications and query exports
 The root `NotificationProvider` owns a reducer-backed bounded queue (24 total, four visible) with typed identities, operation correlation, severity and lifetime policies. Each card owns its animation and expiry timer, with cleanup on unmount. The speech event subscription remains independent from the UI notification service. The saved-practice widget stays in its existing separate position.
 
 `zipeek-db::query_export` owns SQL export DTOs, serialization and payload bounds. `zipeek-services::file_export` is the typed desktop IPC adapter. The web `FileExportService` owns browser download initiation and dispatch to the native adapter. Native `ExportRegistry` bounds reveal permissions to files written during the current process. Native exports run on a blocking worker, never overwrite a file and return the actual path only after writing and syncing. The browser cannot verify the user's filesystem destination.

@@ -10,6 +10,6 @@ Zipeek uses the Rust `zipeek-e2e` crate and Thirtyfour with managed browser driv
 
 An authored test is not automatically a passing test. A completed assertion is not evidence that an MP4 was captured, and a saved video is not proof that it can be played. Scenario manifests report these outcomes separately.
 
-Earlier dated E2E engineering notes are retained in [historical E2E reference](../../archive-history/audits/e2e.md).
+Earlier dated E2E engineering notes are retained in historical E2E reference.
 
 For developer and Codex evidence interpretation, follow the [review workflow](review-workflow.md).

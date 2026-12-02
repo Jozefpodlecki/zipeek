@@ -20,8 +20,7 @@ The inspected but browser-unverified source includes an opt-in personal DuckDB P
 
 The Practice completion screen now distinguishes recorded, disabled and retryable failure outcomes; recording defaults to off. The **approved future direction** is session-first pedagogical evidence with derivation of per-Hanzi/word, exercise, HSK/category and grammar observations. The eligibility floor is seven distinct active dates and ten qualifying scored encounters over at least three sessions with a per-session cap, plus separately assessed recognition, listening, speaking and sentence use; this does **not** constitute a running proficiency algorithm. See [learning evidence](../../learning-practice/practice/learning-evidence.md). The new default-off opt-in and minimal v1 outcome table are source-implemented but not browser-verified; retention, portable export/import, migrations and durability acceptance remain open.
 
-## Development-only persistence simulator (R613 WIP)
-
+## Development-only persistence simulator
 The debug DuckDB diagnostics panel has explicit Start/Stop controls for a synthetic persistence run: at most ten cycles scheduled five seconds apart. Every cycle uses the existing personal DuckDB-WASM/OPFS file and exclusive Web Lock, atomically updates the isolated `persistence_simulator` table, checkpoints, closes/reopens, and verifies the revision and deterministic payload. The latest saved run can be checked again after a page reload with **Verify saved state after reload**. Background tab timer throttling and DuckDB startup time can extend the actual interval. Stop prevents later cycles; an in-flight transaction may still finish.
 
 The simulator neither writes real Practice sessions nor changes R608 learner scores. Its synthetic table is dropped when personal learning history is erased. Browser acceptance and failure-injection checks have not been executed; the implementation does **not** establish durable Knowledge Points persistence.
@@ -30,14 +29,9 @@ The simulator neither writes real Practice sessions nor changes R608 learner sco
 
 Browser-local storage can be deleted by site-data clearing and may fail due to quotas or browser restrictions. JSON export is the user-controlled portability path for the categories that it actually exports. OPFS and future personal DuckDB adoption require close/reopen, reload, cross-tab, quota, corrupt-record, export/import and deletion coverage.
 
-See [schema design](../schema/personal-data.md), [current implementation](../../project-management/current.md) and [open tasks](../../project-management/tasks.md).
+See [schema design](../schema/personal-data.md), [current implementation](../../project-management/current.md) and [Current state](../../project-management/current.md).
 
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/dictionary-data-personal-personal-data-storage.md). Dated implementation claims in that snapshot are not current build or browser verification.
-
-## Confirmed app reset (2026-11-26)
-
+## Confirmed app reset
 Settings has a Reset app section with an explicit destructive confirmation. It permanently removes Zipeek-owned preferences, course progress, Word Sets, exclusions, saved sessions, personal snapshots and learning history, then reloads the current deployment base at `#/` to show fresh landing/onboarding. The packaged dictionary, model files, exported files outside application storage and unrelated same-origin data are retained. This reset scope was explicitly approved by the user; the browser confirmation is still required when using it.
 
 Confirmation stores a one-use session authorization and fully reloads into the isolated `#/reset-app` bootstrap. Normal UI providers, microphone state, credentials in WASM memory and browser workers are discarded before cleanup. Opening that URL directly does not authorize deletion. Normal documents hold a shared `zipeek-app-storage-session` Web Lock; the reset runner requires an exclusive lock and refuses while another app tab/window is active. A newly opened app document waits for the reset lock before normal startup. Browsers without the required storage/locking APIs show a failure instead of claiming success.
@@ -50,11 +44,10 @@ Cleanup across browser and native storage is not atomic. Errors remain visible i
 
 The browser learning, recognition and simulator services share an OPFS DuckDB bootstrap and reopen adapter (`wasm::personal_storage::PersonalDatabase`). Recognition and simulator writes use the same typed transaction runner with checked rollback. Domain SQL remains in local `queries.rs` modules. All operations remain serialized through `HistoryLock`; checkpoint and reopened-session verification are retained.
 
-## R723 Learning settings
+## Learning settings
 
 The Data subtab provides a checkpointed personal DuckDB download (64 MiB maximum), distinct from the Word Sets/exclusions JSON backup. Learning progress wipe is confirmed and clears attempts, games, observations, recognition projections and local course checkpoints. Study-set records and their events, personal collections, preferences and the dictionary remain. Finish/discard saved Practice sessions and close other app windows first. This operation is logical deletion rather than secure physical erasure.
 
-## R724 Word Set storage
+## Word Set storage
 
 Word Sets use localStorage while learning is disabled and the personal DuckDB while learning is enabled. The shared repository serializes transfer and mutation through a browser Web Lock, verifies destination records before switching the preference and removes the old copy only after transfer. A local recovery marker permits retry after interruption; conflicting snapshots are retained rather than merged silently. Backup operations follow the active provider. Exported personal DuckDB snapshots include its Word Sets. Progress-only wipe preserves collections.
-

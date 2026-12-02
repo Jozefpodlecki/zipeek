@@ -1,5 +1,4 @@
-# Practice AI capability audit (R717 WIP)
-
+# Practice AI capability audit
 Source-level review of the production Practice catalog and debug simulator, not a model-quality or browser acceptance report. The AI badges now describe required external services rather than hypothetical future features.
 
 | Exercise ID | Content source | Answer assessment |

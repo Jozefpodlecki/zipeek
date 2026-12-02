@@ -40,8 +40,7 @@ The established implementation enables Endless only for Sentence Translation. Th
 
 Session view snapshots use a Yew reducer. Local confirmation state is a separate reducer. `ExerciseFrame` receives explicit typed props and callbacks rather than using a broad context solely for one child; use session contexts only when multiple descendants genuinely consume a common session service or state.
 
-## Shared exercise surface migration (R704 WIP)
-
+## Shared exercise surface migration
 The registered exercise families now compose `ExerciseSurface` (`pages/practice/surface.rs`), a common responsive card with a single icon/action instruction and shared outer spacing. It is used by every currently registered exercise ID: Vocabulary (Type Pinyin, Character Builder, Word Mosaics), authored Fill Blank/Audio Dictation, Sentence Builder/Transformation, Spot Mistake, Local Quiz (Matching/Multiple Choice), Listening Choice, Write Hanzi, generated Translation/Image/Narrative, Speaking and Character Hunt. Individual DOM test markers stay on the exercise's outer wrapper. The standalone Speaking page retains its page heading and only mounts the shared surface in a hosted session.
 
 This is a presentation-shell migration, **not** a new grading or persisted evidence model. Existing `ExerciseFeedback`, `ContinueExercise`, `ExercisePrimaryAction`, form-submit controls, gameplay reducers, progress counters, retry semantics and typed registry callback adapters retain their current responsibilities. The hosting `ExerciseFrame` continues to own session position and Endless Finish, while the separate `CreatureProgress` and `animato` boundary remain outside the exercise surface. Specific grading/feedback components must still be integrated into the richer attempt-evidence lifecycle, with WASM compilation and browser acceptance pending.
@@ -82,14 +81,12 @@ Migrate existing exercises incrementally; each migrated type must retain its pri
 
 Story Builder, Reading Comprehension and Conversation Practice now share the action/instruction presentation primitives. Their Check, Reply and Finish actions are not session-level Continue actions: they still call the existing exercise scoring callbacks. Conversation Practice uses a local Yew reducer to keep turn position, answer selection and correct-turn count coherent. This migration does not implement the planned typed outcome-evidence adapter, adaptive AI dialogue or common feedback ownership for the narrative exercise family.
 
-## Shared primary actions migration (R704 WIP)
-
+## Shared primary actions migration
 The shared action presentation now covers Check controls in generated Image Vocabulary, Sentence Translation, Spot the Mistake, Sentence Transformation, authored Fill Blank and Audio Dictation, Character Builder, and Type Pinyin. Click actions use `ExercisePrimaryAction`; forms retain native Enter-key submission through `ExerciseSubmitAction`, which renders a submit button without replacing form submission handlers. Existing check availability rules, exercise-specific selectors and grading callbacks remain local.
 
 This consolidation is presentation-only and does not imply that every activity uses a unified typed attempt or outcome contract. The standalone Picture Vocabulary workflow and the separate Speaking and Character Hunt feature components still require targeted integration review. The existing animal progress and the `animato` transition boundary remain outside these action controls.
 
-## Typed registry outcome boundary (R704 WIP)
-
+## Typed registry outcome boundary
 The session page now supplies one `Callback<ExerciseOutcome>` to the exercise registry. Definition adapters convert existing `Callback<()>` completion and `Callback<bool>` score interfaces into the current persisted `ExerciseOutcome::Completed` or `ExerciseOutcome::Scored { earned, possible }` forms. This removes outcome-shape translation from the session page and makes the registry boundary typed while retaining current gameplay semantics. A focused test checks both conversions.
 
 This does not yet implement the approved three-verdict result model, partial credit, per-attempt evidence, or a unified retry/hint journal. Those contracts require an explicit model and persistence change before rollout to the remaining gameplay components. The creature progress component, its top placement and the `animato` transition are unchanged.
@@ -112,12 +109,9 @@ Matching and Multiple Choice are mounted by `local_session/registry/quiz.rs` thr
 
 Build Hanzi is distinct from Character Builder (whole-word sequencing) and Write Hanzi (stroke tracing). In Quick or Advanced Practice, the Characters category exposes a fixed-session local exercise. It uses the selected eligible dictionary vocabulary and the validated database-backed CJK Decomposition catalogue; words without a supported component layout are not selected. Empty results remain unscored and may be skipped. Each instance chooses a word and target position deterministically from the step seed and shuffles four separately indexed component tiles, including distractors. Repeated components retain distinct tile identities. The active spatial slot is highlighted. Selecting a board slot activates that slot and returns only its own tile to the bank, preserving all other placements; choosing a bank tile fills the active slot. Without an explicit selection, the first empty slot is active. Reset clears the entire board. Check becomes available only after all slots are filled. A single deterministic verdict is reviewed before Continue commits it through the ordinary session assessment boundary. No mastery evidence is inferred from this exercise. Mouse, touch and native keyboard button activation use the same selection rules. The existing pronunciation service is optional for gameplay. The prompt displays spaced Hanzi followed by the audio action, with pinyin beneath. Reset and Check are accessible icon buttons. Review uses theme-neutral borders, a text/icon verdict, the correct spatial arrangement, completed word and pinyin. Theme tokens and shared Practice controls remain authoritative; the reference screenshot's external hearts and branding are not replicated.
 
-## Shared sentence presentation (R716 WIP)
-
+## Shared sentence presentation
 Translate Sentence and Transform Sentence share SentencePrompt, SentenceWordBank, and SentenceActions. The word bank owns draggable presentation, click selection, keyboard reordering and optional pinyin annotations. Sentence Builder retains its specialized domain and tile presentation but uses shared actions and the same exercise typography preference. Each feature retains its evaluator and reducer. Transformation supports distractors, alternative accepted orders and typed answers; pinyin is authored, not guessed from individual characters. Settings > Exercises stores four Hanzi sizes independently of dictionary appearance. The preference is read by mounted exercise components and affects Hanzi only. Existing translation direction, source audio, boundary hints and evaluation cancellation remain independent.
 
-## R717 WIP
-
-Translation, Transformation and Sentence Builder share the sentence prompt, word bank/drop zone, movement controls and actions. Their reducers and grading remain independent. See [AI capability audit](ai-capability-audit.md).
+## Translation, Transformation and Sentence Builder share the sentence prompt, word bank/drop zone, movement controls and actions. Their reducers and grading remain independent. See [AI capability audit](ai-capability-audit.md).
 
 Global exercise typography uses the size and character spacing preferences in Settings > Exercises. The paused-session reminder uses a compact bottom-left layout and separates its progress counter from the fill.

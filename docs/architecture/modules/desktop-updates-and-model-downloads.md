@@ -85,7 +85,7 @@ Downloads disclose the requested model and connection metadata to Hugging Face/C
 
 Focused native tests cover catalogue/path validation, locking, selection persistence, publication, resume ranges/ETags, restarted/interrupted transfers, size/checksum rejection and cancellation. Update tests cover duplicate/unverified requests and shutdown ownership. IPC contract and reducer tests are separate from Chrome acceptance. The Chrome suite uses a mocked native bridge to exercise controls at root and Pages paths; it does not run an installer or download weights.
 
-Before public release, verify a signed upgrade between two installed versions, bad signatures, actual owned-sidecar replacement, pending result saves and failure recovery. Separately download each actual pack, load it through its service, confirm inference and review license/hardware requirements. Desktop WebView, non-Windows installers and broader visual/audio/model-quality acceptance remain separate gates. Keep unresolved outcomes in [Tasks](../../project-management/tasks.md).
+Before public release, verify a signed upgrade between two installed versions, bad signatures, actual owned-sidecar replacement, pending result saves and failure recovery. Separately download each actual pack, load it through its service, confirm inference and review license/hardware requirements. Desktop WebView, non-Windows installers and broader visual/audio/model-quality acceptance remain separate gates. Keep unresolved outcomes in [Current state](../../project-management/current.md).
 
 ## References
 
@@ -95,6 +95,6 @@ Before public release, verify a signed upgrade between two installed versions, b
 - [Native ownership and shutdown](tauri-managed-services.md#desktop-shutdown-lifecycle)
 
 
-## R729 settings and diagnostics
+## settings and diagnostics
 
 The shared update status DTO carries optional native failure stage, failure kind, HTTP status and credential-free server origin. Known updater error variants are mapped at the native boundary; a generic ReleaseNotFound does not prove an unreachable server, HTTP error or malformed JSON. The page shows a themed status surface and copyable diagnostic details, without bypassing signature verification or changing install authorization. Speech and Language AI reuse the model cards and transfer-progress implementation.

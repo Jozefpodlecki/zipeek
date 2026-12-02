@@ -37,7 +37,7 @@ set_env PATH "${directory};${old_path}"
 '''
 
 [tasks.db-check]
-dependencies = ["duckdb-env", "prepare-hanzi"]
+dependencies = ["duckdb-env", "prepare-decompositions"]
 description = "Validate pinned inputs and import in memory; write no database"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-gen", "check"]
@@ -62,44 +62,16 @@ args = ["run", "--locked", "-p", "zipeek-cli", "--", "hanzi", "prepare-decomposi
 
 [tasks.db-generate]
 description = "Generate and validate a fresh dictionary candidate using native Rust"
-dependencies = ["duckdb-env", "prepare-hanzi", "prepare-decompositions", "db-generator-build"]
+dependencies = ["duckdb-env", "prepare-decompositions", "db-generator-build"]
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-generate"]
 
-[tasks.db-ai-smoke]
-dependencies = ["duckdb-env", "prepare-decompositions"]
-description = "Test a single sense and 100 real imported senses in one LM Studio batch without database/cache writes"
-command = "cargo"
-args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-gen", "ai-workflow", "--smoke"]
-
-[tasks.db-classify-cache]
-dependencies = ["duckdb-env", "prepare-decompositions"]
-description = "Prepare/validate a classification cache and exit, releasing DuckDB before the next Cargo build"
-command = "cargo"
-args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-gen", "ai-workflow", "--classify-only"]
-
-[tasks.db-generate-enriched]
-description = "Generate a classified candidate from the validated cache using Rust"
-dependencies = ["duckdb-env", "prepare-hanzi", "prepare-decompositions", "db-generator-build"]
-command = "cargo"
-args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-generate", "--selected-classification-cache"]
-
-[tasks.db-classify]
-description = "Prepare classifications, then generate an enriched candidate in a separate process; never install"
-dependencies = ["db-classify-cache", "db-generate-enriched"]
-
-[tasks.db-install-enriched]
-dependencies = ["duckdb-env"]
-description = "Install only an enriched candidate after verifying the bundle"
-command = "cargo"
-args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-install", "--require-enrichment"]
-
 [tasks.db-full]
-description = "Offline classification, enriched generation and verified atomic installation without nested Cargo builds"
-dependencies = ["db-classify", "db-compress", "db-install-enriched"]
+description = "Generate, compress and install the curated dictionary"
+dependencies = ["db-generate", "db-compress", "db-install"]
 
 [tasks.db-full-dev]
-description = "Generate and install the offline-classified database, then start Trunk"
+description = "Generate and install the curated dictionary, then start Trunk"
 dependencies = ["db-full", "serve"]
 
 [tasks.db-install]

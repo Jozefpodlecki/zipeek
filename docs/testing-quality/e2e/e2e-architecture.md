@@ -24,7 +24,7 @@ The HTTP translation suite uses the same current bilingual/pinyin response shape
 
 Set `ZIPEEK_E2E_OFFLINE=1` to use Thirtyfour's cached matching drivers without upstream version discovery. The normal managed-driver behavior remains the default. Chrome must be allowed to create its temporary profile and child processes; a sandbox tab crash is an infrastructure failure, not an exercise assertion.
 
-Sentence translation also has a dedicated `translation_realtime` integration target. Each scenario starts the production `zipeek-ai-server::AiServer` on an ephemeral loopback port with a test-owned translation backend, configures the saved `local-gguf` model, and uses real browser WebSockets. A test-only constructor observer records socket URLs and supports disconnect injection without replacing socket behavior. Backend observations verify typed requests and cooperative cancellation. Both root and `/zipeek/` suites cover generation/evaluation, both directions, malformed generation, evaluation failure/retry, explicit cancellation, navigation and disconnect/retry. These deterministic assessments are transport fixtures, not language-quality evidence. Run `cargo test --release --locked -p zipeek-e2e --test translation_realtime -- --test-threads=1 --nocapture`; retain actual execution results in task history. GGUF and Tauri WebView acceptance remain separate.
+Sentence translation also has a dedicated `translation_realtime` integration target. Each scenario starts the production `zipeek-ai-server::AiServer` on an ephemeral loopback port with a test-owned translation backend, configures the saved `local-gguf` model, and uses real browser WebSockets. A test-only constructor observer records socket URLs and supports disconnect injection without replacing socket behavior. Backend observations verify typed requests and cooperative cancellation. Both root and `/zipeek/` suites cover generation/evaluation, both directions, malformed generation, evaluation failure/retry, explicit cancellation, navigation and disconnect/retry. These deterministic assessments are transport fixtures, not language-quality evidence. Run `cargo test --release -p zipeek-e2e --test translation_realtime -- --test-threads=1 --nocapture`; retain actual execution results in task history. GGUF and Tauri WebView acceptance remain separate.
 
 ### Windows native test build
 
@@ -40,7 +40,7 @@ $env:CMAKE_CXX_FLAGS = '/MT'
 $env:CMAKE_C_FLAGS_RELEASE = '/O2 /DNDEBUG /MT'
 $env:CMAKE_CXX_FLAGS_RELEASE = '/O2 /DNDEBUG /MT'
 $env:ZIPEEK_E2E_OFFLINE = '1'
-cargo test --release --locked -p zipeek-e2e --lib --test translation_realtime --test translation_fixture -- --test-threads=1 --nocapture
+cargo test --release -p zipeek-e2e --lib --test translation_realtime --test translation_fixture -- --test-threads=1 --nocapture
 ```
 
 Offline mode requires a cached matching driver. Chrome needs permission to create its temporary profile and child processes. If an older llama.cpp cache used a different C runtime, `cargo clean --release -p llama-cpp-sys-2` clears only its generated release build before rebuilding. This is a verified local build configuration, not a new project-wide runtime policy.
@@ -152,11 +152,11 @@ P2: optional real AI model responses, image loading/approval and cross-platform 
 
 - The first failing database-initialization scenario produces `scenario.json`, `failure.txt`, screenshot when possible, and video or an explicit recording failure record.
 - The following scenario still runs with a fresh profile and its own evidence directory.
-- A deterministic AI fixture journey appears as a registered browser test, not merely an unused function. Run it with `cargo test -p zipeek-e2e --test smoke deterministic_ai_practice --locked -- --nocapture --test-threads=1`.
+- A deterministic AI fixture journey appears as a registered browser test, not merely an unused function. Run it with `cargo test -p zipeek-e2e --test smoke deterministic_ai_practice -- --nocapture --test-threads=1`.
 - An ordinary multi-scenario run produces separate recordings for each scenario, plus a suite-level summary.
 - Artifact locations resolve under the repository root `target/e2e` on Windows and Linux.
 - The default upload bundle includes MP4 when available and falls back to raw JPEG frames when encoding was unavailable. Raw AI requests remain opt-in; manually inspect screenshots, videos and text before sharing.
-- `cargo check -p zipeek-e2e --tests --locked` and actual Chrome/FFmpeg runs pass before labeling the release verified.
+- `cargo check -p zipeek-e2e --tests` and actual Chrome/FFmpeg runs pass before labeling the release verified.
 
 ## Limitations
 
@@ -216,8 +216,7 @@ Chrome execution; fixture unit checks do not replace browser acceptance.
 
 These journeys do not provide evidence for Mandarin microphone transcription accuracy, handwriting gesture matching or browser audio audibility. The existing speaking and writing suites cover those boundaries to the extent that test fixtures permit. Rust compilation and Chrome runs are required before these scenarios count as passing.
 
-## Dictionary preflight and deep-link readiness (R531 WIP)
-
+## Dictionary preflight and deep-link readiness
 The E2E startup checks the installed `static/hanzi.manifest.json` and verifies that its single compressed DuckDB file exists with the declared positive byte size, before launching Trunk. Once Trunk completes, it checks the corresponding output file in `dist`. This is a fast presence/size gate, not a replacement for the separately maintained SHA-256 asset-integrity audit or browser dictionary initialization. Generated dictionary binaries remain excluded from source handoffs.
 
 Registered deep links wait for their route-specific marker; unregistered deep links retain the app-shell readiness fallback. Full-screen sessions and lessons need not render a global app shell. The Time Weaver entry route initially presents its setup screen, while gameplay tests separately assert the game marker.
@@ -225,7 +224,7 @@ Registered deep links wait for their route-specific marker; unregistered deep li
 
 ## Shared WebDriver driver and selector contract
 
-Import `zipeek_e2e::page_objects::WebDriverActions` at the call site to use `driver.click(css).await?` or `driver.element(css).await?`. These convenience methods preserve ordinary Thirtyfour `WebDriverResult` errors and `single()` element lookup. Shared selectors are in `zipeek_e2e::page_objects::selectors::{practice,image_review}`. The recorder-button contract includes required dispatch metadata; Image Review uses stable `data-image-review` markers on container, status, error and approval elements. Confirm these source contracts against the current Rust source before modifying driver APIs. Historical R310 validation totals (842 source contracts, 729 passes, 113 previously failing, and four focused passes) are **not current test results**; see [historical review](../../archive-history/audits/release-engineering-review-history.md).
+Import `zipeek_e2e::page_objects::WebDriverActions` at the call site to use `driver.click(css).await?` or `driver.element(css).await?`. These convenience methods preserve ordinary Thirtyfour `WebDriverResult` errors and `single()` element lookup. Shared selectors are in `zipeek_e2e::page_objects::selectors::{practice,image_review}`. The recorder-button contract includes required dispatch metadata; Image Review uses stable `data-image-review` markers on container, status, error and approval elements. Confirm these source contracts against the current Rust source before modifying driver APIs. Historical R310 validation totals (842 source contracts, 729 passes, 113 previously failing, and four focused passes) are **not current test results**; see historical review.
 
 ## Native speech server integration
 
@@ -234,6 +233,6 @@ The native speech crate exports `server::SpeechServer`. An E2E caller binds `tok
 `crates/zipeek-e2e/tests/speech_server_lifecycle.rs` verifies live HTTP health/capabilities and listener release without Chrome or downloaded weights. This is an in-process lifecycle contract test, not an executable launch test or evidence of neural inference. The separate real-binary speech HTTP suite remains the process-boundary check. The API does not change the browser fixture's default speech mode.
 
 
-## R738 WIP scenario and feature boundaries
+## scenario and feature boundaries
 
 Shared ScenarioCase and run_cases register repeatable root and Pages journeys. Narrative and vocabulary fixtures support story, reading, conversation and saved Word Set practice. Browser-only E2E disables local inference features on AI and image servers; native speech lifecycle tests require native-service-contracts. Use cargo make e2e-browser or cargo make e2e-native-contracts. These paths await local execution. Browse tests retain current dedicated entry routes and ten-entry pagination.

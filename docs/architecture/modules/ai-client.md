@@ -32,10 +32,10 @@ Provider HTTP errors are translated to bounded readable messages. If a provider 
 ### Windows validation
 
 ```powershell
-cargo test -p zipeek-ai-client --locked
-cargo test -p zipeek-ai-client --test http_integration --locked
-cargo check -p zipeek-ai-client --target wasm32-unknown-unknown --locked
-cargo check -p zipeek-web --target wasm32-unknown-unknown --locked
+cargo test -p zipeek-ai-client
+cargo test -p zipeek-ai-client --test http_integration
+cargo check -p zipeek-ai-client --target wasm32-unknown-unknown
+cargo check -p zipeek-web --target wasm32-unknown-unknown
 cargo fmt --all -- --check
 ```
 
@@ -45,7 +45,7 @@ To exercise your local OpenAI-compatible model (example LM Studio endpoint), fro
 $env:ZIPEEK_AI_ENDPOINT = "http://127.0.0.1:1234/v1/"
 $env:ZIPEEK_AI_MODEL = "your-loaded-model-id"
 # Optional: $env:ZIPEEK_AI_KEY = "your-key"
-cargo test -p zipeek-ai-client --test live_model --locked -- --ignored --nocapture
+cargo test -p zipeek-ai-client --test live_model -- --ignored --nocapture
 ```
 
 Afterward run the existing managed Chrome Translate Sentence fixture scenarios from `zipeek-e2e`, and manually check the screenshot's structured-analysis rejection against the actual model. Node source tests do not validate Rust compilation or live browser behavior.
@@ -64,11 +64,7 @@ The Translate Sentence workflow requests OpenAI-compatible `response_format: {ty
 
 **Limits:** Neither JSON Schema nor substring matching proves correct pinyin or linguistic interpretation. The live Qwen test provided by the user passed both fixture directions in 182.64 seconds on an earlier version; the historical source's stricter contract and schema negotiation need a fresh native/WASM and live-model run. Dictionary-backed reading verification is a separate future enhancement. Browser provider support for strict JSON Schema varies; schema rejection is not the same as translation failure.
 
-## Source provenance
-
-A full pre-reconciliation copy is retained in [historical source evidence](../../archive-history/audits/maintained-source-snapshots/architecture-modules-ai-client.md). Dated implementation claims in that snapshot are not current build or browser verification.
-
-## R532 image recognition request boundary
+## image recognition request boundary
 
 `RecognizeHanziPage` uses the existing generic serializable chat message interface to send a multimodal OpenAI-compatible `image_url` data URL only after pressing Recognize. Images are composited to a bounded 768 by 480 canvas, not persisted; the web controller validates model candidates independently of model-supplied meanings or pinyin and checks exact dictionary entries. The E2E fixture redacts image data from captured request records. The client does not currently advertise a vision-capability probe or provide a cross-platform abort signal, so production acceptance must verify the selected model and cancellation behavior. No new dependency is introduced.
 

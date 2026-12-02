@@ -2,7 +2,7 @@
 
 The logical database reproducibility rule. Part of the
 [database documentation](db.md). Approved in
-[D22](../../project-management/decisions/database-and-artifacts.md#d22-logical-database-reproducibility).
+[D22](../../project-management/decisions/database-and-artifacts.md).
 
 ## Logical reproducibility (D22: approved 2026-10-26)
 

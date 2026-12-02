@@ -44,16 +44,14 @@ LM Studio uses the configured HTTP-compatible endpoint and model discovered thro
 
 ## Acceptance still required
 
-The Rust and WASM builds, native DLL linkage, model loading, true GGUF inference and SSE with an installed model have not been run in the packaging environment. On Windows, use `cargo check --locked -p zipeek-ai-server -p zipeek-app`, `cargo test --locked -p zipeek-ai-server -p zipeek-ai-client`, and `cargo check --locked -p zipeek-web --target wasm32-unknown-unknown`. Rebuild the sidecar explicitly with `cargo make desktop-sidecars-rebuild`; the development staging task can reuse stale executables. Then start AI from Settings > Services and test both Local AI and LM Studio in Settings > AI. Test the external model list with GET `/v1/models` and a short translation; verify SSE and model failure recovery.
+The Rust and WASM builds, native DLL linkage, model loading, true GGUF inference and SSE with an installed model have not been run in the packaging environment. On Windows, use `cargo check -p zipeek-ai-server -p zipeek-app`, `cargo test -p zipeek-ai-server -p zipeek-ai-client`, and `cargo check -p zipeek-web --target wasm32-unknown-unknown`. Rebuild the sidecar explicitly with `cargo make desktop-sidecars-rebuild`; the development staging task can reuse stale executables. Then start AI from Settings > Services and test both Local AI and LM Studio in Settings > AI. Test the external model list with GET `/v1/models` and a short translation; verify SSE and model failure recovery.
 
-## Reasoning control request contract (R711 WIP, 2026-12-01)
-
+## Reasoning control request contract
 The realtime `start.request` and the local HTTP `/v1/chat/completions` request accept a `reasoning` string enum: `auto`, `disabled`, or `enabled`. Omitted values default to `auto`. The typed protocol validates values strictly, and the server maps them into `GenerationOptions.reasoning`. The browser's Sentence Translation request currently sends `auto`, preserving existing behavior rather than making exercises fail.
 
 The mistralrs adapter leaves `auto` unspecified in the SDK request and maps `disabled`/`enabled` to `enable_thinking(false/true)`. The SDK validates model reasoning capabilities and can reject unsupported controls. Reasoning deltas remain separate from answer text. Unit tests verify the mapping; actual model reasoning behavior remains a live-model acceptance gate.
 
-## Realtime server transport boundary (R711 WIP, 2026-12-01)
-
+## Realtime server transport boundary
 `realtime/connection.rs` owns the private `RealtimeConnection(WebSocket)` wrapper. It validates incoming binary Postcard frames with `ClientFrame::parse`, serializes outgoing `ServerFrame` to binary frames, enforces a 15-second send deadline and distinguishes send timeout, transport, encoding and invalid-frame errors. Control ping/pong messages are skipped at this layer; protocol ping receives a typed pong in the session. Invalid binary payloads or incoming text frames cause a WebSocket policy-close (1008) without echoing raw user content in diagnostics. The `recv_frame` loop consumes individual socket messages without accumulating partial state across awaits, allowing use in the session's `tokio::select!` loop.
 
 `realtime/session.rs` retains request ownership, cancellation on drop, worker-event ordering, idle timeout, semaphore acquisition and active-request responses. Existing frontend and inference framing remains unchanged. The runtime and browser acceptance checks remain outstanding.

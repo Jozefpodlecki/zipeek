@@ -28,8 +28,7 @@ The reducer has native Rust tests for composition protection, cancellation, and 
 
 No new dependency, service, storage format, or provider was introduced. `web-sys` enables its existing `CompositionEvent` feature to provide strongly typed event callbacks. The Type/Hanzi path has the focused automated browser coverage described below; other consumers retain their own acceptance gates.
 
-## Type exercise integration (R710)
-
+## Type exercise integration
 ### Browser regression coverage
 
 `crates/zipeek-e2e/tests/type_hanzi_input.rs` drives the real Practice setup and Type exercise through shared page objects. Both root and Pages suites run four independently isolated Chrome scenarios:
@@ -44,10 +43,10 @@ The tests enable the visible expected-answer hint for deterministic guided input
 Run the focused journeys with the pinned toolchain and existing browser prerequisites:
 
 ```powershell
-cargo test --locked -p zipeek-e2e --test type_hanzi_input -- --test-threads=1 --nocapture
+cargo test -p zipeek-e2e --test type_hanzi_input -- --test-threads=1 --nocapture
 ```
 
-The harness builds WASM separately for `/` and `/zipeek/`, records checkpoints/video, and keeps fresh browser state for every scenario. See the [completed record](../../archive-history/completed/2026-11-30.md) for actual execution evidence and limitations.
+The harness builds WASM separately for `/` and `/zipeek/`, records checkpoints/video, and keeps fresh browser state for every scenario. See the completed record for actual execution evidence and limitations.
 
 ### Configuration and assessment
 

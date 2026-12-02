@@ -10,7 +10,7 @@ implemented.
 ## D24 Web shell and landing direction
 
 **Status:** Approved 2026-10-27.
-**Owner:** [UX](../../archive-history/audits/UX.md), [PRODUCT](../../product-ux/product.md),
+**Owner:** UX, [PRODUCT](../../product-ux/product.md),
 [ARCHITECTURE](../../architecture/architecture.md).
 **Index row:** [D24](index.md#approved-decisions).
 
@@ -39,7 +39,7 @@ Superseded in part by D25's theme placement change.
 
 **Status:** Approved 2026-10-27 by direct user request; supersedes D24's
 theme-in-sidebar placement.
-**Owner:** [UX](../../archive-history/audits/UX.md), [PRODUCT](../../product-ux/product.md),
+**Owner:** UX, [PRODUCT](../../product-ux/product.md),
 [ARCHITECTURE](../../architecture/architecture.md).
 **Index row:** [D25](index.md#approved-decisions).
 
@@ -70,7 +70,7 @@ routes, reset on reload.
 ## D26 Persistent landscape and loading presentation
 
 **Status:** Approved 2026-10-27 by direct user request.
-**Owner:** [UX](../../archive-history/audits/UX.md), [PRODUCT](../../product-ux/product.md),
+**Owner:** UX, [PRODUCT](../../product-ux/product.md),
 [ARCHITECTURE](../../architecture/architecture.md).
 **Index row:** [D26](index.md#approved-decisions).
 
@@ -107,7 +107,7 @@ A06/A21.
 **Status:** Requested 2026-10-27. A31 scoped theme/database state implementation
 approved 2026-10-28; A37 selects the initial 150 ms fade-only profile on that
 date. A32 implementation remains separate.
-**Owner:** [UI_ARCHITECTURE](../../architecture/ui-architecture.md), [UX](../../archive-history/audits/UX.md).
+**Owner:** [UI_ARCHITECTURE](../../architecture/ui-architecture.md), UX.
 **Index row:** [D29](index.md#approved-decisions).
 
 The user's 2026-10-27 code review requested modular e2e, scoped UI state, and
@@ -183,7 +183,7 @@ Move the existing repository icon/link into the single dot-separated footer row
 with copyright and attribution, preserving its accessible name, link attributes
 and licence notice. Do not replace the removed decoration with other chrome.
 
-Daily-card fields are now recorded in [UX](../../archive-history/audits/UX.md#daily-card-fields-ux-land01).
+Daily-card fields are now recorded in UX.
 The 400px width policy and Tailwind defaults are also specified there. Current
 shell markup/CSS still reflects A27-A30; this amendment is documentation only.
 D29 motion profiles and implementation review remain open.
@@ -191,7 +191,7 @@ D29 motion profiles and implementation review remain open.
 ## D32 Web Speech API for pronunciation
 
 **Status:** Approved UX requirement, recorded 2026-10-27 in A22; not implemented.
-**Owner:** [UX](../../archive-history/audits/UX.md#pronunciation-d32),
+**Owner:** UX,
 [PRODUCT](../../product-ux/product.md),
 [web-shell](../../architecture/modules/web-shell.md#planned-pronunciation-boundary-d32).
 **Index row:** [D32](index.md#approved-decisions).
@@ -249,7 +249,7 @@ live preferences. This approval adds no Animato feature or dependency.
 ## D34 Static social cards and preview image
 
 **Status:** Design and copy approved 2026-10-28 during A37; not implemented.
-**Owner:** [UX](../../archive-history/audits/UX.md#social-metadata-and-preview-image-a37--d34),
+**Owner:** UX,
 [PRODUCT](../../product-ux/product.md#site-sharing-metadata-d34).
 **Index row:** [D34](index.md#approved-decisions).
 
@@ -266,7 +266,7 @@ No dependency or hosting change is approved by this design decision.
 ## D35 Fixed summary and chart packaging
 
 **Status:** Approved 2026-10-29 during A10 implementation.
-**Owner:** [UX](../../archive-history/audits/UX.md#summary-screen),
+**Owner:** UX,
 [PRODUCT](../../product-ux/product.md#practice),
 [AGENTS](../../../AGENTS.md#4-version-and-dependency-policy).
 **Index row:** [D35](index.md#approved-decisions).
@@ -364,7 +364,7 @@ and generation/runtime architecture remain open. Local generator-side AI tags
 are requested under A56, but taxonomy and schema are not resolved.
 
 These are future requirements, not implemented routes, features, tag schema or
-new approved runtime dependencies. [FUTURE](../../archive-history/audits/FUTURE.md) owns the
+new approved runtime dependencies. FUTURE owns the
 full requirements/open choices; TASKS owns their live status.
 
 
@@ -393,16 +393,16 @@ and pool counts are proposals for its implementation review. Category support
 depends on A56's taxonomy/data/schema design; current PoS query support can be
 used by a separately scoped setup picker. No category URL encoding, schema,
 replay change, library or final UI layout is approved by this decision.
-See [future setup filters](../../archive-history/audits/FUTURE.md#practice-setup-category-and-part-of-speech-filters).
+See future setup filters.
 
 ---
 
 ## D45 Hybrid Browse layout with URL-driven search
 
 **Status:** Approved 2026-11-04 by explicit user selection.
-**Owner:** [UX](../../archive-history/audits/UX.md#browse),
+**Owner:** UX,
 [UI_ARCHITECTURE](../../architecture/ui-architecture.md),
-[TASKS](../tasks.md).
+[Current state](../current.md).
 **Index row:** [D45](index.md#approved-decisions).
 
 The user selected the hybrid Browse direction: retain the modern mockup's
@@ -444,7 +444,7 @@ future work, not claims of this release.
 ## D50 Abandon unfinished exercises on navigation
 
 **Status:** Approved 2026-11-04 by direct user answer.
-**Owner:** [ARCHITECTURE](../../architecture/architecture.md), [TASKS](../tasks.md).
+**Owner:** [ARCHITECTURE](../../architecture/architecture.md), [Current state](../current.md).
 
 Leaving an unfinished question, changing exercise type, or replacing the question
 abandons that instance. Returning to the exercise type creates a fresh question.
@@ -461,7 +461,7 @@ persistent session plan or an acknowledged submission protocol.
 
 **Status:** Approved 2026-11-04 by direct user instructions following the
 Practice and Dictionary mockups.
-**Owner:** [Practice setup history](../../archive-history/completed/PRACTICE_SETUP_HISTORY.md),
+**Owner:** Practice setup history,
 [Dictionary Browse](../../dictionary-data/dictionary-browse.md).
 
 Practice setup starts with exercise-type multi-selection; selected definitions
@@ -482,60 +482,48 @@ This **amends D45's card-first visual requirement** in favour of a compact list;
 its URL-state/advanced-chip plans remain separately unimplemented. R79
 implements the Browse slice and selected-set handoff, not the full setup builder.
 
-## D53 - Required AI service availability (2026-11-17)
-
+## D53 - Required AI service availability
 **Status:** Approved product behavior, implementation and browser verification pending.
 
 An exercise that depends on an AI service must be disabled when that service is unavailable, with an accessible and actionable explanation. A configured endpoint or selected model alone does not establish availability. Verify the actual required service capability and avoid stale probe results. Locally authored exercises that genuinely require no AI may remain available only when their contract identifies them as offline exercises. Never silently substitute fabricated AI output. Preserve retry and Settings navigation.
 
-## D54 - Locked pedagogical course tiles (2026-11-17)
-
+## D54 - Locked pedagogical course tiles
 **Status:** Approved product behavior, implementation and evidence-store verification pending.
 
 With pedagogical mode enabled, a grammar course without qualifying evidence remains visible as a dimmed locked tile with no lesson details exposed by the tile. A locked tile does not imply a mastered or attempted topic. Evidence is local and must be validated before visual unlocking; do not infer acquisition merely from enabling pedagogy. Existing authored learning experiences and persisted mastery must be reconciled before gating their routes.
 
-## D55 - Rolling grammar-pattern evidence window (2026-11-17)
-
+## D55 - Rolling grammar-pattern evidence window
 **Status:** Approved product direction, scoring design and implementation pending.
 
 The grammar reveal proposal uses seven qualifying days within the previous fourteen local calendar days, tracked separately for each stable grammar-pattern identity. Each qualifying day requires ten successful, independently assessed exercises containing that pattern. Only appropriately verified Translate Sentence, Sentence Builder, and Sentence Transformation observations can contribute. Attempts requiring hints, duplicate answers or unverified AI judgment must not silently count. Timezone, repeated attempts, partial opacity and durable evidence retention remain design/acceptance gates. This policy is independent of D52's consecutive-date Hanzi recognition acquisition contract.
 
-## D56 - Dual speech-recognition backends (2026-11-17)
-
+## D56 - Dual speech-recognition backends
 **Status:** Approved product direction, provider integration and scoring acceptance pending.
 
 The new speech-to-text exercise must support both browser recognition and a configured local speech-recognition service behind one typed capability and result boundary. Explicitly signal which provider is active, require microphone permission, handle unavailability and interruptions, and avoid uploading audio to an unapproved remote provider. Browser recognition may use a browser-managed service; disclose that characteristic before enabling it. A transcript match is not automatically pronunciation mastery: assessment confidence and scoring need separate approval and test evidence.
 
 
-## Practice setup controls and Picture vocabulary feedback (2026-11-27)
-
+## Practice setup controls and Picture vocabulary feedback
 Approved by the user: make Back an icon button and place it at the left of the setup path widget, with the forward action on the right and a Play icon for Start on Summary. Remove duplicate setup navigation controls, preserve the existing reducer transitions and provide accessible names and keyboard behavior. Also distinguish Picture vocabulary's missing text-model configuration from image backend readiness, with typed Settings links, bounded backend checks and image retry. Preserve the current text-AI scene composition and image-rendering requirements, with no dependency or personal-data format change. The [Practice setup specification](../../learning-practice/practice/practice-session-builder.md) owns the detailed behavior.
 
-## Compact Practice workspace and matching states (2026-11-28)
-
+## Compact Practice workspace and matching states
 Approved by the user after the source-backed proposal, with explicit additional approval to improve selected and matched tiles. Remove viewport-centering whitespace below animal progress, move Back to the workspace toolbar, hide the matching numeric pair/mistake label and use a right-aligned Play icon for shared session Continue actions. Retain accessible names, tooltips, focus, completion gating, progress announcements and save-and-leave behavior. Match column row heights and use restrained selected/matched styles with non-color symbols and readable text. Apply the shared controls across exercise families and add representative root/Pages and narrow-screen regression coverage. No dependency, schema, scoring or stored-data change is authorized by this presentation scope.
 
-## Compact session results and matched-icon removal (2026-11-28)
-
+## Compact session results and matched-icon removal
 The user approved a single compact summary card with one completion count, cumulative reported mistakes and the final verdict breakdown. Remove redundant Practice complete/congratulation labels, repeated completion totals and the extra completion progress bar. Keep save/retry states and existing navigation accessible below results. Read existing assessment mistake counts without changing scoring or storage; show partial coverage or unavailable evidence honestly. Verify retries, mixed evidence and root/Pages desktop/mobile layouts. The user explicitly rejected the newly introduced check icons on matched tiles: remove them from Matching and Word Mosaics while retaining readable styling and accessible matched/disabled semantics. This amendment supersedes the earlier matched-check-symbol presentation. No dependency or schema change is approved.
 
-## Build Hanzi exercise (2026-12-01)
-
+## Build Hanzi exercise
 Approved implementation of a separate spatial component assembly exercise in Practice, with deterministic generation, local vocabulary, existing session assessment and theme-aware controls, no new dependencies or AI requirement. See [shared exercise foundation](../../learning-practice/practice/shared-exercise-foundation.md#build-hanzi-approved-2026-12-01). Initial authored coverage is limited and browser acceptance remains pending.
 
-## Diagnostics, handwriting and Build Hanzi UX (2026-12-01)
-
+## Diagnostics, handwriting and Build Hanzi UX
 Approved R715 scope: group development diagnostics and consolidate personal files and storage estimates under Storage; replace text refresh with labelled icon controls. Use shared palette-derived rounded stroke progress without persistent numeric counters. Build Hanzi displays spaced Hanzi, trailing audio, pinyin below, icon reset/check, theme-consistent review and independently replaceable component slots. Preserve grading, database schema, dependencies and learner data.
 
-## Practice results and shared sentence presentation (2026-12-01)
-
+## Practice results and shared sentence presentation
 Approved R716: use Practice complete!, vertically centre the completed session composition where feasible, and replace the stacked verdict bar with theme-derived individually labelled bars. Reuse existing translation sentence presentation for transformation with icon actions, draggable assembly, optional authored pinyin and unchanged grading. Global exercise Hanzi size belongs under a separate Settings > Exercises section, not Appearance. See the maintained UX and shared exercise foundation specifications.
 
-## Notifications and query exports (2026-12-02)
-
+## Notifications and query exports
 Approved a shared typed notification queue, palette-derived presentation, reduced-motion-aware entry/exit transitions, separate saved-practice placement, and CSV/JSON export actions with actual native file receipts and restricted reveal. Browser-only downloads must not claim a known filesystem destination.
 
 
-## R734 Browse redesign (2026-12-02)
-
-Approved: compact iconographic search/filter controls, opaque suggestions, stable results viewport, ten compact entries with pinyin under Hanzi, right-side controls, exact first/last navigation, Animato transitions, and dedicated entry route using existing data. No new dependency, schema migration or corpus changes. Source implementation is a WIP pending locked WASM and browser verification. Full lexical curation and URL-authoritative state remain separate work.
+## Browse redesign
+Approved: compact iconographic search/filter controls, opaque suggestions, stable results viewport, ten compact entries with pinyin under Hanzi, right-side controls, exact first/last navigation, Animato transitions, and dedicated entry route using existing data. No new dependency, schema migration or corpus changes. Source implementation is a WIP pending WASM and browser verification. Full lexical curation and URL-authoritative state remain separate work.
