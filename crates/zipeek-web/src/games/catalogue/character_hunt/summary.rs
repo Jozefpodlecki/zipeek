@@ -6,7 +6,7 @@ use crate::app::Route;
 use super::state::use_hunt_session;
 
 #[function_component(HuntSummary)]
-pub(super) fn hunt_summary() -> Html {
+pub fn hunt_summary() -> Html {
     let context = use_hunt_session();
     let session = &context.0;
     let Some(board) = session.board.as_ref() else {

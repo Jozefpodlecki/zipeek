@@ -10,7 +10,7 @@ use crate::practice::StrokeAssistance;
 use crate::settings::HanziAnimationSpeed;
 
 #[hook]
-pub(super) fn use_resize_epoch(window: Window) -> u64 {
+pub fn use_resize_epoch(window: Window) -> u64 {
     let epoch = use_state(|| 0u64);
     let counter = use_mut_ref(|| 0u64);
     {
@@ -32,7 +32,7 @@ pub(super) fn use_resize_epoch(window: Window) -> u64 {
 }
 
 #[hook]
-pub(super) fn use_replay_completion(state: UseReducerHandle<WritingState>, speed: HanziAnimationSpeed) {
+pub fn use_replay_completion(state: UseReducerHandle<WritingState>, speed: HanziAnimationSpeed) {
     let replay_epoch = state.replay_epoch;
     let stroke_count = match &state.study {
         Some(Ok(study)) => study.session.total(),
@@ -51,7 +51,7 @@ pub(super) fn use_replay_completion(state: UseReducerHandle<WritingState>, speed
 }
 
 #[hook]
-pub(super) fn use_assist_completion(state: UseReducerHandle<WritingState>, speed: HanziAnimationSpeed) {
+pub fn use_assist_completion(state: UseReducerHandle<WritingState>, speed: HanziAnimationSpeed) {
     let epoch = state.assist_epoch;
     use_effect_with((epoch, speed), move |(epoch, speed)| {
         let timeout = epoch.map(|epoch| {
@@ -65,7 +65,7 @@ pub(super) fn use_assist_completion(state: UseReducerHandle<WritingState>, speed
 }
 
 #[hook]
-pub(super) fn use_writing_assistance(
+pub fn use_writing_assistance(
     state: UseReducerHandle<WritingState>,
     assistance: StrokeAssistance,
     speed: HanziAnimationSpeed,

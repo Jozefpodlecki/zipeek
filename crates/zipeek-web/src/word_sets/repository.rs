@@ -1,14 +1,12 @@
-use std::{cell::RefCell, future::Future, rc::Rc};
+use std::future::Future;
 
-use js_sys::Promise;
-use wasm_bindgen::{JsValue, closure::Closure};
-use wasm_bindgen_futures::future_to_promise;
+use thiserror::Error;
 use web_sys::{Document, Storage};
 use zipeek_db::word_sets::{ReplaceWordSets, validate};
 use zipeek_services::database::DatabaseService;
 
 use crate::settings::PreferencesService;
-use crate::platform::browser::{await_js, js_call, js_property};
+use zipeek_db::wasm::{BrowserLockError, BrowserLockService};
 use crate::shared::notifications::AppNotifications;
 use crate::word_sets::model as word_sets;
 use crate::word_sets::model::UserWordSet;
@@ -17,6 +15,16 @@ use crate::word_sets::model::WordSetId;
 const TRANSFER_KEY: &str = "zipeek.word_sets_transfer_pending.v1";
 pub const REVISION_KEY: &str = "zipeek.word_sets_revision.v1";
 const LOCK_NAME: &str = "zipeek-word-sets-repository";
+
+#[derive(Debug, Error)]
+pub enum WordSetError {
+    #[error("Saved Word Set no longer exists")]
+    NotFound,
+    #[error("Word Set storage failed: {0}")]
+    Storage(String),
+    #[error(transparent)]
+    Lock(#[from] BrowserLockError),
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct WordSetRepository {
@@ -35,6 +43,15 @@ impl WordSetRepository {
     pub async fn read(&self) -> Result<Vec<UserWordSet>, String> {
         let store = self.clone();
         self.locked(move || async move { store.reconcile().await }).await
+    }
+
+    pub async fn find(&self, id: &WordSetId) -> Result<UserWordSet, WordSetError> {
+        self.read()
+            .await
+            .map_err(WordSetError::Storage)?
+            .into_iter()
+            .find(|set| &set.id == id)
+            .ok_or(WordSetError::NotFound)
     }
 
     pub async fn export_database(&self) -> Result<Vec<u8>, String> {
@@ -101,28 +118,22 @@ impl WordSetRepository {
     }
 
     async fn locked<T, F, Fut>(&self, task: F) -> Result<T, String>
-    where T: 'static, F: FnOnce() -> Fut + 'static, Fut: Future<Output = Result<T, String>> + 'static {
-        let window = self.document.default_view().ok_or("Word Set storage window unavailable")?;
-        let locks = js_property(window.navigator().as_ref(), "locks")?;
-        if !locks.is_object() { return Err("Word Sets require browser storage locking support".into()); }
-        let mut task = Some(task);
-        let output = Rc::new(RefCell::new(None));
-        let result_slot = output.clone();
-        let callback = Closure::<dyn FnMut(JsValue) -> Promise>::new(move |lock: JsValue| {
-            let Some(task) = task.take().filter(|_| !lock.is_null() && !lock.is_undefined()) else {
-                return Promise::reject(&JsValue::from_str("Word Set lock unavailable"));
-            };
-            let result_slot = result_slot.clone();
-            future_to_promise(async move {
-                let result = task().await;
-                *result_slot.borrow_mut() = Some(result);
-                Ok(JsValue::UNDEFINED)
+    where
+        T: 'static,
+        F: FnOnce() -> Fut + 'static,
+        Fut: Future<Output = Result<T, String>> + 'static,
+    {
+        let locks = BrowserLockService::new(&self.document)
+            .map_err(|error| error.to_string())?;
+        locks
+            .exclusive(LOCK_NAME, move || async move {
+                task().await.map_err(WordSetError::Storage)
             })
-        });
-        let promise = js_call(&locks, "request", &[JsValue::from_str(LOCK_NAME), callback.as_ref().clone()])?;
-        await_js(promise).await?;
-        let result = output.borrow_mut().take().ok_or("Word Set operation returned no result")?;
-        result
+            .await
+            .map_err(|error| match error {
+                WordSetError::Storage(message) => message,
+                other => other.to_string(),
+            })
     }
 
     async fn reconcile(&self) -> Result<Vec<UserWordSet>, String> {

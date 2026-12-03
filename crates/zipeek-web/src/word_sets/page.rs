@@ -2,14 +2,12 @@ use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 
-use std::collections::BTreeSet;
-
 use crate::platform::database::hooks::use_word_query_service;
 use crate::word_sets::use_word_sets;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_core::{Word, WordId};
+use zipeek_core::Word;
 
 use crate::dictionary::WordSetPanel;
 use crate::speech::ListenButton;
@@ -47,19 +45,10 @@ pub fn word_sets_page() -> Html {
             let ids = ids.clone();
             result.set(None);
             spawn_local(async move {
-                let loaded = async {
-                    let ids = ids
-                        .into_iter()
-                        .map(|value| {
-                            WordId::try_from(i64::from(value)).map_err(|error| error.to_string())
-                        })
-                        .collect::<Result<BTreeSet<_>, _>>()?;
-                    word_queries
-                        .by_ids(&ids)
-                        .await
-                        .map_err(|error| error.to_string())
-                }
-                .await;
+                let loaded = word_queries
+                    .by_ids(ids)
+                    .await
+                    .map_err(|error| error.to_string());
                 if pending.get() {
                     result.set(Some(loaded));
                 }

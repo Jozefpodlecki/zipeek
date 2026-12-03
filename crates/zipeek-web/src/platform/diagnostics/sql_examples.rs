@@ -1,9 +1,9 @@
-pub(super) struct SqlExample {
+pub struct SqlExample {
     pub label: &'static str,
     pub sql: &'static str,
 }
 
-pub(super) const EXAMPLES: [SqlExample; 21] = [
+pub const EXAMPLES: [SqlExample; 21] = [
     SqlExample {
         label: "First 10 words",
         sql: "SELECT id, simplified, pinyin FROM lexical_entries ORDER BY id LIMIT 10",

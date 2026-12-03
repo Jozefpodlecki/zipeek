@@ -13,7 +13,7 @@ impl BrowseController {
         Self(state)
     }
 
-    pub(super) fn snapshot(&self) -> &BrowseState {
+    pub fn snapshot(&self) -> &BrowseState {
         &self.0
     }
 
@@ -35,35 +35,35 @@ impl BrowseController {
         }
     }
 
-    pub(super) fn submit_search(&self, mode: SearchMode) {
+    pub fn submit_search(&self, mode: SearchMode) {
         self.0.dispatch(BrowseAction::SubmitSearch(mode));
     }
 
-    pub(super) fn set_input(&self, input: BrowseInput) {
+    pub fn set_input(&self, input: BrowseInput) {
         self.0.dispatch(BrowseAction::Input(input));
     }
 
-    pub(super) fn clear_filters(&self) {
+    pub fn clear_filters(&self) {
         self.0.dispatch(BrowseAction::ClearFilters);
     }
 
-    pub(super) fn set_scroll_top(&self, value: i32) {
+    pub fn set_scroll_top(&self, value: i32) {
         self.0.dispatch(BrowseAction::Scroll(value));
     }
 
-    pub(super) fn first_page(&self) { self.0.dispatch(BrowseAction::First); }
+    pub fn first_page(&self) { self.0.dispatch(BrowseAction::First); }
 
-    pub(super) fn last_page(&self) { self.0.dispatch(BrowseAction::Last); }
+    pub fn last_page(&self) { self.0.dispatch(BrowseAction::Last); }
 
-    pub(super) fn previous_page(&self) {
+    pub fn previous_page(&self) {
         self.0.dispatch(BrowseAction::Previous);
     }
 
-    pub(super) fn next_page(&self) {
+    pub fn next_page(&self) {
         self.0.dispatch(BrowseAction::Next);
     }
 
-    pub(super) fn open_reference(&self, target: String) {
+    pub fn open_reference(&self, target: String) {
         self.0.dispatch(BrowseAction::OpenReference(target));
     }
 }

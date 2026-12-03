@@ -16,7 +16,7 @@ pub struct PracticeExerciseStageTabsProps {
 }
 
 #[function_component(PracticeExerciseStageTabs)]
-pub(super) fn exercise_stage_tabs(props: &PracticeExerciseStageTabsProps) -> Html {
+pub fn exercise_stage_tabs(props: &PracticeExerciseStageTabsProps) -> Html {
     html! {
         <nav
             role="group"

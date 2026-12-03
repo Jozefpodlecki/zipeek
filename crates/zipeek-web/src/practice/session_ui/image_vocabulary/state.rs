@@ -6,7 +6,7 @@ use zipeek_exercises::image_questions::{ImageQuestion, ImageQuestionMode};
 use super::generation::GeneratedQuestion;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct ImageVocabularyState {
+pub struct ImageVocabularyState {
     pub mode: ImageQuestionMode,
     pub phase: String,
     pub busy: bool,
@@ -40,7 +40,7 @@ impl Default for ImageVocabularyState {
     }
 }
 
-pub(super) enum Action {
+pub enum Action {
     Start,
     ChooseMode(ImageQuestionMode),
     Progress(String),
@@ -126,7 +126,7 @@ impl Reducible for ImageVocabularyState {
     }
 }
 
-pub(super) fn toggle_selection(
+pub fn toggle_selection(
     current: &BTreeSet<i32>,
     mode: ImageQuestionMode,
     id: i32,

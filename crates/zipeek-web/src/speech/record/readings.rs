@@ -2,7 +2,7 @@ use crate::dictionary::TextReadingCandidates;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub(super) struct ReadingGlyph {
+pub struct ReadingGlyph {
     pub character: char,
     pub pinyin: Option<String>,
 }
@@ -48,13 +48,13 @@ fn marked_syllable(numeric: &str) -> Option<String> {
     Some(result)
 }
 
-pub(super) fn aligned_syllables(text: &str, numeric: &str) -> Option<Vec<String>> {
+pub fn aligned_syllables(text: &str, numeric: &str) -> Option<Vec<String>> {
     let syllables: Option<Vec<_>> = numeric.split_whitespace().map(marked_syllable).collect();
     let syllables = syllables?;
     (syllables.len() == text.chars().count()).then_some(syllables)
 }
 
-pub(super) fn resolve(text: &str, candidates: &TextReadingCandidates) -> Vec<ReadingGlyph> {
+pub fn resolve(text: &str, candidates: &TextReadingCandidates) -> Vec<ReadingGlyph> {
     let mut word_readings: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
     for word in &candidates.words {
         if let Some(reading) = word.pinyin_numeric.as_deref() {

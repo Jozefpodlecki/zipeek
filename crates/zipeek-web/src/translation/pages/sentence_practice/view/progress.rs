@@ -1,7 +1,7 @@
 use super::super::state::TranslationController;
 use yew::prelude::*;
 
-pub(super) fn render(state: &TranslationController) -> Html {
+pub fn render(state: &TranslationController) -> Html {
     let round_limit_status = {
         if let Some(limit) = state.round_limit {
             format!(

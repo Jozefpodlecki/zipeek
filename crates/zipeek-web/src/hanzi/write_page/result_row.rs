@@ -2,14 +2,14 @@ use yew::prelude::*;
 use zipeek_core::{HskLevel, Word};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ResultRowProps {
+pub struct ResultRowProps {
     pub word: Word,
     pub selected: bool,
     pub active: bool,
 }
 
 #[function_component(ResultRow)]
-pub(super) fn result_row(props: &ResultRowProps) -> Html {
+pub fn result_row(props: &ResultRowProps) -> Html {
     let word = &props.word;
     let classes = classes!(
         "w-full",

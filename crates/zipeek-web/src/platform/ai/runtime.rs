@@ -36,7 +36,7 @@ impl AiRuntime {
         self.capability.models(endpoint, key).await
     }
 
-    pub(super) fn scene_json_debug_enabled(&self) -> bool {
+    pub fn scene_json_debug_enabled(&self) -> bool {
         self.scene_json_debug
     }
 

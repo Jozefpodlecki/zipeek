@@ -19,7 +19,7 @@ use crate::shared::notifications::SpeechNotifications;
 use crate::platform::performance_clock::PerformanceClock;
 
 #[derive(Clone, Debug)]
-pub(super) enum SpeechError {
+pub enum SpeechError {
     InvalidText,
     BrowserUnavailable,
     Browser(JsValue),

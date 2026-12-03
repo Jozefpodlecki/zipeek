@@ -1,6 +1,4 @@
-use crate::word_sets::WordSetsCommand;
-use crate::word_sets::use_word_sets;
-use crate::word_sets::WordSetsFeedback;
+use crate::word_sets::{WordSetsCommand, WordSetsFeedback, use_word_sets};
 use crate::word_sets;
 use web_sys::HtmlTextAreaElement;
 use yew::prelude::*;

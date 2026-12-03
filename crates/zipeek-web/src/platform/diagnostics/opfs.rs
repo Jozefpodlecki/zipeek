@@ -14,7 +14,7 @@ enum Listing {
 }
 
 #[function_component(OpfsInspector)]
-pub(super) fn opfs_inspector() -> Html {
+pub fn opfs_inspector() -> Html {
     let cap_opfs_store = use_opfs_store();
     let listing = use_state(|| Listing::Idle);
     let request = use_mut_ref(|| 0_u64);

@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap};
 use yew_router::prelude::Location;
 use zipeek_core::practice::{ExerciseVariant, NormalizedPracticeQuery};
 
-pub(super) const EXERCISES: [ExerciseVariant; ExerciseVariant::CANONICAL.len()] =
+pub const EXERCISES: [ExerciseVariant; ExerciseVariant::CANONICAL.len()] =
     ExerciseVariant::CANONICAL;
 
 pub fn canonical(types: &[ExerciseVariant]) -> Vec<ExerciseVariant> {

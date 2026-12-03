@@ -8,7 +8,7 @@ pub enum LocalQuizMode {
     MultipleChoice,
 }
 
-pub(super) fn selected_quiz_format(
+pub fn selected_quiz_format(
     token: &str,
     mode: LocalQuizMode,
 ) -> Result<ExerciseVariant, String> {
@@ -21,7 +21,7 @@ pub(super) fn selected_quiz_format(
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(super) struct QuizInteractionState {
+pub struct QuizInteractionState {
     pub(super) selected: Option<i32>,
     pub(super) selected_right: Option<i32>,
     pub(super) matched: BTreeSet<i32>,
@@ -31,7 +31,7 @@ pub(super) struct QuizInteractionState {
     pub(super) last_incorrect: Option<(i32, i32)>,
 }
 
-pub(super) enum QuizInteractionAction {
+pub enum QuizInteractionAction {
     Reset,
     Select(i32),
     PickPrompt(i32),

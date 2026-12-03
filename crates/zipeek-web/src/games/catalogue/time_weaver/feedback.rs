@@ -4,7 +4,7 @@ use yew_icons::{Icon, IconData};
 use super::pinyin;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TimeWeaverFeedbackProps {
+pub struct TimeWeaverFeedbackProps {
     pub correct: bool,
     pub submitted_answer: Option<String>,
     pub correct_answer: String,
@@ -13,7 +13,7 @@ pub(super) struct TimeWeaverFeedbackProps {
 }
 
 #[function_component(TimeWeaverFeedback)]
-pub(super) fn time_weaver_feedback(props: &TimeWeaverFeedbackProps) -> Html {
+pub fn time_weaver_feedback(props: &TimeWeaverFeedbackProps) -> Html {
     let panel_class = if props.correct {
         "border-emerald-400/50 bg-emerald-400/10"
     } else {

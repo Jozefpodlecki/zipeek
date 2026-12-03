@@ -1,9 +1,10 @@
+use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::listening_choice::ListeningQuestion;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct QuestionViewProps {
+pub struct QuestionViewProps {
     pub question: ListeningQuestion,
     pub answer: Option<i32>,
     pub on_play: Callback<MouseEvent>,
@@ -22,7 +23,7 @@ struct AnswerChoiceProps {
 
 #[function_component(AnswerChoice)]
 fn answer_choice(props: &AnswerChoiceProps) -> Html {
-    let typography = crate::settings::use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().read().exercise_typography();
     let id = props.id;
     let on_choose = {
         let on_choose = props.on_choose.clone();
@@ -48,7 +49,7 @@ fn answer_choice(props: &AnswerChoiceProps) -> Html {
 }
 
 #[function_component(QuestionView)]
-pub(super) fn question_view(props: &QuestionViewProps) -> Html {
+pub fn question_view(props: &QuestionViewProps) -> Html {
     let verdict = props.answer.and_then(|id| props.question.grade(id).ok());
     html! {
         <div class="space-y-4">

@@ -2,7 +2,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TranslationSubmitActionProps {
+pub struct TranslationSubmitActionProps {
     pub busy: bool,
     pub analyse_only: bool,
     pub model_ready: bool,
@@ -11,7 +11,7 @@ pub(super) struct TranslationSubmitActionProps {
 }
 
 #[function_component(TranslationSubmitAction)]
-pub(super) fn translation_submit_action(props: &TranslationSubmitActionProps) -> Html {
+pub fn translation_submit_action(props: &TranslationSubmitActionProps) -> Html {
     html! {
         <div
             class="mt-3 flex flex-wrap items-center justify-between gap-3"

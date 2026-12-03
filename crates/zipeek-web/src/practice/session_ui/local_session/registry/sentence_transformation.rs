@@ -1,10 +1,11 @@
+use crate::practice::generated::GeneratedInstance;
 use crate::practice::session_store::ExerciseConfiguration;
 
 use crate::practice::session_ui::sentence_transformation::SentenceTransformation;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 
-pub(super) struct SentenceTransformationDefinition;
+pub struct SentenceTransformationDefinition;
 
 impl ExerciseDefinition for SentenceTransformationDefinition {
     fn ids(&self) -> &'static [&'static str] {
@@ -26,7 +27,7 @@ impl ExerciseDefinition for SentenceTransformationDefinition {
         else {
             return html! { <p role="alert">{"Sentence Transformation configuration is missing or invalid."}</p> };
         };
-        let Some(crate::practice::generated::GeneratedInstance::SentenceTransformation { content }) = step.generated_instance.as_deref().and_then(|raw| crate::practice::generated::GeneratedInstance::decode(raw, &step.exercise_id).ok()) else {
+        let Some(GeneratedInstance::SentenceTransformation { content }) = step.generated_instance.as_deref().and_then(|raw| GeneratedInstance::decode(raw, &step.exercise_id).ok()) else {
             return html! { <p role="alert">{"Validated generated transformation content is missing."}</p> };
         };
         html! {

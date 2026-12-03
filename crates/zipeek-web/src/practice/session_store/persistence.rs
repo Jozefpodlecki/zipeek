@@ -1,3 +1,4 @@
+use crate::practice::observations::reconcile;
 use crate::practice::observations::reconcile_progress;
 use js_sys::Object;
 
@@ -137,7 +138,7 @@ impl PracticeSessionStore {
         &self,
         session: &PracticeSession,
     ) -> Result<(), PracticeSessionError> {
-        crate::practice::observations::reconcile(&self.storage, session)
+        reconcile(&self.storage, session)
             .map_err(PracticeSessionError::Storage)
     }
 

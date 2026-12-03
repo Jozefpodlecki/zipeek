@@ -10,13 +10,13 @@ use super::{
 };
 
 #[derive(Properties, PartialEq)]
-pub(super) struct CardProps {
+pub struct CardProps {
     pub entry: Entry,
     pub on_action: Callback<Action>,
 }
 
 #[function_component(NotificationCard)]
-pub(super) fn notification_card(props: &CardProps) -> Html {
+pub fn notification_card(props: &CardProps) -> Html {
     let hovered = use_state_eq(|| false);
     let focused = use_state_eq(|| false);
     let entry = &props.entry;

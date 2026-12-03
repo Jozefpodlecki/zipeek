@@ -18,13 +18,6 @@ pub enum WordLookupError {
     Database(#[from] DbError),
 }
 
-fn parse_raw_word_ids(raw_ids: &[i32]) -> Result<BTreeSet<WordId>, WordIdError> {
-    raw_ids
-        .iter()
-        .map(|&id| WordId::try_from(i64::from(id)))
-        .collect()
-}
-
 #[derive(Clone)]
 pub struct WordQueryService(Rc<Database>);
 
@@ -198,15 +191,16 @@ impl WordQueryService {
             .await
     }
 
-    pub async fn by_ids(&self, ids: &BTreeSet<WordId>) -> Result<Vec<Word>, DbError> {
-        self.repository().words_by_ids(ids).await
+    pub async fn by_ids(
+        &self,
+        ids: impl IntoIterator<Item = impl Into<i64>>,
+    ) -> Result<Vec<Word>, WordLookupError> {
+        let ids = ids
+            .into_iter()
+            .map(|id| WordId::try_from(id.into()))
+            .collect::<Result<BTreeSet<_>, _>>()?;
+        Ok(self.repository().words_by_ids(&ids).await?)
     }
-
-    pub async fn by_raw_ids(&self, raw_ids: &[i32]) -> Result<Vec<Word>, WordLookupError> {
-        let ids = parse_raw_word_ids(raw_ids)?;
-        Ok(self.by_ids(&ids).await?)
-    }
-
 
     pub async fn character_hunt_for_filters(
         &self,

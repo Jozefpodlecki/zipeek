@@ -26,7 +26,7 @@ fn creature_asset_path(preset: Preset, hosted: bool) -> String {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct CreatureProgressProps {
+pub struct CreatureProgressProps {
     pub completed: usize,
     pub total: usize,
     pub endless: bool,
@@ -60,7 +60,7 @@ fn endless_combo_tier(completed: usize) -> u8 {
 }
 
 #[function_component(CreatureProgress)]
-pub(super) fn creature_progress(props: &CreatureProgressProps) -> Html {
+pub fn creature_progress(props: &CreatureProgressProps) -> Html {
     let cap_window = use_browser_window();
     let appearance = use_appearance();
     let (creature, artwork) = creature_for(appearance.preset);

@@ -3,12 +3,12 @@ use std::rc::Rc;
 use yew::Reducible;
 
 #[derive(Clone, PartialEq)]
-pub(super) struct ThemeState {
+pub struct ThemeState {
     pub current: Theme,
     pub modified: bool,
 }
 
-pub(super) enum ThemeAction {
+pub enum ThemeAction {
     Toggle,
     Set(Theme),
 }

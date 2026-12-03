@@ -23,7 +23,7 @@ use yew::prelude::*;
 use zipeek_ai_protocol::Sentence;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TranslationPracticeProps {
+pub struct TranslationPracticeProps {
     pub sentence: Sentence,
     pub seed: u64,
     pub show_pinyin: bool,
@@ -33,7 +33,7 @@ pub(super) struct TranslationPracticeProps {
 }
 
 #[function_component(TranslationPractice)]
-pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
+pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
     let state = use_reducer(TranslationState::default);
     let cap_speech = use_speech_service();
     let audio_error = use_state(|| None::<String>);

@@ -35,7 +35,7 @@ pub struct PersonalRecognitionHistory {
 impl PersonalRecognitionHistory {
     pub fn new(database: PersonalDatabase) -> Self {
         Self {
-            lock: HistoryLock::new(database.document().clone()),
+            lock: HistoryLock::new(database.clone()),
             database,
         }
     }
@@ -48,7 +48,7 @@ impl PersonalRecognitionHistory {
         let database = self.database.clone();
         let entries = entries.to_vec();
         self.lock
-            .run("Committing recognition evidence", move || async move {
+            .run(move || async move {
                 append_locked(&database, &entries).await
             })
             .await
@@ -57,7 +57,7 @@ impl PersonalRecognitionHistory {
     pub async fn read_all(&self) -> Result<Vec<RecognitionRecord>, DbError> {
         let database = self.database.clone();
         self.lock
-            .run("Reading recognition evidence", move || async move {
+            .run(move || async move {
                 read_locked(&database).await
             })
             .await

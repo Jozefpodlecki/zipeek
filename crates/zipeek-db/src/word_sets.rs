@@ -202,7 +202,7 @@ impl ReplaceWordSets {
         if &self.expected == current { Ok(()) } else { Err("Word Sets changed in another operation; reload before retrying".into()) }
     }
 
-    pub fn statements(&self) -> Result<Vec<crate::learning::RecordingStatement>, String> {
+    pub fn statements(&self) -> Result<Vec<RecordingStatement>, String> {
         use crate::learning::RecordingStatement;
         use serde_json::json;
         self.validate()?;

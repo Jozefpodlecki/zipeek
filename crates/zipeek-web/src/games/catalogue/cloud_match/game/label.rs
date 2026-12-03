@@ -17,7 +17,7 @@ fn label_scale(label: &str, primary: bool) -> LabelScale {
     }
 }
 
-pub(super) fn compact_label(label: &str, primary: bool) -> String {
+pub fn compact_label(label: &str, primary: bool) -> String {
     if primary {
         if label.chars().count() <= 8 {
             return label.to_owned();
@@ -50,7 +50,7 @@ pub(super) fn compact_label(label: &str, primary: bool) -> String {
     format!("{}…", short.trim_end())
 }
 
-pub(super) fn view(label: &str, primary: bool) -> Html {
+pub fn view(label: &str, primary: bool) -> Html {
     let visible = compact_label(label, primary);
     let (font_size, mobile_font_size) = match (primary, label_scale(&visible, primary)) {
         (true, LabelScale::Large) => ("text-[clamp(1.85rem,2.3vw,2.4rem)]", "max-sm:text-[1.6rem]"),

@@ -129,7 +129,7 @@ fn polygons(reading_counts: &[usize; REGION_COUNT]) -> Vec<Vec<Point>> {
     tessellation::voronoi(&seeds)
 }
 
-pub(super) fn region_paths(reading_counts: &[usize; REGION_COUNT]) -> Vec<String> {
+pub fn region_paths(reading_counts: &[usize; REGION_COUNT]) -> Vec<String> {
     polygons(reading_counts)
         .iter()
         .map(|polygon| tessellation::curved_path(polygon))

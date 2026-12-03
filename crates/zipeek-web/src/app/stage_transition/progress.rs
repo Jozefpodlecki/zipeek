@@ -33,26 +33,26 @@ impl StageAnimation {
 }
 
 #[derive(Clone)]
-pub(super) struct StageStyle(CssStyleDeclaration);
+pub struct StageStyle(CssStyleDeclaration);
 
 impl StageStyle {
     pub(super) fn new(style: CssStyleDeclaration) -> Self {
         Self(style)
     }
 
-    pub(super) fn apply(&self, opacity: f32, offset: f32) {
+    pub fn apply(&self, opacity: f32, offset: f32) {
         let _ = self.0.set_property("--zipeek-stage-opacity", &format!("{opacity:.3}"));
         let _ = self.0.set_property("--zipeek-stage-offset", &format!("{offset:.2}px"));
     }
 
-    pub(super) fn clear(&self) {
+    pub fn clear(&self) {
         let _ = self.0.remove_property("--zipeek-stage-opacity");
         let _ = self.0.remove_property("--zipeek-stage-offset");
     }
 }
 
 #[derive(Clone)]
-pub(super) struct AnimationProgress(Rc<RefCell<AnimationProgressInner>>);
+pub struct AnimationProgress(Rc<RefCell<AnimationProgressInner>>);
 
 struct AnimationProgressInner {
     tween: Tween<f32>,
@@ -90,7 +90,7 @@ impl AnimationProgress {
         })))
     }
 
-    pub(super) fn advance(&self) -> bool {
+    pub fn advance(&self) -> bool {
         self.0.borrow_mut().advance()
     }
 }

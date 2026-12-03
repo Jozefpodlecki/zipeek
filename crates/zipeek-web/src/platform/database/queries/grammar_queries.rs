@@ -1,3 +1,4 @@
+use crate::practice::grammar_entries;
 use serde::Deserialize;
 use super::{Database, DbError};
 
@@ -30,7 +31,7 @@ impl Database {
     pub async fn grammar_catalogue(&self) -> Result<Vec<GrammarPatternRow>, DbError> {
         let rows: Vec<GrammarPatternRow> = self.query(
             "SELECT p.id, c.id AS region, c.name AS topic, p.label, coalesce(p.pinyin, '') AS pinyin, p.explanation FROM grammar_patterns p JOIN grammar_pattern_categories m ON m.pattern_id = p.id JOIN grammar_categories c ON c.id = m.category_id ORDER BY p.id", vec![]).await?;
-        let authored = crate::practice::grammar_entries().collect::<Vec<_>>();
+        let authored = grammar_entries().collect::<Vec<_>>();
         if rows.len() != authored.len() || rows.iter().zip(authored).any(|(row, expected)| {
             row.id != expected.id || row.region != expected.category_id || row.label != expected.label
                 || row.topic != expected.category || row.explanation != expected.explanation || row.pinyin != expected.pinyin

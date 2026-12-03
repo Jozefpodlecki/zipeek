@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use zipeek_core::Word;
 
-pub(super) fn builder_bank(word: &Word, words: &[Word], seed: u64) -> Vec<char> {
+pub fn builder_bank(word: &Word, words: &[Word], seed: u64) -> Vec<char> {
     let target: Vec<char> = word.simplified.chars().collect();
     let target_characters = target.iter().copied().collect::<BTreeSet<_>>();
     let mut bank = target.clone();
@@ -33,7 +33,7 @@ pub(super) fn builder_bank(word: &Word, words: &[Word], seed: u64) -> Vec<char> 
     bank
 }
 
-pub(super) fn reading_for_character(
+pub fn reading_for_character(
     character: char,
     preferred: &Word,
     vocabulary: &[Word],
@@ -54,7 +54,7 @@ pub(super) fn reading_for_character(
         .unwrap_or_default()
 }
 
-pub(super) fn assembled_answer(bank: &[char], selected: &[usize]) -> Option<String> {
+pub fn assembled_answer(bank: &[char], selected: &[usize]) -> Option<String> {
     let mut used = BTreeSet::new();
     let mut answer = String::new();
     for index in selected {
@@ -66,7 +66,7 @@ pub(super) fn assembled_answer(bank: &[char], selected: &[usize]) -> Option<Stri
     Some(answer)
 }
 
-pub(super) fn add_tile(
+pub fn add_tile(
     selected: &[usize],
     tile: usize,
     available: usize,
@@ -80,7 +80,7 @@ pub(super) fn add_tile(
     next
 }
 
-pub(super) fn place_tile(
+pub fn place_tile(
     selected: &[usize],
     tile: usize,
     available: usize,
@@ -100,7 +100,7 @@ pub(super) fn place_tile(
     next
 }
 
-pub(super) fn remove_tile(selected: &[usize], slot: usize) -> Vec<usize> {
+pub fn remove_tile(selected: &[usize], slot: usize) -> Vec<usize> {
     let mut next = selected.to_vec();
     if slot < next.len() {
         next.remove(slot);

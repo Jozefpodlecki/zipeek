@@ -1,3 +1,4 @@
+use crate::platform::storage::personal_data::OpfsStore;
 use yew::prelude::*;
 
 #[hook]
@@ -6,6 +7,6 @@ pub fn use_local_storage() -> web_sys::Storage {
 }
 
 #[hook]
-pub fn use_opfs_store() -> crate::platform::storage::personal_data::OpfsStore {
-    use_context::<crate::platform::storage::personal_data::OpfsStore>().expect("Application opfs store provider is required")
+pub fn use_opfs_store() -> OpfsStore {
+    use_context::<OpfsStore>().expect("Application opfs store provider is required")
 }

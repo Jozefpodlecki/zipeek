@@ -5,14 +5,14 @@ use zipeek_core::Word;
 use zipeek_exercises::listening_choice::ListeningQuestion;
 
 #[derive(Clone, PartialEq)]
-pub(super) enum VocabularyState {
+pub enum VocabularyState {
     Loading,
     Ready(Vec<Word>),
     Failed(String),
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct ListeningState {
+pub struct ListeningState {
     pub vocabulary: VocabularyState,
     pub question: Option<ListeningQuestion>,
     pub answer: Option<i32>,
@@ -30,7 +30,7 @@ impl Default for ListeningState {
     }
 }
 
-pub(super) enum Action {
+pub enum Action {
     LoadStarted,
     LoadFinished(Result<Vec<Word>, String>),
     SetQuestion(ListeningQuestion),

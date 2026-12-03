@@ -42,7 +42,7 @@ impl HealthState {
 }
 
 #[function_component(ExternalAiServicePanel)]
-pub(super) fn external_ai_service_panel() -> Html {
+pub fn external_ai_service_panel() -> Html {
     let cap_ai = use_ai_runtime();
     let cap_native_ai = use_native_ai();
     let cap_notifications = use_notification_bus();

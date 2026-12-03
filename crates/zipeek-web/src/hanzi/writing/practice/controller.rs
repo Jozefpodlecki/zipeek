@@ -7,7 +7,7 @@ use super::stroke_loading::StrokeStudy;
 use super::targets::TARGETS;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum AttemptFeedback {
+pub enum AttemptFeedback {
     Accepted,
     Rejected(StrokeRejection),
     Complete,
@@ -38,7 +38,7 @@ impl AttemptFeedback {
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct WritingState {
+pub struct WritingState {
     pub character: String,
     pub target: usize,
     pub guide: bool,
@@ -72,7 +72,7 @@ impl Default for WritingState {
     }
 }
 
-pub(super) enum WritingAction {
+pub enum WritingAction {
     Select {
         target: usize,
         character: String,

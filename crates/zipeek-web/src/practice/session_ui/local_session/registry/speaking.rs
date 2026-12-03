@@ -1,9 +1,10 @@
+use crate::practice::session_store::ExerciseConfiguration;
 use crate::translation::SpeakingPractice;
 
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 
-pub(super) struct SpeakingDefinition;
+pub struct SpeakingDefinition;
 
 impl ExerciseDefinition for SpeakingDefinition {
     fn ids(&self) -> &'static [&'static str] {
@@ -13,7 +14,7 @@ impl ExerciseDefinition for SpeakingDefinition {
     fn render(&self, context: &ExerciseRenderContext<'_>) -> Html {
         let step = context.step;
         let options = match context.saved.exercise_configurations.get(&step.configuration_id) {
-            Some(crate::practice::session_store::ExerciseConfiguration::Speaking(options)) => options.0,
+            Some(ExerciseConfiguration::Speaking(options)) => options.0,
             _ => return html! { <p role="alert">{"Exercise configuration missing"}</p> },
         };
 

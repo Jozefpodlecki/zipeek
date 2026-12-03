@@ -5,7 +5,7 @@ use yew_icons::{Icon, IconData};
 use super::super::state::TranslationDirection;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TranslationSentenceInputProps {
+pub struct TranslationSentenceInputProps {
     pub direction: TranslationDirection,
     pub analyse_only: bool,
     pub source: String,
@@ -15,7 +15,7 @@ pub(super) struct TranslationSentenceInputProps {
 }
 
 #[function_component(TranslationSentenceInput)]
-pub(super) fn translation_sentence_input(props: &TranslationSentenceInputProps) -> Html {
+pub fn translation_sentence_input(props: &TranslationSentenceInputProps) -> Html {
     let count = props.source.chars().count();
     let chinese = props.direction == TranslationDirection::ChineseToEnglish;
 

@@ -50,7 +50,7 @@ struct MetadataRow {
     label: String,
 }
 
-pub(super) fn assemble_meanings(
+pub fn assemble_meanings(
     rows: Vec<(i32, String)>,
     metadata: Vec<(i32, String, String, String)>,
 ) -> Vec<DictionaryMeaning> {

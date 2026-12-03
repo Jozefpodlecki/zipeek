@@ -1,3 +1,4 @@
+use crate::settings::use_preferences_service;
 use wasm_bindgen_futures::spawn_local;
 
 use std::{cell::Cell, collections::HashMap, rc::Rc};
@@ -41,7 +42,7 @@ impl CompletionGate {
 
 #[function_component(WriteHanziExercise)]
 pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
-    let typography = crate::settings::use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().read().exercise_typography();
     let word_queries = use_word_query_service();
     let loaded = use_state(|| None::<(u64, HashMap<String, String>, Result<Vec<Word>, String>)>);
     let character_index = use_state(|| 0usize);

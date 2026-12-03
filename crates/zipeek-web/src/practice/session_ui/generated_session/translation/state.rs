@@ -5,14 +5,14 @@ use zipeek_ai_protocol::Evaluation;
 use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
 
 #[derive(Default)]
-pub(super) struct TranslationState {
+pub struct TranslationState {
     pub selected: Vec<usize>,
     pub evaluation: Option<Result<Evaluation, String>>,
     pub revision: u64,
     active_request: Option<u64>,
 }
 
-pub(super) enum TranslationAction {
+pub enum TranslationAction {
     Move { movement: TileMove, bank_size: usize },
     Reset,
     Begin,

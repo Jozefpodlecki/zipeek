@@ -30,7 +30,7 @@ impl SessionState {
         }
     }
 
-    pub(super) fn visible_round(content: &RoundContent) -> String {
+    pub fn visible_round(content: &RoundContent) -> String {
         match content {
             RoundContent::Mcq {
                 prompt, options, ..

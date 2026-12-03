@@ -9,7 +9,7 @@ use crate::app::Route;
 use crate::practice::history::CompletionDisposition;
 use crate::practice::session_store::PracticeSession;
 
-pub(super) fn render(
+pub fn render(
     saved: &PracticeSession,
     history_result: &Option<Result<CompletionDisposition, String>>,
     retry_history: &Callback<MouseEvent>,

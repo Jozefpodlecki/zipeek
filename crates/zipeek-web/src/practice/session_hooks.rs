@@ -52,6 +52,6 @@ pub fn use_practice_session_inventory() -> PracticeInventory {
 use crate::practice::profiles::PracticeProfilesStore;
 
 #[hook]
-pub(super) fn use_practice_profiles_store() -> PracticeProfilesStore {
+pub fn use_practice_profiles_store() -> PracticeProfilesStore {
     use_context::<PracticeProfilesStore>().expect("Application practice profiles provider is required")
 }

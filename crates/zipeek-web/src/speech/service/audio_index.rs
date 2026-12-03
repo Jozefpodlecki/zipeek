@@ -3,12 +3,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Deserialize;
 use zipeek_core::normalize_for_comparison;
 
-pub(super) const MAX_ARCHIVE_BYTES: usize = 256 * 1024 * 1024;
-pub(super) type Clip = [usize; 2];
+pub const MAX_ARCHIVE_BYTES: usize = 256 * 1024 * 1024;
+pub type Clip = [usize; 2];
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct AudioIndex {
+pub struct AudioIndex {
     format: u32,
     mime: String,
     pub(super) revision: String,
@@ -19,7 +19,7 @@ pub(super) struct AudioIndex {
 }
 
 impl AudioIndex {
-    pub(super) fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), String> {
         if self.format != 1 || self.mime != "audio/mpeg"
             || self.revision.len() != 40 || !self.revision.bytes().all(|byte| byte.is_ascii_hexdigit())
             || self.byte_length == 0 || self.byte_length > MAX_ARCHIVE_BYTES
@@ -43,7 +43,7 @@ impl AudioIndex {
         Ok(())
     }
 
-    pub(super) fn clips(&self, hanzi: &str, reading: Option<&str>) -> Option<Vec<Clip>> {
+    pub fn clips(&self, hanzi: &str, reading: Option<&str>) -> Option<Vec<Clip>> {
         let word = self.words.get(hanzi).copied();
         let Some(reading) = reading.filter(|reading| !reading.trim().is_empty()) else {
             return word.map(|clip| vec![clip]);

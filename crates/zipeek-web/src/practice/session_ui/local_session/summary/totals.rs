@@ -2,7 +2,7 @@
 use crate::practice::session_store::ExerciseVerdict;
 
 #[derive(Default, Debug, PartialEq, Eq)]
-pub(super) struct SummaryTotals {
+pub struct SummaryTotals {
     pub(super) completed: usize,
     pub(super) skipped: usize,
     pub(super) correct: usize,
@@ -13,7 +13,7 @@ pub(super) struct SummaryTotals {
 }
 
 impl SummaryTotals {
-    pub(super) fn from_outcomes<'a>(
+    pub fn from_outcomes<'a>(
         outcomes: impl IntoIterator<Item = &'a ExerciseOutcome>,
     ) -> Self {
         let mut totals = Self::default();
@@ -37,11 +37,11 @@ impl SummaryTotals {
         totals
     }
 
-    pub(super) fn assessed(&self) -> usize {
+    pub fn assessed(&self) -> usize {
         self.correct + self.partial + self.incorrect
     }
 
-    pub(super) fn verdict_width(&self, count: usize) -> f64 {
+    pub fn verdict_width(&self, count: usize) -> f64 {
         if self.assessed() == 0 {
             0.0
         } else {

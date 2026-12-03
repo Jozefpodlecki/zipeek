@@ -1,7 +1,7 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-pub(super) fn matching_tile_classes(matched: bool, incorrect: bool, selected: bool) -> Classes {
+pub fn matching_tile_classes(matched: bool, incorrect: bool, selected: bool) -> Classes {
     classes!(
         "relative",
         "flex",
@@ -37,7 +37,7 @@ pub(super) fn matching_tile_classes(matched: bool, incorrect: bool, selected: bo
     )
 }
 
-pub(super) fn matching_tile_indicator(matched: bool, selected: bool, incorrect: bool) -> Html {
+pub fn matching_tile_indicator(matched: bool, selected: bool, incorrect: bool) -> Html {
     let (icon, label, color) = if matched {
         return html! { <span class="sr-only">{"Matched"}</span> };
     } else if incorrect {

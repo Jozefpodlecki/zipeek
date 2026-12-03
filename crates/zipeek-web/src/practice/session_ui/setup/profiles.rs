@@ -7,7 +7,7 @@ use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
 #[derive(Clone, PartialEq)]
-pub(super) struct ProfileState {
+pub struct ProfileState {
     pub profiles: Result<Vec<PracticeProfile>, String>,
     pub name: String,
     pub error: Option<String>,
@@ -16,7 +16,7 @@ pub(super) struct ProfileState {
     pub pending_delete: Option<String>,
 }
 
-pub(super) enum ProfileAction {
+pub enum ProfileAction {
     NameChanged(String),
     Saved {
         profile: PracticeProfile,
@@ -82,7 +82,7 @@ impl Reducible for ProfileState {
     }
 }
 
-pub(super) struct ProfileControls {
+pub struct ProfileControls {
     pub state: UseReducerHandle<ProfileState>,
     pub on_name_change: Callback<InputEvent>,
     pub on_save: Callback<MouseEvent>,
@@ -93,7 +93,7 @@ pub(super) struct ProfileControls {
 }
 
 #[hook]
-pub(super) fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> ProfileControls {
+pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> ProfileControls {
     let store = use_practice_profiles_store();
     let state = {
         let store = store.clone();

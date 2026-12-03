@@ -2,7 +2,7 @@ mod session;
 mod transaction;
 
 pub use session::{DatabaseSession, StatementError};
-pub use transaction::Transaction;
+pub use transaction::{Transaction, TransactionFailure};
 
 pub use duckdb_neo::{
     Error, Parameters, QueryParameter,

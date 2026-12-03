@@ -6,7 +6,7 @@ use zipeek_core::{
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct MatchKey {
+pub struct MatchKey {
     variant: ExerciseVariant,
     query: Vec<(String, String)>,
 }
@@ -27,13 +27,13 @@ pub enum Side {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct CardChoice {
+pub struct CardChoice {
     pub side: Side,
     pub index: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct MatchQuestion {
+pub struct MatchQuestion {
     pub key: MatchKey,
     pub left: Vec<WordId>,
     pub right: Vec<WordId>,
@@ -59,7 +59,7 @@ pub struct WrongPair {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(super) struct MatchState {
+pub struct MatchState {
     pub question: Option<MatchQuestion>,
     pub epoch: u64,
     pub selected: Option<CardChoice>,
@@ -79,7 +79,7 @@ pub(super) struct MatchState {
     serial: u64,
 }
 
-pub(super) enum MatchAction {
+pub enum MatchAction {
     Ready(MatchQuestion, u64),
     Select(u64, CardChoice),
     Escape(u64),

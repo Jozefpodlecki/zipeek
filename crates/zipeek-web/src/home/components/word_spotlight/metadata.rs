@@ -2,12 +2,12 @@ use yew::prelude::*;
 use zipeek_core::{HskLevel, Word};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct MetadataProps {
+pub struct MetadataProps {
     pub word: Word,
 }
 
 #[function_component(SpotlightMetadata)]
-pub(super) fn spotlight_metadata(props: &MetadataProps) -> Html {
+pub fn spotlight_metadata(props: &MetadataProps) -> Html {
     let word = &props.word;
     let hsk2_word_level = {
         if let Some(level) = word.hsk2_level {

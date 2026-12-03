@@ -3,7 +3,7 @@ use yew_icons::{Icon, IconData};
 use gloo::timers::callback::Timeout;
 
 #[function_component(BrowseLoading)]
-pub(super) fn browse_loading() -> Html {
+pub fn browse_loading() -> Html {
     let visible = use_state(|| false);
     {
         let visible = visible.clone();
@@ -26,7 +26,7 @@ pub(super) fn browse_loading() -> Html {
 }
 
 #[function_component(BrowseEmpty)]
-pub(super) fn browse_empty() -> Html {
+pub fn browse_empty() -> Html {
     html! {
         <p
             data-browse-empty=""
@@ -41,7 +41,7 @@ pub(super) fn browse_empty() -> Html {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct BrowseErrorProps {
+pub struct BrowseErrorProps {
     pub message: String,
     pub on_retry: Callback<MouseEvent>,
     pub can_retry: bool,
@@ -49,7 +49,7 @@ pub(super) struct BrowseErrorProps {
 }
 
 #[function_component(BrowseError)]
-pub(super) fn browse_error(props: &BrowseErrorProps) -> Html {
+pub fn browse_error(props: &BrowseErrorProps) -> Html {
     let regeneration_tip = if !props.show_regeneration_tip {
         Html::default()
     } else {

@@ -18,7 +18,7 @@ pub struct CourseLessonProps {
     pub lesson: String,
 }
 
-pub(super) fn chinese_characters(example: &str) -> String {
+pub fn chinese_characters(example: &str) -> String {
     example.chars().skip_while(|character| !is_hanzi(*character)).take_while(|character| is_hanzi(*character)).collect()
 }
 
@@ -26,7 +26,7 @@ fn is_hanzi(character: char) -> bool {
     ('\u{3400}'..='\u{9fff}').contains(&character)
 }
 
-pub(super) fn example_reading(example: &str) -> Option<AttrValue> {
+pub fn example_reading(example: &str) -> Option<AttrValue> {
     let end = example.find(is_hanzi).or_else(|| example.find('='))?;
     let reading = example[..end].trim();
     (!reading.is_empty()).then(|| AttrValue::from(reading.to_owned()))

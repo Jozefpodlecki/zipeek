@@ -8,7 +8,7 @@ const PAGE_SIZE: usize = 20;
 const CONTROL: &str = "rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
 
 #[function_component(GrammarCatalogueExplorer)]
-pub(super) fn grammar_catalogue_explorer() -> Html {
+pub fn grammar_catalogue_explorer() -> Html {
     let (catalogue, retry) = use_grammar_catalogue();
     let query = use_state(String::new);
     let category = use_state(|| 0usize);

@@ -10,7 +10,7 @@ use yew::prelude::*;
 use self::coordinator::TabCoordinator;
 
 #[function_component(OtherTabIndicator)]
-pub(super) fn other_tab_indicator() -> Html {
+pub fn other_tab_indicator() -> Html {
     let cap_is_desktop = use_is_desktop();
     let other_open = use_state(|| false);
     let browser_mode = !cap_is_desktop;

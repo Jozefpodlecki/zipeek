@@ -1,3 +1,4 @@
+use crate::practice::options::AuthoredOptions;
 use crate::settings::use_preferences_service;
 use crate::speech::use_speech_service;
 use std::rc::Rc;
@@ -23,7 +24,7 @@ pub enum AuthoredExerciseMode {
 #[derive(Properties, PartialEq)]
 pub struct AuthoredExerciseProps {
     pub mode: AuthoredExerciseMode,
-    pub options: crate::practice::options::AuthoredOptions,
+    pub options: AuthoredOptions,
     pub seed: u64,
     pub on_completed: Callback<()>,
     #[prop_or_default]

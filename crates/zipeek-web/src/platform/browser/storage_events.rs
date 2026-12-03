@@ -5,6 +5,7 @@ use web_sys::{Storage, StorageEvent, Window};
 use crate::shared::notifications::AppNotifications;
 use crate::practice::SESSION_KEY_PREFIX;
 use crate::settings::PREFERENCES_KEY;
+use crate::word_sets::REVISION_KEY;
 
 const WORD_SETS_KEY: &str = "zipeek.user_word_sets.v1";
 const ACTIVE_WORD_SET_KEY: &str = "zipeek.active_dictionary_word_set.v1";
@@ -43,7 +44,7 @@ fn publish_storage_change(notifications: &AppNotifications, key: Option<&str>) {
     if key.is_none() || key.is_some_and(|key| key.starts_with(SESSION_KEY_PREFIX)) {
         notifications.sessions.publish();
     }
-    if key.is_none() || matches!(key, Some(WORD_SETS_KEY | ACTIVE_WORD_SET_KEY | crate::word_sets::REVISION_KEY)) {
+    if key.is_none() || matches!(key, Some(WORD_SETS_KEY | ACTIVE_WORD_SET_KEY | REVISION_KEY)) {
         notifications.word_sets.publish();
     }
 }

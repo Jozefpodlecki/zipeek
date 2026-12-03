@@ -69,7 +69,7 @@ pub fn use_saved_exclusions() -> ExclusionControls {
             let words = words.clone();
             let load = async move {
                 let result = words
-                    .by_ids(&ids)
+                    .by_ids(ids.iter().copied())
                     .await
                     .map(|words| words.into_iter().map(|word| word.id).collect())
                     .map_err(|error| error.to_string());

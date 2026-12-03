@@ -4,7 +4,7 @@ use yew_icons::{Icon, IconData};
 use super::state::HuntTarget;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct HuntBoardProps {
+pub struct HuntBoardProps {
     pub targets: Vec<HuntTarget>,
     pub round: usize,
     pub incorrect_tile: Option<usize>,
@@ -12,7 +12,7 @@ pub(super) struct HuntBoardProps {
 }
 
 #[function_component(HuntBoard)]
-pub(super) fn hunt_board(props: &HuntBoardProps) -> Html {
+pub fn hunt_board(props: &HuntBoardProps) -> Html {
     let target = &props.targets[props.round % props.targets.len()];
     let feedback = if props.incorrect_tile.is_some() {
         "Not quite. Try another character."

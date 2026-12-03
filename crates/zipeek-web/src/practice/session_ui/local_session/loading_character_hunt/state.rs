@@ -4,7 +4,7 @@ use yew::Reducible;
 use zipeek_core::Word;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct HuntTarget {
+pub struct HuntTarget {
     pub hanzi: String,
     pub pinyin: String,
     pub meaning: String,
@@ -26,7 +26,7 @@ impl HuntTarget {
     }
 }
 
-pub(super) fn targets_from_words(words: Vec<Word>) -> Vec<HuntTarget> {
+pub fn targets_from_words(words: Vec<Word>) -> Vec<HuntTarget> {
     let mut result = Vec::new();
     for word in words {
         if let Some(target) = HuntTarget::from_word(word) {
@@ -45,14 +45,14 @@ pub(super) fn targets_from_words(words: Vec<Word>) -> Vec<HuntTarget> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum HuntLoad {
+pub enum HuntLoad {
     Loading,
     Ready(Vec<HuntTarget>),
     Failed,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct HuntState {
+pub struct HuntState {
     pub vocabulary: HashMap<String, String>,
     pub load: HuntLoad,
     pub round: usize,
@@ -70,7 +70,7 @@ impl Default for HuntState {
     }
 }
 
-pub(super) enum HuntAction {
+pub enum HuntAction {
     Begin(HashMap<String, String>),
     Loaded {
         vocabulary: HashMap<String, String>,

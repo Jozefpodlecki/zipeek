@@ -30,7 +30,7 @@ use state::BuilderPhase;
 use super::{progress::VocabularyRoundResult, vocabulary::concise_prompt_meaning};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct CharacterBuilderProps {
+pub struct CharacterBuilderProps {
     pub word: Word,
     pub words: Vec<Word>,
     pub seed: u64,
@@ -43,7 +43,7 @@ pub(super) struct CharacterBuilderProps {
 }
 
 #[function_component(CharacterBuilder)]
-pub(super) fn character_builder(props: &CharacterBuilderProps) -> Html {
+pub fn character_builder(props: &CharacterBuilderProps) -> Html {
     let controller::BuilderController {
         state,
         bank,

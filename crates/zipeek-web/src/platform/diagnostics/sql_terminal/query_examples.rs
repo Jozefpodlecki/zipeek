@@ -9,12 +9,12 @@ use yew_icons::{Icon, IconData};
 use super::super::sql_examples::EXAMPLES;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct QueryExamplesProps {
+pub struct QueryExamplesProps {
     pub on_example: Callback<String>,
 }
 
 #[function_component(QueryExamples)]
-pub(super) fn query_examples(props: &QueryExamplesProps) -> Html {
+pub fn query_examples(props: &QueryExamplesProps) -> Html {
     let element = use_node_ref();
     let document = use_browser_document();
 

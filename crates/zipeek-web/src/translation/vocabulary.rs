@@ -1,14 +1,9 @@
-use crate::word_sets::WordSetRepository;
-
-use crate::word_sets::WordSetId;
-use std::collections::BTreeSet;
-
 use zipeek_ai_protocol::{SentenceVocabulary, starter_set};
-use zipeek_core::{Hsk3Level, HskLevel, HskSystem, WordId};
+use zipeek_core::{HskLevel, HskSystem};
 
 use crate::platform::database::queries::WordQueryService;
 use crate::practice::decode_vocabulary_filter;
-use crate::word_sets;
+use crate::word_sets::{WordSetId, WordSetRepository};
 use zipeek_exercises::practice_draft::DictionaryFilters;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -58,19 +53,9 @@ pub async fn load(
             )
         }
         VocabularySource::Saved(id) => {
-            let sets = storage.read().await?;
-            let set = word_sets::find(&sets, &id).ok_or("Saved Word Set no longer exists")?;
-            let ids = set
-                .word_ids
-                .iter()
-                .copied()
-                .take(128)
-                .map(|id| {
-                    WordId::try_from(i64::from(id)).map_err(|_| format!("Invalid Word ID {id}"))
-                })
-                .collect::<Result<BTreeSet<_>, _>>()?;
+            let set = storage.find(&id).await.map_err(|error| error.to_string())?;
             let words = word_queries
-                .by_ids(&ids)
+                .by_ids(set.word_ids.iter().copied().take(128))
                 .await
                 .map_err(|error| error.to_string())?;
             SentenceVocabulary::new(

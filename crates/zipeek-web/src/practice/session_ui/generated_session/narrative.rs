@@ -1,3 +1,4 @@
+use crate::settings::use_preferences_service;
 use crate::practice::session_ui::feedback::ExercisePrimaryAction;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::FeedbackVerdict;
@@ -30,15 +31,15 @@ fn narrative_line(props: &NarrativeLineProps) -> Html {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct StoryProps {
+pub struct StoryProps {
     pub content: StoryBuilder,
     pub pinyin: StoryPinyinVisibility,
     pub on_scored: Callback<bool>,
 }
 
 #[function_component(StoryPractice)]
-pub(super) fn story_practice(props: &StoryProps) -> Html {
-    let typography = crate::settings::use_preferences_service().read().exercise_typography();
+pub fn story_practice(props: &StoryProps) -> Html {
+    let typography = use_preferences_service().read().exercise_typography();
     let selected = use_state(|| vec![None::<usize>; props.content.gaps.len()]);
     let reviewed = use_state(|| None::<bool>);
     let answered = reviewed.is_some();
@@ -122,15 +123,15 @@ pub(super) fn story_practice(props: &StoryProps) -> Html {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ReadingProps {
+pub struct ReadingProps {
     pub content: ReadingComprehension,
     pub show_pinyin: bool,
     pub on_scored: Callback<bool>,
 }
 
 #[function_component(ReadingPractice)]
-pub(super) fn reading_practice(props: &ReadingProps) -> Html {
-    let typography = crate::settings::use_preferences_service().read().exercise_typography();
+pub fn reading_practice(props: &ReadingProps) -> Html {
+    let typography = use_preferences_service().read().exercise_typography();
     let selected = use_state(|| None::<u8>);
     let on_check = {
         let selected = selected.clone();
@@ -212,15 +213,15 @@ impl Reducible for ConversationState {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ConversationProps {
+pub struct ConversationProps {
     pub content: ConversationPractice,
     pub show_pinyin: bool,
     pub on_scored: Callback<bool>,
 }
 
 #[function_component(ConversationPracticeView)]
-pub(super) fn conversation_practice(props: &ConversationProps) -> Html {
-    let typography = crate::settings::use_preferences_service().read().exercise_typography();
+pub fn conversation_practice(props: &ConversationProps) -> Html {
+    let typography = use_preferences_service().read().exercise_typography();
     let state = use_reducer_eq(ConversationState::default);
     let Some(turn) = props.content.turns.get(state.turn_index) else {
         return html! {};

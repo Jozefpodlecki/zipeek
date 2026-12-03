@@ -6,14 +6,14 @@ use yew::prelude::*;
 use super::loading_character_hunt::LoadingCharacterHunt;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TestExerciseProps {
+pub struct TestExerciseProps {
     pub duration_ms: u32,
     pub vocabulary: HashMap<String, String>,
     pub on_completed: Callback<()>,
 }
 
 #[function_component(TestExercise)]
-pub(super) fn test_exercise(props: &TestExerciseProps) -> Html {
+pub fn test_exercise(props: &TestExerciseProps) -> Html {
     let duration_ms = props.duration_ms.clamp(500, 60_000);
     {
         let on_completed = props.on_completed.clone();

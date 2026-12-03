@@ -5,7 +5,7 @@ use crate::practice::options::TypePromptKind;
 use crate::practice::options::TypedAnswerKind;
 use crate::practice::session_store::AssessmentCapability;
 
-pub(super) fn prompt(word: &Word, kind: TypePromptKind) -> Option<&str> {
+pub fn prompt(word: &Word, kind: TypePromptKind) -> Option<&str> {
     match kind {
         TypePromptKind::Hanzi => Some(word.simplified.as_str()),
         TypePromptKind::Pinyin => Some(word.pinyin.as_str()),
@@ -15,7 +15,7 @@ pub(super) fn prompt(word: &Word, kind: TypePromptKind) -> Option<&str> {
     }
 }
 
-pub(super) fn answer(word: &Word, kind: TypedAnswerKind) -> Option<&str> {
+pub fn answer(word: &Word, kind: TypedAnswerKind) -> Option<&str> {
     match kind {
         TypedAnswerKind::Pinyin => Some(word.pinyin.as_str()),
         TypedAnswerKind::Hanzi | TypedAnswerKind::ChineseMeaning => Some(word.simplified.as_str()),
@@ -30,7 +30,7 @@ fn normalized_english(value: &str) -> String {
         .collect::<Vec<_>>().join(" ").to_lowercase()
 }
 
-pub(super) fn correct(word: &Word, kind: TypedAnswerKind, submitted: &str) -> bool {
+pub fn correct(word: &Word, kind: TypedAnswerKind, submitted: &str) -> bool {
     let submitted = submitted.trim();
     if submitted.is_empty() {
         return false;
@@ -55,7 +55,7 @@ pub(super) fn correct(word: &Word, kind: TypedAnswerKind, submitted: &str) -> bo
     }
 }
 
-pub(super) fn capability(kind: TypedAnswerKind) -> AssessmentCapability {
+pub fn capability(kind: TypedAnswerKind) -> AssessmentCapability {
     match kind {
         TypedAnswerKind::Pinyin => AssessmentCapability::PinyinReading,
         TypedAnswerKind::Hanzi => AssessmentCapability::HanziTyping,
@@ -64,7 +64,7 @@ pub(super) fn capability(kind: TypedAnswerKind) -> AssessmentCapability {
     }
 }
 
-pub(super) fn valid_word(word: &Word, options: TypeExerciseOptions) -> bool {
+pub fn valid_word(word: &Word, options: TypeExerciseOptions) -> bool {
     options.valid() && prompt(word, options.prompt_kind).is_some()
         && answer(word, options.answer_kind).is_some()
 }

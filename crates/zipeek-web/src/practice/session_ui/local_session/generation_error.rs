@@ -13,7 +13,7 @@ use crate::practice::generated::GenerationFailure;
 const ACTION_CLASSES: &str = "flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
 
 #[derive(Properties, PartialEq)]
-pub(super) struct GenerationErrorProps {
+pub struct GenerationErrorProps {
     pub failure: GenerationFailure,
     pub exercise_id: String,
     pub session_id: String,
@@ -39,7 +39,7 @@ fn copy_action(clipboard: Clipboard, text: String, status: UseStateHandle<Option
 }
 
 #[function_component(GenerationErrorView)]
-pub(super) fn generation_error_view(props: &GenerationErrorProps) -> Html {
+pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
     let clipboard = use_browser_navigator().clipboard();
     let inspector_open = use_state(|| false);
     let formatted = use_state(|| false);

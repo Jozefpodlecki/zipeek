@@ -15,7 +15,7 @@ const SILHOUETTES: [&str; 12] = [
     "M15 108 Q2 92 26 84 Q47 76 63 88 Q74 69 93 75 Q104 44 131 44 Q152 48 161 66 Q172 24 196 26 Q223 28 225 60 Q250 57 263 77 Q289 70 301 96 Q311 118 285 122 Q249 127 219 115 Q196 106 172 121 Q141 133 111 121 Q80 109 56 125 Q32 125 15 108 Z",
 ];
 
-pub(super) fn view(variant: usize, gradient_id: &str) -> Html {
+pub fn view(variant: usize, gradient_id: &str) -> Html {
     let outline = SILHOUETTES[variant % SILHOUETTES.len()];
     let highlight = match variant % 4 {
         0 => "M42 87 Q49 53 76 57 Q88 40 107 49 Q122 35 139 47 Q99 83 42 87 Z",

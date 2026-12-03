@@ -18,7 +18,7 @@ use super::super::{
     error::js_error,
     personal_storage::PersonalDatabase,
 };
-use super::{HistoryLock, HistoryRows, PersonalHistoryError, snapshot::read_snapshot_bytes};
+use super::{HistoryLock, HistoryRows, PersonalHistoryError, SnapshotError, snapshot::read_snapshot_bytes};
 
 #[derive(Deserialize)]
 struct StoredEvidence {
@@ -34,7 +34,7 @@ pub struct PersonalLearningHistory {
 impl PersonalLearningHistory {
     pub fn new(database: PersonalDatabase) -> Self {
         Self {
-            lock: HistoryLock::new(database.document().clone()),
+            lock: HistoryLock::new(database.clone()),
             database,
         }
     }
@@ -43,7 +43,7 @@ impl PersonalLearningHistory {
         let plan = query.plan().map_err(PersonalHistoryError::Validation)?;
         let database = self.database.clone();
         self.lock
-            .run("Querying learning data", move || async move {
+            .run(move || async move {
                 let session = database.connect().await?;
                 let result = async {
                     initialize(session.connection()).await?;
@@ -93,7 +93,7 @@ impl PersonalLearningHistory {
     pub async fn word_sets(&self) -> Result<Option<Vec<UserWordSet>>, DbError> {
         let database = self.database.clone();
         self.lock
-            .run("Reading Word Sets", move || async move {
+            .run(move || async move {
                 let session = database.connect().await?;
                 let result = async {
                     initialize(session.connection()).await?;
@@ -109,7 +109,7 @@ impl PersonalLearningHistory {
         let statements = change.statements().map_err(PersonalHistoryError::Validation)?;
         let database = self.database.clone();
         self.lock
-            .run("Writing Word Sets", move || async move {
+            .run(move || async move {
                 let mut session = database.connect().await?;
                 let result = async {
                     initialize(session.connection()).await?;
@@ -161,7 +161,7 @@ impl PersonalLearningHistory {
     async fn erase_statements(&self, statements: &'static str) -> Result<(), DbError> {
         let database = self.database.clone();
         self.lock
-            .run("Erasing learning data", move || async move {
+            .run(move || async move {
                 let mut session = database.connect().await?;
                 let result = async {
                     initialize(session.connection()).await?;
@@ -184,7 +184,7 @@ impl PersonalLearningHistory {
     pub async fn export_snapshot(&self) -> Result<Vec<u8>, DbError> {
         let database = self.database.clone();
         self.lock
-            .run("Exporting learning database", move || async move {
+            .run(move || async move {
                 let session = database.connect().await?;
                 let result = async {
                     initialize(session.connection()).await?;
@@ -192,7 +192,9 @@ impl PersonalLearningHistory {
                 }
                 .await;
                 session.finish(result).await?;
-                read_snapshot_bytes(database.document()).await.map_err(DbError::from)
+                read_snapshot_bytes(database.storage().map_err(SnapshotError::from)?)
+                    .await
+                    .map_err(DbError::from)
             })
             .await
     }
@@ -203,7 +205,7 @@ impl PersonalLearningHistory {
         let evidence = evidence.to_owned();
         let database = self.database.clone();
         self.lock
-            .run("Recording learning event", move || async move {
+            .run(move || async move {
                 let mut session = database.connect().await?;
                 let result = async {
                     initialize(session.connection()).await?;

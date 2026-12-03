@@ -19,7 +19,7 @@ use gloo::timers::callback::Timeout;
 use std::{cell::RefCell, rc::Rc};
 use yew::prelude::*;
 
-pub(super) struct BuilderController {
+pub struct BuilderController {
     pub state: UseReducerHandle<BuilderState>,
     pub bank: Vec<char>,
     pub dragged_tile: UseStateHandle<Option<usize>>,
@@ -37,7 +37,7 @@ pub(super) struct BuilderController {
 }
 
 #[hook]
-pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
+pub fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
     let state = use_reducer(BuilderState::default);
     let cap_document = use_browser_document();
     let dragged_tile = use_state(|| None::<usize>);

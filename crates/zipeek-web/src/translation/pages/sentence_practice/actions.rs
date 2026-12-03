@@ -16,7 +16,7 @@ use crate::translation::vocabulary as translation_vocabulary;
 
 use super::state::{SessionAction, Stage, TranslationController};
 
-pub(super) struct Callbacks {
+pub struct Callbacks {
     pub generate: Callback<MouseEvent>,
     pub evaluate: Callback<MouseEvent>,
     pub reset: Callback<MouseEvent>,
@@ -25,7 +25,7 @@ pub(super) struct Callbacks {
     pub reorder_tile: Callback<(usize, usize)>,
 }
 
-pub(super) fn callbacks(controller: &TranslationController) -> Callbacks {
+pub fn callbacks(controller: &TranslationController) -> Callbacks {
     let add = controller.session.clone();
     let remove = controller.session.clone();
     let reorder = controller.session.clone();

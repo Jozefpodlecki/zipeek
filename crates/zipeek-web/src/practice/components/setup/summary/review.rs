@@ -1,3 +1,4 @@
+use crate::practice::components::descriptor::descriptor;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::practice::ExerciseVariant;
@@ -14,7 +15,7 @@ pub struct ReviewProps {
 }
 
 #[function_component(PracticeSummaryReview)]
-pub(super) fn practice_summary_review(props: &ReviewProps) -> Html {
+pub fn practice_summary_review(props: &ReviewProps) -> Html {
     let selected_exercises: Vec<String> = if props.draft.playlist_exercises().len() > 1 {
         props.draft.playlist_exercises().into_iter().map(str::to_owned).collect()
     } else {
@@ -109,6 +110,6 @@ pub(super) fn practice_summary_review(props: &ReviewProps) -> Html {
 }
 
 fn exercise_icon(id: &str) -> IconData {
-    crate::practice::components::descriptor::descriptor(id).map_or(IconData::LUCIDE_SETTINGS, |entry| entry.icon)
+    descriptor(id).map_or(IconData::LUCIDE_SETTINGS, |entry| entry.icon)
 }
 

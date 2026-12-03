@@ -1,10 +1,9 @@
 use yew::prelude::*;
-use crate::word_sets::UserWordSet;
-use crate::word_sets::WordSetId;
+use crate::word_sets::{UserWordSet, WordSetId};
 use super::{state, word_set_picker::WordSetPicker};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct VocabularySourceControlsProps {
+pub struct VocabularySourceControlsProps {
     pub(super) mode: state::VocabularyMode,
     pub(super) selected_set: Option<WordSetId>,
     pub(super) query: String,
@@ -21,7 +20,7 @@ pub(super) struct VocabularySourceControlsProps {
 }
 
 #[function_component(VocabularySourceControls)]
-pub(super) fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html {
+pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html {
     let available_sets = props.available_sets.as_deref();
     let on_set_change = props.on_set_change.clone();
     let on_query_input = props.on_query_input.clone();

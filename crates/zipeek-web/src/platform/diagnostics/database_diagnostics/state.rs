@@ -2,7 +2,7 @@ use std::rc::Rc;
 use yew::Reducible;
 
 #[derive(Clone, Debug, PartialEq)]
-pub(super) enum SimulationPhase {
+pub enum SimulationPhase {
     Idle,
     Running,
     Stopped,
@@ -11,7 +11,7 @@ pub(super) enum SimulationPhase {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct SimulationState {
+pub struct SimulationState {
     pub(super) phase: SimulationPhase,
     pub(super) run_id: String,
     pub(super) completed: u32,
@@ -39,7 +39,7 @@ impl Default for SimulationState {
     }
 }
 
-pub(super) enum SimulationAction {
+pub enum SimulationAction {
     Start {
         id: String,
         at: f64,

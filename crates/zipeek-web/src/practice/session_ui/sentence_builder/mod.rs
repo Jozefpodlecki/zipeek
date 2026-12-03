@@ -17,7 +17,7 @@ pub struct SentenceBuilderProps {
 }
 
 #[function_component(SentenceBuilder)]
-pub(super) fn sentence_builder(props: &SentenceBuilderProps) -> Html {
+pub fn sentence_builder(props: &SentenceBuilderProps) -> Html {
     let prompt = props
         .prompt_index
         .checked_rem(PROMPTS.len())

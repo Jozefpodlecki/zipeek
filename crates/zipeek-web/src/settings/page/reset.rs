@@ -6,7 +6,7 @@ use zipeek_ui::status::{StatusKind, StatusNotice};
 use yew_icons::{Icon, IconData};
 
 #[function_component(ResetSettings)]
-pub(super) fn reset_settings() -> Html {
+pub fn reset_settings() -> Html {
     let cap_window = use_browser_window();
     let error = use_state(|| None::<String>);
     let busy = use_state(|| false);

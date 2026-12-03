@@ -3,7 +3,7 @@ use yew::Reducible;
 use zipeek_exercises::practice_draft::HskBand;
 
 #[derive(Clone, PartialEq, Eq)]
-pub(super) struct CrosswordWorkflow {
+pub struct CrosswordWorkflow {
     pub bands: BTreeSet<HskBand>,
     pub loading: bool,
     pub error: String,
@@ -21,7 +21,7 @@ impl Default for CrosswordWorkflow {
     }
 }
 
-pub(super) enum WorkflowAction {
+pub enum WorkflowAction {
     ToggleBand(HskBand),
     Begin,
     Regenerate,

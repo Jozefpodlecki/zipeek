@@ -1,3 +1,4 @@
+use crate::dictionary::BrowseDetail;
 use crate::courses::authored_grammar_title_for_slug;
 
 use yew::*;
@@ -157,7 +158,7 @@ pub fn switch(routes: Route) -> Html {
         route @ (Route::Browse | Route::BrowseEntry { .. }) => {
             let content = match route {
                 Route::BrowseEntry { id } => html! {
-                    <StageEntrance><crate::dictionary::BrowseDetail key={id.to_string()} id={id} /></StageEntrance>
+                    <StageEntrance><BrowseDetail key={id.to_string()} id={id} /></StageEntrance>
                 },
                 _ => html! { <Browse /> },
             };

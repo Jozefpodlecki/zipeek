@@ -4,13 +4,13 @@ use crate::word_sets::UserWordSet;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct VocabularySourceProps {
+pub struct VocabularySourceProps {
     pub setup: UseReducerHandle<CloudSetupState>,
     pub sets: Vec<UserWordSet>,
 }
 
 #[function_component(VocabularySource)]
-pub(super) fn vocabulary_source(props: &VocabularySourceProps) -> Html {
+pub fn vocabulary_source(props: &VocabularySourceProps) -> Html {
     let setup = props.setup.clone();
     let on_hsk = {
         let setup = setup.clone();

@@ -10,7 +10,7 @@ use super::native_services::NativeServicePanel;
 use super::external_service::ExternalAiServicePanel;
 
 #[function_component(DesktopServicesSettings)]
-pub(super) fn desktop_services_settings() -> Html {
+pub fn desktop_services_settings() -> Html {
     let cap_is_desktop = use_is_desktop();
     let ai = use_ai_service();
     let image = use_image_service();

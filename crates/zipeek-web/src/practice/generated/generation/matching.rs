@@ -5,7 +5,7 @@ use crate::platform::ai::AiRuntime;
 
 use super::super::GeneratedInstance;
 
-pub(super) async fn generate(
+pub async fn generate(
     ai: &AiRuntime,
     url: &str,
     model: &str,

@@ -7,14 +7,14 @@ const MAX_QUERY_TABS: usize = 8;
 const INITIAL_QUERY: &str = "SELECT id, simplified, pinyin FROM lexical_entries LIMIT 10";
 
 #[derive(Clone, PartialEq)]
-pub(super) enum QueryResult {
+pub enum QueryResult {
     Running,
     Failed(String),
     Ready(Vec<Map<String, Value>>),
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct QueryTab {
+pub struct QueryTab {
     pub(super) id: u64,
     pub(super) statement: String,
     pub(super) result: Option<QueryResult>,
@@ -22,7 +22,7 @@ pub(super) struct QueryTab {
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct WorkspaceState {
+pub struct WorkspaceState {
     pub(super) selected: u64,
     pub(super) tabs: Vec<QueryTab>,
 }
@@ -41,7 +41,7 @@ impl Default for WorkspaceState {
     }
 }
 
-pub(super) enum WorkspaceAction {
+pub enum WorkspaceAction {
     New(u64),
     Select(u64),
     Close(u64),

@@ -1,0 +1,61 @@
+use yew::prelude::*;
+
+use crate::appearance::{PalettePreview, Preset, use_appearance};
+
+#[function_component(ThemePresets)]
+pub fn theme_presets() -> Html {
+    let appearance = use_appearance();
+
+    let presets = Preset::ALL.into_iter().map(|preset| {
+        let active = appearance.preset == preset;
+        let choose = appearance.select_preset.clone();
+        let onclick = Callback::from(move |_| choose.emit(preset));
+        let button_classes = classes!(
+            "rounded-xl",
+            "border",
+            "p-3",
+            "text-left",
+            "text-sm",
+            "focus-visible:outline-2",
+            "focus-visible:outline-offset-2",
+            "focus-visible:outline-accent",
+            if active {
+                "border-accent bg-accent-soft ring-1 ring-accent/40"
+            } else {
+                "border-line hover:bg-raised"
+            },
+        );
+        html! {
+            <button
+                key={preset.key()}
+                type="button"
+                data-background-preset={preset.key()}
+                aria-pressed={active.to_string()}
+                {onclick}
+                class={button_classes}
+            >
+                <img
+                    src={format!("public/backgrounds/{}", preset.background())}
+                    alt={format!("{}: {}", preset.name(), preset.description())}
+                    loading="lazy"
+                    decoding="async"
+                    class="mb-2 h-24 w-full rounded-lg object-cover"
+                />
+                <PalettePreview palette={preset} />
+                <strong>
+                    {preset.name()}
+                </strong>
+            </button>
+        }
+    });
+    html! {
+        <>
+            <h3 class="text-sm font-semibold">
+                {"Theme preset"}
+            </h3>
+            <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                {for presets}
+            </div>
+        </>
+    }
+}

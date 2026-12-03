@@ -57,7 +57,7 @@ impl AiRuntime {
             .map_err(|error| error.to_string())
     }
 
-    pub(super) async fn plain_translation_with_progress<F>(
+    pub async fn plain_translation_with_progress<F>(
         &self,
         configured: &AiConfiguration,
         source: &str,

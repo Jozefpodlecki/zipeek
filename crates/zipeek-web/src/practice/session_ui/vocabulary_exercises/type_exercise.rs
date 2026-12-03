@@ -1,4 +1,6 @@
-﻿use zipeek_pedagogy::learning::LearningItem;
+﻿use crate::practice::options::TypePromptKind;
+use crate::settings::use_preferences_service;
+use zipeek_pedagogy::learning::LearningItem;
 use yew::prelude::*;
 use zipeek_core::Word;
 
@@ -22,7 +24,7 @@ use super::{
 };
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TypeExerciseProps {
+pub struct TypeExerciseProps {
     pub word: Word,
     pub options: TypeExerciseOptions,
     pub on_completed: Callback<VocabularyRoundResult>,
@@ -31,8 +33,8 @@ pub(super) struct TypeExerciseProps {
 }
 
 #[function_component(TypeExercise)]
-pub(super) fn type_exercise(props: &TypeExerciseProps) -> Html {
-    let typography = crate::settings::use_preferences_service().read().exercise_typography();
+pub fn type_exercise(props: &TypeExerciseProps) -> Html {
+    let typography = use_preferences_service().read().exercise_typography();
     let answer = use_reducer(AnswerState::default);
     let input = use_state(String::new);
     let reviewed = matches!(answer.phase, AnswerPhase::Reviewed { .. });
@@ -130,7 +132,7 @@ pub(super) fn type_exercise(props: &TypeExerciseProps) -> Html {
             data-prompt-kind={props.options.prompt_kind.id()}
         >
             <ExerciseSurface icon={InstructionIcon::Exercise("type")} instruction={format!("Type the {} for the displayed cue.", label.to_lowercase())}>
-                <p class={classes!("font-semibold", if props.options.prompt_kind == crate::practice::options::TypePromptKind::Hanzi { typography.prompt() } else { classes!("text-5xl") })} lang={if props.options.prompt_kind == crate::practice::options::TypePromptKind::Hanzi {"zh-Hans"} else if props.options.prompt_kind == crate::practice::options::TypePromptKind::Pinyin {"zh-Latn-pinyin"} else {"en"}}>{prompt}</p>
+                <p class={classes!("font-semibold", if props.options.prompt_kind == TypePromptKind::Hanzi { typography.prompt() } else { classes!("text-5xl") })} lang={if props.options.prompt_kind == TypePromptKind::Hanzi {"zh-Hans"} else if props.options.prompt_kind == TypePromptKind::Pinyin {"zh-Latn-pinyin"} else {"en"}}>{prompt}</p>
                 <label for="type-answer" class="block text-left text-sm font-semibold">{label}</label>
                 <ChineseTextInput
                     id="type-answer"

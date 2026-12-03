@@ -3,7 +3,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct WritingControlsProps {
+pub struct WritingControlsProps {
     pub study: Option<Result<StrokeStudy, String>>,
     pub drawing: bool,
     pub guide: bool,
@@ -19,7 +19,7 @@ pub(super) struct WritingControlsProps {
 }
 
 #[function_component(WritingControls)]
-pub(super) fn writing_controls(props: &WritingControlsProps) -> Html {
+pub fn writing_controls(props: &WritingControlsProps) -> Html {
     let has_progress = matches!(&props.study, Some(Ok(current)) if current.session.completed() > 0);
     let has_attempts = matches!(&props.study, Some(Ok(current)) if current.session.completed() > 0 || current.session.mistakes() > 0);
     let has_reference = matches!(&props.study, Some(Ok(_)));

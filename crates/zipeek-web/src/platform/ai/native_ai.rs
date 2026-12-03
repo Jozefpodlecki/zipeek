@@ -1,6 +1,6 @@
 use zipeek_services::ai::AiService;
 
-pub(super) async fn complete(
+pub async fn complete(
     capability: &AiService,
     endpoint: &str,
     model: &str,
@@ -15,7 +15,7 @@ pub(super) async fn complete(
         .map_err(|error| error.to_string())
 }
 
-pub(super) async fn models(
+pub async fn models(
     capability: &AiService,
     endpoint: &str,
     key: &str,

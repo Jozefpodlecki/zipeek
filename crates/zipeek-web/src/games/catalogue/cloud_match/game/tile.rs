@@ -3,7 +3,7 @@ use yew::prelude::*;
 use zipeek_exercises::cloud_match::{CloudGame, CloudPair, CloudSide, Difficulty};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct CloudTileProps {
+pub struct CloudTileProps {
     pub id: i32,
     pub wave: usize,
     pub side: CloudSide,
@@ -124,7 +124,7 @@ fn tile(props: &CloudTileProps) -> Html {
     }
 }
 
-pub(super) fn view(
+pub fn view(
     round: &CloudGame,
     side: CloudSide,
     index: usize,

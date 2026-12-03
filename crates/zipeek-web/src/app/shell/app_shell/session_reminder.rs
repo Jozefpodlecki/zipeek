@@ -11,7 +11,7 @@ use crate::practice::PracticeSession;
 use crate::practice::PracticeSessionError;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct SessionReminderProps {
+pub struct SessionReminderProps {
     pub route: Option<Route>,
     pub drawer_expanded: bool,
 }
@@ -57,7 +57,7 @@ fn progress_percent(current: usize, total: usize) -> usize {
 }
 
 #[function_component(SessionReminder)]
-pub(super) fn session_reminder(props: &SessionReminderProps) -> Html {
+pub fn session_reminder(props: &SessionReminderProps) -> Html {
     let store = use_practice_session_store();
     let inventory_snapshot = use_practice_session_inventory();
     let inventory = reminder_inventory(inventory_snapshot.result.as_ref());

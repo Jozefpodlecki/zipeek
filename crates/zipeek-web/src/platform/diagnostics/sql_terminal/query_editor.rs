@@ -13,13 +13,13 @@ use super::query_tabs::QueryTabs;
 use super::state::{QueryResult, WorkspaceAction, WorkspaceState};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct SqlQueryEditorProps {
+pub struct SqlQueryEditorProps {
     pub workspace: UseReducerHandle<WorkspaceState>,
     pub on_execute: Callback<()>,
 }
 
 #[function_component(SqlQueryEditor)]
-pub(super) fn sql_query_editor(props: &SqlQueryEditorProps) -> Html {
+pub fn sql_query_editor(props: &SqlQueryEditorProps) -> Html {
     let expanded = use_state(|| true);
     let workspace = props.workspace.clone();
     let query_counter = use_mut_ref(|| 1_u64);

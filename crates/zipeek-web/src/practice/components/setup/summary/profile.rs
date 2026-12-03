@@ -20,7 +20,7 @@ pub struct ProfileProps {
 use crate::practice::profiles::PracticeProfile;
 
 #[function_component(PracticeSummaryProfile)]
-pub(super) fn practice_summary_profile(props: &ProfileProps) -> Html {
+pub fn practice_summary_profile(props: &ProfileProps) -> Html {
     let loaded = props.loaded_profile.as_ref();
     let unchanged = loaded.is_some_and(|profile| {
         PracticeProfile::capture(

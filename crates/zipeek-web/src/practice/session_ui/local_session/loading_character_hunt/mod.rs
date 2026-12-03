@@ -17,12 +17,12 @@ use self::{
 };
 
 #[derive(Properties, PartialEq)]
-pub(super) struct LoadingCharacterHuntProps {
+pub struct LoadingCharacterHuntProps {
     pub vocabulary: HashMap<String, String>,
 }
 
 #[function_component(LoadingCharacterHunt)]
-pub(super) fn loading_character_hunt(props: &LoadingCharacterHuntProps) -> Html {
+pub fn loading_character_hunt(props: &LoadingCharacterHuntProps) -> Html {
     let word_queries = use_word_query_service();
     let state = use_reducer_eq(HuntState::default);
 

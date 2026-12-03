@@ -1,13 +1,14 @@
+use crate::practice::generated::GenerationError;
 use crate::practice::session_store::PracticeSession;
 use crate::practice::session_store::PracticeSessionError;
 use crate::practice::session_store::PracticeSessionStore;
 
-pub(super) fn reconcile_generation(
+pub fn reconcile_generation(
     store: &PracticeSessionStore,
     session_id: &str,
     step_id: &str,
     attempt: u32,
-    generated: Result<String, crate::practice::generated::GenerationError>,
+    generated: Result<String, GenerationError>,
 ) -> Option<Result<PracticeSession, PracticeSessionError>> {
     let mut current = match store.load(session_id) {
         Ok(current) => current,

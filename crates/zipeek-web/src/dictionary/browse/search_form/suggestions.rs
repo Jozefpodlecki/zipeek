@@ -3,7 +3,7 @@ use yew::prelude::*;
 use web_sys::HtmlElement;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct BrowseFilterSuggestionsProps {
+pub struct BrowseFilterSuggestionsProps {
     pub choices: Vec<FilterChoice>,
     pub highlighted: usize,
     pub visible: bool,
@@ -11,7 +11,7 @@ pub(super) struct BrowseFilterSuggestionsProps {
 }
 
 #[function_component(BrowseFilterSuggestions)]
-pub(super) fn browse_filter_suggestions(props: &BrowseFilterSuggestionsProps) -> Html {
+pub fn browse_filter_suggestions(props: &BrowseFilterSuggestionsProps) -> Html {
     let highlighted_option = use_node_ref();
     let list = use_node_ref();
     {

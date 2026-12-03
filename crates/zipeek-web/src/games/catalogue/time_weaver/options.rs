@@ -5,7 +5,7 @@ const STORAGE_KEY: &str = "zipeek.time_weaver.options.v1";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub(super) enum TileSize {
+pub enum TileSize {
     Compact,
     Standard,
     #[default]
@@ -13,7 +13,7 @@ pub(super) enum TileSize {
 }
 
 impl TileSize {
-    pub(super) fn font_class(self) -> &'static str {
+    pub fn font_class(self) -> &'static str {
         match self {
             Self::Compact => "text-xl",
             Self::Standard => "text-[1.375rem]",
@@ -21,7 +21,7 @@ impl TileSize {
         }
     }
 
-    pub(super) fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
             Self::Compact => "Compact",
             Self::Standard => "Standard",
@@ -32,7 +32,7 @@ impl TileSize {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct GameOptions {
+pub struct GameOptions {
     pub(super) show_pinyin: bool,
     pub(super) audio_on_click: bool,
     pub(super) tile_size: TileSize,
@@ -55,7 +55,7 @@ impl GameOptions {
         matches!(self.question_count, 10 | 15 | 20)
     }
 
-    pub(super) fn load(storage: &Storage) -> Self {
+    pub fn load(storage: &Storage) -> Self {
         storage
             .get_item(STORAGE_KEY)
             .ok()
@@ -65,7 +65,7 @@ impl GameOptions {
             .unwrap_or_default()
     }
 
-    pub(super) fn save(self, storage: &Storage) {
+    pub fn save(self, storage: &Storage) {
         if !self.valid() {
             return;
         }

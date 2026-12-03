@@ -1,5 +1,13 @@
 # Current state
 
+R808 WIP extracts Word Sets orchestration into a controller with unified operation lifecycle state and normalizes private web-module interface visibility while retaining selective export and construction boundaries. Compiler and browser verification remain outstanding.
+
+R807 WIP formats Vocabulary and Grammar Expansion lesson markup and groups Time Weaver implementation files under its own directory. No intended behavior changes. Native/WASM compilation, Rustfmt, browser E2E and Docs regeneration remain outstanding.
+
+R806 WIP formats stroke SQL and consolidates Word Set lookup and queued locking. Full repository relocation and verification remain outstanding.
+
+R805 WIP consolidates native transactions, personal OPFS and Web Locks access, removes revision-specific probe identifiers, and introduces typed probe/storage/locking errors. WordQueryService accepts raw and validated IDs through one iterator-based API; consumers no longer repeat conversion and deduplication. Course progress presentation is formatted and split, and Word Sets uses a public-interface glob re-export from a private model module. Cargo, rustfmt, Clippy, native/WASM compilation, E2E and Docs regeneration remain outstanding.
+
 R804 WIP introduces LearningHistoryRepository, typed history and clock errors, a required notification hook, desktop model presentation components, ordinary web interface exports, and equivalent dependency-table formatting. Root agent instructions now refer to detailed governance and engineering documentation. Rust/WASM compilation, cargo fmt, Clippy, E2E and Docs regeneration remain outstanding.
 
 R803 WIP removes the global database backend selector, injects DatabaseService, shares the lazily initialized personal database factory, separates operation-scoped sessions and typed lifecycle errors, and decomposes dictionary transport into HTTP, verified assets and typed gzip decoding. Existing persistence and distribution-integrity checks are retained. Rust/WASM compilation, formatting, Clippy, browser E2E and Docs index regeneration remain outstanding.

@@ -1,3 +1,4 @@
+use crate::platform::database::hooks::use_database_debug_service;
 use crate::platform::browser::use_browser_document;
 use crate::platform::service_hooks::{use_is_desktop, use_native_file_export};
 use wasm_bindgen_futures::spawn_local;
@@ -12,7 +13,7 @@ use crate::shared::notifications::use_notification_service;
 use crate::platform::browser::file_export::FileExportService;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ExportButtonsProps {
+pub struct ExportButtonsProps {
     pub statement: String,
     pub name: String,
     pub columns: Vec<String>,
@@ -20,13 +21,13 @@ pub(super) struct ExportButtonsProps {
 }
 
 #[function_component(ExportButtons)]
-pub(super) fn export_buttons(props: &ExportButtonsProps) -> Html {
+pub fn export_buttons(props: &ExportButtonsProps) -> Html {
     let cap_document = use_browser_document();
     let cap_is_desktop = use_is_desktop();
     let cap_native_file_export = use_native_file_export();
     let notifications = use_notification_service();
     let busy = use_state_eq(|| false);
-    let queries = crate::platform::database::hooks::use_database_debug_service();
+    let queries = use_database_debug_service();
     let export = {
         let service = FileExportService::new(cap_document, cap_native_file_export.clone());
         let desktop = cap_is_desktop;

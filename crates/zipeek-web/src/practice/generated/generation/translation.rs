@@ -8,7 +8,7 @@ use crate::platform::ai::TranslationTask;
 use super::{super::GeneratedInstance, vocabulary::sentence_vocabulary};
 use zipeek_core::Word;
 
-pub(super) fn configured_translation_direction(
+pub fn configured_translation_direction(
     selected: &str,
     ordinal: usize,
 ) -> Result<TranslationDirection, String> {
@@ -21,7 +21,7 @@ pub(super) fn configured_translation_direction(
     }
 }
 
-pub(super) async fn generate(
+pub async fn generate(
     ai: &AiRuntime,
     url: &str,
     model: &str,

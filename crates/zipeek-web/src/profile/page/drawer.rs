@@ -8,7 +8,7 @@ use yew_icons::Icon;
 use yew_router::Routable;
 
 #[function_component(DrawerPreferences)]
-pub(super) fn drawer_preferences() -> Html {
+pub fn drawer_preferences() -> Html {
     let cap_notifications = use_notification_bus();
     let cap_preferences = use_preferences_service();
     let preferences = cap_preferences.clone();

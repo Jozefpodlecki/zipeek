@@ -15,6 +15,6 @@ impl PerformanceClock {
 }
 
 #[hook]
-pub fn use_performance_clock() -> crate::platform::performance_clock::PerformanceClock {
-    use_context::<crate::platform::performance_clock::PerformanceClock>().expect("Application performance clock provider is required")
+pub fn use_performance_clock() -> PerformanceClock {
+    use_context::<PerformanceClock>().expect("Application performance clock provider is required")
 }

@@ -1,5 +1,5 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum ImagePlacement {
+pub enum ImagePlacement {
     Left,
     Right,
 }

@@ -14,3 +14,7 @@ pub use provider::BrowseProvider;
 pub use random_page::Random;
 
 pub use repository::{BrowseRelation, DictionaryRepository, TextReadingCandidates};
+
+mod spotlight;
+
+pub use spotlight::*;

@@ -1,11 +1,11 @@
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Point {
+pub struct Point {
     pub x: f64,
     pub y: f64,
 }
 
-pub(super) const WIDTH: f64 = 1000.0;
-pub(super) const HEIGHT: f64 = 600.0;
+pub const WIDTH: f64 = 1000.0;
+pub const HEIGHT: f64 = 600.0;
 
 fn clip_half_plane(polygon: &[Point], a: f64, b: f64, c: f64) -> Vec<Point> {
     if polygon.is_empty() {
@@ -32,7 +32,7 @@ fn clip_half_plane(polygon: &[Point], a: f64, b: f64, c: f64) -> Vec<Point> {
     result
 }
 
-pub(super) fn voronoi(sites: &[Point]) -> Vec<Vec<Point>> {
+pub fn voronoi(sites: &[Point]) -> Vec<Vec<Point>> {
     sites
         .iter()
         .enumerate()
@@ -88,7 +88,7 @@ fn control_point(a: Point, b: Point) -> Point {
     }
 }
 
-pub(super) fn curved_path(polygon: &[Point]) -> String {
+pub fn curved_path(polygon: &[Point]) -> String {
     let Some(&start) = polygon.first() else {
         return String::new();
     };

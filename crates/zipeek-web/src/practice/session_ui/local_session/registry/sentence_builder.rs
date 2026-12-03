@@ -6,7 +6,7 @@ use crate::practice::session_ui::sentence_builder::SentenceBuilder;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 
-pub(super) struct SentenceBuilderDefinition;
+pub struct SentenceBuilderDefinition;
 
 impl ExerciseDefinition for SentenceBuilderDefinition {
     fn ids(&self) -> &'static [&'static str] {

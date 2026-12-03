@@ -3,7 +3,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_exercises::definition::ExternalService;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ExerciseTileProps {
+pub struct ExerciseTileProps {
     pub id: &'static str,
     pub title: &'static str,
     pub description: &'static str,
@@ -15,7 +15,7 @@ pub(super) struct ExerciseTileProps {
 }
 
 #[function_component(ExerciseTile)]
-pub(super) fn exercise_tile(props: &ExerciseTileProps) -> Html {
+pub fn exercise_tile(props: &ExerciseTileProps) -> Html {
     let id = props.id;
     let on_toggle = props.on_toggle.clone();
     let selected = props.selected;

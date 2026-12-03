@@ -38,7 +38,7 @@ impl RequestGate {
     }
 }
 
-pub(super) struct AiSettingsController {
+pub struct AiSettingsController {
     pub state: UseReducerHandle<AiSettingsState>,
     pub on_url: Callback<InputEvent>,
     pub on_local: Callback<MouseEvent>,
@@ -54,7 +54,7 @@ pub(super) struct AiSettingsController {
 }
 
 #[hook]
-pub(super) fn use_ai_settings_controller() -> AiSettingsController {
+pub fn use_ai_settings_controller() -> AiSettingsController {
     let ai_client = use_ai_runtime();
     let initial = ai_client.configuration();
     let state = use_reducer(move || AiSettingsState::new(initial));

@@ -1,72 +1,42 @@
-use js_sys::global;
-use wasm_bindgen_futures::JsFuture;
-use js_sys::Function;
-
-use js_sys::{Array, Object, Promise, Reflect};
+use js_sys::Array;
 use serde::{Deserialize, Serialize};
-use wasm_bindgen::{JsCast, JsValue, prelude::*};
-use wasm_bindgen_futures::future_to_promise;
+use thiserror::Error;
+use wasm_bindgen::JsValue;
 use web_sys::Document;
 
+use super::browser_api::method;
+use super::browser_lock::{BrowserLockError, BrowserLockService};
+use super::private_storage::{PrivateStorage, PrivateStorageError};
 use super::duckdb_api::{AccessMode, DuckDbModule};
 use super::rows::table_rows;
 use super::session::DbSession;
 use super::{Arrow, BaseBundle, DbError, error::js_error};
 
-const PROBE_PATH: &str = "opfs://zipeek-personal-r119-probe.duckdb";
+const PROBE_PATH: &str = "opfs://zipeek-personal-probe.duckdb";
+const PROBE_LOCK_NAME: &str = "zipeek-personal-db-probe";
 
-const PROBE_LOCK_NAME: &str = "zipeek-personal-db-r119-probe";
-
-async fn with_probe_lock(callback: &Function) -> Result<JsValue, JsValue> {
-    use super::browser_api::{args, call, method, property};
-
-    let global = global();
-    let secure = property(&global, "isSecureContext")?.as_bool() == Some(true);
-    let navigator = property(&global, "navigator")?;
-    let storage = property(&navigator, "storage")?;
-    if !secure || method(&storage, "getDirectory").is_err() {
-        return Err(JsValue::from_str(
-            "Writable DuckDB testing requires HTTPS/localhost and OPFS support",
-        ));
-    }
-    let crypto = property(&global, "crypto")?;
-    let locks = property(&navigator, "locks")?;
-    if method(&crypto, "randomUUID").is_err() || method(&locks, "request").is_err() {
-        return Err(JsValue::from_str(
-            "This browser lacks secure identifiers or the Web Locks API",
-        ));
-    }
-    let options = Object::new();
-    Reflect::set(
-        &options,
-        &JsValue::from_str("mode"),
-        &JsValue::from_str("exclusive"),
-    )?;
-    Reflect::set(&options, &JsValue::from_str("ifAvailable"), &JsValue::TRUE)?;
-    let task = callback.clone();
-    let locked = Closure::<dyn FnMut(JsValue) -> Promise>::new(move |lock: JsValue| {
-        if lock.is_null() || lock.is_undefined() {
-            return Promise::reject(&JsValue::from_str(
-                "Another tab is already using the personal database test; close it and retry",
-            ));
-        }
-        match task.call0(&JsValue::UNDEFINED) {
-            Ok(value) => Promise::resolve(&value),
-            Err(error) => Promise::reject(&error),
-        }
-    });
-    let requested = call(
-        &locks,
-        "request",
-        &args(&[
-            JsValue::from_str(PROBE_LOCK_NAME),
-            options.into(),
-            locked.as_ref().clone(),
-        ]),
-    )?
-    .dyn_into::<Promise>()
-    .map_err(|_| JsValue::from_str("Web Locks request did not return a promise"))?;
-    JsFuture::from(requested).await
+#[derive(Debug, Error)]
+pub enum ProbeError {
+    #[error(transparent)]
+    Lock(#[from] BrowserLockError),
+    #[error(transparent)]
+    Storage(#[from] PrivateStorageError),
+    #[error("Probe database operation failed: {0}")]
+    Database(#[from] DbError),
+    #[error("Secure probe token generation is unavailable")]
+    TokenUnavailable,
+    #[error("Fresh database did not return the expected compatibility setting and value")]
+    InvalidCompatibility,
+    #[error("Committed probe record was not recovered after reopening")]
+    ReadBack,
+    #[error("Invalid persisted probe count")]
+    InvalidCount,
+    #[error("Reopened probe did not report storage metadata")]
+    MissingMetadata,
+    #[error("Reopened probe did not expose a persisted storage version: {0}")]
+    MissingStorageVersion(String),
+    #[error("Probe row decoding failed: {0}")]
+    Decode(#[from] serde_wasm_bindgen::Error),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -90,47 +60,32 @@ impl ProbeReport {
 pub struct PersonalDbProbe;
 
 impl PersonalDbProbe {
-    pub async fn run(document: &Document) -> Result<ProbeReport, DbError> {
+    pub async fn run(document: &Document) -> Result<ProbeReport, ProbeError> {
+        PrivateStorage::new(document)?;
+        let locks = BrowserLockService::new(document)?;
         let document = document.clone();
-        let callback = Closure::<dyn FnMut() -> js_sys::Promise>::new(move || {
-            let document = document.clone();
-            future_to_promise(async move {
-                run_round_trip(&document)
-                    .await
-                    .and_then(|report| {
-                        serde_json::to_string(&report)
-                            .map_err(|error| DbError::Decode(error.to_string()))
-                    })
-                    .map(|report| JsValue::from_str(&report))
-                    .map_err(|error| JsValue::from_str(&error.to_string()))
+        locks
+            .try_exclusive(PROBE_LOCK_NAME, move || async move {
+                run_round_trip(&document).await
             })
-        });
-        let serialized = with_probe_lock(callback.as_ref().unchecked_ref())
             .await
-            .map_err(|error| js_error("Acquiring personal database lock", error))?;
-        let serialized = serialized
-            .as_string()
-            .ok_or_else(|| DbError::Decode("Invalid DuckDB probe result".into()))?;
-        serde_json::from_str(&serialized).map_err(|error| DbError::Decode(error.to_string()))
     }
 }
 
-async fn run_round_trip(document: &Document) -> Result<ProbeReport, DbError> {
-    let bundle = BaseBundle::browser_default(document)?;
-    let arrow_url = bundle.module_url("arrow.mjs")?;
+async fn run_round_trip(document: &Document) -> Result<ProbeReport, ProbeError> {
+    let bundle = BaseBundle::browser_default(document).map_err(DbError::from)?;
+    let arrow_url = bundle.module_url("arrow.mjs").map_err(DbError::from)?;
     let _arrow = Arrow::load(&arrow_url).await?;
-    let module_url = bundle.module_url("duckdb-browser.mjs")?;
+    let module_url = bundle.module_url("duckdb-browser.mjs").map_err(DbError::from)?;
     let module = DuckDbModule::load(&module_url)
         .await
         .map_err(|error| js_error("Loading probe DuckDB module", error))?;
-    let window = document.default_view().ok_or_else(|| DbError::Operation {
-        operation: "Generating probe token",
-        message: "Document window unavailable".into(),
-    })?;
-    let token = window
+    let window = document.default_view().ok_or(ProbeError::TokenUnavailable)?;
+    let crypto = window
         .crypto()
-        .map_err(|error| js_error("Accessing browser crypto", error))?
-        .random_uuid();
+        .map_err(|error| js_error("Accessing browser crypto", error))?;
+    method(crypto.as_ref(), "randomUUID").map_err(|_| ProbeError::TokenUnavailable)?;
+    let token = crypto.random_uuid();
 
     let fresh = DbSession::open(
         &module,
@@ -149,15 +104,14 @@ async fn run_round_trip(document: &Document) -> Result<ProbeReport, DbError> {
             "SELECT current_setting('storage_compatibility_version') AS compatibility, CAST(value AS INTEGER) AS value FROM compatibility_probe",
         )
         .await?;
-        let rows: Vec<FreshCompatibilityRow> = serde_wasm_bindgen::from_value(rows)
-            .map_err(|error| DbError::Decode(error.to_string()))?;
+        let rows: Vec<FreshCompatibilityRow> = serde_wasm_bindgen::from_value(rows)?;
         let Some(row) = rows.into_iter().next() else {
-            return Err(DbError::Decode("Fresh WASM database did not return its storage setting".into()));
+            return Err(ProbeError::InvalidCompatibility);
         };
         if row.value != 42 || row.compatibility.trim().is_empty() {
-            return Err(DbError::Decode("Fresh WASM database compatibility query failed".into()));
+            return Err(ProbeError::InvalidCompatibility);
         }
-        Ok::<String, DbError>(row.compatibility)
+        Ok::<String, ProbeError>(row.compatibility)
     }
     .await;
     let fresh_closed = fresh.close().await;
@@ -204,21 +158,16 @@ async fn run_round_trip(document: &Document) -> Result<ProbeReport, DbError> {
             &token,
         )
         .await?;
-        let rows: Vec<TokenRow> = serde_wasm_bindgen::from_value(rows)
-            .map_err(|error| DbError::Decode(error.to_string()))?;
+        let rows: Vec<TokenRow> = serde_wasm_bindgen::from_value(rows)?;
         if rows.len() != 1 || rows[0].token != token {
-            return Err(DbError::Decode(
-                "Personal database probe could not read the committed record after reopening"
-                    .into(),
-            ));
+            return Err(ProbeError::ReadBack);
         }
         let rows = execute_query(
             &second,
             "SELECT CAST(count(*) AS DOUBLE) AS total FROM probe_events",
         )
         .await?;
-        let rows: Vec<CountRow> = serde_wasm_bindgen::from_value(rows)
-            .map_err(|error| DbError::Decode(error.to_string()))?;
+        let rows: Vec<CountRow> = serde_wasm_bindgen::from_value(rows)?;
         let total = rows
             .first()
             .map(|row| row.total)
@@ -228,24 +177,18 @@ async fn run_round_trip(document: &Document) -> Result<ProbeReport, DbError> {
                     && *total <= 9_007_199_254_740_991.0
                     && total.fract() == 0.0
             })
-            .ok_or_else(|| DbError::Decode("Invalid persisted probe count".into()))?;
+            .ok_or(ProbeError::InvalidCount)?;
         let metadata = execute_query(
             &second,
             "SELECT version() AS engine, CAST(tags AS VARCHAR) AS storage_tags FROM duckdb_databases() WHERE database_name = current_database()",
         )
         .await?;
-        let metadata: Vec<StorageTagRow> = serde_wasm_bindgen::from_value(metadata)
-            .map_err(|error| DbError::Decode(error.to_string()))?;
-        let metadata = metadata.into_iter().next().ok_or_else(|| {
-            DbError::Decode("The reopened probe did not report storage metadata".into())
-        })?;
+        let metadata: Vec<StorageTagRow> = serde_wasm_bindgen::from_value(metadata)?;
+        let metadata = metadata.into_iter().next().ok_or(ProbeError::MissingMetadata)?;
         if !metadata.storage_tags.contains("storage_version") {
-            return Err(DbError::Decode(format!(
-                "The reopened probe did not expose a persisted storage version: {}",
-                metadata.storage_tags
-            )));
+            return Err(ProbeError::MissingStorageVersion(metadata.storage_tags));
         }
-        Ok::<ProbeReport, DbError>(ProbeReport {
+        Ok::<ProbeReport, ProbeError>(ProbeReport {
             path: PROBE_PATH.to_owned(),
             total_runs: total as u64,
             storage_tags: metadata.storage_tags,

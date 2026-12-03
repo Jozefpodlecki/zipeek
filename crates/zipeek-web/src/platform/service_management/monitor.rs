@@ -20,7 +20,7 @@ use super::{
 const POLL_TICK_MS: u32 = 5_000;
 const HEALTHY_POLL_TICKS: u32 = 6;
 
-pub(super) fn next_probe_ticks(succeeded: bool, prior_failures: u32) -> (u32, u32) {
+pub fn next_probe_ticks(succeeded: bool, prior_failures: u32) -> (u32, u32) {
     if succeeded {
         (0, HEALTHY_POLL_TICKS)
     } else {
@@ -53,7 +53,7 @@ impl ProbeSchedule {
 }
 
 #[hook]
-pub(super) fn use_service_handle(
+pub fn use_service_handle(
     name: &'static str,
     managed: bool,
     endpoint: String,

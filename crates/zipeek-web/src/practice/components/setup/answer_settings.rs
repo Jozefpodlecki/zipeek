@@ -12,7 +12,7 @@ pub struct PracticeAnswerSettingsProps {
 }
 
 #[function_component(PracticeAnswerSettings)]
-pub(super) fn answer_settings(props: &PracticeAnswerSettingsProps) -> Html {
+pub fn answer_settings(props: &PracticeAnswerSettingsProps) -> Html {
     html! {
         <ConfigPanel><fieldset class="space-y-2" data-practice-answer-options="">
             <legend class="px-2 font-semibold">{"Answer options"}</legend>

@@ -149,13 +149,13 @@ impl ResultsTab {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ResultsPanelProps {
+pub struct ResultsPanelProps {
     pub configuration: ScenarioConfiguration,
     pub task: SimulatorTaskState,
 }
 
 #[function_component(ResultsPanel)]
-pub(super) fn results_panel(props: &ResultsPanelProps) -> Html {
+pub fn results_panel(props: &ResultsPanelProps) -> Html {
     let selected = use_state(|| ResultsTab::Execution);
     let task = &props.task;
 

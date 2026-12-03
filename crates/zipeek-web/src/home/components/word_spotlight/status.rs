@@ -1,13 +1,13 @@
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct SpotlightStatusProps {
+pub struct SpotlightStatusProps {
     #[prop_or_default]
     pub error: Option<String>,
 }
 
 #[function_component(SpotlightStatus)]
-pub(super) fn spotlight_status(props: &SpotlightStatusProps) -> Html {
+pub fn spotlight_status(props: &SpotlightStatusProps) -> Html {
     if let Some(error) = &props.error {
         html! {
             <p

@@ -2,7 +2,7 @@ use yew::prelude::*;
 use super::bytes;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TransferProgressProps {
+pub struct TransferProgressProps {
     pub received: u64,
     pub total: Option<u64>,
     pub label: String,
@@ -11,7 +11,7 @@ pub(super) struct TransferProgressProps {
 }
 
 #[function_component(TransferProgress)]
-pub(super) fn transfer_progress(props: &TransferProgressProps) -> Html {
+pub fn transfer_progress(props: &TransferProgressProps) -> Html {
     let sample = use_mut_ref(|| (0_u64, 0.0_f64, 0.0_f64));
     let rate = use_state_eq(|| 0.0_f64);
     {

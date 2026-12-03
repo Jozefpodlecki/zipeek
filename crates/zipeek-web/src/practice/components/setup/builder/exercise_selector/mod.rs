@@ -18,7 +18,7 @@ pub fn eligible_exercise_ids(advanced: bool, skill: Option<&str>) -> Vec<&'stati
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ExerciseSelectorProps {
+pub struct ExerciseSelectorProps {
     pub draft: PracticeDraft,
     pub advanced: bool,
     pub active_skill: Option<&'static str>,
@@ -26,7 +26,7 @@ pub(super) struct ExerciseSelectorProps {
 }
 
 #[function_component(ExerciseSelector)]
-pub(super) fn exercise_selector(props: &ExerciseSelectorProps) -> Html {
+pub fn exercise_selector(props: &ExerciseSelectorProps) -> Html {
     html! {
         <section
             class="flex min-h-0 flex-col gap-3"

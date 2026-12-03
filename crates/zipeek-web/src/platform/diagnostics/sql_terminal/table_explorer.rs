@@ -6,14 +6,14 @@ use crate::platform::database::queries::CatalogTable;
 use super::catalog::matching_tables;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TableExplorerProps {
+pub struct TableExplorerProps {
     pub tables: Vec<CatalogTable>,
     pub selected: Option<String>,
     pub on_select: Callback<String>,
 }
 
 #[function_component(TableExplorer)]
-pub(super) fn table_explorer(props: &TableExplorerProps) -> Html {
+pub fn table_explorer(props: &TableExplorerProps) -> Html {
     let filter = use_state(String::new);
     let filtered = matching_tables(&props.tables, &filter);
     let has_matches = !filtered.is_empty();

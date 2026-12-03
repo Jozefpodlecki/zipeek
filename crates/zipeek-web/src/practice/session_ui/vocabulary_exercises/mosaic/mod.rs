@@ -5,14 +5,14 @@ use zipeek_core::Word;
 use super::vocabulary::meaning;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct MosaicTile {
+pub struct MosaicTile {
     pub pair: usize,
     pub is_english: bool,
     pub label: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum MosaicChoice {
+pub enum MosaicChoice {
     Selected(usize),
     Deselected,
     Matched(usize),
@@ -20,7 +20,7 @@ pub(super) enum MosaicChoice {
     Unavailable,
 }
 
-pub(super) fn mosaic_tiles(words: &[Word], seed: u64) -> Vec<MosaicTile> {
+pub fn mosaic_tiles(words: &[Word], seed: u64) -> Vec<MosaicTile> {
     let mut tiles = Vec::with_capacity(words.len() * 2);
     for (index, word) in words.iter().enumerate() {
         tiles.push(MosaicTile {
@@ -47,7 +47,7 @@ pub(super) fn mosaic_tiles(words: &[Word], seed: u64) -> Vec<MosaicTile> {
     tiles
 }
 
-pub(super) fn choose_tile(
+pub fn choose_tile(
     tiles: &[MosaicTile],
     matched: &BTreeSet<usize>,
     previous: Option<usize>,
@@ -78,7 +78,7 @@ pub(super) fn choose_tile(
     }
 }
 
-pub(super) fn mosaic_complete(matched: &BTreeSet<usize>, tiles: &[MosaicTile]) -> bool {
+pub fn mosaic_complete(matched: &BTreeSet<usize>, tiles: &[MosaicTile]) -> bool {
     !tiles.is_empty()
         && matched.len() * 2 == tiles.len()
         && matched.iter().all(|pair| {

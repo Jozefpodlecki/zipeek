@@ -11,7 +11,7 @@ use sentence_input::TranslationSentenceInput;
 use submit_action::TranslationSubmitAction;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TranslatorControlsProps {
+pub struct TranslatorControlsProps {
     pub direction: TranslationDirection,
     pub analyse_only: bool,
     pub source: String,
@@ -25,7 +25,7 @@ pub(super) struct TranslatorControlsProps {
 }
 
 #[function_component(TranslatorControls)]
-pub(super) fn translator_controls(props: &TranslatorControlsProps) -> Html {
+pub fn translator_controls(props: &TranslatorControlsProps) -> Html {
     html! {
         <div
             class="space-y-4"

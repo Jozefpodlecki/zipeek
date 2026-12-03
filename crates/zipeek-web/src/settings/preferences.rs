@@ -145,7 +145,7 @@ impl HanziAnimationSpeed {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum ExerciseHanziSize {
+pub enum ExerciseHanziSize {
     Small,
     #[default]
     Normal,
@@ -165,7 +165,7 @@ impl ExerciseHanziSize {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum ExerciseHanziSpacing {
+pub enum ExerciseHanziSpacing {
     #[default]
     Normal,
     Relaxed,
@@ -197,7 +197,7 @@ impl ExerciseTypography {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum ReviewFocus {
+pub enum ReviewFocus {
     #[default]
     All,
     Practice,

@@ -190,7 +190,7 @@ impl AppEnvironment {
         })
     }
 
-    pub(super) fn detect_desktop(window: &Window) -> Result<bool, AppEnvironmentError> {
+    pub fn detect_desktop(window: &Window) -> Result<bool, AppEnvironmentError> {
         ServiceFactory::create(window)
             .map(|services| services.runtime() == RuntimeKind::Desktop)
             .map_err(|error| AppEnvironmentError::CheckFailed(error.to_string()))

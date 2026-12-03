@@ -4,7 +4,7 @@ use yew_icons::{Icon, IconData};
 use super::state::{RecognitionEngine, RecognitionState};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct RecognitionControlsProps {
+pub struct RecognitionControlsProps {
     pub state: RecognitionState,
     pub model_configured: bool,
     pub on_strokes: Callback<MouseEvent>,
@@ -12,7 +12,7 @@ pub(super) struct RecognitionControlsProps {
 }
 
 #[function_component(RecognitionControls)]
-pub(super) fn recognition_controls(props: &RecognitionControlsProps) -> Html {
+pub fn recognition_controls(props: &RecognitionControlsProps) -> Html {
     let state = &props.state;
     let recognizing_strokes = state.busy && state.active_engine == Some(RecognitionEngine::Strokes);
     let recognizing_ai = state.busy && state.active_engine == Some(RecognitionEngine::Ai);

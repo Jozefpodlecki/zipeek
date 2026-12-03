@@ -3,7 +3,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum RangeFieldIcon {
+pub enum RangeFieldIcon {
     History,
     Vocabulary,
     Hanzi,
@@ -28,7 +28,7 @@ impl RangeFieldIcon {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct RangeFieldProps {
+pub struct RangeFieldProps {
     pub(super) label: AttrValue,
     pub(super) icon: RangeFieldIcon,
     pub(super) min: usize,
@@ -43,7 +43,7 @@ pub(super) struct RangeFieldProps {
 }
 
 #[function_component(RangeField)]
-pub(super) fn range_field(props: &RangeFieldProps) -> Html {
+pub fn range_field(props: &RangeFieldProps) -> Html {
     let min = props.min;
     let max = props.max;
     let step = props.step.max(1);

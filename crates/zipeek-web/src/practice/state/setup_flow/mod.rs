@@ -1,3 +1,5 @@
+use crate::practice::options::AuthoredOptions;
+use crate::practice::options::MosaicOptions;
 use zipeek_exercises::definition::definition as exercise_definition;
 
 use crate::practice::options::StrokeAssistance;
@@ -84,8 +86,8 @@ pub enum PracticeSetupAction {
     SetDialogueTurns(u8),
     SetNarrativeGrammar(GrammarSelection),
     SetBuildHanzi(zipeek_exercises::build_hanzi::BuildHanziOptions),
-    SetMosaic(crate::practice::options::MosaicOptions),
-    SetAuthored(crate::practice::options::AuthoredOptions),
+    SetMosaic(MosaicOptions),
+    SetAuthored(AuthoredOptions),
     SetMatchingAiGenerated(bool),
     SetMatchingShowPinyin(bool),
     SetMatchingPlayHanziAudio(bool),

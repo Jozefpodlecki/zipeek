@@ -5,13 +5,13 @@ use zipeek_core::HskSystem;
 pub(super) use crate::dictionary::state::selected_hsk;
 
 #[derive(Clone, PartialEq, Eq)]
-pub(super) struct FilterChoice {
+pub struct FilterChoice {
     pub(super) field: &'static str,
     pub(super) value: String,
     pub(super) label: String,
 }
 
-pub(super) fn filter_choices() -> Vec<FilterChoice> {
+pub fn filter_choices() -> Vec<FilterChoice> {
     let mut choices = Vec::new();
     for (value, label) in [
         ("all", "All fields"),
@@ -75,7 +75,7 @@ pub(super) fn filter_choices() -> Vec<FilterChoice> {
     choices
 }
 
-pub(super) fn apply_choice(state: &BrowseController, choice: &FilterChoice) {
+pub fn apply_choice(state: &BrowseController, choice: &FilterChoice) {
     let action = match choice.field {
         "field" => BrowseInput::Field(choice.value.clone()),
         "hsk" => BrowseInput::Hsk(choice.value.clone()),

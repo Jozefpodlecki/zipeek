@@ -1,6 +1,6 @@
 use zipeek_core::Word;
 
-pub(super) fn fold_pinyin(value: &str) -> String {
+pub fn fold_pinyin(value: &str) -> String {
     value
         .chars()
         .filter_map(|character| {
@@ -42,7 +42,7 @@ fn meaning_score(meaning: &str, query: &str) -> i32 {
     }
 }
 
-pub(super) fn score(word: &Word, query: &str) -> i32 {
+pub fn score(word: &Word, query: &str) -> i32 {
     let query = query.trim();
     if query.is_empty() {
         return 1;
@@ -71,7 +71,7 @@ pub(super) fn score(word: &Word, query: &str) -> i32 {
     }
 }
 
-pub(super) fn rank(words: &mut [Word], query: &str) {
+pub fn rank(words: &mut [Word], query: &str) {
     words.sort_by(|left, right| {
         score(right, query)
             .cmp(&score(left, query))

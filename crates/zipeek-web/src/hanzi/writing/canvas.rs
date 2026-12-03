@@ -4,7 +4,7 @@ use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, PointerEvent};
 use zipeek_hanzi_writing::{CanvasTransform, InkCapture, Point, Stroke};
 
-pub(super) fn normalized_pointer(
+pub fn normalized_pointer(
     event: &PointerEvent,
     canvas: &HtmlCanvasElement,
 ) -> Option<Point> {
@@ -38,7 +38,7 @@ fn render_stroke(context: &CanvasRenderingContext2d, points: &[Point], width: f6
     context.stroke();
 }
 
-pub(super) fn paint(canvas: &HtmlCanvasElement, ink: &InkCapture) {
+pub fn paint(canvas: &HtmlCanvasElement, ink: &InkCapture) {
     let Some(context) = canvas
         .get_context("2d")
         .ok()

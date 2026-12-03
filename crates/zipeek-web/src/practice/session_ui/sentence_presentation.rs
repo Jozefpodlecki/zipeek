@@ -3,7 +3,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct SentencePromptProps {
+pub struct SentencePromptProps {
     pub source: String,
     pub source_is_chinese: bool,
     #[prop_or_default]
@@ -15,7 +15,7 @@ pub(super) struct SentencePromptProps {
 }
 
 #[function_component(SentencePrompt)]
-pub(super) fn sentence_prompt(props: &SentencePromptProps) -> Html {
+pub fn sentence_prompt(props: &SentencePromptProps) -> Html {
     let cap_preferences = use_preferences_service();
     let typography = cap_preferences.read().exercise_typography();
     html! {
@@ -37,14 +37,14 @@ pub(super) fn sentence_prompt(props: &SentencePromptProps) -> Html {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SentenceActionKind {
+pub enum SentenceActionKind {
     Translation,
     Transformation,
     Builder,
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct SentenceActionsProps {
+pub struct SentenceActionsProps {
     pub kind: SentenceActionKind,
     #[prop_or_default]
     pub undo: Option<Callback<MouseEvent>>,
@@ -59,7 +59,7 @@ pub(super) struct SentenceActionsProps {
 }
 
 #[function_component(SentenceActions)]
-pub(super) fn sentence_actions(props: &SentenceActionsProps) -> Html {
+pub fn sentence_actions(props: &SentenceActionsProps) -> Html {
     let transformation = props.kind == SentenceActionKind::Transformation;
     let translation = props.kind == SentenceActionKind::Translation;
     let builder = props.kind == SentenceActionKind::Builder;

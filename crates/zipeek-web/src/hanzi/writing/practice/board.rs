@@ -9,7 +9,7 @@ use web_sys::PointerEvent;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct WritingBoardProps {
+pub struct WritingBoardProps {
     pub canvas: NodeRef,
     pub character: String,
     pub study: Option<Result<StrokeStudy, String>>,
@@ -122,7 +122,7 @@ fn canonical_stroke_overlay(props: &CanonicalStrokeOverlayProps) -> Html {
 }
 
 #[function_component(WritingBoard)]
-pub(super) fn writing_board(props: &WritingBoardProps) -> Html {
+pub fn writing_board(props: &WritingBoardProps) -> Html {
     let assessment = if props.enabled {
         "ready"
     } else if props.study.is_none() {

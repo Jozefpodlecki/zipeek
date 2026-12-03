@@ -3,14 +3,14 @@ use yew_icons::{Icon, IconData};
 use zipeek_exercises::{crossword::Crossword, practice_draft::HskBand};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct CrosswordResultsProps {
+pub struct CrosswordResultsProps {
     pub game: Crossword,
     pub bands: Vec<HskBand>,
     pub on_reset: Callback<MouseEvent>,
 }
 
 #[function_component(CrosswordResults)]
-pub(super) fn crossword_results(props: &CrosswordResultsProps) -> Html {
+pub fn crossword_results(props: &CrosswordResultsProps) -> Html {
     html! {
         <main
             class="flex min-h-0 flex-1 items-center justify-center px-4 py-8"

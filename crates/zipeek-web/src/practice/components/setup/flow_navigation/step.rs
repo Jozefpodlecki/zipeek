@@ -8,7 +8,7 @@ pub enum PracticeStep {
 }
 
 impl PracticeStep {
-    pub(super) const ALL: [Self; 4] =
+    pub const ALL: [Self; 4] =
         [Self::Path, Self::Exercises, Self::Vocabulary, Self::Summary];
 
     pub const fn id(self) -> &'static str {
@@ -20,7 +20,7 @@ impl PracticeStep {
         }
     }
 
-    pub(super) const fn label(self) -> &'static str {
+    pub const fn label(self) -> &'static str {
         match self {
             Self::Path => "Path",
             Self::Exercises => "Exercises",
@@ -29,7 +29,7 @@ impl PracticeStep {
         }
     }
 
-    pub(super) const fn guidance(self) -> &'static str {
+    pub const fn guidance(self) -> &'static str {
         match self {
             Self::Path => "Choose Quick or Advanced Practice.",
             Self::Exercises => "Choose exercises, then continue. Configuration is optional.",

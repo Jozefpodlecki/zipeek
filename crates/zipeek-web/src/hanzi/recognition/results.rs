@@ -3,14 +3,13 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use crate::speech::ListenButton;
-use crate::word_sets::WordSetsCommand;
-use crate::word_sets::use_word_sets;
+use crate::word_sets::{WordSetsCommand, use_word_sets};
 
 use super::{DictionaryMatch, RecognitionHit};
 use super::state::{RecognitionFailure, RecognitionEngine};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct RecognitionResultsProps {
+pub struct RecognitionResultsProps {
     pub hits: Vec<RecognitionHit>,
     pub panel_ref: NodeRef,
     pub busy: bool,
@@ -79,7 +78,7 @@ fn candidate_row(props: &CandidateProps) -> Html {
 }
 
 #[function_component(RecognitionResults)]
-pub(super) fn recognition_results(props: &RecognitionResultsProps) -> Html {
+pub fn recognition_results(props: &RecognitionResultsProps) -> Html {
     let sets = use_word_sets();
     let selected_set = sets.selected_set().cloned();
     let on_add_word = {

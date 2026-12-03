@@ -10,14 +10,14 @@ pub struct GlyphReference {
 }
 
 #[derive(Deserialize)]
-pub(super) struct StrokeRow {
+pub struct StrokeRow {
     stroke_count: usize,
     strokes_json: String,
     medians_json: String,
 }
 
 impl StrokeRow {
-    pub(super) fn decode(self) -> Result<GlyphReference, DbError> {
+    pub fn decode(self) -> Result<GlyphReference, DbError> {
         let strokes: Vec<String> = serde_json::from_str(&self.strokes_json)
             .map_err(|error| DbError::Decode(format!("Invalid stroke paths: {error}")))?;
         let medians: Vec<Vec<[f64; 2]>> = serde_json::from_str(&self.medians_json)

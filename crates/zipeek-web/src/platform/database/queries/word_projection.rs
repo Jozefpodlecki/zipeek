@@ -11,7 +11,7 @@ impl Database {
         self.words_with_meaning(sql, parameters, MeaningSelection::All).await
     }
 
-    pub(super) async fn words_with_meaning(
+    pub async fn words_with_meaning(
         &self, sql: &str, parameters: Vec<Value>, selection: MeaningSelection,
     ) -> Result<Vec<Word>, DbError> {
         let projection = lexical_query::word_projection(sql, selection);

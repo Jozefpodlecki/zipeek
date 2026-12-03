@@ -23,7 +23,7 @@ const MAX_STORED_PROFILES_BYTES: usize = 262_144;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct PracticeProfile {
+pub struct PracticeProfile {
     pub name: String,
     pub advanced: bool,
     exercises: Vec<String>,

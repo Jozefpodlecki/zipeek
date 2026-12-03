@@ -1,6 +1,6 @@
 use super::ranking::score;
 
-pub(super) const PAGE_SIZE: usize = 7;
+pub const PAGE_SIZE: usize = 7;
 
 use std::rc::Rc;
 
@@ -10,13 +10,13 @@ use zipeek_core::Word;
 use zipeek_hanzi_writing::hanzi_characters;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(super) enum VocabularyMode {
+pub enum VocabularyMode {
     Sets,
     Search,
 }
 
 impl VocabularyMode {
-    pub(super) fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Self::Sets => "sets",
             Self::Search => "search",
@@ -25,7 +25,7 @@ impl VocabularyMode {
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct WriteHanziState {
+pub struct WriteHanziState {
     pub mode: VocabularyMode,
     pub selected_set: Option<WordSetId>,
     pub query: String,
@@ -57,7 +57,7 @@ impl Default for WriteHanziState {
     }
 }
 
-pub(super) enum WriteHanziAction {
+pub enum WriteHanziAction {
     SwitchMode(VocabularyMode),
     SelectSet(WordSetId),
     QueryChanged(String),

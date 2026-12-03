@@ -10,7 +10,7 @@ use zipeek_browser::local_speech;
 use zipeek_exercises::local_quiz::QuizRound;
 
 #[derive(Clone, Properties, PartialEq)]
-pub(super) struct MatchingProps {
+pub struct MatchingProps {
     pub question: QuizRound,
     pub quiz_format: String,
     pub seed: u64,
@@ -25,7 +25,7 @@ pub(super) struct MatchingProps {
 }
 
 #[function_component(Matching)]
-pub(super) fn matching(props: &MatchingProps) -> Html {
+pub fn matching(props: &MatchingProps) -> Html {
     let question = &props.question;
     let active_audio = use_state(|| None::<i32>);
     let playback_progress = use_state_eq(|| 0.0_f64);

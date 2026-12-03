@@ -36,7 +36,7 @@ pub struct PersonalPersistenceSimulator {
 impl PersonalPersistenceSimulator {
     pub fn new(database: PersonalDatabase) -> Self {
         Self {
-            lock: HistoryLock::new(database.document().clone()),
+            lock: HistoryLock::new(database.clone()),
             database,
         }
     }
@@ -54,7 +54,7 @@ impl PersonalPersistenceSimulator {
         let database = self.database.clone();
         let run_id = run_id.to_owned();
         self.lock
-            .run("Running persistence simulation", move || async move {
+            .run(move || async move {
                 save_locked(&database, &run_id, revision).await
             })
             .await
@@ -63,10 +63,7 @@ impl PersonalPersistenceSimulator {
     pub async fn verify_latest(&self) -> Result<Option<SimulationCheckpoint>, DbError> {
         let database = self.database.clone();
         self.lock
-            .run(
-                "Verifying persisted simulation after reload",
-                move || async move { verify_latest_locked(&database).await },
-            )
+            .run(move || async move { verify_latest_locked(&database).await })
             .await
     }
 }

@@ -5,7 +5,7 @@ use crate::word_sets::WordSetId;
 
 use std::collections::HashMap;
 
-pub(super) fn initial_practice_flow(source: String, choice: HskPreferences) -> PracticeSetupFlow {
+pub fn initial_practice_flow(source: String, choice: HskPreferences) -> PracticeSetupFlow {
     let mut flow = PracticeSetupFlow::with_source(Some(source));
     if let VocabularySource::Dictionary(filters) = &mut flow.draft.vocabulary {
         let choice = choice.normalized();
@@ -15,7 +15,7 @@ pub(super) fn initial_practice_flow(source: String, choice: HskPreferences) -> P
     flow
 }
 
-pub(super) fn preselected_source(query: Option<&HashMap<String, String>>) -> String {
+pub fn preselected_source(query: Option<&HashMap<String, String>>) -> String {
     query
         .and_then(|query| query.get("source"))
         .filter(|source| {

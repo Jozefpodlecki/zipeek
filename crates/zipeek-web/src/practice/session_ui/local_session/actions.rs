@@ -9,7 +9,7 @@ use super::{
     state::{SessionAction, SessionState},
 };
 
-pub(super) fn finish_endless(
+pub fn finish_endless(
     session: UseReducerHandle<SessionState>,
     store: PracticeSessionStore,
 ) -> Callback<MouseEvent> {
@@ -23,7 +23,7 @@ pub(super) fn finish_endless(
     })
 }
 
-pub(super) fn step_callbacks(
+pub fn step_callbacks(
     session: UseReducerHandle<SessionState>,
     store: PracticeSessionStore,
     step_id: String,

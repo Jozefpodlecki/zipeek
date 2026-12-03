@@ -1,4 +1,4 @@
-pub(super) fn reading(text: &str) -> String {
+pub fn reading(text: &str) -> String {
     if text == "一刻" {
         return "yí kè".to_owned();
     }

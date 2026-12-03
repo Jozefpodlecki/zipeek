@@ -9,7 +9,7 @@ use crate::character_sets::CharacterStudySet;
 use crate::character_sets::StudyKind;
 
 #[function_component(ProfileCharacterSets)]
-pub(super) fn profile_character_sets() -> Html {
+pub fn profile_character_sets() -> Html {
     let saved = character_sets::use_character_study_sets();
     let reviewing = use_state(|| None::<String>);
     let on_review = {

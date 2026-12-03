@@ -5,13 +5,13 @@ use crate::app::StageAnimation;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct BrowseFadeProps {
+pub struct BrowseFadeProps {
     pub generation: u64,
     pub children: Children,
 }
 
 #[function_component(BrowseFade)]
-pub(super) fn browse_fade(props: &BrowseFadeProps) -> Html {
+pub fn browse_fade(props: &BrowseFadeProps) -> Html {
     let cap_window = use_browser_window();
     let clock = use_performance_clock();
     let region = use_node_ref();

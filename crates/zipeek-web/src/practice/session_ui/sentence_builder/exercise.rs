@@ -22,7 +22,7 @@ use crate::practice::session_store::ExerciseAssessment;
 use crate::practice::session_store::ExerciseVerdict;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct Props {
+pub struct Props {
     pub seed: u64,
     pub prompt: &'static SentencePrompt,
     pub options: SentenceBuilderOptions,
@@ -57,7 +57,7 @@ impl Reducible for ReducerState {
 }
 
 #[function_component(SentenceBuilderExercise)]
-pub(super) fn sentence_builder_exercise(props: &Props) -> Html {
+pub fn sentence_builder_exercise(props: &Props) -> Html {
     let prompt = props.prompt;
     let state = use_reducer_eq(|| {
         ReducerState(BuilderState::new(

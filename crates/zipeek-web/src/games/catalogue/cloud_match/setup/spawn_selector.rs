@@ -4,12 +4,12 @@ use yew::prelude::*;
 use zipeek_exercises::cloud_match::SpawnMode;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct SpawnSelectorProps {
+pub struct SpawnSelectorProps {
     pub setup: UseReducerHandle<CloudSetupState>,
 }
 
 #[function_component(SpawnSelector)]
-pub(super) fn spawn_selector(props: &SpawnSelectorProps) -> Html {
+pub fn spawn_selector(props: &SpawnSelectorProps) -> Html {
     let setup = props.setup.clone();
     let on_hint = {
         let setup = setup.clone();

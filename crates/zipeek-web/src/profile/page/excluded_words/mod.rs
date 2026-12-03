@@ -16,7 +16,7 @@ use zipeek_core::WordId;
 use self::state::{Action, ExcludedWordsState, ListState, QueryState};
 
 #[function_component(ExcludedWords)]
-pub(super) fn excluded_words() -> Html {
+pub fn excluded_words() -> Html {
     let cap_local_storage = use_local_storage();
     let words = use_word_query_service();
     let storage = cap_local_storage.clone();
@@ -30,7 +30,7 @@ pub(super) fn excluded_words() -> Html {
             let pending = live.clone();
             let ids = ids.clone();
             spawn_local(async move {
-                let result = words.by_ids(&ids).await.map_err(|error| error.to_string());
+                let result = words.by_ids(ids.iter().copied()).await.map_err(|error| error.to_string());
                 if pending.get() {
                     state.dispatch(Action::WordsLoaded { ids, result });
                 }

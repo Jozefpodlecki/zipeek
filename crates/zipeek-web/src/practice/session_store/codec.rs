@@ -1,6 +1,6 @@
 use super::{MAX_STORED_SESSION_BYTES, PracticeSession, PracticeSessionError};
 
-pub(super) fn decode_stored_session(
+pub fn decode_stored_session(
     id: &str,
     raw: &str,
 ) -> Result<PracticeSession, PracticeSessionError> {

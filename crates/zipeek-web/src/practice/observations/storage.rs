@@ -5,7 +5,7 @@ use super::{
     model::PracticeObservation,
 };
 
-pub(super) const OBSERVATION_PREFIX: &str = "zipeek.practice.observation.v1.";
+pub const OBSERVATION_PREFIX: &str = "zipeek.practice.observation.v1.";
 const MAX_OBSERVATION_BYTES: usize = 64 * 1024;
 
 type StorageResult<T> = Result<T, ObservationStorageError>;
@@ -27,7 +27,7 @@ impl ObservationKey {
     }
 }
 
-pub(super) fn record(storage: &Storage, observation: &PracticeObservation) -> StorageResult<()> {
+pub fn record(storage: &Storage, observation: &PracticeObservation) -> StorageResult<()> {
     let encoded = observation.encoded()?;
     if encoded.len() > MAX_OBSERVATION_BYTES {
         return Err(ObservationStorageError::TooLarge);
@@ -64,7 +64,7 @@ fn observation_keys(storage: &Storage) -> StorageResult<Vec<ObservationKey>> {
     Ok(keys)
 }
 
-pub(super) fn read_inbox(storage: &Storage) -> StorageResult<Vec<PracticeObservation>> {
+pub fn read_inbox(storage: &Storage) -> StorageResult<Vec<PracticeObservation>> {
     let keys = observation_keys(storage)?;
     let mut observations = Vec::with_capacity(keys.len());
     let mut raw_records = Vec::with_capacity(keys.len());
@@ -104,7 +104,7 @@ pub(super) fn read_inbox(storage: &Storage) -> StorageResult<Vec<PracticeObserva
     Ok(observations)
 }
 
-pub(super) fn erase(storage: &Storage) -> StorageResult<()> {
+pub fn erase(storage: &Storage) -> StorageResult<()> {
     for key in observation_keys(storage)? {
         storage
             .remove_item(key.as_str())

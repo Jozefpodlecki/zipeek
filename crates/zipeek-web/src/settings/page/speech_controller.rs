@@ -11,10 +11,10 @@ use yew::prelude::*;
 use crate::speech::test_mandarin;
 use zipeek_browser::local_speech;
 
-pub(super) const VOICE_SAMPLE: &str = "今天天气晴朗。";
+pub const VOICE_SAMPLE: &str = "今天天气晴朗。";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum RecordingPhase {
+pub enum RecordingPhase {
     Idle,
     Recording,
     Processing,
@@ -38,7 +38,7 @@ fn speech_error(error: JsValue, operation: &str) -> String {
     }
 }
 
-pub(super) struct SpeechSettingsController {
+pub struct SpeechSettingsController {
     pub local: UseStateHandle<bool>,
     pub tts_feedback: UseStateHandle<Option<Result<String, String>>>,
     pub stt_feedback: UseStateHandle<Option<Result<String, String>>>,
@@ -56,7 +56,7 @@ pub(super) struct SpeechSettingsController {
 }
 
 #[hook]
-pub(super) fn use_speech_settings_controller() -> SpeechSettingsController {
+pub fn use_speech_settings_controller() -> SpeechSettingsController {
     let cap_speech = use_speech_service();
     let cap_window = use_browser_window();
     let local = use_state(local_speech::enabled);

@@ -16,8 +16,8 @@ use state::{DashboardAction, DashboardState};
 use toolbar::{DashboardToolbar, PageControls};
 use yew::prelude::*;
 
-pub(super) const CONTROL: &str = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
-pub(super) const CARD: &str = "rounded-2xl border border-line bg-surface p-4 sm:p-5";
+pub const CONTROL: &str = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
+pub const CARD: &str = "rounded-2xl border border-line bg-surface p-4 sm:p-5";
 
 #[function_component(RecordedStatistics)]
 pub fn recorded_statistics() -> Html {

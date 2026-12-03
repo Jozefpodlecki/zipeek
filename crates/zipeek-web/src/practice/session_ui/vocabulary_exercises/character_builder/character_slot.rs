@@ -2,7 +2,7 @@ use web_sys::PointerEvent;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct CharacterSlotProps {
+pub struct CharacterSlotProps {
     pub index: usize,
     pub character: String,
     pub reading: String,
@@ -17,7 +17,7 @@ pub(super) struct CharacterSlotProps {
 }
 
 #[function_component(CharacterSlot)]
-pub(super) fn character_slot(props: &CharacterSlotProps) -> Html {
+pub fn character_slot(props: &CharacterSlotProps) -> Html {
     let index = props.index;
     let tile = props.tile;
     let disabled = props.disabled;

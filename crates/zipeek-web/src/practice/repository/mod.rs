@@ -4,7 +4,7 @@ use crate::platform::database::queries::{Database, DbError};
 
 mod sql;
 
-pub(super) struct PracticeRepository<'a> {
+pub struct PracticeRepository<'a> {
     database: &'a Database,
 }
 

@@ -2,7 +2,7 @@ use std::rc::Rc;
 use yew::Reducible;
 
 #[derive(Clone, PartialEq)]
-pub(super) enum Feedback {
+pub enum Feedback {
     Healthy(String),
     Saved,
     Reset,
@@ -10,7 +10,7 @@ pub(super) enum Feedback {
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
-pub(super) enum ImageTask {
+pub enum ImageTask {
     #[default]
     Idle,
     Checking,
@@ -18,7 +18,7 @@ pub(super) enum ImageTask {
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct ImageServerState {
+pub struct ImageServerState {
     pub(super) url: String,
     pub(super) task: ImageTask,
     pub(super) feedback: Option<Feedback>,
@@ -36,7 +36,7 @@ impl ImageServerState {
     }
 }
 
-pub(super) enum ImageServerAction {
+pub enum ImageServerAction {
     UrlChanged(String),
     CancelPending,
     Started(ImageTask),

@@ -18,7 +18,7 @@ const MANAGED_AI_URL: &str = "http://127.0.0.1:1430/v1/";
 const DEFAULT_EXTERNAL_URL: &str = "http://127.0.0.1:1234/v1/";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum AiReadiness {
+pub enum AiReadiness {
     Ready,
     Checking,
     Unavailable(String),
@@ -47,7 +47,7 @@ fn discovered_model(models: Vec<String>) -> Option<String> {
 }
 
 #[hook]
-pub(super) fn use_ai_readiness(
+pub fn use_ai_readiness(
     needed: bool,
     handle: ServiceHandle,
     ai_client: AiRuntime,

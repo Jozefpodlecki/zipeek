@@ -4,12 +4,12 @@ use zipeek_exercises::character_hunt::Difficulty;
 use super::state::{HuntAction, use_hunt_session};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct HuntTileProps {
+pub struct HuntTileProps {
     pub index: usize,
 }
 
 #[function_component(HuntTile)]
-pub(super) fn hunt_tile(props: &HuntTileProps) -> Html {
+pub fn hunt_tile(props: &HuntTileProps) -> Html {
     let context = use_hunt_session();
     let session = &context.0;
     let Some(board) = session.board.as_ref() else {

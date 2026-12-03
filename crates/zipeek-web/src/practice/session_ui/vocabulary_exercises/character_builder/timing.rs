@@ -1,7 +1,7 @@
 use crate::platform::performance_clock::PerformanceClock;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub(super) struct ClickSuppression {
+pub struct ClickSuppression {
     until_ms: f64,
 }
 

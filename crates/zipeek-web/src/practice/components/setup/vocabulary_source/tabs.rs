@@ -2,19 +2,19 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum VocabularyTab {
+pub enum VocabularyTab {
     Source,
     Filters,
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct VocabularyTabsProps {
+pub struct VocabularyTabsProps {
     pub selected: VocabularyTab,
     pub on_select: Callback<VocabularyTab>,
 }
 
 #[function_component(VocabularyTabs)]
-pub(super) fn vocabulary_tabs(props: &VocabularyTabsProps) -> Html {
+pub fn vocabulary_tabs(props: &VocabularyTabsProps) -> Html {
     html! {
         <div
             role="group"

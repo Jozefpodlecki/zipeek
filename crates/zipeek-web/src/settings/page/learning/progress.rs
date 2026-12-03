@@ -5,7 +5,7 @@ use zipeek_ui::config::{ConfigLayout, ConfigOptionGroup, ConfigSection, CONFIG_C
 use crate::settings::preferences::HanziAnimationSpeed;
 
 #[function_component(ProgressionSettings)]
-pub(super) fn progression_settings() -> Html {
+pub fn progression_settings() -> Html {
     let cap_preferences = use_preferences_service();
     let tolerance = use_state_eq(|| cap_preferences.matching_mistake_tolerance());
     let speed = use_state_eq(|| cap_preferences.hanzi_animation_speed());

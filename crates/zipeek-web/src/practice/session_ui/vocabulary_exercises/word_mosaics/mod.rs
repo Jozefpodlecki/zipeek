@@ -1,3 +1,4 @@
+use crate::settings::use_preferences_service;
 use zipeek_pedagogy::learning::LearningItem;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::practice::session_store::AssessmentCapability;
@@ -22,7 +23,7 @@ mod state;
 use state::{MosaicAction, MosaicState};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct WordMosaicsProps {
+pub struct WordMosaicsProps {
     pub words: Vec<Word>,
     pub show_pinyin: bool,
     pub seed: u64,
@@ -30,8 +31,8 @@ pub(super) struct WordMosaicsProps {
 }
 
 #[function_component(WordMosaics)]
-pub(super) fn word_mosaics(props: &WordMosaicsProps) -> Html {
-    let typography = crate::settings::use_preferences_service().read().exercise_typography();
+pub fn word_mosaics(props: &WordMosaicsProps) -> Html {
+    let typography = use_preferences_service().read().exercise_typography();
     let game = use_reducer_eq(MosaicState::default);
     {
         let game = game.clone();

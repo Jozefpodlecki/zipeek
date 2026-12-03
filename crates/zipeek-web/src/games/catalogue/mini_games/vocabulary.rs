@@ -3,12 +3,12 @@ use wasm_bindgen_futures::spawn_local;
 use crate::app::use_query_params;
 use std::{
     cell::Cell,
-    collections::{BTreeSet, HashMap},
+    collections::HashMap,
     rc::Rc,
 };
 
 use yew::prelude::*;
-use zipeek_core::{Word, WordId};
+use zipeek_core::Word;
 
 use crate::platform::database::hooks::use_word_query_service;
 use crate::word_sets::use_word_sets;
@@ -16,7 +16,7 @@ use crate::platform::database::queries::WordQueryService;
 use crate::word_sets::UserWordSet;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum GameSource {
+pub enum GameSource {
     Starter,
     Hsk { standard: u8, level: u8 },
     WordSet { id: String, word_ids: Vec<i32> },
@@ -72,13 +72,13 @@ impl GameSource {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct LoadedWords {
+pub struct LoadedWords {
     pub source: GameSource,
     pub result: Result<Vec<Word>, String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(super) enum GameVocabulary {
+pub enum GameVocabulary {
     Starter,
     Loading,
     Ready(Rc<LoadedWords>),
@@ -97,7 +97,7 @@ impl GameVocabulary {
 }
 
 #[hook]
-pub(super) fn use_game_vocabulary() -> (GameVocabulary, Vec<UserWordSet>) {
+pub fn use_game_vocabulary() -> (GameVocabulary, Vec<UserWordSet>) {
     let word_queries = use_word_query_service();
     let sets = use_word_sets();
     let available_sets = sets.available_sets().cloned().unwrap_or_default();
@@ -145,15 +145,8 @@ async fn load_words(word_queries: &WordQueryService, source: &GameSource) -> Res
             .await
             .map_err(|error| error.to_string()),
         GameSource::WordSet { word_ids, .. } => {
-            if word_ids.is_empty() {
-                return Ok(Vec::new());
-            }
-            let ids = word_ids
-                .iter()
-                .map(|id| WordId::try_from(i64::from(*id)).map_err(|error| error.to_string()))
-                .collect::<Result<BTreeSet<_>, _>>()?;
             word_queries
-                .by_ids(&ids)
+                .by_ids(word_ids.iter().copied())
                 .await
                 .map_err(|error| error.to_string())
         }
@@ -161,12 +154,12 @@ async fn load_words(word_queries: &WordQueryService, source: &GameSource) -> Res
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct VocabularyFallbackProps {
+pub struct VocabularyFallbackProps {
     pub state: GameVocabulary,
 }
 
 #[function_component(VocabularyFallback)]
-pub(super) fn vocabulary_fallback(props: &VocabularyFallbackProps) -> Html {
+pub fn vocabulary_fallback(props: &VocabularyFallbackProps) -> Html {
     match &props.state {
         GameVocabulary::Loading => html! { <p role="status">{"Loading game vocabulary…"}</p> },
         GameVocabulary::Error(error) => {

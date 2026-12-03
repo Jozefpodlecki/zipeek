@@ -6,9 +6,9 @@ use crate::practice::state::setup_flow::PracticeSetupAction;
 use super::widgets::{ConfigButton, ConfigLayout, ConfigNumberPicker, ConfigOptionGroup, ConfigPanel, ConfigSection, ConfigSwitch};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct BuildSettingsProps { pub options: BuildHanziOptions, pub on_action: Callback<PracticeSetupAction> }
+pub struct BuildSettingsProps { pub options: BuildHanziOptions, pub on_action: Callback<PracticeSetupAction> }
 #[function_component(BuildSettings)]
-pub(super) fn build_settings(props: &BuildSettingsProps) -> Html {
+pub fn build_settings(props: &BuildSettingsProps) -> Html {
     let options = props.options;
     let action = &props.on_action;
     let on_distractors = action.reform(move |distractors| PracticeSetupAction::SetBuildHanzi(BuildHanziOptions { distractors, ..options }));
@@ -36,9 +36,9 @@ pub(super) fn build_settings(props: &BuildSettingsProps) -> Html {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct MosaicSettingsProps { pub options: MosaicOptions, pub on_action: Callback<PracticeSetupAction> }
+pub struct MosaicSettingsProps { pub options: MosaicOptions, pub on_action: Callback<PracticeSetupAction> }
 #[function_component(MosaicSettings)]
-pub(super) fn mosaic_settings(props: &MosaicSettingsProps) -> Html {
+pub fn mosaic_settings(props: &MosaicSettingsProps) -> Html {
     let options = props.options;
     let action = &props.on_action;
     let on_pairs = action.reform(move |pairs| PracticeSetupAction::SetMosaic(MosaicOptions { pairs, ..options }));
@@ -56,9 +56,9 @@ pub(super) fn mosaic_settings(props: &MosaicSettingsProps) -> Html {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct AuthoredSettingsProps { pub exercise: &'static str, pub options: AuthoredOptions, pub on_action: Callback<PracticeSetupAction> }
+pub struct AuthoredSettingsProps { pub exercise: &'static str, pub options: AuthoredOptions, pub on_action: Callback<PracticeSetupAction> }
 #[function_component(AuthoredSettings)]
-pub(super) fn authored_settings(props: &AuthoredSettingsProps) -> Html {
+pub fn authored_settings(props: &AuthoredSettingsProps) -> Html {
     let options = props.options;
     let action = &props.on_action;
     let on_cloze = action.reform(move |cloze_meaning| PracticeSetupAction::SetAuthored(AuthoredOptions { cloze_meaning, ..options }));

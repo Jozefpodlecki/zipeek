@@ -2,7 +2,7 @@ use web_sys::PointerEvent;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct CharacterBankTileProps {
+pub struct CharacterBankTileProps {
     pub tile: usize,
     pub character: char,
     pub reading: String,
@@ -14,7 +14,7 @@ pub(super) struct CharacterBankTileProps {
 }
 
 #[function_component(CharacterBankTile)]
-pub(super) fn character_bank_tile(props: &CharacterBankTileProps) -> Html {
+pub fn character_bank_tile(props: &CharacterBankTileProps) -> Html {
     let tile = props.tile;
     let disabled = props.disabled;
     let on_add = {

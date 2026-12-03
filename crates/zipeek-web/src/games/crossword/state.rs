@@ -7,7 +7,7 @@ use super::{rotation::CrosswordRotation, storage};
 use web_sys::Storage;
 
 #[derive(Clone, PartialEq)]
-pub(super) struct CrosswordState {
+pub struct CrosswordState {
     pub game: Option<Crossword>,
     pub bands: Vec<HskBand>,
     pub session_id: String,
@@ -19,7 +19,7 @@ pub(super) struct CrosswordState {
     pub last_crossing: Option<(usize, usize)>,
 }
 
-pub(super) enum CrosswordAction {
+pub enum CrosswordAction {
     Start {
         vocabulary: Vec<CrosswordWord>,
         bands: Vec<HskBand>,
@@ -38,7 +38,7 @@ pub(super) enum CrosswordAction {
 }
 
 impl CrosswordState {
-    pub(super) fn restore(
+    pub fn restore(
         storage: &Storage,
         url_session_id: Option<&str>,
     ) -> Self {

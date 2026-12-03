@@ -11,13 +11,13 @@ use crate::platform::image_generation;
 use crate::shared::randomness::random_seed;
 use zipeek_ai_protocol::image_scene;
 
-pub(super) struct GeneratedQuestion {
+pub struct GeneratedQuestion {
     pub question: ImageQuestion,
     pub sentence: String,
     pub image_url: String,
 }
 
-pub(super) async fn generate(
+pub async fn generate(
     words: &[Word],
     mode: ImageQuestionMode,
     api_url: &str,

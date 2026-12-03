@@ -8,10 +8,8 @@ use std::rc::Rc;
 use chrono::Utc;
 use wasm_bindgen_futures::spawn_local;
 
-use crate::dictionary::BrowseRelation;
-use crate::platform::database::queries::DictionaryMeaning;
+use crate::dictionary::{WordSpotlightData, WordSpotlightError, WordSpotlightSelection};
 
-mod data;
 mod meaning_navigator;
 mod word_header;
 mod status;
@@ -19,7 +17,6 @@ mod status;
 use crate::platform::database::hooks::use_word_query_service;
 use yew::prelude::*;
 
-use zipeek_core::Word;
 
 use crate::shared::notifications::use_notification_service;
 
@@ -54,22 +51,25 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
     }
     let day = Utc::now().timestamp().div_euclid(86_400) as u32;
     let refresh = use_state(|| 0_u32);
-    let result =
-        use_state(|| None::<Result<(Word, Vec<DictionaryMeaning>, Vec<BrowseRelation>), String>>);
+    let result = use_state(|| None::<Result<WordSpotlightData, WordSpotlightError>>);
     let meaning_index = use_state(|| 0_usize);
     {
         let word_queries = word_queries.clone();
         let meaning_index = meaning_index.clone();
         let result = result.clone();
-        let day = if props.daily { Some(day) } else { None };
-        use_effect_with((day, *refresh), move |(day, _)| {
-            let day = *day;
+        let selection = if props.daily {
+            WordSpotlightSelection::Daily(day)
+        } else {
+            WordSpotlightSelection::Random
+        };
+        use_effect_with((selection, *refresh), move |(selection, _)| {
+            let selection = *selection;
             let active = Rc::new(Cell::new(true));
             let pending = active.clone();
             result.set(None);
             meaning_index.set(0);
             spawn_local(async move {
-                let loaded = data::load(&word_queries, day).await;
+                let loaded = word_queries.spotlight(selection).await;
                 if pending.get() {
                     result.set(Some(loaded));
                 }
@@ -89,8 +89,8 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
     let spotlight_content = {
         match &*result {
             None => html! { <SpotlightStatus /> },
-            Some(Err(error)) => html! { <SpotlightStatus error={Some(error.clone())} /> },
-            Some(Ok((word, meanings, relations))) => {
+            Some(Err(error)) => html! { <SpotlightStatus error={Some(error.to_string())} /> },
+            Some(Ok(WordSpotlightData { word, meanings, relations })) => {
                 let link = format!(
                     "#/browse?query={}",
                     encode_uri_component(&word.simplified)

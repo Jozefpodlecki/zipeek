@@ -1,3 +1,5 @@
+use crate::practice::AuthoredOptions;
+use crate::settings::use_preferences_service;
 use crate::practice::ContinueExerciseKind;
 use yew::prelude::*;
 use zipeek_exercises::speaking::PREVIEW_TARGETS;
@@ -11,7 +13,7 @@ use crate::practice::ExerciseSurface;
 pub struct SpeakingPracticeProps {
     pub seed: u64,
     #[prop_or_default]
-    pub options: crate::practice::AuthoredOptions,
+    pub options: AuthoredOptions,
     pub on_completed: Option<Callback<()>>,
 }
 
@@ -27,7 +29,7 @@ pub fn speaking() -> Html {
 
 #[function_component(SpeakingPractice)]
 pub fn speaking_practice(props: &SpeakingPracticeProps) -> Html {
-    let typography = crate::settings::use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().read().exercise_typography();
     let in_session = props.on_completed.is_some();
     let initial = props.seed as usize % PREVIEW_TARGETS.len();
     let selected = use_state(move || initial);

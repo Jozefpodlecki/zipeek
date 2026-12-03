@@ -6,7 +6,7 @@ use crate::app::Route;
 use crate::practice::session_store::PracticeSessionError;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct SessionUnavailableProps {
+pub struct SessionUnavailableProps {
     pub error: PracticeSessionError,
     pub on_retry: Callback<MouseEvent>,
 }
@@ -42,7 +42,7 @@ fn recovery_message(error: &PracticeSessionError) -> (&'static str, &'static str
 }
 
 #[function_component(SessionUnavailable)]
-pub(super) fn session_unavailable(props: &SessionUnavailableProps) -> Html {
+pub fn session_unavailable(props: &SessionUnavailableProps) -> Html {
     let (title, detail, retry_recommended) = recovery_message(&props.error);
     html! {
         <section data-component="practice-session-unavailable" data-session-error={match &props.error {

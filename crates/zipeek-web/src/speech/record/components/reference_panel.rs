@@ -11,7 +11,7 @@ use crate::speech::record::state::TargetMode;
 use zipeek_browser::local_speech;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ReferencePanelProps {
+pub struct ReferencePanelProps {
     pub state: UseReducerHandle<RecordState>,
     pub waveform: Vec<f32>,
     pub status: ReferenceStatus,
@@ -21,7 +21,7 @@ pub(super) struct ReferencePanelProps {
 }
 
 #[function_component(ReferencePanel)]
-pub(super) fn reference_panel(props: &ReferencePanelProps) -> Html {
+pub fn reference_panel(props: &ReferencePanelProps) -> Html {
     let state = &props.state;
     let active = state.playback == Playback::Reference;
     let progress = use_playback_progress(active);

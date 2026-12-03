@@ -1,7 +1,7 @@
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ImageReviewProps {
+pub struct ImageReviewProps {
     pub prompt: String,
     pub on_approve: Callback<MouseEvent>,
     pub image_loaded: bool,
@@ -9,7 +9,7 @@ pub(super) struct ImageReviewProps {
 }
 
 #[function_component(ImageReview)]
-pub(super) fn image_review(props: &ImageReviewProps) -> Html {
+pub fn image_review(props: &ImageReviewProps) -> Html {
     html! {
         <div
             data-image-review="true"

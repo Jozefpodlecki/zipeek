@@ -1,7 +1,7 @@
 use zipeek_ai_protocol::SentenceVocabulary;
 use zipeek_core::Word;
 
-pub(super) fn sentence_vocabulary(words: &[Word], seed: u64) -> Result<SentenceVocabulary, String> {
+pub fn sentence_vocabulary(words: &[Word], seed: u64) -> Result<SentenceVocabulary, String> {
     let mut usable = words
         .iter()
         .filter(|word| word.english.as_ref().is_some_and(|meaning| !meaning.trim().is_empty()))

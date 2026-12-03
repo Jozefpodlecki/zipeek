@@ -1,4 +1,8 @@
 
+use crate::practice::generated::GenerationFailure;
+use crate::practice::grammar_selection::GrammarSelection;
+use crate::practice::options::AuthoredOptions;
+use crate::practice::options::MosaicOptions;
 use crate::practice::options::SentenceTransformationOptions;
 use zipeek_exercises::ai_narrative::NarrativeSettings;
 use zipeek_exercises::image_questions::ImageVocabularyOptions;
@@ -23,7 +27,7 @@ pub enum ExerciseReadiness {
     NeedsGeneration,
     Queued,
     Generating,
-    Failed(crate::practice::generated::GenerationFailure),
+    Failed(GenerationFailure),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -77,31 +81,31 @@ impl Default for SentenceTranslationConfiguration {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct StoryBuilderConfiguration(pub NarrativeSettings, #[serde(default)] pub crate::practice::grammar_selection::GrammarSelection);
+pub struct StoryBuilderConfiguration(pub NarrativeSettings, #[serde(default)] pub GrammarSelection);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ReadingComprehensionConfiguration(pub NarrativeSettings, #[serde(default)] pub crate::practice::grammar_selection::GrammarSelection);
+pub struct ReadingComprehensionConfiguration(pub NarrativeSettings, #[serde(default)] pub GrammarSelection);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ConversationPracticeConfiguration(pub NarrativeSettings, #[serde(default)] pub crate::practice::grammar_selection::GrammarSelection);
+pub struct ConversationPracticeConfiguration(pub NarrativeSettings, #[serde(default)] pub GrammarSelection);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SpeakingConfiguration(pub crate::practice::options::AuthoredOptions);
+pub struct SpeakingConfiguration(pub AuthoredOptions);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CharacterHuntConfiguration;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct WordMosaicsConfiguration(pub crate::practice::options::MosaicOptions);
+pub struct WordMosaicsConfiguration(pub MosaicOptions);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct FillBlankConfiguration(pub crate::practice::options::AuthoredOptions);
+pub struct FillBlankConfiguration(pub AuthoredOptions);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct AudioDictationConfiguration(pub crate::practice::options::AuthoredOptions);
+pub struct AudioDictationConfiguration(pub AuthoredOptions);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SpotMistakeConfiguration(pub crate::practice::options::AuthoredOptions);
+pub struct SpotMistakeConfiguration(pub AuthoredOptions);
 
 #[cfg(debug_assertions)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

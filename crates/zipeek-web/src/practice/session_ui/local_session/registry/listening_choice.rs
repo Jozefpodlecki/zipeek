@@ -4,7 +4,7 @@ use crate::practice::session_ui::listening_session::ResumableListeningChoice;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 
-pub(super) struct ListeningChoiceDefinition;
+pub struct ListeningChoiceDefinition;
 
 impl ExerciseDefinition for ListeningChoiceDefinition {
     fn ids(&self) -> &'static [&'static str] {

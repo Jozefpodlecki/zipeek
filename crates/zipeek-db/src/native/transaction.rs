@@ -1,7 +1,28 @@
-use super::StatementError;
+use thiserror::Error;
 
-use std::error::Error as StdError;
-use super::{Connection, DatabaseSession, Parameters};
+use super::{Connection, DatabaseSession, Parameters, StatementError};
+
+#[derive(Debug, Error)]
+pub enum TransactionFailure<E> {
+    #[error("Beginning transaction failed: {0}")]
+    Begin(#[source] super::Error),
+    #[error("Transaction operation failed: {0}")]
+    Operation(#[source] E),
+    #[error("Committing transaction failed: {0}")]
+    Commit(#[source] super::Error),
+    #[error("Transaction operation failed: {operation}; rollback failed: {rollback}")]
+    OperationAndRollback {
+        #[source]
+        operation: E,
+        rollback: super::Error,
+    },
+    #[error("Committing transaction failed: {commit}; rollback failed: {rollback}")]
+    CommitAndRollback {
+        #[source]
+        commit: super::Error,
+        rollback: super::Error,
+    },
+}
 
 pub struct Transaction<'a> {
     session: DatabaseSession<'a>,
@@ -56,6 +77,7 @@ impl Drop for Transaction<'_> {
 
 #[cfg(test)]
 mod tests {
+    use std::error::Error as StdError;
     use super::*;
     use crate::native::GeneratorDatabase;
 
@@ -71,6 +93,34 @@ mod tests {
             .copied()
             .ok_or("null count")?;
         Ok(count)
+    }
+
+    #[test]
+    fn closure_transaction_preserves_operation_error_and_rolls_back() -> Result<(), Box<dyn StdError>> {
+        let database = GeneratorDatabase::open()?;
+        let connection = database.connection();
+        connection.execute("CREATE TABLE transaction_test (id INTEGER)", Parameters::None)?;
+        let result = DatabaseSession::new(connection).with_transaction(|transaction| {
+            transaction.execute("INSERT INTO transaction_test VALUES (1)")?;
+            transaction.execute("INSERT INTO missing_table VALUES (1)")
+        });
+        assert!(matches!(result, Err(TransactionFailure::Operation(_))));
+        assert_eq!(count(connection)?, 0);
+        Ok(())
+    }
+
+    #[test]
+    fn closure_transaction_commits_and_returns_value() -> Result<(), Box<dyn StdError>> {
+        let database = GeneratorDatabase::open()?;
+        let connection = database.connection();
+        connection.execute("CREATE TABLE transaction_test (id INTEGER)", Parameters::None)?;
+        let result = DatabaseSession::new(connection).with_transaction(|transaction| {
+            transaction.execute("INSERT INTO transaction_test VALUES (1)")?;
+            Ok::<_, StatementError>(42)
+        })?;
+        assert_eq!(result, 42);
+        assert_eq!(count(connection)?, 1);
+        Ok(())
     }
 
     #[test]

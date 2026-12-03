@@ -8,13 +8,13 @@ use crate::practice::options::AnswerPolicy;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TypeSettingsProps {
+pub struct TypeSettingsProps {
     pub options: TypeExerciseOptions,
     pub on_action: Callback<PracticeSetupAction>,
 }
 
 #[function_component(TypeSettings)]
-pub(super) fn type_settings(props: &TypeSettingsProps) -> Html {
+pub fn type_settings(props: &TypeSettingsProps) -> Html {
     let on_retry = {
         let on_action = props.on_action.clone();
         Callback::from(move |value: bool| on_action.emit(PracticeSetupAction::SetTypeExerciseRetry(value)))

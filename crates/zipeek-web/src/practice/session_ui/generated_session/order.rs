@@ -1,4 +1,4 @@
-pub(super) fn shuffled_indices(len: usize, seed: u64) -> Vec<usize> {
+pub fn shuffled_indices(len: usize, seed: u64) -> Vec<usize> {
     let mut indices = (0..len).collect::<Vec<_>>();
     let mut state = seed | 1;
     for index in (1..indices.len()).rev() {

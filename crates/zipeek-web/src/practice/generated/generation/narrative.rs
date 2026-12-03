@@ -1,3 +1,5 @@
+use crate::platform::database::queries::WordQueryService;
+use crate::practice::grammar_selection::GrammarSelection;
 use super::error::GenerationTrace;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -130,14 +132,14 @@ async fn generate_plan<P: NarrativePlan>(
     plan.build(draft)
 }
 
-pub(super) async fn generate(
+pub async fn generate(
     ai: &AiRuntime,
     url: &str,
     model: &str,
     kind: GenerationKind,
     settings: NarrativeSettings,
-    patterns: crate::practice::grammar_selection::GrammarSelection,
-    queries: &crate::platform::database::queries::WordQueryService,
+    patterns: GrammarSelection,
+    queries: &WordQueryService,
     available_words: &[String],
     seed: u64,
     trace: &mut GenerationTrace,

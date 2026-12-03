@@ -10,7 +10,7 @@ use yew_icons::{Icon, IconData};
 use crate::shared::notifications::use_notification_service;
 
 #[derive(Clone, PartialEq)]
-pub(super) struct SelectedCell {
+pub struct SelectedCell {
     row_index: usize,
     column: String,
     row: Rc<Map<String, Value>>,
@@ -38,12 +38,12 @@ enum Popup {
 }
 
 #[derive(Clone, Default, PartialEq)]
-pub(super) struct CellInteractionState {
+pub struct CellInteractionState {
     selected: Option<SelectedCell>,
     popup: Option<Popup>,
 }
 
-pub(super) enum CellAction {
+pub enum CellAction {
     Select(SelectedCell),
     Menu(SelectedCell, i32, i32),
     Inspect(SelectedCell),
@@ -77,7 +77,7 @@ impl Reducible for CellInteractionState {
 }
 
 #[hook]
-pub(super) fn use_cell_copy() -> Callback<String> {
+pub fn use_cell_copy() -> Callback<String> {
     let clipboard = use_browser_navigator().clipboard();
     let notifications = use_notification_service();
     Callback::from(move |text: String| {
@@ -93,7 +93,7 @@ pub(super) fn use_cell_copy() -> Callback<String> {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct GridCellProps {
+pub struct GridCellProps {
     pub row_index: usize,
     pub row: Rc<Map<String, Value>>,
     pub column: String,
@@ -102,7 +102,7 @@ pub(super) struct GridCellProps {
 }
 
 #[function_component(GridCell)]
-pub(super) fn grid_cell(props: &GridCellProps) -> Html {
+pub fn grid_cell(props: &GridCellProps) -> Html {
     let anchor = use_node_ref();
     let cell = SelectedCell { row_index: props.row_index, column: props.column.clone(), row: props.row.clone(), anchor: anchor.clone() };
     let selected = props.state.selected.as_ref().is_some_and(|current| current.row_index == cell.row_index && current.column == cell.column);
@@ -159,13 +159,13 @@ pub(super) fn grid_cell(props: &GridCellProps) -> Html {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct CellOverlayProps {
+pub struct CellOverlayProps {
     pub state: UseReducerHandle<CellInteractionState>,
     pub copy: Callback<String>,
 }
 
 #[function_component(CellOverlay)]
-pub(super) fn cell_overlay(props: &CellOverlayProps) -> Html {
+pub fn cell_overlay(props: &CellOverlayProps) -> Html {
     let window = use_browser_window();
     let first = use_node_ref();
     {

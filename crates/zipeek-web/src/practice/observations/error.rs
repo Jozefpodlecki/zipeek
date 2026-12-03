@@ -1,7 +1,7 @@
 use std::{error::Error, fmt};
 
 #[derive(Debug)]
-pub(super) enum PracticeObservationError {
+pub enum PracticeObservationError {
     MissingOutcome,
     MissingTimestamp,
     InvalidIdentityOrTimestamp,
@@ -33,7 +33,7 @@ impl Error for PracticeObservationError {
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(super) enum StorageOperation {
+pub enum StorageOperation {
     Read,
     Write,
     Enumerate,
@@ -55,7 +55,7 @@ impl fmt::Display for StorageOperation {
 }
 
 #[derive(Debug)]
-pub(super) enum ObservationStorageError {
+pub enum ObservationStorageError {
     BrowserStorage { operation: StorageOperation, detail: String },
     Observation(PracticeObservationError),
     TooLarge,
@@ -66,7 +66,7 @@ pub(super) enum ObservationStorageError {
 }
 
 impl ObservationStorageError {
-    pub(super) fn browser(operation: StorageOperation, error: wasm_bindgen::JsValue) -> Self {
+    pub fn browser(operation: StorageOperation, error: wasm_bindgen::JsValue) -> Self {
         Self::BrowserStorage {
             operation,
             detail: format!("{error:?}"),

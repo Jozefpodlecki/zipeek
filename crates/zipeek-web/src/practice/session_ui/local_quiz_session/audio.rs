@@ -8,7 +8,7 @@ use zipeek_browser::local_speech::{self, MatchingAudio};
 use zipeek_exercises::local_quiz::QuizRound;
 
 #[derive(Clone, PartialEq)]
-pub(super) struct AudioPreparation {
+pub struct AudioPreparation {
     pub prepared_audio: UseStateHandle<Option<Result<Vec<MatchingAudio>, String>>>,
     pub progress: UseStateHandle<usize>,
     pub failed_word: UseStateHandle<Option<(usize, String)>>,
@@ -16,7 +16,7 @@ pub(super) struct AudioPreparation {
 }
 
 #[hook]
-pub(super) fn use_matching_audio(
+pub fn use_matching_audio(
     quiz_format: String,
     round: Option<Result<QuizRound, String>>,
 ) -> AudioPreparation {

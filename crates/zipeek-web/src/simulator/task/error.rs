@@ -7,7 +7,7 @@ use crate::simulator::engine::EventPersistenceError;
 use super::verification::RecordingVerificationError;
 
 #[derive(Debug, Error)]
-pub(super) enum SimulatorTaskError {
+pub enum SimulatorTaskError {
     #[error(transparent)]
     Simulation(#[from] ScenarioBuildError),
     #[error(transparent)]

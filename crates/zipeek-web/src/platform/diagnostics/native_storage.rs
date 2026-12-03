@@ -14,7 +14,7 @@ enum NativeStorageState {
 }
 
 #[function_component(NativeStorageInspector)]
-pub(super) fn native_storage_inspector() -> Html {
+pub fn native_storage_inspector() -> Html {
     let native_database = use_database_service();
     let state = use_state(|| NativeStorageState::Loading);
     let action_error = use_state(|| None::<String>);

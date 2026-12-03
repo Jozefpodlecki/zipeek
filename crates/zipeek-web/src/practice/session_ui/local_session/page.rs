@@ -45,7 +45,7 @@ impl Reducible for RetryState {
 
 
 #[function_component(LocalPracticeSessionPage)]
-pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
+pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     let cap_local_storage = use_local_storage();
     let cap_database_service = use_database_service();
     let storage = cap_local_storage.clone();

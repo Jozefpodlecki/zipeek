@@ -3,13 +3,13 @@ use yew::prelude::*;
 use crate::appearance::manager::Density;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct DensitySelectorProps {
+pub struct DensitySelectorProps {
     pub density: Density,
     pub on_select: Callback<Density>,
 }
 
 #[function_component(DensitySelector)]
-pub(super) fn density_selector(props: &DensitySelectorProps) -> Html {
+pub fn density_selector(props: &DensitySelectorProps) -> Html {
     html! {
         <div role="group" aria-label="Page layout density" class="flex rounded-xl border border-line bg-surface p-1">
             {for Density::ALL.into_iter().map(|density| {

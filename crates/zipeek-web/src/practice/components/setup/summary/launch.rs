@@ -14,7 +14,7 @@ pub struct LaunchProps {
 
 
 #[function_component(PracticeLaunchNotice)]
-pub(super) fn practice_launch_notice(props: &LaunchProps) -> Html {
+pub fn practice_launch_notice(props: &LaunchProps) -> Html {
     if props.can_start && !props.start_failed {
         return Html::default();
     }

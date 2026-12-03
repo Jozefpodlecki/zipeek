@@ -23,7 +23,7 @@ enum Operation {
 }
 
 #[function_component(PersonalLearningHistoryPanel)]
-pub(super) fn personal_learning_history_panel() -> Html {
+pub fn personal_learning_history_panel() -> Html {
     let cap_document = use_browser_document();
     let cap_local_storage = use_local_storage();
     let cap_database_service = use_database_service();

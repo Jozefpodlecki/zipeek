@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use zipeek_core::{HskSystem, WordId};
 use crate::platform::database::queries::exclude;
 
-pub(super) const CHARACTER_PINYIN: &str = r#"
+pub const CHARACTER_PINYIN: &str = r#"
 SELECT
     character,
     traditional,
@@ -13,7 +13,7 @@ WHERE character = ?
 ORDER BY pinyin_numeric
 "#;
 
-pub(super) const WORD_RELATIONS: &str = r#"
+pub const WORD_RELATIONS: &str = r#"
 SELECT DISTINCT
     r.kind AS relation_type,
     target.simplified AS target_simplified,
@@ -24,7 +24,7 @@ WHERE r.entry_id = ?
 ORDER BY relation_type, target_simplified
 "#;
 
-pub(super) const WORD_CATEGORIES: &str = r#"
+pub const WORD_CATEGORIES: &str = r#"
 SELECT DISTINCT
     c.label AS category
 FROM lexical_senses AS s
@@ -34,14 +34,14 @@ WHERE s.entry_id = ?
 ORDER BY c.label
 "#;
 
-pub(super) const WORD_BY_ID: &str = r#"
+pub const WORD_BY_ID: &str = r#"
 SELECT *
 FROM lexical_entries
 WHERE id = ?
 ORDER BY id ASC
 "#;
 
-pub(super) const LOOKUP_HANZI: &str = r#"
+pub const LOOKUP_HANZI: &str = r#"
 SELECT w.*
 FROM lexical_entries AS w
 WHERE EXISTS (
@@ -53,7 +53,7 @@ WHERE EXISTS (
 ORDER BY w.id ASC
 "#;
 
-pub(super) const LOOKUP_PINYIN: &str = r#"
+pub const LOOKUP_PINYIN: &str = r#"
 SELECT *
 FROM lexical_entries
 WHERE pinyin = ? OR pinyin_numeric = ?
@@ -72,7 +72,7 @@ FROM lexical_entries
 WHERE (hsk2_level IS NOT NULL OR hsk3_level IS NOT NULL)
 "#;
 
-pub(super) fn character_readings(placeholders: &str) -> String {
+pub fn character_readings(placeholders: &str) -> String {
     format!(r#"
 SELECT
     character,
@@ -84,7 +84,7 @@ ORDER BY character, pinyin_numeric
 "#)
 }
 
-pub(super) fn word_readings(placeholders: &str) -> String {
+pub fn word_readings(placeholders: &str) -> String {
     format!(r#"
 SELECT DISTINCT
     simplified,
@@ -96,7 +96,7 @@ ORDER BY simplified, pinyin_numeric
 "#)
 }
 
-pub(super) fn display_definition(sense_text: &str) -> String {
+pub fn display_definition(sense_text: &str) -> String {
     format!(r#"
 SELECT string_agg(definition, '|' ORDER BY sense_order) AS definition
 FROM ({sense_text}) AS d
@@ -104,7 +104,7 @@ WHERE entry_id = ?
 "#)
 }
 
-pub(super) fn translation_words(system: HskSystem) -> String {
+pub fn translation_words(system: HskSystem) -> String {
     let column = hsk_column(system);
     format!(r#"
 SELECT *
@@ -116,7 +116,7 @@ LIMIT 512
 "#)
 }
 
-pub(super) fn words_by_ids(placeholders: &str) -> String {
+pub fn words_by_ids(placeholders: &str) -> String {
     format!(r#"
 SELECT *
 FROM lexical_entries
@@ -125,7 +125,7 @@ ORDER BY id ASC
 "#)
 }
 
-pub(super) fn words_by_simplified(placeholders: &str) -> String {
+pub fn words_by_simplified(placeholders: &str) -> String {
     format!(r#"
 SELECT *
 FROM lexical_entries
@@ -134,7 +134,7 @@ ORDER BY id ASC
 "#)
 }
 
-pub(super) fn game_words(system: HskSystem) -> String {
+pub fn game_words(system: HskSystem) -> String {
     let column = hsk_column(system);
     format!(r#"
 SELECT w.*
@@ -152,14 +152,14 @@ fn hsk_column(system: HskSystem) -> &'static str {
     }
 }
 
-pub(super) fn count_words(exclusions: &BTreeSet<WordId>) -> (String, Vec<Value>) {
+pub fn count_words(exclusions: &BTreeSet<WordId>) -> (String, Vec<Value>) {
     let mut sql = HSK_COUNT.to_owned();
     let mut parameters = Vec::new();
     exclude(&mut sql, &mut parameters, exclusions);
     (sql, parameters)
 }
 
-pub(super) fn word_at_offset(
+pub fn word_at_offset(
     offset: u32,
     exclusions: &BTreeSet<WordId>,
 ) -> (String, Vec<Value>) {
@@ -171,7 +171,7 @@ pub(super) fn word_at_offset(
     (sql, parameters)
 }
 
-pub(super) const AMBIENT_VOCABULARY: &str = r#"
+pub const AMBIENT_VOCABULARY: &str = r#"
 SELECT simplified
 FROM (
     SELECT DISTINCT simplified

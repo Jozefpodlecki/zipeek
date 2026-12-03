@@ -44,7 +44,7 @@ pub struct ResumableListeningChoiceProps {
 }
 
 #[function_component(ResumableListeningChoice)]
-pub(super) fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html {
+pub fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html {
     let word_queries = use_word_query_service();
     let cap_preferences = use_preferences_service();
     let cap_speech = use_speech_service();

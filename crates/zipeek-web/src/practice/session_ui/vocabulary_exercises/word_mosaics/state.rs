@@ -6,7 +6,7 @@ use std::{
 use yew::prelude::*;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct MosaicState {
+pub struct MosaicState {
     pub(super) selected: Option<usize>,
     pub(super) matched: BTreeSet<usize>,
     pub(super) feedback: String,
@@ -14,7 +14,7 @@ pub(super) struct MosaicState {
     pub(super) pair_mistakes: BTreeMap<usize, u32>,
 }
 
-pub(super) enum MosaicAction {
+pub enum MosaicAction {
     Reset,
     Select {
         index: usize,

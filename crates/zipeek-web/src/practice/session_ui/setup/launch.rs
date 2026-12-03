@@ -11,7 +11,7 @@ use crate::practice::state::setup_flow::PracticeSetupFlow;
 use crate::practice::session_controller::{SessionController, SessionLaunchRequest};
 use crate::word_sets::UserWordSet;
 
-pub(super) struct LaunchRequest {
+pub struct LaunchRequest {
     pub controller: SessionController,
     pub on_session_ready: Callback<String>,
     pub launching: UseStateHandle<bool>,
@@ -25,7 +25,7 @@ pub(super) struct LaunchRequest {
     pub flow: UseReducerHandle<PracticeSetupFlow>,
 }
 
-pub(super) fn start(request: LaunchRequest) -> Callback<MouseEvent> {
+pub fn start(request: LaunchRequest) -> Callback<MouseEvent> {
     let LaunchRequest {
         controller,
         on_session_ready,

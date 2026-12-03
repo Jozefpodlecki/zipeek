@@ -1,3 +1,4 @@
+use crate::platform::database::hooks::use_word_query_service;
 use crate::platform::browser::use_browser_window;
 use crate::settings::use_preferences_service;
 use super::canvas_input::{canvas_pointer_handlers, use_writing_canvas};
@@ -44,7 +45,7 @@ pub struct HanziWritingProps {
 
 #[function_component(HanziWriting)]
 pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
-    let queries = crate::platform::database::hooks::use_word_query_service();
+    let queries = use_word_query_service();
     let cap_preferences = use_preferences_service();
     let cap_window = use_browser_window();
     let appearance = use_appearance();

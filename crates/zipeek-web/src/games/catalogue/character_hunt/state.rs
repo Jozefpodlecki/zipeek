@@ -6,7 +6,7 @@ use zipeek_exercises::character_hunt::{
 };
 
 #[derive(Clone, PartialEq)]
-pub(super) struct HuntState {
+pub struct HuntState {
     pub candidates: Rc<Vec<Candidate>>,
     pub difficulty: Difficulty,
     pub total_rounds: Option<u16>,
@@ -20,7 +20,7 @@ pub(super) struct HuntState {
     pub stats: HuntSessionStats,
 }
 
-pub(super) enum HuntAction {
+pub enum HuntAction {
     Tap(usize),
     ShowHint,
     ClearHint,
@@ -185,10 +185,10 @@ impl Reducible for HuntState {
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct HuntSessionContext(pub UseReducerHandle<HuntState>, pub Option<Callback<()>>);
+pub struct HuntSessionContext(pub UseReducerHandle<HuntState>, pub Option<Callback<()>>);
 
 
 #[hook]
-pub(super) fn use_hunt_session() -> HuntSessionContext {
+pub fn use_hunt_session() -> HuntSessionContext {
     use_context::<HuntSessionContext>().expect("HuntSession must wrap Character Hunt consumers")
 }

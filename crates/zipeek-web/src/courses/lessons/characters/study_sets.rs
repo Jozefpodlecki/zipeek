@@ -3,7 +3,7 @@ use crate::character_sets::StudyItem;
 use crate::character_sets::StudyKind;
 use crate::platform::database::queries::CharacterRegionPage;
 
-pub(super) fn character_set(region: usize, page: usize, data: &CharacterRegionPage) -> Option<CharacterStudySet> {
+pub fn character_set(region: usize, page: usize, data: &CharacterRegionPage) -> Option<CharacterStudySet> {
     if data.characters.is_empty() {
         return None;
     }
@@ -23,7 +23,7 @@ pub(super) fn character_set(region: usize, page: usize, data: &CharacterRegionPa
     })
 }
 
-pub(super) fn radical_set(region: usize, data: &CharacterRegionPage) -> Option<CharacterStudySet> {
+pub fn radical_set(region: usize, data: &CharacterRegionPage) -> Option<CharacterStudySet> {
     if data.radicals.is_empty() {
         return None;
     }

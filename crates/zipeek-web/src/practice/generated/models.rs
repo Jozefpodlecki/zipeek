@@ -48,7 +48,7 @@ pub enum GeneratedInstance {
 }
 
 #[derive(Debug, Error)]
-pub(super) enum GeneratedInstanceError {
+pub enum GeneratedInstanceError {
     #[error("Generated exercise exceeds the storage limit")]
     TooLarge,
     #[error("Generated exercise has an invalid structure")]

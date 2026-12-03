@@ -5,7 +5,7 @@ use crate::practice::session_ui::vocabulary_exercises::VocabularyExercisePage;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 
-pub(super) struct VocabularyDefinition;
+pub struct VocabularyDefinition;
 
 impl ExerciseDefinition for VocabularyDefinition {
     fn ids(&self) -> &'static [&'static str] {

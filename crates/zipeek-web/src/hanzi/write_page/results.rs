@@ -19,7 +19,7 @@ pub struct VocabularyResultsProps {
     pub on_open: Callback<MouseEvent>,
 }
 
-pub(super) fn visible_words(
+pub fn visible_words(
     results: &Option<Result<Vec<Word>, String>>,
     mode: VocabularyMode,
     query: &str,

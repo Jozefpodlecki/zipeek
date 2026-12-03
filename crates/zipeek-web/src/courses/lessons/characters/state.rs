@@ -7,20 +7,20 @@ use crate::platform::database::queries::CharacterRegionPage;
 use crate::platform::database::queries::REGION_COUNT;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct RequestKey {
+pub struct RequestKey {
     pub region: usize,
     pub page: usize,
 }
 
 #[derive(Clone, PartialEq, Eq)]
-pub(super) enum RegionLoad {
+pub enum RegionLoad {
     Loading,
     Failed { key: RequestKey, message: String },
     Ready { key: RequestKey, data: CharacterRegionPage },
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct CharactersState {
+pub struct CharactersState {
     pub region: usize,
     pub page: usize,
     pub load: RegionLoad,
@@ -28,7 +28,7 @@ pub(super) struct CharactersState {
     pub feedback: Option<String>,
 }
 
-pub(super) enum Action {
+pub enum Action {
     SelectRegion(usize),
     SelectPage(usize),
     BeginLoad(RequestKey),

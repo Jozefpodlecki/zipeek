@@ -4,13 +4,13 @@ use zipeek_exercises::image_questions::ImageVocabularyOptions;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct Props {
+pub struct Props {
     pub options: ImageVocabularyOptions,
     pub on_action: Callback<PracticeSetupAction>,
 }
 
 #[function_component(ImageSettings)]
-pub(super) fn image_settings(props: &Props) -> Html {
+pub fn image_settings(props: &Props) -> Html {
     let on_change = props.on_action.reform(PracticeSetupAction::SetImageCorrectCount);
     html! {
         <ConfigPanel marker={PanelMarker::Image}>

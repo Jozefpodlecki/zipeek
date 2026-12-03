@@ -10,12 +10,12 @@ use yew::prelude::*;
 use super::personal_storage_categories::CATEGORIES;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct DeletionPanelProps {
+pub struct DeletionPanelProps {
     pub message: UseStateHandle<String>,
 }
 
 #[function_component(DeletionPanel)]
-pub(super) fn deletion_panel(props: &DeletionPanelProps) -> Html {
+pub fn deletion_panel(props: &DeletionPanelProps) -> Html {
     let cap_document = use_browser_document();
     let cap_local_storage = use_local_storage();
     let cap_navigator = use_browser_navigator();

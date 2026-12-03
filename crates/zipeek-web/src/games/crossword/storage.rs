@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use zipeek_exercises::crossword::{Crossword, CrosswordWord, Placement};
 use zipeek_exercises::practice_draft::HskBand;
 
-pub(super) fn load_rotation(storage: &Storage) -> CrosswordRotation {
+pub fn load_rotation(storage: &Storage) -> CrosswordRotation {
     match storage.get_item(HISTORY_KEY) {
         Ok(Some(raw)) if raw.len() > 65_536 => {
             log::warn!("Crossword rotation history exceeds the permitted size");
@@ -25,7 +25,7 @@ pub(super) fn load_rotation(storage: &Storage) -> CrosswordRotation {
     }
 }
 
-pub(super) fn record_rotation(storage: &Storage, session_id: &str, game: &Crossword) {
+pub fn record_rotation(storage: &Storage, session_id: &str, game: &Crossword) {
     if !valid_session_id(session_id) {
         return;
     }
@@ -80,7 +80,7 @@ fn key(session_id: &str) -> String {
     format!("{KEY_PREFIX}{session_id}")
 }
 
-pub(super) fn save(
+pub fn save(
     storage: &Storage,
     session_id: &str,
     game: &Crossword,
@@ -125,7 +125,7 @@ pub(super) fn save(
     }
 }
 
-pub(super) fn load(
+pub fn load(
     storage: &Storage,
     session_id: &str,
 ) -> Option<(Crossword, Vec<HskBand>)> {
@@ -175,7 +175,7 @@ pub(super) fn load(
     game.solution_is_consistent().then_some((game, bands))
 }
 
-pub(super) fn seed_from_session_id(id: &str) -> u64 {
+pub fn seed_from_session_id(id: &str) -> u64 {
     let mut hash = 0xcbf29ce484222325u64;
     for byte in id.bytes() {
         hash = (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3);
@@ -183,7 +183,7 @@ pub(super) fn seed_from_session_id(id: &str) -> u64 {
     hash
 }
 
-pub(super) fn session_id_from_query(query_id: Option<&str>) -> Option<String> {
+pub fn session_id_from_query(query_id: Option<&str>) -> Option<String> {
     query_id
         .filter(|id| valid_session_id(id))
         .map(str::to_owned)
@@ -200,7 +200,7 @@ fn valid_session_id(value: &str) -> bool {
         })
 }
 
-pub(super) fn new_session_id() -> String {
+pub fn new_session_id() -> String {
     let mut bytes = [0u8; 16];
     if getrandom::fill(&mut bytes).is_err() {
         log::warn!("Secure randomness unavailable for crossword session ID");
@@ -229,7 +229,7 @@ pub(super) fn new_session_id() -> String {
     )
 }
 
-pub(super) fn update_url(window: &Window, session_id: &str) {
+pub fn update_url(window: &Window, session_id: &str) {
     if !valid_session_id(session_id) {
         return;
     }

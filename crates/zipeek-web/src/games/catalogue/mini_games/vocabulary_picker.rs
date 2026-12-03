@@ -2,13 +2,13 @@ use crate::word_sets::UserWordSet;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct VocabularyPickerProps {
+pub struct VocabularyPickerProps {
     pub path: &'static str,
     pub sets: Vec<UserWordSet>,
 }
 
 #[function_component(VocabularyPicker)]
-pub(super) fn vocabulary_picker(props: &VocabularyPickerProps) -> Html {
+pub fn vocabulary_picker(props: &VocabularyPickerProps) -> Html {
     html! {
         <nav aria-label="Game vocabulary" class="grid gap-3 rounded-xl border border-line bg-raised p-4 sm:grid-cols-2">
             <a class="flex min-h-11 items-center justify-center rounded-lg border border-line bg-surface px-4 py-2 font-semibold hover:border-accent sm:col-span-2" href={format!("#{}", props.path)}>{"Starter"}</a>

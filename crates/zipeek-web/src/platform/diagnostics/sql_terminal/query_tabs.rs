@@ -4,7 +4,7 @@ use yew_icons::{Icon, IconData};
 use super::state::{QueryResult, QueryTab};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct QueryTabsProps {
+pub struct QueryTabsProps {
     pub tabs: Vec<QueryTab>,
     pub selected: u64,
     pub on_new: Callback<()>,
@@ -13,7 +13,7 @@ pub(super) struct QueryTabsProps {
 }
 
 #[function_component(QueryTabs)]
-pub(super) fn query_tabs(props: &QueryTabsProps) -> Html {
+pub fn query_tabs(props: &QueryTabsProps) -> Html {
     let on_new = {
         let callback = props.on_new.clone();
         Callback::from(move |_: MouseEvent| callback.emit(()))

@@ -35,7 +35,7 @@ impl Drop for RealtimeRequest {
 }
 
 impl AiRuntime {
-    pub(super) async fn complete_realtime_translation(
+    pub async fn complete_realtime_translation(
         &self,
         endpoint: &str,
         messages: Vec<serde_json::Value>,

@@ -4,7 +4,7 @@ use yew::prelude::*;
 use zipeek_services::process::ServiceStatus;
 
 #[derive(Clone)]
-pub(super) struct MonitorState {
+pub struct MonitorState {
     pub status: Option<ServiceStatus>,
     pub availability: ServiceAvailability,
     pub error: Option<String>,
@@ -26,7 +26,7 @@ impl Default for MonitorState {
     }
 }
 
-pub(super) enum MonitorAction {
+pub enum MonitorAction {
     Refresh,
     Checking,
     NativeStatus(Result<ServiceStatus, String>),

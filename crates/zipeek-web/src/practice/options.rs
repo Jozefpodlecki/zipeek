@@ -6,7 +6,7 @@ use zipeek_exercises::sentence_transformation::AnswerMode;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum AnswerPolicy {
+pub enum AnswerPolicy {
     #[default]
     Advance,
     RetryUntilCorrect,
@@ -14,7 +14,7 @@ pub(super) enum AnswerPolicy {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum AudioPreference {
+pub enum AudioPreference {
     #[default]
     Hidden,
     Manual,
@@ -22,7 +22,7 @@ pub(super) enum AudioPreference {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct CharacterBuilderOptions {
+pub struct CharacterBuilderOptions {
     pub answer_policy: AnswerPolicy,
     pub audio: AudioPreference,
     #[serde(default)]
@@ -31,7 +31,7 @@ pub(super) struct CharacterBuilderOptions {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct SentenceBuilderOptions {
+pub struct SentenceBuilderOptions {
     pub automatic_check: bool,
     pub retry_incorrect: bool,
 }
@@ -47,7 +47,7 @@ impl Default for SentenceBuilderOptions {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum TypedAnswerKind {
+pub enum TypedAnswerKind {
     #[default]
     Pinyin,
     Hanzi,
@@ -77,7 +77,7 @@ impl TypedAnswerKind {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum TypePromptKind {
+pub enum TypePromptKind {
     #[default]
     Hanzi,
     Pinyin,
@@ -104,7 +104,7 @@ impl TypePromptKind {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct TypeExerciseOptions {
+pub struct TypeExerciseOptions {
     pub answer_policy: AnswerPolicy,
     pub show_hint: bool,
     pub prompt_kind: TypePromptKind,
@@ -155,7 +155,7 @@ impl TypeExerciseOptions {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
-pub(super) struct SentenceTransformationOptions {
+pub struct SentenceTransformationOptions {
     pub patterns: super::grammar_selection::GrammarSelection,
     pub answer_mode: AnswerMode,
     pub show_pinyin: bool,
@@ -250,7 +250,7 @@ impl Default for WriteHanziOptions {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(super) enum ListeningHintVisibility {
+pub enum ListeningHintVisibility {
     Never,
     #[default]
     AfterAnswer,
@@ -265,7 +265,7 @@ impl ListeningHintVisibility {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct ListeningChoiceOptions {
+pub struct ListeningChoiceOptions {
     pub pinyin: ListeningHintVisibility,
     pub meaning: ListeningHintVisibility,
     pub autoplay: bool,
@@ -277,7 +277,7 @@ pub fn default_matching_pinyin() -> bool {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct PracticeExerciseOptions {
+pub struct PracticeExerciseOptions {
     #[serde(default)]
     pub build_hanzi: zipeek_exercises::build_hanzi::BuildHanziOptions,
     #[serde(default)]
@@ -313,7 +313,7 @@ pub(super) struct PracticeExerciseOptions {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum VocabularyExerciseOptions {
+pub enum VocabularyExerciseOptions {
     CharacterBuilder(CharacterBuilderOptions),
     TypeExercise(TypeExerciseOptions),
     WordMosaics(MosaicOptions),
@@ -405,7 +405,7 @@ impl VocabularyExerciseOptions {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct MosaicOptions {
+pub struct MosaicOptions {
     pub pairs: u8,
     pub length: u8,
     pub pinyin: bool,

@@ -8,12 +8,12 @@ use gloo::{net::http::Request, timers::callback::Timeout};
 const TIMEOUT_MS: u32 = 5_000;
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) enum ProbeError {
+pub enum ProbeError {
     Unreachable,
     Failed(String),
 }
 
-pub(super) fn health_url(service: &str, endpoint: &str) -> Result<String, ProbeError> {
+pub fn health_url(service: &str, endpoint: &str) -> Result<String, ProbeError> {
     let endpoint = endpoint.trim().trim_end_matches('/');
     if !(endpoint.starts_with("http://") || endpoint.starts_with("https://"))
         || endpoint.chars().any(char::is_whitespace)
@@ -52,7 +52,7 @@ pub async fn with_timeout<T>(
     result
 }
 
-pub(super) async fn check(service: &str, endpoint: &str) -> Result<(), ProbeError> {
+pub async fn check(service: &str, endpoint: &str) -> Result<(), ProbeError> {
     let url = health_url(service, endpoint)?;
     match with_timeout(async {
         Request::get(&url)

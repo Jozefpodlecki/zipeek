@@ -13,7 +13,7 @@ use crate::practice::history as practice_history;
 use crate::practice::history::CompletionDisposition;
 
 #[hook]
-pub(super) fn use_history_finalization(
+pub fn use_history_finalization(
     session: UseReducerHandle<SessionState>,
     retry: u32,
     storage: Storage,

@@ -23,7 +23,7 @@ impl AiRuntime {
         }
     }
 
-    pub(super) async fn native_or_web_complete<M: serde::Serialize>(
+    pub async fn native_or_web_complete<M: serde::Serialize>(
         &self,
         endpoint: &str,
         model: &str,
@@ -249,7 +249,7 @@ impl AiRuntime {
     }
 }
 
-pub(super) fn structured_request_rejected(error: &str) -> bool {
+pub fn structured_request_rejected(error: &str) -> bool {
     error.contains("HTTP 400") || error.contains("HTTP 422")
 }
 

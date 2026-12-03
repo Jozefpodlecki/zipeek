@@ -5,7 +5,7 @@ use super::{BoundaryWordHints, WordBankPresentation};
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct AvailableTilesProps {
+pub struct AvailableTilesProps {
     pub words: Vec<String>,
     pub pinyin: Vec<String>,
     pub transformation: bool,
@@ -22,7 +22,7 @@ pub(super) struct AvailableTilesProps {
 }
 
 #[function_component(AvailableTiles)]
-pub(super) fn available_tiles(props: &AvailableTilesProps) -> Html {
+pub fn available_tiles(props: &AvailableTilesProps) -> Html {
     let dragging = props.dragging.clone();
     let cap_preferences = use_preferences_service();
     let size_class = if props.exercise_sizing && props.target_language == "zh" { cap_preferences.read().exercise_typography().tile() } else { classes!("text-base") };

@@ -6,7 +6,7 @@ use crate::platform::performance_clock::use_performance_clock;
 use super::state::{Action, NotificationId, NotificationLifetime, Phase};
 
 #[hook]
-pub(super) fn use_notification_timer(
+pub fn use_notification_timer(
     id: NotificationId,
     phase: Phase,
     lifetime: NotificationLifetime,

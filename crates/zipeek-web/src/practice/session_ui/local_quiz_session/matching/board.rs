@@ -10,14 +10,14 @@ use yew::prelude::*;
 use zipeek_browser::local_speech;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct MatchingBoardProps {
+pub struct MatchingBoardProps {
     pub matching: MatchingProps,
     pub active_audio: UseStateHandle<Option<i32>>,
     pub playback_progress: UseStateHandle<f64>,
 }
 
 #[function_component(MatchingBoard)]
-pub(super) fn matching_board(board: &MatchingBoardProps) -> Html {
+pub fn matching_board(board: &MatchingBoardProps) -> Html {
     let cap_preferences = use_preferences_service();
     let cap_speech = use_speech_service();
     let typography = cap_preferences.read().exercise_typography();

@@ -1,3 +1,5 @@
+use crate::platform::database::queries::WordQueryService;
+use crate::practice::grammar_selection::GrammarSelection;
 use super::error::GenerationTrace;
 use zipeek_ai_protocol::structured_schema::sentence_transformation;
 use zipeek_exercises::sentence_transformation::GeneratedTransformation;
@@ -5,15 +7,15 @@ use zipeek_exercises::sentence_transformation::GeneratedTransformation;
 use crate::platform::ai::AiRuntime;
 use super::super::GeneratedInstance;
 
-pub(super) async fn generate(
+pub async fn generate(
     ai: &AiRuntime,
     url: &str,
     model: &str,
     vocabulary: &[String],
     vocabulary_metadata: &[serde_json::Value],
     seed: u64,
-    patterns: crate::practice::grammar_selection::GrammarSelection,
-    queries: &crate::platform::database::queries::WordQueryService,
+    patterns: GrammarSelection,
+    queries: &WordQueryService,
     trace: &mut GenerationTrace,
 ) -> Result<GeneratedInstance, String> {
     let catalogue = queries.grammar_catalogue().await.map_err(|error| error.to_string())?;

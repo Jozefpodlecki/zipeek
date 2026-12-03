@@ -10,7 +10,7 @@ fn side_name(side: CloudSide) -> &'static str {
     }
 }
 
-pub(super) fn celebrate(root: &HtmlElement, first: (CloudSide, i32), second: (CloudSide, i32)) {
+pub fn celebrate(root: &HtmlElement, first: (CloudSide, i32), second: (CloudSide, i32)) {
     let Some(parent) = root.owner_document().and_then(|doc| doc.body()) else {
         return;
     };

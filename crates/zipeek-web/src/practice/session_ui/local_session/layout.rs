@@ -7,7 +7,7 @@ use crate::practice::session_store::PracticeSessionError;
 use super::super::creature_progress::CreatureProgress;
 use super::{ambient::PracticeAmbientVocabulary, frame::ExerciseFrame, transition::ExerciseTransition};
 
-pub(super) fn render_session_layout(
+pub fn render_session_layout(
     snapshot: &Option<Result<PracticeSession, PracticeSessionError>>,
     progress: Option<(usize, usize, bool)>,
     content: Html,

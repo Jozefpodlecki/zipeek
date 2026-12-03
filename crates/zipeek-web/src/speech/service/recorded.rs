@@ -12,7 +12,7 @@ use super::{audio_index::AudioIndex, state::SpeechState};
 type Cached<T> = Rc<RefCell<Option<Shared<LocalBoxFuture<'static, Result<Rc<T>, String>>>>>>;
 
 #[derive(Clone)]
-pub(super) struct RecordedSpeechService {
+pub struct RecordedSpeechService {
     window: Window,
     index: Cached<AudioIndex>,
     archive: Cached<Blob>,
@@ -24,9 +24,9 @@ impl RecordedSpeechService {
         Self { window: window.clone(), index: Default::default(), archive: Default::default(), player: RecordedAudioPlayer::default() }
     }
 
-    pub(super) fn cancel(&self) { self.player.cancel(); }
+    pub fn cancel(&self) { self.player.cancel(); }
 
-    pub(super) fn clear_failed_loads(&self) {
+    pub fn clear_failed_loads(&self) {
         clear_failed(&self.index);
         clear_failed(&self.archive);
     }
@@ -65,7 +65,7 @@ impl RecordedSpeechService {
         }).await
     }
 
-    pub(super) async fn play(&self, text: &str, reading: Option<&str>, request_id: u64, state: &SpeechState) -> Result<bool, String> {
+    pub async fn play(&self, text: &str, reading: Option<&str>, request_id: u64, state: &SpeechState) -> Result<bool, String> {
         let index = self.load_index().await?;
         if !state.is_current(request_id) { return Ok(false); }
         let Some(clips) = index.clips(text, reading) else { return Ok(false); };

@@ -1,3 +1,5 @@
+use crate::practice::options::AuthoredOptions;
+use crate::settings::use_preferences_service;
 use std::rc::Rc;
 
 use yew::prelude::*;
@@ -15,7 +17,7 @@ use crate::practice::session_store::ExerciseVerdict;
 #[derive(Properties, PartialEq)]
 pub struct SpotMistakeProps {
     pub seed: u64,
-    pub options: crate::practice::options::AuthoredOptions,
+    pub options: AuthoredOptions,
     pub on_completed: Callback<()>,
     #[prop_or_default]
     pub on_assessed: Option<Callback<ExerciseAssessment>>,
@@ -62,7 +64,7 @@ impl Reducible for SpotAnswer {
 
 #[function_component(SpotMistake)]
 pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
-    let typography = crate::settings::use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().read().exercise_typography();
     let prompt: &'static MistakePrompt =
         &spot_mistake::PROMPTS[props.seed as usize % spot_mistake::PROMPTS.len()];
     let answer = use_reducer(SpotAnswer::default);

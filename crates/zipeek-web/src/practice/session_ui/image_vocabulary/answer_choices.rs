@@ -6,7 +6,7 @@ use zipeek_exercises::image_questions::{ImageQuestion, ImageQuestionMode};
 use crate::practice::components::image_answer_grid::ImageAnswerGrid;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct Props {
+pub struct Props {
     pub question: ImageQuestion,
     pub selected: BTreeSet<i32>,
     pub checked: bool,
@@ -14,7 +14,7 @@ pub(super) struct Props {
 }
 
 #[function_component(AnswerChoices)]
-pub(super) fn answer_choices(props: &Props) -> Html {
+pub fn answer_choices(props: &Props) -> Html {
     let columns = match props.question.mode {
         ImageQuestionMode::Grid(options) => options.grid_size,
         ImageQuestionMode::OneOfThree | ImageQuestionMode::SelectAll => 3,

@@ -1,10 +1,9 @@
-use crate::word_sets::UserWordSet;
-use crate::word_sets::WordSetId;
+use crate::word_sets::{UserWordSet, WordSetId};
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct WordSetPickerProps {
+pub struct WordSetPickerProps {
     pub sets: Vec<UserWordSet>,
     pub selected: Option<WordSetId>,
     pub on_select: Callback<WordSetId>,
@@ -19,7 +18,7 @@ fn matching_word_sets<'a>(sets: &'a [UserWordSet], query: &str) -> Vec<&'a UserW
 }
 
 #[function_component(WordSetPicker)]
-pub(super) fn word_set_picker(props: &WordSetPickerProps) -> Html {
+pub fn word_set_picker(props: &WordSetPickerProps) -> Html {
     let query = use_state(String::new);
     let open = use_state(|| false);
     let highlighted = use_state(|| 0usize);

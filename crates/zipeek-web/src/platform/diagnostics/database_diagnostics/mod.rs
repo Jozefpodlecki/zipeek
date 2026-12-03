@@ -25,7 +25,7 @@ struct DictionaryMetadata {
 }
 
 #[function_component(DatabaseDiagnostics)]
-pub(super) fn database_diagnostics() -> Html {
+pub fn database_diagnostics() -> Html {
     let debug_queries = use_database_debug_service();
     let cap_document = use_browser_document();
     let cap_is_desktop = use_is_desktop();

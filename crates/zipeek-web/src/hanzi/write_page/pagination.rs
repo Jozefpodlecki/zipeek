@@ -33,14 +33,14 @@ impl PageAction {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct PaginationProps {
+pub struct PaginationProps {
     pub page: usize,
     pub page_count: usize,
     pub on_change: Callback<usize>,
 }
 
 #[function_component(PaginationControls)]
-pub(super) fn pagination_controls(props: &PaginationProps) -> Html {
+pub fn pagination_controls(props: &PaginationProps) -> Html {
     if props.page_count <= 1 {
         return Html::default();
     }

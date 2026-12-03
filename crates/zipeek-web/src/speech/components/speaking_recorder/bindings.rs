@@ -2,7 +2,7 @@ use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use web_sys::Window;
 use zipeek_browser::microphone::MicrophoneRecorder;
 
-pub(super) struct RecorderBindings {
+pub struct RecorderBindings {
     recorder: MicrophoneRecorder,
     _levels: Closure<dyn FnMut(JsValue)>,
     _status: Closure<dyn FnMut(JsValue)>,
@@ -34,19 +34,19 @@ impl RecorderBindings {
         }
     }
 
-    pub(super) fn start(&self) {
+    pub fn start(&self) {
         self.recorder.start();
     }
 
-    pub(super) fn stop(&self) {
+    pub fn stop(&self) {
         self.recorder.stop();
     }
 
-    pub(super) fn discard(&self) {
+    pub fn discard(&self) {
         self.recorder.discard();
     }
 
-    pub(super) fn dispose(&self) {
+    pub fn dispose(&self) {
         self.recorder.dispose();
     }
 }

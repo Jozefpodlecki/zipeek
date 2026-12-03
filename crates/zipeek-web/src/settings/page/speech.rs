@@ -64,7 +64,7 @@ fn speech_activity() -> Html {
 
 
 #[function_component(SpeechSettings)]
-pub(super) fn speech_settings() -> Html {
+pub fn speech_settings() -> Html {
     let cap_is_desktop = use_is_desktop();
     let tab = use_state(|| SpeechTab::Provider);
     let SpeechSettingsController {

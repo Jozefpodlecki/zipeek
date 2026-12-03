@@ -5,7 +5,7 @@ use std::cell::Cell;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlElement;
 
-pub(super) struct CloudDom {
+pub struct CloudDom {
     arena: HtmlElement,
     tiles: Vec<(CloudId, HtmlElement, Cell<i32>)>,
     arena_width: Cell<i32>,

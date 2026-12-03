@@ -40,7 +40,7 @@ impl PartialEq for RegionMapProps {
     }
 }
 
-pub(super) fn eligible_parent_regions(map: &GeoDataset) -> Vec<&MapRegion> {
+pub fn eligible_parent_regions(map: &GeoDataset) -> Vec<&MapRegion> {
     map.provinces()
         .into_iter()
         .filter(|province| !map.children_of(&province.id).is_empty())

@@ -21,7 +21,7 @@ fn clear_browser_session(session: &Rc<RefCell<Option<BrowserSpeechSession>>>) {
 }
 
 #[derive(Clone)]
-pub(super) struct BrowserSpeechService {
+pub struct BrowserSpeechService {
     synthesis: Option<SpeechSynthesis>,
     session: Rc<RefCell<Option<BrowserSpeechSession>>>,
 }
@@ -34,14 +34,14 @@ impl BrowserSpeechService {
         }
     }
 
-    pub(super) fn cancel(&self) {
+    pub fn cancel(&self) {
         clear_browser_session(&self.session);
         if let Some(synthesis) = &self.synthesis {
             synthesis.cancel();
         }
     }
 
-    pub(super) fn speak(
+    pub fn speak(
         &self,
         text: &str,
         language: &str,

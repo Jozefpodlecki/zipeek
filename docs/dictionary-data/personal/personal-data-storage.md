@@ -53,3 +53,5 @@ The Data subtab provides a checkpointed personal DuckDB download (64 MiB maximum
 ## Word Set storage
 
 Word Sets use localStorage while learning is disabled and the personal DuckDB while learning is enabled. The shared repository serializes transfer and mutation through a browser Web Lock, verifies destination records before switching the preference and removes the old copy only after transfer. A local recovery marker permits retry after interruption; conflicting snapshots are retained rather than merged silently. Backup operations follow the active provider. Exported personal DuckDB snapshots include its Word Sets. Progress-only wipe preserves collections.
+
+The personal database owns reusable `PrivateStorage` and `BrowserLockService` capabilities. Snapshot reading takes `&PrivateStorage`; file acquisition, size inspection and byte extraction belong to the storage wrappers. The isolated diagnostics probe uses the same locking abstraction and revision-independent identifiers. Native learning writes reuse `DatabaseSession::with_transaction`, preserving operation and rollback failures. These source changes require native and browser verification.

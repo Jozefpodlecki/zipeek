@@ -9,13 +9,13 @@ use super::table_explorer::TableExplorer;
 use super::table_preview::{TablePreviewGrid, TableStructure};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct InspectorViewProps {
+pub struct InspectorViewProps {
     pub(super) inspector: UseReducerHandle<InspectorState>,
     pub(super) workspace: UseReducerHandle<WorkspaceState>,
 }
 
 #[function_component(InspectorView)]
-pub(super) fn inspector_view(props: &InspectorViewProps) -> Html {
+pub fn inspector_view(props: &InspectorViewProps) -> Html {
     let inspector = &props.inspector;
     let workspace = &props.workspace;
 

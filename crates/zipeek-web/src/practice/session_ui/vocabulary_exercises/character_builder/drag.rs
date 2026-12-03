@@ -13,7 +13,7 @@ use crate::platform::performance_clock::PerformanceClock;
 use yew::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct PointerDrag {
+pub struct PointerDrag {
     pub tile: usize,
     pub start_x: i32,
     pub start_y: i32,
@@ -29,7 +29,7 @@ impl PointerDrag {
 }
 
 #[hook]
-pub(super) fn use_pointer_drag(
+pub fn use_pointer_drag(
     document: &Document,
     state: &UseReducerHandle<BuilderState>,
     pointer_drag: &Rc<RefCell<Option<PointerDrag>>>,

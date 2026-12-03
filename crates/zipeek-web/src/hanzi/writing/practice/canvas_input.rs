@@ -1,3 +1,5 @@
+use crate::appearance::Preset;
+use crate::appearance::Theme;
 use super::{
     super::canvas::normalized_pointer,
     controller::{WritingAction, WritingState},
@@ -6,14 +8,14 @@ use web_sys::{HtmlCanvasElement, PointerEvent};
 use super::super::canvas::paint;
 use yew::prelude::*;
 
-pub(super) struct CanvasPointerHandlers {
+pub struct CanvasPointerHandlers {
     pub down: Callback<PointerEvent>,
     pub move_pointer: Callback<PointerEvent>,
     pub up: Callback<PointerEvent>,
     pub cancel: Callback<PointerEvent>,
 }
 
-pub(super) fn canvas_pointer_handlers(
+pub fn canvas_pointer_handlers(
     canvas: NodeRef,
     state: UseReducerHandle<WritingState>,
     enabled: bool,
@@ -106,13 +108,13 @@ pub(super) fn canvas_pointer_handlers(
 }
 
 #[hook]
-pub(super) fn use_writing_canvas(
+pub fn use_writing_canvas(
     canvas: NodeRef,
     ink: zipeek_hanzi_writing::InkCapture,
     resize_epoch: u64,
     device_pixel_ratio: f64,
-    theme: crate::appearance::Theme,
-    preset: crate::appearance::Preset,
+    theme: Theme,
+    preset: Preset,
 ) {
     use_effect_with((ink, resize_epoch, device_pixel_ratio, theme, preset), move |(ink, _, dpr, _, _)| {
         if let Some(canvas) = canvas.cast::<HtmlCanvasElement>() {

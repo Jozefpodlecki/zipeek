@@ -2,7 +2,7 @@ use super::{ExerciseDefinition, ExerciseRenderContext};
 use crate::games::ResumableCharacterHunt;
 use yew::prelude::*;
 
-pub(super) struct CharacterHuntDefinition;
+pub struct CharacterHuntDefinition;
 
 impl ExerciseDefinition for CharacterHuntDefinition {
     fn ids(&self) -> &'static [&'static str] {

@@ -6,7 +6,7 @@ use crate::speech::record::state::RecordState;
 use crate::speech::record::state::TargetMode;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TargetSelectorProps {
+pub struct TargetSelectorProps {
     pub state: UseReducerHandle<RecordState>,
     pub on_mode: Callback<TargetMode>,
     pub on_sentence: Callback<InputEvent>,
@@ -15,7 +15,7 @@ pub(super) struct TargetSelectorProps {
 }
 
 #[function_component(TargetSelector)]
-pub(super) fn target_selector(props: &TargetSelectorProps) -> Html {
+pub fn target_selector(props: &TargetSelectorProps) -> Html {
     let state = &props.state;
     html! {
         <>

@@ -8,7 +8,7 @@ use crate::speech::record::state::RecordingStage;
 use zipeek_browser::local_speech;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct RecordingPanelProps {
+pub struct RecordingPanelProps {
     pub state: UseReducerHandle<RecordState>,
     pub microphone_waveform: Vec<f32>,
     pub recorded_waveform: Vec<f32>,
@@ -21,7 +21,7 @@ pub(super) struct RecordingPanelProps {
 }
 
 #[function_component(RecordingPanel)]
-pub(super) fn recording_panel(props: &RecordingPanelProps) -> Html {
+pub fn recording_panel(props: &RecordingPanelProps) -> Html {
     let state = &props.state;
     let active = state.playback == Playback::Recording;
     let progress = use_playback_progress(active);

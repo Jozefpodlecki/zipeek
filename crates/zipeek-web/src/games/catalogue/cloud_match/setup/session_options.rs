@@ -3,12 +3,12 @@ use yew::prelude::*;
 use zipeek_exercises::cloud_match::{GameLength, LifeLimit};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct SessionOptionsProps {
+pub struct SessionOptionsProps {
     pub setup: UseReducerHandle<CloudSetupState>,
 }
 
 #[function_component(SessionOptions)]
-pub(super) fn session_options(props: &SessionOptionsProps) -> Html {
+pub fn session_options(props: &SessionOptionsProps) -> Html {
     let setup = props.setup.clone();
     html! {
         <>

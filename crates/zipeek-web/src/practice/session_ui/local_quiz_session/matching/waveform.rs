@@ -3,14 +3,14 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct MatchingWaveformProps {
+pub struct MatchingWaveformProps {
     pub peaks: Vec<f32>,
     pub progress: f64,
     pub duration_seconds: f64,
 }
 
 #[function_component(MatchingWaveform)]
-pub(super) fn matching_waveform(props: &MatchingWaveformProps) -> Html {
+pub fn matching_waveform(props: &MatchingWaveformProps) -> Html {
     html! {
         <span class="flex w-full items-center justify-center gap-3" aria-hidden="true" data-audio-playback-progress={format!("{:.2}", props.progress)}>
             <Icon data={IconData::LUCIDE_PLAY} width="18" height="18" />

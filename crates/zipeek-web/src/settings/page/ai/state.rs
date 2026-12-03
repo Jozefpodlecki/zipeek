@@ -8,13 +8,13 @@ const LOCAL_URL: &str = "http://127.0.0.1:1430/v1/";
 const LM_STUDIO_URL: &str = "http://127.0.0.1:1234/v1/";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(super) enum AiProvider {
+pub enum AiProvider {
     Local,
     LmStudio,
 }
 
 #[derive(Clone)]
-pub(super) struct AiSettingsState {
+pub struct AiSettingsState {
     pub url: String,
     pub model: String,
     pub key: String,
@@ -28,7 +28,7 @@ pub(super) struct AiSettingsState {
     pub test_ok: Option<bool>,
 }
 
-pub(super) enum AiSettingsAction {
+pub enum AiSettingsAction {
     UrlChanged(String),
     ProviderChanged(AiProvider),
     ExternalProviderSelected(ai::AiConfiguration),
@@ -81,7 +81,7 @@ impl AiSettingsState {
         }
     }
 
-    pub(super) fn provider(&self) -> AiProvider {
+    pub fn provider(&self) -> AiProvider {
         if self.url == LOCAL_URL {
             AiProvider::Local
         } else {
@@ -89,7 +89,7 @@ impl AiSettingsState {
         }
     }
 
-    pub(super) fn test_busy(&self) -> bool {
+    pub fn test_busy(&self) -> bool {
         self.active_test.is_some()
     }
 

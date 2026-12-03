@@ -4,13 +4,13 @@ use yew_icons::IconData;
 use zipeek_services::file_export::ExportReceipt;
 
 const QUEUE_LIMIT: usize = 24;
-pub(super) const VISIBLE_LIMIT: usize = 4;
+pub const VISIBLE_LIMIT: usize = 4;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(super) struct NotificationId(u64);
+pub struct NotificationId(u64);
 
 impl NotificationId {
-    pub(super) fn key(self) -> u64 {
+    pub fn key(self) -> u64 {
         self.0
     }
 }
@@ -26,13 +26,13 @@ pub enum NotificationKind {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum NotificationLifetime {
+pub enum NotificationLifetime {
     Timed(u32),
     Persistent,
 }
 
 impl NotificationKind {
-    pub(super) fn icon(self) -> IconData {
+    pub fn icon(self) -> IconData {
         match self {
             Self::Success => IconData::LUCIDE_CHECK,
             Self::Information => IconData::LUCIDE_INFO,
@@ -98,26 +98,26 @@ impl Notification {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Phase {
+pub enum Phase {
     Entering,
     Visible,
     Exiting,
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct Entry {
+pub struct Entry {
     pub id: NotificationId,
     pub notification: Notification,
     pub phase: Phase,
 }
 
 #[derive(Clone, Default, PartialEq)]
-pub(super) struct NotificationState {
+pub struct NotificationState {
     sequence: u64,
     pub entries: Vec<Entry>,
 }
 
-pub(super) enum Action {
+pub enum Action {
     Publish(Notification),
     Show(NotificationId),
     Dismiss(NotificationId),

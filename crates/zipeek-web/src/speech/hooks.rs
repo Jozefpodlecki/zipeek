@@ -1,3 +1,4 @@
+use crate::speech::service::SpeechService;
 use crate::platform::service_hooks::use_is_desktop;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
@@ -80,6 +81,6 @@ pub fn use_stt_service() -> SpeechProviderHandle {
 }
 
 #[hook]
-pub fn use_speech_service() -> crate::speech::service::SpeechService {
-    use_context::<crate::speech::service::SpeechService>().expect("Application speech provider is required")
+pub fn use_speech_service() -> SpeechService {
+    use_context::<SpeechService>().expect("Application speech provider is required")
 }

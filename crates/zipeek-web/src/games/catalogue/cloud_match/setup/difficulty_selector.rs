@@ -3,12 +3,12 @@ use yew::prelude::*;
 use zipeek_exercises::cloud_match::Difficulty;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct DifficultySelectorProps {
+pub struct DifficultySelectorProps {
     pub setup: UseReducerHandle<CloudSetupState>,
 }
 
 #[function_component(DifficultySelector)]
-pub(super) fn difficulty_selector(props: &DifficultySelectorProps) -> Html {
+pub fn difficulty_selector(props: &DifficultySelectorProps) -> Html {
     let setup = props.setup.clone();
     html! {
         <div class="space-y-2">

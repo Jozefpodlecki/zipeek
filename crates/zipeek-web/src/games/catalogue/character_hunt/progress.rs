@@ -4,7 +4,7 @@ use super::{state::use_hunt_session, summary::HuntSummary};
 use crate::speech::ListenButton;
 
 #[function_component(HuntProgress)]
-pub(super) fn hunt_progress() -> Html {
+pub fn hunt_progress() -> Html {
     let context = use_hunt_session();
     let session = &context.0;
     let Some(board) = session.board.as_ref() else {

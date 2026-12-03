@@ -1,10 +1,7 @@
 use super::WORD_SET_SIZE;
 use super::loading::{LoadingPhase, RegionLoading};
 use super::state::RegionLoad;
-use crate::word_sets::use_word_sets;
-use crate::word_sets::WordSetsFeedback;
-use crate::word_sets::CourseWordSetSource;
-use crate::word_sets::acquired_source;
+use crate::word_sets::{CourseWordSetSource, WordSetsFeedback, acquired_source, use_word_sets};
 use yew::prelude::*;
 use zipeek_pedagogy::curriculum::VOCABULARY_REGIONS as COURSES;
 

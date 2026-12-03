@@ -23,7 +23,7 @@ struct ProbeKey {
 }
 
 #[hook]
-pub(super) fn use_image_readiness(
+pub fn use_image_readiness(
     needed: bool,
     endpoint: String,
     image: ImageService,

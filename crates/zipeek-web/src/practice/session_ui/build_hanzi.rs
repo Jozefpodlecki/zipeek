@@ -1,3 +1,4 @@
+use crate::settings::use_preferences_service;
 use std::{cell::Cell, collections::{HashMap, BTreeSet}, rc::Rc};
 use zipeek_core::hanzi_composition::SlotBounds;
 use wasm_bindgen_futures::spawn_local;
@@ -18,7 +19,7 @@ pub struct BuildHanziExerciseProps {
 }
 
 #[function_component(BuildHanziExercise)]
-pub(super) fn build_hanzi_exercise(props: &BuildHanziExerciseProps) -> Html {
+pub fn build_hanzi_exercise(props: &BuildHanziExerciseProps) -> Html {
     let queries = use_word_query_service();
     let loaded = use_state(|| None::<Result<Option<Puzzle>, String>>);
     let retry = use_state(|| 0u64);
@@ -74,7 +75,7 @@ fn slot_style(bounds: SlotBounds) -> String {
 
 #[function_component(AssemblyBoard)]
 fn assembly_board(props: &AssemblyBoardProps) -> Html {
-    let typography = crate::settings::use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().read().exercise_typography();
     let state = use_state(|| Assembly::for_puzzle(&props.puzzle));
     let finished = use_mut_ref(|| false);
     let puzzle = &props.puzzle;

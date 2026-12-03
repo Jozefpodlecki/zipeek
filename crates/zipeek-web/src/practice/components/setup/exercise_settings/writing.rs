@@ -6,13 +6,13 @@ use crate::practice::options::WritingGuidance;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct WritingSettingsProps {
+pub struct WritingSettingsProps {
     pub options: WriteHanziOptions,
     pub on_action: Callback<PracticeSetupAction>,
 }
 
 #[function_component(WritingSettings)]
-pub(super) fn writing_settings(props: &WritingSettingsProps) -> Html {
+pub fn writing_settings(props: &WritingSettingsProps) -> Html {
     let on_guidance = props.on_action.reform(PracticeSetupAction::SetWritingGuidance);
     let on_assistance = props.on_action.reform(PracticeSetupAction::SetWritingAssistance);
     let on_animation = props.on_action.reform(PracticeSetupAction::SetWritingAnimation);

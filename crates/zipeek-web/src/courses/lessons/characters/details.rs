@@ -8,13 +8,13 @@ use crate::character_sets::CharacterStudySet;
 use crate::platform::database::queries::REGION_COUNT;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct DetailsProps {
+pub struct DetailsProps {
     pub state: CharactersState,
     pub on_acquire: Callback<CharacterStudySet>,
 }
 
 #[function_component(CharacterDetails)]
-pub(super) fn character_details(props: &DetailsProps) -> Html {
+pub fn character_details(props: &DetailsProps) -> Html {
     let data = props.state.current_page();
     let characters = data.and_then(|page| character_set(props.state.region, props.state.page, page));
     let radicals = data.and_then(|page| radical_set(props.state.region, page));

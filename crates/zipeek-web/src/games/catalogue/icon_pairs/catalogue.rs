@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use yew_icons::IconData;
 
 #[derive(Clone, Copy)]
-pub(super) struct IconWord {
+pub struct IconWord {
     pub icon: IconData,
     pub icon_key: &'static str,
     pub hanzi: &'static str,
@@ -137,7 +137,7 @@ const ASSOCIATIONS: &[IconAssociation] = &[
     },
 ];
 
-pub(super) fn catalogue() -> BTreeMap<&'static str, Vec<IconData>> {
+pub fn catalogue() -> BTreeMap<&'static str, Vec<IconData>> {
     let mut words: BTreeMap<&'static str, Vec<IconData>> = BTreeMap::new();
     for association in ASSOCIATIONS {
         for &hanzi in association.words {
@@ -147,7 +147,7 @@ pub(super) fn catalogue() -> BTreeMap<&'static str, Vec<IconData>> {
     words
 }
 
-pub(super) fn all_words() -> Vec<IconWord> {
+pub fn all_words() -> Vec<IconWord> {
     ASSOCIATIONS
         .iter()
         .flat_map(|association| {
@@ -160,7 +160,7 @@ pub(super) fn all_words() -> Vec<IconWord> {
         .collect()
 }
 
-pub(super) fn icon_count() -> usize {
+pub fn icon_count() -> usize {
     ASSOCIATIONS.len()
 }
 

@@ -6,7 +6,7 @@ use crate::practice::session_ui::local_quiz_session::LocalQuizSession;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 
-pub(super) struct QuizDefinition;
+pub struct QuizDefinition;
 
 impl ExerciseDefinition for QuizDefinition {
     fn ids(&self) -> &'static [&'static str] {

@@ -8,7 +8,7 @@ use crate::platform::database::queries::WordQueryService;
 use crate::practice::filter_source as practice_filter_source;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum ImageSource {
+pub enum ImageSource {
     Hsk { standard: u8, level: u8 },
     Filters(String),
     WordSet(Vec<i32>),
@@ -16,7 +16,7 @@ pub(super) enum ImageSource {
 }
 
 impl ImageSource {
-    pub(super) fn from_query(query: &HashMap<String, String>) -> Self {
+    pub fn from_query(query: &HashMap<String, String>) -> Self {
         if query.contains_key("set_ids") && query.contains_key("source") {
             return Self::Invalid("Select one vocabulary source".to_owned());
         }
@@ -60,7 +60,7 @@ impl ImageSource {
         Self::Hsk { standard, level }
     }
 
-    pub(super) async fn load(&self, words: &WordQueryService) -> Result<Vec<Word>, String> {
+    pub async fn load(&self, words: &WordQueryService) -> Result<Vec<Word>, String> {
         if let Self::Invalid(message) = self {
             return Err(message.clone());
         }

@@ -5,7 +5,7 @@ use yew::prelude::*;
 use zipeek_exercises::crossword::Crossword;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct CrosswordGameplayProps {
+pub struct CrosswordGameplayProps {
     pub game: Crossword,
     pub active_clue: Option<u8>,
     pub selected_tile: Option<usize>,
@@ -21,7 +21,7 @@ pub(super) struct CrosswordGameplayProps {
 }
 
 #[function_component(CrosswordGameplay)]
-pub(super) fn crossword_gameplay(props: &CrosswordGameplayProps) -> Html {
+pub fn crossword_gameplay(props: &CrosswordGameplayProps) -> Html {
     let crossword_loading_overlay = if props.loading {
         html! { <div
             role="status"

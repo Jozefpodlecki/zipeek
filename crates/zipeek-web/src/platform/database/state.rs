@@ -4,12 +4,12 @@ use std::rc::Rc;
 use yew::Reducible;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct DatabaseState {
+pub struct DatabaseState {
     pub request: u64,
     pub status: DatabaseStatus,
 }
 
-pub(super) enum DatabaseAction {
+pub enum DatabaseAction {
     Retry(u64),
     Opened(u64, DatabaseInfo),
     Failed(u64, String),

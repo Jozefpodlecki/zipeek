@@ -12,7 +12,7 @@ use zipeek_core::Word;
 use crate::platform::performance_clock::use_performance_clock;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct SelectedCharactersProps {
+pub struct SelectedCharactersProps {
     pub state: UseReducerHandle<BuilderState>,
     pub bank: Vec<char>,
     pub word: Word,
@@ -24,7 +24,7 @@ pub(super) struct SelectedCharactersProps {
 }
 
 #[function_component(SelectedCharacters)]
-pub(super) fn selected_characters(props: &SelectedCharactersProps) -> Html {
+pub fn selected_characters(props: &SelectedCharactersProps) -> Html {
     let capacity = props.word.simplified.chars().count();
     let clock = use_performance_clock();
     let assembled = assembled_answer(&props.bank, &props.state.selection).unwrap_or_default();

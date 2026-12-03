@@ -3,13 +3,13 @@ use super::stroke_loading::StrokeStudy;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct HanziTrainingStatusProps {
+pub struct HanziTrainingStatusProps {
     pub study: Option<Result<StrokeStudy, String>>,
     pub feedback: Option<AttemptFeedback>,
 }
 
 #[function_component(HanziTrainingStatus)]
-pub(super) fn hanzi_training_status(props: &HanziTrainingStatusProps) -> Html {
+pub fn hanzi_training_status(props: &HanziTrainingStatusProps) -> Html {
     let status = match &props.study {
         Some(Err(_)) => "error",
         _ if matches!(props.feedback, Some(AttemptFeedback::Rejected(_) | AttemptFeedback::Assisting | AttemptFeedback::Assisted)) => "rejected",

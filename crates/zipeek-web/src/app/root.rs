@@ -1,3 +1,11 @@
+use crate::platform::ai::AiRuntime;
+use crate::platform::performance_clock::PerformanceClock;
+use crate::platform::storage::personal_data::OpfsStore;
+use crate::practice::PracticeProfilesStore;
+use crate::practice::PracticeSessionStore;
+use crate::settings::PreferencesService;
+use crate::shared::notifications::AppNotifications;
+use crate::speech::SpeechService;
 use yew::*;
 use yew_router::{HashRouter, Switch};
 
@@ -16,6 +24,7 @@ use crate::appearance::ThemeProvider;
 use crate::shared::notifications::NotificationProvider;
 use crate::platform::service_management::ServiceProvider;
 use crate::app::routing::{Route, switch};
+use crate::word_sets::WordSetRepository;
 
 #[function_component(App)]
 pub fn app(props: &AppEnvironment) -> Html {
@@ -79,27 +88,27 @@ fn capability_providers(props: &CapabilityProvidersProps) -> Html {
                 <ContextProvider<zipeek_browser::document::BrowserDocument> context={environment.browser_document.clone()}>
                     <ContextProvider<web_sys::Navigator> context={environment.navigator.clone()}>
                         <ContextProvider<web_sys::Storage> context={environment.local_storage.clone()}>
-                            <ContextProvider<crate::settings::PreferencesService> context={environment.preferences.clone()}>
-                                <ContextProvider<crate::word_sets::WordSetRepository> context={environment.word_sets.clone()}>
-                                    <ContextProvider<crate::practice::PracticeProfilesStore> context={environment.practice_profiles.clone()}>
-                                        <ContextProvider<crate::practice::PracticeSessionStore> context={environment.practice_sessions.clone()}>
-                                            <ContextProvider<crate::platform::storage::personal_data::OpfsStore> context={environment.opfs_store.clone()}>
-                                                <ContextProvider<crate::platform::performance_clock::PerformanceClock> context={environment.performance_clock.clone()}>
-                                                    <ContextProvider<crate::speech::SpeechService> context={environment.speech.clone()}>
-                                                        <ContextProvider<crate::platform::ai::AiRuntime> context={environment.ai.clone()}>
-                                                            <ContextProvider<crate::shared::notifications::AppNotifications> context={environment.notifications.clone()}>
+                            <ContextProvider<PreferencesService> context={environment.preferences.clone()}>
+                                <ContextProvider<WordSetRepository> context={environment.word_sets.clone()}>
+                                    <ContextProvider<PracticeProfilesStore> context={environment.practice_profiles.clone()}>
+                                        <ContextProvider<PracticeSessionStore> context={environment.practice_sessions.clone()}>
+                                            <ContextProvider<OpfsStore> context={environment.opfs_store.clone()}>
+                                                <ContextProvider<PerformanceClock> context={environment.performance_clock.clone()}>
+                                                    <ContextProvider<SpeechService> context={environment.speech.clone()}>
+                                                        <ContextProvider<AiRuntime> context={environment.ai.clone()}>
+                                                            <ContextProvider<AppNotifications> context={environment.notifications.clone()}>
                                                                 <ContextProvider<zipeek_services::AppServices> context={environment.services.clone()}>
                                                                     {props.children.clone()}
                                                                 </ContextProvider<zipeek_services::AppServices>>
-                                                            </ContextProvider<crate::shared::notifications::AppNotifications>>
-                                                        </ContextProvider<crate::platform::ai::AiRuntime>>
-                                                    </ContextProvider<crate::speech::SpeechService>>
-                                                </ContextProvider<crate::platform::performance_clock::PerformanceClock>>
-                                            </ContextProvider<crate::platform::storage::personal_data::OpfsStore>>
-                                        </ContextProvider<crate::practice::PracticeSessionStore>>
-                                    </ContextProvider<crate::practice::PracticeProfilesStore>>
-                                </ContextProvider<crate::word_sets::WordSetRepository>>
-                            </ContextProvider<crate::settings::PreferencesService>>
+                                                            </ContextProvider<AppNotifications>>
+                                                        </ContextProvider<AiRuntime>>
+                                                    </ContextProvider<SpeechService>>
+                                                </ContextProvider<PerformanceClock>>
+                                            </ContextProvider<OpfsStore>>
+                                        </ContextProvider<PracticeSessionStore>>
+                                    </ContextProvider<PracticeProfilesStore>>
+                                </ContextProvider<WordSetRepository>>
+                            </ContextProvider<PreferencesService>>
                         </ContextProvider<web_sys::Storage>>
                     </ContextProvider<web_sys::Navigator>>
                 </ContextProvider<zipeek_browser::document::BrowserDocument>>

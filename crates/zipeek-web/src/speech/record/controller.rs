@@ -32,7 +32,7 @@ fn public_error(error: JsValue) -> String {
     }
 }
 
-pub(super) fn ensure_local_speech() -> Result<(), String> {
+pub fn ensure_local_speech() -> Result<(), String> {
     if !local_speech::allowed() {
         return Err("Local speech requires the localhost:1420 development app.".into());
     }
@@ -43,7 +43,7 @@ pub(super) fn ensure_local_speech() -> Result<(), String> {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum ReferenceStatus {
+pub enum ReferenceStatus {
     Idle,
     Loading,
     Ready,
@@ -51,7 +51,7 @@ pub(super) enum ReferenceStatus {
 }
 
 #[derive(PartialEq)]
-pub(super) struct RecordController {
+pub struct RecordController {
     pub state: UseReducerHandle<RecordState>,
     pub microphone_waveform: Vec<f32>,
     pub reference_waveform: Vec<f32>,
@@ -72,7 +72,7 @@ pub(super) struct RecordController {
 }
 
 #[hook]
-pub(super) fn use_record_controller() -> RecordController {
+pub fn use_record_controller() -> RecordController {
     let words = use_word_query_service();
     let state = use_reducer(RecordState::default);
     let microphone_waveform = use_state(Vec::<f32>::new);

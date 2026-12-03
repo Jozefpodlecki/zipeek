@@ -2,7 +2,7 @@ use crate::practice::session_store::PracticeSession;
 use crate::practice::session_store::PracticeSessionError;
 use crate::practice::session_store::PracticeSessionStore;
 
-pub(super) fn restore_session(
+pub fn restore_session(
     store: &PracticeSessionStore,
     id: &str,
 ) -> Result<PracticeSession, PracticeSessionError> {

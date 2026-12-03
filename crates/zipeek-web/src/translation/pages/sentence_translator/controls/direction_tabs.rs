@@ -4,13 +4,13 @@ use yew_icons::{Icon, IconData};
 use super::super::state::TranslationDirection;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TranslationDirectionTabsProps {
+pub struct TranslationDirectionTabsProps {
     pub direction: TranslationDirection,
     pub on_direction: Callback<TranslationDirection>,
 }
 
 #[function_component(TranslationDirectionTabs)]
-pub(super) fn translation_direction_tabs(props: &TranslationDirectionTabsProps) -> Html {
+pub fn translation_direction_tabs(props: &TranslationDirectionTabsProps) -> Html {
     html! {
         <div
             data-translation-direction-switch=""

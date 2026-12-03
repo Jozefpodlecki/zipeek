@@ -12,7 +12,7 @@ use super::export::ExportButtons;
 use zipeek_services::file_export::ExportSource;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct PreviewProps {
+pub struct PreviewProps {
     pub preview: TablePreview,
     pub table: String,
     pub page: usize,
@@ -22,7 +22,7 @@ pub(super) struct PreviewProps {
 }
 
 #[function_component(TablePreviewGrid)]
-pub(super) fn table_preview_grid(props: &PreviewProps) -> Html {
+pub fn table_preview_grid(props: &PreviewProps) -> Html {
     let cell_state = use_reducer_eq(CellInteractionState::default);
     let copy = use_cell_copy();
     {
@@ -126,12 +126,12 @@ pub(super) fn table_preview_grid(props: &PreviewProps) -> Html {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct StructureProps {
+pub struct StructureProps {
     pub columns: Vec<TableColumn>,
 }
 
 #[function_component(TableStructure)]
-pub(super) fn table_structure(props: &StructureProps) -> Html {
+pub fn table_structure(props: &StructureProps) -> Html {
     html! {
         <div data-debug-table-structure="" class="min-h-0 flex-1 overflow-auto rounded-lg border border-line">
             <table class="w-full border-collapse text-left text-sm">

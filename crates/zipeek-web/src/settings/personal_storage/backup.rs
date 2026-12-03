@@ -8,7 +8,7 @@ use web_sys::HtmlTextAreaElement;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct BackupPanelProps {
+pub struct BackupPanelProps {
     pub message: UseStateHandle<String>,
 }
 
@@ -55,7 +55,7 @@ fn backup_export_actions(props: &BackupExportActionsProps) -> Html {
 }
 
 #[function_component(BackupPanel)]
-pub(super) fn backup_panel(props: &BackupPanelProps) -> Html {
+pub fn backup_panel(props: &BackupPanelProps) -> Html {
     let cap_document = use_browser_document();
     let cap_local_storage = use_local_storage();
     let cap_navigator = use_browser_navigator();

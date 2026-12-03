@@ -3,7 +3,7 @@ use super::{
     stroke_loading::StrokeStudy,
 };
 
-pub(super) struct WritingViewState {
+pub struct WritingViewState {
     pub study: Option<Result<StrokeStudy, String>>,
     pub feedback: Option<AttemptFeedback>,
     pub enabled: bool,

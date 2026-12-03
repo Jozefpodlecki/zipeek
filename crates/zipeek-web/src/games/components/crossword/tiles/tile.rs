@@ -1,7 +1,7 @@
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct CrosswordTileProps {
+pub struct CrosswordTileProps {
     pub index: usize,
     pub character: char,
     pub pronunciation: String,
@@ -11,7 +11,7 @@ pub(super) struct CrosswordTileProps {
 }
 
 #[function_component(CrosswordTile)]
-pub(super) fn crossword_tile(props: &CrosswordTileProps) -> Html {
+pub fn crossword_tile(props: &CrosswordTileProps) -> Html {
     let on_select = {
         let on_select = props.on_select.clone();
         let index = props.index;

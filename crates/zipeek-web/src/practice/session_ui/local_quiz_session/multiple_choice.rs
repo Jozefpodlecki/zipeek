@@ -1,3 +1,4 @@
+use crate::settings::use_preferences_service;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use super::state::{QuizInteractionAction, QuizInteractionState};
 use crate::practice::session_ui::feedback::ExerciseReview;
@@ -6,7 +7,7 @@ use yew::prelude::*;
 use zipeek_exercises::local_quiz::QuizRound;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct MultipleChoiceProps {
+pub struct MultipleChoiceProps {
     pub question: QuizRound,
     pub quiz_format: String,
     pub interaction: UseReducerHandle<QuizInteractionState>,
@@ -14,8 +15,8 @@ pub(super) struct MultipleChoiceProps {
 }
 
 #[function_component(MultipleChoice)]
-pub(super) fn multiple_choice(props: &MultipleChoiceProps) -> Html {
-    let typography = crate::settings::use_preferences_service().read().exercise_typography();
+pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
+    let typography = use_preferences_service().read().exercise_typography();
     let question = &props.question;
     let interaction = props.interaction.clone();
     let on_continue = props.on_continue.clone();

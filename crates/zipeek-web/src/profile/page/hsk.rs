@@ -4,7 +4,7 @@ use crate::settings::HskPreferences;
 use yew::prelude::*;
 
 #[function_component(HskSettings)]
-pub(super) fn hsk_settings() -> Html {
+pub fn hsk_settings() -> Html {
     let cap_preferences = use_preferences_service();
     let preferences = cap_preferences.clone();
     let selection = use_state(move || {

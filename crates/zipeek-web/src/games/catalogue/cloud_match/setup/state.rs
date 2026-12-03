@@ -33,7 +33,7 @@ impl Default for CloudSetupState {
     }
 }
 
-pub(super) enum SetupAction {
+pub enum SetupAction {
     Source(String),
     Standard(u8),
     Level(u8),

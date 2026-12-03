@@ -18,7 +18,7 @@ use self::layout::ImagePlacement;
 use self::state::{ImageAction, ImageAnswerState, ImageLoad};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ImagePracticeProps {
+pub struct ImagePracticeProps {
     pub choices: Vec<GeneratedImageChoice>,
     pub correct_ids: BTreeSet<i32>,
     pub grid_size: u8,
@@ -30,7 +30,7 @@ pub(super) struct ImagePracticeProps {
 }
 
 #[function_component(ImagePractice)]
-pub(super) fn image_practice(props: &ImagePracticeProps) -> Html {
+pub fn image_practice(props: &ImagePracticeProps) -> Html {
     let state = use_reducer_eq(ImageAnswerState::default);
     let options = ImageVocabularyOptions {
         grid_size: props.grid_size,

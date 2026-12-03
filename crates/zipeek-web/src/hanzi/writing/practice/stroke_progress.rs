@@ -4,14 +4,14 @@ use yew::prelude::*;
 use zipeek_ui::stroke_progress::{StrokeProgress as ProgressView, StrokeSegment, StrokeState};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct StrokeProgressProps {
+pub struct StrokeProgressProps {
     pub study: Option<Result<StrokeStudy, String>>,
     pub replay_epoch: Option<u64>,
     pub speed: HanziAnimationSpeed,
 }
 
 #[function_component(StrokeProgress)]
-pub(super) fn stroke_progress(props: &StrokeProgressProps) -> Html {
+pub fn stroke_progress(props: &StrokeProgressProps) -> Html {
     let Some(Ok(study)) = &props.study else { return Html::default(); };
     let session = &study.session;
     let completed = session.completed();

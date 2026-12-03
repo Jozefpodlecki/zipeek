@@ -4,13 +4,13 @@ use yew::prelude::*;
 use yew_router::prelude::Link;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct HanziTargetPickerProps {
+pub struct HanziTargetPickerProps {
     pub selected: usize,
     pub on_target: Callback<usize>,
 }
 
 #[function_component(HanziTargetPicker)]
-pub(super) fn hanzi_target_picker(props: &HanziTargetPickerProps) -> Html {
+pub fn hanzi_target_picker(props: &HanziTargetPickerProps) -> Html {
     let target = props.selected;
     let on_target = props.on_target.clone();
     html! {
@@ -73,7 +73,7 @@ pub(super) fn hanzi_target_picker(props: &HanziTargetPickerProps) -> Html {
     }
 }
 
-pub(super) fn standalone_header() -> Html {
+pub fn standalone_header() -> Html {
     html! {
         <header class="space-y-2">
             <div class="flex items-center gap-3">
@@ -86,7 +86,7 @@ pub(super) fn standalone_header() -> Html {
     }
 }
 
-pub(super) fn target_summary(character: &str, pinyin: &str, meaning: &str) -> Html {
+pub fn target_summary(character: &str, pinyin: &str, meaning: &str) -> Html {
     html! {
         <div class="flex items-center justify-between gap-3">
             <div>

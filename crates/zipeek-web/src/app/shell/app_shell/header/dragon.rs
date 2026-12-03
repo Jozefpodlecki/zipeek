@@ -7,7 +7,7 @@ use yew::prelude::*;
 
 
 #[function_component(HeaderDragon)]
-pub(super) fn header_dragon() -> Html {
+pub fn header_dragon() -> Html {
     let open = use_state(|| false);
     let root = use_node_ref();
     let cap_document = use_browser_document();

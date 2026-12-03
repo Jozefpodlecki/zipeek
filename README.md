@@ -32,6 +32,8 @@ cargo make web-dev
 
 Open <http://localhost:1420>. The first installation prepares vendor assets, generates the dictionary, builds the pedagogy worker and prepares local geography and documentation assets. It requires network access and may download substantial source data. WIP dictionary coverage is incomplete; local geography and some lexical sources have unresolved redistribution rights.
 
+For optional recorded Mandarin pronunciation, run `cargo make audio-install` once after setup. This acquires and packs the two upstream MP3 collections, then installs `audio.data`, `audio-lookup.json` and the source notice under the web static assets. The first acquisition records the resolved Git revision in `target/audio-cmn/revision.txt`; subsequent runs reuse the cached revision and blobs. Without these assets, the application retains speech synthesis. See [recorded audio assets](docs/architecture/modules/web-assets.md#recorded-mandarin-audio) for the local-only WIP status and licence constraints.
+
 For desktop development, after the initial setup and installation, run `cargo make desktop-dev`. See the [deployment and services documentation](docs/build-deployment/ci.md) for platform-specific details.
 
 ## Development commands
@@ -42,6 +44,9 @@ For desktop development, after the initial setup and installation, run `cargo ma
 | `cargo make desktop-dev` | Run the Tauri desktop development workflow. |
 | `cargo make web-frontend` | Render `index.web.html` from the template and installed dictionary manifest. |
 | `cargo make db-full` | Generate, compress and install the compiled dictionary. |
+| `cargo make audio-install` | Fetch, pack and install optional recorded Mandarin audio. |
+| `cargo make audio-fetch` | Acquire the recorded audio Git objects. |
+| `cargo make audio-build` | Rebuild the archive from the local object cache. |
 | `cargo make docs` | Generate the documentation index. |
 | `cargo make pedagogy-worker` | Build the standalone WASM pedagogy worker. |
 | `cargo make verify-assets` | Validate prepared web vendor assets. |

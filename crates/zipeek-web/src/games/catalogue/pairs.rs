@@ -1,7 +1,7 @@
 use zipeek_core::Word;
 use zipeek_exercises::cloud_match::CloudPair;
 
-pub(super) fn make_pairs(words: Vec<Word>) -> Vec<CloudPair> {
+pub fn make_pairs(words: Vec<Word>) -> Vec<CloudPair> {
     words
         .into_iter()
         .filter_map(|word| {

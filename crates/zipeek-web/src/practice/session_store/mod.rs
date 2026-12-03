@@ -14,7 +14,7 @@ mod validation;
 pub const SESSION_KEY_PREFIX: &str = "zipeek.practice.session.v1.";
 const MAX_STORED_SESSION_BYTES: usize = 4 * 1024 * 1024;
 
-pub(super) fn session_storage_key(id: &str) -> Result<String, PracticeSessionError> {
+pub fn session_storage_key(id: &str) -> Result<String, PracticeSessionError> {
     if !valid_session_id(id) {
         return Err(PracticeSessionError::InvalidId);
     }
@@ -157,7 +157,7 @@ impl PracticeSession {
     }
 }
 
-pub(super) fn valid_session_id(id: &str) -> bool {
+pub fn valid_session_id(id: &str) -> bool {
     uuid::Uuid::parse_str(id)
         .is_ok_and(|uuid| uuid.get_version_num() == 7 && uuid.to_string() == id)
 }

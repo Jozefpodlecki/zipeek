@@ -10,13 +10,13 @@ use crate::platform::ai::TranslationTask;
 
 use super::state::{TranslationAction, TranslationState};
 
-pub(super) struct EvaluationActions {
+pub struct EvaluationActions {
     pub check: Callback<MouseEvent>,
     pub reset: Callback<MouseEvent>,
 }
 
 #[hook]
-pub(super) fn use_translation_evaluation(
+pub fn use_translation_evaluation(
     sentence: Sentence,
     seed: u64,
     state: UseReducerHandle<TranslationState>,

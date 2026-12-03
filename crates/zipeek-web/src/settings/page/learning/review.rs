@@ -6,7 +6,7 @@ use zipeek_ui::config::{ConfigLayout, ConfigOptionGroup, ConfigSection, CONFIG_C
 use crate::settings::preferences::ReviewFocus;
 
 #[function_component(ReviewSettings)]
-pub(super) fn review_settings() -> Html {
+pub fn review_settings() -> Html {
     let cap_notifications = use_notification_bus();
     let cap_preferences = use_preferences_service();
     let focus = use_state_eq(|| cap_preferences.read().review_focus);

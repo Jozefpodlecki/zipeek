@@ -6,7 +6,7 @@ use yew::Reducible;
 use super::RecognitionHit;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub(super) enum InputKind {
+pub enum InputKind {
     Empty,
     Drawing,
     Image,
@@ -14,7 +14,7 @@ pub(super) enum InputKind {
 }
 
 impl InputKind {
-    pub(super) fn from_browser(
+    pub fn from_browser(
         value: RecognitionInputKind,
     ) -> Self {
         use zipeek_browser::recognition_workspace::RecognitionInputKind as BrowserKind;
@@ -26,23 +26,23 @@ impl InputKind {
         }
     }
 
-    pub(super) fn accepts_strokes(&self) -> bool {
+    pub fn accepts_strokes(&self) -> bool {
         matches!(self, Self::Drawing)
     }
 
-    pub(super) fn has_input(&self) -> bool {
+    pub fn has_input(&self) -> bool {
         !matches!(self, Self::Empty)
     }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(super) enum RecognitionEngine {
+pub enum RecognitionEngine {
     Strokes,
     Ai,
 }
 
 #[derive(Clone, PartialEq, Debug)]
-pub(super) struct RecognitionFailure {
+pub struct RecognitionFailure {
     pub engine: Option<RecognitionEngine>,
     pub title: String,
     pub detail: String,
@@ -60,7 +60,7 @@ impl RecognitionFailure {
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct RecognitionState {
+pub struct RecognitionState {
     pub(super) input: InputKind,
     pub(super) can_undo: bool,
     pub(super) busy: bool,
@@ -86,7 +86,7 @@ impl Default for RecognitionState {
     }
 }
 
-pub(super) enum RecognitionAction {
+pub enum RecognitionAction {
     InputChanged {
         input: InputKind,
         can_undo: bool,

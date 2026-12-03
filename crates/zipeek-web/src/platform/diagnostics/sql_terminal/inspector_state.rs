@@ -8,14 +8,14 @@ use crate::platform::database::queries::TableSort;
 use super::catalog::{InspectorMode, InspectorResult};
 
 #[derive(Clone, PartialEq)]
-pub(super) enum CatalogStatus {
+pub enum CatalogStatus {
     Loading,
     Ready(Vec<CatalogTable>),
     Failed(String),
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct InspectorState {
+pub struct InspectorState {
     pub(super) catalog: CatalogStatus,
     pub(super) selected: Option<String>,
     pub(super) mode: InspectorMode,
@@ -45,7 +45,7 @@ impl Default for InspectorState {
     }
 }
 
-pub(super) enum InspectorAction {
+pub enum InspectorAction {
     CatalogLoaded(Result<Vec<CatalogTable>, String>),
     Select(String),
     Mode(InspectorMode),

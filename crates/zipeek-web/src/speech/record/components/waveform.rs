@@ -6,7 +6,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_browser::local_speech;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct WaveformProps {
+pub struct WaveformProps {
     pub peaks: Vec<f32>,
     pub label: AttrValue,
     #[prop_or_default]
@@ -24,7 +24,7 @@ fn progress_bucket(value: f64) -> Option<f64> {
 }
 
 #[hook]
-pub(super) fn use_playback_progress(active: bool) -> UseStateHandle<f64> {
+pub fn use_playback_progress(active: bool) -> UseStateHandle<f64> {
     let progress = use_state_eq(|| 0.0_f64);
     {
         let progress = progress.clone();
@@ -49,7 +49,7 @@ pub(super) fn use_playback_progress(active: bool) -> UseStateHandle<f64> {
 }
 
 #[function_component(Waveform)]
-pub(super) fn waveform(props: &WaveformProps) -> Html {
+pub fn waveform(props: &WaveformProps) -> Html {
     let progress = props.progress.clamp(0.0, 1.0);
     let on_seek = props.on_seek.as_ref().map(|seek| {
         let seek = seek.clone();

@@ -2,13 +2,13 @@ use std::rc::Rc;
 use yew::Reducible;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum AnswerPhase {
+pub enum AnswerPhase {
     Editing,
     Reviewed { correct: bool },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct AnswerState {
+pub struct AnswerState {
     pub phase: AnswerPhase,
     pub mistakes: u32,
     pub attempts: u32,
@@ -26,7 +26,7 @@ impl Default for AnswerState {
     }
 }
 
-pub(super) enum AnswerAction {
+pub enum AnswerAction {
     Reset,
     Submit { correct: bool, retry: bool },
     Edit,

@@ -1,3 +1,4 @@
+use crate::settings::use_preferences_service;
 use std::collections::BTreeSet;
 
 use yew::prelude::*;
@@ -15,7 +16,7 @@ pub struct ImageAnswerGridProps {
 
 #[function_component(ImageAnswerGrid)]
 pub fn image_answer_grid(props: &ImageAnswerGridProps) -> Html {
-    let typography = crate::settings::use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().read().exercise_typography();
     let grid_classes = classes!(
         "grid",
         "gap-2",

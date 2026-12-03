@@ -1,8 +1,9 @@
+use crate::practice::session_store::ExerciseConfiguration;
 use crate::practice::session_ui::spot_mistake::SpotMistake;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 
-pub(super) struct SpotMistakeDefinition;
+pub struct SpotMistakeDefinition;
 
 impl ExerciseDefinition for SpotMistakeDefinition {
     fn ids(&self) -> &'static [&'static str] {
@@ -12,7 +13,7 @@ impl ExerciseDefinition for SpotMistakeDefinition {
     fn render(&self, context: &ExerciseRenderContext<'_>) -> Html {
         let step = context.step;
         let options = match context.saved.exercise_configurations.get(&step.configuration_id) {
-            Some(crate::practice::session_store::ExerciseConfiguration::SpotMistake(options)) => options.0,
+            Some(ExerciseConfiguration::SpotMistake(options)) => options.0,
             _ => return html! { <p role="alert">{"Exercise configuration missing"}</p> },
         };
 

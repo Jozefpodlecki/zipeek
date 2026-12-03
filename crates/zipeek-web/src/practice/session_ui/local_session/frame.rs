@@ -26,7 +26,7 @@ impl Reducible for FinishPrompt {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ExerciseFrameProps {
+pub struct ExerciseFrameProps {
     pub position: usize,
     pub total: usize,
     pub endless: bool,
@@ -36,7 +36,7 @@ pub(super) struct ExerciseFrameProps {
 }
 
 #[function_component(ExerciseFrame)]
-pub(super) fn exercise_frame(props: &ExerciseFrameProps) -> Html {
+pub fn exercise_frame(props: &ExerciseFrameProps) -> Html {
     let finish_prompt = use_reducer_eq(|| FinishPrompt::Hidden);
     {
         let finish_prompt = finish_prompt.clone();

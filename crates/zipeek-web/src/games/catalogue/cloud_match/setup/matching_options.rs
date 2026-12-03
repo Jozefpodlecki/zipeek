@@ -3,12 +3,12 @@ use yew::prelude::*;
 use zipeek_exercises::cloud_match::MatchMode;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct MatchingOptionsProps {
+pub struct MatchingOptionsProps {
     pub setup: UseReducerHandle<CloudSetupState>,
 }
 
 #[function_component(MatchingOptions)]
-pub(super) fn matching_options(props: &MatchingOptionsProps) -> Html {
+pub fn matching_options(props: &MatchingOptionsProps) -> Html {
     let setup = props.setup.clone();
     html! {
         <div class="space-y-2">

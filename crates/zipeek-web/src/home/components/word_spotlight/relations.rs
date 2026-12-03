@@ -3,12 +3,12 @@ use yew::prelude::*;
 use crate::dictionary::BrowseRelation;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct RelationsProps {
+pub struct RelationsProps {
     pub relations: Vec<BrowseRelation>,
 }
 
 #[function_component(SpotlightRelations)]
-pub(super) fn spotlight_relations(props: &RelationsProps) -> Html {
+pub fn spotlight_relations(props: &RelationsProps) -> Html {
     let relations = &props.relations;
     if !relations.is_empty() {
         html! {

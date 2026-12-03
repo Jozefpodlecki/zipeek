@@ -21,8 +21,7 @@ pub use backup::Category as PersonalCategory;
 pub use error::PersonalDataError;
 pub use files::download_learning_database;
 use storage::PersonalStorage;
-use crate::word_sets::WordSetRepository;
-use crate::word_sets::UserWordSet;
+use crate::word_sets::{UserWordSet, WordSetRepository};
 pub use opfs::{OpfsEntry, OpfsStore};
 
 #[derive(Clone)]

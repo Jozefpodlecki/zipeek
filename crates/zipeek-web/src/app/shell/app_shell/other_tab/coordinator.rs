@@ -20,7 +20,7 @@ fn broadcast(channel: &BroadcastChannel, message: TabMessage) -> Result<(), JsVa
     channel.post_message(&JsValue::from_str(&message.encode()))
 }
 
-pub(super) struct TabCoordinator {
+pub struct TabCoordinator {
     channel: BroadcastChannel,
     id: TabId,
     _listener: Closure<dyn FnMut(MessageEvent)>,
@@ -28,7 +28,7 @@ pub(super) struct TabCoordinator {
 }
 
 impl TabCoordinator {
-    pub(super) fn start(other_open: UseStateHandle<bool>) -> Result<Self, JsValue> {
+    pub fn start(other_open: UseStateHandle<bool>) -> Result<Self, JsValue> {
         let channel = BroadcastChannel::new(CHANNEL)?;
         let id = TabId::new();
         let peers = Rc::new(RefCell::new(PeerRegistry::default()));

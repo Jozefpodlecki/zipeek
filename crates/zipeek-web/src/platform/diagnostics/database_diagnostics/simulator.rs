@@ -11,12 +11,12 @@ use crate::platform::service_hooks::use_database_service;
 use super::state::{SimulationAction, SimulationPhase, SimulationState};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct PersistenceSimulatorProps {
+pub struct PersistenceSimulatorProps {
     pub disabled: bool,
 }
 
 #[function_component(PersistenceSimulator)]
-pub(super) fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
+pub fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
     let database_service = use_database_service();
     let state = use_reducer_eq(SimulationState::default);
     let clock = use_performance_clock();

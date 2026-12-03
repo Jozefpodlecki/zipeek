@@ -3,7 +3,7 @@ use yew::Reducible;
 use zipeek_exercises::mini_games::market::{MarketAction, MarketDifficulty, MarketState, MarketSupport};
 
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct MarketController {
+pub struct MarketController {
     pub game: MarketState,
     pub playing: bool,
     pub difficulty: MarketDifficulty,
@@ -25,7 +25,7 @@ impl Default for MarketController {
     }
 }
 
-pub(super) enum PageAction {
+pub enum PageAction {
     Difficulty(MarketDifficulty),
     Support(MarketSupport),
     Start(u64),

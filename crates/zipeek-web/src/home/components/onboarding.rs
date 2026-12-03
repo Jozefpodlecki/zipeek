@@ -9,13 +9,13 @@ use crate::appearance::Preset;
 use crate::appearance::use_appearance;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct Props {
+pub struct Props {
     pub on_enter: Callback<MouseEvent>,
     pub on_back: Callback<MouseEvent>,
 }
 
 #[function_component(OnboardingForm)]
-pub(super) fn onboarding_form(props: &Props) -> Html {
+pub fn onboarding_form(props: &Props) -> Html {
     let cap_preferences = use_preferences_service();
     let cap_word_sets = use_word_set_repository();
     let appearance = use_appearance();

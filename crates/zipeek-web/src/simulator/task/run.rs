@@ -1,3 +1,4 @@
+use crate::simulator::engine::encode_study_sets;
 use std::rc::Rc;
 
 use chrono::{DateTime, Utc};
@@ -21,7 +22,7 @@ use super::{SimulatorTaskController, StoragePhase, error::SimulatorTaskError, ve
 const GENERATION_PROGRESS: usize = 35;
 const RECORDING_PROGRESS: usize = 60;
 
-pub(super) async fn execute(
+pub async fn execute(
     configuration: ScenarioConfiguration,
     end_at: DateTime<Utc>,
     cancellation: &CancellationToken,
@@ -148,7 +149,7 @@ async fn record(
     let mut reported = GENERATION_PROGRESS;
     let mut audit = RecordingAudit::default();
     let sets =
-        crate::simulator::engine::encode_study_sets(seed, &scenario.earliest, catalogue)
+        encode_study_sets(seed, &scenario.earliest, catalogue)
             .map_err(|error| SimulatorTaskError::LearningHistory(error.to_string()))?;
     for set in sets {
         cancellation.ensure_not_cancelled()?;
@@ -193,7 +194,7 @@ async fn record(
     Ok(audit)
 }
 
-pub(super) async fn yield_to_browser() {
+pub async fn yield_to_browser() {
     let (sender, receiver) = oneshot::channel();
     let timer = Timeout::new(0, move || {
         let _ = sender.send(());

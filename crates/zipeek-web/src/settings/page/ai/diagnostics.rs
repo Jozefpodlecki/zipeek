@@ -2,7 +2,7 @@ use super::state::AiSettingsState;
 use yew::prelude::*;
 use zipeek_ui::status::{StatusKind, StatusNotice};
 
-pub(super) fn status(state: &AiSettingsState) -> Html {
+pub fn status(state: &AiSettingsState) -> Html {
     if state.message.is_empty() || state.test_busy() {
         return Html::default();
     }
@@ -14,7 +14,7 @@ pub(super) fn status(state: &AiSettingsState) -> Html {
     }
 }
 
-pub(super) fn trace(state: &AiSettingsState) -> Html {
+pub fn trace(state: &AiSettingsState) -> Html {
     let ai_trace = &state.trace;
     if let Some(trace) = &*ai_trace {
         html! {

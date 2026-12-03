@@ -4,7 +4,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_exercises::cloud_match::{CloudPair, MIN_PAIRS, SpawnMode, eligible_pairs};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct StartControlsProps {
+pub struct StartControlsProps {
     pub setup: UseReducerHandle<CloudSetupState>,
     pub pool: Option<Result<Vec<CloudPair>, String>>,
     pub setup_error: String,
@@ -12,7 +12,7 @@ pub(super) struct StartControlsProps {
 }
 
 #[function_component(StartControls)]
-pub(super) fn start_controls(props: &StartControlsProps) -> Html {
+pub fn start_controls(props: &StartControlsProps) -> Html {
     let playable_count = match &props.pool {
         Some(Ok(words)) => eligible_pairs(words.clone(), props.setup.mode).len(),
         _ => 0,

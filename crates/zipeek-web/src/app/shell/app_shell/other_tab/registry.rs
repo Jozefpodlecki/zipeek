@@ -6,12 +6,12 @@ const PEER_TIMEOUT_MS: i64 = 7_000;
 const MAX_PEERS: usize = 32;
 
 #[derive(Default)]
-pub(super) struct PeerRegistry {
+pub struct PeerRegistry {
     peers: BTreeMap<TabId, i64>,
 }
 
 impl PeerRegistry {
-    pub(super) fn observe(&mut self, message: TabMessage, now_ms: i64) {
+    pub fn observe(&mut self, message: TabMessage, now_ms: i64) {
         match message {
             TabMessage::Hello(id) | TabMessage::Alive(id) => {
                 if self.peers.contains_key(&id) || self.peers.len() < MAX_PEERS {
@@ -24,13 +24,13 @@ impl PeerRegistry {
         }
     }
 
-    pub(super) fn expire(&mut self, now_ms: i64) {
+    pub fn expire(&mut self, now_ms: i64) {
         self.peers.retain(|_, last_seen| {
             now_ms.saturating_sub(*last_seen) < PEER_TIMEOUT_MS && *last_seen <= now_ms
         });
     }
 
-    pub(super) fn has_peers(&self) -> bool {
+    pub fn has_peers(&self) -> bool {
         !self.peers.is_empty()
     }
 }

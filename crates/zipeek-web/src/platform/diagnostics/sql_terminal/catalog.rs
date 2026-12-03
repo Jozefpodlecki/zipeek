@@ -3,21 +3,21 @@ use crate::platform::database::queries::TableColumn;
 use crate::platform::database::queries::TablePreview;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum InspectorMode {
+pub enum InspectorMode {
     Data,
     Structure,
     Sql,
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) enum InspectorResult {
+pub enum InspectorResult {
     Loading,
     Preview(TablePreview),
     Structure(Vec<TableColumn>),
     Failed(String),
 }
 
-pub(super) fn matching_tables(tables: &[CatalogTable], search: &str) -> Vec<CatalogTable> {
+pub fn matching_tables(tables: &[CatalogTable], search: &str) -> Vec<CatalogTable> {
     let needle = search.trim().to_ascii_lowercase();
     tables
         .iter()

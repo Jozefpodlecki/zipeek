@@ -6,7 +6,7 @@ use zipeek_hanzi_writing::Stroke;
 
 const VIEWBOX_SIDE: f64 = 1024.0;
 
-pub(super) fn median_path(stroke: &Stroke) -> Option<String> {
+pub fn median_path(stroke: &Stroke) -> Option<String> {
     let mut points = stroke.points.iter();
     let first = points.next()?;
     let mut path = format!(
@@ -24,7 +24,7 @@ pub(super) fn median_path(stroke: &Stroke) -> Option<String> {
     Some(path)
 }
 
-pub(super) fn replay_median_path(stroke: &Stroke) -> Option<String> {
+pub fn replay_median_path(stroke: &Stroke) -> Option<String> {
     let mut points = stroke.points.iter();
     let first = points.next()?;
     let mut path = format!(
@@ -71,7 +71,7 @@ fn preview_endpoint(stroke: &Stroke, fraction: f64) -> Option<Point> {
     Some(*stroke.points.last().unwrap_or(first))
 }
 
-pub(super) fn partial_stroke_path(stroke: &Stroke, fraction: f64) -> Option<String> {
+pub fn partial_stroke_path(stroke: &Stroke, fraction: f64) -> Option<String> {
     let first = stroke.points.first()?;
     let total = stroke
         .points
@@ -109,7 +109,7 @@ pub(super) fn partial_stroke_path(stroke: &Stroke, fraction: f64) -> Option<Stri
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct DirectionGuideProps {
+pub struct DirectionGuideProps {
     pub stroke: Stroke,
     pub stroke_index: usize,
     pub rejection_count: usize,
@@ -117,7 +117,7 @@ pub(super) struct DirectionGuideProps {
 }
 
 #[function_component(DirectionGuide)]
-pub(super) fn direction_guide(props: &DirectionGuideProps) -> Html {
+pub fn direction_guide(props: &DirectionGuideProps) -> Html {
     let Some(start) = props.stroke.points.first() else {
         return Html::default();
     };

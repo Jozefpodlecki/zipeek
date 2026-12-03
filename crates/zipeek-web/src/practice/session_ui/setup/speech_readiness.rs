@@ -4,14 +4,14 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_browser::local_speech;
 
-pub(super) struct SpeechReadiness {
+pub struct SpeechReadiness {
     pub status: UseStateHandle<Option<Result<(), String>>>,
     pub local_enabled: bool,
     pub on_retry: Callback<MouseEvent>,
 }
 
 #[hook]
-pub(super) fn use_speech_readiness(required: bool) -> SpeechReadiness {
+pub fn use_speech_readiness(required: bool) -> SpeechReadiness {
     let status = use_state(|| None::<Result<(), String>>);
     let revision = use_state(|| 0_u64);
     let local_enabled = local_speech::enabled();
@@ -61,7 +61,7 @@ pub(super) fn use_speech_readiness(required: bool) -> SpeechReadiness {
     }
 }
 
-pub(super) fn start_gate_message(
+pub fn start_gate_message(
     eligibility_ready: bool,
     eligibility_message: &str,
     needs_tts: bool,

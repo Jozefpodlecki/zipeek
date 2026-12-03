@@ -1,3 +1,4 @@
+use crate::settings::use_preferences_service;
 use std::ops::Deref;
 use web_sys::HtmlTextAreaElement;
 
@@ -75,7 +76,7 @@ impl yew::Reducible for TransformationUiState {
 #[function_component(TransformationExercise)]
 fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
     let item = &props.item;
-    let typography = crate::settings::use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().read().exercise_typography();
     let mode = props.mode;
     let state = use_reducer(|| TransformationUiState(TransformationState::new(mode)));
     let selected = &state.selected;

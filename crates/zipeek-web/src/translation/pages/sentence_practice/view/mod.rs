@@ -13,7 +13,7 @@ use super::{
     state::{Stage, TranslationController},
 };
 
-pub(super) fn render(state: &TranslationController, actions: Callbacks) -> Html {
+pub fn render(state: &TranslationController, actions: Callbacks) -> Html {
     let session_stage_content = {
         match &state.session.stage {
             Stage::Complete => html! {

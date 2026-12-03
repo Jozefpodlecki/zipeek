@@ -6,9 +6,7 @@ use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::use_database_commands;
 use crate::platform::database::hooks::use_database_status;
 use crate::platform::database::hooks::use_word_query_service;
-use crate::word_sets::use_word_sets;
-use crate::word_sets::COURSE_WORD_SET_SIZE;
-use crate::word_sets::CourseWordSetSource;
+use crate::word_sets::{COURSE_WORD_SET_SIZE, CourseWordSetSource, use_word_sets};
 use std::{
     cell::{Cell, RefCell},
     collections::VecDeque,
@@ -177,12 +175,34 @@ pub fn vocabulary_course_page() -> Html {
         })
     };
     html! {
-        <section data-component="vocabulary-courses" class="mx-auto flex w-full max-w-[1500px] flex-col gap-3 py-1 lg:h-full lg:min-h-0 lg:overflow-hidden">
+        <section
+            data-component="vocabulary-courses"
+            class="mx-auto flex w-full max-w-[1500px] flex-col gap-3 py-1 lg:h-full lg:min-h-0 lg:overflow-hidden"
+        >
             <CourseTrackNavigation active={CourseTrack::Vocabulary} />
             <CourseWorkspace
-                mosaic={html! { <VocabularyMosaic selected={state.selected} on_select={on_select} /> }}
-                explorer={html! { <WordExplorer load={state.load.clone()} page={state.page} on_previous={on_previous} on_next={on_next} /> }}
-                details={html! { <RegionDetails selected={state.selected} load={state.load.clone()} on_retry={on_retry} on_acquire={on_acquire} /> }}
+                mosaic={html! {
+                    <VocabularyMosaic
+                        selected={state.selected}
+                        on_select={on_select}
+                    />
+                }}
+                explorer={html! {
+                    <WordExplorer
+                        load={state.load.clone()}
+                        page={state.page}
+                        on_previous={on_previous}
+                        on_next={on_next}
+                    />
+                }}
+                details={html! {
+                    <RegionDetails
+                        selected={state.selected}
+                        load={state.load.clone()}
+                        on_retry={on_retry}
+                        on_acquire={on_acquire}
+                    />
+                }}
             />
         </section>
     }

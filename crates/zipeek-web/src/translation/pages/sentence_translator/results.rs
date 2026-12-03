@@ -1,3 +1,4 @@
+use crate::settings::use_preferences_service;
 use std::iter::once;
 use crate::speech::ListenButton;
 
@@ -8,7 +9,7 @@ use zipeek_ai_protocol::sentence_analysis::SentenceAnalysis;
 use super::state::TranslationDirection;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TranslationResultsProps {
+pub struct TranslationResultsProps {
     pub direction: TranslationDirection,
     pub source: String,
     pub result: String,
@@ -19,8 +20,8 @@ pub(super) struct TranslationResultsProps {
 }
 
 #[function_component(TranslationResults)]
-pub(super) fn translation_results(props: &TranslationResultsProps) -> Html {
-    let typography = crate::settings::use_preferences_service().read().exercise_typography();
+pub fn translation_results(props: &TranslationResultsProps) -> Html {
+    let typography = use_preferences_service().read().exercise_typography();
     if props.result.is_empty() && !props.busy {
         return Html::default();
     }

@@ -51,7 +51,7 @@ fn practice_session_progress(props: &PracticeSessionProgressProps) -> Html {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct PracticeSessionRecoveryProps {
+pub struct PracticeSessionRecoveryProps {
     pub session: Option<PracticeSession>,
     pub warning: Option<String>,
     #[prop_or_default]
@@ -62,7 +62,7 @@ pub(super) struct PracticeSessionRecoveryProps {
 }
 
 #[function_component(PracticeSessionRecovery)]
-pub(super) fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
+pub fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
     html! {
         <section
             data-component="practice-setup-page"

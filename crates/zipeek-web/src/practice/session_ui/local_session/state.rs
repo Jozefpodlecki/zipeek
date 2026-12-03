@@ -6,11 +6,11 @@ use crate::practice::session_store::PracticeSession;
 use crate::practice::session_store::PracticeSessionError;
 
 #[derive(Clone, PartialEq, Eq, Default)]
-pub(super) struct SessionState {
+pub struct SessionState {
     pub snapshot: Option<Result<PracticeSession, PracticeSessionError>>,
 }
 
-pub(super) enum SessionAction {
+pub enum SessionAction {
     Replace(Option<Result<PracticeSession, PracticeSessionError>>),
 }
 

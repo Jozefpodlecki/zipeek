@@ -98,7 +98,7 @@ impl GenerationError {
     }
 }
 
-pub(super) struct GenerationTrace {
+pub struct GenerationTrace {
     stage: GenerationStage,
     model: String,
     started_ms: i64,
@@ -113,7 +113,7 @@ impl GenerationTrace {
             response: None, response_truncated: false, secret }
     }
 
-    pub(super) fn requesting(&mut self) {
+    pub fn requesting(&mut self) {
         self.stage = GenerationStage::Request;
         self.response = None;
         self.response_truncated = false;
@@ -123,16 +123,16 @@ impl GenerationTrace {
         if self.secret.is_empty() { text.to_owned() } else { text.replace(self.secret.as_str(), "[redacted]") }
     }
 
-    pub(super) fn received(&mut self, text: &str) {
+    pub fn received(&mut self, text: &str) {
         self.stage = GenerationStage::ContentValidation;
         let text = self.redact(text);
         self.response_truncated = text.len() > MAX_RESPONSE_BYTES;
         self.response = Some(bounded(&text, MAX_RESPONSE_BYTES));
     }
 
-    pub(super) fn image_generation(&mut self) { self.stage = GenerationStage::ImageGeneration; }
+    pub fn image_generation(&mut self) { self.stage = GenerationStage::ImageGeneration; }
 
-    pub(super) fn failure(self, error: GenerationError) -> GenerationFailure {
+    pub fn failure(self, error: GenerationError) -> GenerationFailure {
         let stage = match &error {
             GenerationError::Serialization(_) => GenerationStage::Serialization,
             GenerationError::InvalidOutput(_) => GenerationStage::ContentValidation,

@@ -9,7 +9,7 @@ FROM lexical_entries
 WHERE (hsk2_level IS NOT NULL OR hsk3_level IS NOT NULL)
 "#;
 
-pub(super) fn filtered_query(
+pub fn filtered_query(
     filter: &PracticeFilter,
     exclusions: &BTreeSet<WordId>,
     widen: bool,
@@ -61,7 +61,7 @@ WHERE {column} BETWEEN ? AND ?
     (sql, parameters)
 }
 
-pub(super) fn hsk_union(exclusions: &BTreeSet<WordId>) -> (String, Vec<Value>) {
+pub fn hsk_union(exclusions: &BTreeSet<WordId>) -> (String, Vec<Value>) {
     let mut sql = HSK_WORDS.to_owned();
     let mut parameters = Vec::new();
     exclude(&mut sql, &mut parameters, exclusions);
@@ -69,7 +69,7 @@ pub(super) fn hsk_union(exclusions: &BTreeSet<WordId>) -> (String, Vec<Value>) {
     (sql, parameters)
 }
 
-pub(super) fn page(
+pub fn page(
     filter: &PracticeFilter,
     exclusions: &BTreeSet<WordId>,
     offset: u32,

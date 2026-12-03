@@ -81,7 +81,7 @@ fn score(a: &[[Point; POINTS_PER_STROKE]], b: &[[Point; POINTS_PER_STROKE]]) -> 
     distance / (matched.max(1) * POINTS_PER_STROKE) as f64
 }
 
-pub(super) fn rank(
+pub fn rank(
     input: &[Stroke],
     references: Vec<RecognitionStrokeReference>,
 ) -> Result<Vec<String>, &'static str> {

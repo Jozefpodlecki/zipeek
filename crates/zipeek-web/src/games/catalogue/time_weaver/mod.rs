@@ -4,12 +4,9 @@ use crate::speech::use_speech_service;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use chrono::Utc;
 
-#[path = "time_weaver_options.rs"]
-mod options_model;
-#[path = "time_weaver_pinyin.rs"]
-mod pinyin;
-#[path = "time_weaver_feedback.rs"]
 mod feedback;
+mod options;
+mod pinyin;
 
 use feedback::TimeWeaverFeedback;
 
@@ -17,7 +14,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::time_weaver::{DateQuestionKind, TimeWeaver};
 
-use options_model::{GameOptions, TileSize};
+use options::{GameOptions, TileSize};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum DragSource {

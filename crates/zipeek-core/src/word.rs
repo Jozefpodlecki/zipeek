@@ -27,6 +27,11 @@ impl TryFrom<i64> for WordId {
         Ok(Self(value as i32))
     }
 }
+impl From<WordId> for i64 {
+    fn from(id: WordId) -> Self {
+        i64::from(id.as_i32())
+    }
+}
 impl fmt::Display for WordId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.0.fmt(f)

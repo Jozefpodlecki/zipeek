@@ -31,7 +31,7 @@ fn session_restoring() -> Html {
     }
 }
 
-pub(super) fn render_content(
+pub fn render_content(
     session: &UseReducerHandle<SessionState>,
     store: &PracticeSessionStore,
     hanzi_ready_preview: &UseStateHandle<Option<HanziCompletionPreview>>,

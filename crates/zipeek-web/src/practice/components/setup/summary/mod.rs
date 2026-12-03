@@ -3,6 +3,7 @@ mod mode;
 mod profile;
 mod review;
 
+use crate::practice::components::descriptor::descriptor;
 use yew::prelude::*;
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::practice_draft::VocabularySource;
@@ -72,7 +73,7 @@ pub fn summary(props: &PracticeSetupSummaryProps) -> Html {
 
 fn exercise_label(id: &str) -> &str {
     if id == "test-exercise" { return "Test Exercise"; }
-    crate::practice::components::descriptor::descriptor(id).map_or("Unknown exercise", |entry| entry.title)
+    descriptor(id).map_or("Unknown exercise", |entry| entry.title)
 }
 
 fn format_label(variant: ExerciseVariant) -> &'static str {

@@ -1,27 +1,18 @@
-use std::collections::BTreeSet;
-
-use zipeek_core::{Word, WordId};
+use zipeek_core::Word;
 use zipeek_exercises::character_hunt::Candidate;
 
 use super::config::VocabularySource;
 use crate::platform::database::queries::WordQueryService;
 use crate::practice::decode_vocabulary_filter;
 
-pub(super) async fn load_candidates(
+pub async fn load_candidates(
     words: &WordQueryService,
     source: &VocabularySource,
 ) -> Result<Vec<Candidate>, String> {
     let words = match source {
         VocabularySource::WordSet(ids) => {
-            if ids.is_empty() {
-                return Ok(Vec::new());
-            }
-            let keys = ids
-                .iter()
-                .map(|id| WordId::try_from(i64::from(*id)).map_err(|error| error.to_string()))
-                .collect::<Result<BTreeSet<_>, _>>()?;
             words
-                .by_ids(&keys)
+                .by_ids(ids.iter().copied())
                 .await
                 .map_err(|error| error.to_string())?
         }

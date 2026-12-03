@@ -34,7 +34,7 @@ impl PinyinShortcut {
     }
 }
 
-pub(super) struct PinyinController {
+pub struct PinyinController {
     pub query: UseStateHandle<String>,
     pub input_ref: NodeRef,
     pub on_input: Callback<InputEvent>,
@@ -43,7 +43,7 @@ pub(super) struct PinyinController {
 }
 
 #[hook]
-pub(super) fn use_crossword_pinyin(
+pub fn use_crossword_pinyin(
     session: UseReducerHandle<CrosswordState>,
     document: Document,
 ) -> PinyinController {
@@ -194,7 +194,7 @@ pub(super) fn use_crossword_pinyin(
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct PinyinPopoverProps {
+pub struct PinyinPopoverProps {
     pub query: String,
     pub input_ref: NodeRef,
     pub on_input: Callback<InputEvent>,
@@ -205,7 +205,7 @@ pub(super) struct PinyinPopoverProps {
 }
 
 #[function_component(PinyinPopover)]
-pub(super) fn pinyin_popover(props: &PinyinPopoverProps) -> Html {
+pub fn pinyin_popover(props: &PinyinPopoverProps) -> Html {
     if props.query.is_empty() {
         return Html::default();
     }

@@ -1,7 +1,7 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-pub(super) fn is_valid_section(section: &str, is_desktop: bool) -> bool {
+pub fn is_valid_section(section: &str, is_desktop: bool) -> bool {
     if matches!(section, "services" | "updates") {
         return is_desktop;
     }
@@ -20,14 +20,14 @@ pub(super) fn is_valid_section(section: &str, is_desktop: bool) -> bool {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct SettingsNavigationProps {
+pub struct SettingsNavigationProps {
     pub active_tab: String,
     pub on_select: Callback<String>,
     pub is_desktop: bool,
 }
 
 #[function_component(SettingsNavigation)]
-pub(super) fn settings_navigation(props: &SettingsNavigationProps) -> Html {
+pub fn settings_navigation(props: &SettingsNavigationProps) -> Html {
     let tabs = [
         ("appearance", "Appearance", IconData::LUCIDE_SUN),
         (

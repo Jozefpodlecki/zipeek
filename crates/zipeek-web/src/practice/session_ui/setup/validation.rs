@@ -9,7 +9,7 @@ use zipeek_exercises::practice_draft::{PracticeDraft, VocabularySource};
 use crate::word_sets;
 use crate::word_sets::UserWordSet;
 
-pub(super) fn needs_local_tts(variants: &[ExerciseVariant]) -> bool {
+pub fn needs_local_tts(variants: &[ExerciseVariant]) -> bool {
     variants.iter().any(|variant| {
         matches!(
             variant,
@@ -18,13 +18,13 @@ pub(super) fn needs_local_tts(variants: &[ExerciseVariant]) -> bool {
     })
 }
 
-pub(super) struct StartEligibility {
+pub struct StartEligibility {
     pub can_start: bool,
     pub message: String,
     pub missing_service: Option<ExternalService>,
 }
 
-pub(super) fn evaluate(
+pub fn evaluate(
     draft: &PracticeDraft,
     image_readiness: &ServiceAvailability,
     personal_sets: &Result<Vec<UserWordSet>, String>,

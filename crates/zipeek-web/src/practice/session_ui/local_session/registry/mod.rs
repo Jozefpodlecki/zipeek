@@ -6,7 +6,7 @@ use crate::practice::session_store::ExerciseOutcome;
 use crate::practice::session_store::PracticeSession;
 use crate::practice::session_store::PracticeStep;
 
-pub(super) struct ExerciseRenderContext<'a> {
+pub struct ExerciseRenderContext<'a> {
     pub saved: &'a PracticeSession,
     pub step: &'a PracticeStep,
     pub query: &'a HashMap<String, String>,
@@ -36,7 +36,7 @@ impl ExerciseRenderContext<'_> {
     }
 }
 
-pub(super) trait ExerciseDefinition: Sync {
+pub trait ExerciseDefinition: Sync {
     fn ids(&self) -> &'static [&'static str];
     fn render(&self, context: &ExerciseRenderContext<'_>) -> Html;
 }
@@ -88,7 +88,7 @@ static DEFINITIONS: &[&dyn ExerciseDefinition] = &[
     &AuthoredDefinition,
 ];
 
-pub(super) fn render_registered(context: &ExerciseRenderContext<'_>) -> Html {
+pub fn render_registered(context: &ExerciseRenderContext<'_>) -> Html {
     let id = context.step.exercise_id.as_str();
     match DEFINITIONS
         .iter()

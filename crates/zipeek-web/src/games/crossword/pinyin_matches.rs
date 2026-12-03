@@ -2,14 +2,14 @@ use yew::prelude::*;
 use zipeek_exercises::crossword::PinyinTile;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct PinyinMatchesProps {
+pub struct PinyinMatchesProps {
     pub matches: Vec<PinyinTile>,
     pub on_select: Callback<usize>,
     pub on_close: Callback<()>,
 }
 
 #[function_component(PinyinMatches)]
-pub(super) fn pinyin_matches(props: &PinyinMatchesProps) -> Html {
+pub fn pinyin_matches(props: &PinyinMatchesProps) -> Html {
     html! {
         <div
             data-component="crossword-pinyin-matches"

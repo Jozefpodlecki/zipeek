@@ -10,7 +10,7 @@ use yew::prelude::*;
 use zipeek_exercises::local_quiz::{QuizRound, QuizWord, prepare_for_format_with_count};
 
 #[hook]
-pub(super) fn use_quiz_round(
+pub fn use_quiz_round(
     props: &LocalQuizSessionProps,
     interaction: UseReducerHandle<QuizInteractionState>,
 ) -> UseStateHandle<Option<Result<QuizRound, String>>> {

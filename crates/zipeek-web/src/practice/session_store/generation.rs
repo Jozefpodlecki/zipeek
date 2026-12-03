@@ -1,3 +1,4 @@
+use crate::practice::generated::GenerationFailure;
 use crate::practice::generated::GeneratedInstance;
 
 use super::*;
@@ -103,7 +104,7 @@ impl PracticeSession {
         &mut self,
         step_id: &str,
         attempt: u32,
-        error: impl Into<crate::practice::generated::GenerationFailure>,
+        error: impl Into<GenerationFailure>,
     ) -> Result<(), PracticeSessionError> {
         let index = self.pending_step_index(step_id)?;
         let step = &mut self.steps[index];

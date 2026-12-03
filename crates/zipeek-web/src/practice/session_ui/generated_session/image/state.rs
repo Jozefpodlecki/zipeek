@@ -4,7 +4,7 @@ use yew::Reducible;
 use zipeek_exercises::image_questions::{ImageQuestionMode, toggle_selection};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) enum ImageLoad {
+pub enum ImageLoad {
     #[default]
     Loading,
     Ready,
@@ -12,13 +12,13 @@ pub(super) enum ImageLoad {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct ImageAnswerState {
+pub struct ImageAnswerState {
     pub load: ImageLoad,
     pub selected: BTreeSet<i32>,
     pub checked: bool,
 }
 
-pub(super) enum ImageAction {
+pub enum ImageAction {
     Loaded,
     Failed,
     Select { id: i32, mode: ImageQuestionMode },

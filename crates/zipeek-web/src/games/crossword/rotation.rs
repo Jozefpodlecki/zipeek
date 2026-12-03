@@ -4,14 +4,14 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use zipeek_exercises::crossword::{Crossword, CrosswordWord};
 
-pub(super) const HISTORY_KEY: &str = "zipeek.crosswords.rotation.v1";
+pub const HISTORY_KEY: &str = "zipeek.crosswords.rotation.v1";
 const MAX_WORDS: usize = 100;
 const MAX_GAMES: usize = 10;
 const CANDIDATE_COUNT: u64 = 8;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct CrosswordRotation {
+pub struct CrosswordRotation {
     words: Vec<WordUsage>,
     games: Vec<RecentGame>,
     next_sequence: u64,
@@ -42,7 +42,7 @@ fn answers(game: &Crossword) -> Vec<String> {
 }
 
 impl CrosswordRotation {
-    pub(super) fn valid(&self) -> bool {
+    pub fn valid(&self) -> bool {
         self.words.len() <= MAX_WORDS
             && self.games.len() <= MAX_GAMES
             && self.words.iter().all(|word| {
@@ -102,14 +102,14 @@ impl CrosswordRotation {
         score
     }
 
-    pub(super) fn generate(&self, seed: u64, vocabulary: &[CrosswordWord]) -> Option<Crossword> {
+    pub fn generate(&self, seed: u64, vocabulary: &[CrosswordWord]) -> Option<Crossword> {
         (0..CANDIDATE_COUNT)
             .map(|retry| Crossword::generated(seed.wrapping_add(retry), vocabulary.to_vec()))
             .filter(Crossword::meets_quality_floor)
             .max_by_key(|game| self.candidate_score(game))
     }
 
-    pub(super) fn record(&mut self, session_id: &str, game: &Crossword) -> bool {
+    pub fn record(&mut self, session_id: &str, game: &Crossword) -> bool {
         self.record_answers(session_id, answers(game))
     }
 

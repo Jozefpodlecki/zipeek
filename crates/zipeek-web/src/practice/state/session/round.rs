@@ -36,7 +36,7 @@ impl ActiveRound {
             },
         }
     }
-    pub(super) fn retain_stats(&mut self, stats: SessionStats) {
+    pub fn retain_stats(&mut self, stats: SessionStats) {
         match self {
             Self::Empty => {}
             Self::Mcq(state) => {
@@ -79,7 +79,7 @@ impl ActiveRound {
             Self::Matching(s) => s.last(),
         }
     }
-    pub(super) fn fresh(key: &SessionKey, content: RoundContent, now: u64, epoch: u64) -> Self {
+    pub fn fresh(key: &SessionKey, content: RoundContent, now: u64, epoch: u64) -> Self {
         match content {
             RoundContent::Mcq {
                 options,

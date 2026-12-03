@@ -9,7 +9,7 @@ pub struct ModeProps {
 }
 
 #[function_component(PracticeSummaryMode)]
-pub(super) fn practice_summary_mode(props: &ModeProps) -> Html {
+pub fn practice_summary_mode(props: &ModeProps) -> Html {
     let available = props.draft.supports_local_vocabulary_session();
     html! {
         <section class="rounded-xl border border-line bg-raised p-3 space-y-2 sm:p-4" data-mode-picker="">

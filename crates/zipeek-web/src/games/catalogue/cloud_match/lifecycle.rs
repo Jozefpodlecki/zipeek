@@ -9,7 +9,7 @@ use yew::prelude::*;
 use super::game::{CloudAction, CloudSession};
 
 #[hook]
-pub(super) fn use_cloud_lifecycle(
+pub fn use_cloud_lifecycle(
     document: Document,
     session: UseReducerHandle<CloudSession>,
 ) {

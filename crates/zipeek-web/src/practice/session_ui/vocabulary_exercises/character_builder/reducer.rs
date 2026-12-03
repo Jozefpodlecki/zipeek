@@ -6,7 +6,7 @@ use super::{
 use std::rc::Rc;
 use yew::Reducible;
 
-pub(super) enum BuilderAction {
+pub enum BuilderAction {
     Reset,
     Add {
         tile: usize,

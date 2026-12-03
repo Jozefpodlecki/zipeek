@@ -15,7 +15,7 @@ use crate::simulator::engine::session_id;
 use super::{run::yield_to_browser,SimulatorTaskController};
 
 #[derive(Debug,Error,PartialEq,Eq)]
-pub(super) enum RecordingVerificationError {
+pub enum RecordingVerificationError {
     #[error("Simulation stopped")] Cancelled,
     #[error("Cannot read saved learning evidence: {0}")] Read(String),
     #[error("Cannot reconstruct generated event {sequence}: {reason}")] Encoding {sequence:usize,reason:String},
@@ -29,7 +29,7 @@ pub(super) enum RecordingVerificationError {
 }
 
 #[derive(Clone,Copy,Debug,Default)]
-pub(super) struct VerificationReport {pub events:usize,pub attempts:usize,pub observations:usize,pub games:usize,pub sets:usize,pub projections:usize}
+pub struct VerificationReport {pub events:usize,pub attempts:usize,pub observations:usize,pub games:usize,pub sets:usize,pub projections:usize}
 #[derive(Deserialize)]
 struct StoredRecord {record_id:String,record:String}
 
@@ -58,7 +58,7 @@ fn recognition_inputs(event:&LearningEvent,result:&mut BTreeMap<LearningItem,Vec
     Ok(())
 }
 
-pub(super) async fn verify(scenario:&Scenario,catalogue:&SimulatorCatalogue,seed:u64,cancellation:&CancellationToken,controller:&SimulatorTaskController,database:&DatabaseService)->Result<VerificationReport,RecordingVerificationError> {
+pub async fn verify(scenario:&Scenario,catalogue:&SimulatorCatalogue,seed:u64,cancellation:&CancellationToken,controller:&SimulatorTaskController,database:&DatabaseService)->Result<VerificationReport,RecordingVerificationError> {
     let sets=encode_study_sets(seed,&scenario.earliest,catalogue).map_err(|error| RecordingVerificationError::Read(error.to_string()))?.into_iter().map(|row|(row.session_id.clone(),row)).collect::<BTreeMap<_,_>>();
     let indices=scenario.sessions.iter().enumerate().map(|(index,_)|(session_id(seed,index),index)).collect::<BTreeMap<_,_>>();
     let mut counts=BTreeMap::<AuditEntity,usize>::new();

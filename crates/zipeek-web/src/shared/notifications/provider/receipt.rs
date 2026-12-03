@@ -9,12 +9,12 @@ use crate::platform::service_hooks::use_native_file_export;
 use crate::shared::notifications::use_notification_service;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ReceiptProps {
+pub struct ReceiptProps {
     pub receipt: ExportReceipt,
 }
 
 #[function_component(ReceiptActions)]
-pub(super) fn receipt_actions(props: &ReceiptProps) -> Html {
+pub fn receipt_actions(props: &ReceiptProps) -> Html {
     let native = use_native_file_export();
     let navigator = use_browser_navigator();
     let service = use_notification_service();

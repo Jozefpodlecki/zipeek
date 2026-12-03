@@ -1,6 +1,6 @@
 use thiserror::Error;
 use zipeek_pedagogy::learning::RecordingError;
-use super::super::JsInteropError;
+use super::super::private_storage::PrivateStorageError;
 
 #[derive(Debug, Error)]
 pub enum PersonalHistoryError {
@@ -24,20 +24,10 @@ pub enum PersonalHistoryError {
 
 #[derive(Debug, Error)]
 pub enum SnapshotError {
-    #[error("Missing learning database window")]
-    MissingWindow,
-    #[error("Origin private storage is unavailable")]
-    StorageUnavailable,
-    #[error("Invalid personal database path")]
-    InvalidPath,
-    #[error("Invalid learning snapshot size")]
-    InvalidSize,
+    #[error(transparent)]
+    Storage(#[from] PrivateStorageError),
     #[error("{0}")]
     SizeLimit(String),
     #[error("Personal database changed during snapshot")]
     Changed,
-    #[error("Unexpected browser response while {0}")]
-    UnexpectedResponse(&'static str),
-    #[error(transparent)]
-    Browser(#[from] JsInteropError),
 }

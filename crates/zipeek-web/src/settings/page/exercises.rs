@@ -5,7 +5,7 @@ use crate::settings::preferences::ExerciseTypography;
 use yew::prelude::*;
 
 #[function_component(ExerciseSettings)]
-pub(super) fn exercise_settings() -> Html {
+pub fn exercise_settings() -> Html {
     let cap_preferences = use_preferences_service();
     let size = use_state(|| cap_preferences.read().exercise_hanzi_size);
     let spacing = use_state(|| cap_preferences.read().exercise_hanzi_spacing);

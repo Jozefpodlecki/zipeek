@@ -1,3 +1,4 @@
+use crate::practice::grammar_selection::GrammarSelection;
 use super::widgets::{ConfigNumberPicker, ConfigPanel, ConfigRadio, ConfigSwitch, PanelMarker};
 use super::grammar_picker::GrammarPatternPicker;
 
@@ -7,15 +8,15 @@ use zipeek_exercises::ai_narrative::{NarrativeSettings, StoryPinyinVisibility};
 use crate::practice::state::setup_flow::PracticeSetupAction;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct NarrativeSettingsProps {
+pub struct NarrativeSettingsProps {
     pub exercise_id: &'static str,
     pub settings: NarrativeSettings,
-    pub patterns: crate::practice::grammar_selection::GrammarSelection,
+    pub patterns: GrammarSelection,
     pub on_action: Callback<PracticeSetupAction>,
 }
 
 #[function_component(NarrativeSettingsPanel)]
-pub(super) fn narrative_settings(props: &NarrativeSettingsProps) -> Html {
+pub fn narrative_settings(props: &NarrativeSettingsProps) -> Html {
     let dialogue = props.exercise_id == "conversation-practice";
     let value = if dialogue {
         props.settings.dialogue_turns

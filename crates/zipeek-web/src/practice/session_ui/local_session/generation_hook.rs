@@ -20,7 +20,7 @@ use super::{
 };
 
 #[hook]
-pub(super) fn use_exercise_generation(
+pub fn use_exercise_generation(
     session: UseReducerHandle<SessionState>,
     session_id: String,
 ) -> Rc<RefCell<u64>> {

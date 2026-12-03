@@ -3,7 +3,7 @@ use crate::platform::database::queries::WordQueryService;
 use zipeek_hanzi_writing::{WritingSession, reference_medians};
 
 #[derive(Clone, PartialEq)]
-pub(super) struct StrokeStudy {
+pub struct StrokeStudy {
     pub session: WritingSession,
     pub paths: Vec<String>,
 }
@@ -33,7 +33,7 @@ impl StrokeStudy {
     }
 }
 
-pub(super) async fn load(
+pub async fn load(
     queries: &WordQueryService,
     character: &str,
 ) -> Result<StrokeStudy, String> {

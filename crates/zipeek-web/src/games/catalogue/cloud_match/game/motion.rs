@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use zipeek_exercises::cloud_match::{CloudSide, Difficulty};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) struct CloudId {
+pub struct CloudId {
     pub side: u8,
     pub pair: i32,
 }
@@ -18,7 +18,7 @@ impl CloudId {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct CloudMotion {
+pub struct CloudMotion {
     pub variation: usize,
     pub top: usize,
     pub speed: f64,
@@ -76,20 +76,20 @@ impl CloudMotion {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct MovingCloud {
+pub struct MovingCloud {
     pub side: CloudSide,
     pub motion: CloudMotion,
     pub travel: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum WavePhase {
+pub enum WavePhase {
     Preparing,
     Running,
 }
 
 #[derive(Debug)]
-pub(super) struct CloudWorld {
+pub struct CloudWorld {
     clouds: BTreeMap<CloudId, MovingCloud>,
     last_timestamp: Option<f64>,
     phase: WavePhase,

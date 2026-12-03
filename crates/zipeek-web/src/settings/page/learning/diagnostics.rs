@@ -26,7 +26,7 @@ fn describe_error(error: JsValue) -> String {
 }
 
 #[function_component(LearningDiagnostics)]
-pub(super) fn learning_diagnostics() -> Html {
+pub fn learning_diagnostics() -> Html {
     let status = use_state(|| WorkerCheck::NotChecked);
     let mounted = use_mut_ref(|| true);
     let in_flight = use_mut_ref(|| false);

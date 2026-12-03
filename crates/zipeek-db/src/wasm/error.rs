@@ -28,6 +28,8 @@ pub enum DuckDbError {
 #[derive(Debug, Error)]
 pub enum DbError {
     #[error(transparent)]
+    BrowserLock(#[from] super::browser_lock::BrowserLockError),
+    #[error(transparent)]
     PersonalDatabase(#[from] super::personal_storage::PersonalDatabaseError),
     #[error(transparent)]
     PersonalHistory(#[from] super::personal_history::PersonalHistoryError),

@@ -3,7 +3,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct WordSetManagerProps {
+pub struct WordSetManagerProps {
     pub selected_name: String,
     pub renamed_set: String,
     pub confirm_delete: bool,
@@ -15,7 +15,7 @@ pub(super) struct WordSetManagerProps {
 }
 
 #[function_component(WordSetManager)]
-pub(super) fn word_set_manager(props: &WordSetManagerProps) -> Html {
+pub fn word_set_manager(props: &WordSetManagerProps) -> Html {
     let on_confirm = props.on_confirm_delete.clone();
     html! {
         <div data-component="word-set-manager" data-manage-word-set="" class="border-t border-line pt-3">

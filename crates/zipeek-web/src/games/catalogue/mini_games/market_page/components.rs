@@ -3,7 +3,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_exercises::mini_games::market::{MarketDifficulty, MarketSupport, ROUND_COUNT};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct MarketSetupProps {
+pub struct MarketSetupProps {
     pub difficulty: MarketDifficulty,
     pub support: MarketSupport,
     pub on_support: Callback<MarketSupport>,
@@ -25,7 +25,7 @@ fn setup_option_classes(selected: bool, tall: bool) -> String {
 }
 
 #[function_component(MarketSetup)]
-pub(super) fn market_setup(props: &MarketSetupProps) -> Html {
+pub fn market_setup(props: &MarketSetupProps) -> Html {
     html! {
         <section
             data-game-setup="Market Bargain"
@@ -118,7 +118,7 @@ pub(super) fn market_setup(props: &MarketSetupProps) -> Html {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct MarketPricePromptProps {
+pub struct MarketPricePromptProps {
     pub hanzi: String,
     pub pinyin: String,
     pub support: MarketSupport,
@@ -128,7 +128,7 @@ pub(super) struct MarketPricePromptProps {
 }
 
 #[function_component(MarketPricePrompt)]
-pub(super) fn market_price_prompt(props: &MarketPricePromptProps) -> Html {
+pub fn market_price_prompt(props: &MarketPricePromptProps) -> Html {
     let show_hanzi = props.support.show_hanzi(props.revealed);
     let show_pinyin = props.support.show_pinyin(props.revealed);
     html! {

@@ -4,7 +4,7 @@ use yew::Reducible;
 use zipeek_core::{Word, WordId};
 
 #[derive(Clone, PartialEq)]
-pub(super) enum QueryState {
+pub enum QueryState {
     Idle,
     Loading,
     Ready(Vec<Word>),
@@ -12,14 +12,14 @@ pub(super) enum QueryState {
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) enum ListState {
+pub enum ListState {
     Loading,
     Ready(Vec<Word>),
     Failed(String),
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct ExcludedWordsState {
+pub struct ExcludedWordsState {
     pub ids: BTreeSet<WordId>,
     pub query: String,
     pub selected: usize,
@@ -28,7 +28,7 @@ pub(super) struct ExcludedWordsState {
     pub error: Option<String>,
 }
 
-pub(super) enum Action {
+pub enum Action {
     QueryChanged(String),
     SuggestionsLoaded {
         query: String,

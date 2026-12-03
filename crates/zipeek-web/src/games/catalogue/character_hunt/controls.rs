@@ -14,7 +14,7 @@ use super::{
 };
 
 #[function_component(HuntControls)]
-pub(super) fn hunt_controls() -> Html {
+pub fn hunt_controls() -> Html {
     let context = use_hunt_session();
     let session = &context.0;
 

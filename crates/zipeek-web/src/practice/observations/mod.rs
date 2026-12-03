@@ -14,7 +14,7 @@ fn recording_enabled(storage: &Storage) -> Result<bool, String> {
     Ok(recording_preference(storage)? == RecordingPreference::Enabled)
 }
 
-pub(super) fn reconcile(storage: &Storage, session: &PracticeSession) -> Result<(), String> {
+pub fn reconcile(storage: &Storage, session: &PracticeSession) -> Result<(), String> {
     if !recording_enabled(storage)? {
         return Ok(());
     }
@@ -27,7 +27,7 @@ pub(super) fn reconcile(storage: &Storage, session: &PracticeSession) -> Result<
     Ok(())
 }
 
-pub(super) fn reconcile_progress(
+pub fn reconcile_progress(
     storage: &Storage,
     session: &PracticeSession,
 ) -> Result<(), PracticeSessionError> {

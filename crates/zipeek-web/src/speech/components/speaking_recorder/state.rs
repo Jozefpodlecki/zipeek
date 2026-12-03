@@ -2,7 +2,7 @@ use std::rc::Rc;
 use yew::Reducible;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) enum RecordingPhase {
+pub enum RecordingPhase {
     #[default]
     Idle,
     Requesting,
@@ -13,7 +13,7 @@ pub(super) enum RecordingPhase {
 }
 
 impl RecordingPhase {
-    pub(super) fn from_bridge(value: &str) -> Self {
+    pub fn from_bridge(value: &str) -> Self {
         match value {
             "idle" => Self::Idle,
             "requesting" => Self::Requesting,
@@ -24,7 +24,7 @@ impl RecordingPhase {
         }
     }
 
-    pub(super) fn as_data_value(self) -> &'static str {
+    pub fn as_data_value(self) -> &'static str {
         match self {
             Self::Idle => "idle",
             Self::Requesting => "requesting",
@@ -35,11 +35,11 @@ impl RecordingPhase {
         }
     }
 
-    pub(super) fn is_busy(self) -> bool {
+    pub fn is_busy(self) -> bool {
         matches!(self, Self::Requesting | Self::Processing)
     }
 
-    pub(super) fn status(self) -> &'static str {
+    pub fn status(self) -> &'static str {
         match self {
             Self::Idle => "Microphone is off",
             Self::Requesting => "Waiting for microphone permission…",
@@ -52,7 +52,7 @@ impl RecordingPhase {
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct RecorderState {
+pub struct RecorderState {
     pub(super) levels: Vec<f32>,
     pub(super) phase: RecordingPhase,
     pub(super) audio_url: String,
@@ -74,7 +74,7 @@ impl Default for RecorderState {
     }
 }
 
-pub(super) enum RecorderAction {
+pub enum RecorderAction {
     Initialized,
     Disposed,
     LevelsChanged(Vec<f32>),

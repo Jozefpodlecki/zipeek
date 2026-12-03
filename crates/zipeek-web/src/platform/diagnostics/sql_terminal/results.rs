@@ -10,7 +10,7 @@ use zipeek_services::file_export::ExportSource;
 
 use super::state::QueryResult;
 
-pub(super) fn render_result(result: &QueryResult, statement: &str, query_id: u64) -> Html {
+pub fn render_result(result: &QueryResult, statement: &str, query_id: u64) -> Html {
     match result {
         QueryResult::Running => {
             html! { <p role="status" class="flex items-center gap-2 text-sm text-muted"><Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16" class="animate-spin motion-reduce:animate-none" />{"Executing query"}</p> }

@@ -7,7 +7,7 @@ use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ShellHeaderProps {
+pub struct ShellHeaderProps {
     pub expanded: bool,
     pub recording_enabled: bool,
     pub game_workspace: bool,
@@ -16,7 +16,7 @@ pub(super) struct ShellHeaderProps {
 }
 
 #[function_component(ShellHeader)]
-pub(super) fn shell_header(props: &ShellHeaderProps) -> Html {
+pub fn shell_header(props: &ShellHeaderProps) -> Html {
     let element_classes_1 = classes!(
         "grid",
         "size-10",

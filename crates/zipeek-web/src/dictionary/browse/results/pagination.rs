@@ -3,7 +3,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct BrowsePaginationProps {
+pub struct BrowsePaginationProps {
     pub offset: u32,
     pub total: u32,
     pub disabled: bool,
@@ -14,7 +14,7 @@ pub(super) struct BrowsePaginationProps {
 }
 
 #[function_component(BrowsePagination)]
-pub(super) fn browse_pagination(props: &BrowsePaginationProps) -> Html {
+pub fn browse_pagination(props: &BrowsePaginationProps) -> Html {
     let page_count = props.total.div_ceil(PAGE_SIZE);
     let current = if page_count == 0 { 0 } else { props.offset / PAGE_SIZE + 1 };
     let start = props.disabled || current <= 1;

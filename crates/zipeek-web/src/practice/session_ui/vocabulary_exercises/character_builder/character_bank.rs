@@ -5,7 +5,7 @@ use super::super::character::reading_for_character;
 use super::character_bank_tile::CharacterBankTile;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct CharacterBankProps {
+pub struct CharacterBankProps {
     pub bank: Vec<char>,
     pub selected: Vec<usize>,
     pub word: Word,
@@ -20,7 +20,7 @@ pub(super) struct CharacterBankProps {
 }
 
 #[function_component(CharacterBank)]
-pub(super) fn character_bank(props: &CharacterBankProps) -> Html {
+pub fn character_bank(props: &CharacterBankProps) -> Html {
     let on_drag_over = Callback::from(|event: DragEvent| event.prevent_default());
     html! {
         <div class="border-t border-line pt-4 flex flex-wrap justify-center gap-3" role="group" aria-label="Available characters" data-character-bank="" ondragover={on_drag_over} ondrop={props.on_drop.clone()}>

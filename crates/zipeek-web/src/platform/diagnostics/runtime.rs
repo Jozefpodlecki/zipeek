@@ -72,13 +72,13 @@ fn format_size(bytes: f64) -> String {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct RuntimeDiagnosticsProps {
+pub struct RuntimeDiagnosticsProps {
     #[prop_or_default]
     pub storage: bool,
 }
 
 #[function_component(RuntimeDiagnostics)]
-pub(super) fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
+pub fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
     let cap_local_storage = use_local_storage();
     let cap_navigator = use_browser_navigator();
     let snapshot = use_state(|| None::<RuntimeSnapshot>);

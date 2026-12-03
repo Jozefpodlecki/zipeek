@@ -4,7 +4,7 @@ use crate::practice::session_store::ExerciseAssessment;
 use crate::practice::session_store::ExerciseVerdict;
 use zipeek_exercises::local_quiz::QuizRound;
 
-pub(super) fn evaluate(
+pub fn evaluate(
     question: &QuizRound,
     interaction: &QuizInteractionState,
     mode: LocalQuizMode,

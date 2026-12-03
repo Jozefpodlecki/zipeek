@@ -3,7 +3,7 @@ use yew::prelude::*;
 use super::state::use_hunt_session;
 
 #[function_component(HuntExit)]
-pub(super) fn hunt_exit() -> Html {
+pub fn hunt_exit() -> Html {
     let context = use_hunt_session();
     let session = &context.0;
     let finished =

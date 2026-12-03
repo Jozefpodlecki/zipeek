@@ -12,14 +12,14 @@ use super::readings::{self, ReadingGlyph};
 use super::state::{RecordState, TargetMode};
 use crate::platform::database::hooks::use_word_query_service;
 
-pub(super) struct RecordReference {
+pub struct RecordReference {
     pub waveform: UseStateHandle<Vec<f32>>,
     pub status: UseStateHandle<ReferenceStatus>,
     pub glyphs: UseStateHandle<Vec<ReadingGlyph>>,
 }
 
 #[hook]
-pub(super) fn use_record_reference(
+pub fn use_record_reference(
     state: UseReducerHandle<RecordState>,
     retry: u32,
     audio: Rc<RefCell<AudioResources>>,

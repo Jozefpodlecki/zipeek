@@ -3,7 +3,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct WordSpotlightHeaderProps {
+pub struct WordSpotlightHeaderProps {
     pub simplified: String,
     pub traditional: Option<String>,
     pub pinyin: String,
@@ -11,7 +11,7 @@ pub(super) struct WordSpotlightHeaderProps {
 }
 
 #[function_component(WordSpotlightHeader)]
-pub(super) fn word_spotlight_header(props: &WordSpotlightHeaderProps) -> Html {
+pub fn word_spotlight_header(props: &WordSpotlightHeaderProps) -> Html {
     let traditional = props
         .traditional
         .as_ref()

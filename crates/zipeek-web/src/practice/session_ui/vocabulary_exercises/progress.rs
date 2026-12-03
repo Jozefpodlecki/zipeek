@@ -6,7 +6,7 @@ use crate::practice::session_store::ExerciseAssessment;
 use crate::practice::session_store::ExerciseVerdict;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct SessionProgress {
+pub struct SessionProgress {
     pub round: usize,
     pub mistakes: u32,
     pub attempts: u32,
@@ -16,7 +16,7 @@ pub(super) struct SessionProgress {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct VocabularyRoundResult {
+pub struct VocabularyRoundResult {
     pub correct: bool,
     pub attempts: u32,
     pub mistakes: u32,
@@ -53,7 +53,7 @@ impl VocabularyRoundResult {
     }
 }
 
-pub(super) enum ProgressAction {
+pub enum ProgressAction {
     Reset,
     NextRound { result: VocabularyRoundResult },
     Finish { result: VocabularyRoundResult },

@@ -10,7 +10,7 @@ use crate::platform::database::hooks::use_word_query_service;
 use crate::practice::session_ui::vocabulary_exercises::load_words;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct AmbientVocabularyProps {
+pub struct AmbientVocabularyProps {
     pub vocabulary: HashMap<String, String>,
 }
 
@@ -32,7 +32,7 @@ fn random_word(text: String) -> AmbientWord {
 }
 
 #[function_component(PracticeAmbientVocabulary)]
-pub(super) fn practice_ambient_vocabulary(props: &AmbientVocabularyProps) -> Html {
+pub fn practice_ambient_vocabulary(props: &AmbientVocabularyProps) -> Html {
     let cap_preferences = use_preferences_service();
     let cap_window = use_browser_window();
     let queries = use_word_query_service();

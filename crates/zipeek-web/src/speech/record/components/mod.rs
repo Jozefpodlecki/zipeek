@@ -17,12 +17,12 @@ use reference_panel::ReferencePanel;
 use target_selector::TargetSelector;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct RecordViewProps {
+pub struct RecordViewProps {
     pub controller: RecordController,
 }
 
 #[function_component(RecordView)]
-pub(super) fn record_view(props: &RecordViewProps) -> Html {
+pub fn record_view(props: &RecordViewProps) -> Html {
     let controller = &props.controller;
     let state = &controller.state;
     html! {

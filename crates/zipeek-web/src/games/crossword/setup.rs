@@ -4,7 +4,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_exercises::practice_draft::HskBand;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct CrosswordSetupProps {
+pub struct CrosswordSetupProps {
     pub selected_bands: BTreeSet<HskBand>,
     pub loading: bool,
     pub error: String,
@@ -14,7 +14,7 @@ pub(super) struct CrosswordSetupProps {
 }
 
 #[function_component(CrosswordSetup)]
-pub(super) fn crossword_setup(props: &CrosswordSetupProps) -> Html {
+pub fn crossword_setup(props: &CrosswordSetupProps) -> Html {
     let start_button_label = {
         if props.loading {
             html! { <span>

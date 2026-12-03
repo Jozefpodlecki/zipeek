@@ -12,7 +12,7 @@ use super::{
 };
 
 #[derive(Properties, PartialEq)]
-pub(super) struct HuntSessionProps {
+pub struct HuntSessionProps {
     pub candidates: Vec<Candidate>,
     pub difficulty: Difficulty,
     pub rounds: Option<u16>,
@@ -23,7 +23,7 @@ pub(super) struct HuntSessionProps {
 }
 
 #[function_component(HuntSession)]
-pub(super) fn hunt_session(props: &HuntSessionProps) -> Html {
+pub fn hunt_session(props: &HuntSessionProps) -> Html {
     let candidates = props.candidates.clone();
     let difficulty = props.difficulty;
     let rounds = props.rounds;

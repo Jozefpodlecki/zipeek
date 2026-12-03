@@ -7,13 +7,13 @@ use crate::practice::state::setup_flow::PracticeSetupAction;
 use super::grammar_picker::GrammarPatternPicker;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TransformationSettingsProps {
+pub struct TransformationSettingsProps {
     pub options: SentenceTransformationOptions,
     pub on_action: Callback<PracticeSetupAction>,
 }
 
 #[function_component(TransformationSettings)]
-pub(super) fn transformation_settings(props: &TransformationSettingsProps) -> Html {
+pub fn transformation_settings(props: &TransformationSettingsProps) -> Html {
     let on_patterns = props.on_action.reform(PracticeSetupAction::SetTransformationPatterns);
     let on_pinyin = props.on_action.reform(PracticeSetupAction::SetTransformationShowPinyin);
     let choices = [

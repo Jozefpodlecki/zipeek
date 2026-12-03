@@ -5,13 +5,13 @@ use super::state::CharactersState;
 use crate::platform::database::queries::CHARACTER_PAGE_SIZE;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ExplorerProps {
+pub struct ExplorerProps {
     pub state: CharactersState,
     pub on_page: Callback<usize>,
 }
 
 #[function_component(CharacterExplorer)]
-pub(super) fn character_explorer(props: &ExplorerProps) -> Html {
+pub fn character_explorer(props: &ExplorerProps) -> Html {
     let state = &props.state;
     let data = state.current_page();
     let total_pages = data.map_or(1, |page| page.count.div_ceil(CHARACTER_PAGE_SIZE).max(1));

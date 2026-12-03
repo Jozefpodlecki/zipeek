@@ -5,13 +5,13 @@ use crate::practice::session_store::PracticeSession;
 use crate::practice::session_store::PracticeSessionError;
 use crate::practice::session_store::PracticeSessionStore;
 
-pub(super) fn is_current_step(session: &PracticeSession, step_id: &str) -> bool {
+pub fn is_current_step(session: &PracticeSession, step_id: &str) -> bool {
     session
         .current_step()
         .is_some_and(|step| step.id == step_id)
 }
 
-pub(super) fn retry_generation(
+pub fn retry_generation(
     store: &PracticeSessionStore,
     session: &PracticeSession,
     expected_step_id: &str,
@@ -29,7 +29,7 @@ pub(super) fn retry_generation(
     persist_or_reload(store, session, updated)
 }
 
-pub(super) fn regenerate_image(
+pub fn regenerate_image(
     store: &PracticeSessionStore,
     session: &PracticeSession,
     expected_step_id: &str,
@@ -42,7 +42,7 @@ pub(super) fn regenerate_image(
     persist_or_reload(store, session, updated)
 }
 
-pub(super) fn complete_step(
+pub fn complete_step(
     store: &PracticeSessionStore,
     session: &PracticeSession,
     expected_step_id: &str,
@@ -66,7 +66,7 @@ pub(super) fn complete_step(
     persist_or_reload_progress(store, session, updated)
 }
 
-pub(super) fn finish_endless(
+pub fn finish_endless(
     store: &PracticeSessionStore,
     session: &PracticeSession,
 ) -> Result<PracticeSession, PracticeSessionError> {

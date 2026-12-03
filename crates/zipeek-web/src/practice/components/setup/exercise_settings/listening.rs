@@ -5,13 +5,13 @@ use crate::practice::options::ListeningHintVisibility;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ListeningSettingsProps {
+pub struct ListeningSettingsProps {
     pub options: ListeningChoiceOptions,
     pub on_action: Callback<PracticeSetupAction>,
 }
 
 #[function_component(ListeningSettings)]
-pub(super) fn listening_settings(props: &ListeningSettingsProps) -> Html {
+pub fn listening_settings(props: &ListeningSettingsProps) -> Html {
     let on_pinyin = props.on_action.reform(PracticeSetupAction::SetListeningPinyin);
     let on_meaning = props.on_action.reform(PracticeSetupAction::SetListeningMeaning);
     let on_autoplay = props.on_action.reform(PracticeSetupAction::SetListeningAutoplay);

@@ -23,7 +23,7 @@ enum LivePhase {
 }
 
 #[function_component(LivePanel)]
-pub(super) fn live_panel() -> Html {
+pub fn live_panel() -> Html {
     let phase = use_state(|| LivePhase::Idle);
     let transcript = use_state(String::new);
     let waveform = use_state(Vec::<f32>::new);

@@ -4,7 +4,7 @@ use crate::practice::session_ui::write_hanzi_exercise::WriteHanziExercise;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 
-pub(super) struct WriteHanziDefinition;
+pub struct WriteHanziDefinition;
 
 impl ExerciseDefinition for WriteHanziDefinition {
     fn ids(&self) -> &'static [&'static str] {

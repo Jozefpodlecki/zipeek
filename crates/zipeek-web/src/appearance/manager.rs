@@ -185,7 +185,7 @@ pub struct AppearanceProviderProps {
 }
 
 #[function_component(AppearanceProvider)]
-pub(super) fn appearance_provider(props: &AppearanceProviderProps) -> Html {
+pub fn appearance_provider(props: &AppearanceProviderProps) -> Html {
     let preferences = props.preferences.clone();
     let preset = use_state(move || {
         Preset::parse(&preferences.read().preset)

@@ -5,13 +5,13 @@ use std::rc::Rc;
 use yew::prelude::*;
 
 #[derive(Clone, PartialEq, Eq)]
-pub(super) enum TranslationDirection {
+pub enum TranslationDirection {
     ChineseToEnglish,
     EnglishToChinese,
 }
 
 impl TranslationDirection {
-    pub(super) fn code(&self) -> &'static str {
+    pub fn code(&self) -> &'static str {
         match self {
             Self::ChineseToEnglish => "zh-en",
             Self::EnglishToChinese => "en-zh",
@@ -20,7 +20,7 @@ impl TranslationDirection {
 }
 
 #[derive(Clone)]
-pub(super) struct TranslatorState {
+pub struct TranslatorState {
     pub(super) source: String,
     pub(super) direction: TranslationDirection,
     pub(super) result: String,
@@ -52,7 +52,7 @@ impl Default for TranslatorState {
     }
 }
 
-pub(super) enum TranslatorAction {
+pub enum TranslatorAction {
     EditSource(String),
     SetDirection(TranslationDirection),
     Clear,

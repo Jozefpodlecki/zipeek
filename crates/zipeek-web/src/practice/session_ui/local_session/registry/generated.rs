@@ -3,7 +3,7 @@ use crate::practice::session_store::ExerciseConfiguration;
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 
-pub(super) struct GeneratedDefinition;
+pub struct GeneratedDefinition;
 
 impl ExerciseDefinition for GeneratedDefinition {
     fn ids(&self) -> &'static [&'static str] {

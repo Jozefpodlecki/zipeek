@@ -6,8 +6,7 @@ use yew::prelude::*;
 use yew_router::prelude::use_location;
 
 use crate::platform::database::hooks::use_word_query_service;
-use crate::word_sets::use_word_sets;
-use crate::word_sets::UserWordSet;
+use crate::word_sets::{UserWordSet, use_word_sets};
 
 use super::{
     route_query, search,
@@ -15,7 +14,7 @@ use super::{
 };
 
 #[hook]
-pub(super) fn use_write_hanzi_data() -> (
+pub fn use_write_hanzi_data() -> (
     UseReducerHandle<WriteHanziState>,
     Option<Vec<UserWordSet>>,
 ) {

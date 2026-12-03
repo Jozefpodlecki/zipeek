@@ -8,7 +8,7 @@ use zipeek_core::{
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct McqKey {
+pub struct McqKey {
     variant: ExerciseVariant,
     query: Vec<(String, String)>,
 }
@@ -23,7 +23,7 @@ impl McqKey {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct McqQuestion {
+pub struct McqQuestion {
     pub key: McqKey,
     pub options: Vec<WordId>,
     pub correct: WordId,
@@ -31,7 +31,7 @@ pub(super) struct McqQuestion {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(super) struct McqState {
+pub struct McqState {
     pub question: Option<McqQuestion>,
     pub selected: Option<usize>,
     pub correct: u64,
@@ -46,7 +46,7 @@ pub(super) struct McqState {
     pub looped: bool,
 }
 
-pub(super) enum McqAction {
+pub enum McqAction {
     Ready(McqQuestion, u64),
     Select(McqKey, usize),
     Advance(McqKey, McqKey, bool),

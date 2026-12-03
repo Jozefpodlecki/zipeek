@@ -2,7 +2,7 @@ use std::rc::Rc;
 use yew::Reducible;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct ChineseInputState {
+pub struct ChineseInputState {
     pub draft: String,
     pub composing: bool,
 }
@@ -16,7 +16,7 @@ impl ChineseInputState {
     }
 }
 
-pub(super) enum ChineseInputAction {
+pub enum ChineseInputAction {
     External(String),
     Input(String),
     StartComposition,

@@ -8,17 +8,17 @@ use crate::platform::database::queries::BrowseField;
 use crate::platform::database::queries::BrowsePage;
 use crate::platform::database::queries::BrowseSearch;
 
-pub(super) const PAGE_SIZE: u32 = 10;
+pub const PAGE_SIZE: u32 = 10;
 
 #[derive(Clone, PartialEq)]
-pub(super) enum SearchState {
+pub enum SearchState {
     Loading,
     Ready,
     Failed(String),
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct BrowseState {
+pub struct BrowseState {
     pub request: BrowseSearch,
     pub offset: u32,
     pub visible_offset: u32,
@@ -37,7 +37,7 @@ pub(super) struct BrowseState {
     pub word_set: String,
 }
 
-pub(super) enum BrowseInput {
+pub enum BrowseInput {
     QueryText(String),
     Field(String),
     Hsk(String),
@@ -47,12 +47,12 @@ pub(super) enum BrowseInput {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum SearchMode {
+pub enum SearchMode {
     FirstPage,
     CurrentPage,
 }
 
-pub(super) enum BrowseAction {
+pub enum BrowseAction {
     SubmitSearch(SearchMode),
     OpenReference(String),
     Input(BrowseInput),

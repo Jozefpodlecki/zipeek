@@ -2,14 +2,14 @@ use crate::word_sets::WordSetsFeedback;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct WordSetMessagesProps {
+pub struct WordSetMessagesProps {
     pub load_error: Option<String>,
     pub feedback: Option<WordSetsFeedback>,
     pub on_reload: Callback<MouseEvent>,
 }
 
 #[function_component(WordSetMessages)]
-pub(super) fn word_set_messages(props: &WordSetMessagesProps) -> Html {
+pub fn word_set_messages(props: &WordSetMessagesProps) -> Html {
     html! {
         <>
             {props.load_error.as_ref().map(|error| html! {

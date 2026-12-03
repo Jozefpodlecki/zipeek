@@ -8,7 +8,7 @@ use crate::app::StageAnimator;
 use crate::platform::performance_clock::use_performance_clock;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ExerciseTransitionProps {
+pub struct ExerciseTransitionProps {
     pub step_id: String,
     #[prop_or_default]
     pub hold: bool,
@@ -16,7 +16,7 @@ pub(super) struct ExerciseTransitionProps {
 }
 
 #[function_component(ExerciseTransition)]
-pub(super) fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
+pub fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
     let cap_window = use_browser_window();
     let clock = use_performance_clock();
     let region = use_node_ref();

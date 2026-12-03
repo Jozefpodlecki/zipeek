@@ -33,12 +33,12 @@ fn personal_set_ids<'a>(
 }
 
 #[derive(Clone)]
-pub(super) struct SessionController {
+pub struct SessionController {
     ai: AiRuntime,
     store: PracticeSessionStore,
 }
 
-pub(super) struct SessionLaunchRequest<'a> {
+pub struct SessionLaunchRequest<'a> {
     pub draft: &'a PracticeDraft,
     pub sets: &'a Result<Vec<UserWordSet>, String>,
     pub exercise_options: PracticeExerciseOptions,
@@ -48,7 +48,7 @@ pub(super) struct SessionLaunchRequest<'a> {
 }
 
 #[derive(Debug, Error)]
-pub(super) enum SessionLaunchError {
+pub enum SessionLaunchError {
     #[error("Choose valid exercise settings")]
     InvalidExerciseSettings,
     #[error("Select supported exercises and a valid Practice session mode")]
@@ -92,7 +92,7 @@ impl SessionController {
         Self { ai, store }
     }
 
-    pub(super) async fn launch(
+    pub async fn launch(
         &self,
         request: SessionLaunchRequest<'_>,
     ) -> Result<String, SessionLaunchError> {
@@ -360,7 +360,7 @@ fn session_vocabulary_query(
 }
 
 #[hook]
-pub(super) fn use_session_controller() -> SessionController {
+pub fn use_session_controller() -> SessionController {
     let ai = use_ai_runtime();
     let store = use_practice_session_store();
     SessionController::new(ai, store)

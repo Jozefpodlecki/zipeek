@@ -7,7 +7,7 @@ use super::state::TranslationDirection;
 use crate::platform::database::queries::VerifiedVocabulary;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TranslatorInsightsProps {
+pub struct TranslatorInsightsProps {
     pub direction: TranslationDirection,
     pub source: String,
     pub analysis: SentenceAnalysis,
@@ -15,7 +15,7 @@ pub(super) struct TranslatorInsightsProps {
 }
 
 #[function_component(TranslatorInsights)]
-pub(super) fn translator_insights(props: &TranslatorInsightsProps) -> Html {
+pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
     let analysis = &props.analysis;
     let chinese = if props.direction == TranslationDirection::ChineseToEnglish {
         props.source.as_str()

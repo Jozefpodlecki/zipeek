@@ -1,3 +1,4 @@
+use crate::practice::grammar_selection::GrammarSelection;
 use std::collections::HashMap;
 
 use super::error::GenerationError;
@@ -15,10 +16,10 @@ pub struct GenerationRequest<'a> {
     pub seed: u64,
     pub translation_direction: &'a str,
     pub translation_ordinal: usize,
-    pub transformation_pattern: crate::practice::grammar_selection::GrammarSelection,
+    pub transformation_pattern: GrammarSelection,
     pub matching_pairs: Option<u8>,
     pub narrative: NarrativeSettings,
-    pub narrative_patterns: crate::practice::grammar_selection::GrammarSelection,
+    pub narrative_patterns: GrammarSelection,
     pub image_options: ImageVocabularyOptions,
 }
 
@@ -30,7 +31,7 @@ pub struct GenerationServices<'a> {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum GenerationKind {
+pub enum GenerationKind {
     Matching,
     StoryBuilder,
     ReadingComprehension,

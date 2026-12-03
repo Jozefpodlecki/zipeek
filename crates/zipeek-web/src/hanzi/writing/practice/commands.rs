@@ -6,7 +6,7 @@ use super::{
     targets::TARGETS,
 };
 
-pub(super) struct WritingCommands {
+pub struct WritingCommands {
     pub replay: Callback<MouseEvent>,
     pub undo: Callback<MouseEvent>,
     pub clear: Callback<MouseEvent>,
@@ -16,7 +16,7 @@ pub(super) struct WritingCommands {
 }
 
 #[hook]
-pub(super) fn use_writing_commands(state: UseReducerHandle<WritingState>) -> WritingCommands {
+pub fn use_writing_commands(state: UseReducerHandle<WritingState>) -> WritingCommands {
     let replay = command(&state, || WritingAction::Replay);
     let undo = command(&state, || WritingAction::Undo);
     let clear = command(&state, || WritingAction::Clear);

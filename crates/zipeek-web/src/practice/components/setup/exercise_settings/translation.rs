@@ -5,7 +5,7 @@ use zipeek_exercises::practice_draft::TranslationDirection;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct TranslationSettingsProps {
+pub struct TranslationSettingsProps {
     pub direction: TranslationDirection,
     pub show_pinyin: bool,
     pub highlight_boundary_words: bool,
@@ -14,7 +14,7 @@ pub(super) struct TranslationSettingsProps {
 }
 
 #[function_component(TranslationSettings)]
-pub(super) fn translation_settings(props: &TranslationSettingsProps) -> Html {
+pub fn translation_settings(props: &TranslationSettingsProps) -> Html {
     let on_pinyin = props.on_action.reform(PracticeSetupAction::SetTranslationShowPinyin);
     let on_boundary = props.on_action.reform(PracticeSetupAction::SetTranslationHighlightBoundaryWords);
     let on_audio = props.on_action.reform(PracticeSetupAction::SetTranslationPlaySourceAudio);

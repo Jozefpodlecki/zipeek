@@ -7,7 +7,7 @@ use yew::prelude::*;
 
 
 #[function_component(RecordingControl)]
-pub(super) fn recording_control() -> Html {
+pub fn recording_control() -> Html {
     let cap_notifications = use_notification_bus();
     let cap_preferences = use_preferences_service();
     let cap_word_sets = use_word_set_repository();

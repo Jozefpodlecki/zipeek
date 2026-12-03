@@ -3,6 +3,8 @@ use std::collections::HashSet;
 use serde_json::{Map, Value};
 use web_sys::Storage;
 
+use crate::word_sets::UserWordSet;
+
 use super::backup::{self, Backup, Category};
 use super::error::PersonalDataError;
 
@@ -14,7 +16,11 @@ impl PersonalStorage {
         Self(storage)
     }
 
-    pub fn export(&self, exported_at: String, sets: &[crate::word_sets::UserWordSet]) -> Result<String, PersonalDataError> {
+    pub fn export(
+        &self,
+        exported_at: String,
+        sets: &[UserWordSet],
+    ) -> Result<String, PersonalDataError> {
         let mut data = Map::new();
         data.insert(Category::WordSets.name().to_owned(), serde_json::to_value(sets).map_err(|error| PersonalDataError::InvalidBackup(error.to_string()))?);
         for category in [Category::Exclusions] {

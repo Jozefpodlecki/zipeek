@@ -10,7 +10,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_core::Word;
 
 #[derive(Clone, Default, PartialEq, Eq)]
-pub(super) struct TargetWord {
+pub struct TargetWord {
     pub hanzi: String,
     pub pinyin: String,
     pub meaning: String,
@@ -23,7 +23,7 @@ impl From<Word> for TargetWord {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct GenerationControlsProps {
+pub struct GenerationControlsProps {
     pub target: TargetWord,
     pub grammar: GrammarSelection,
     pub complexity: &'static str,
@@ -36,7 +36,7 @@ pub(super) struct GenerationControlsProps {
 }
 
 #[function_component(GenerationControls)]
-pub(super) fn generation_controls(props: &GenerationControlsProps) -> Html {
+pub fn generation_controls(props: &GenerationControlsProps) -> Html {
     let words = use_word_query_service();
     let query = use_state(String::new);
     let suggestions = use_state(|| None::<Result<Vec<Word>, String>>);

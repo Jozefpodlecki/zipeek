@@ -5,7 +5,7 @@ use zipeek_core::{Word, WordId};
 use crate::platform::database::queries::WordQueryService;
 use crate::practice::filter_source as practice_filter_source;
 
-pub(super) fn meaning(word: &Word) -> Option<&str> {
+pub fn meaning(word: &Word) -> Option<&str> {
     word.english
         .as_deref()
         .and_then(|english| english.split('|').next())
@@ -13,7 +13,7 @@ pub(super) fn meaning(word: &Word) -> Option<&str> {
         .filter(|gloss| !gloss.is_empty())
 }
 
-pub(super) fn concise_prompt_meaning(word: &Word) -> Option<&str> {
+pub fn concise_prompt_meaning(word: &Word) -> Option<&str> {
     meaning(word)
         .and_then(|gloss| gloss.split(';').next())
         .map(str::trim)
@@ -24,7 +24,7 @@ fn eligible(word: &Word) -> bool {
     !word.simplified.trim().is_empty() && !word.pinyin.trim().is_empty() && meaning(word).is_some()
 }
 
-pub(super) fn distinct_eligible_words(words: Vec<Word>, unique_meanings: bool) -> Vec<Word> {
+pub fn distinct_eligible_words(words: Vec<Word>, unique_meanings: bool) -> Vec<Word> {
     let mut hanzi = BTreeSet::new();
     let mut meanings = BTreeSet::new();
     words
@@ -37,7 +37,7 @@ pub(super) fn distinct_eligible_words(words: Vec<Word>, unique_meanings: bool) -
         .collect()
 }
 
-pub(super) fn parse_word_ids(raw: &str) -> Result<BTreeSet<WordId>, String> {
+pub fn parse_word_ids(raw: &str) -> Result<BTreeSet<WordId>, String> {
     if raw.len() > 16_384 {
         return Err("Word Set selection is too long".to_owned());
     }

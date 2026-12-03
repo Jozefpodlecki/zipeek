@@ -4,7 +4,7 @@ use yew::prelude::*;
 use zipeek_exercises::province_quest::GeoDataset;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum RegionVisualState {
+pub enum RegionVisualState {
     Default,
     Highlighted,
     Correct,
@@ -12,7 +12,7 @@ pub(super) enum RegionVisualState {
 }
 
 impl RegionVisualState {
-    pub(super) fn for_region(
+    pub fn for_region(
         is_correct: bool,
         is_selected: bool,
         highlighted: bool,
@@ -40,7 +40,7 @@ impl RegionVisualState {
 }
 
 #[derive(Properties)]
-pub(super) struct MapRegionProps {
+pub struct MapRegionProps {
     pub dataset: Rc<GeoDataset>,
     pub index: usize,
     pub display_index: usize,
@@ -65,7 +65,7 @@ impl PartialEq for MapRegionProps {
 }
 
 #[function_component(MapRegion)]
-pub(super) fn map_region(props: &MapRegionProps) -> Html {
+pub fn map_region(props: &MapRegionProps) -> Html {
     let region = &props.dataset.regions[props.index];
     let name = if props.reveal_names {
         region.hanzi.clone()

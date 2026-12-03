@@ -9,7 +9,7 @@ use crate::practice::session_store::ExerciseReadiness;
 use crate::practice::session_store::PracticeSession;
 use crate::practice::session_store::PracticeStep;
 
-pub(super) fn render_exercise(
+pub fn render_exercise(
     saved: &PracticeSession,
     step: &PracticeStep,
     query: &HashMap<String, String>,

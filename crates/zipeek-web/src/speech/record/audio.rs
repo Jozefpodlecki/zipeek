@@ -3,14 +3,14 @@ use zipeek_browser::local_speech;
 
 use super::state::RecordingId;
 
-pub(super) struct RecordedAudio {
+pub struct RecordedAudio {
     id: RecordingId,
     wav: Rc<Vec<u8>>,
     waveform: Vec<f32>,
 }
 
 #[derive(Default)]
-pub(super) struct AudioResources {
+pub struct AudioResources {
     recording: Option<RecordedAudio>,
     reference: Option<local_speech::MatchingAudio>,
 }
@@ -22,32 +22,32 @@ impl Drop for AudioResources {
 }
 
 impl AudioResources {
-    pub(super) fn clear(&mut self) {
+    pub fn clear(&mut self) {
         self.recording = None;
         self.clear_reference();
     }
 
-    pub(super) fn clear_reference(&mut self) {
+    pub fn clear_reference(&mut self) {
         if let Some(reference) = self.reference.take() {
             local_speech::dispose_matching_audio(&reference);
         }
     }
 
-    pub(super) fn clear_recording(&mut self) {
+    pub fn clear_recording(&mut self) {
         self.recording = None;
     }
 
-    pub(super) fn store_reference(&mut self, reference: local_speech::MatchingAudio) {
+    pub fn store_reference(&mut self, reference: local_speech::MatchingAudio) {
         if let Some(previous) = self.reference.replace(reference) {
             local_speech::dispose_matching_audio(&previous);
         }
     }
 
-    pub(super) fn reference(&self) -> Option<local_speech::MatchingAudio> {
+    pub fn reference(&self) -> Option<local_speech::MatchingAudio> {
         self.reference.clone()
     }
 
-    pub(super) fn store(&mut self, id: RecordingId, wav: Vec<u8>) {
+    pub fn store(&mut self, id: RecordingId, wav: Vec<u8>) {
         let waveform = local_speech::recorded_wav_waveform(&wav);
         self.recording = Some(RecordedAudio {
             id,
@@ -56,13 +56,13 @@ impl AudioResources {
         });
     }
 
-    pub(super) fn replay(&self, id: Option<RecordingId>) -> Option<Rc<Vec<u8>>> {
+    pub fn replay(&self, id: Option<RecordingId>) -> Option<Rc<Vec<u8>>> {
         self.recording
             .as_ref()
             .and_then(|recording| (id == Some(recording.id)).then(|| recording.wav.clone()))
     }
 
-    pub(super) fn waveform(&self, id: Option<RecordingId>) -> Vec<f32> {
+    pub fn waveform(&self, id: Option<RecordingId>) -> Vec<f32> {
         self.recording
             .as_ref()
             .and_then(|recording| (id == Some(recording.id)).then(|| recording.waveform.clone()))

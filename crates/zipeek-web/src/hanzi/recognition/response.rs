@@ -15,7 +15,7 @@ fn recognition_response_kind(content: &str) -> &'static str {
     }
 }
 
-pub(super) fn parse_candidates(raw: &str) -> Result<Vec<String>, String> {
+pub fn parse_candidates(raw: &str) -> Result<Vec<String>, String> {
     if raw.len() > 8_192 {
         log::warn!(
             "Hanzi recognition response exceeded size limit: bytes={}",

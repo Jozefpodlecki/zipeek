@@ -1,16 +1,16 @@
 use std::collections::BTreeSet;
 use super::catalogue::IconWord;
 
-pub(super) const PAIRS_PER_ROUND: usize = 6;
+pub const PAIRS_PER_ROUND: usize = 6;
 
 #[derive(Clone, PartialEq, Eq)]
-pub(super) struct Tile {
+pub struct Tile {
     pub word_index: usize,
     pub icon: bool,
 }
 
 #[derive(Clone)]
-pub(super) struct Round {
+pub struct Round {
     pub words: Vec<IconWord>,
     pub tiles: Vec<Tile>,
     pub selected: Option<Tile>,
@@ -20,7 +20,7 @@ pub(super) struct Round {
     pub round_number: usize,
 }
 
-pub(super) fn shuffle<T>(items: &mut [T], mut seed: u64) {
+pub fn shuffle<T>(items: &mut [T], mut seed: u64) {
     for index in (1..items.len()).rev() {
         seed ^= seed << 13;
         seed ^= seed >> 7;

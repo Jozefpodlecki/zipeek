@@ -8,7 +8,7 @@ use crate::platform::database::queries::PinyinLesson;
 use super::catalog::PINYIN_LESSON_IDS;
 
 #[hook]
-pub(super) fn use_pinyin_lessons() -> Option<Result<Rc<Vec<PinyinLesson>>, String>> {
+pub fn use_pinyin_lessons() -> Option<Result<Rc<Vec<PinyinLesson>>, String>> {
     let dictionary = use_dictionary();
     let status = use_database_status();
     let state = use_state_eq(|| None::<Result<Rc<Vec<PinyinLesson>>, String>>);
@@ -44,10 +44,10 @@ pub(super) fn use_pinyin_lessons() -> Option<Result<Rc<Vec<PinyinLesson>>, Strin
     (*state).clone()
 }
 
-pub(super) fn pinyin_loading() -> Html {
+pub fn pinyin_loading() -> Html {
     html! { <section role="status" class="rounded-xl border border-line bg-surface p-4">{"Loading Pinyin course…"}</section> }
 }
 
-pub(super) fn pinyin_load_error(message: &str) -> Html {
+pub fn pinyin_load_error(message: &str) -> Html {
     html! { <section role="alert" class="rounded-xl border border-line bg-surface p-4">{format!("Pinyin course unavailable: {message}")}</section> }
 }

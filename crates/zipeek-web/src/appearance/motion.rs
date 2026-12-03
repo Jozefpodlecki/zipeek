@@ -1,7 +1,7 @@
 use gloo::timers::callback::Timeout;
 use web_sys::Element;
 
-pub(super) struct ThemeTransitionTimer {
+pub struct ThemeTransitionTimer {
     root: Element,
     timeout: Option<Timeout>,
 }

@@ -3,14 +3,14 @@ use std::collections::HashMap;
 use zipeek_exercises::character_hunt::Difficulty;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct HuntConfig {
+pub struct HuntConfig {
     pub difficulty: Difficulty,
     pub rounds: Option<u16>,
     pub vocabulary: VocabularySource,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum VocabularySource {
+pub enum VocabularySource {
     WordSet(Vec<i32>),
     Hsk { standard: u8, level: u8 },
     Filters(String),

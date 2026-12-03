@@ -1,4 +1,5 @@
-﻿use thiserror::Error;
+﻿use crate::platform::database::queries::CourseRadical;
+use thiserror::Error;
 use zipeek_core::Word;
 
 use crate::platform::database::queries::DbError;
@@ -24,7 +25,7 @@ pub struct SimulatorCatalogue {
     vocabulary: Vec<Word>,
     hanzi: Vec<String>,
     grammar: Vec<(String,String)>,
-    radicals: Vec<crate::platform::database::queries::CourseRadical>,
+    radicals: Vec<CourseRadical>,
 }
 
 impl SimulatorCatalogue {

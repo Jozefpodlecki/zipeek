@@ -2,7 +2,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ActionsProps {
+pub struct ActionsProps {
     pub daily: bool,
     pub on_refresh: Callback<MouseEvent>,
     pub dictionary_link: String,
@@ -12,7 +12,7 @@ pub(super) struct ActionsProps {
 }
 
 #[function_component(SpotlightActions)]
-pub(super) fn spotlight_actions(props: &ActionsProps) -> Html {
+pub fn spotlight_actions(props: &ActionsProps) -> Html {
     let on_refresh = props.on_refresh.clone();
     let spotlight_refresh_action = if !props.daily {
         html! {

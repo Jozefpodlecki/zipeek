@@ -11,7 +11,7 @@ use crate::platform::image_generation;
 
 use super::super::{GeneratedImageChoice, GeneratedInstance};
 
-pub(super) async fn generate(
+pub async fn generate(
     ai: &AiRuntime,
     url: &str,
     model: &str,

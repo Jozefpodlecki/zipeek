@@ -6,13 +6,13 @@ use crate::practice::state::setup_flow::PracticeSetupAction;
 use super::super::answer_settings::PracticeAnswerSettings;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct AnswerSettingsProps {
+pub struct AnswerSettingsProps {
     pub options: VocabularyExerciseOptions,
     pub on_action: Callback<PracticeSetupAction>,
 }
 
 #[function_component(AnswerSettings)]
-pub(super) fn answer_settings(props: &AnswerSettingsProps) -> Html {
+pub fn answer_settings(props: &AnswerSettingsProps) -> Html {
     let on_retry = {
         let on_action = props.on_action.clone();
         Callback::from(move |value| on_action.emit(PracticeSetupAction::SetCharacterBuilderRetry(value)))

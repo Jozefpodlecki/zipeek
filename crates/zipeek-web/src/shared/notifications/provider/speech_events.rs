@@ -4,7 +4,7 @@ use crate::shared::notifications::service::SpeechNotification;
 use yew::prelude::*;
 
 #[hook]
-pub(super) fn use_speech_events(publish: Callback<Notification>) {
+pub fn use_speech_events(publish: Callback<Notification>) {
     let notifications = use_notification_bus().speech.clone();
     use_effect_with((notifications, publish), move |(notifications, publish)| {
         let publish = publish.clone();

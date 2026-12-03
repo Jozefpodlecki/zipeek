@@ -1,4 +1,4 @@
-pub(super) const TARGETS: [(&str, &str, &str); 8] = [
+pub const TARGETS: [(&str, &str, &str); 8] = [
     ("人", "rén", "person"),
     ("大", "dà", "big"),
     ("山", "shān", "mountain"),

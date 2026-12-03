@@ -4,7 +4,7 @@ use yew_icons::{Icon, IconData};
 use super::state::InputKind;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct WorkspacePanelProps {
+pub struct WorkspacePanelProps {
     pub canvas: NodeRef,
     pub file_input: NodeRef,
     pub input: InputKind,
@@ -17,7 +17,7 @@ pub(super) struct WorkspacePanelProps {
 }
 
 #[function_component(WorkspacePanel)]
-pub(super) fn workspace_panel(props: &WorkspacePanelProps) -> Html {
+pub fn workspace_panel(props: &WorkspacePanelProps) -> Html {
     let has_input = props.input.has_input();
     html! {
         <section class="min-w-0 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm" aria-label="Hanzi recognition workspace">

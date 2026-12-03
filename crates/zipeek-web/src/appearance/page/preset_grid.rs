@@ -5,13 +5,13 @@ use crate::appearance::manager::Preset;
 use crate::appearance::palette_preview::PalettePreview;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct PresetGridProps {
+pub struct PresetGridProps {
     pub preset: Preset,
     pub on_select: Callback<Preset>,
 }
 
 #[function_component(PresetGrid)]
-pub(super) fn preset_grid(props: &PresetGridProps) -> Html {
+pub fn preset_grid(props: &PresetGridProps) -> Html {
     html! {
         <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {for Preset::ALL.into_iter().map(|preset| {

@@ -12,12 +12,12 @@ use crate::speech::record::state::TargetMode;
 use crate::speech::record::state::comparable;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct RecognitionResultProps {
+pub struct RecognitionResultProps {
     pub state: UseReducerHandle<RecordState>,
 }
 
 #[function_component(RecognitionResult)]
-pub(super) fn recognition_result(props: &RecognitionResultProps) -> Html {
+pub fn recognition_result(props: &RecognitionResultProps) -> Html {
     let state = &props.state;
     let words = use_word_query_service();
     let heard_readings = use_state(|| None::<(String, Vec<ReadingGlyph>)>);

@@ -14,7 +14,7 @@ use crate::practice::QuizSessionContext;
 use crate::platform::database::queries::WordQueryService;
 
 #[derive(Clone, PartialEq)]
-pub(super) enum Stage {
+pub enum Stage {
     Ready,
     Generating,
     Answering(Sentence),
@@ -25,7 +25,7 @@ pub(super) enum Stage {
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct TranslationSession {
+pub struct TranslationSession {
     pub source: String,
     pub direction: DirectionSelection,
     pub completed: u32,
@@ -39,7 +39,7 @@ pub(super) struct TranslationSession {
 }
 
 #[derive(Clone)]
-pub(super) enum SessionAction {
+pub enum SessionAction {
     BeginGeneration,
     Progress {
         received_chars: usize,
@@ -141,7 +141,7 @@ impl Reducible for TranslationSession {
     }
 }
 
-pub(super) struct TranslationRuntime {
+pub struct TranslationRuntime {
     pub first_direction_is_chinese: Result<bool, String>,
     pub next_instance_id: u64,
     pub request_epoch: u64,
@@ -160,7 +160,7 @@ impl TranslationRuntime {
 }
 
 #[derive(Clone)]
-pub(super) struct TranslationController {
+pub struct TranslationController {
     pub ai: AiRuntime,
     pub session: UseReducerHandle<TranslationSession>,
     pub runtime: Rc<RefCell<TranslationRuntime>>,

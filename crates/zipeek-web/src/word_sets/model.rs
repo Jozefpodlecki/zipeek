@@ -28,7 +28,7 @@ fn find_mut<'a>(
 pub(super) const KEY: &str = "zipeek.user_word_sets.v1";
 const ACTIVE_SET_KEY: &str = "zipeek.active_dictionary_word_set.v1";
 
-pub fn active_dictionary_set(storage: &Storage) -> Option<WordSetId> {
+pub(super) fn active_dictionary_set(storage: &Storage) -> Option<WordSetId> {
     storage
         .get_item(ACTIVE_SET_KEY)
         .ok()
@@ -36,7 +36,7 @@ pub fn active_dictionary_set(storage: &Storage) -> Option<WordSetId> {
         .and_then(|value| value.parse().ok())
 }
 
-pub fn set_active_dictionary_set(storage: &Storage, id: Option<&WordSetId>) -> Result<(), String> {
+pub(super) fn set_active_dictionary_set(storage: &Storage, id: Option<&WordSetId>) -> Result<(), String> {
     match id {
         Some(id) => storage.set_item(ACTIVE_SET_KEY, id.as_str()),
         None => storage.remove_item(ACTIVE_SET_KEY),
@@ -52,7 +52,7 @@ pub(super) fn write(storage: &Storage, sets: &[UserWordSet]) -> Result<(), Strin
         .map_err(|_| "Could not save Word Sets".to_owned())
 }
 
-pub fn create(sets: &mut Vec<UserWordSet>, name: &str) -> Result<(), String> {
+pub(super) fn create(sets: &mut Vec<UserWordSet>, name: &str) -> Result<(), String> {
     let name = name.trim();
     if !valid_set_name(name) || sets.iter().any(|set| set.name == name) {
         return Err("Enter a unique name (1–64 characters)".to_owned());
@@ -69,7 +69,7 @@ pub fn create(sets: &mut Vec<UserWordSet>, name: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub fn create_with_words(
+pub(super) fn create_with_words(
     sets: &mut Vec<UserWordSet>,
     name: &str,
     word_ids: &[i32],
@@ -90,7 +90,7 @@ pub fn create_with_words(
     Ok(())
 }
 
-pub fn create_from_course(
+pub(super) fn create_from_course(
     sets: &mut Vec<UserWordSet>,
     name: &str,
     word_ids: &[i32],
@@ -116,7 +116,7 @@ pub fn acquired_source(sets: &[UserWordSet], source: &CourseWordSetSource) -> bo
     sets.iter().any(|set| set.source.as_ref() == Some(source))
 }
 
-pub fn rename(sets: &mut [UserWordSet], id: &WordSetId, name: &str) -> Result<(), String> {
+pub(super) fn rename(sets: &mut [UserWordSet], id: &WordSetId, name: &str) -> Result<(), String> {
     let name = name.trim();
     if !valid_set_name(name) {
         return Err("Enter a name (1–64 characters)".to_owned());
@@ -129,7 +129,7 @@ pub fn rename(sets: &mut [UserWordSet], id: &WordSetId, name: &str) -> Result<()
     Ok(())
 }
 
-pub fn delete(sets: &mut Vec<UserWordSet>, id: &WordSetId) -> Result<(), String> {
+pub(super) fn delete(sets: &mut Vec<UserWordSet>, id: &WordSetId) -> Result<(), String> {
     let index = sets
         .iter()
         .position(|set| &set.id == id)
@@ -143,7 +143,7 @@ pub fn export(sets: &[UserWordSet]) -> Result<String, String> {
     serde_json::to_string_pretty(sets).map_err(|error| error.to_string())
 }
 
-pub fn merge_import(sets: &mut Vec<UserWordSet>, raw: &str) -> Result<usize, String> {
+pub(super) fn merge_import(sets: &mut Vec<UserWordSet>, raw: &str) -> Result<usize, String> {
     let incoming = decode(raw)?;
     let mut merged = sets.clone();
     let mut added = 0;
@@ -196,7 +196,7 @@ pub fn practice_snapshot<'a>(
     Ok(Some(&set.word_ids))
 }
 
-pub fn browse_snapshot(sets: &[UserWordSet], selected: &str) -> Result<Option<Vec<i32>>, String> {
+pub(super) fn browse_snapshot(sets: &[UserWordSet], selected: &str) -> Result<Option<Vec<i32>>, String> {
     let Some(index) = selected.strip_prefix("saved:") else {
         return Ok(None);
     };
@@ -205,7 +205,7 @@ pub fn browse_snapshot(sets: &[UserWordSet], selected: &str) -> Result<Option<Ve
     Ok(Some(set.word_ids.clone()))
 }
 
-pub fn toggle_word(sets: &mut [UserWordSet], set_id: &WordSetId, id: i32) -> Result<(), String> {
+pub(super) fn toggle_word(sets: &mut [UserWordSet], set_id: &WordSetId, id: i32) -> Result<(), String> {
     if id <= 0 {
         return Err("Invalid word ID".to_owned());
     }

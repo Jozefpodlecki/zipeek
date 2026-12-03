@@ -8,7 +8,7 @@ use crate::practice::session_hooks::use_practice_session_store;
 use crate::app::use_required_navigator;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum ExerciseSurfaceState {
+pub enum ExerciseSurfaceState {
     Preparing,
     Failed,
     Ready,
@@ -25,14 +25,14 @@ impl ExerciseSurfaceState {
 }
 
 #[derive(Properties, PartialEq)]
-pub(super) struct ExerciseSurfaceProps {
+pub struct ExerciseSurfaceProps {
     pub state: ExerciseSurfaceState,
     pub session_id: String,
     pub children: Children,
 }
 
 #[function_component(ExerciseSurface)]
-pub(super) fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
+pub fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
     let store = use_practice_session_store();
     let navigator = use_required_navigator();
     let error = use_state(|| None::<String>);

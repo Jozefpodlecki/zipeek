@@ -9,14 +9,14 @@ use yew_router::prelude::Link;
 use zipeek_core::Word;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct BrowseWordCardProps {
+pub struct BrowseWordCardProps {
     pub word: Word,
     pub included: Option<bool>,
     pub on_toggle: Callback<i32>,
 }
 
 #[function_component(BrowseWordCard)]
-pub(super) fn browse_word_card(props: &BrowseWordCardProps) -> Html {
+pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
     let id = props.word.id.as_i32();
     let definitions = props
         .word

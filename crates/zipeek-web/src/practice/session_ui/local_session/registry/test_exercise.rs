@@ -4,7 +4,7 @@ use yew::prelude::*;
 
 use crate::practice::session_store::ExerciseConfiguration;
 
-pub(super) struct TestExerciseDefinition;
+pub struct TestExerciseDefinition;
 
 impl ExerciseDefinition for TestExerciseDefinition {
     fn ids(&self) -> &'static [&'static str] {

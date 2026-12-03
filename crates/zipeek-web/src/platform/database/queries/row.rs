@@ -7,7 +7,7 @@ use zipeek_core::{Word, WordId};
 use super::DbError;
 
 #[derive(Deserialize)]
-pub(super) struct WordRow {
+pub struct WordRow {
     id: i32,
     simplified: String,
     traditional: Option<String>,

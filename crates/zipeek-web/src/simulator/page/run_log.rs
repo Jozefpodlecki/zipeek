@@ -3,12 +3,12 @@ use yew::prelude::*;
 use crate::simulator::task::RunMilestone;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct RunLogProps {
+pub struct RunLogProps {
     pub milestones: Vec<RunMilestone>,
 }
 
 #[function_component(RunLog)]
-pub(super) fn run_log(props: &RunLogProps) -> Html {
+pub fn run_log(props: &RunLogProps) -> Html {
     html! {
         <section data-simulator-run-log="" aria-label="Simulation execution log"
             class="rounded-xl border border-line bg-surface p-3">

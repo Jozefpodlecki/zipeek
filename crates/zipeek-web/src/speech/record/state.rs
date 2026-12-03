@@ -5,10 +5,10 @@ use zipeek_core::Word;
 use crate::shared::randomness::random_index;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct RecordingId(pub(super) u64);
+pub struct RecordingId(pub(super) u64);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(super) enum RecordingStage {
+pub enum RecordingStage {
     Idle,
     Recording,
     Recognizing,
@@ -25,7 +25,7 @@ fn pick_word(words: &[Word], previous: Option<&Word>) -> Result<Option<Word>, St
     Ok(Some(words[index].clone()))
 }
 
-pub(super) fn comparable(text: &str) -> String {
+pub fn comparable(text: &str) -> String {
     text.chars()
         .filter(|character| {
             !character.is_whitespace()
@@ -39,21 +39,21 @@ pub(super) fn comparable(text: &str) -> String {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum TargetMode {
+pub enum TargetMode {
     Hsk,
     Sentence,
     Live,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(super) enum Playback {
+pub enum Playback {
     None,
     Reference,
     Recording,
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct RecordState {
+pub struct RecordState {
     pub(super) mode: TargetMode,
     pub(super) sentence: String,
     pub(super) bank: (u8, u8),
@@ -85,7 +85,7 @@ impl Default for RecordState {
     }
 }
 
-pub(super) enum RecordAction {
+pub enum RecordAction {
     ChangeMode(TargetMode),
     ChangeSentence(String),
     ChangeBank((u8, u8)),
@@ -201,7 +201,7 @@ impl Reducible for RecordState {
 }
 
 impl RecordState {
-    pub(super) fn target(&self) -> Option<&str> {
+    pub fn target(&self) -> Option<&str> {
         match self.mode {
             TargetMode::Hsk => self.selected.as_ref().map(|word| word.simplified.as_str()),
             TargetMode::Live => None,

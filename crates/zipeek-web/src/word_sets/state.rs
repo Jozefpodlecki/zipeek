@@ -13,7 +13,7 @@ pub enum WordSetsFeedback {
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct WordSetsState {
+pub struct WordSetsState {
     pub sets: Result<Vec<UserWordSet>, String>,
     pub target: Option<WordSetId>,
     pub feedback: Option<WordSetsFeedback>,

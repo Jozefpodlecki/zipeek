@@ -11,13 +11,13 @@ use super::inspector_view::InspectorView;
 use super::state::WorkspaceState;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct InspectorProps {
+pub struct InspectorProps {
     pub(super) inspector: UseReducerHandle<InspectorState>,
     pub(super) workspace: UseReducerHandle<WorkspaceState>,
 }
 
 #[function_component(InspectorPanel)]
-pub(super) fn inspector_panel(props: &InspectorProps) -> Html {
+pub fn inspector_panel(props: &InspectorProps) -> Html {
     let queries = use_database_debug_service();
     let inspector = props.inspector.clone();
 

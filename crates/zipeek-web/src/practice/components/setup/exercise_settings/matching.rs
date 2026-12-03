@@ -7,7 +7,7 @@ use super::super::format_settings::PracticeFormatSettings;
 use super::widgets::ConfigSwitch;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct MatchingSettingsProps {
+pub struct MatchingSettingsProps {
     pub draft: PracticeDraft,
     pub family: &'static str,
     pub pair_count: u8,
@@ -17,7 +17,7 @@ pub(super) struct MatchingSettingsProps {
 }
 
 #[function_component(MatchingSettings)]
-pub(super) fn matching_settings(props: &MatchingSettingsProps) -> Html {
+pub fn matching_settings(props: &MatchingSettingsProps) -> Html {
     let on_toggle = {
         let on_action = props.on_action.clone();
         Callback::from(move |variant| {

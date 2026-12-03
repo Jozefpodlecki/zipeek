@@ -2,7 +2,7 @@ use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(super) struct RecognitionDistributionProps {
+pub struct RecognitionDistributionProps {
     pub weights: [u8; 7],
     pub on_change: Callback<(usize, usize)>,
     pub on_preset: Callback<[u8; 7]>,
@@ -15,7 +15,7 @@ const PRESETS: [(&str, [u8; 7]); 3] = [
 ];
 
 #[function_component(RecognitionDistribution)]
-pub(super) fn recognition_distribution(props: &RecognitionDistributionProps) -> Html {
+pub fn recognition_distribution(props: &RecognitionDistributionProps) -> Html {
     html! {
         <section data-recognition-distribution="" class="space-y-4 rounded-xl border border-line bg-surface p-4">
             <div class="flex flex-wrap items-center justify-between gap-3">

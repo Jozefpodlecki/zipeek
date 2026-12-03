@@ -1,5 +1,5 @@
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) enum BuilderPhase {
+pub enum BuilderPhase {
     #[default]
     Editing,
     RetryDelay,
@@ -12,7 +12,7 @@ pub(super) enum BuilderPhase {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct BuilderState {
+pub struct BuilderState {
     pub selection: Vec<usize>,
     pub phase: BuilderPhase,
     pub attempts: u32,

@@ -1,14 +1,14 @@
 use super::identity::TabId;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum TabMessage {
+pub enum TabMessage {
     Hello(TabId),
     Alive(TabId),
     Goodbye(TabId),
 }
 
 impl TabMessage {
-    pub(super) fn encode(self) -> String {
+    pub fn encode(self) -> String {
         match self {
             Self::Hello(id) => format!("hello:{id}"),
             Self::Alive(id) => format!("alive:{id}"),
@@ -16,7 +16,7 @@ impl TabMessage {
         }
     }
 
-    pub(super) fn decode(value: &str) -> Option<Self> {
+    pub fn decode(value: &str) -> Option<Self> {
         let (kind, value) = value.split_once(':')?;
         let id = TabId::parse(value)?;
         match kind {
@@ -27,7 +27,7 @@ impl TabMessage {
         }
     }
 
-    pub(super) fn sender(self) -> TabId {
+    pub fn sender(self) -> TabId {
         match self {
             Self::Hello(id) | Self::Alive(id) | Self::Goodbye(id) => id,
         }

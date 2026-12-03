@@ -1,6 +1,6 @@
 use super::super::character::assembled_answer;
 
-pub(super) fn selection_is_correct(bank: &[char], selection: &[usize], expected: &str) -> bool {
+pub fn selection_is_correct(bank: &[char], selection: &[usize], expected: &str) -> bool {
     selection.len() == expected.chars().count()
         && selection
             .iter()

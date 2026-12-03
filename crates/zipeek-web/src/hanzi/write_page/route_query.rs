@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use yew_router::prelude::Location;
 use zipeek_core::WordId;
 
-pub(super) fn selected_word_id(location: Option<&Location>) -> Option<WordId> {
+pub fn selected_word_id(location: Option<&Location>) -> Option<WordId> {
     location
         .and_then(|location| {
             location
