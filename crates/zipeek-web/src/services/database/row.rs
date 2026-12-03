@@ -68,75 +68,59 @@ impl TryFrom<WordRow> for Word {
 
 #[cfg(test)]
 mod tests {
-    use zipeek_core::Hsk3Level;
-    use zipeek_core::PartOfSpeech;
     use super::*;
+    use zipeek_core::{Hsk3Level, PartOfSpeech};
 
-    fn fixture() -> serde_json::Value {
-        serde_json::from_str(include_str!("../../../tests/fixtures/word-row.json")).unwrap()
-    }
-
-    #[test]
-    fn typed_rows_preserve_source_labels_glosses_and_null_metadata() {
-        let word = Word::try_from(serde_json::from_value::<WordRow>(fixture()).unwrap()).unwrap();
-        assert_eq!(word.pinyin, "xué xí");
-        assert_eq!(word.english.as_deref(), Some("to study|to learn"));
-        assert_eq!(word.hsk3_level, Some(Hsk3Level::SevenToNine));
-        assert_eq!((word.hsk2_level, word.frequency), (None, None));
-        assert_eq!(
-            word.part_of_speech,
-            [
-                PartOfSpeech::Noun,
-                PartOfSpeech::Verb
-            ]
-        );
-    }
-
-    #[test]
-    fn cedict_only_word_without_hsk_membership_is_valid() {
-        let mut row = fixture();
-        row["id"] = serde_json::json!(59266);
-        row["simplified"] = serde_json::json!("摇滚乐");
-        row["traditional"] = serde_json::json!("搖滾樂");
-        row["pinyin"] = serde_json::json!("yáo gǔn yuè");
-        row["pinyin_numeric"] = serde_json::json!("yao2 gun3 yue4");
-        row["hsk2_level"] = serde_json::Value::Null;
-        row["hsk3_level"] = serde_json::Value::Null;
-        row["frequency"] = serde_json::Value::Null;
-        let word = Word::try_from(serde_json::from_value::<WordRow>(row).unwrap()).unwrap();
-        assert_eq!(word.simplified, "摇滚乐");
-        assert_eq!(word.hsk2_level, None);
-        assert_eq!(word.hsk3_level, None);
-    }
-
-    #[test]
-    fn cedict_only_words_still_require_nonblank_labels() {
-        for field in ["simplified", "pinyin"] {
-            let mut row = fixture();
-            row["hsk2_level"] = serde_json::Value::Null;
-            row["hsk3_level"] = serde_json::Value::Null;
-            row[field] = serde_json::json!("   ");
-            assert!(matches!(
-                Word::try_from(serde_json::from_value::<WordRow>(row).unwrap()),
-                Err(DbError::InvalidRow { .. })
-            ));
+    fn row() -> WordRow {
+        WordRow {
+            id: 3001,
+            simplified: "学习".into(),
+            traditional: Some("學習".into()),
+            pinyin: "xué xí".into(),
+            pinyin_numeric: Some("xue2 xi2".into()),
+            english: Some("to study|to learn".into()),
+            part_of_speech: Some("noun,verb".into()),
+            hsk2_level: None,
+            hsk3_level: Some(7),
+            frequency: None,
         }
     }
 
     #[test]
+    fn typed_rows_preserve_source_labels_glosses_and_null_metadata() {
+        let word = Word::try_from(row()).unwrap();
+        assert_eq!(word.pinyin, "xué xí");
+        assert_eq!(word.english.as_deref(), Some("to study|to learn"));
+        assert_eq!(word.hsk3_level, Some(Hsk3Level::SevenToNine));
+        assert_eq!((word.hsk2_level, word.frequency), (None, None));
+        assert_eq!(word.part_of_speech, [PartOfSpeech::Noun, PartOfSpeech::Verb]);
+    }
+
+    #[test]
+    fn cedict_only_word_without_hsk_membership_is_valid() {
+        let word = Word::try_from(WordRow {
+            id: 59266,
+            simplified: "摇滚乐".into(),
+            traditional: Some("搖滾樂".into()),
+            pinyin: "yáo gǔn yuè".into(),
+            pinyin_numeric: Some("yao2 gun3 yue4".into()),
+            hsk3_level: None,
+            ..row()
+        }).unwrap();
+        assert_eq!(word.simplified, "摇滚乐");
+        assert_eq!((word.hsk2_level, word.hsk3_level), (None, None));
+    }
+
+    #[test]
     fn corrupt_ids_levels_labels_and_pos_are_actionable_errors() {
-        for (field, value) in [
-            ("id", serde_json::json!(0)),
-            ("hsk3_level", serde_json::json!(9)),
-            ("pinyin", serde_json::json!(" ")),
-            ("part_of_speech", serde_json::json!("noun,unknown")),
+        for invalid in [
+            WordRow { id: 0, ..row() },
+            WordRow { hsk3_level: Some(9), ..row() },
+            WordRow { pinyin: " ".into(), hsk3_level: None, ..row() },
+            WordRow { simplified: " ".into(), hsk3_level: None, ..row() },
+            WordRow { part_of_speech: Some("noun,unknown".into()), ..row() },
         ] {
-            let mut row = fixture();
-            row[field] = value;
-            assert!(matches!(
-                Word::try_from(serde_json::from_value::<WordRow>(row).unwrap()),
-                Err(DbError::InvalidRow { .. })
-            ));
+            assert!(matches!(Word::try_from(invalid), Err(DbError::InvalidRow { .. })));
         }
     }
 }

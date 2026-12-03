@@ -57,6 +57,8 @@ pub async fn import_primary(prepared: &PreparedGeneration, dictionary_path: &Pat
     tracing::info!(?reference_data, "Dictionary reference data imported");
     let grammar = crate::grammar::import_grammar(connection, inputs)?;
     tracing::info!(?grammar, "Grammar catalogue imported");
+    crate::courses::import_courses(connection, inputs)?;
+    tracing::info!("Authored course catalogue imported");
     lexical::import(connection, &compiled, inputs)?;
     unicode::import_unicode(connection, inputs).await?;
     let strokes = strokes::import_strokes(connection, inputs)?;

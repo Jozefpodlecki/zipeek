@@ -1,5 +1,6 @@
 [build]
-target = "./index.html"
+target = "./index.web.html"
+html_output = "index.html"
 locked = true
 
 [serve]
@@ -30,6 +31,7 @@ ignore = [
     "dist-desktop/**",
     ".desktop-assets/**",
     "index.desktop.html",
+    "index.web.html",
     "target/**",
     "node_modules/**",
     "vendor/**"

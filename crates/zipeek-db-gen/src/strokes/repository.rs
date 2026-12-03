@@ -44,7 +44,7 @@ impl<'a> StrokeRepository<'a> {
         provenance: &str,
         records: impl Iterator<Item = Result<StrokeRecord, StrokeImportError>>,
     ) -> Result<usize, StrokeImportError> {
-        const STROKE_BATCH_ROWS: usize = 128;
+        const STROKE_BATCH_ROWS: usize = BULK_ROWS;
         let mut transaction = DatabaseSession::new(self.connection).transaction()?;
         let result = (|| {
             self.insert_source(source_id, revision, digest, provenance)?;
@@ -56,7 +56,7 @@ impl<'a> StrokeRepository<'a> {
                     self.insert_batch(source_id, &batch)?;
                     count += batch.len();
                     batch.clear();
-                    tracing::info!(count, "Hanzi Writer import progress");
+                    tracing::debug!(count, "Hanzi Writer import progress");
                 }
             }
             if !batch.is_empty() {

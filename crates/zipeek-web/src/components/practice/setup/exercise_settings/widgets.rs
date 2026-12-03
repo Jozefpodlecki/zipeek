@@ -1,11 +1,11 @@
-pub(in crate::components::practice::setup) use zipeek_ui::config::{ConfigField, ConfigLayout, ConfigOptionGroup, ConfigSection};
+pub use zipeek_ui::config::{ConfigField, ConfigLayout, ConfigOptionGroup, ConfigSection};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use web_sys::HtmlInputElement;
 use zipeek_ui::config::{CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, CONFIG_INPUT_CLASS};
 
 #[derive(Properties, PartialEq)]
-pub(in crate::components::practice::setup) struct ConfigSwitchProps {
+pub struct ConfigSwitchProps {
     pub label: AttrValue,
     #[prop_or_default]
     pub description: AttrValue,
@@ -16,7 +16,7 @@ pub(in crate::components::practice::setup) struct ConfigSwitchProps {
 }
 
 #[function_component(ConfigSwitch)]
-pub(in crate::components::practice::setup) fn config_switch(props: &ConfigSwitchProps) -> Html {
+pub fn config_switch(props: &ConfigSwitchProps) -> Html {
     let onchange = props.on_change.reform(|event: Event| event.target_unchecked_into::<HtmlInputElement>().checked());
     html! { <label class="flex min-h-9 cursor-pointer items-center justify-between gap-4 rounded-lg border border-line px-2.5 py-1.5">
         <span class="min-w-0"><span class="block font-medium">{&props.label}</span>
@@ -33,7 +33,7 @@ pub(in crate::components::practice::setup) fn config_switch(props: &ConfigSwitch
 }
 
 #[derive(Clone, PartialEq)]
-pub(in crate::components::practice::setup) struct ConfigChoice {
+pub struct ConfigChoice {
     pub id: &'static str,
     pub label: &'static str,
     pub icon: Option<IconData>,
@@ -43,12 +43,12 @@ pub(in crate::components::practice::setup) struct ConfigChoice {
 }
 
 #[derive(Properties, PartialEq)]
-pub(in crate::components::practice::setup) struct ConfigOptionCardsProps {
+pub struct ConfigOptionCardsProps {
     pub label: AttrValue,
     pub choices: Vec<ConfigChoice>,
 }
 #[function_component(ConfigOptionCards)]
-pub(in crate::components::practice::setup) fn config_option_cards(props: &ConfigOptionCardsProps) -> Html {
+pub fn config_option_cards(props: &ConfigOptionCardsProps) -> Html {
     html! { <ConfigSection label={props.label.clone()}>
         <ConfigOptionGroup layout={ConfigLayout::Cards}>
             {for props.choices.iter().map(|choice| html! {
@@ -60,7 +60,7 @@ pub(in crate::components::practice::setup) fn config_option_cards(props: &Config
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
-pub(in crate::components::practice::setup) enum SwitchMarker {
+pub enum SwitchMarker {
     #[default]
     None,
     Retry,
@@ -95,7 +95,7 @@ impl SwitchMarker {
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
-pub(in crate::components::practice::setup) enum ButtonMarker {
+pub enum ButtonMarker {
     #[default]
     None,
     PairCount,
@@ -108,7 +108,7 @@ pub(in crate::components::practice::setup) enum ButtonMarker {
 }
 
 #[derive(Properties, PartialEq)]
-pub(in crate::components::practice::setup) struct ConfigButtonProps {
+pub struct ConfigButtonProps {
     pub id: AttrValue,
     pub label: AttrValue,
     pub selected: bool,
@@ -126,7 +126,7 @@ pub(in crate::components::practice::setup) struct ConfigButtonProps {
 }
 
 #[function_component(ConfigButton)]
-pub(in crate::components::practice::setup) fn config_button(props: &ConfigButtonProps) -> Html {
+pub fn config_button(props: &ConfigButtonProps) -> Html {
     let onclick = props.on_select.reform(|_: MouseEvent| ());
     let marker = |kind| (props.marker == kind).then(|| props.id.clone());
     html! {
@@ -155,7 +155,7 @@ pub(in crate::components::practice::setup) fn config_button(props: &ConfigButton
 }
 
 #[derive(Properties, PartialEq)]
-pub(in crate::components::practice::setup) struct ConfigNumberPickerProps {
+pub struct ConfigNumberPickerProps {
     pub label: AttrValue,
     #[prop_or_default]
     pub description: AttrValue,
@@ -168,7 +168,7 @@ pub(in crate::components::practice::setup) struct ConfigNumberPickerProps {
 }
 
 #[function_component(ConfigNumberPicker)]
-pub(in crate::components::practice::setup) fn config_number_picker(props: &ConfigNumberPickerProps) -> Html {
+pub fn config_number_picker(props: &ConfigNumberPickerProps) -> Html {
     html! {
         <ConfigSection label={props.label.clone()} description={props.description.clone()}>
             <ConfigOptionGroup layout={ConfigLayout::Segments}>
@@ -183,7 +183,7 @@ pub(in crate::components::practice::setup) fn config_number_picker(props: &Confi
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
-pub(in crate::components::practice::setup) enum RadioMarker {
+pub enum RadioMarker {
     #[default]
     None,
     Listening,
@@ -193,7 +193,7 @@ pub(in crate::components::practice::setup) enum RadioMarker {
 }
 
 #[derive(Properties, PartialEq)]
-pub(in crate::components::practice::setup) struct ConfigRadioProps {
+pub struct ConfigRadioProps {
     pub name: AttrValue,
     pub id: AttrValue,
     pub label: AttrValue,
@@ -208,7 +208,7 @@ pub(in crate::components::practice::setup) struct ConfigRadioProps {
 }
 
 #[function_component(ConfigRadio)]
-pub(in crate::components::practice::setup) fn config_radio(props: &ConfigRadioProps) -> Html {
+pub fn config_radio(props: &ConfigRadioProps) -> Html {
     let onchange = props.on_select.reform(|_: Event| ());
     let marker = |kind| (props.marker == kind).then(|| props.id.clone());
     html! {
@@ -226,7 +226,7 @@ pub(in crate::components::practice::setup) fn config_radio(props: &ConfigRadioPr
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
-pub(in crate::components::practice::setup) enum PanelMarker {
+pub enum PanelMarker {
     #[default]
     None,
     Hunt,
@@ -244,7 +244,7 @@ pub(in crate::components::practice::setup) enum PanelMarker {
 }
 
 #[derive(Properties, PartialEq)]
-pub(in crate::components::practice::setup) struct ConfigPanelProps {
+pub struct ConfigPanelProps {
     #[prop_or_default]
     pub marker: PanelMarker,
     #[prop_or_default]
@@ -254,7 +254,7 @@ pub(in crate::components::practice::setup) struct ConfigPanelProps {
 }
 
 #[function_component(ConfigPanel)]
-pub(in crate::components::practice::setup) fn config_panel(props: &ConfigPanelProps) -> Html {
+pub fn config_panel(props: &ConfigPanelProps) -> Html {
     let marker = |kind| (props.marker == kind).then_some("");
     html! {
         <section role="tabpanel" class="flex w-full min-w-0 flex-col gap-4 rounded-xl border border-line bg-surface p-4 text-sm"
@@ -277,13 +277,13 @@ pub(in crate::components::practice::setup) fn config_panel(props: &ConfigPanelPr
 }
 
 #[derive(Clone, Copy, PartialEq)]
-pub(in crate::components::practice::setup) enum NumberFieldMarker {
+pub enum NumberFieldMarker {
     ImageCorrectCount,
     DebugDuration,
 }
 
 #[derive(Properties, PartialEq)]
-pub(in crate::components::practice::setup) struct ConfigNumericInputProps {
+pub struct ConfigNumericInputProps {
     pub label: AttrValue,
     pub min: u32,
     pub max: u32,
@@ -295,7 +295,7 @@ pub(in crate::components::practice::setup) struct ConfigNumericInputProps {
 }
 
 #[function_component(ConfigNumericInput)]
-pub(in crate::components::practice::setup) fn config_numeric_input(props: &ConfigNumericInputProps) -> Html {
+pub fn config_numeric_input(props: &ConfigNumericInputProps) -> Html {
     let onchange = {
         let on_change = props.on_change.clone();
         let (min, max, current) = (props.min, props.max, props.value);
@@ -319,13 +319,13 @@ pub(in crate::components::practice::setup) fn config_numeric_input(props: &Confi
 }
 
 #[derive(Clone, PartialEq)]
-pub(in crate::components::practice::setup) struct SelectOption {
+pub struct SelectOption {
     pub value: AttrValue,
     pub label: AttrValue,
 }
 
 #[derive(Properties, PartialEq)]
-pub(in crate::components::practice::setup) struct ConfigSelectProps {
+pub struct ConfigSelectProps {
     pub label: AttrValue,
     pub selected: AttrValue,
     pub options: Vec<SelectOption>,
@@ -335,7 +335,7 @@ pub(in crate::components::practice::setup) struct ConfigSelectProps {
 }
 
 #[function_component(ConfigSelect)]
-pub(in crate::components::practice::setup) fn config_select(props: &ConfigSelectProps) -> Html {
+pub fn config_select(props: &ConfigSelectProps) -> Html {
     let onchange = props.on_change.reform(|event: Event| AttrValue::from(event.target_unchecked_into::<web_sys::HtmlSelectElement>().value()));
     html! {
         <ConfigField label={props.label.clone()}>
@@ -349,7 +349,7 @@ pub(in crate::components::practice::setup) fn config_select(props: &ConfigSelect
 }
 
 #[derive(Properties, PartialEq)]
-pub(in crate::components::practice::setup) struct ConfigAutocompleteProps {
+pub struct ConfigAutocompleteProps {
     pub id: AttrValue,
     pub label: AttrValue,
     pub placeholder: AttrValue,
@@ -366,7 +366,7 @@ pub(in crate::components::practice::setup) struct ConfigAutocompleteProps {
 }
 
 #[function_component(ConfigAutocomplete)]
-pub(in crate::components::practice::setup) fn config_autocomplete(props: &ConfigAutocompleteProps) -> Html {
+pub fn config_autocomplete(props: &ConfigAutocompleteProps) -> Html {
     let oninput = props.on_input.reform(|event: InputEvent| event.target_unchecked_into::<HtmlInputElement>().value());
     html! {
         <div class="flex items-center gap-2 rounded-lg border border-line bg-raised px-3 focus-within:border-accent [&>svg]:shrink-0">
@@ -384,7 +384,7 @@ pub(in crate::components::practice::setup) fn config_autocomplete(props: &Config
 }
 
 #[derive(Clone, PartialEq)]
-pub(in crate::components::practice::setup) struct MultiSelectChoice {
+pub struct MultiSelectChoice {
     pub id: &'static str,
     pub label: &'static str,
     pub selected: bool,
@@ -392,7 +392,7 @@ pub(in crate::components::practice::setup) struct MultiSelectChoice {
 }
 
 #[derive(Properties, PartialEq)]
-pub(in crate::components::practice::setup) struct ConfigMultiSelectProps {
+pub struct ConfigMultiSelectProps {
     pub label: AttrValue,
     pub choices: Vec<MultiSelectChoice>,
     #[prop_or_default]
@@ -402,7 +402,7 @@ pub(in crate::components::practice::setup) struct ConfigMultiSelectProps {
 }
 
 #[function_component(ConfigMultiSelect)]
-pub(in crate::components::practice::setup) fn config_multi_select(props: &ConfigMultiSelectProps) -> Html {
+pub fn config_multi_select(props: &ConfigMultiSelectProps) -> Html {
     html! {
         <ConfigSection label={props.label.clone()}>
             <ConfigOptionGroup layout={ConfigLayout::Cards}>

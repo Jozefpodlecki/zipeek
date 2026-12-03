@@ -32,4 +32,4 @@ Zipeek is a Mandarin Chinese dictionary and learning application. These pages de
 
 Maintain current descriptions rather than dated implementation reports. Inspect code, manifests and tests before changing a specification. Separate approved behavior from implementation and actual test evidence. Preserve source licensing and unresolved work. Agent instructions live in the repository root `AGENTS.md`. The current source handoff lives in root `RELEASE_NOTES.md`, outside the Docs route.
 
-After editing documents, run `cargo make docs` and `cargo make docs-validate`. The generated index is searched by the browser; it must contain exactly the current document tree. The web build copies the source docs tree. Use relative links for internal articles and assets.
+After editing documents, run `cargo make docs` and `cargo make docs-validate`. The generated catalogue lists the current document tree, and a separate lazy-loaded inverted index supports term search. The web build copies the source docs tree. Use relative links for internal articles and assets.

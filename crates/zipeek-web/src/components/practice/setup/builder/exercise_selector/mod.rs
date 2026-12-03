@@ -9,7 +9,7 @@ use self::exercise_tile::ExerciseTile;
 
 use crate::components::practice::descriptor::EXERCISES;
 
-pub(in crate::components::practice::setup) fn eligible_exercise_ids(advanced: bool, skill: Option<&str>) -> Vec<&'static str> {
+pub fn eligible_exercise_ids(advanced: bool, skill: Option<&str>) -> Vec<&'static str> {
     EXERCISES.iter()
         .filter(|exercise| (advanced || is_quick_exercise(exercise.id))
             && skill.is_none_or(|selected| exercise.category.slug() == selected))

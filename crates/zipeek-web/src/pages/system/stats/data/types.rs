@@ -6,7 +6,7 @@ use super::super::sections::DashboardTab;
 use super::{GrammarRecords, SessionRecords, WordRecords};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(in super::super) enum DataError {
+pub enum DataError {
     Unavailable,
     RejectedProjection,
     RequestFailed(String),
@@ -25,7 +25,7 @@ impl Display for DataError {
 }
 
 #[derive(Clone, PartialEq, Eq)]
-pub(in super::super) struct WordRecord {
+pub struct WordRecord {
     pub id: String,
     pub hanzi: String,
     pub pinyin: String,
@@ -41,7 +41,7 @@ pub(in super::super) struct WordRecord {
 }
 
 #[derive(Clone, PartialEq, Eq)]
-pub(in super::super) struct GrammarRecord {
+pub struct GrammarRecord {
     pub id: String,
     pub pattern: String,
     pub description: String,
@@ -55,7 +55,7 @@ pub(in super::super) struct GrammarRecord {
 }
 
 #[derive(Clone, PartialEq, Eq)]
-pub(in super::super) struct SessionRecord {
+pub struct SessionRecord {
     pub id: String,
     pub date: String,
     pub started_at: String,
@@ -69,7 +69,7 @@ pub(in super::super) struct SessionRecord {
 }
 
 #[derive(Clone, PartialEq, Eq)]
-pub(in super::super) enum SectionPayload {
+pub enum SectionPayload {
     Overview {
         words: WordRecords,
         sessions: SessionRecords,

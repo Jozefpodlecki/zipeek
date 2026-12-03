@@ -1,0 +1,50 @@
+use std::{cell::Cell, rc::Rc};
+use wasm_bindgen_futures::spawn_local;
+use yew::prelude::*;
+use crate::{contexts::database::DatabaseStatus, hooks::{use_database_status, use_dictionary}, services::database::PinyinLesson};
+use super::catalog::PINYIN_LESSON_IDS;
+
+#[hook]
+pub(super) fn use_pinyin_lessons() -> Option<Result<Rc<Vec<PinyinLesson>>, String>> {
+    let dictionary = use_dictionary();
+    let status = use_database_status();
+    let state = use_state_eq(|| None::<Result<Rc<Vec<PinyinLesson>>, String>>);
+    {
+        let state = state.clone();
+        use_effect_with((dictionary, status), move |(dictionary, status)| {
+            let active = Rc::new(Cell::new(true));
+            state.set(None);
+            match status {
+                DatabaseStatus::Ready(_) => {
+                    let database = dictionary.database();
+                    let pending = active.clone();
+                    spawn_local(async move {
+                        let result = match database {
+                            Ok(database) => database.pinyin_lessons().await.map_err(|error| error.to_string()),
+                            Err(error) => Err(error.to_string()),
+                        }.and_then(|lessons| {
+                            if lessons.iter().map(|lesson| lesson.slug.as_str()).eq(PINYIN_LESSON_IDS) {
+                                Ok(Rc::new(lessons))
+                            } else {
+                                Err("Unexpected Pinyin lesson identities; regenerate the dictionary".into())
+                            }
+                        });
+                        if pending.get() { state.set(Some(result)); }
+                    });
+                }
+                DatabaseStatus::Failed(message) => state.set(Some(Err(message.clone()))),
+                DatabaseStatus::Loading => {},
+            }
+            move || active.set(false)
+        });
+    }
+    (*state).clone()
+}
+
+pub(super) fn pinyin_loading() -> Html {
+    html! { <section role="status" class="rounded-xl border border-line bg-surface p-4">{"Loading Pinyin course…"}</section> }
+}
+
+pub(super) fn pinyin_load_error(message: &str) -> Html {
+    html! { <section role="alert" class="rounded-xl border border-line bg-surface p-4">{format!("Pinyin course unavailable: {message}")}</section> }
+}

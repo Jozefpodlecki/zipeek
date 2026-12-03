@@ -7,7 +7,8 @@ use std::{
 use super::super::{paths::SourceFiles, Result};
 
 pub(super) fn protected_generated_asset(relative: &Path) -> bool {
-    relative == Path::new("crates/zipeek-web/index.html")
+    relative == Path::new("crates/zipeek-web/index.web.html")
+        || relative == Path::new("crates/zipeek-web/index.desktop.html")
         || (relative.starts_with("crates/zipeek-web/static")
             && !relative.starts_with("crates/zipeek-web/static/courses")
             && !relative.starts_with("crates/zipeek-web/static/brand")

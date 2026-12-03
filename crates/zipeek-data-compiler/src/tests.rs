@@ -1,6 +1,14 @@
-use std::{fs, io::Cursor, path::{Path, PathBuf}, time::{SystemTime, UNIX_EPOCH}};
+use std::{
+    fs,
+    io::Cursor,
+    path::{Path, PathBuf},
+    time::{SystemTime, UNIX_EPOCH},
+};
 
-use zipeek_data_protocol::{Dictionary, LexicalEntry, SourceKind};
+use zipeek_data_protocol::{
+    CategoryId, Dictionary, LexicalEntry, ReviewStatus, SourceKind, ValidationError,
+    validate_dictionary,
+};
 
 use crate::{editorial, error::CompilerError, jsonl, sources};
 
@@ -10,8 +18,12 @@ struct TestDirectory(PathBuf);
 
 impl TestDirectory {
     fn new() -> Self {
-        let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
-        let path = std::env::temp_dir().join(format!("zipeek-compiler-{}-{unique}", std::process::id()));
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path =
+            std::env::temp_dir().join(format!("zipeek-compiler-{}-{unique}", std::process::id()));
         fs::create_dir(&path).unwrap();
         Self(path)
     }
@@ -28,6 +40,58 @@ fn metadata() -> Dictionary {
 }
 
 #[test]
+fn classification_counts_senses_independently_of_entries_and_source_coverage() {
+    let mut dictionary = metadata();
+    assert_eq!(
+        editorial::classification_audit(&dictionary),
+        Default::default()
+    );
+    let first: LexicalEntry = serde_json::from_str(ENTRY).unwrap();
+    let mut reviewed = first.clone();
+    reviewed.review_status = ReviewStatus::Reviewed;
+    let mut categorized = first.clone();
+    categorized.senses.push(first.senses[0].clone());
+    categorized.senses[0].category_ids =
+        vec![dictionary.categories[0].id, dictionary.categories[1].id];
+    categorized.senses[1].category_ids = vec![dictionary.categories[0].id];
+    categorized.senses[1].parts_of_speech.clear();
+    dictionary.entries = vec![first, reviewed, categorized];
+    let audit = editorial::classification_audit(&dictionary);
+    assert_eq!(audit.categorized_entries, 1);
+    assert_eq!(audit.reviewed_uncategorized_entries, 1);
+    assert_eq!(audit.senses, 4);
+    assert_eq!(audit.categorized_senses, 2);
+    assert_eq!(audit.senses_with_pos, 3);
+    assert_eq!(audit.category_frequencies.len(), 2);
+    assert_eq!(audit.category_frequencies[&dictionary.categories[0].id], 2);
+    assert_eq!(audit.category_frequencies[&dictionary.categories[1].id], 1);
+}
+
+#[test]
+fn invalid_classifications_fail_before_audit() {
+    let mut dictionary = metadata();
+    dictionary.entry_id_high_water = 1;
+    dictionary.sense_id_high_water = 1;
+    dictionary
+        .entries
+        .push(serde_json::from_str(ENTRY).unwrap());
+    let id = dictionary.categories[0].id;
+    dictionary.entries[0].senses[0].category_ids = vec![id, id];
+    assert_eq!(
+        validate_dictionary(&dictionary),
+        Err(ValidationError::DuplicateValue("sense.category_ids"))
+    );
+    let unknown = CategoryId::new(u32::MAX).unwrap();
+    dictionary.entries[0].senses[0].category_ids = vec![unknown];
+    assert_eq!(
+        validate_dictionary(&dictionary),
+        Err(ValidationError::UnknownCategory(unknown))
+    );
+    let invalid_pos = ENTRY.replace("\"noun\"", "\"invented_pos\"");
+    assert!(serde_json::from_str::<LexicalEntry>(&invalid_pos).is_err());
+}
+
+#[test]
 fn jsonl_is_strict_and_preserves_numeric_hsk_and_zero_grammar_id() {
     let path = Path::new("001.jsonl");
     let input = format!("{ENTRY}\r\n{ENTRY}");
@@ -40,7 +104,10 @@ fn jsonl_is_strict_and_preserves_numeric_hsk_and_zero_grammar_id() {
     assert_eq!(json["kind"].as_str(), Some("word"));
     let invalid = ENTRY.replace("\"kind\":\"word\"", "\"kind\":\"word\",\"typo\":true");
     let input = format!("{ENTRY}\n{invalid}");
-    assert!(matches!(jsonl::parse_records::<LexicalEntry>(path, Cursor::new(input)), Err(CompilerError::JsonLine { line: 2, .. })));
+    assert!(matches!(
+        jsonl::parse_records::<LexicalEntry>(path, Cursor::new(input)),
+        Err(CompilerError::JsonLine { line: 2, .. })
+    ));
     for invalid in [
         ENTRY.replace("\"hsk2\":1", "\"hsk2\":0"),
         ENTRY.replace("\"id\":1", "\"id\":0"),
@@ -49,7 +116,10 @@ fn jsonl_is_strict_and_preserves_numeric_hsk_and_zero_grammar_id() {
         ENTRY.replace("\"id\":1,", "\"id\":1,\"id\":2,"),
         String::from("\n"),
     ] {
-        assert!(matches!(jsonl::parse_records::<LexicalEntry>(path, Cursor::new(invalid)), Err(CompilerError::JsonLine { line: 1, .. })));
+        assert!(matches!(
+            jsonl::parse_records::<LexicalEntry>(path, Cursor::new(invalid)),
+            Err(CompilerError::JsonLine { line: 1, .. })
+        ));
     }
 }
 
@@ -57,22 +127,48 @@ fn jsonl_is_strict_and_preserves_numeric_hsk_and_zero_grammar_id() {
 fn batch_names_are_numeric_and_gaps_are_rejected() {
     let directory = TestDirectory::new();
     fs::write(directory.0.join("002.jsonl"), ENTRY).unwrap();
-    assert!(matches!(jsonl::numbered_batches(&directory.0), Err(CompilerError::BatchGap { expected: 1 })));
+    assert!(matches!(
+        jsonl::numbered_batches(&directory.0),
+        Err(CompilerError::BatchGap { expected: 1 })
+    ));
     fs::write(directory.0.join("001.jsonl"), ENTRY).unwrap();
     let batches = jsonl::numbered_batches(&directory.0).unwrap();
-    assert_eq!(batches, vec![directory.0.join("001.jsonl"), directory.0.join("002.jsonl")]);
+    assert_eq!(
+        batches,
+        vec![directory.0.join("001.jsonl"), directory.0.join("002.jsonl")]
+    );
     fs::write(directory.0.join("003-copy.jsonl"), ENTRY).unwrap();
-    assert!(matches!(jsonl::numbered_batches(&directory.0), Err(CompilerError::BatchName { .. })));
+    assert!(matches!(
+        jsonl::numbered_batches(&directory.0),
+        Err(CompilerError::BatchName { .. })
+    ));
 }
 
 #[test]
 fn raw_inventory_count_handles_multiline_csv_and_rejects_duplicate_object_keys() {
     let path = Path::new("fixture");
-    assert_eq!(sources::count_records(SourceKind::CcCedict, path, b"# header\r\nA\r\n\r\nB\n").unwrap(), 2);
-    assert_eq!(sources::count_records(SourceKind::Proverbs, path, b"dataset_entry_id,text\r\n1,\"a\nb\"\r\n2,c\r\n").unwrap(), 2);
-    assert_eq!(sources::count_records(SourceKind::Idioms, path, br#"{"a":{},"b":{}}"#).unwrap(), 2);
+    assert_eq!(
+        sources::count_records(SourceKind::CcCedict, path, b"# header\r\nA\r\n\r\nB\n").unwrap(),
+        2
+    );
+    assert_eq!(
+        sources::count_records(
+            SourceKind::Proverbs,
+            path,
+            b"dataset_entry_id,text\r\n1,\"a\nb\"\r\n2,c\r\n"
+        )
+        .unwrap(),
+        2
+    );
+    assert_eq!(
+        sources::count_records(SourceKind::Idioms, path, br#"{"a":{},"b":{}}"#).unwrap(),
+        2
+    );
     assert!(sources::count_records(SourceKind::Idioms, path, br#"{"a":{},"a":{}}"#).is_err());
-    assert_eq!(sources::count_records(SourceKind::Hsk, path, br#"[{"a":1},{"b":2}]"#).unwrap(), 2);
+    assert_eq!(
+        sources::count_records(SourceKind::Hsk, path, br#"[{"a":1},{"b":2}]"#).unwrap(),
+        2
+    );
     assert!(sources::count_records(SourceKind::Hsk, path, br#"[] {}"#).is_err());
 }
 
@@ -81,12 +177,19 @@ fn pinned_repository_sources_match_metadata() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../zipeek-db-gen/data");
     let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
     let dictionary = editorial::load(&directory, Some(&root)).unwrap();
-    assert_eq!(dictionary.source_snapshots.iter().map(|source| source.record_count).sum::<u32>(), 370_031);
+    assert_eq!(
+        dictionary
+            .source_snapshots
+            .iter()
+            .map(|source| source.record_count)
+            .sum::<u32>(),
+        370_031
+    );
     sources::verify_sources(&root, &dictionary).unwrap();
 }
 
 #[test]
-fn compile_export_and_recompile_are_byte_identical_and_do_not_overwrite() {
+fn compile_replaces_existing_artifact_and_export_refuses_existing_directory() {
     let directory = TestDirectory::new();
     let editorial_dir = directory.0.join("editorial");
     fs::create_dir(&editorial_dir).unwrap();
@@ -97,11 +200,19 @@ fn compile_export_and_recompile_are_byte_identical_and_do_not_overwrite() {
     fs::write(editorial_dir.join("001.jsonl"), format!("{ENTRY}\n")).unwrap();
     let dictionary = editorial::load(&editorial_dir, None).unwrap();
     let first = directory.0.join("first.pb");
-    assert!(matches!(editorial::compile(dictionary.clone(), &first, false), Err(CompilerError::PublicationBlocked)));
+    assert!(matches!(
+        editorial::compile(dictionary.clone(), &first, false),
+        Err(CompilerError::PublicationBlocked)
+    ));
     assert!(!first.exists());
     editorial::compile(dictionary.clone(), &first, true).unwrap();
     let expected = fs::read(&first).unwrap();
-    assert!(editorial::compile(dictionary.clone(), &first, true).is_err());
+    fs::write(&first, b"old artifact").unwrap();
+    editorial::compile(dictionary.clone(), &first, true).unwrap();
+    assert!(matches!(
+        editorial::compile(dictionary.clone(), &first, false),
+        Err(CompilerError::PublicationBlocked)
+    ));
     assert_eq!(fs::read(&first).unwrap(), expected);
     let exported = directory.0.join("exported");
     editorial::export(editorial::read_binary(&first).unwrap(), &exported).unwrap();
@@ -116,6 +227,24 @@ fn compile_export_and_recompile_are_byte_identical_and_do_not_overwrite() {
 fn oversized_lexical_batch_is_rejected() {
     let directory = TestDirectory::new();
     jsonl::write_json(&directory.0.join("metadata.json"), &metadata()).unwrap();
-    fs::write(directory.0.join("001.jsonl"), format!("{ENTRY}\n").repeat(1_001)).unwrap();
-    assert!(matches!(editorial::load(&directory.0, None), Err(CompilerError::BatchTooLarge { limit: 1_000, .. })));
+    fs::write(
+        directory.0.join("001.jsonl"),
+        format!("{ENTRY}\n").repeat(1_001),
+    )
+    .unwrap();
+    assert!(matches!(
+        editorial::load(&directory.0, None),
+        Err(CompilerError::BatchTooLarge { limit: 1_000, .. })
+    ));
+}
+
+#[test]
+fn binary_replace_failure_preserves_destination_directory_and_cleans_temporary_file() {
+    let directory = TestDirectory::new();
+    let destination = directory.0.join("existing");
+    fs::create_dir(&destination).unwrap();
+    fs::write(destination.join("sentinel"), b"preserve").unwrap();
+    assert!(jsonl::replace_binary(&destination, b"replacement").is_err());
+    assert_eq!(fs::read(destination.join("sentinel")).unwrap(), b"preserve");
+    assert_eq!(fs::read_dir(&directory.0).unwrap().count(), 1);
 }

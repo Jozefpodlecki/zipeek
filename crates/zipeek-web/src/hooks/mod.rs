@@ -48,3 +48,9 @@ pub(crate) fn use_practice_profiles_store() -> PracticeProfilesStore {
 
 mod grammar;
 pub(crate) use grammar::use_grammar_catalogue;
+
+mod scroller;
+pub use scroller::{Scroller, use_scroller};
+
+mod documents;
+pub use documents::use_document_service;

@@ -11,7 +11,7 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=build/csv.rs");
     let root = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("../zipeek-db-gen/data/grammar");
-    let course_root = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("data");
+    let course_root = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("../zipeek-db-gen/data/courses");
     let output = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
     let mut categories = BTreeMap::new();
     for row in csv::read(&root.join("categories.csv"), &["id", "name", "description"]) {

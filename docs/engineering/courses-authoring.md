@@ -1,20 +1,24 @@
-> **Current source ownership:** The five normalized CSV files in `crates/zipeek-db-gen/data/grammar/` are authoritative for grammar teaching content, topics, examples and relations. `zipeek-pedagogy/build.rs` generates the offline course projection and pinyin from those same files. Guided-check questions remain independent authored activity data. Earlier historical source descriptions below are superseded.
-
 # Courses authoring and structural validation
 
-The five published grammar courses are teaching drafts, not verified HSK syllabus coverage or authoritative mastery assessments. This guide explains how to add a course without leaving its registry, teaching activities and assessment formats inconsistent.
+The grammar course curriculum and Pinyin lessons are authored teaching content, not verified HSK syllabus coverage or authoritative mastery assessments. This guide explains how to add a course without leaving its registry, teaching activities and assessment formats inconsistent.
 
 ## Source ownership
 
 | Source | Authoring responsibility |
 | --- | --- |
-| `crates/zipeek-pedagogy/src/grammar/curriculum.rs` | Grammar explanations, examples, translations and original five guided three-choice banks |
+| `crates/zipeek-db-gen/data/courses/` | Canonical catalogue, Pinyin modules/lessons/examples and grammar modules/lessons; pinned in `data/MANIFEST.toml` |
+| `crates/zipeek-db-gen/data/grammar/` | Canonical grammar patterns, categories and relations |
+| `crates/zipeek-pedagogy/src/grammar/curriculum.rs` | Offline grammar projection from the same CSV sources and original guided three-choice banks |
 | `courses/curriculum_registry.rs` | Stable course and grammar-point IDs, local sequence and prerequisites; official HSK status remains unverified |
 | `courses/guided_bank.rs` | Guided sentence-builder and transformation banks, accepted tile sequences and feedback |
 | `courses/assessment.rs` | Independent draft multiple-choice item for each registered point |
 | `courses/construction_assessment.rs` | Independent unassisted sentence-construction draft for each authored course |
 | `courses/authoring.rs` | Cross-format structural validation (`validate_published_courses`) and detailed failures |
 | `courses/grammar_lesson.rs`, `courses/grammar_expansion_lesson.rs`, `courses/grammar_lesson_scaffold.rs` | Two teaching engines sharing navigation and progress shell; Yew-only course interaction |
+
+## Data and runtime
+
+`zipeek-db-gen` imports and validates the authored curriculum, including grammar pattern references, and compares course rows after read-only artifact reopening. Update source hashes and byte counts in `MANIFEST.toml` after editing the CSVs. Regenerate and install the dictionary; do not edit the artifact directly. The Pinyin pages load lesson and module content through typed database queries. The ordered Pinyin lesson slugs are still checked against the existing written-check algorithms and progress identities. Grammar and guided activity rendering remain to be migrated from their existing Rust projections and banks.
 
 ## Adding or editing a grammar course
 

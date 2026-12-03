@@ -10,7 +10,7 @@ cargo run --release -p zipeek-data-compiler -- audit
 cargo run --release -p zipeek-data-compiler -- compile target/dictionary-wip.pb --wip
 ```
 
-Choose a new output path if the file already exists. WIP compilation allows incomplete editorial coverage and is not permission to redistribute unlicensed sources.
+Compilation replaces an existing Protobuf artifact only after the new bytes have been written and synchronized to a temporary sibling file. WIP compilation allows incomplete editorial coverage and is not permission to redistribute unlicensed sources.
 
 ## Generate and install
 
@@ -30,3 +30,9 @@ cargo make db-browse-check
 ```
 
 Do not manually edit the generated DuckDB file. A successful generation verifies the artifact, not all browser queries. Test Browse and Practice with the installed artifact at both root and `/zipeek/` routes.
+
+## Browser entry point
+
+`db-install` publishes the verified dictionary bundle and renders `crates/zipeek-web/index.web.html` in the same installation transaction. The canonical `index.html` retains its empty dictionary preload placeholder. `cargo make web-frontend` regenerates the browser entry using the installed `static/hanzi.manifest.json` and verifies the referenced artifacts. The desktop entry omits both dictionary preload links.
+
+If generation and compression succeeded but installation failed, fix the cause and rerun `cargo make db-install`; generation need not be repeated. The reported entry count is the number imported from the compiled Protobuf, not the number currently in JSONL. Recompile `target/dictionary-wip.pb` after editorial changes before running `cargo make db-full`.

@@ -92,6 +92,11 @@ const BULK_COPY_TABLES: &[&str] = &[
     "grammar_patterns",
     "grammar_pattern_categories",
     "grammar_pattern_relations",
+    "courses",
+    "course_modules",
+    "course_lessons",
+    "course_lesson_examples",
+    "course_lesson_grammar",
 
     "data_sources",
     "character_decompositions",

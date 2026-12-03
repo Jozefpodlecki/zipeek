@@ -1,8 +1,8 @@
 {
   "name": "zipeek",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "private": true,
-  "description": "A statically indexed Chinese lexicon using client-side lookup and precomputed sharding.",
+  "description": "A local-first Mandarin Chinese learning application with an integrated dictionary, interactive exercises, and optional AI-powered learning tools.",
   "homepage": "https://github.com/Jozefpodlecki/zipeek#readme",
   "bugs": {
     "url": "https://github.com/Jozefpodlecki/zipeek/issues"
@@ -11,7 +11,7 @@
     "type": "git",
     "url": "git+https://github.com/Jozefpodlecki/zipeek.git"
   },
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "author": "Jozef Podlecki",
   "type": "commonjs",
   "scripts": {},

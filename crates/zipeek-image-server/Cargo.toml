@@ -1,7 +1,11 @@
 [package]
 name = "zipeek-image-server"
-version = "0.1.0"
-edition = "2024"
+description.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 publish = false
 
 [dependencies]

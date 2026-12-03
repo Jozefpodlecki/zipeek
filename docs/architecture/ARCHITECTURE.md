@@ -27,6 +27,8 @@ The root Cargo workspace contains:
 | `zipeek-cli` | Clap command orchestration, asset preparation, source pack/unpack, dictionary publication tooling |
 | `zipeek-static-server` | Tokio/Axum server for already-built static Trunk assets, supporting root and Pages prefixes |
 
+The `zipeek-pedagogy-worker` crate owns the independently compiled WASM worker entry point and its wire/runtime implementation. The browser client remains in `zipeek-browser`.
+
 Other workspace members include `zipeek-services`, `zipeek-app`, `zipeek-simulator`, `zipeek-geo-assets`, `zipeek-docs`, `zipeek-pedagogy`, `zipeek-tts-stt` and `zipeek-tts-stt-client`. `Cargo.toml` is authoritative for current members. Tool/version pins are enforced by manifests and lockfiles, not historical documentation.
 
 ## Dictionary artifact boundary
@@ -41,7 +43,7 @@ Browser functionality follows the [Rust/WASM interoperability contract](modules/
 
 ## Runtime
 
-`crates/zipeek-web/index.html` supplies the static loading shell and packaged asset references. Trunk builds the Yew/WASM app, which mounts the router and providers. Shared global state includes theme, dictionary readiness, Word Sets and exercise contexts. The app uses the `/#/` hash router for static hosting and `/zipeek/` as the Pages base path.
+`crates/zipeek-web/index.html` is the canonical HTML template. The CLI generates `index.web.html` for browser builds and `index.desktop.html` for Tauri; both produce `index.html` in their respective distribution directories. Trunk builds the Yew/WASM app, which mounts the router and providers. Shared global state includes theme, dictionary readiness, Word Sets and exercise contexts. The app uses the `/#/` hash router for static hosting and `/zipeek/` as the Pages base path.
 
 The database transport loads the generated compressed/verified artifact under `crates/zipeek-web/static/`. DuckDB-WASM opens it read-only and serves typed queries to Browse and Practice. Debug reads typed storage statistics through the database service and, in development builds only, offers an Overview/DuckDB/SQL tabbed view with a 100-row bounded SELECT terminal against the packaged read-only dictionary. Its SQL parser guardrails are not a security sandbox and it never connects to personal OPFS data. The displayed generator storage-compatibility version is manifest metadata, not proof of the WASM engine's default physical file storage version. Native generator and browser engine versions are distinct from manifest storage compatibility metadata.
 

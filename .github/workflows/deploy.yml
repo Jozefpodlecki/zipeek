@@ -48,9 +48,11 @@ jobs:
         run: cargo run --locked -p zipeek-cli -- build docs
       - name: Verify published application-owned assets
         run: cargo run --locked -p zipeek-cli -- build verify-assets --require-worker
+      - name: Generate browser entry point
+        run: cargo run -p zipeek-cli -- build web-frontend
       - name: Build release for GitHub Pages
         working-directory: crates/zipeek-web
-        run: trunk build --release --public-url /zipeek/
+        run: trunk build index.web.html --html-output index.html --release --public-url /zipeek/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: crates/zipeek-web/dist/

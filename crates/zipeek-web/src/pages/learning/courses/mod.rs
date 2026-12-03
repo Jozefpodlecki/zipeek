@@ -30,7 +30,7 @@ mod workspace;
 
 pub use assessment_view::GrammarAssessmentPage;
 pub use characters::CharactersCoursePage;
-pub use catalog::{COURSES, CourseInfo, Lesson, PINYIN_LESSONS};
+mod course_data;
 pub use curriculum::authored_grammar_title_for_slug;
 pub use grammar_expansion_lesson::GrammarExpandedLessonPage;
 pub use grammar_lesson::AuthoredGrammarLessonPage;

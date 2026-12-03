@@ -585,6 +585,39 @@ fn bind_parameters(sql: &str, parameters: &[Value]) -> Result<String, String> {
     Ok(output)
 }
 
+fn semicolons_are_literal(sql: &str) -> bool {
+    if !sql.contains(';') {
+        return true;
+    }
+    let mut quote = None;
+    let mut chars = sql.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if let Some(delimiter) = quote {
+            if ch == '\\' {
+                return false;
+            }
+            if ch == delimiter {
+                if chars.peek() == Some(&delimiter) {
+                    chars.next();
+                } else {
+                    quote = None;
+                }
+            } else if ch == ';' && delimiter != '\'' {
+                return false;
+            }
+        } else {
+            match ch {
+                '\'' | '"' => quote = Some(ch),
+                ';' | '$' | '\\' => return false,
+                '-' if chars.peek() == Some(&'-') => return false,
+                '/' if chars.peek() == Some(&'*') => return false,
+                _ => {}
+            }
+        }
+    }
+    quote.is_none()
+}
+
 fn read_only_query(sql: &str) -> Result<(), String> {
     let sql = sql.trim();
     let lower = sql.to_ascii_lowercase();
@@ -592,7 +625,7 @@ fn read_only_query(sql: &str) -> Result<(), String> {
         || lower.starts_with("select\n")
         || lower.starts_with("with ")
         || lower.starts_with("with\n"))
-        || sql.contains(';')
+        || !semicolons_are_literal(sql)
         || lower.contains("read_csv")
         || lower.contains("read_parquet")
         || lower.contains("read_text")
@@ -619,6 +652,9 @@ fn execute_json(
 ) -> Result<Vec<Value>, String> {
     read_only_query(sql)?;
     let bound = bind_parameters(sql, parameters)?;
+    if sql.contains(';') && !semicolons_are_literal(&bound) {
+        return Err("Only read-only dictionary SELECT queries are accepted".into());
+    }
     let query = format!("SELECT to_json(row_value)::VARCHAR FROM ({bound}) AS row_value");
     let mut result = connection
         .query(&query, Parameters::None)
@@ -841,6 +877,25 @@ mod tests {
         assert!(read_only_query("SELECT 1; DROP TABLE lexical_entries").is_err());
         assert!(read_only_query("SELECT * FROM read_csv('/secret')").is_err());
         assert!(read_only_query("SELECT * FROM lexical_entries LIMIT 10").is_ok());
+        assert!(read_only_query("SELECT '; ' AS separator").is_ok());
+        assert!(read_only_query("SELECT 'it''s; safe' AS value").is_ok());
+        assert!(read_only_query("SELECT '; ' AS separator; DELETE FROM lexical_entries").is_err());
+        assert!(read_only_query("SELECT 1 -- '; ' \n; DELETE FROM lexical_entries").is_err());
+        assert!(read_only_query("SELECT $$';'$$; DELETE FROM lexical_entries").is_err());
+        assert!(read_only_query(r"SELECT E'escaped\';' AS value").is_err());
+        assert!(read_only_query("SELECT 'unterminated;").is_err());
+        assert!(read_only_query("SELECT ';' FROM read_csv('/secret')").is_err());
+    }
+
+    #[test]
+    fn lexical_gloss_separator_survives_native_json_query() {
+        let connection = memory_connection().unwrap();
+        let rows = execute_json(
+            &connection,
+            "SELECT string_agg(gloss, '; ' ORDER BY ordinal) AS definition FROM (VALUES (1, 'first'), (2, 'second')) AS g(ordinal, gloss)",
+            &[],
+        ).unwrap();
+        assert_eq!(rows, vec![serde_json::json!({"definition": "first; second"})]);
     }
 }
 

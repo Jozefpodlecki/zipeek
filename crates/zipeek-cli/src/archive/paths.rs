@@ -14,6 +14,7 @@ pub(super) fn ignored(name: &str) -> bool {
             | "dist-desktop"
             | ".desktop-assets"
             | "index.desktop.html"
+            | "index.web.html"
             | "vendor"
             | ".unpack-backups"
             | "__pycache__"

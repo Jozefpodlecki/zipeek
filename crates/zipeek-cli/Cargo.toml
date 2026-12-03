@@ -1,5 +1,6 @@
 [package]
 name = "zipeek-cli"
+description.workspace = true
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -22,3 +23,5 @@ zipeek-geo-assets = { path = "../zipeek-geo-assets" }
 zipeek-db-gen = { path = "../zipeek-db-gen" }
 zipeek-core = { path = "../zipeek-core" }
 tracing = { workspace = true }
+
+zipeek-docs = { path = "../zipeek-docs" }

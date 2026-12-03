@@ -1,4 +1,4 @@
-use super::catalog::PINYIN_LESSONS;
+use super::catalog::PINYIN_LESSON_IDS;
 use super::curriculum::authored_grammar_region;
 use super::grammar_expansion::expanded_course_by_id;
 use super::grammar_learning_flow::step_count;
@@ -30,9 +30,7 @@ pub struct GrammarAssessmentRecord {
 
 impl CourseProgress {
     pub fn mark_pinyin_passed(&mut self, slug: &str) -> Result<(), String> {
-        if !PINYIN_LESSONS
-            .iter()
-            .any(|lesson| lesson.slug == slug)
+        if !PINYIN_LESSON_IDS.contains(&slug)
         {
             return Err("Unknown Pinyin module".to_owned());
         }
@@ -90,9 +88,7 @@ impl CourseProgress {
 
     pub fn validated(&self) -> bool {
         self.pinyin_passed.iter().all(|slug| {
-            PINYIN_LESSONS
-                .iter()
-                .any(|lesson| lesson.slug == slug)
+            PINYIN_LESSON_IDS.contains(&slug.as_str())
         }) && self.grammar_steps.iter().all(|(id, step)| {
             GRAMMAR_REGISTRY
                 .iter()

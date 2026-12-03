@@ -1,17 +1,59 @@
-use std::{fs, io::Write, path::Path};
+use std::{collections::BTreeMap, fs, path::Path};
 
 use zipeek_data_protocol::{
-    Dictionary, LexicalEntry, SourceOmission, audit_coverage, decode_dictionary, encode_dictionary,
-    validate_dictionary, ValidationError,
+    CategoryId, Dictionary, LexicalEntry, ReviewStatus, SourceOmission, ValidationError,
+    audit_coverage, decode_dictionary, encode_dictionary, validate_dictionary,
 };
 
 use crate::{
     error::{CompilerError, Result},
-    jsonl::{io_error, numbered_batches, read_json, read_records, write_json, write_new, write_records},
+    jsonl::{
+        io_error, numbered_batches, read_json, read_records, replace_binary, write_json,
+        write_records,
+    },
     sources::{check_inventory, verify_sources},
 };
 
 const BATCH_SIZE: usize = 1_000;
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct ClassificationAudit {
+    pub categorized_entries: usize,
+    pub reviewed_uncategorized_entries: usize,
+    pub senses: usize,
+    pub categorized_senses: usize,
+    pub senses_with_pos: usize,
+    pub category_frequencies: BTreeMap<CategoryId, usize>,
+}
+
+pub(crate) fn classification_audit(dictionary: &Dictionary) -> ClassificationAudit {
+    let mut audit = ClassificationAudit::default();
+    for entry in &dictionary.entries {
+        let categorized = entry
+            .senses
+            .iter()
+            .any(|sense| !sense.category_ids.is_empty());
+        audit.categorized_entries += usize::from(categorized);
+        audit.reviewed_uncategorized_entries +=
+            usize::from(!categorized && entry.review_status == ReviewStatus::Reviewed);
+        for sense in &entry.senses {
+            audit.senses += 1;
+            audit.categorized_senses += usize::from(!sense.category_ids.is_empty());
+            audit.senses_with_pos += usize::from(!sense.parts_of_speech.is_empty());
+            for id in &sense.category_ids {
+                *audit.category_frequencies.entry(*id).or_default() += 1;
+            }
+        }
+    }
+    audit
+}
+
+fn coverage_percentage(classified: usize, total: usize) -> f64 {
+    if total == 0 {
+        return 0.0;
+    }
+    classified as f64 * 100.0 / total as f64
+}
 
 pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dictionary> {
     let mut dictionary: Dictionary = read_json(&directory.join("metadata.json"))?;
@@ -24,13 +66,18 @@ pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dicti
             return Err(CompilerError::EmptyBatch { path });
         }
         if entries.len() > BATCH_SIZE {
-            return Err(CompilerError::BatchTooLarge { path, limit: BATCH_SIZE });
+            return Err(CompilerError::BatchTooLarge {
+                path,
+                limit: BATCH_SIZE,
+            });
         }
         dictionary.entries.append(&mut entries);
     }
     let omissions = directory.join("omissions.jsonl");
     match fs::symlink_metadata(&omissions) {
-        Ok(metadata) if metadata.is_file() => dictionary.omissions = read_records::<SourceOmission>(&omissions)?,
+        Ok(metadata) if metadata.is_file() => {
+            dictionary.omissions = read_records::<SourceOmission>(&omissions)?
+        }
         Ok(_) => return Err(CompilerError::BatchName { path: omissions }),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => return Err(io_error(&omissions, error)),
@@ -46,16 +93,84 @@ pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dicti
 
 pub(crate) fn print_audit(dictionary: &Dictionary) -> Result<()> {
     let audit = audit_coverage(dictionary)?;
-    println!("Entries: {} ({} pending)", dictionary.entries.len(), audit.pending_entries);
-    println!("Entry high-water: {}; next ID: {:?}", dictionary.entry_id_high_water, dictionary.entry_id_high_water.checked_add(1));
-    println!("Sense high-water: {}; next ID: {:?}", dictionary.sense_id_high_water, dictionary.sense_id_high_water.checked_add(1));
+    println!(
+        "Entries: {} ({} pending)",
+        dictionary.entries.len(),
+        audit.pending_entries
+    );
+    println!(
+        "Reviewed entries: {}",
+        dictionary.entries.len() - audit.pending_entries
+    );
+    let classification = classification_audit(dictionary);
+    println!(
+        "Categorized entries: {}; uncategorized entries: {}; reviewed uncategorized entries: {}",
+        classification.categorized_entries,
+        dictionary.entries.len() - classification.categorized_entries,
+        classification.reviewed_uncategorized_entries,
+    );
+    println!(
+        "Senses: {}; categorized: {}; uncategorized: {}; category coverage: {:.2}%",
+        classification.senses,
+        classification.categorized_senses,
+        classification.senses - classification.categorized_senses,
+        coverage_percentage(classification.categorized_senses, classification.senses),
+    );
+    println!(
+        "Senses with POS: {}; without POS: {}; POS coverage: {:.2}%",
+        classification.senses_with_pos,
+        classification.senses - classification.senses_with_pos,
+        coverage_percentage(classification.senses_with_pos, classification.senses),
+    );
+    let active_categories = dictionary
+        .categories
+        .iter()
+        .filter(|category| !category.retired)
+        .count();
+    println!(
+        "Distinct categories used: {}; active categories unused: {}",
+        classification.category_frequencies.len(),
+        active_categories - classification.category_frequencies.len(),
+    );
+    let frequencies = classification
+        .category_frequencies
+        .iter()
+        .map(|(id, count)| format!("{}: {count}", id.get()))
+        .collect::<Vec<_>>()
+        .join(", ");
+    println!("Category sense frequencies (ID: count): {frequencies}");
+    println!(
+        "Invalid category references: 0; duplicate category references: 0; invalid POS references: 0 (structural validation prerequisite)"
+    );
+    println!(
+        "Classification limitation: empty categories do not distinguish justified absence, unresolved classification and unreviewed senses; coverage is not editorial quality."
+    );
+    println!(
+        "Entry high-water: {}; next ID: {:?}",
+        dictionary.entry_id_high_water,
+        dictionary.entry_id_high_water.checked_add(1)
+    );
+    println!(
+        "Sense high-water: {}; next ID: {:?}",
+        dictionary.sense_id_high_water,
+        dictionary.sense_id_high_water.checked_add(1)
+    );
     for source in &audit.sources {
-        let snapshot = dictionary.source_snapshots.iter().find(|snapshot| snapshot.id == source.snapshot_id)
+        let snapshot = dictionary
+            .source_snapshots
+            .iter()
+            .find(|snapshot| snapshot.id == source.snapshot_id)
             .ok_or(ValidationError::UnknownSource(source.snapshot_id))?;
         println!(
             "Source {} ({}): {} total; {} reviewed; {} pending; {} omitted; {} remaining; licence {:?}",
-            source.snapshot_id.get(), snapshot.filename, source.record_count, source.reviewed, source.pending,
-            source.omitted, source.remaining, source.license_status,
+            source.snapshot_id.get(),
+            snapshot.filename,
+            source.record_count,
+            source.reviewed,
+            source.pending,
+            source.omitted,
+            source.remaining,
+            source.license_status,
         );
         if let Some(record) = source.first_unaccounted_record_id {
             println!("  First unaccounted record: {}", record.get());
@@ -64,7 +179,11 @@ pub(crate) fn print_audit(dictionary: &Dictionary) -> Result<()> {
             println!("  First pending record: {}", record.get());
         }
     }
-    println!("Complete: {}; publishable by structural gate: {}", audit.is_complete(), audit.is_publishable());
+    println!(
+        "Complete: {}; publishable by structural gate: {}",
+        audit.is_complete(),
+        audit.is_publishable()
+    );
     Ok(())
 }
 
@@ -76,9 +195,7 @@ pub(crate) fn compile(dictionary: Dictionary, output: &Path, wip: bool) -> Resul
         return Err(CompilerError::PublicationBlocked);
     }
     let encoded = encode_dictionary(dictionary)?;
-    write_new(output, |writer| {
-        writer.write_all(&encoded).map_err(|source| io_error(output, source))
-    })?;
+    replace_binary(output, &encoded)?;
     println!("{} bytes written to {}", encoded.len(), output.display());
     Ok(())
 }
@@ -103,6 +220,10 @@ pub(crate) fn export(mut dictionary: Dictionary, directory: &Path) -> Result<()>
     if !omissions.is_empty() {
         write_records(&directory.join("omissions.jsonl"), &omissions)?;
     }
-    println!("Exported {} entries to {}", entries.len(), directory.display());
+    println!(
+        "Exported {} entries to {}",
+        entries.len(),
+        directory.display()
+    );
     Ok(())
 }

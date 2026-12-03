@@ -58,7 +58,7 @@ fn validate_header(source: &GrammarSource, bytes: &[u8]) -> Result<bool, Grammar
     Ok(lines.any(|line| !line.trim().is_empty()))
 }
 
-fn count(connection: &Connection, query: &str) -> Result<i64, GrammarImportError> {
+pub(crate) fn count(connection: &Connection, query: &str) -> Result<i64, GrammarImportError> {
     let mut result = connection.query(query, Parameters::None)?;
     let chunk = result.next_chunk()?.ok_or(GrammarImportError::InvalidCatalogue)?;
     let reader = chunk.get_vector_at::<i64>(0)?.reader()?;

@@ -10,6 +10,7 @@ pub use zipeek_db::native as database;
 mod generator;
 pub mod lexical;
 mod grammar;
+mod courses;
 pub mod inputs;
 mod policy;
 mod reference_data;

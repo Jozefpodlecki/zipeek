@@ -29,7 +29,8 @@ cargo check --target wasm32-unknown-unknown -p zipeek-web
 
 ```powershell
 # From crates/zipeek-web/
-trunk build --public-url /zipeek/
+cargo run --manifest-path ../../Cargo.toml -p zipeek-cli -- build web-frontend
+trunk build index.web.html --html-output index.html --public-url /zipeek/
 ```
 
 Workspace tests include the owned root and Pages Chrome suites. Each harness
@@ -59,7 +60,8 @@ The reusable Ubuntu build installs Rust 1.97.1/wasm32, matching wasm-bindgen-cli
 from crates/zipeek-web/, then runs:
 
 ```sh
-trunk build --release --public-url /zipeek/
+cargo run --manifest-path ../../Cargo.toml -p zipeek-cli -- build web-frontend
+trunk build index.web.html --html-output index.html --release --public-url /zipeek/
 ```
 
 That command runs from crates/zipeek-web/. Trunk handles the pinned Tailwind tool and copies already prepared

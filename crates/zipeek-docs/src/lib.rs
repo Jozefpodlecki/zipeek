@@ -11,8 +11,6 @@ pub struct DocumentEntry {
     pub path: String,
     pub title: String,
     pub markdown: bool,
-    #[serde(default)]
-    pub search_text: String,
 }
 
 pub fn is_safe_path(path: &str) -> bool {
@@ -88,3 +86,6 @@ mod tests {
         assert!(!is_safe_path("docs/a\t.md"));
     }
 }
+
+mod search;
+pub use search::SearchIndex;

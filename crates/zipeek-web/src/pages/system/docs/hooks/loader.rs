@@ -1,71 +1,74 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use gloo::net::http::Request;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_docs::{DocumentEntry, is_safe_path};
+use zipeek_docs::{DocumentEntry, SearchIndex};
 
-use super::super::navigation::asset_url;
-use crate::hooks::use_app_environment;
-use web_sys::Window;
+use crate::hooks::use_document_service;
+use crate::services::documents::DocumentError;
 
 #[derive(Clone, PartialEq)]
-pub(in crate::pages::system::docs) enum LoadState<T> {
+pub enum LoadState<T> {
     Loading,
     Ready(T),
-    Error(String),
-}
-
-async fn load_index(window: &Window) -> Result<Vec<DocumentEntry>, String> {
-    let url = asset_url(window, "docs/index.json")?;
-    let response = Request::get(&url)
-        .send()
-        .await
-        .map_err(|error| error.to_string())?;
-    if !response.ok() {
-        return Err(format!("Documentation index HTTP {}", response.status()));
-    }
-    let items = response
-        .json::<Vec<DocumentEntry>>()
-        .await
-        .map_err(|error| error.to_string())?;
-    Ok(items
-        .into_iter()
-        .filter(|item| is_safe_path(&item.path))
-        .collect())
-}
-
-async fn load_document(window: &Window, path: &str) -> Result<String, String> {
-    if !is_safe_path(path) || !path.ends_with(".md") {
-        return Err("Select a Markdown document from the explorer.".into());
-    }
-    let url = asset_url(window, &format!("docs/{path}"))?;
-    let response = Request::get(&url)
-        .send()
-        .await
-        .map_err(|error| error.to_string())?;
-    if !response.ok() {
-        return Err(format!("Document HTTP {}", response.status()));
-    }
-    response.text().await.map_err(|error| error.to_string())
+    Error(DocumentError),
 }
 
 #[hook]
-pub(in crate::pages::system::docs) fn use_index() -> UseStateHandle<LoadState<Vec<DocumentEntry>>> {
-    let environment = use_app_environment();
+pub fn use_index(request: u32) -> UseStateHandle<LoadState<Rc<Vec<DocumentEntry>>>> {
+    let service = use_document_service();
     let state = use_state_eq(|| LoadState::Loading);
     {
         let state = state.clone();
-        let window = environment.window.clone();
-        use_effect_with((), move |_| {
+        use_effect_with((request, service), move |(_, service)| {
+            let service = service.clone();
+            state.set(LoadState::Loading);
             let active = Rc::new(Cell::new(true));
             let task_active = active.clone();
             spawn_local(async move {
-                let result = load_index(&window).await;
+                let result = match service {
+                    Ok(service) => service.load_index().await,
+                    Err(error) => Err(error),
+                };
                 if task_active.get() {
                     state.set(match result {
-                        Ok(items) => LoadState::Ready(items),
+                        Ok(items) => LoadState::Ready(Rc::new(items)),
+                        Err(error) => {
+                            log::warn!("Documentation catalogue: {error}");
+                            LoadState::Error(error)
+                        }
+                    });
+                }
+            });
+            move || active.set(false)
+        });
+    }
+    state
+}
+
+#[hook]
+pub fn use_document(
+    path: String,
+) -> UseStateHandle<LoadState<String>> {
+    let service = use_document_service();
+    let state = use_state_eq(|| LoadState::Loading);
+    {
+        let state = state.clone();
+        use_effect_with((path, service), move |(path, service)| {
+            let service = service.clone();
+            state.set(LoadState::Loading);
+            let active = Rc::new(Cell::new(true));
+            let task_active = active.clone();
+            let path = path.clone();
+            spawn_local(async move {
+                let result = match service {
+                    Ok(service) => service.load_document(&path).await,
+                    Err(error) => Err(error),
+                };
+                if task_active.get() {
+                    state.set(match result {
+                        Ok(text) => LoadState::Ready(text),
                         Err(error) => LoadState::Error(error),
                     });
                 }
@@ -77,28 +80,33 @@ pub(in crate::pages::system::docs) fn use_index() -> UseStateHandle<LoadState<Ve
 }
 
 #[hook]
-pub(in crate::pages::system::docs) fn use_document(
-    path: String,
-) -> UseStateHandle<LoadState<String>> {
-    let environment = use_app_environment();
+pub fn use_search_index(request: Option<u32>) -> UseStateHandle<LoadState<Rc<SearchIndex>>> {
+    let service = use_document_service();
     let state = use_state_eq(|| LoadState::Loading);
     {
         let state = state.clone();
-        let window = environment.window.clone();
-        use_effect_with(path, move |path| {
-            state.set(LoadState::Loading);
+        use_effect_with((request, service), move |(request, service)| {
+            let service = service.clone();
             let active = Rc::new(Cell::new(true));
-            let task_active = active.clone();
-            let path = path.clone();
-            spawn_local(async move {
-                let result = load_document(&window, &path).await;
-                if task_active.get() {
-                    state.set(match result {
-                        Ok(text) => LoadState::Ready(text),
-                        Err(error) => LoadState::Error(error),
-                    });
-                }
-            });
+            if request.is_some() {
+                state.set(LoadState::Loading);
+                let task_active = active.clone();
+                spawn_local(async move {
+                    let result = match service {
+                        Ok(service) => service.load_search_index().await.map(Rc::new),
+                        Err(error) => Err(error),
+                    };
+                    if task_active.get() {
+                        state.set(match result {
+                            Ok(index) => LoadState::Ready(index),
+                            Err(error) => {
+                                log::warn!("Documentation search: {error}");
+                                LoadState::Error(error)
+                            }
+                        });
+                    }
+                });
+            }
             move || active.set(false)
         });
     }

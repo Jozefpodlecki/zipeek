@@ -1,22 +1,33 @@
-use serde_json::{Value, json};
+use zipeek_docs::{DocumentEntry, SearchIndex};
 use std::{
     fs, io,
     path::{Path, PathBuf},
 };
 
 pub fn build(root: &Path) -> io::Result<usize> {
-    let source = root.join("docs");
     let target = root.join("crates/zipeek-web/static/docs");
     fs::create_dir_all(&target)?;
-    let mut entries = Vec::new();
-    collect(&source, &source, &mut entries)?;
-    entries.sort_by(|a, b| a["path"].as_str().cmp(&b["path"].as_str()));
-    let index = serde_json::to_vec_pretty(&entries).map_err(io::Error::other)?;
-    fs::write(target.join("index.json"), index)?;
+    let (entries, search) = catalogue(root)?;
+    fs::write(target.join("index.json"), serde_json::to_vec(&entries).map_err(io::Error::other)?)?;
+    fs::write(target.join("search.json"), serde_json::to_vec(&search).map_err(io::Error::other)?)?;
     Ok(entries.len())
 }
 
-fn collect(root: &Path, dir: &Path, entries: &mut Vec<Value>) -> io::Result<()> {
+pub(crate) fn catalogue(root: &Path) -> io::Result<(Vec<DocumentEntry>, SearchIndex)> {
+    let source = root.join("docs");
+    let mut entries = Vec::new();
+    collect(&source, &source, &mut entries)?;
+    entries.sort_by(|a, b| a.path.cmp(&b.path));
+    let mut search = SearchIndex::default();
+    for entry in &entries {
+        if entry.markdown {
+            search.add(&entry.path, &entry.title, &fs::read_to_string(source.join(&entry.path))?);
+        }
+    }
+    Ok((entries, search))
+}
+
+fn collect(root: &Path, dir: &Path, entries: &mut Vec<DocumentEntry>) -> io::Result<()> {
     for item in fs::read_dir(dir)? {
         let item = item?;
         let path = item.path();
@@ -49,12 +60,7 @@ fn collect(root: &Path, dir: &Path, entries: &mut Vec<Value>) -> io::Result<()> 
             None
         }
         .unwrap_or_else(|| parts.last().cloned().unwrap_or_default());
-        let search_text = if markdown {
-            fs::read_to_string(&path)?
-        } else {
-            String::new()
-        };
-        entries.push(json!({"path": relative_url, "title": title, "markdown": markdown, "search_text": search_text}));
+        entries.push(DocumentEntry { path: relative_url, title, markdown });
     }
     Ok(())
 }
@@ -86,12 +92,9 @@ mod tests {
             serde_json::from_slice(&fs::read(published.join("index.json")).unwrap()).unwrap();
         assert_eq!(manifest.len(), 2);
         assert_eq!(manifest[0]["title"], "Design");
-        assert!(
-            manifest[0]["search_text"]
-                .as_str()
-                .unwrap()
-                .contains("Important content")
-        );
+        assert!(manifest[0].get("search_text").is_none());
+        let search: SearchIndex = serde_json::from_slice(&fs::read(published.join("search.json")).unwrap()).unwrap();
+        assert!(search.search("important content").contains_key("architecture/data/design.md"));
         fs::remove_dir_all(temporary).unwrap();
     }
 

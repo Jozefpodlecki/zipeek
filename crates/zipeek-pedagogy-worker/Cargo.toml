@@ -1,0 +1,23 @@
+[package]
+name = "zipeek-pedagogy-worker"
+description.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[dependencies]
+zipeek-pedagogy = { path = "../zipeek-pedagogy" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = { workspace = true }
+js-sys = { workspace = true }
+serde-wasm-bindgen = { workspace = true }
+web-sys = { workspace = true, features = ["console", "DedicatedWorkerGlobalScope", "MessageEvent"] }
+
+[[bin]]
+name = "pedagogy_worker"
+path = "src/main.rs"

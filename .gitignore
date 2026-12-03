@@ -13,18 +13,16 @@ unpack.ps1
 /crates/zipeek-web/node_modules/
 /crates/zipeek-web/dist/
 
-# Third-party Hanzi Writer sparse checkout; generated locally by Rust CLI.
-/external/hanzi-writer-data/
 models/
-# Built desktop sidecars (Tauri externalBin staging).
 /crates/zipeek-app/binaries/
 hanzi-*.duckdb
 static/
 /crates/zipeek-web/dist-desktop/
 /crates/zipeek-web/.desktop-assets/
 /crates/zipeek-web/index.desktop.html
-unicode
-hanzi-writer
-成语及俗语词典.json
-
+/crates/zipeek-web/index.web.html
 /crates/zipeek-db-gen/data/hanzi-writer-source/cache.git/
+/crates/zipeek-db-gen/data/
+hanzi.manifest.json
+/crates/zipeek-web/static/docs/index.json
+/crates/zipeek-web/static/docs/search.json

@@ -7,7 +7,7 @@ use super::query_editor::SqlQueryEditor;
 use super::state::WorkspaceState;
 
 #[function_component(SqlTerminal)]
-pub(in crate::pages::system::debug) fn sql_terminal() -> Html {
+pub fn sql_terminal() -> Html {
     let workspace = use_reducer(WorkspaceState::default);
     let inspector = use_reducer(InspectorState::default);
     let on_execute = {

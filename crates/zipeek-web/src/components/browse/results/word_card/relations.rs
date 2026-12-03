@@ -21,7 +21,7 @@ fn relation_label(relation_type: &str) -> &str {
 }
 
 #[function_component(BrowseWordRelations)]
-pub(in crate::components::browse) fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
+pub fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
     let word_queries = use_word_query_service();
     let browse = use_browse();
     let result = use_state(|| None::<(WordId, Result<Vec<BrowseRelation>, String>)>);
@@ -95,6 +95,6 @@ pub(in crate::components::browse) fn browse_word_relations(props: &BrowseWordRel
 }
 
 #[derive(Properties, PartialEq)]
-pub(in crate::components::browse) struct BrowseWordRelationsProps {
-    pub(in crate::components::browse) word_id: WordId,
+pub struct BrowseWordRelationsProps {
+    pub word_id: WordId,
 }

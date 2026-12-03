@@ -18,7 +18,7 @@ use super::super::error::js_error;
 const HISTORY_LOCK: &str = "zipeek-personal-learning-v1";
 
 #[derive(Clone)]
-pub(in crate::wasm) struct HistoryLock {
+pub struct HistoryLock {
     document: Document,
 }
 
@@ -28,11 +28,11 @@ struct Completion<T> {
 }
 
 impl HistoryLock {
-    pub(in crate::wasm) fn new(document: Document) -> Self {
+    pub fn new(document: Document) -> Self {
         Self { document }
     }
 
-    pub(in crate::wasm) async fn run<T, F, Fut>(
+    pub async fn run<T, F, Fut>(
         &self,
         operation_name: &'static str,
         operation: F,
@@ -93,7 +93,7 @@ impl HistoryLock {
     }
 }
 
-pub(in crate::wasm) async fn with_history_lock(
+pub async fn with_history_lock(
     document: &Document,
     callback: &Function,
 ) -> Result<JsValue, JsValue> {

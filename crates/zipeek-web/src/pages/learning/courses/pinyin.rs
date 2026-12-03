@@ -2,7 +2,9 @@ use super::lesson::chinese_characters;
 
 use super::progress::CourseProgressStore;
 use super::workspace::CourseWorkspace;
-use super::{catalog::PINYIN_LESSONS, progress, track_navigation::{CourseTrack, CourseTrackNavigation}};
+use super::{course_data::{pinyin_load_error, pinyin_loading, use_pinyin_lessons}, track_navigation::{CourseTrack, CourseTrackNavigation}};
+use crate::services::database::PinyinLesson;
+use std::rc::Rc;
 use crate::components::ListenButton;
 use crate::hooks::use_app_environment;
 use crate::route::Route;
@@ -20,11 +22,27 @@ const REGIONS: [&str; 6] = [
 
 #[function_component(PinyinCoursePage)]
 pub fn pinyin_course_page() -> Html {
+    let data = use_pinyin_lessons();
+    match data {
+        None => pinyin_loading(),
+        Some(Err(message)) => pinyin_load_error(&message),
+        Some(Ok(lessons)) => html! { <PinyinCourseContent {lessons}/> },
+    }
+}
+
+#[derive(Properties, PartialEq)]
+struct PinyinCourseContentProps {
+    lessons: Rc<Vec<PinyinLesson>>,
+}
+
+#[function_component(PinyinCourseContent)]
+fn pinyin_course_content(props: &PinyinCourseContentProps) -> Html {
+    let all_lessons = props.lessons.as_ref();
     let course_progress_store =
         CourseProgressStore::new(use_app_environment().local_storage);
     let selected = use_state(|| 0usize);
     let module_start = *selected * 2;
-    let lessons = &PINYIN_LESSONS[module_start..module_start + 2];
+    let lessons = &all_lessons[module_start..module_start + 2];
     let lesson = &lessons[0];
     let saved = course_progress_store.load();
     let completed = |slug: &str| {
@@ -34,7 +52,7 @@ pub fn pinyin_course_page() -> Html {
     };
     let next_module = lessons
         .iter()
-        .find(|item| !completed(item.slug))
+        .find(|item| !completed(&item.slug))
         .unwrap_or(lesson);
 
     html! {
@@ -62,16 +80,16 @@ pub fn pinyin_course_page() -> Html {
                                         choose.emit(());
                                     }
                                 });
-                                let label = format!("Pinyin stage {}: {} and {}", index + 1, PINYIN_LESSONS[index*2].title, PINYIN_LESSONS[index*2+1].title);
+                                let label = format!("Pinyin stage {}: {} and {}", index + 1, all_lessons[index*2].title, all_lessons[index*2+1].title);
                                 html! {
                                     <path
-                                        key={PINYIN_LESSONS[index*2].slug}
+                                        key={all_lessons[index*2].slug.clone()}
                                         d={*path}
                                         role="button"
                                         tabindex="0"
                                         aria-label={label.clone()}
                                         aria-pressed={active.to_string()}
-                                        data-pinyin-region={PINYIN_LESSONS[index*2].slug}
+                                        data-pinyin-region={all_lessons[index*2].slug.clone()}
                                         fill="var(--mosaic-cover)"
                                         fill-opacity={if active {"0.35"} else {"0.52"}}
                                         stroke={if active {"var(--mosaic-selected)"} else {"var(--mosaic-edge)"}}
@@ -96,10 +114,10 @@ pub fn pinyin_course_page() -> Html {
                                 html! {
                                     <div class="min-w-0 rounded-lg border border-line bg-raised p-2">
                                         <div class="flex items-center justify-between gap-1">
-                                            <p class="truncate text-sm font-semibold text-ink" title={*example}>{*example}</p>
+                                            <p class="truncate text-sm font-semibold text-ink" title={example.clone()}>{example.clone()}</p>
                                             if !chinese.is_empty() { <ListenButton hanzi={chinese} compact=true /> }
                                         </div>
-                                        <p class="mt-1 line-clamp-2 text-xs text-muted" title={*detail}>{*detail}</p>
+                                        <p class="mt-1 line-clamp-2 text-xs text-muted" title={detail.clone()}>{detail.clone()}</p>
                                     </div>
                                 }
                             })}
@@ -109,14 +127,14 @@ pub fn pinyin_course_page() -> Html {
                 details={html! {
                     <aside data-pinyin-details="" aria-live="polite" class="flex h-full min-h-0 flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-sm">
                         <p class="text-xs font-semibold uppercase tracking-wide text-muted">{format!("Stage {} of 6", *selected + 1)}</p>
-                        <h2 class="text-xl font-bold text-ink">{format!("{} & {}", lessons[0].title, lessons[1].title)}</h2>
-                        <p class="text-sm leading-6 text-muted">{"Work through both modules, listen to the examples and check your understanding."}</p>
+                        <h2 class="text-xl font-bold text-ink">{lesson.module_title.clone()}</h2>
+                        <p class="text-sm leading-6 text-muted">{lesson.module_description.clone()}</p>
                         <div class="space-y-2" aria-label="Stage modules">
                             {for lessons.iter().enumerate().map(|(offset, module)| html! {
                                 <Link<Route> to={Route::CourseLesson { lesson: module.slug.to_owned() }}
                                     classes="flex items-center justify-between gap-3 rounded-lg border border-line bg-raised px-3 py-3 text-sm font-semibold no-underline">
                                     <span>{format!("{}. {}", module_start + offset + 1, module.title)}</span>
-                                    <span class="shrink-0 text-xs text-muted">{if completed(module.slug) {"Check passed"} else {"Not checked"}}</span>
+                                    <span class="shrink-0 text-xs text-muted">{if completed(&module.slug) {"Check passed"} else {"Not checked"}}</span>
                                 </Link<Route>>
                             })}
                         </div>

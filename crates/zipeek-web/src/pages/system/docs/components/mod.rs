@@ -1,3 +1,11 @@
-pub(super) mod article;
-pub(super) mod explorer;
-pub(super) mod table_of_contents;
+pub mod article;
+mod article_header;
+mod article_navigation;
+mod docs_landing;
+mod document_link;
+mod document_tree;
+pub mod explorer;
+mod loaded_article;
+mod markdown_article;
+mod search_results;
+pub mod table_of_contents;

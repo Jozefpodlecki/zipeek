@@ -2,6 +2,7 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{BufRead, BufReader, BufWriter, Read, Write},
     path::{Path, PathBuf},
+    sync::atomic::{AtomicU64, Ordering},
 };
 
 use serde::{Serialize, de::DeserializeOwned};
@@ -105,6 +106,28 @@ pub(crate) fn write_new(
     drop(writer);
     if result.is_err() {
         let _ = fs::remove_file(path);
+    }
+    result
+}
+
+pub(crate) fn replace_binary(path: &Path, bytes: &[u8]) -> Result<()> {
+    static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
+    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+    let (temporary, mut file) = loop {
+        let sequence = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
+        let temporary = parent.join(format!(".zipeek-compile-{}-{sequence}.tmp", std::process::id()));
+        match OpenOptions::new().write(true).create_new(true).open(&temporary) {
+            Ok(file) => break (temporary, file),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(io_error(&temporary, error)),
+        }
+    };
+    let result = file.write_all(bytes).and_then(|()| file.sync_all());
+    drop(file);
+    let result = result.map_err(|source| io_error(&temporary, source))
+        .and_then(|()| fs::rename(&temporary, path).map_err(|source| io_error(path, source)));
+    if result.is_err() {
+        let _ = fs::remove_file(&temporary);
     }
     result
 }

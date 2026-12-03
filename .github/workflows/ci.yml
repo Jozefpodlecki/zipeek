@@ -72,9 +72,11 @@ jobs:
         run: cargo check --target wasm32-unknown-unknown -p zipeek-web --locked
       - name: Publish complete documentation
         run: cargo run --locked -p zipeek-cli -- build docs
+      - name: Generate browser entry point
+        run: cargo run -p zipeek-cli -- build web-frontend
       - name: Build Pages base path
         working-directory: crates/zipeek-web
-        run: trunk build --public-url /zipeek/
+        run: trunk build index.web.html --html-output index.html --public-url /zipeek/
 
   browser:
     runs-on: windows-latest

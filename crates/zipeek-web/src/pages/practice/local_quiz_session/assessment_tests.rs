@@ -1,18 +1,5 @@
-#[path = "../src/services/practice_session_store/assessment.rs"]
-mod assessment;
-#[path = "../src/pages/practice/local_quiz_session/assessment.rs"]
-mod quiz_assessment;
-#[path = "../src/pages/practice/local_quiz_session/state.rs"]
-mod state;
-
-mod services {
-    pub(crate) mod practice_session_store {
-        pub(crate) use crate::assessment::*;
-    }
-}
-
-use assessment::{ExerciseOutcome, ExerciseVerdict};
-use state::{LocalQuizMode, QuizInteractionAction, QuizInteractionState};
+use crate::services::practice_session_store::{ExerciseOutcome, ExerciseVerdict};
+use super::super::state::{LocalQuizMode, QuizInteractionAction, QuizInteractionState};
 use std::rc::Rc;
 use yew::Reducible;
 use zipeek_core::practice::ExerciseVariant;
@@ -37,12 +24,12 @@ fn question() -> QuizRound {
 fn matching_preserves_retry_evidence_and_completion_gating() {
     let round = question();
     let mut state = Rc::new(QuizInteractionState::default());
-    assert!(quiz_assessment::evaluate(&round, &state, LocalQuizMode::Matching).is_none());
+    assert!(super::evaluate(&round, &state, LocalQuizMode::Matching, 1).is_none());
     state = state.reduce(QuizInteractionAction::PairIncorrect(1, 2));
     state = state.reduce(QuizInteractionAction::PairCorrect(1));
-    assert!(quiz_assessment::evaluate(&round, &state, LocalQuizMode::Matching).is_none());
+    assert!(super::evaluate(&round, &state, LocalQuizMode::Matching, 1).is_none());
     state = state.reduce(QuizInteractionAction::PairCorrect(2));
-    let result = quiz_assessment::evaluate(&round, &state, LocalQuizMode::Matching).unwrap();
+    let result = super::evaluate(&round, &state, LocalQuizMode::Matching, 1).unwrap();
     assert_eq!((result.attempts, result.mistakes), (3, 1));
     assert_eq!(result.verdict, ExerciseVerdict::Correct);
     assert!(result.valid());
@@ -56,14 +43,14 @@ fn matching_preserves_retry_evidence_and_completion_gating() {
 fn multiple_choice_keeps_binary_results_and_rejects_missing_or_unknown_selections() {
     let round = question();
     let state = Rc::new(QuizInteractionState::default());
-    assert!(quiz_assessment::evaluate(&round, &state, LocalQuizMode::MultipleChoice).is_none());
+    assert!(super::evaluate(&round, &state, LocalQuizMode::MultipleChoice, 0).is_none());
     for (id, expected) in [
         (1, Some((ExerciseVerdict::Correct, 0))),
         (2, Some((ExerciseVerdict::Incorrect, 1))),
         (99, None),
     ] {
         let selected = state.clone().reduce(QuizInteractionAction::Select(id));
-        let result = quiz_assessment::evaluate(&round, &selected, LocalQuizMode::MultipleChoice);
+        let result = super::evaluate(&round, &selected, LocalQuizMode::MultipleChoice, 0);
         assert_eq!(
             result.map(|value| (value.verdict, value.mistakes)),
             expected
@@ -79,7 +66,7 @@ fn matching_caps_counts_at_the_existing_assessment_boundary() {
         wrong_attempts: u32::MAX,
         ..Default::default()
     };
-    let result = quiz_assessment::evaluate(&round, &state, LocalQuizMode::Matching).unwrap();
+    let result = super::evaluate(&round, &state, LocalQuizMode::Matching, 1).unwrap();
     assert_eq!((result.attempts, result.mistakes), (u16::MAX, u16::MAX));
 }
 

@@ -18,6 +18,18 @@ The authoritative DDL is `crates/zipeek-db-gen/src/schema.sql`. The current lexi
 
 Numeric lexical and sense IDs are stable positive identifiers. Category IDs are explicit in `categories.csv`; `category_ancestry` resolves hierarchical membership. Grammar pattern IDs may include zero.
 
+## Authored course content
+
+| Table | Purpose |
+| --- | --- |
+| `courses` | Catalogue identities, titles and presentation metadata |
+| `course_modules` | Ordered modules within a course |
+| `course_lessons` | Stable lesson IDs, order, titles and explanations |
+| `course_lesson_examples` | Ordered example text, explanation and available Hanzi, pinyin and translation |
+| `course_lesson_grammar` | References to existing grammar patterns |
+
+Canonical course CSVs are in `crates/zipeek-db-gen/data/courses/` and pinned in the generator manifest. The initial import stores six catalogue entries, six Pinyin modules and 12 Pinyin lessons, and 100 grammar modules and 550 grammar lessons. A grammar lesson keeps its original numeric identifier as a string scoped to the grammar course. Pinyin uses its existing slug. All five tables participate in logical snapshot comparison and bulk export. Pinyin lesson and module content is queried from DuckDB; grammar teaching still uses the offline Rust projection from the same authored CSVs. Guided activities and written assessment content have not yet moved to the database.
+
 ## Derived data
 
 `word_search_documents` contains aggregated English text for FTS. `word_search_keys` contains searchable canonical and alternative forms and normalized pinyin. These are generated data, not editorial authorities.

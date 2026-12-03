@@ -1,7 +1,9 @@
 use super::pinyin_reference::groups_for;
 
 use super::progress::CourseProgressStore;
-use super::catalog::PINYIN_LESSONS;
+use super::course_data::{pinyin_load_error, pinyin_loading, use_pinyin_lessons};
+use crate::services::database::PinyinLesson;
+use std::rc::Rc;
 use super::pinyin_practice::{PINYIN_CHECKS, grade};
 use crate::components::ListenButton;
 use crate::hooks::use_app_environment;
@@ -24,8 +26,13 @@ pub(super) fn chinese_characters(example: &str) -> String {
 
 #[function_component(CourseLessonPage)]
 pub fn course_lesson_page(props: &CourseLessonProps) -> Html {
-    let Some((index, _)) = PINYIN_LESSONS
-        .iter()
+    let data = use_pinyin_lessons();
+    let lessons = match data {
+        None => return pinyin_loading(),
+        Some(Err(message)) => return pinyin_load_error(&message),
+        Some(Ok(lessons)) => lessons,
+    };
+    let Some((index, _)) = lessons.iter()
         .enumerate()
         .find(|(_, lesson)| lesson.slug == props.lesson)
     else {
@@ -36,12 +43,13 @@ pub fn course_lesson_page(props: &CourseLessonProps) -> Html {
             </section>
         };
     };
-    html! { <PinyinLessonContent key={props.lesson.clone()} index={index} /> }
+    html! { <PinyinLessonContent key={props.lesson.clone()} {index} {lessons} /> }
 }
 
 #[derive(Properties, PartialEq)]
 struct PinyinLessonContentProps {
     index: usize,
+    lessons: Rc<Vec<PinyinLesson>>,
 }
 
 #[function_component(PinyinLessonContent)]
@@ -58,7 +66,8 @@ fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
             window.scroll_to_with_x_and_y(0.0, 0.0);
         });
     }
-    let lesson = &PINYIN_LESSONS[index];
+    let lessons = props.lessons.as_ref();
+    let lesson = &lessons[index];
     let answers = use_state_eq(|| [None::<usize>; 2]);
     let checking = use_state_eq(|| false);
     let submitted = use_state_eq(|| false);
@@ -66,7 +75,7 @@ fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
     let completed = course_progress_store
         .load()
         .ok()
-        .is_some_and(|saved| saved.pinyin_passed.contains(lesson.slug));
+        .is_some_and(|saved| saved.pinyin_passed.contains(&lesson.slug));
     let begin_check = {
         let checking = checking.clone();
         let course_progress_store = course_progress_store.clone();
@@ -107,24 +116,24 @@ fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
     };
     let questions = &PINYIN_CHECKS[index];
     html! {
-        <article data-component="course-lesson" data-pinyin-module={lesson.slug} class="mx-auto flex w-full max-w-3xl flex-col gap-4 py-3">
+        <article data-component="course-lesson" data-pinyin-module={lesson.slug.clone()} class="mx-auto flex w-full max-w-3xl flex-col gap-4 py-3">
             <nav class="flex items-center justify-between gap-3">
                 <Link<Route> to={Route::PinyinCourse} classes="inline-flex size-10 items-center justify-center rounded-lg border border-line bg-surface text-ink no-underline"><span class="sr-only">{"Exit lesson"}</span><Icon data={IconData::LUCIDE_X} width="19px" height="19px" /></Link<Route>>
-                <span class="text-sm font-semibold text-muted">{format!("Module {} of {}", index + 1, PINYIN_LESSONS.len())}</span>
+                <span class="text-sm font-semibold text-muted">{format!("Module {} of {}", index + 1, lessons.len())}</span>
             </nav>
-            <div class="h-2 overflow-hidden rounded-full bg-raised" role="progressbar" aria-label="Pinyin course progress" aria-valuenow={(index+1).to_string()} aria-valuemin="0" aria-valuemax={PINYIN_LESSONS.len().to_string()}>
-                <div class="h-full bg-brand-action" style={format!("width: {}%", (index+1)*100/PINYIN_LESSONS.len())}/>
+            <div class="h-2 overflow-hidden rounded-full bg-raised" role="progressbar" aria-label="Pinyin course progress" aria-valuenow={(index+1).to_string()} aria-valuemin="0" aria-valuemax={lessons.len().to_string()}>
+                <div class="h-full bg-brand-action" style={format!("width: {}%", (index+1)*100/lessons.len())}/>
             </div>
             <header class="space-y-2">
                 <p class="text-xs font-semibold uppercase tracking-wide text-accent">{"Pinyin pronunciation"}</p>
-                <h1 class="text-2xl font-bold sm:text-3xl">{lesson.title}</h1>
-                <p class="text-sm text-muted">{lesson.summary}</p>
+                <h1 class="text-2xl font-bold sm:text-3xl">{lesson.title.clone()}</h1>
+                <p class="text-sm text-muted">{lesson.summary.clone()}</p>
                 if completed { <p class="text-sm text-accent" data-pinyin-completed="">{"Written check passed previously"}</p> }
             </header>
             if !*checking {
                 <section class="space-y-3 rounded-2xl border border-line bg-surface p-5 sm:p-7" aria-label="Pinyin explanation">
                     <h2 class="text-lg font-bold">{"Learn the sounds"}</h2>
-                    <p class="leading-7">{lesson.explanation}</p>
+                    <p class="leading-7">{lesson.explanation.clone()}</p>
                     {if groups_for(index).is_empty() { Html::default() } else { html! {
                         <details class="rounded-xl border border-line bg-raised p-3" aria-label="Pinyin sound reference">
                             <summary class="cursor-pointer text-sm font-semibold">{"Sound reference"}</summary>
@@ -146,10 +155,10 @@ fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
                             html! {
                                 <div class="rounded-xl border border-line bg-raised p-4">
                                     <div class="flex items-center justify-between gap-2">
-                                        <strong class="text-lg leading-7">{*example}</strong>
+                                        <strong class="text-lg leading-7">{example.clone()}</strong>
                                         if !hanzi.is_empty() { <ListenButton hanzi={hanzi} compact=true /> }
                                     </div>
-                                    <p class="mt-2 text-sm text-muted">{*note}</p>
+                                    <p class="mt-2 text-sm text-muted">{note.clone()}</p>
                                 </div>
                             }
                         })}
@@ -202,10 +211,10 @@ fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
             }
             <nav class="flex justify-between gap-3 text-sm">
                 if index > 0 {
-                    <Link<Route> to={Route::CourseLesson { lesson: PINYIN_LESSONS[index-1].slug.to_owned() }} classes="inline-flex size-10 items-center justify-center rounded-lg border border-line bg-surface no-underline"><span class="sr-only">{"Previous module"}</span><Icon data={IconData::LUCIDE_ARROW_LEFT} width="19px" height="19px" /></Link<Route>>
+                    <Link<Route> to={Route::CourseLesson { lesson: lessons[index-1].slug.to_owned() }} classes="inline-flex size-10 items-center justify-center rounded-lg border border-line bg-surface no-underline"><span class="sr-only">{"Previous module"}</span><Icon data={IconData::LUCIDE_ARROW_LEFT} width="19px" height="19px" /></Link<Route>>
                 } else { <span/> }
-                if index+1 < PINYIN_LESSONS.len() {
-                    <Link<Route> to={Route::CourseLesson { lesson: PINYIN_LESSONS[index+1].slug.to_owned() }} classes="inline-flex size-10 items-center justify-center rounded-lg border border-line bg-surface no-underline"><span class="sr-only">{"Next module"}</span><Icon data={IconData::LUCIDE_ARROW_RIGHT} width="19px" height="19px" /></Link<Route>>
+                if index+1 < lessons.len() {
+                    <Link<Route> to={Route::CourseLesson { lesson: lessons[index+1].slug.to_owned() }} classes="inline-flex size-10 items-center justify-center rounded-lg border border-line bg-surface no-underline"><span class="sr-only">{"Next module"}</span><Icon data={IconData::LUCIDE_ARROW_RIGHT} width="19px" height="19px" /></Link<Route>>
                 } else {
                     <Link<Route> to={Route::PinyinCourse} classes="rounded-lg border border-line bg-surface px-4 py-2 no-underline">{"Return to Pinyin"}</Link<Route>>
                 }

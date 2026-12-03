@@ -1,3 +1,4 @@
+use thirtyfour::prelude::Key;
 use zipeek_e2e::{
     Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions,
 };
@@ -9,6 +10,12 @@ async fn docs_reader_navigation(ctx: ScenarioContext) -> HarnessResult<()> {
     let article = driver.query_single("[data-docs-markdown]").await?;
     zipeek_e2e::e2e_ensure!(article.text().await?.contains("Documentation index"));
     ctx.checkpoint("docs-rendered-markdown").await?;
+
+    driver.query_single("[data-docs-source-toggle]").await?.click().await?;
+    let source = driver.query_single("[data-docs-source]").await?;
+    zipeek_e2e::e2e_ensure!(source.text().await?.contains("# Documentation index"));
+    driver.query_single("[data-docs-source-toggle]").await?.click().await?;
+    driver.query_single("[data-docs-markdown]").await?;
 
     driver
         .query_single("aside[aria-label='On this page'] button")
@@ -172,7 +179,7 @@ async fn docs_search_finds_current_article(ctx: ScenarioContext) -> HarnessResul
     ctx.open_route("/docs/README.md").await?;
     let search = driver.query_single("[data-docs-search]").await?;
     search
-        .send_keys("Nonblocking vocabulary eligibility")
+        .send_keys("manufacture available entries")
         .await?;
     let article_link = driver
         .query_single("a[href*='dictionary-data~vocabulary~eligibility-counting.md']")
@@ -192,6 +199,18 @@ async fn docs_search_finds_current_article(ctx: ScenarioContext) -> HarnessResul
         "Docs search result must open the matching article"
     );
     ctx.checkpoint("docs-search-navigation").await?;
+    let search = driver.query_single("[data-docs-search]").await?;
+    search.click().await?;
+    search.send_keys(Key::Control + "a").await?;
+    search.send_keys(Key::Backspace).await?;
+    driver.query_single("nav[aria-label='Documentation sections']").await?;
+    let selected = driver
+        .query_single("nav[aria-label='Documentation sections'] a[href*='dictionary-data~vocabulary~eligibility-counting.md']")
+        .await?;
+    zipeek_e2e::e2e_ensure!(
+        selected.is_displayed().await?,
+        "Clearing search must restore the selected article in the navigation tree"
+    );
     Ok(())
 }
 

@@ -36,16 +36,6 @@ pub fn verify(root: &Path, require_worker: bool) -> io::Result<Summary> {
         if entry.get("markdown").and_then(serde_json::Value::as_bool) != Some(markdown) {
             return Err(invalid(format!("Docs index markdown flag differs: {path}")));
         }
-        if markdown {
-            let current_text = fs::read_to_string(&source_file)?;
-            if entry.get("search_text").and_then(serde_json::Value::as_str)
-                != Some(current_text.as_str())
-            {
-                return Err(invalid(format!(
-                    "stale Docs search index: {path}; rebuild Docs"
-                )));
-            }
-        }
     }
     let mut source_paths = BTreeSet::new();
     collect_files(&source, &source, &mut source_paths)?;
@@ -56,9 +46,16 @@ pub fn verify(root: &Path, require_worker: bool) -> io::Result<Summary> {
             "Docs index differs from source: missing {missing:?}, extra {extra:?}; rebuild Docs"
         )));
     }
+    let (expected_entries, expected_search) = crate::docs::catalogue(root)?;
+    let expected = serde_json::to_value(&expected_entries).map_err(io::Error::other)?;
+    let actual_search: zipeek_docs::SearchIndex = serde_json::from_slice(&fs::read(published.join("search.json"))?).map_err(io::Error::other)?;
+    if index != expected || actual_search != expected_search {
+        return Err(invalid("stale Docs catalogue or search index; rebuild Docs"));
+    }
     let mut published_paths = BTreeSet::new();
     collect_files(&published, &published, &mut published_paths)?;
     published_paths.remove("index.json");
+    published_paths.remove("search.json");
     if !published_paths.is_empty() {
         return Err(invalid(
             "Docs source files must be copied by Trunk, not duplicated under static/docs",

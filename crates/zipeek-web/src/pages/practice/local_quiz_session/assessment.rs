@@ -97,3 +97,7 @@ mod matching_policy_tests {
         assert_eq!(matching_verdict(3, u8::MAX), ExerciseVerdict::PartiallyCorrect);
     }
 }
+
+#[cfg(test)]
+#[path = "assessment_tests.rs"]
+mod assessment_tests;

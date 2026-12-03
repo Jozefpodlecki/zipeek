@@ -1,5 +1,7 @@
 mod decomposition_queries;
 mod grammar_queries;
+mod course_queries;
+pub(crate) use course_queries::PinyinLesson;
 pub(crate) use grammar_queries::GrammarPatternRow;
 pub(crate) mod backend;
 mod browse_queries;

@@ -63,7 +63,7 @@ mod windows {
         owner_creation_time: u64,
     }
 
-    pub(in crate::services) struct RecoveredProcess {
+    pub struct RecoveredProcess {
         handle: Handle,
         pid: u32,
     }
@@ -116,11 +116,11 @@ mod windows {
             Ok(PathBuf::from(OsString::from_wide(&buf)))
         }
 
-        pub(in crate::services) fn id(&self) -> u32 {
+        pub fn id(&self) -> u32 {
             self.pid
         }
 
-        pub(in crate::services) fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
+        pub fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
             match unsafe { WaitForSingleObject(self.handle, 0) } {
                 WAIT_TIMEOUT => Ok(None),
                 WAIT_OBJECT_0 => {
@@ -134,14 +134,14 @@ mod windows {
             }
         }
 
-        pub(in crate::services) fn kill(&mut self) -> io::Result<()> {
+        pub fn kill(&mut self) -> io::Result<()> {
             if unsafe { TerminateProcess(self.handle, 1) } == 0 {
                 return Err(io::Error::last_os_error());
             }
             Ok(())
         }
 
-        pub(in crate::services) fn wait(&mut self) -> io::Result<ExitStatus> {
+        pub fn wait(&mut self) -> io::Result<ExitStatus> {
             if unsafe { WaitForSingleObject(self.handle, INFINITE) } != WAIT_OBJECT_0 {
                 return Err(io::Error::last_os_error());
             }
@@ -172,7 +172,7 @@ mod windows {
             .eq_ignore_ascii_case(&expected.to_string_lossy())
     }
 
-    pub(in crate::services) fn remember(
+    pub fn remember(
         kind: ServiceKey,
         pid: u32,
         executable: &Path,
@@ -211,13 +211,13 @@ mod windows {
         Ok(())
     }
 
-    pub(in crate::services) fn forget(kind: ServiceKey) {
+    pub fn forget(kind: ServiceKey) {
         if let Some(path) = record_path(kind) {
             let _ = fs::remove_file(path);
         }
     }
 
-    pub(in crate::services) fn recover(
+    pub fn recover(
         kind: ServiceKey,
         executable: &Path,
     ) -> Option<RecoveredProcess> {
@@ -280,7 +280,7 @@ mod windows {
 pub(super) use windows::{RecoveredProcess, forget, recover, remember};
 
 #[cfg(not(windows))]
-pub(in crate::services) fn remember(
+pub fn remember(
     _: ServiceKey,
     _: u32,
     _: &Path,
@@ -288,10 +288,10 @@ pub(in crate::services) fn remember(
     Ok(())
 }
 #[cfg(not(windows))]
-pub(in crate::services) fn forget(_: ServiceKey) {}
+pub fn forget(_: ServiceKey) {}
 
 #[cfg(not(windows))]
-pub(in crate::services) fn recover(
+pub fn recover(
     _: ServiceKey,
     _: &Path,
 ) -> Option<()> {

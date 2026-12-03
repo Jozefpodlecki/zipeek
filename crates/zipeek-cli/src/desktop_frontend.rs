@@ -26,7 +26,8 @@ fn desktop_html(source: &str) -> Result<String> {
             .ok_or("Unterminated HTML link element")?
             + 1;
         let link = &remaining[..end];
-        if !link.contains("hanzi.manifest.json") && !link.contains(".duckdb") {
+        if !link.contains("id=\"dictionary-manifest-preload\"")
+            && !link.contains("id=\"dictionary-preload\"") {
             html.push_str(link);
         }
         remaining = &remaining[end..];
@@ -185,7 +186,7 @@ mod tests {
     #[test]
     fn desktop_html_removes_dictionary_preloads_and_preserves_shared_assets() {
         let source = format!(
-            "<head>{STATIC_LINK}{VENDOR_LINK}<link\n rel=\"preload\" href=\"hanzi.manifest.json\"><link rel=\"preload\" href=\"hanzi-20261124-214934.duckdb.gz\"><link rel=\"stylesheet\" href=\"styles.css\"></head>"
+            "<head>{STATIC_LINK}{VENDOR_LINK}<link\n id=\"dictionary-manifest-preload\" rel=\"preload\" href=\"hanzi.manifest.json\"><link id=\"dictionary-preload\" rel=\"preload\" href=\"\"><link rel=\"stylesheet\" href=\"styles.css\"></head>"
         );
         let html = desktop_html(&source).unwrap();
         assert!(!html.contains("hanzi.manifest.json"));
@@ -193,7 +194,8 @@ mod tests {
         assert!(html.contains(".desktop-assets/vendor"));
         assert!(html.contains("styles.css"));
         assert!(html.contains("content=\"desktop\""));
-        assert!(source.contains("hanzi-20261124-214934.duckdb.gz"));
+        assert!(!html.contains("dictionary-preload"));
+        assert!(source.contains("id=\"dictionary-preload\""));
     }
 
     #[test]

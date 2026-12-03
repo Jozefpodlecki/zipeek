@@ -348,32 +348,38 @@ pub fn validate_candidate(root: &Path, bundle: &Path) -> Result<()> {
     validate(root, bundle, false).map(|_| ())
 }
 
-fn update_html(html: &str, dictionary_asset: &str) -> Result<String> {
-    if !html.contains("href=\"hanzi.manifest.json\"") {
-        return Err("Manifest preload element missing in index.html".into());
+pub(crate) fn update_html(html: &str, dictionary_asset: &str) -> Result<String> {
+    if !installed_database_name(dictionary_asset) {
+        return Err("Invalid dictionary preload filename".into());
     }
-    let marker = "href=\"hanzi-";
-    let start = html
-        .find(marker)
-        .ok_or("Dictionary preload element missing in index.html")?;
-    let tag_start = html[..start]
-        .rfind("<link")
-        .ok_or("Dictionary preload element is not a link")?;
-    if !html[tag_start..start].contains("rel=\"preload\"")
-        || !html[tag_start..start].contains("as=\"fetch\"")
-    {
-        return Err("Dictionary asset link must be a fetch preload".into());
+    let manifest_marker = "id=\"dictionary-manifest-preload\"";
+    let marker = "id=\"dictionary-preload\"";
+    for (id, href) in [(manifest_marker, "href=\"hanzi.manifest.json\""), (marker, "href=\"\"")] {
+        if html.matches(id).count() != 1 {
+            return Err(format!("Expected one {id} link in index.html").into());
+        }
+        let start = html.find(id).unwrap();
+        let tag_start = html[..start].rfind('<').ok_or("Missing preload link")?;
+        let end = start + html[start..].find('>').ok_or("Unterminated preload link")?;
+        let link = &html[tag_start..end];
+        if !link.starts_with("<link") || !link.contains("rel=\"preload\"")
+            || !link.contains("as=\"fetch\"") || !link.contains(href) {
+            return Err(format!("Invalid {id} link in index.html").into());
+        }
     }
-    let rest = &html[start + marker.len()..];
-    let end = start
-        + marker.len()
-        + rest
-            .find('"')
-            .ok_or("Unterminated dictionary preload URL")?
-        + 1;
+    let start = html.find(marker).unwrap();
+    let tag_start = html[..start].rfind('<').unwrap();
+    let end = start + html[start..].find('>').unwrap();
+    let href = tag_start + html[tag_start..end].find("href=\"\"").unwrap();
     let mut updated = html.to_owned();
-    updated.replace_range(start..end, &format!("href=\"{dictionary_asset}\""));
+    updated.replace_range(href..href + "href=\"\"".len(), &format!("href=\"{dictionary_asset}\""));
     Ok(updated)
+}
+
+pub(crate) fn installed_web_asset(root: &Path) -> Result<String> {
+    let bundle = root.join("crates/zipeek-web/static");
+    let (_, database, compressed, _) = validate(root, &bundle, false)?;
+    Ok(compressed.unwrap_or(database))
 }
 
 fn installed_database_name(name: &str) -> bool {
@@ -453,7 +459,7 @@ fn install_dictionary_files(
     if existing_file(&temp_html)? {
         return Err("Previous HTML installation temporary file exists".into());
     }
-    let saved_html = backup.join("index.html");
+    let saved_html = backup.join("index.web.html");
     fs::create_dir_all(backup)?;
     fs::write(&temp_html, next_html)?;
     let mut backed_up = Vec::new();
@@ -476,8 +482,10 @@ fn install_dictionary_files(
             fs::rename(stage.join(relative), &destination)?;
             installed.push(relative.clone());
         }
-        fs::rename(html_path, &saved_html)?;
-        html_backed_up = true;
+        if existing_file(html_path)? {
+            fs::rename(html_path, &saved_html)?;
+            html_backed_up = true;
+        }
         fs::rename(&temp_html, html_path)?;
         Ok(())
     })();
@@ -518,8 +526,9 @@ pub fn install(root: &Path, require_enrichment: bool) -> Result<()> {
         .as_ref()
         .map(|_| format!("{stamped}.gz"))
         .unwrap_or_else(|| stamped.clone());
-    let html_path = root.join("crates/zipeek-web/index.html");
-    let previous_html = fs::read_to_string(&html_path)?;
+    let web = root.join("crates/zipeek-web");
+    let html_path = web.join("index.web.html");
+    let previous_html = fs::read_to_string(web.join("index.html"))?;
     let next_html = update_html(&previous_html, &selected)?;
     let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let unique = format!("{}-{}-{nonce}", stamp, id());
@@ -625,11 +634,13 @@ mod tests {
     use super::*;
     #[test]
     fn preload_update_preserves_manifest_hint() {
-        let html = "<link rel=\"preload\" as=\"fetch\" crossorigin=\"anonymous\" href=\"hanzi.manifest.json\">\n<link rel=\"preload\" as=\"fetch\" crossorigin=\"anonymous\" href=\"hanzi-20261106-111200.duckdb.gz\">";
+        let html = r#"<link id="dictionary-manifest-preload" rel="preload" as="fetch" href="hanzi.manifest.json"><link id="dictionary-preload" rel="preload" as="fetch" href=""><link rel="stylesheet" href="">"#;
         let updated = update_html(html, "hanzi-20261107-120000.duckdb.gz").unwrap();
         assert!(updated.contains("href=\"hanzi.manifest.json\""));
         assert!(updated.contains("href=\"hanzi-20261107-120000.duckdb.gz\""));
-        assert!(!updated.contains("hanzi-20261106-111200.duckdb.gz"));
+        assert!(updated.contains("rel=\"stylesheet\" href=\"\""));
+        assert!(update_html(html, "../bad.duckdb").is_err());
+        assert!(update_html(&updated, "hanzi.duckdb").is_err());
     }
     #[test]
     fn dictionary_filename_requires_correct_timestamp() {

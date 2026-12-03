@@ -1,12 +1,12 @@
 CREATE TABLE lexical_entries (
-    id              UINTEGER PRIMARY KEY,
-    simplified      VARCHAR NOT NULL,
-    traditional     VARCHAR NOT NULL,
-    pinyin          VARCHAR NOT NULL,
-    pinyin_numeric  VARCHAR NOT NULL,
-    hsk2_level      UTINYINT CHECK (hsk2_level BETWEEN 1 AND 6),
-    hsk3_level      UTINYINT CHECK (hsk3_level BETWEEN 1 AND 7),
-    frequency_rank  UINTEGER,
+    id UINTEGER PRIMARY KEY,
+    simplified VARCHAR NOT NULL,
+    traditional VARCHAR NOT NULL,
+    pinyin VARCHAR NOT NULL,
+    pinyin_numeric VARCHAR NOT NULL,
+    hsk2_level UTINYINT CHECK (hsk2_level BETWEEN 1 AND 6),
+    hsk3_level UTINYINT CHECK (hsk3_level BETWEEN 1 AND 7),
+    frequency_rank UINTEGER,
     kind VARCHAR NOT NULL,
     expression_subtype VARCHAR,
     literal_gloss VARCHAR,
@@ -35,7 +35,7 @@ CREATE TABLE word_search_keys (
     traditional VARCHAR NOT NULL,
     pinyin_plain VARCHAR NOT NULL,
     pinyin_numeric VARCHAR NOT NULL,
-    PRIMARY KEY(word_id,form_order)
+    PRIMARY KEY (word_id, form_order)
 );
 
 CREATE INDEX idx_word_search_keys_simplified ON word_search_keys (simplified);
@@ -145,6 +145,7 @@ CREATE TABLE parts_of_speech (
     code VARCHAR PRIMARY KEY,
     label VARCHAR NOT NULL
 );
+
 CREATE TABLE categories (
     id UINTEGER NOT NULL UNIQUE CHECK (id > 0),
     slug VARCHAR PRIMARY KEY,
@@ -155,6 +156,7 @@ CREATE TABLE categories (
     description VARCHAR NOT NULL CHECK (length(trim(description)) > 0),
     CHECK (parent_id IS NULL OR parent_id <> id)
 );
+
 CREATE VIEW category_ancestry AS
 WITH RECURSIVE ancestry(descendant_slug, ancestor_slug, parent_id) AS (
     SELECT slug, slug, parent_id FROM categories
@@ -169,6 +171,7 @@ CREATE TABLE grammar_categories (
     name VARCHAR NOT NULL,
     description VARCHAR NOT NULL
 );
+
 CREATE TABLE grammar_patterns (
     id INTEGER PRIMARY KEY CHECK (id BETWEEN 0 AND 831),
     label VARCHAR NOT NULL CHECK (length(label) > 0),
@@ -176,11 +179,13 @@ CREATE TABLE grammar_patterns (
     explanation VARCHAR NOT NULL CHECK (length(explanation) > 0),
     provenance VARCHAR NOT NULL
 );
+
 CREATE TABLE grammar_pattern_categories (
     pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
     category_id INTEGER NOT NULL REFERENCES grammar_categories(id),
     PRIMARY KEY (pattern_id, category_id)
 );
+
 CREATE TABLE grammar_pattern_relations (
     pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
     related_pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
@@ -190,85 +195,156 @@ CREATE TABLE grammar_pattern_relations (
 );
 
 CREATE TABLE lexical_metadata (
-    schema_version UINTEGER NOT NULL, taxonomy_version UINTEGER NOT NULL,
-    category_sha256 VARCHAR NOT NULL, grammar_sha256 VARCHAR NOT NULL,
-    entry_id_high_water UINTEGER NOT NULL, sense_id_high_water UINTEGER NOT NULL,
+    schema_version UINTEGER NOT NULL,
+    taxonomy_version UINTEGER NOT NULL,
+    category_sha256 VARCHAR NOT NULL,
+    grammar_sha256 VARCHAR NOT NULL,
+    entry_id_high_water UINTEGER NOT NULL,
+    sense_id_high_water UINTEGER NOT NULL,
     dictionary_sha256 VARCHAR PRIMARY KEY
 );
+
 CREATE TABLE lexical_source_snapshots (
-    id UINTEGER PRIMARY KEY, kind VARCHAR NOT NULL, filename VARCHAR NOT NULL,
-    sha256 VARCHAR NOT NULL, attribution VARCHAR NOT NULL, license VARCHAR NOT NULL,
-    upstream_reference VARCHAR, record_count UINTEGER NOT NULL, license_status VARCHAR NOT NULL
+    id UINTEGER PRIMARY KEY,
+    kind VARCHAR NOT NULL,
+    filename VARCHAR NOT NULL,
+    sha256 VARCHAR NOT NULL,
+    attribution VARCHAR NOT NULL,
+    license VARCHAR NOT NULL,
+    upstream_reference VARCHAR,
+    record_count UINTEGER NOT NULL,
+    license_status VARCHAR NOT NULL
 );
+
 CREATE TABLE lexical_retired_ids (
-    kind VARCHAR NOT NULL, id UINTEGER NOT NULL, PRIMARY KEY (kind, id)
+    kind VARCHAR NOT NULL,
+    id UINTEGER NOT NULL,
+    PRIMARY KEY (kind, id)
 );
+
 CREATE TABLE lexical_source_omissions (
-    snapshot_id UINTEGER REFERENCES lexical_source_snapshots(id), record_id UINTEGER NOT NULL,
-    reason VARCHAR NOT NULL, PRIMARY KEY (snapshot_id, record_id)
+    snapshot_id UINTEGER REFERENCES lexical_source_snapshots(id),
+    record_id UINTEGER NOT NULL,
+    reason VARCHAR NOT NULL,
+    PRIMARY KEY (snapshot_id, record_id)
 );
+
 CREATE TABLE lexical_senses (
-    id UINTEGER PRIMARY KEY, entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
-    sense_order INTEGER NOT NULL CHECK (sense_order > 0), definition VARCHAR,
-    definition_zh VARCHAR, usage_note VARCHAR, UNIQUE(entry_id, sense_order), UNIQUE(entry_id,id)
+    id UINTEGER PRIMARY KEY,
+    entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
+    sense_order INTEGER NOT NULL CHECK (sense_order > 0),
+    definition VARCHAR,
+    definition_zh VARCHAR,
+    usage_note VARCHAR,
+    UNIQUE (entry_id, sense_order),
+    UNIQUE (entry_id, id)
 );
+
 CREATE TABLE lexical_glosses (
-    sense_id UINTEGER REFERENCES lexical_senses(id), gloss_order INTEGER NOT NULL,
-    gloss VARCHAR NOT NULL, PRIMARY KEY(sense_id,gloss_order)
+    sense_id UINTEGER REFERENCES lexical_senses(id),
+    gloss_order INTEGER NOT NULL,
+    gloss VARCHAR NOT NULL,
+    PRIMARY KEY (sense_id, gloss_order)
 );
+
 CREATE TABLE lexical_sense_pos (
-    sense_id UINTEGER REFERENCES lexical_senses(id), code VARCHAR NOT NULL REFERENCES parts_of_speech(code),
-    PRIMARY KEY(sense_id,code)
+    sense_id UINTEGER REFERENCES lexical_senses(id),
+    code VARCHAR NOT NULL REFERENCES parts_of_speech(code),
+    PRIMARY KEY (sense_id, code)
 );
+
 CREATE TABLE lexical_sense_categories (
-    sense_id UINTEGER REFERENCES lexical_senses(id), category_id UINTEGER NOT NULL REFERENCES categories(id),
-    PRIMARY KEY(sense_id,category_id)
+    sense_id UINTEGER REFERENCES lexical_senses(id),
+    category_id UINTEGER NOT NULL REFERENCES categories(id),
+    PRIMARY KEY (sense_id, category_id)
 );
+
 CREATE TABLE lexical_sense_qualifiers (
-    sense_id UINTEGER REFERENCES lexical_senses(id), code VARCHAR NOT NULL, PRIMARY KEY(sense_id,code)
+    sense_id UINTEGER REFERENCES lexical_senses(id),
+    code VARCHAR NOT NULL,
+    PRIMARY KEY (sense_id, code)
 );
+
 CREATE TABLE lexical_sense_regions (
-    sense_id UINTEGER REFERENCES lexical_senses(id), region VARCHAR NOT NULL, PRIMARY KEY(sense_id,region)
+    sense_id UINTEGER REFERENCES lexical_senses(id),
+    region VARCHAR NOT NULL,
+    PRIMARY KEY (sense_id, region)
 );
+
 CREATE TABLE lexical_forms (
-    entry_id UINTEGER REFERENCES lexical_entries(id), form_order INTEGER NOT NULL, kind VARCHAR NOT NULL,
-    simplified VARCHAR NOT NULL, traditional VARCHAR NOT NULL, pinyin VARCHAR NOT NULL,
-    hsk2_level UTINYINT CHECK (hsk2_level BETWEEN 1 AND 6), hsk3_level UTINYINT CHECK (hsk3_level BETWEEN 1 AND 7), PRIMARY KEY(entry_id,form_order)
+    entry_id UINTEGER REFERENCES lexical_entries(id),
+    form_order INTEGER NOT NULL,
+    kind VARCHAR NOT NULL,
+    simplified VARCHAR NOT NULL,
+    traditional VARCHAR NOT NULL,
+    pinyin VARCHAR NOT NULL,
+    hsk2_level UTINYINT CHECK (hsk2_level BETWEEN 1 AND 6),
+    hsk3_level UTINYINT CHECK (hsk3_level BETWEEN 1 AND 7),
+    PRIMARY KEY (entry_id, form_order)
 );
+
 CREATE TABLE lexical_form_senses (
-    entry_id UINTEGER NOT NULL, form_order INTEGER NOT NULL, sense_id UINTEGER NOT NULL,
-    PRIMARY KEY(entry_id,form_order,sense_id),
-    FOREIGN KEY(entry_id,form_order) REFERENCES lexical_forms(entry_id,form_order),
-    FOREIGN KEY(entry_id,sense_id) REFERENCES lexical_senses(entry_id,id)
+    entry_id UINTEGER NOT NULL,
+    form_order INTEGER NOT NULL,
+    sense_id UINTEGER NOT NULL,
+    PRIMARY KEY (entry_id, form_order, sense_id),
+    FOREIGN KEY (entry_id, form_order) REFERENCES lexical_forms(entry_id, form_order),
+    FOREIGN KEY (entry_id, sense_id) REFERENCES lexical_senses(entry_id, id)
 );
+
 CREATE TABLE lexical_classifiers (
-    sense_id UINTEGER REFERENCES lexical_senses(id), relation_order INTEGER NOT NULL,
-    target_entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id), target_sense_id UINTEGER,
-    PRIMARY KEY(sense_id,relation_order), FOREIGN KEY(target_entry_id,target_sense_id) REFERENCES lexical_senses(entry_id,id)
+    sense_id UINTEGER REFERENCES lexical_senses(id),
+    relation_order INTEGER NOT NULL,
+    target_entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
+    target_sense_id UINTEGER,
+    PRIMARY KEY (sense_id, relation_order),
+    FOREIGN KEY (target_entry_id, target_sense_id) REFERENCES lexical_senses(entry_id, id)
 );
+
 CREATE TABLE lexical_grammar_links (
-    sense_id UINTEGER REFERENCES lexical_senses(id), pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
-    role VARCHAR NOT NULL, note VARCHAR, PRIMARY KEY(sense_id,pattern_id,role)
+    sense_id UINTEGER REFERENCES lexical_senses(id),
+    pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
+    role VARCHAR NOT NULL,
+    note VARCHAR,
+    PRIMARY KEY (sense_id, pattern_id, role)
 );
+
 CREATE TABLE lexical_relations (
-    entry_id UINTEGER REFERENCES lexical_entries(id), sense_id UINTEGER, relation_order INTEGER NOT NULL,
-    kind VARCHAR NOT NULL, target_entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id), target_sense_id UINTEGER,
-    FOREIGN KEY(entry_id,sense_id) REFERENCES lexical_senses(entry_id,id),
-    FOREIGN KEY(target_entry_id,target_sense_id) REFERENCES lexical_senses(entry_id,id)
+    entry_id UINTEGER REFERENCES lexical_entries(id),
+    sense_id UINTEGER,
+    relation_order INTEGER NOT NULL,
+    kind VARCHAR NOT NULL,
+    target_entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
+    target_sense_id UINTEGER,
+    FOREIGN KEY (entry_id, sense_id) REFERENCES lexical_senses(entry_id, id),
+    FOREIGN KEY (target_entry_id, target_sense_id) REFERENCES lexical_senses(entry_id, id)
 );
+
 CREATE TABLE lexical_examples (
-    sense_id UINTEGER REFERENCES lexical_senses(id), example_order INTEGER NOT NULL,
-    chinese VARCHAR NOT NULL, english VARCHAR, pinyin VARCHAR, PRIMARY KEY(sense_id,example_order)
+    sense_id UINTEGER REFERENCES lexical_senses(id),
+    example_order INTEGER NOT NULL,
+    chinese VARCHAR NOT NULL,
+    english VARCHAR,
+    pinyin VARCHAR,
+    PRIMARY KEY (sense_id, example_order)
 );
+
 CREATE TABLE lexical_source_references (
-    entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id), sense_id UINTEGER, form_order INTEGER, example_order INTEGER,
-    reference_order INTEGER NOT NULL, snapshot_id UINTEGER NOT NULL REFERENCES lexical_source_snapshots(id),
-    record_id UINTEGER NOT NULL, original_text VARCHAR,
-    FOREIGN KEY(entry_id,sense_id) REFERENCES lexical_senses(entry_id,id),
-    FOREIGN KEY(entry_id,form_order) REFERENCES lexical_forms(entry_id,form_order),
-    FOREIGN KEY(sense_id,example_order) REFERENCES lexical_examples(sense_id,example_order),
-    CHECK (form_order IS NULL OR sense_id IS NULL), CHECK (example_order IS NULL OR sense_id IS NOT NULL)
+    entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
+    sense_id UINTEGER,
+    form_order INTEGER,
+    example_order INTEGER,
+    reference_order INTEGER NOT NULL,
+    snapshot_id UINTEGER NOT NULL REFERENCES lexical_source_snapshots(id),
+    record_id UINTEGER NOT NULL,
+    original_text VARCHAR,
+    FOREIGN KEY (entry_id, sense_id) REFERENCES lexical_senses(entry_id, id),
+    FOREIGN KEY (entry_id, form_order) REFERENCES lexical_forms(entry_id, form_order),
+    FOREIGN KEY (sense_id, example_order) REFERENCES lexical_examples(sense_id, example_order),
+    CHECK (form_order IS NULL OR sense_id IS NULL),
+    CHECK (example_order IS NULL OR sense_id IS NOT NULL)
 );
+
 CREATE TABLE character_gloss_candidates (
     character VARCHAR NOT NULL REFERENCES characters(character),
     source_word_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
@@ -283,3 +359,56 @@ CREATE INDEX idx_lexical_forms_traditional ON lexical_forms(traditional);
 CREATE INDEX idx_lexical_senses_entry ON lexical_senses(entry_id);
 CREATE INDEX idx_lexical_categories_category ON lexical_sense_categories(category_id);
 CREATE INDEX idx_lexical_grammar_pattern ON lexical_grammar_links(pattern_id);
+
+CREATE TABLE courses (
+    id VARCHAR PRIMARY KEY,
+    display_order INTEGER NOT NULL UNIQUE CHECK (display_order > 0),
+    title VARCHAR NOT NULL,
+    subtitle VARCHAR NOT NULL,
+    icon VARCHAR NOT NULL,
+    accent VARCHAR NOT NULL
+);
+
+CREATE TABLE course_modules (
+    course_id VARCHAR NOT NULL REFERENCES courses(id),
+    module_id INTEGER NOT NULL CHECK (module_id > 0),
+    display_order INTEGER NOT NULL CHECK (display_order > 0),
+    title VARCHAR NOT NULL,
+    description VARCHAR NOT NULL,
+    PRIMARY KEY (course_id, module_id),
+    UNIQUE (course_id, display_order)
+);
+
+CREATE TABLE course_lessons (
+    course_id VARCHAR NOT NULL,
+    id VARCHAR NOT NULL,
+    module_id INTEGER NOT NULL,
+    display_order INTEGER NOT NULL CHECK (display_order > 0),
+    title VARCHAR NOT NULL,
+    summary VARCHAR,
+    explanation VARCHAR NOT NULL,
+    PRIMARY KEY (course_id, id),
+    UNIQUE (course_id, display_order),
+    FOREIGN KEY (course_id, module_id) REFERENCES course_modules(course_id, module_id)
+);
+
+CREATE TABLE course_lesson_examples (
+    course_id VARCHAR NOT NULL,
+    lesson_id VARCHAR NOT NULL,
+    example_order INTEGER NOT NULL CHECK (example_order > 0),
+    example_text VARCHAR NOT NULL,
+    explanation VARCHAR,
+    hanzi VARCHAR,
+    pinyin VARCHAR,
+    translation VARCHAR,
+    PRIMARY KEY (course_id, lesson_id, example_order),
+    FOREIGN KEY (course_id, lesson_id) REFERENCES course_lessons(course_id, id)
+);
+
+CREATE TABLE course_lesson_grammar (
+    course_id VARCHAR NOT NULL,
+    lesson_id VARCHAR NOT NULL,
+    pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
+    PRIMARY KEY (course_id, lesson_id, pattern_id),
+    FOREIGN KEY (course_id, lesson_id) REFERENCES course_lessons(course_id, id)
+);

@@ -360,11 +360,13 @@ pub(super) fn start(kind: SuiteKind, output: &Path) -> HarnessResult<BuiltWeb> {
     let root = Harness::workspace();
     let (dictionary_name, dictionary_size) = dictionary_asset(&root)?;
     verify_web_prerequisites(&root)?;
+    let web = root.join("zipeek-web");
+    std::fs::copy(web.join("index.html"), web.join("index.web.html"))?;
     let dist = output.join("dist");
     let mut command = Command::new("trunk");
     command
         .current_dir(root.join("zipeek-web"))
-        .args(["build", "--dist"])
+        .args(["build", "index.web.html", "--html-output", "index.html", "--dist"])
         .arg(&dist);
     if matches!(kind, SuiteKind::Pages) {
         command.args(["--public-url", "/zipeek/"]);

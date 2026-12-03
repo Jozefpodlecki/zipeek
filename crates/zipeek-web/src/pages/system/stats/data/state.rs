@@ -4,14 +4,14 @@ use std::{collections::BTreeMap, rc::Rc};
 use yew::Reducible;
 
 #[derive(Clone, PartialEq, Eq)]
-pub(in super::super) enum SectionLoad {
+pub enum SectionLoad {
     Loading { generation: u64 },
     Ready(Rc<SectionPayload>),
     Failed { generation: u64, error: DataError },
 }
 
 #[derive(Clone, Default, PartialEq, Eq)]
-pub(in super::super) struct StatisticsDataState {
+pub struct StatisticsDataState {
     sections: BTreeMap<&'static str, SectionLoad>,
 }
 
@@ -21,7 +21,7 @@ impl StatisticsDataState {
     }
 }
 
-pub(in super::super) enum DataAction {
+pub enum DataAction {
     Start {
         tab: DashboardTab,
         generation: u64,

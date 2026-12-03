@@ -14,7 +14,7 @@ All files in `docs/` remain published. `#/docs/` links and `/zipeek/` asset base
 cargo test -p zipeek-docs
 cargo check --target wasm32-unknown-unknown -p zipeek-web
 cargo run -p zipeek-cli -- build docs
-cargo make serve
+cargo make web-dev
 ```
 
 In Chrome, verify nested Markdown, footnotes, checkboxes, tables, raw/source toggle, duplicate headings, CJK heading IDs, internal links, relative images and browser security under `/zipeek/`. These checks have not run here. Keep browser acceptance open until route/scroll behavior passes WASM and real-browser checks.
@@ -23,10 +23,15 @@ In Chrome, verify nested Markdown, footnotes, checkboxes, tables, raw/source tog
 
 Trunk copies `../../docs` directly into the published `docs/` directory via the
 `copy-dir` entry in `crates/zipeek-web/index.html`. No duplicate Markdown tree
-is maintained in `static/docs`. `cargo make docs` generates only
-`crates/zipeek-web/static/docs/index.json`, which the Docs explorer uses for
-navigation and search; run it after editing documentation or during first-time
-setup. `cargo make setup-all` includes this preparation. `cargo make serve`
-does not regenerate the index on every invocation. CI and deployment continue
-to generate the index before building. GitHub Pages uses the same relative
-`docs/` assets under `/zipeek/`.
+is maintained in `static/docs`. `cargo make docs` generates two assets:
+
+- `static/docs/index.json` is the lightweight catalogue of paths, titles and Markdown flags.
+- `static/docs/search.json` is a compact inverted index of normalized words, with document paths stored once and weighted term postings referencing local numeric IDs.
+
+The Docs explorer loads the catalogue immediately and the search index only after a nonempty query. Markdown is fetched separately when opening an article. The index uses the existing Markdown parser and prefers title, heading and path matches over body matches. Search matches case-insensitive Unicode word prefixes and requires every query term to match; it does not promise arbitrary infix or exact phrase matching in article bodies. Titles and paths retain substring matching. Search results are a flat ranked list, rather than a fully expanded navigation tree. The explorer reducer owns the query, expansion state, mobile navigation and retry requests; the catalogue and search loaders own network results. Opening an article restores its category and topic in the navigation tree. Clearing search returns to the tree without downloading the search index again. If the search asset cannot load, title matching remains available and the user can retry or clear the query to browse. The catalogue also has a retry state.
+
+Regenerate both assets after editing documentation. `cargo make docs-validate` compares both generated assets with the source documents. `cargo make setup-all` and `cargo make web-dev` include Docs generation. CI and deployment generate both before building. GitHub Pages uses the same relative `docs/` assets under `/zipeek/`. No dictionary database is needed for documentation search.
+
+## Document transport
+
+`DocumentService` owns the resolved Docs asset base and HTTP transport for catalogue, search and Markdown requests. The `use_document_service()` hook resolves it from the browser document base URI; it does not require a separate provider. Resource hooks retain lazy search loading, retry state and stale-response protection. `DocumentError` distinguishes URL, path, transport, HTTP status and response decoding failures. Components choose concise user-facing messages and log diagnostic details.

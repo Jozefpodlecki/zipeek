@@ -82,7 +82,6 @@ features = [
     "FileList",
     "HtmlAnchorElement",
     "Url",
-    "DedicatedWorkerGlobalScope",
     "MessageEvent",
     "WebSocket",
     "Event",
@@ -91,6 +90,3 @@ features = [
     "BroadcastChannel"
 ]
 
-[[bin]]
-name = "pedagogy_worker"
-path = "src/bin/pedagogy_worker/mod.rs"

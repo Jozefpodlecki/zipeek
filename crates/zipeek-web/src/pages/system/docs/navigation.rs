@@ -1,14 +1,13 @@
 use serde::Deserialize;
-use web_sys::{Document, Url, Window};
 
 use crate::route::Route;
 
 #[derive(Deserialize)]
-pub(super) struct HeadingQuery {
+pub struct HeadingQuery {
     pub heading: String,
 }
 
-pub(super) fn heading_target(query: HeadingQuery) -> Option<String> {
+pub fn heading_target(query: HeadingQuery) -> Option<String> {
     let heading = query.heading;
     (!heading.is_empty()
         && heading.len() <= 512
@@ -16,28 +15,9 @@ pub(super) fn heading_target(query: HeadingQuery) -> Option<String> {
     .then_some(heading)
 }
 
-pub(super) fn asset_url(window: &Window, relative: &str) -> Result<String, String> {
-    let base = window
-        .location()
-        .href()
-        .map_err(|_| "Cannot read window location")?;
-    Url::new_with_base(relative, &base)
-        .map(|url| url.href())
-        .map_err(|_| format!("Invalid documentation URL: {relative}"))
-}
-
-pub(super) fn doc_route(path: &str) -> Route {
+pub fn doc_route(path: &str) -> Route {
     Route::DocsArticle {
         file: path.replace('/', "~"),
-    }
-}
-
-pub(super) fn scroll_to_heading(document: &Document, target: &str) -> bool {
-    if let Some(element) = document.get_element_by_id(target) {
-        element.scroll_into_view();
-        true
-    } else {
-        false
     }
 }
 

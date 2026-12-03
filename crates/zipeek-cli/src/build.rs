@@ -54,6 +54,15 @@ import('./pedagogy_wasm.js').then(async ({ default: init, start_worker }) => {
 });
 "#;
 
+pub fn web_frontend(root: &Path) -> crate::archive::Result<()> {
+    let web = root.join("crates/zipeek-web");
+    let source = fs::read_to_string(web.join("index.html"))?;
+    let asset = crate::database::installed_web_asset(root)?;
+    let html = crate::database::update_html(&source, &asset)?;
+    fs::write(web.join("index.web.html"), html)?;
+    Ok(())
+}
+
 pub fn pedagogy_worker(root: &Path) -> Result<(), Box<dyn StdError + Send + Sync>> {
     let output_dir = root.join("crates/zipeek-web/static/pedagogy-worker");
     ensure_worker_bootstrap(&output_dir)?;
@@ -87,12 +96,11 @@ pub fn pedagogy_worker(root: &Path) -> Result<(), Box<dyn StdError + Send + Sync
         "cargo",
         &[
             "build",
-            "--locked",
             "--release",
             "--target",
             TARGET,
             "-p",
-            "zipeek-web",
+            "zipeek-pedagogy-worker",
             "--bin",
             "pedagogy_worker",
         ],
@@ -146,7 +154,7 @@ fn ensure_worker_bootstrap(output_dir: &Path) -> io::Result<()> {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 format!(
-                    "worker bootstrap differs from R348 Rust runtime: {}. Replace it with the canonical worker.mjs from this release before building",
+                    "worker bootstrap differs from canonical Rust runtime: {}. Replace it with the canonical worker.mjs from this release before building",
                     bootstrap.display()
                 ),
             ));
@@ -227,6 +235,19 @@ mod tests {
     use std::process::id;
     use std::time::UNIX_EPOCH;
     use super::*;
+
+    #[test]
+    fn web_entry_requires_installed_manifest() {
+        let directory = temp_dir().join(format!("zipeek-web-entry-{}-{}", id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+        let web = directory.join("crates/zipeek-web");
+        fs::create_dir_all(&web).unwrap();
+        let template = web.join("index.html");
+        fs::write(&template, "template").unwrap();
+        assert!(web_frontend(&directory).is_err());
+        assert!(!web.join("index.web.html").exists());
+        assert_eq!(read_to_string(&template).unwrap(), "template");
+        remove_dir_all(directory).unwrap();
+    }
 
     #[test]
     fn bindgen_pin_is_exact_not_a_substring() {

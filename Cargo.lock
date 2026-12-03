@@ -12623,6 +12623,7 @@ dependencies = [
  "tracing-subscriber",
  "zipeek-core",
  "zipeek-db-gen",
+ "zipeek-docs",
  "zipeek-geo-assets",
 ]
 
@@ -12776,6 +12777,19 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "zipeek-pedagogy-worker"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "serde",
+ "serde-wasm-bindgen",
+ "serde_json",
+ "wasm-bindgen",
+ "web-sys",
+ "zipeek-pedagogy",
 ]
 
 [[package]]

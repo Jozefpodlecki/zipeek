@@ -50,3 +50,5 @@ pub(crate) mod game_recording;
 pub(crate) mod word_sets_repository;
 
 pub(crate) mod file_export;
+
+pub mod documents;

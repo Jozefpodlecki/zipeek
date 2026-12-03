@@ -1,5 +1,5 @@
-pub(in crate::components::browse) mod meaning_panel;
-pub(in crate::components::browse) mod relations;
+pub mod meaning_panel;
+pub mod relations;
 
 use crate::{components::ListenButton, route::Route};
 use yew::prelude::*;

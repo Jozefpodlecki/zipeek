@@ -5,7 +5,7 @@ use super::{GrammarRecord, SessionRecord, WordRecord};
 macro_rules! shared_records {
     ($name:ident, $record:ty) => {
         #[derive(Clone, PartialEq, Eq)]
-        pub(in super::super) struct $name(Rc<[$record]>);
+        pub struct $name(Rc<[$record]>);
 
         impl $name {
             pub fn new(records: Vec<$record>) -> Self {

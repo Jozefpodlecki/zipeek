@@ -1,6 +1,3 @@
-#[path = "../src/pages/practice/vocabulary_exercises/character/mod.rs"]
-mod character;
-
 mod vocabulary {
     use crate::character;
 

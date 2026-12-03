@@ -2,16 +2,16 @@ use std::collections::BTreeMap;
 
 use zipeek_docs::{DocumentEntry, DocumentHeading};
 
-pub(super) type DocumentGroups = BTreeMap<String, BTreeMap<String, Vec<DocumentEntry>>>;
+pub type DocumentGroups = BTreeMap<String, BTreeMap<String, Vec<DocumentEntry>>>;
 
 #[derive(Clone, PartialEq, Eq)]
-pub(super) struct DocumentToc {
+pub struct DocumentToc {
     pub path: String,
     pub headings: Vec<DocumentHeading>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum DocumentationSection {
+pub enum DocumentationSection {
     GettingStarted,
     ProductUx,
     LearningPractice,
@@ -58,20 +58,20 @@ impl DocumentationSection {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum DocumentStatus {
+pub enum DocumentStatus {
     Maintained,
     Internal,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct DocumentMetadata {
+pub struct DocumentMetadata {
     pub section: DocumentationSection,
     pub topic: String,
     pub status: DocumentStatus,
     pub order: u16,
 }
 
-pub(super) fn display_name(value: &str) -> String {
+pub fn display_name(value: &str) -> String {
     value
         .split(['-', '_', ' '])
         .filter(|word| !word.is_empty())
@@ -85,7 +85,7 @@ pub(super) fn display_name(value: &str) -> String {
         .join(" ")
 }
 
-pub(super) fn document_metadata(path: &str) -> DocumentMetadata {
+pub fn document_metadata(path: &str) -> DocumentMetadata {
     use DocumentationSection as Section;
     let name = path.rsplit('/').next().unwrap_or(path);
     let status = DocumentStatus::Maintained;
@@ -212,24 +212,23 @@ pub(super) fn document_metadata(path: &str) -> DocumentMetadata {
     }
 }
 
-pub(super) fn category(path: &str) -> String {
+pub fn category(path: &str) -> String {
     document_metadata(path).section.label().to_owned()
 }
 
-pub(super) fn topic(path: &str) -> String {
+pub fn topic(path: &str) -> String {
     document_metadata(path).topic
 }
 
-pub(super) fn visible(entry: &DocumentEntry) -> bool {
+pub fn visible(entry: &DocumentEntry) -> bool {
     entry.markdown && document_metadata(&entry.path).status != DocumentStatus::Internal
 }
 
-pub(super) fn matches_search(entry: &DocumentEntry, search: &str) -> bool {
+pub fn matches_search(entry: &DocumentEntry, search: &str) -> bool {
     let search = search.trim().to_lowercase();
     search.is_empty()
         || entry.title.to_lowercase().contains(&search)
         || entry.path.to_lowercase().contains(&search)
-        || entry.search_text.to_lowercase().contains(&search)
 }
 
 fn search_rank(entry: &DocumentEntry, search: &str) -> u8 {
@@ -250,13 +249,32 @@ fn search_rank(entry: &DocumentEntry, search: &str) -> u8 {
     }
 }
 
-pub(super) fn group_entries(entries: &[DocumentEntry], search: &str) -> DocumentGroups {
-    let search = search.trim().to_lowercase();
+pub fn rank_search_entries(
+    entries: &[DocumentEntry],
+    query: &str,
+    scores: &BTreeMap<String, u32>,
+) -> Vec<DocumentEntry> {
+    let query = query.trim().to_lowercase();
+    let mut results: Vec<_> = entries
+        .iter()
+        .filter(|entry| {
+            visible(entry) && (matches_search(entry, &query) || scores.contains_key(&entry.path))
+        })
+        .cloned()
+        .collect();
+    results.sort_by(|a, b| {
+        search_rank(a, &query)
+            .cmp(&search_rank(b, &query))
+            .then_with(|| scores.get(&b.path).cmp(&scores.get(&a.path)))
+            .then_with(|| a.title.cmp(&b.title))
+            .then_with(|| a.path.cmp(&b.path))
+    });
+    results
+}
+
+pub fn group_entries(entries: &[DocumentEntry]) -> DocumentGroups {
     let mut groups = DocumentGroups::new();
-    for entry in entries {
-        if !visible(entry) || !matches_search(entry, &search) {
-            continue;
-        }
+    for entry in entries.iter().filter(|entry| visible(entry)) {
         let metadata = document_metadata(&entry.path);
         groups
             .entry(metadata.section.label().to_owned())
@@ -268,13 +286,9 @@ pub(super) fn group_entries(entries: &[DocumentEntry], search: &str) -> Document
     for topics in groups.values_mut() {
         for documents in topics.values_mut() {
             documents.sort_by(|a, b| {
-                search_rank(a, &search)
-                    .cmp(&search_rank(b, &search))
-                    .then_with(|| {
-                        document_metadata(&a.path)
-                            .order
-                            .cmp(&document_metadata(&b.path).order)
-                    })
+                document_metadata(&a.path)
+                    .order
+                    .cmp(&document_metadata(&b.path).order)
                     .then_with(|| a.title.cmp(&b.title))
                     .then_with(|| a.path.cmp(&b.path))
             });
@@ -283,7 +297,7 @@ pub(super) fn group_entries(entries: &[DocumentEntry], search: &str) -> Document
     groups
 }
 
-pub(super) fn ordered_categories(groups: &DocumentGroups) -> Vec<&String> {
+pub fn ordered_categories(groups: &DocumentGroups) -> Vec<&String> {
     let mut names: Vec<_> = groups.keys().collect();
     names.sort_by_key(|name| {
         DocumentationSection::ORDER
@@ -294,7 +308,7 @@ pub(super) fn ordered_categories(groups: &DocumentGroups) -> Vec<&String> {
     names
 }
 
-pub(super) fn reading_neighbours<'a>(
+pub fn reading_neighbours<'a>(
     entries: &'a [DocumentEntry],
     current: &str,
 ) -> (Option<&'a DocumentEntry>, Option<&'a DocumentEntry>) {
@@ -335,7 +349,6 @@ mod tests {
             path: path.into(),
             title: title.into(),
             markdown,
-            search_text: "searchable text".into(),
         }
     }
 
@@ -368,19 +381,30 @@ mod tests {
             ),
             entry("project-management/current.md", "Current", true),
         ];
-        let matches = group_entries(&entries, "searchable");
+        let scores = entries.iter().map(|entry| (entry.path.clone(), 1)).collect();
+        let matches = rank_search_entries(&entries, "searchable", &scores);
+        assert_eq!(matches.len(), 2);
+        let matching = rank_search_entries(&entries, "documentation maintenance", &BTreeMap::new());
+        assert_eq!(matching[0].title, "Documentation maintenance");
+    }
+
+    #[test]
+    fn search_ranks_across_sections() {
+        let entries = [
+            entry("architecture/other.md", "Other", true),
+            entry("dictionary-data/duckdb.md", "DuckDB", true),
+            entry("engineering/storage.md", "Storage", true),
+            entry("engineering/diagram.png", "DuckDB diagram", false),
+        ];
+        let scores = BTreeMap::from([
+            ("architecture/other.md".into(), 1),
+            ("dictionary-data/duckdb.md".into(), 2),
+            ("engineering/storage.md".into(), 9),
+        ]);
+        let results = rank_search_entries(&entries, "duckdb", &scores);
         assert_eq!(
-            matches
-                .values()
-                .flat_map(|group| group.values())
-                .map(Vec::len)
-                .sum::<usize>(),
-            2
-        );
-        let matching = group_entries(&entries, "documentation maintenance");
-        assert_eq!(
-            matching["Project Management"]["Current work"][0].title,
-            "Documentation maintenance"
+            results.iter().map(|entry| entry.title.as_str()).collect::<Vec<_>>(),
+            vec!["DuckDB", "Storage", "Other"]
         );
     }
 
@@ -426,7 +450,7 @@ mod tests {
             ),
             entry("README.md", "Home", true),
         ];
-        let groups = group_entries(&entries, "");
+        let groups = group_entries(&entries);
         let names = ordered_categories(&groups);
         assert_eq!(names[0].as_str(), "Getting started");
         assert_eq!(names[1].as_str(), "Project Management");

@@ -155,7 +155,7 @@ async fn staged_files_install_by_move_and_remove_temporary_rollback() -> Result<
 
 #[test]
 fn generated_web_assets_are_not_restored() {
-    assert!(protected_generated_asset(Path::new(
+    assert!(!protected_generated_asset(Path::new(
         "crates/zipeek-web/index.html"
     )));
     assert!(protected_generated_asset(Path::new(
@@ -272,7 +272,7 @@ async fn restoring_source_preserves_regenerated_web_assets() -> Result<()> {
         let path = format!("crates/zipeek-web/{file}");
         assert_eq!(
             async_fs::read_to_string(root.join(path)).await?,
-            "locally-generated"
+            if file == "index.html" { "archived" } else { "locally-generated" }
         );
     }
     assert_eq!(

@@ -25,6 +25,7 @@ members = [
     "crates/zipeek-geo-assets",
     "crates/zipeek-docs",
     "crates/zipeek-pedagogy",
+    "crates/zipeek-pedagogy-worker",
     "crates/zipeek-tts-stt",
     "crates/zipeek-tts-stt-client"
 ]
@@ -64,6 +65,7 @@ rust-version = "1.100.1"
 
 [workspace.dependencies]
 uuid = "1.29.2"
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "stream"] }
 yew = { version = "0.23" }
 tokio = { version = "1.54.1", features = ["full"] }
 wasm-bindgen = "0.2.130"

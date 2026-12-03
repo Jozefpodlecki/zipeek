@@ -155,7 +155,7 @@ fn streaming_failure_rolls_back_previously_inserted_batches() {
     let database = GeneratorDatabase::open().unwrap();
     let connection = database.connection();
     create_schema(connection).unwrap();
-    let records = (0x4e00..0x4e80).map(|scalar| {
+    let records = (0x4e00..0x4e00 + crate::bulk::BULK_ROWS as u32).map(|scalar| {
         let name = format!("{}.json", char::from_u32(scalar).unwrap());
         StrokeRecord::parse(
             HanziCharacter::from_path(Path::new(&name)).unwrap(),
@@ -169,4 +169,29 @@ fn streaming_failure_rolls_back_previously_inserted_batches() {
     let snapshot = read_snapshot(connection).unwrap();
     assert!(snapshot.stroke_references.is_empty());
     assert!(snapshot.data_sources.is_empty());
+}
+
+#[test]
+fn streaming_import_commits_full_batch_and_remainder() {
+    use crate::{artifact::read_snapshot, bulk::BULK_ROWS, database::GeneratorDatabase, schema::create_schema};
+
+    let database = GeneratorDatabase::open().unwrap();
+    let connection = database.connection();
+    create_schema(connection).unwrap();
+    let records = (0..=BULK_ROWS).map(|index| {
+        let name = format!("{}.json", char::from_u32(0x4e00 + index as u32).unwrap());
+        StrokeRecord::parse(
+            HanziCharacter::from_path(Path::new(&name)).unwrap(),
+            br#"{"strokes":["M 0 0 L 1 1"],"medians":[[[0,0],[1,1]]]}"#,
+        )
+    });
+    let count = StrokeRepository::new(connection)
+        .insert_stream(
+            "stroke-test", &"1".repeat(40), &"0".repeat(64), "https://example.invalid", records,
+        )
+        .unwrap();
+    assert_eq!(count, BULK_ROWS + 1);
+    let snapshot = read_snapshot(connection).unwrap();
+    assert_eq!(snapshot.stroke_references.len(), BULK_ROWS + 1);
+    assert_eq!(snapshot.data_sources.len(), 1);
 }

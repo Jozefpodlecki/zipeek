@@ -40,7 +40,7 @@ pub(super) fn needs_review(record: &WordRecord) -> bool {
         .any(|skill| skill_evidence(record, skill) == EvidenceStatus::NeedsReview)
 }
 
-pub(in super::super) fn query_words(
+pub fn query_words(
     rows: &[WordRecord],
     query: &WordQuery,
 ) -> Result<QueryPage<WordRecord>, QueryError> {
@@ -86,7 +86,7 @@ pub(in super::super) fn query_words(
     Ok(slice_page(matching, query.page))
 }
 
-pub(in super::super) fn query_grammar(
+pub fn query_grammar(
     rows: &[GrammarRecord],
     query: &GrammarQuery,
 ) -> Result<QueryPage<GrammarRecord>, QueryError> {
@@ -121,7 +121,7 @@ pub(in super::super) fn query_grammar(
     Ok(slice_page(matching, query.page))
 }
 
-pub(in super::super) fn query_history(
+pub fn query_history(
     rows: &[SessionRecord],
     query: &HistoryQuery,
 ) -> Result<QueryPage<SessionRecord>, QueryError> {
@@ -142,7 +142,7 @@ pub(in super::super) fn query_history(
     Ok(slice_page(matching, query.page))
 }
 
-pub(in super::super) fn query_activity(
+pub fn query_activity(
     rows: &[SessionRecord],
     query: &ActivityQuery,
 ) -> Result<QueryPage<ActivityBucket>, QueryError> {
@@ -184,7 +184,7 @@ pub(in super::super) fn query_activity(
     })
 }
 
-pub(in super::super) async fn matching_word_ids(
+pub async fn matching_word_ids(
     source: &dyn StatisticsQuerySource,
     mut query: WordQuery,
     max: usize,
@@ -214,7 +214,7 @@ pub(in super::super) async fn matching_word_ids(
     Ok(ids)
 }
 
-pub(in super::super) async fn matching_grammar_ids(
+pub async fn matching_grammar_ids(
     source: &dyn StatisticsQuerySource,
     mut query: GrammarQuery,
     max: usize,

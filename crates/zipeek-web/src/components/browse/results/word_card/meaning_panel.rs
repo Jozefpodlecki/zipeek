@@ -11,12 +11,12 @@ use yew_icons::{Icon, IconData};
 use js_sys::encode_uri_component;
 
 #[derive(Properties, PartialEq)]
-pub(in crate::components::browse) struct BrowseMeaningPanelProps {
+pub struct BrowseMeaningPanelProps {
     pub word: Word,
 }
 
 #[function_component(BrowseMeaningPanel)]
-pub(in crate::components::browse) fn browse_meaning_panel(props: &BrowseMeaningPanelProps) -> Html {
+pub fn browse_meaning_panel(props: &BrowseMeaningPanelProps) -> Html {
     let word_queries = use_word_query_service();
     let result = use_state(|| None::<(WordId, Result<Vec<DictionaryMeaning>, String>)>);
     let selected = use_state(|| 0_usize);

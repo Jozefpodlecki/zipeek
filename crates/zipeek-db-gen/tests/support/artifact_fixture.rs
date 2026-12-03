@@ -69,6 +69,12 @@ impl Fixture {
             ("grammar-patterns", "grammar/patterns.csv"),
             ("grammar-pattern-categories", "grammar/pattern_categories.csv"),
             ("grammar-relations", "grammar/relations.csv"),
+            ("course-catalogue", "courses/catalogue.csv"),
+            ("course-pinyin-modules", "courses/pinyin_modules.csv"),
+            ("course-pinyin-lessons", "courses/pinyin_lessons.csv"),
+            ("course-pinyin-examples", "courses/pinyin_examples.csv"),
+            ("course-grammar-modules", "courses/grammar_courses.csv"),
+            ("course-grammar-lessons", "courses/grammar_lessons.csv"),
         ] {
             stage_file(&data.join(path), &root.join(path))?;
             add_input(&mut manifest, &root, name, path, false, "NOTICE.txt")?;

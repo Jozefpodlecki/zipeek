@@ -13,6 +13,6 @@ The packaged dictionary is read-only. Personal preferences and collections are s
 
 ## Running locally
 
-Follow the root repository README for prerequisites. A source archive does not contain every generated asset. Compile the curated lexical data and generate the database using [regeneration](../dictionary-data/schema/regeneration.md), then complete the web setup and start the application with `cargo make serve`.
+Follow the root repository README for prerequisites. A source archive does not contain every generated asset. Compile the curated lexical data and generate the database using [regeneration](../dictionary-data/schema/regeneration.md), then complete the web setup and start the application with `cargo make web-dev`.
 
 For development see [architecture](../architecture/architecture.md), [testing](../testing-quality/acceptance/testing.md) and [Current state](../project-management/current.md).

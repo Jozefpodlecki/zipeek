@@ -72,7 +72,7 @@ dependencies = ["db-generate", "db-compress", "db-install"]
 
 [tasks.db-full-dev]
 description = "Generate and install the curated dictionary, then start Trunk"
-dependencies = ["db-full", "serve"]
+dependencies = ["db-full", "web-dev"]
 
 [tasks.db-install]
 dependencies = ["duckdb-env"]
@@ -126,26 +126,28 @@ dependencies = ["web-install", "prepare-assets"]
 
 [tasks.docs]
 dependencies = ["duckdb-env"]
-description = "Generate the Docs search index; Trunk copies the source docs tree directly"
+description = "Generate the Docs catalogue and inverted search index; Trunk copies the source docs tree directly"
 command = "cargo"
 args = ["run", "--locked", "-p", "zipeek-cli", "--", "build", "docs"]
 
 [tasks.docs-validate]
 dependencies = ["duckdb-env"]
- description = "Validate Docs index, linked sources, artwork and worker bootstrap using Rust"
+ description = "Validate Docs catalogue, search index, linked sources, artwork and worker bootstrap using Rust"
  command = "cargo"
  args = ["run", "--locked", "-p", "zipeek-cli", "--", "build", "verify-assets"]
 
-[tasks.serve]
+[tasks.web-frontend]
+dependencies = ["duckdb-env"]
+description = "Generate the browser HTML entry point from the canonical template"
+command = "cargo"
+args = ["run", "-p", "zipeek-cli", "--", "build", "web-frontend"]
+
+[tasks.web-dev]
 description = "Verify prepared vendor assets and serve at http://localhost:1420"
-dependencies = ["verify-assets"]
+dependencies = ["verify-assets", "docs", "web-frontend"]
 cwd = "crates/zipeek-web"
 command = "trunk"
-args = ["serve"]
-
-[tasks.dev]
-description = "Generate, install the complete bundle, then start Trunk"
-dependencies = ["db-generate", "db-compress", "db-install", "serve"]
+args = ["serve", "index.web.html", "--html-output", "index.html"]
 
 [tasks.desktop-servers-build]
 description = "Compile debug AI, image and speech server executables"

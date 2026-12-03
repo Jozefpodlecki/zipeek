@@ -124,6 +124,7 @@ pub enum Command {
 #[derive(Debug, Subcommand)]
 pub enum BuildCommand {
     PedagogyWorker,
+    WebFrontend,
     Docs,
 
     VerifyAssets {
@@ -196,6 +197,8 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
         .map_err(CliError::Workspace)?;
     match args.command {
         Command::Build { command } => match command {
+            BuildCommand::WebFrontend => build::web_frontend(&root)
+                .map_err(|error| CliError::command("build web-frontend", error)),
             BuildCommand::PedagogyWorker => build::pedagogy_worker(&root)
                 .map_err(|error| CliError::command("build pedagogy-worker", error)),
             BuildCommand::VerifyAssets { require_worker } => {

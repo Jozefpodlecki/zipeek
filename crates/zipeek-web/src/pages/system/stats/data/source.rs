@@ -12,12 +12,12 @@ use super::{
     SessionRecords, WordRecord, WordRecords,
 };
 
-pub(in super::super) trait StatisticsSource: StatisticsQuerySource {
+pub trait StatisticsSource: StatisticsQuerySource {
     fn load(&self, tab: DashboardTab) -> SectionFuture;
 }
 
 #[derive(Default)]
-pub(in super::super) struct DemoStatisticsSource;
+pub struct DemoStatisticsSource;
 
 impl StatisticsSource for DemoStatisticsSource {
     fn load(&self, tab: DashboardTab) -> SectionFuture {
@@ -49,17 +49,17 @@ impl StatisticsQuerySource for DemoStatisticsSource {
 }
 
 #[cfg(test)]
-pub(in super::super) fn demo_words_for_tests() -> WordRecords {
+pub fn demo_words_for_tests() -> WordRecords {
     demo_words()
 }
 
 #[cfg(test)]
-pub(in super::super) fn demo_sessions_for_tests() -> SessionRecords {
+pub fn demo_sessions_for_tests() -> SessionRecords {
     demo_sessions()
 }
 
 #[cfg(test)]
-pub(in super::super) fn demo_grammar_for_tests() -> GrammarRecords {
+pub fn demo_grammar_for_tests() -> GrammarRecords {
     if let SectionPayload::Grammar(records) = demo_section(DashboardTab::Grammar) {
         records
     } else {

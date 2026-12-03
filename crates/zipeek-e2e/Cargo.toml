@@ -1,12 +1,11 @@
 [package]
 name = "zipeek-e2e"
+description.workspace = true
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 license.workspace = true
-keywords = ["wasm", "web", "yew"]
-categories = ["wasm", "web-programming"]
 
 [dependencies]
 thirtyfour = { version = "0.38.1", features = ["cdp-events"] }
