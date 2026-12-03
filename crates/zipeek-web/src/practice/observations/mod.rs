@@ -6,7 +6,7 @@ use crate::practice::session_store::PracticeSession;
 use crate::practice::session_store::PracticeSessionError;
 use web_sys::Storage;
 
-pub(crate) use model::PracticeObservation;
+pub use model::PracticeObservation;
 
 fn recording_enabled(storage: &Storage) -> Result<bool, String> {
     use crate::practice::history::RecordingPreference;
@@ -50,14 +50,14 @@ pub(super) fn reconcile_progress(
     Ok(())
 }
 
-pub(crate) fn read_inbox(storage: &Storage) -> Result<Vec<PracticeObservation>, String> {
+pub fn read_inbox(storage: &Storage) -> Result<Vec<PracticeObservation>, String> {
     if !recording_enabled(storage)? {
         return Ok(Vec::new());
     }
     storage::read_inbox(storage).map_err(|error| error.to_string())
 }
 
-pub(crate) fn erase(storage: &Storage) -> Result<(), String> {
+pub fn erase(storage: &Storage) -> Result<(), String> {
     storage::erase(storage).map_err(|error| error.to_string())
 }
 

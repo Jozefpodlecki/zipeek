@@ -3,7 +3,7 @@ use yew::prelude::*;
 use zipeek_exercises::crossword::{Crossword, Direction};
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct CrosswordBoardProps {
+pub struct CrosswordBoardProps {
     pub game: Crossword,
     pub highlighted_clue: Option<u8>,
     pub on_place: Callback<(usize, usize, usize)>,
@@ -12,7 +12,7 @@ pub(crate) struct CrosswordBoardProps {
 }
 
 #[function_component(CrosswordBoard)]
-pub(crate) fn crossword_board(props: &CrosswordBoardProps) -> Html {
+pub fn crossword_board(props: &CrosswordBoardProps) -> Html {
     let intersections = props.game.intersection_positions();
     let next_in_clue = props
         .highlighted_clue

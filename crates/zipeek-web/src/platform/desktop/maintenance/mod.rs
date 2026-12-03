@@ -3,8 +3,8 @@ mod models;
 mod state;
 mod updates;
 
-pub(crate) use models::ModelDownloads;
-pub(crate) use updates::{AppUpdateSettings, UpdateNotice};
+pub use models::ModelDownloads;
+pub use updates::{AppUpdateSettings, UpdateNotice};
 
 use crate::platform::browser::use_browser_document;
 use crate::platform::service_hooks::{use_is_desktop, use_native_maintenance};
@@ -21,7 +21,7 @@ use crate::app::Route;
 use state::{Action, MaintenanceState};
 
 #[derive(Clone, PartialEq)]
-pub(crate) struct MaintenanceContext {
+pub struct MaintenanceContext {
     pub state: UseReducerHandle<MaintenanceState>,
     pub act: Callback<MaintenanceAction>,
     pub later: Callback<MouseEvent>,
@@ -33,12 +33,12 @@ fn use_maintenance() -> MaintenanceContext {
 }
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct Props {
+pub struct Props {
     pub children: Children,
 }
 
 #[function_component(MaintenanceProvider)]
-pub(crate) fn maintenance_provider(props: &Props) -> Html {
+pub fn maintenance_provider(props: &Props) -> Html {
     let cap_document = use_browser_document();
     let cap_is_desktop = use_is_desktop();
     let cap_native_maintenance = use_native_maintenance();

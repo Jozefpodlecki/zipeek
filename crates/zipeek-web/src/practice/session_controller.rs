@@ -8,7 +8,9 @@ use zipeek_exercises::practice_draft::{
     MatchingColumnOrder, PracticeDraft, SessionLength, TranslationDirection, VocabularySource,
 };
 
-use crate::platform::ai::AiRuntime;
+use crate::platform::ai::{AiRuntime, use_ai_runtime};
+use super::session_hooks::use_practice_session_store;
+use yew::prelude::*;
 use crate::word_sets::{self, UserWordSet};
 
 use super::filter_source::encode;
@@ -30,9 +32,10 @@ fn personal_set_ids<'a>(
         .ok_or(SessionLaunchError::MissingWordSet)
 }
 
-pub(super) struct SessionController<'a> {
-    ai: &'a AiRuntime,
-    store: &'a PracticeSessionStore,
+#[derive(Clone)]
+pub(super) struct SessionController {
+    ai: AiRuntime,
+    store: PracticeSessionStore,
 }
 
 pub(super) struct SessionLaunchRequest<'a> {
@@ -84,8 +87,8 @@ pub(super) enum SessionLaunchError {
     Persistence(#[source] PracticeSessionError),
 }
 
-impl<'a> SessionController<'a> {
-    pub(super) fn new(ai: &'a AiRuntime, store: &'a PracticeSessionStore) -> Self {
+impl SessionController {
+    fn new(ai: AiRuntime, store: PracticeSessionStore) -> Self {
         Self { ai, store }
     }
 
@@ -354,4 +357,11 @@ fn session_vocabulary_query(
         }
     }
     Ok(query)
+}
+
+#[hook]
+pub(super) fn use_session_controller() -> SessionController {
+    let ai = use_ai_runtime();
+    let store = use_practice_session_store();
+    SessionController::new(ai, store)
 }

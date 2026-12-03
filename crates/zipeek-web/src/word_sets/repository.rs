@@ -4,24 +4,22 @@ use js_sys::Promise;
 use wasm_bindgen::{JsValue, closure::Closure};
 use wasm_bindgen_futures::future_to_promise;
 use web_sys::{Document, Storage};
-use zipeek_db::{wasm::PersonalLearningHistory, word_sets::{ReplaceWordSets, validate}};
+use zipeek_db::word_sets::{ReplaceWordSets, validate};
 use zipeek_services::database::DatabaseService;
 
 use crate::settings::PreferencesService;
 use crate::platform::browser::{await_js, js_call, js_property};
-use crate::platform::database::queries::backend;
-use crate::platform::database::queries::backend::DatabaseBackend;
 use crate::shared::notifications::AppNotifications;
 use crate::word_sets::model as word_sets;
 use crate::word_sets::model::UserWordSet;
 use crate::word_sets::model::WordSetId;
 
 const TRANSFER_KEY: &str = "zipeek.word_sets_transfer_pending.v1";
-pub(crate) const REVISION_KEY: &str = "zipeek.word_sets_revision.v1";
+pub const REVISION_KEY: &str = "zipeek.word_sets_revision.v1";
 const LOCK_NAME: &str = "zipeek-word-sets-repository";
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct WordSetRepository {
+pub struct WordSetRepository {
     storage: Storage,
     document: Document,
     database: DatabaseService,
@@ -30,27 +28,24 @@ pub(crate) struct WordSetRepository {
 }
 
 impl WordSetRepository {
-    pub(crate) fn new(storage: Storage, document: Document, database: DatabaseService, preferences: PreferencesService, notifications: AppNotifications) -> Self {
+    pub fn new(storage: Storage, document: Document, database: DatabaseService, preferences: PreferencesService, notifications: AppNotifications) -> Self {
         Self { storage, document, database, preferences, notifications }
     }
 
-    pub(crate) async fn read(&self) -> Result<Vec<UserWordSet>, String> {
+    pub async fn read(&self) -> Result<Vec<UserWordSet>, String> {
         let store = self.clone();
         self.locked(move || async move { store.reconcile().await }).await
     }
 
-    pub(crate) async fn export_database(&self) -> Result<Vec<u8>, String> {
+    pub async fn export_database(&self) -> Result<Vec<u8>, String> {
         let store = self.clone();
         self.locked(move || async move {
             store.reconcile().await?;
-            match backend::selected()? {
-                DatabaseBackend::Native => store.database.export_learning_database().await.map_err(|error| error.to_string()),
-                DatabaseBackend::Browser => PersonalLearningHistory::new(store.document.clone()).export_snapshot().await.map_err(|error| error.to_string()),
-            }
+            store.database.export_learning_database().await.map_err(|error| error.to_string())
         }).await
     }
 
-    pub(crate) async fn write(&self, expected: Vec<UserWordSet>, replacement: Vec<UserWordSet>) -> Result<(), String> {
+    pub async fn write(&self, expected: Vec<UserWordSet>, replacement: Vec<UserWordSet>) -> Result<(), String> {
         validate(&replacement)?;
         let store = self.clone();
         self.locked(move || async move {
@@ -66,7 +61,7 @@ impl WordSetRepository {
         }).await
     }
 
-    pub(crate) async fn set_learning(&self, enabled: bool) -> Result<(), String> {
+    pub async fn set_learning(&self, enabled: bool) -> Result<(), String> {
         let store = self.clone();
         let result = self.locked(move || async move {
             let current = store.reconcile().await?;
@@ -93,15 +88,15 @@ impl WordSetRepository {
         result
     }
 
-    pub(crate) fn active_dictionary_set(&self) -> Option<WordSetId> {
+    pub fn active_dictionary_set(&self) -> Option<WordSetId> {
         word_sets::active_dictionary_set(&self.storage)
     }
 
-    pub(crate) fn set_active_dictionary_set(&self, id: Option<&WordSetId>) -> Result<(), String> {
+    pub fn set_active_dictionary_set(&self, id: Option<&WordSetId>) -> Result<(), String> {
         word_sets::set_active_dictionary_set(&self.storage, id)
     }
 
-    pub(crate) fn notify_consumers(&self) {
+    pub fn notify_consumers(&self) {
         self.notifications.word_sets.publish();
     }
 
@@ -176,18 +171,12 @@ impl WordSetRepository {
     }
 
     async fn read_database(&self) -> Result<Option<Vec<UserWordSet>>, String> {
-        match backend::selected()? {
-            DatabaseBackend::Native => self.database.read_word_sets().await.map_err(|error| error.to_string()),
-            DatabaseBackend::Browser => PersonalLearningHistory::new(self.document.clone()).word_sets().await.map_err(|error| error.to_string()),
-        }
+        self.database.read_word_sets().await.map_err(|error| error.to_string())
     }
 
     async fn replace_database(&self, expected: Option<Vec<UserWordSet>>, replacement: Option<Vec<UserWordSet>>) -> Result<(), String> {
         let change = ReplaceWordSets { expected, replacement };
-        match backend::selected()? {
-            DatabaseBackend::Native => self.database.replace_word_sets(change).await.map_err(|error| error.to_string()),
-            DatabaseBackend::Browser => PersonalLearningHistory::new(self.document.clone()).replace_word_sets(change).await.map_err(|error| error.to_string()),
-        }
+        self.database.replace_word_sets(change).await.map_err(|error| error.to_string())
     }
 }
 

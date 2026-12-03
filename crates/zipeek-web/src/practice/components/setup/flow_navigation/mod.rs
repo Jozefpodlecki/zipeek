@@ -1,7 +1,7 @@
 mod start;
 mod step;
 pub use self::step::PracticeStep;
-pub(crate) use start::PracticeStartButton;
+pub use start::PracticeStartButton;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

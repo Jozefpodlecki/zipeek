@@ -1,6 +1,6 @@
 use crate::platform::browser::{use_browser_document, use_browser_window};
 use crate::platform::storage::use_local_storage;
-use crate::platform::service_hooks::use_native_database;
+use crate::platform::service_hooks::use_database_service;
 use crate::shared::notifications::use_notification_bus;
 use crate::practice::use_practice_session_store;
 use crate::word_sets::use_word_set_repository;
@@ -11,7 +11,7 @@ use yew_icons::{Icon, IconData};
 
 use crate::simulator::SimulatorTaskContext;
 use crate::simulator::TaskPhase;
-use crate::statistics::wipe_learning_progress;
+use crate::statistics::{LearningHistoryRepository, wipe_progress};
 use crate::platform::storage::personal_data::download_learning_database;
 
 const ACTION_CLASS: &str = "grid size-9 shrink-0 place-items-center rounded-lg border border-line text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
@@ -26,7 +26,7 @@ enum Operation {
 pub(super) fn personal_learning_history_panel() -> Html {
     let cap_document = use_browser_document();
     let cap_local_storage = use_local_storage();
-    let cap_native_database = use_native_database();
+    let cap_database_service = use_database_service();
     let cap_notifications = use_notification_bus();
     let cap_practice_sessions = use_practice_session_store();
     let cap_window = use_browser_window();
@@ -57,7 +57,7 @@ pub(super) fn personal_learning_history_panel() -> Html {
             let storage = cap_local_storage.clone();
             let sessions = cap_practice_sessions.clone();
             let notifications = cap_notifications.learning.clone();
-            let database = cap_native_database.clone();
+            let database = cap_database_service.clone();
             let word_sets = cap_word_sets.clone();
             let busy = busy.clone();
             let feedback = feedback.clone();
@@ -70,7 +70,7 @@ pub(super) fn personal_learning_history_panel() -> Html {
                             .and_then(|bytes| download_learning_database(&document, &bytes).map_err(|error| error.to_string()))
                             .map(|()| "Learning database download requested.".to_owned())
                     }
-                    Operation::Wipe => wipe_learning_progress(&database, &document, &window, &storage, &sessions, &notifications).await
+                    Operation::Wipe => wipe_progress(&LearningHistoryRepository::new(database), &window, &storage, &sessions, &notifications).await.map_err(|error| error.to_string())
                         .map(|()| "Learning progress cleared. Personal collections and settings were kept.".to_owned()),
                 };
                 *in_flight.borrow_mut() = false;

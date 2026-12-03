@@ -8,7 +8,7 @@ use std::rc::Rc;
 use chrono::Utc;
 use wasm_bindgen_futures::spawn_local;
 
-use crate::platform::database::queries::BrowseRelation;
+use crate::dictionary::BrowseRelation;
 use crate::platform::database::queries::DictionaryMeaning;
 
 mod data;
@@ -17,18 +17,19 @@ mod word_header;
 mod status;
 
 use crate::platform::database::hooks::use_word_query_service;
-use wasm_bindgen::prelude::*;
 use yew::prelude::*;
 
-use yew_icons::{Icon, IconData};
-use zipeek_core::{HskLevel, Word};
+use zipeek_core::Word;
 
-use crate::shared::notifications::NotificationService;
-use crate::platform::ai;
+use crate::shared::notifications::use_notification_service;
 
 mod relations;
-pub(crate) use meaning_navigator::MeaningNavigator;
-use relations::relation_label;
+pub use meaning_navigator::MeaningNavigator;
+use relations::SpotlightRelations;
+mod actions;
+use actions::SpotlightActions;
+mod metadata;
+use metadata::SpotlightMetadata;
 use status::SpotlightStatus;
 use word_header::WordSpotlightHeader;
 
@@ -76,7 +77,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
             move || active.set(false)
         });
     }
-    let toast = use_context::<NotificationService>();
+    let toast = use_notification_service();
     let on_refresh = {
         let refresh = refresh.clone();
         let meaning_index = meaning_index.clone();
@@ -106,22 +107,13 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                         let toast = toast.clone();
                         let mounted = mounted.clone();
                         spawn_local(async move {
-                            let copied =
-                                copy_hanzi(&clipboard, &hanzi).await;
+                            let copied = copy_hanzi(&clipboard, &hanzi).await;
                             if !*mounted.borrow() {
                                 return;
                             }
                             match copied {
-                                Ok(()) => {
-                                    if let Some(toast) = toast {
-                                        toast.success("Hanzi copied to clipboard");
-                                    }
-                                }
-                                Err(_) => {
-                                    if let Some(toast) = toast {
-                                        toast.error("Could not copy. Check clipboard permissions.");
-                                    }
-                                }
+                                Ok(()) => toast.success("Hanzi copied to clipboard"),
+                                Err(_) => toast.error("Could not copy. Check clipboard permissions."),
                             }
                         });
                     })
@@ -144,81 +136,6 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                             .unwrap_or_default()
                     ),
                 );
-                let cross_reference_links = {
-                    if !relations.is_empty() {
-                        html! {
-                            <div
-                                data-word-cross-reference=""
-                                class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-muted"
-                            >
-                                {for relations.iter().map(|reference| {
-                                    let reference_link = format!("#/browse?query={}", encode_uri_component(&reference.target_simplified));
-                                    html! {
-                                        <span
-                                            class="inline-flex items-center gap-1"
-                                            title={reference.source_annotation.clone()}
-                                        >
-                                            {relation_label(&reference.relation_type)}{" "}
-                                            <a
-                                                href={reference_link}
-                                                lang="zh-Hans"
-                                                class="font-medium text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
-                                                title="Look up this expression in Dictionary"
-                                            >
-                                                {&reference.target_simplified}
-                                            </a>
-                                        </span>
-                                    }
-                                })}
-                            </div>
-                        }
-                    } else {
-                        Html::default()
-                    }
-                };
-                let spotlight_refresh_action = if !props.daily {
-                    html! {
-                        <button
-                            type="button"
-                            data-next-random-word=""
-                            data-action="refresh-spotlight-word"
-                            onclick={on_refresh}
-                            class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-action px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        >
-                            <Icon
-                                data={IconData::LUCIDE_DICE_5}
-                                width="18px"
-                                height="18px"
-                            />{"Surprise me"}
-                        </button>
-                    }
-                } else {
-                    Html::default()
-                };
-                let hsk2_word_level = {
-                    if let Some(level) = word.hsk2_level {
-                        html! {
-                        <span
-                            class="rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-medium"
-                        >
-                            {HskLevel::Hsk2(level).badge_label()}
-                        </span>}
-                    } else {
-                        Html::default()
-                    }
-                };
-                let hsk3_word_level = {
-                    if let Some(level) = word.hsk3_level {
-                        html! {
-                        <span
-                            class="rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-medium"
-                        >
-                            {HskLevel::Hsk3(level).badge_label()}
-                        </span>}
-                    } else {
-                        Html::default()
-                    }
-                };
                 let word_display_meaning = html! {
                     <MeaningNavigator
                         meanings={meanings.clone()}
@@ -226,18 +143,6 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                         on_select={on_select_meaning}
                     />
                 };
-                let action_grid_classes = classes!(
-                    "mt-2",
-                    "grid",
-                    "w-full",
-                    "grid-cols-1",
-                    "gap-2",
-                    if props.daily {
-                        "sm:grid-cols-3"
-                    } else {
-                        "sm:grid-cols-4"
-                    },
-                );
                 html! {
                     <div
                         class="mx-auto flex w-full max-w-2xl flex-col items-center gap-3 text-center"
@@ -249,68 +154,16 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                             on_copy={on_copy}
                         />
                         {word_display_meaning}
-                        {cross_reference_links}
-                        <div
-                            class="mt-1 flex flex-wrap items-center justify-center gap-1.5"
-                            data-word-metadata=""
-                        >
-                            {hsk3_word_level}
-                            {hsk2_word_level}
-                            {for word.part_of_speech.iter().map(|pos| html! {
-                                <span
-                                    class="rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-medium"
-                                >
-                                    {pos.as_str().replace('_', " ")}
-                                </span>})}
-                        </div>
-                        <div
-                            class={action_grid_classes}
-                            data-spotlight-actions=""
-                        >
-                            {spotlight_refresh_action}
-                            <a
-                                class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-raised px-4 text-sm font-semibold text-ink transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                                href={link}
-                            >
-                                <Icon
-                                    data={IconData::LUCIDE_BOOK_OPEN}
-                                    width="18px"
-                                    height="18px"
-                                />{"Dictionary"}
-                            </a>
-                            <a
-                                data-write-hanzi-action=""
-                                class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-raised px-4 text-sm font-semibold text-ink transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                                href={writing_link}
-                            >
-                                <Icon
-                                    data={IconData::LUCIDE_FILE_TEXT}
-                                    width="18px"
-                                    height="18px"
-                                />{"Write Hanzi"}
-                            </a>
-                            if ai_configured {
-                                <a
-                                    data-example-sentence=""
-                                    href={sentences_link}
-                                    class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-raised px-4 text-sm font-semibold text-ink no-underline hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
-                                >
-                                    <Icon data={IconData::LUCIDE_FILE_TEXT} width="16px" height="16px" />
-                                    {"Sentences"}
-                                </a>
-                            } else {
-                                <span
-                                    data-sentences-unavailable=""
-                                    title="Choose an AI model in Settings to generate sentences"
-                                    role="note"
-                                    aria-label="Sentences unavailable until an AI model is configured"
-                                    class="inline-flex min-h-10 cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-line bg-raised px-4 text-sm font-semibold text-muted opacity-50"
-                                >
-                                    <Icon data={IconData::LUCIDE_FILE_TEXT} width="16px" height="16px" />
-                                    {"Sentences"}
-                                </span>
-                            }
-                        </div>
+                        <SpotlightRelations relations={relations.clone()} />
+                        <SpotlightMetadata word={word.clone()} />
+                        <SpotlightActions
+                            daily={props.daily}
+                            on_refresh={on_refresh.clone()}
+                            dictionary_link={link}
+                            writing_link={writing_link}
+                            sentences_link={sentences_link}
+                            ai_configured={ai_configured}
+                        />
                     </div>
                 }
             }

@@ -24,7 +24,7 @@ fn next_highlight(current: usize, count: usize, down: bool) -> usize {
 
 
 #[function_component(BrowseSearchForm)]
-pub(crate) fn browse_search_form() -> Html {
+pub fn browse_search_form() -> Html {
     let state = use_browse();
     let filter_text = use_state(String::new);
     let focused = use_state(|| false);
@@ -106,16 +106,16 @@ pub(crate) fn browse_search_form() -> Html {
         let focused = focused.clone();
         Callback::from(move |_| focused.set(true))
     };
-    let last_query = use_mut_ref(|| state.query_text.clone());
+    let last_query = use_mut_ref(|| state.snapshot().query_text.clone());
     {
         let state = state.clone();
         let last_query = last_query.clone();
         let dependencies = (
-            state.query_text.clone(),
-            state.field.clone(),
-            state.hsk.clone(),
-            state.pos.clone(),
-            state.category.clone(),
+            state.snapshot().query_text.clone(),
+            state.snapshot().field.clone(),
+            state.snapshot().hsk.clone(),
+            state.snapshot().pos.clone(),
+            state.snapshot().category.clone(),
         );
         use_effect_with(dependencies, move |(query, _, _, _, _)| {
             let delay = if *last_query.borrow() != *query {
@@ -124,14 +124,14 @@ pub(crate) fn browse_search_form() -> Html {
                 0
             };
             *last_query.borrow_mut() = query.clone();
-            let timeout = (state.blocked.is_none() && state.search_request(SearchMode::CurrentPage) != state.request).then(|| Timeout::new(delay, move || state.submit_search(SearchMode::FirstPage)));
+            let timeout = (state.snapshot().blocked.is_none() && state.snapshot().search_request(SearchMode::CurrentPage) != state.snapshot().request).then(|| Timeout::new(delay, move || state.submit_search(SearchMode::FirstPage)));
             move || drop(timeout)
         });
     }
-    let has_filters = state.field != "all"
-        || !state.hsk.is_empty()
-        || !state.pos.is_empty()
-        || !state.category.is_empty();
+    let has_filters = state.snapshot().field != "all"
+        || !state.snapshot().hsk.is_empty()
+        || !state.snapshot().pos.is_empty()
+        || !state.snapshot().category.is_empty();
     let clear = {
         let state = state.clone();
         let filter_text = filter_text.clone();
@@ -142,32 +142,32 @@ pub(crate) fn browse_search_form() -> Html {
     };
     let chips: Vec<(String, &'static str)> = [
         (
-            if state.field != "all" {
-                format!("Search: {}", state.field)
+            if state.snapshot().field != "all" {
+                format!("Search: {}", state.snapshot().field)
             } else {
                 String::new()
             },
             "field",
         ),
         (
-            selected_hsk(&state.hsk)
-                .map(|_| format!("HSK {}", state.hsk.replace(':', " · ")))
+            selected_hsk(&state.snapshot().hsk)
+                .map(|_| format!("HSK {}", state.snapshot().hsk.replace(':', " · ")))
                 .unwrap_or_default(),
             "hsk",
         ),
         (
-            if state.pos.is_empty() {
+            if state.snapshot().pos.is_empty() {
                 String::new()
             } else {
-                state.pos.clone()
+                state.snapshot().pos.clone()
             },
             "pos",
         ),
         (
-            if state.category.is_empty() {
+            if state.snapshot().category.is_empty() {
                 String::new()
             } else {
-                state.category.clone()
+                state.snapshot().category.clone()
             },
             "category",
         ),
@@ -230,7 +230,7 @@ pub(crate) fn browse_search_form() -> Html {
                     type="search"
                     aria-label="Search dictionary"
                     class="min-h-12 w-full rounded-lg border border-line bg-surface pl-10 pr-3 text-base"
-                    value={state.query_text.clone()}
+                    value={state.snapshot().query_text.clone()}
                     oninput={on_query}
                     onfocus={close_filters}
                     placeholder="Hanzi, pinyin or English"

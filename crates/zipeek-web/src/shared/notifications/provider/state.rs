@@ -1,5 +1,6 @@
 use std::{cell::Cell, rc::Rc};
 use yew::Reducible;
+use yew_icons::IconData;
 use zipeek_services::file_export::ExportReceipt;
 
 const QUEUE_LIMIT: usize = 24;
@@ -15,7 +16,7 @@ impl NotificationId {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum NotificationKind {
+pub enum NotificationKind {
     Success,
     Information,
     Warning,
@@ -31,7 +32,18 @@ pub(super) enum NotificationLifetime {
 }
 
 impl NotificationKind {
-    pub(crate) fn lifetime(self) -> NotificationLifetime {
+    pub(super) fn icon(self) -> IconData {
+        match self {
+            Self::Success => IconData::LUCIDE_CHECK,
+            Self::Information => IconData::LUCIDE_INFO,
+            Self::Warning => IconData::LUCIDE_ALERT_TRIANGLE,
+            Self::Error => IconData::LUCIDE_X,
+            Self::Export => IconData::LUCIDE_DOWNLOAD,
+            Self::Progress => IconData::LUCIDE_REFRESH_CW,
+        }
+    }
+
+    pub fn lifetime(self) -> NotificationLifetime {
         match self {
             Self::Success | Self::Information => NotificationLifetime::Timed(4000),
             Self::Warning => NotificationLifetime::Timed(8000),
@@ -42,14 +54,14 @@ impl NotificationKind {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct ExportOperation(u64);
+pub struct ExportOperation(u64);
 
 thread_local! {
     static NEXT_EXPORT: Cell<u64> = const { Cell::new(0) };
 }
 
 impl ExportOperation {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         NEXT_EXPORT.with(|next| {
             let id = next.get().wrapping_add(1);
             next.set(id);
@@ -59,7 +71,7 @@ impl ExportOperation {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Notification {
+pub struct Notification {
     pub kind: NotificationKind,
     pub title: String,
     pub message: Option<String>,
@@ -69,7 +81,7 @@ pub(crate) struct Notification {
 }
 
 impl Notification {
-    pub(crate) fn new(
+    pub fn new(
         kind: NotificationKind,
         title: impl Into<String>,
         message: Option<String>,

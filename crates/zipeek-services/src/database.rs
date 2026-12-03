@@ -1,18 +1,72 @@
-﻿use serde::de::DeserializeOwned;
+use serde::de::DeserializeOwned;
+use thiserror::Error;
+#[cfg(target_arch = "wasm32")]
+use zipeek_db::wasm::{PersonalDatabase, PersonalLearningHistory};
 use serde_json::Value;
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
+use zipeek_db::learning::queries::LearningQuery;
+use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
 
 use crate::{
-    AppServices, ServiceError,
+    AppServices, RuntimeKind, ServiceError,
     tauri::{Command, commands},
 };
 
 pub use crate::tauri::commands::PersonalStorageInfo;
 
+#[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
+pub enum PersonalDatabaseUnavailable {
+    #[error("Personal storage is managed by the native desktop service")]
+    NativeManaged,
+    #[error("Browser personal storage requires a document")]
+    MissingDocument,
+}
+
+#[cfg(target_arch = "wasm32")]
+#[derive(Clone, PartialEq)]
+pub(crate) enum PersonalDatabaseAvailability {
+    Enabled(PersonalDatabase),
+    Disabled(PersonalDatabaseUnavailable),
+}
+
+#[cfg(target_arch = "wasm32")]
+impl PersonalDatabaseAvailability {
+    pub fn new(window: &web_sys::Window, native: bool) -> Self {
+        if native {
+            return Self::Disabled(PersonalDatabaseUnavailable::NativeManaged);
+        }
+        match window.document() {
+            Some(document) => Self::Enabled(PersonalDatabase::new(document)),
+            None => Self::Disabled(PersonalDatabaseUnavailable::MissingDocument),
+        }
+    }
+
+    pub fn database(&self) -> Result<PersonalDatabase, PersonalDatabaseUnavailable> {
+        match self {
+            Self::Enabled(database) => Ok(database.clone()),
+            Self::Disabled(reason) => Err(*reason),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct DatabaseService(pub(crate) AppServices);
 
 impl DatabaseService {
+    pub fn runtime(&self) -> RuntimeKind {
+        self.0.runtime()
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn personal_database(&self) -> Result<PersonalDatabase, PersonalDatabaseUnavailable> {
+        self.0.personal_database.database()
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn personal_history(&self) -> Result<PersonalLearningHistory, ServiceError> {
+        Ok(PersonalLearningHistory::new(self.personal_database()?))
+    }
+
     pub async fn open(&self) -> Result<DatabaseInfo, ServiceError> {
         self.0
             .native()?
@@ -45,6 +99,10 @@ impl DatabaseService {
         session_id: &str,
         evidence: &str,
     ) -> Result<(), ServiceError> {
+        #[cfg(target_arch = "wasm32")]
+        if self.runtime() == RuntimeKind::Browser {
+            return Ok(self.personal_history()?.commit(session_id, evidence).await?);
+        }
         let arguments = commands::HistoryCommit {
             session_id: session_id.to_owned(),
             evidence: evidence.to_owned(),
@@ -56,8 +114,16 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 
-    pub async fn learning_query(&self, query: zipeek_db::learning::queries::LearningQuery) -> Result<Vec<Value>, ServiceError> {
-        self.0.native()?.execute::<commands::LearningQueryCommand>(&commands::LearningQueryArguments { query }).await.map_err(ServiceError::from)
+    pub async fn learning_query(&self, query: LearningQuery) -> Result<Vec<Value>, ServiceError> {
+        #[cfg(target_arch = "wasm32")]
+        if self.runtime() == RuntimeKind::Browser {
+            return Ok(self.personal_history()?.query(query).await?);
+        }
+        self.0
+            .native()?
+            .execute::<commands::LearningQueryCommand>(&commands::LearningQueryArguments { query })
+            .await
+            .map_err(ServiceError::from)
     }
     pub async fn history_rows(&self) -> Result<Vec<HistoryRow>, ServiceError> {
         self.0
@@ -68,6 +134,10 @@ impl DatabaseService {
     }
 
     pub async fn erase_history(&self) -> Result<(), ServiceError> {
+        #[cfg(target_arch = "wasm32")]
+        if self.runtime() == RuntimeKind::Browser {
+            return Ok(self.personal_history()?.erase().await?);
+        }
         self.0
             .native()?
             .execute::<commands::HistoryErase>(&())
@@ -76,19 +146,51 @@ impl DatabaseService {
     }
 
     pub async fn erase_learning_progress(&self) -> Result<(), ServiceError> {
-        self.0.native()?.execute::<commands::LearningProgressErase>(&()).await.map_err(ServiceError::from)
+        #[cfg(target_arch = "wasm32")]
+        if self.runtime() == RuntimeKind::Browser {
+            return Ok(self.personal_history()?.erase_progress().await?);
+        }
+        self.0
+            .native()?
+            .execute::<commands::LearningProgressErase>(&())
+            .await
+            .map_err(ServiceError::from)
     }
 
     pub async fn export_learning_database(&self) -> Result<Vec<u8>, ServiceError> {
-        self.0.native()?.execute::<commands::LearningDatabaseExport>(&()).await.map_err(ServiceError::from)
+        #[cfg(target_arch = "wasm32")]
+        if self.runtime() == RuntimeKind::Browser {
+            return Ok(self.personal_history()?.export_snapshot().await?);
+        }
+        self.0
+            .native()?
+            .execute::<commands::LearningDatabaseExport>(&())
+            .await
+            .map_err(ServiceError::from)
     }
 
-    pub async fn read_word_sets(&self) -> Result<Option<Vec<zipeek_db::word_sets::UserWordSet>>, ServiceError> {
-        self.0.native()?.execute::<commands::ReadWordSets>(&()).await.map_err(ServiceError::from)
+    pub async fn read_word_sets(&self) -> Result<Option<Vec<UserWordSet>>, ServiceError> {
+        #[cfg(target_arch = "wasm32")]
+        if self.runtime() == RuntimeKind::Browser {
+            return Ok(self.personal_history()?.word_sets().await?);
+        }
+        self.0
+            .native()?
+            .execute::<commands::ReadWordSets>(&())
+            .await
+            .map_err(ServiceError::from)
     }
 
-    pub async fn replace_word_sets(&self, change: zipeek_db::word_sets::ReplaceWordSets) -> Result<(), ServiceError> {
-        self.0.native()?.execute::<commands::ReplaceWordSetsCommand>(&commands::ReplaceWordSetsArguments { change }).await.map_err(ServiceError::from)
+    pub async fn replace_word_sets(&self, change: ReplaceWordSets) -> Result<(), ServiceError> {
+        #[cfg(target_arch = "wasm32")]
+        if self.runtime() == RuntimeKind::Browser {
+            return Ok(self.personal_history()?.replace_word_sets(change).await?);
+        }
+        self.0
+            .native()?
+            .execute::<commands::ReplaceWordSetsCommand>(&commands::ReplaceWordSetsArguments { change })
+            .await
+            .map_err(ServiceError::from)
     }
 
     pub async fn reset_personal_data(&self) -> Result<(), ServiceError> {

@@ -4,7 +4,7 @@ use zipeek_services::database::DatabaseService;
 use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
-use web_sys::{Document, Storage};
+use web_sys::Storage;
 use yew::prelude::*;
 
 use super::state::SessionState;
@@ -17,7 +17,6 @@ pub(super) fn use_history_finalization(
     session: UseReducerHandle<SessionState>,
     retry: u32,
     storage: Storage,
-    document: Document,
     database: DatabaseService,
     store: PracticeSessionStore,
 ) -> UseStateHandle<Option<Result<CompletionDisposition, String>>> {
@@ -34,7 +33,7 @@ pub(super) fn use_history_finalization(
                     let active_for_result = active.clone();
                     spawn_local(async move {
                         let outcome = practice_history::finalize_completed(
-                            storage, document, database, saved, &store,
+                            storage, database, saved, &store,
                         )
                         .await;
                         if active_for_result.get() {

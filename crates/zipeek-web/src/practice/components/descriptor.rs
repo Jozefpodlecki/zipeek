@@ -1,8 +1,8 @@
 use yew_icons::IconData;
 use zipeek_exercises::definition::{self, ExerciseDefinition, ExerciseIcon};
-pub(crate) use zipeek_exercises::definition::ExerciseCategory;
+pub use zipeek_exercises::definition::ExerciseCategory;
 
-pub(crate) struct ExerciseDescriptor {
+pub struct ExerciseDescriptor {
     pub id: &'static str,
     pub title: &'static str,
     pub description: &'static str,
@@ -57,7 +57,7 @@ pub(super) static EXERCISES: [ExerciseDescriptor; 20] = [
 ];
 #[cfg(debug_assertions)]
 static TEST_EXERCISE: ExerciseDescriptor = from_definition(definition::TEST_EXERCISE);
-pub(crate) fn descriptor(id: &str) -> Option<&'static ExerciseDescriptor> {
+pub fn descriptor(id: &str) -> Option<&'static ExerciseDescriptor> {
     #[cfg(debug_assertions)]
     if id == TEST_EXERCISE.id { return Some(&TEST_EXERCISE); }
     EXERCISES.iter().find(|entry| entry.id == id)

@@ -21,7 +21,7 @@ pub fn read_query(location: &Location) -> ParsedPracticeQuery {
     }
 }
 
-pub(crate) fn fresh_offset(current: u64, pool_size: u64, sample: u64) -> u64 {
+pub fn fresh_offset(current: u64, pool_size: u64, sample: u64) -> u64 {
     if pool_size <= 1 {
         return 0;
     }

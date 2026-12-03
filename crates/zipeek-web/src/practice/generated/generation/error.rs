@@ -3,7 +3,7 @@ use thiserror::Error;
 use crate::practice::generated::models::GeneratedInstanceError;
 
 #[derive(Debug, Error)]
-pub(crate) enum GenerationError {
+pub enum GenerationError {
     #[error("No generator is registered for this exercise")]
     UnsupportedExercise,
 
@@ -27,7 +27,7 @@ const MAX_RESPONSE_BYTES: usize = 32 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum GenerationStage {
+pub enum GenerationStage {
     Preparation,
     Request,
     ContentValidation,
@@ -36,7 +36,7 @@ pub(crate) enum GenerationStage {
 }
 
 impl GenerationStage {
-    pub(crate) fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
             Self::Preparation => "Preparation",
             Self::Request => "AI request",
@@ -49,7 +49,7 @@ impl GenerationStage {
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct GenerationFailure {
+pub struct GenerationFailure {
     pub message: String,
     pub stage: GenerationStage,
     pub model: Option<String>,
@@ -76,21 +76,21 @@ impl std::fmt::Display for GenerationFailure {
 }
 
 impl GenerationFailure {
-    pub(crate) fn valid(&self) -> bool {
+    pub fn valid(&self) -> bool {
         !self.message.trim().is_empty() && self.message.len() <= 512
             && self.model.as_ref().is_none_or(|model| model.len() <= 256)
             && self.response.as_ref().is_none_or(|response| response.len() <= MAX_RESPONSE_BYTES)
             && (!self.response_truncated || self.response.is_some())
     }
 
-    pub(crate) fn clear_response(&mut self) {
+    pub fn clear_response(&mut self) {
         self.response = None;
         self.response_truncated = false;
     }
 }
 
 impl GenerationError {
-    pub(crate) fn into_failure(self) -> GenerationFailure {
+    pub fn into_failure(self) -> GenerationFailure {
         match self {
             Self::Diagnosed(failure) => *failure,
             other => other.to_string().into(),

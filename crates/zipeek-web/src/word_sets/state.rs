@@ -7,7 +7,7 @@ use crate::word_sets::model::WordSetId;
 use crate::word_sets::model::find;
 
 #[derive(Clone, PartialEq)]
-pub(crate) enum WordSetsFeedback {
+pub enum WordSetsFeedback {
     Success(String),
     Error(String),
 }
@@ -20,7 +20,7 @@ pub(super) struct WordSetsState {
     pub course_feedback: Option<(CourseWordSetSource, WordSetsFeedback)>,
 }
 
-pub(crate) enum WordSetsAction {
+pub enum WordSetsAction {
     Loaded(Result<Vec<UserWordSet>, String>),
     Select(Option<WordSetId>),
     Feedback(WordSetsFeedback),

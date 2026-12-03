@@ -2,8 +2,7 @@ mod error;
 mod run;
 mod verification;
 
-use crate::platform::browser::use_browser_document;
-use crate::platform::service_hooks::use_native_database;
+use crate::platform::service_hooks::use_database_service;
 use crate::shared::notifications::use_notification_bus;
 use std::rc::Rc;
 
@@ -23,10 +22,10 @@ mod state;
 mod report;
 use chrono::{DateTime, Utc};
 use state::TaskAction;
-pub(crate) use state::{RunMilestone, SimulatorTaskState, StoragePhase, TaskPhase};
+pub use state::{RunMilestone, SimulatorTaskState, StoragePhase, TaskPhase};
 
 #[derive(Clone, PartialEq)]
-pub(crate) struct SimulatorTaskContext {
+pub struct SimulatorTaskContext {
     pub state: SimulatorTaskState,
     pub start: Callback<(ScenarioConfiguration, DateTime<Utc>)>,
     pub stop: Callback<()>,
@@ -77,14 +76,13 @@ impl SimulatorTaskController {
 }
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct SimulatorTaskProviderProps {
+pub struct SimulatorTaskProviderProps {
     pub children: Children,
 }
 
 #[function_component(SimulatorTaskProvider)]
-pub(crate) fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
-    let cap_document = use_browser_document();
-    let cap_native_database = use_native_database();
+pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
+    let cap_database_service = use_database_service();
     let cap_notifications = use_notification_bus();
     let queries = use_word_query_service();
     let state = use_reducer_eq(SimulatorTaskState::default);
@@ -97,9 +95,8 @@ pub(crate) fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Htm
         let controller = controller.clone();
         let cancellation = cancellation.clone();
         let active = active.clone();
-        let document = cap_document.clone();
         let queries = queries.clone();
-        let database = cap_native_database.clone();
+        let database = cap_database_service.clone();
         let notifications = cap_notifications.learning.clone();
         Callback::from(
             move |(configuration, end_at): (ScenarioConfiguration, DateTime<Utc>)| {
@@ -114,7 +111,6 @@ pub(crate) fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Htm
                     .dispatch(TaskAction::Begin(configuration, end_at));
                 let controller = controller.clone();
                 let active = active.clone();
-                let document = document.clone();
                 let database = database.clone();
                 let queries = queries.clone();
                 let notifications = notifications.clone();
@@ -125,7 +121,6 @@ pub(crate) fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Htm
                         &token,
                         &controller,
                         &database,
-                        &document,
                         &queries,
                     )
                     .await;

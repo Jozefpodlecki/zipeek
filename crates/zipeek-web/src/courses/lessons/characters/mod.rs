@@ -1,7 +1,6 @@
 ﻿use std::{cell::Cell, rc::Rc};
 
-use crate::platform::browser::use_browser_document;
-use crate::platform::service_hooks::use_native_database;
+use crate::platform::service_hooks::use_database_service;
 use crate::shared::notifications::use_notification_bus;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -27,8 +26,7 @@ use state::{Action, CharactersState};
 #[function_component(CharactersCoursePage)]
 pub fn characters_course_page() -> Html {
     let state = use_reducer(|| CharactersState::new(Ok(Vec::new())));
-    let cap_document = use_browser_document();
-    let cap_native_database = use_native_database();
+    let cap_database_service = use_database_service();
     let cap_notifications = use_notification_bus();
     let saved_sets = character_sets::use_character_study_sets();
     { let state=state.clone(); use_effect_with((*saved_sets).clone(),move |sets| {if let Some(result)=sets {match result {Ok(sets)=>state.dispatch(Action::Acquired(sets.clone())),Err(error)=>state.dispatch(Action::AcquisitionFailed(error.clone()))}} ||()}); }
@@ -75,10 +73,10 @@ pub fn characters_course_page() -> Html {
         Callback::from(move |page: usize| state.dispatch(Action::SelectPage(page)))
     };
     let on_acquire = {
-        let state=state.clone();let database=cap_native_database.clone();let document=cap_document.clone();let notifications=cap_notifications.learning.clone();
+        let state=state.clone();let database=cap_database_service.clone();let notifications=cap_notifications.learning.clone();
         Callback::from(move |set:CharacterStudySet| {
-            let state=state.clone();let database=database.clone();let document=document.clone();let notifications=notifications.clone();
-            spawn_local(async move {match character_sets::acquire(&database,&document,set).await {
+            let state=state.clone();let database=database.clone();let notifications=notifications.clone();
+            spawn_local(async move {match character_sets::acquire(&database,set).await {
                 Ok(sets)=>{notifications.publish();state.dispatch(Action::Acquired(sets));}
                 Err(message)=>state.dispatch(Action::AcquisitionFailed(message)),
             }});

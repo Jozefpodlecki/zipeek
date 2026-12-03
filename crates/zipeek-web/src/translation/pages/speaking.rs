@@ -11,7 +11,7 @@ use crate::practice::ExerciseSurface;
 pub struct SpeakingPracticeProps {
     pub seed: u64,
     #[prop_or_default]
-    pub(crate) options: crate::practice::AuthoredOptions,
+    pub options: crate::practice::AuthoredOptions,
     pub on_completed: Option<Callback<()>>,
 }
 

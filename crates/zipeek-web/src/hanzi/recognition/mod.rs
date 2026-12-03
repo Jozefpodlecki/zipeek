@@ -19,7 +19,7 @@ use zipeek_browser::recognition_workspace::{
     RecognitionWorkspace, RecognitionWorkspaceCallback, RecognitionWorkspaceEvent,
 };
 
-use crate::platform::database::queries::WordQueryService;
+use crate::platform::database::queries::{DictionaryMatch, RecognitionHit};
 use crate::platform::database::hooks::use_word_query_service;
 use crate::platform::ai;
 use controls::RecognitionControls;
@@ -27,42 +27,6 @@ use response::parse_candidates;
 use results::RecognitionResults;
 use state::{InputKind, RecognitionAction, RecognitionEngine, RecognitionState};
 use workspace::WorkspacePanel;
-
-#[derive(Clone, PartialEq)]
-struct RecognitionHit {
-    candidate: String,
-    dictionary: Option<DictionaryMatch>,
-}
-
-#[derive(Clone, PartialEq)]
-struct DictionaryMatch {
-    id: i32,
-    pinyin: String,
-    english: String,
-}
-
-async fn resolve_hits(
-    word_queries: &WordQueryService,
-    candidates: Vec<String>,
-) -> Result<Vec<RecognitionHit>, String> {
-    let mut hits = Vec::new();
-    for candidate in candidates {
-        let words = word_queries
-            .write_hanzi_search(&candidate, "", 20)
-            .await
-            .map_err(|error| error.to_string())?;
-        let dictionary = words
-            .into_iter()
-            .find(|word| word.simplified == candidate || word.traditional.as_deref() == Some(candidate.as_str()))
-            .map(|word| DictionaryMatch {
-                id: word.id.as_i32(),
-                pinyin: word.pinyin,
-                english: word.english.unwrap_or_default(),
-            });
-        hits.push(RecognitionHit { candidate, dictionary });
-    }
-    Ok(hits)
-}
 
 #[function_component(RecognizeHanziPage)]
 pub fn recognize_hanzi_page() -> Html {
@@ -220,7 +184,7 @@ pub fn recognize_hanzi_page() -> Html {
                         .await
                         .map_err(|error| error.to_string())?;
                     let candidates = offline::rank(&input, references).map_err(str::to_owned)?;
-                    resolve_hits(&word_queries, candidates).await
+                    word_queries.resolve_recognition_hits(candidates).await.map_err(|error| error.to_string())
                 }.await;
                 if !*active.borrow() {
                     return;
@@ -277,7 +241,7 @@ pub fn recognize_hanzi_page() -> Html {
                         .complete_recognition(&config.url, &config.model, messages)
                         .await?;
                     let candidates = parse_candidates(&raw)?;
-                    let hits = resolve_hits(&word_queries, candidates).await?;
+                    let hits = word_queries.resolve_recognition_hits(candidates).await.map_err(|error| error.to_string())?;
                     Ok::<_, String>(hits)
                 }
                 .await;

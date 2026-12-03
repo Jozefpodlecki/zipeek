@@ -17,7 +17,7 @@ pub fn use_word_query_service() -> WordQueryService {
 }
 
 #[hook]
-pub(crate) fn use_database_debug_service() -> DatabaseDebugService {
+pub fn use_database_debug_service() -> DatabaseDebugService {
     use_context::<DatabaseDebugService>()
         .expect("DatabaseDebugService requires a ready DatabaseBoundary")
 }

@@ -8,7 +8,7 @@ use yew::prelude::*;
 use zipeek_exercises::cloud_match::CloudPair;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct CloudSetupViewProps {
+pub struct CloudSetupViewProps {
     pub setup: UseReducerHandle<CloudSetupState>,
     pub pool: Option<Result<Vec<CloudPair>, String>>,
     pub set_names: Vec<UserWordSet>,
@@ -17,7 +17,7 @@ pub(crate) struct CloudSetupViewProps {
 }
 
 #[function_component(CloudSetupView)]
-pub(crate) fn cloud_setup_view(props: &CloudSetupViewProps) -> Html {
+pub fn cloud_setup_view(props: &CloudSetupViewProps) -> Html {
     html! {
         <section data-cloud-match-setup="" class="mx-auto flex w-full max-w-2xl flex-col gap-5 rounded-2xl border border-line bg-surface p-5 sm:p-7">
             <div class="space-y-1">

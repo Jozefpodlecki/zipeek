@@ -2,7 +2,7 @@ use super::{Database, DbError};
 use serde::Deserialize;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct PinyinLesson {
+pub struct PinyinLesson {
     pub slug: String,
     pub module_title: String,
     pub module_description: String,
@@ -28,7 +28,7 @@ struct LessonRow {
 }
 
 impl Database {
-    pub(crate) async fn pinyin_lessons(&self) -> Result<Vec<PinyinLesson>, DbError> {
+    pub async fn pinyin_lessons(&self) -> Result<Vec<PinyinLesson>, DbError> {
         let rows: Vec<LessonRow> = self.query(
             "SELECT l.id AS slug, l.module_id, m.title AS module_title, m.description AS module_description, l.display_order, l.title, l.summary, l.explanation, e.example_order, e.example_text, e.explanation AS example_explanation FROM course_lessons l JOIN course_modules m ON m.course_id = l.course_id AND m.module_id = l.module_id JOIN course_lesson_examples e ON e.course_id = l.course_id AND e.lesson_id = l.id WHERE l.course_id = 'pinyin' ORDER BY l.display_order, e.example_order",
             vec![],

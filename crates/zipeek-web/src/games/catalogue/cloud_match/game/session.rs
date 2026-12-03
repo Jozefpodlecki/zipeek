@@ -5,7 +5,7 @@ use yew::Reducible;
 use zipeek_exercises::cloud_match::{CloudGame, CloudSide, TapResult};
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct CloudSession {
+pub struct CloudSession {
     pub game: Option<CloudGame>,
     pub feedback: String,
     pub feedback_sequence: u64,
@@ -13,7 +13,7 @@ pub(crate) struct CloudSession {
     pub setup_error: String,
 }
 
-pub(crate) enum CloudAction {
+pub enum CloudAction {
     Start(CloudGame),
     StartFailed(String),
     ReturnToSetup,

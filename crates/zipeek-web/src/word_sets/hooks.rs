@@ -1,13 +1,13 @@
 use yew::prelude::*;
 
-use crate::word_sets::provider::WordSetsContext;
+use super::{provider::WordSetsContext, repository::WordSetRepository};
 
 #[hook]
-pub(crate) fn use_word_sets() -> WordSetsContext {
+pub fn use_word_sets() -> WordSetsContext {
     use_context::<WordSetsContext>().expect("WordSetsProvider must wrap Word Set consumers")
 }
 
 #[hook]
-pub(crate) fn use_word_set_repository() -> crate::word_sets::repository::WordSetRepository {
-    use_context::<crate::word_sets::repository::WordSetRepository>().expect("Application word sets provider is required")
+pub fn use_word_set_repository() -> WordSetRepository {
+    use_context::<WordSetRepository>().expect("Application word sets provider is required")
 }

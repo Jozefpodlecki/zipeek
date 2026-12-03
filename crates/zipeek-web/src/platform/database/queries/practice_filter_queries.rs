@@ -11,7 +11,7 @@ fn eligible_meaning() -> String {
 }
 
 impl Database {
-    pub(super) async fn practice_eligible_from_query(
+    pub async fn practice_eligible_from_query(
         &self,
         sql: &str,
         parameters: Vec<Value>,

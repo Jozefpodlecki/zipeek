@@ -1,12 +1,10 @@
-﻿use crate::games::recording::use_game_recording;
+use crate::games::recording::use_game_recording;
 use crate::platform::browser::{use_browser_document, use_browser_window};
 use crate::speech::use_speech_service;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
-use crate::word_sets::find;
 use wasm_bindgen_futures::spawn_local;
 use chrono::Utc;
 
-use crate::word_sets::WordSetId;
 use zipeek_exercises::cloud_match::CloudGame;
 
 mod game;
@@ -62,24 +60,8 @@ pub fn cloud_match_page() -> Html {
     let pool = use_state(|| None::<CloudPoolResult>);
     let session = use_reducer_eq(CloudSession::default);
     let recording = use_game_recording(session.game.is_some(),session.game.as_ref().filter(|game|game.finished).map(|game|RecordedGameDetails::CloudMatch {matched_pairs:game.matched_total as usize,score:game.score,mistakes:game.mistakes,timed_out_waves:game.timed_out_waves,best_combo:game.best_combo}));
-    let available_sets = sets.state.sets.as_ref().ok();
-    let word_ids = available_sets
-        .and_then(|items| {
-            setup
-                .selected_set
-                .parse::<WordSetId>()
-                .ok()
-                .and_then(|id| find(items, &id))
-                .or_else(|| {
-                    if setup.selected_set.is_empty() {
-                        items.first()
-                    } else {
-                        None
-                    }
-                })
-        })
-        .map(|set| set.word_ids.clone())
-        .unwrap_or_default();
+    let available_sets = sets.available_sets();
+    let word_ids = sets.word_ids_for_selection(&setup.selected_set);
     let pool_key = CloudPoolKey {
         source: setup.source.clone(),
         standard: setup.standard,

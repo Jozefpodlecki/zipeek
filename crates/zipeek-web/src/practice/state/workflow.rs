@@ -4,14 +4,14 @@ use yew::Reducible;
 use zipeek_core::practice::{ExerciseVariant, ParsedPracticeQuery};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct PracticeRequest {
+pub struct PracticeRequest {
     pub variant: ExerciseVariant,
     pub query: ParsedPracticeQuery,
     pub attempt: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum PracticeStatus {
+pub enum PracticeStatus {
     Loading,
     Ready(Rc<PreparedPractice>),
     Failed(String),
@@ -19,12 +19,12 @@ pub(crate) enum PracticeStatus {
 }
 
 #[derive(Clone, PartialEq)]
-pub(crate) struct PracticeState {
+pub struct PracticeState {
     pub request: PracticeRequest,
     pub status: PracticeStatus,
 }
 
-pub(crate) enum PracticeAction {
+pub enum PracticeAction {
     Begin(PracticeRequest),
     Finished(PracticeRequest, PracticeStatus),
 }

@@ -19,6 +19,11 @@ pub enum ServiceError {
     Unavailable,
     #[error("Desktop service operation failed: {0}")]
     Native(#[from] TauriError),
+    #[error(transparent)]
+    PersonalDatabaseUnavailable(#[from] database::PersonalDatabaseUnavailable),
+    #[cfg(target_arch = "wasm32")]
+    #[error(transparent)]
+    BrowserDatabase(#[from] zipeek_db::wasm::DbError),
     #[error("Desktop service returned an invalid {0} response")]
     InvalidResponse(&'static str),
     #[error("Image server returned an invalid persistent identifier")]
@@ -35,10 +40,16 @@ pub enum RuntimeKind {
 pub struct AppServices {
     runtime: RuntimeKind,
     native: Option<Rc<tauri::TauriClient>>,
+    #[cfg(target_arch = "wasm32")]
+    personal_database: database::PersonalDatabaseAvailability,
 }
 
 impl PartialEq for AppServices {
     fn eq(&self, other: &Self) -> bool {
+        #[cfg(target_arch = "wasm32")]
+        if self.personal_database != other.personal_database {
+            return false;
+        }
         self.runtime == other.runtime
             && match (&self.native, &other.native) {
                 (Some(left), Some(right)) => Rc::ptr_eq(left, right),
@@ -66,7 +77,11 @@ impl ServiceFactory {
             Ok(_) | Err(TauriError::BridgeUnavailable | TauriError::ApiUnavailable(_)) => None,
             Err(error) => return Err(error),
         };
+        #[cfg(target_arch = "wasm32")]
+        let personal_database = database::PersonalDatabaseAvailability::new(window, native.is_some());
         Ok(AppServices {
+            #[cfg(target_arch = "wasm32")]
+            personal_database,
             runtime: if native.is_some() {
                 RuntimeKind::Desktop
             } else {
@@ -123,6 +138,10 @@ mod tests {
         let services = AppServices {
             runtime: RuntimeKind::Browser,
             native: None,
+            #[cfg(target_arch = "wasm32")]
+            personal_database: database::PersonalDatabaseAvailability::Disabled(
+                database::PersonalDatabaseUnavailable::MissingDocument,
+            ),
         };
         assert_eq!(services, services.clone());
         assert!(matches!(

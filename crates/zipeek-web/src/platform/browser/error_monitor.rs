@@ -4,13 +4,13 @@ use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use web_sys::{ErrorEvent, PromiseRejectionEvent, Window};
 
-pub(crate) struct BrowserErrorMonitor {
+pub struct BrowserErrorMonitor {
     _error: EventListener,
     _rejection: EventListener,
 }
 
 impl BrowserErrorMonitor {
-    pub(crate) fn new(window: &Window) -> Self {
+    pub fn new(window: &Window) -> Self {
         let error = EventListener::new(window, "error", move |event| {
             if let Some(event) = event.dyn_ref::<ErrorEvent>() {
                 error_1(&format!("Fatal: {}", event.message()).into());

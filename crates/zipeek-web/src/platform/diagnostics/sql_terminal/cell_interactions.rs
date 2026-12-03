@@ -7,7 +7,7 @@ use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::shared::notifications::NotificationService;
+use crate::shared::notifications::use_notification_service;
 
 #[derive(Clone, PartialEq)]
 pub(super) struct SelectedCell {
@@ -79,7 +79,7 @@ impl Reducible for CellInteractionState {
 #[hook]
 pub(super) fn use_cell_copy() -> Callback<String> {
     let clipboard = use_browser_navigator().clipboard();
-    let notifications = use_context::<NotificationService>().expect("NotificationProvider required");
+    let notifications = use_notification_service();
     Callback::from(move |text: String| {
         let clipboard = clipboard.clone();
         let notifications = notifications.clone();

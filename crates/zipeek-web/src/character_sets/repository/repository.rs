@@ -1,7 +1,6 @@
 use std::collections::BTreeSet;
 
 use chrono::Utc;
-use web_sys::Document;
 use zipeek_db::{contracts::HistoryRow, learning::queries::LearningQuery};
 use zipeek_pedagogy::learning::{
     EventId, EVIDENCE_VERSION, LearningEvent, LearningEventKind, RecordingSource,
@@ -9,8 +8,7 @@ use zipeek_pedagogy::learning::{
 use zipeek_pedagogy::learning::study_sets::{CharacterStudySet, validate};
 use zipeek_services::database::DatabaseService;
 
-use crate::statistics::{commit_learning_event, query_learning_history};
-use crate::statistics::capture_learning_time;
+use crate::statistics::{LearningClock, LearningHistoryRepository};
 
 const MAX_STUDY_SETS: usize = 4000;
 
@@ -26,23 +24,19 @@ fn decode_history_row(value: serde_json::Value) -> Result<LearningEvent, String>
     LearningEvent::decode(&row.evidence).map_err(|error| error.to_string())
 }
 
-pub async fn read(
-    database: &DatabaseService,
-    document: &Document,
-) -> Result<Vec<CharacterStudySet>, String> {
+pub async fn read(database: &DatabaseService) -> Result<Vec<CharacterStudySet>, String> {
+    let repository = LearningHistoryRepository::new(database.clone());
     let mut sets = Vec::new();
     let mut seen = BTreeSet::new();
     let mut before = None;
 
     loop {
-        let values = query_learning_history(
-            database,
-            document,
-            LearningQuery::Collections {
+        let values = repository
+            .query(LearningQuery::Collections {
                 before: before.clone(),
-            },
-        )
-        .await?;
+            })
+            .await
+            .map_err(|error| error.to_string())?;
         if values.is_empty() {
             break;
         }
@@ -67,17 +61,15 @@ pub async fn read(
 
 pub async fn acquire(
     database: &DatabaseService,
-    document: &Document,
     set: CharacterStudySet,
 ) -> Result<Vec<CharacterStudySet>, String> {
     validate(std::slice::from_ref(&set))?;
     let id = format!("study-set:{}", set.id);
-    let existing = query_learning_history(
-        database,
-        document,
-        LearningQuery::Event { id: id.clone() },
-    )
-    .await?;
+    let repository = LearningHistoryRepository::new(database.clone());
+    let existing = repository
+        .query(LearningQuery::Event { id: id.clone() })
+        .await
+        .map_err(|error| error.to_string())?;
 
     if let Some(value) = existing.into_iter().next() {
         let event = decode_history_row(value)?;
@@ -90,14 +82,17 @@ pub async fn acquire(
             version: EVIDENCE_VERSION,
             id: EventId(id),
             started_at_ms: Some(now),
-            completed_at: capture_learning_time(now)?,
+            completed_at: LearningClock::capture(now).map_err(|error| error.to_string())?,
             source: RecordingSource::Learner,
             context: None,
             activity: LearningEventKind::StudySet(set),
         };
         let evidence = event.encode().map_err(|error| error.to_string())?;
-        commit_learning_event(database, document, &event.id.0, &evidence).await?;
+        repository
+            .commit(&event.id.0, &evidence)
+            .await
+            .map_err(|error| error.to_string())?;
     }
 
-    read(database, document).await
+    read(database).await
 }

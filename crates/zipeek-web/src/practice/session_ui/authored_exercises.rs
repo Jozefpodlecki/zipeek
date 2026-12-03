@@ -23,7 +23,7 @@ pub enum AuthoredExerciseMode {
 #[derive(Properties, PartialEq)]
 pub struct AuthoredExerciseProps {
     pub mode: AuthoredExerciseMode,
-    pub(crate) options: crate::practice::options::AuthoredOptions,
+    pub options: crate::practice::options::AuthoredOptions,
     pub seed: u64,
     pub on_completed: Callback<()>,
     #[prop_or_default]

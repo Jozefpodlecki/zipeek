@@ -22,7 +22,7 @@ impl Theme {
         self == Self::Dark
     }
 
-    pub(crate) fn load(preferences: &PreferencesService) -> Self {
+    pub fn load(preferences: &PreferencesService) -> Self {
         if preferences.read().dark {
             Self::Dark
         } else {
@@ -38,7 +38,7 @@ pub struct ThemeManager {
 }
 
 impl ThemeManager {
-    pub(crate) fn new(browser_document: BrowserDocument, preferences: PreferencesService) -> Self {
+    pub fn new(browser_document: BrowserDocument, preferences: PreferencesService) -> Self {
         Self {
             browser_document,
             preferences,
@@ -49,7 +49,7 @@ impl ThemeManager {
         &self.browser_document
     }
 
-    pub(crate) fn preferences(&self) -> &PreferencesService {
+    pub fn preferences(&self) -> &PreferencesService {
         &self.preferences
     }
 
@@ -76,7 +76,7 @@ impl ThemeManager {
 pub struct ThemeCommands(Callback<()>);
 
 impl ThemeCommands {
-    pub(crate) fn new(toggle: Callback<()>) -> Self {
+    pub fn new(toggle: Callback<()>) -> Self {
         Self(toggle)
     }
 

@@ -11,7 +11,7 @@ mod model;
 mod transitions;
 mod validation;
 
-pub(crate) const SESSION_KEY_PREFIX: &str = "zipeek.practice.session.v1.";
+pub const SESSION_KEY_PREFIX: &str = "zipeek.practice.session.v1.";
 const MAX_STORED_SESSION_BYTES: usize = 4 * 1024 * 1024;
 
 pub(super) fn session_storage_key(id: &str) -> Result<String, PracticeSessionError> {
@@ -21,10 +21,10 @@ pub(super) fn session_storage_key(id: &str) -> Result<String, PracticeSessionErr
     Ok(format!("{SESSION_KEY_PREFIX}{id}"))
 }
 
-pub(crate) use assessment::{
+pub use assessment::{
     AssessmentCapability, AssessmentEvidence, ExerciseAssessment, ExerciseOutcome, ExerciseVerdict,
 };
-pub(crate) use model::{
+pub use model::{
     ExerciseConfiguration, ExerciseReadiness, PracticeSession, PracticeSessionError, PracticeStep,
     SessionMode,
 };
@@ -166,6 +166,6 @@ mod codec;
 pub mod inventory;
 mod persistence;
 
-pub(crate) use persistence::PracticeSessionStore;
+pub use persistence::PracticeSessionStore;
 
 

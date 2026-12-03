@@ -12,13 +12,13 @@ use mode::PracticeSummaryMode;
 use profile::PracticeSummaryProfile;
 use review::PracticeSummaryReview;
 
-pub(crate) use launch::LaunchProps;
-pub(crate) use mode::ModeProps;
-pub(crate) use profile::ProfileProps;
-pub(crate) use review::ReviewProps;
+pub use launch::LaunchProps;
+pub use mode::ModeProps;
+pub use profile::ProfileProps;
+pub use review::ReviewProps;
 
 #[derive(Properties, Clone, PartialEq)]
-pub(crate) struct PracticeSetupSummaryProps {
+pub struct PracticeSetupSummaryProps {
     pub launch: LaunchProps,
     pub review: ReviewProps,
     pub mode: ModeProps,
@@ -26,7 +26,7 @@ pub(crate) struct PracticeSetupSummaryProps {
 }
 
 #[function_component(PracticeSetupSummary)]
-pub(crate) fn summary(props: &PracticeSetupSummaryProps) -> Html {
+pub fn summary(props: &PracticeSetupSummaryProps) -> Html {
     html! {
         <section
             role="tabpanel"

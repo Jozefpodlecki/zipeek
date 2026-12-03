@@ -4,12 +4,11 @@ use js_sys::Array;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use wasm_bindgen::JsValue;
-use web_sys::Document;
 
 use super::DbError;
 use super::error::js_error;
 use super::personal_history::HistoryLock;
-use super::personal_storage::{PersonalDatabase, finish_session};
+use super::personal_storage::PersonalDatabase;
 use super::rows::table_rows;
 
 const MAX_BATCH_EVENTS: usize = 256;
@@ -29,15 +28,15 @@ struct TableName {
 
 #[derive(Clone)]
 pub struct PersonalRecognitionHistory {
-    document: Document,
+    database: PersonalDatabase,
     lock: HistoryLock,
 }
 
 impl PersonalRecognitionHistory {
-    pub fn new(document: Document) -> Self {
+    pub fn new(database: PersonalDatabase) -> Self {
         Self {
-            lock: HistoryLock::new(document.clone()),
-            document,
+            lock: HistoryLock::new(database.document().clone()),
+            database,
         }
     }
 
@@ -46,20 +45,20 @@ impl PersonalRecognitionHistory {
         if entries.is_empty() {
             return Ok(());
         }
-        let document = self.document.clone();
+        let database = self.database.clone();
         let entries = entries.to_vec();
         self.lock
             .run("Committing recognition evidence", move || async move {
-                append_locked(&document, &entries).await
+                append_locked(&database, &entries).await
             })
             .await
     }
 
     pub async fn read_all(&self) -> Result<Vec<RecognitionRecord>, DbError> {
-        let document = self.document.clone();
+        let database = self.database.clone();
         self.lock
             .run("Reading recognition evidence", move || async move {
-                read_locked(&document).await
+                read_locked(&database).await
             })
             .await
     }
@@ -101,21 +100,21 @@ async fn recognition_rows(
     Ok(rows)
 }
 
-async fn read_locked(document: &Document) -> Result<Vec<RecognitionRecord>, DbError> {
-    let (_, session) = PersonalDatabase::open(document).await?;
-    let result = recognition_rows(&session.connection).await;
-    finish_session(session, result).await
+async fn read_locked(database: &PersonalDatabase) -> Result<Vec<RecognitionRecord>, DbError> {
+    let session = database.connect().await?;
+    let result = recognition_rows(session.connection()).await;
+    session.finish(result).await
 }
 
-async fn append_locked(document: &Document, entries: &[RecognitionRecord]) -> Result<(), DbError> {
-    let (database, mut session) = PersonalDatabase::open(document).await?;
+async fn append_locked(database: &PersonalDatabase, entries: &[RecognitionRecord]) -> Result<(), DbError> {
+    let mut session = database.connect().await?;
     let written = async {
         session
-            .connection
+            .connection()
             .query(CREATE_TABLE)
             .await
             .map_err(|error| js_error("Creating recognition evidence table", error))?;
-        let mut transaction = session.connection.begin_transaction().await?;
+        let mut transaction = session.begin_transaction().await?;
         let operation = async {
             for entry in entries {
                     let params = Array::new();
@@ -133,14 +132,14 @@ async fn append_locked(document: &Document, entries: &[RecognitionRecord]) -> Re
         .await;
         transaction.complete(operation).await?;
         session
-            .connection
+            .connection()
             .query("CHECKPOINT")
             .await
             .map_err(|error| js_error("Checkpointing recognition evidence", error))?;
         Ok::<(), DbError>(())
     }
     .await;
-    finish_session(session, written).await?;
+    session.finish(written).await?;
 
     let reopened = database.connect().await?;
     let verified = async {
@@ -148,7 +147,7 @@ async fn append_locked(document: &Document, entries: &[RecognitionRecord]) -> Re
         for entry in entries {
             let params = Array::new();
             params.push(&JsValue::from_str(&entry.attempt_id));
-            let result = reopened.connection.execute_prepared(
+            let result = reopened.connection().execute_prepared(
                 VERIFY_EVIDENCE,
                 &params,
                 "Verifying recognition evidence",
@@ -161,7 +160,7 @@ async fn append_locked(document: &Document, entries: &[RecognitionRecord]) -> Re
         verify_readback(entries, &stored)
     }
     .await;
-    finish_session(reopened, verified).await
+    reopened.finish(verified).await
 }
 
 fn verify_readback(

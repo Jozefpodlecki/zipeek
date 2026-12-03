@@ -1,5 +1,4 @@
-use crate::platform::browser::use_browser_document;
-use crate::platform::service_hooks::use_native_database;
+use crate::platform::service_hooks::use_database_service;
 use super::super::{records::SectionPayload, source::RecordedStatisticsSource};
 use super::state::DashboardState;
 use crate::simulator::TaskPhase;
@@ -16,15 +15,11 @@ pub enum LoadState {
 
 #[hook]
 pub fn use_statistics(query: DashboardState, revision: u64, phase: Option<TaskPhase>) -> LoadState {
-    let cap_document = use_browser_document();
-    let cap_native_database = use_native_database();
+    let cap_database_service = use_database_service();
     let snapshot = use_state(|| None::<(DashboardState, u64, Option<TaskPhase>, LoadState)>);
     {
         let snapshot = snapshot.clone();
-        let source = RecordedStatisticsSource {
-            database: cap_native_database.clone(),
-            document: cap_document,
-        };
+        let source = RecordedStatisticsSource::new(cap_database_service.clone());
         use_effect_with(
             (query.clone(), revision, phase),
             move |(query, revision, phase)| {

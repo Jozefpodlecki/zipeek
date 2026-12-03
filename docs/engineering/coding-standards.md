@@ -25,13 +25,23 @@ testing strategy in [testing/TESTING.md](../testing-quality/acceptance/testing.m
 
 - Use `mod.rs` as the module root whenever a Rust module has a directory of submodules. Do not pair `name.rs` with `name/` for the same module. Standalone leaf modules remain `name.rs`; crate entry points (`lib.rs` and `main.rs`), Cargo binary roots under `src/bin/`, and data-only directories are not directory module roots.
 
-Prefer ordinary `pub` for exported items throughout the workspace. Keep local implementation details private, and group web code by functional domain. Expose deliberate feature interfaces through explicit exports from the domain root; avoid public implementation submodules. Capability hooks belong to their owning domains. Multi-step workflows should use a focused controller and typed errors rather than long procedural callbacks. The web crate must not contain unit tests or test-only module wiring; frontend behavior belongs in `zipeek-e2e`. Do not use ancestor-scoped `pub(in ...)` declarations. Extract lengthy class expressions and callbacks into local bindings before Yew markup. Use `use_scroller()` for ID-based document scrolling in components.
+Prefer ordinary `pub` for intentional exports throughout the workspace. Do not use `pub(crate)` merely to mark an internal feature interface. The web crate root exports only its startup entry point; private feature modules may re-export their intentional interfaces with ordinary `pub`. Keep local implementation details private, and group web code by functional domain. Expose deliberate feature interfaces through explicit exports from the domain root; avoid public implementation submodules. Capability hooks belong to their owning domains. Multi-step workflows should use a focused controller and typed errors rather than long procedural callbacks. The web crate must not contain unit tests or test-only module wiring; frontend behavior belongs in `zipeek-e2e`. Do not use ancestor-scoped `pub(in ...)` declarations. Extract lengthy class expressions and callbacks into local bindings before Yew markup. Use `use_scroller()` for document scrolling in components, including returning to the top. Domain-owned hooks construct controllers from their dependencies. Contexts expose named query and command methods, not their reducer handles or callback fields. Use a single reducer for coupled workflow transitions. Provide a named domain-owned hook for required contexts (for example, `use_notification_service()`); the hook checks the provider invariant once. Keep intentionally optional contexts optional. Extract meaningful view components from large rendering expressions. For DOM types guaranteed by the event registration or the component markup, prefer the appropriate unchecked cast; validate uncertain event targets and external data.
+
+### Database and browser interfaces
+
+- Domain repositories own SQL statements, parameter construction, typed result decoding and query intent. Keep substantial SQL in private, readable `sql.rs` modules, bind untrusted values, and interpolate only controlled identifiers or placeholders. The common database adapter owns execution and shared row projection, not feature workflows.
+- Prefer enums for closed vocabularies such as lexical relationship kinds, and associated methods for intrinsic presentation mappings such as notification icons. Keep error source chains intact until the presentation boundary.
+- Prefer typed `web-sys` bindings to reflective property and method access when the pinned dependency supports the interface. Enable only the necessary features; do not upgrade the dependency incidentally. Use the performance-clock hook for elapsed UI time, not wall-clock timestamps.
+
+### Dependency declarations
+
+For dependencies with substantial feature lists, use a dedicated dependency table such as `[dependencies.web-sys]` or the corresponding target-specific table. Keep feature arrays readable. Formatting changes must preserve the parsed dependency configuration and lockfile.
 
 ### Formatting and lints
 
 - `cargo fmt --all` - mandatory, no exceptions.
 - Clippy checks deny warnings; use affected packages/targets during routine
-  work and workspace/all-targets for full regression under AGENTS §6. Avoid `#[allow(...)]` without an approved technical reason. Do not add code comments. Prefer resolving the lint through code changes.
+  work and workspace/all-targets for full regression under the testing and acceptance contract. Avoid `#[allow(...)]` without an approved technical reason. Do not add code comments. Prefer resolving the lint through code changes.
 - Edition 2024, Rust 1.97.1 (see `rust-toolchain.toml`).
 
 ### Readability of expressions and match arms
@@ -62,7 +72,7 @@ Prefer ordinary `pub` for exported items throughout the workspace. Keep local im
   used in implementation logic. For example, use `BTreeSet` after importing
   `std::collections::BTreeSet`, call an imported
   `supports_resumable_session_host`, and prefer `DashboardPreset::Activity` or
-  `DatabaseBackend::Browser` after importing the enum instead of repeating
+  `RuntimeKind::Browser` after importing the enum instead of repeating
   fully qualified application paths. Preserve qualification to avoid ambiguity.
 - Namespace-oriented APIs such as `serde_json::from_str` and
   `serde_json::to_string` are intentional qualified calls and are excluded
@@ -82,8 +92,7 @@ Prefer ordinary `pub` for exported items throughout the workspace. Keep local im
   construction should use a `pub(super)` constructor, not a public inner field.
 - Keep source tests aligned with extracted module files; never weaken runtime
   assertions just to satisfy a source-layout assertion.
-- Preserve single-field tuple structs for opaque ownership wrappers where
-  they express the abstraction clearly, such as `MicrophoneRecorder(Rc<RefCell<State>>)`.
+- A single-field tuple struct is appropriate for an opaque wrapper, service or repository where the inner type is self-explanatory. Keep the field private and provide associated methods, for example `LearningHistoryRepository(DatabaseService)` or `MicrophoneRecorder(Rc<RefCell<State>>)`. Do not require a named field for a one-field wrapper.
 - When moving code to submodules, preserve public imports, existing behaviors,
   and test coverage. Source assertions must follow the actual module graph,
   rather than forcing code back into a large parent file.
@@ -398,3 +407,13 @@ in the relevant `docs/` file.
 
 - The repository root has no `scripts/` directory. Do not add Node.js or Python workflow wrappers; implement native orchestration in `zipeek-cli`, use Rust tests for regression coverage, and declare build prerequisites in `Makefile.toml`.
 - The source archive pack/unpack tasks invoke the existing CLI binary and must not silently spawn Cargo. Browser vendor source files within `crates/zipeek-web/scripts/` remain distinct frontend build inputs.
+
+## Additional implementation contracts
+
+- Select the WASM target in build commands, not through architecture guards in the web crate. Exclude the browser-only web crate from native workspace checks. Do not recreate native test hierarchies or test-only dependencies in `zipeek-web`; meaningful frontend behavior belongs in `zipeek-e2e`, with substantial JavaScript in browser probe fixtures. Pure algorithms retain tests in their owning non-web crates.
+- Do not add crate-wide warning suppressions. Define callbacks outside complex HTML attributes, prefer typed actions over DOM data round trips, and use `yew_icons` for application chrome.
+- Preserve the Tailwind design system, responsive presentation, accessible controls, keyboard and focus behavior, and explicit loading, empty, failure and retry states. Avoid unrelated redesigns.
+- Manage async ownership, cancellation, listener cleanup and stale responses explicitly. Deferring synchronous CPU work does not make it nonblocking.
+- Do not add code comments; express intent in naming, types and module boundaries, and keep rationale in documentation. Avoid em dashes and long dash typography in code, UI, documentation and replies.
+- Select database runtime once in `ServiceFactory`. Inject database capabilities and the shared personal database factory, separate initialization from session acquisition, and preserve connection cleanup and persistence verification. Capability availability is not recording consent. Dictionary transport retains verified assets and typed HTTP and gzip boundaries.
+- Preserve typed errors across domain operations. `LearningClock::capture(utc_ms)` acquires browser-local timezone information without adding browser dependencies to the pedagogy model. The learning-history repository owns database requests and typed decoding; cross-domain progress reset preserves its window/session guards.

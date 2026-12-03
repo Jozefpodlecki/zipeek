@@ -1,4 +1,4 @@
-use crate::platform::service_hooks::use_native_database;
+use crate::platform::service_hooks::use_database_service;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -15,7 +15,7 @@ enum NativeStorageState {
 
 #[function_component(NativeStorageInspector)]
 pub(super) fn native_storage_inspector() -> Html {
-    let native_database = use_native_database();
+    let native_database = use_database_service();
     let state = use_state(|| NativeStorageState::Loading);
     let action_error = use_state(|| None::<String>);
     let request_generation = use_mut_ref(|| 0_u64);

@@ -9,14 +9,14 @@ mod vocabulary;
 
 use super::GeneratedInstance;
 use crate::practice::session_ui::vocabulary_exercises::load_words;
-pub(crate) use error::{GenerationError, GenerationFailure};
+pub use error::{GenerationError, GenerationFailure};
 use error::GenerationTrace;
 use request::GenerationKind;
 use vocabulary::sentence_vocabulary;
 
-pub(crate) use request::{GenerationRequest, GenerationServices};
+pub use request::{GenerationRequest, GenerationServices};
 
-pub(crate) async fn prepare(
+pub async fn prepare(
     request: GenerationRequest<'_>,
     services: GenerationServices<'_>,
 ) -> Result<String, GenerationError> {

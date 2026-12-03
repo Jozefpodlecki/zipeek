@@ -77,7 +77,7 @@ impl Preset {
     }
 }
 
-pub(crate) fn background_source(preset: Preset, current: &str) -> Option<String> {
+pub fn background_source(preset: Preset, current: &str) -> Option<String> {
     if preset == Preset::Lavender && current.starts_with("data:image/webp;base64,") {
         return None;
     }
@@ -86,7 +86,7 @@ pub(crate) fn background_source(preset: Preset, current: &str) -> Option<String>
     (source != current).then_some(source)
 }
 
-pub(crate) fn update_background(document: &Document, preset: Preset) {
+pub fn update_background(document: &Document, preset: Preset) {
     let Some(image) = document.get_element_by_id("app-background") else {
         return;
     };
@@ -130,26 +130,26 @@ impl Density {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct AppearanceSettings {
-    pub(crate) preset: Preset,
-    pub(crate) density: Density,
-    pub(crate) font: HanziFont,
-    pub(crate) character_size: CharacterSize,
+pub struct AppearanceSettings {
+    pub preset: Preset,
+    pub density: Density,
+    pub font: HanziFont,
+    pub character_size: CharacterSize,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct AppearanceManager(BrowserDocument);
+pub struct AppearanceManager(BrowserDocument);
 
 impl AppearanceManager {
-    pub(crate) fn new(document: BrowserDocument) -> Self {
+    pub fn new(document: BrowserDocument) -> Self {
         Self(document)
     }
 
-    pub(crate) fn browser_document(&self) -> &BrowserDocument {
+    pub fn browser_document(&self) -> &BrowserDocument {
         &self.0
     }
 
-    pub(crate) fn apply(&self, settings: &AppearanceSettings) -> Result<(), BrowserDocumentError> {
+    pub fn apply(&self, settings: &AppearanceSettings) -> Result<(), BrowserDocumentError> {
         self.0.set_root_attribute("data-hanzi-font", settings.font.key)?;
         self.0.set_root_attribute("data-character-size", settings.character_size.key())?;
         self.apply_palette(settings.preset, settings.density)?;
@@ -157,7 +157,7 @@ impl AppearanceManager {
         self.0.set_root_attribute("data-appearance-ready", "true")
     }
 
-    pub(crate) fn apply_palette(
+    pub fn apply_palette(
         &self,
         preset: Preset,
         density: Density,
@@ -178,7 +178,7 @@ pub struct Appearance {
 }
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct AppearanceProviderProps {
+pub struct AppearanceProviderProps {
     pub preferences: PreferencesService,
     pub manager: AppearanceManager,
     pub children: Children,

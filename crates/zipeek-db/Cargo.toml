@@ -42,5 +42,31 @@ wasm-bindgen = { workspace = true, optional = true }
 wasm-bindgen-futures = { workspace = true, optional = true }
 js-sys = { workspace = true , optional = true }
 serde-wasm-bindgen = { workspace = true , optional = true }
-web-sys = { workspace = true, optional = true, features = ["Window", "Document", "Url", "Worker", "Request", "RequestInit", "RequestCache", "AbortSignal", "Blob", "ReadableStream", "Response", "Crypto", "SubtleCrypto"] }
 
+
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+workspace = true
+optional = true
+features = [
+    "Window",
+    "Document",
+    "Node",
+    "Url",
+    "Worker",
+    "Request",
+    "RequestInit",
+    "RequestCache",
+    "AbortSignal",
+    "Blob",
+    "ReadableStream",
+    "Response",
+    "Crypto",
+    "SubtleCrypto",
+    "Navigator",
+    "StorageManager",
+    "FileSystemDirectoryHandle",
+    "FileSystemFileHandle",
+    "FileSystemHandle",
+    "File",
+]

@@ -1,5 +1,5 @@
 use crate::platform::browser::use_browser_document;
-use crate::platform::service_hooks::use_native_database;
+use crate::platform::service_hooks::use_database_service;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::platform::database::context::DatabaseCommands;
@@ -69,7 +69,7 @@ pub struct DatabaseProviderProps {
 #[function_component(DatabaseProvider)]
 pub fn database_provider(props: &DatabaseProviderProps) -> Html {
     let cap_document = use_browser_document();
-    let cap_native_database = use_native_database();
+    let cap_database_service = use_database_service();
     let state = use_reducer_eq(DatabaseState::default);
     let owner = use_mut_ref(DatabaseOwner::default);
     let retry = {
@@ -83,7 +83,7 @@ pub fn database_provider(props: &DatabaseProviderProps) -> Html {
         let owner = owner.clone();
         let dispatch = state.dispatcher();
         let document = cap_document.clone();
-        let services = cap_native_database.clone();
+        let services = cap_database_service.clone();
         use_effect_with(state.request, move |request| {
             let request = *request;
             let pending = owner.clone();

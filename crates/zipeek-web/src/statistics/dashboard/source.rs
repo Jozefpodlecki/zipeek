@@ -1,9 +1,8 @@
 use super::view::state::{DashboardState, DashboardTab, EvidenceView};
 pub use super::records::*;
-use crate::statistics::learning_history;
+use crate::statistics::LearningHistoryRepository;
 use chrono::{Duration, Utc};
 use serde::de::DeserializeOwned;
-use web_sys::Document;
 use zipeek_db::{
     contracts::HistoryRow,
     learning::queries::{LearningQuery, PAGE_SIZE, ReportingPeriod},
@@ -12,21 +11,18 @@ use zipeek_pedagogy::learning::{LearningEvent, LearningEventKind};
 use zipeek_services::database::DatabaseService;
 
 #[derive(Clone)]
-pub struct RecordedStatisticsSource {
-    pub database: DatabaseService,
-    pub document: Document,
-}
+pub struct RecordedStatisticsSource(LearningHistoryRepository);
 
 impl RecordedStatisticsSource {
+    pub fn new(database: DatabaseService) -> Self {
+        Self(LearningHistoryRepository::new(database))
+    }
+
     async fn query<T: DeserializeOwned>(&self, query: LearningQuery) -> Result<Vec<T>, String> {
-        learning_history::query(&self.database, &self.document, query)
-            .await?
-            .into_iter()
-            .map(|row| {
-                serde_json::from_value(row)
-                    .map_err(|error| format!("Invalid statistics response: {error}"))
-            })
-            .collect()
+        self.0
+            .query_rows(query)
+            .await
+            .map_err(|error| error.to_string())
     }
 
     async fn has_next<T: DeserializeOwned>(

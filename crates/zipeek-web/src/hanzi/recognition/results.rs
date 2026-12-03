@@ -1,4 +1,3 @@
-use crate::word_sets::find;
 use js_sys::encode_uri_component;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -82,21 +81,10 @@ fn candidate_row(props: &CandidateProps) -> Html {
 #[function_component(RecognitionResults)]
 pub(super) fn recognition_results(props: &RecognitionResultsProps) -> Html {
     let sets = use_word_sets();
-    let selected_set = sets
-        .state
-        .target
-        .as_ref()
-        .and_then(|target| {
-            sets.state
-                .sets
-                .as_ref()
-                .ok()
-                .and_then(|items| find(items, target))
-        })
-        .cloned();
+    let selected_set = sets.selected_set().cloned();
     let on_add_word = {
         let sets = sets.clone();
-        Callback::from(move |id: i32| sets.execute.emit(WordSetsCommand::Toggle(id)))
+        Callback::from(move |id: i32| sets.emit(WordSetsCommand::Toggle(id)))
     };
     html! {
         <section ref={props.panel_ref.clone()} class="flex min-w-0 min-h-0 flex-col scroll-mt-4 rounded-2xl border border-line bg-surface p-3 shadow-sm lg:h-full lg:max-h-[calc(100dvh-10rem)]" aria-label="Recognition candidates" aria-busy={props.busy.to_string()} data-recognition-results="">

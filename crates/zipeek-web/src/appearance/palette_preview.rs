@@ -3,14 +3,14 @@ use yew::prelude::*;
 use crate::appearance::manager::Preset;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct PalettePreviewProps {
+pub struct PalettePreviewProps {
     pub palette: Preset,
     #[prop_or_default]
     pub detailed: bool,
 }
 
 #[function_component(PalettePreview)]
-pub(crate) fn palette_preview(props: &PalettePreviewProps) -> Html {
+pub fn palette_preview(props: &PalettePreviewProps) -> Html {
     let swatch_class = if props.detailed {
         "h-5 w-5 flex-none rounded-full border border-[var(--border)]"
     } else {

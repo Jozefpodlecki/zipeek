@@ -1,109 +1,122 @@
-﻿use crate::platform::browser::{await_js, js_call, js_property};
+use serde::de::DeserializeOwned;
 use serde_json::Value;
-use web_sys::Document;
-use zipeek_db::{contracts::HistoryRow, learning::queries::LearningQuery, wasm::PersonalLearningHistory, PracticeOutcomeSummary};
-use zipeek_pedagogy::learning::LearningEvent;
-use zipeek_services::database::DatabaseService;
-use crate::platform::database::queries::backend;
-use crate::platform::database::queries::backend::DatabaseBackend;
+use thiserror::Error;
+use zipeek_db::{
+    EvidenceError, PracticeOutcomeSummary,
+    contracts::HistoryRow,
+    learning::queries::LearningQuery,
+};
+use zipeek_pedagogy::learning::{LearningEvent, RecordingError};
+use zipeek_services::{ServiceError, database::DatabaseService};
 
-pub async fn commit(database: &DatabaseService, document: &Document, id: &str,evidence: &str) -> Result<(), String> {
-    let event = LearningEvent::decode(evidence).map_err(|error| error.to_string())?;
-    if event.id.0 != id { return Err("Mismatched learning event identity".into()); }
-    if backend::selected()? == DatabaseBackend::Native {
-        database.commit_history(id,evidence).await.map_err(|error| error.to_string())
-    } else {
-        PersonalLearningHistory::new(document.clone()).commit(id,evidence).await.map_err(|error| error.to_string())
-    }
+use crate::practice::PracticeSessionError;
+
+#[derive(Debug, Error)]
+pub enum LearningHistoryError {
+    #[error(transparent)]
+    Database(#[from] ServiceError),
+    #[error(transparent)]
+    Recording(#[from] RecordingError),
+    #[error(transparent)]
+    Decode(#[from] serde_json::Error),
+    #[error(transparent)]
+    Evidence(#[from] EvidenceError),
+    #[error("Invalid learning query: {0}")]
+    Query(String),
+    #[error("Mismatched learning event identity")]
+    IdentityMismatch,
+    #[error("Empty evidence page")]
+    EmptyPage,
+    #[error("Invalid saved session count")]
+    InvalidCount,
+    #[error("Cannot inspect saved Practice sessions: {0}")]
+    Session(#[source] PracticeSessionError),
+    #[error("Finish or discard saved Practice sessions before wiping learning progress")]
+    SavedSessions,
+    #[error("{0}")]
+    WindowCheck(String),
+    #[error("Database progress was cleared, but local cleanup was incomplete. Retry the wipe. {observations} {courses}")]
+    LocalCleanup { observations: String, courses: String },
 }
 
-pub async fn query(database: &DatabaseService,document: &Document,query: LearningQuery) -> Result<Vec<Value>,String> {
-    query.plan()?;
-    if backend::selected()? == DatabaseBackend::Native {
-        database.learning_query(query).await.map_err(|error| error.to_string())
-    } else {
-        PersonalLearningHistory::new(document.clone()).query(query).await.map_err(|error| error.to_string())
-    }
-}
+#[derive(Clone)]
+pub struct LearningHistoryRepository(DatabaseService);
 
-pub async fn recorded_rows(database: &DatabaseService,document: &Document) -> Result<Vec<HistoryRow>,String> {
-    let mut result = Vec::new();
-    let mut before = None;
-    loop {
-        let values = query(database,document,LearningQuery::Evidence { before: before.clone() }).await?;
-        if values.is_empty() { break; }
-        let page = values.into_iter().map(serde_json::from_value::<HistoryRow>).collect::<Result<Vec<_>,_>>().map_err(|error| error.to_string())?;
-        let last = page.last().ok_or("Empty evidence page")?;
-        let event = LearningEvent::decode(&last.evidence).map_err(|error| error.to_string())?;
-        before = Some((event.completed_at.utc_ms,event.id.0));
-        result.extend(page);
+impl LearningHistoryRepository {
+    pub fn new(database: DatabaseService) -> Self {
+        Self(database)
     }
-    Ok(result)
-}
 
-pub async fn summary(database: &DatabaseService,document: &Document) -> Result<PracticeOutcomeSummary,String> {
-    let rows = recorded_rows(database,document).await?;
-    PracticeOutcomeSummary::from_evidence_rows(rows.iter().map(|row| (row.session_id.as_str(),row.evidence.as_str()))).map_err(|error| error.to_string())
-}
+    pub async fn commit(&self, id: &str, evidence: &str) -> Result<(), LearningHistoryError> {
+        let event = LearningEvent::decode(evidence)?;
+        if event.id.0 != id {
+            return Err(LearningHistoryError::IdentityMismatch);
+        }
+        self.0.commit_history(id, evidence).await?;
+        Ok(())
+    }
 
-pub async fn count(database: &DatabaseService,document: &Document) -> Result<u64,String> {
-    let rows = query(database,document,LearningQuery::Overview { period: Default::default() }).await?;
-    rows.first().and_then(|row| row["sessions"].as_u64()).ok_or_else(|| "Invalid saved session count".into())
-}
+    pub async fn query(&self, query: LearningQuery) -> Result<Vec<Value>, LearningHistoryError> {
+        query.plan().map_err(LearningHistoryError::Query)?;
+        Ok(self.0.learning_query(query).await?)
+    }
 
-pub async fn erase(database: &DatabaseService,document: &Document) -> Result<(),String> {
-    if backend::selected()? == DatabaseBackend::Native {
-        database.erase_history().await.map_err(|error| error.to_string())
-    } else {
-        PersonalLearningHistory::new(document.clone()).erase().await.map_err(|error| error.to_string())
+    pub async fn query_rows<T: DeserializeOwned>(
+        &self,
+        query: LearningQuery,
+    ) -> Result<Vec<T>, LearningHistoryError> {
+        self.query(query)
+            .await?
+            .into_iter()
+            .map(|row| serde_json::from_value(row).map_err(LearningHistoryError::from))
+            .collect()
     }
-}
 
+    pub async fn erase_progress(&self) -> Result<(), LearningHistoryError> {
+        self.0.erase_learning_progress().await?;
+        Ok(())
+    }
 
-pub(crate) async fn wipe_progress(
-    database: &DatabaseService,
-    document: &Document,
-    window: &web_sys::Window,
-    storage: &web_sys::Storage,
-    sessions: &crate::practice::PracticeSessionStore,
-    notifications: &crate::shared::notifications::Notifications,
-) -> Result<(), String> {
-    let inventory = sessions.recoverable_sessions()
-        .map_err(|error| format!("Cannot inspect saved Practice sessions: {error:?}"))?;
-    if !inventory.sessions.is_empty() || inventory.invalid_records != 0 {
-        return Err("Finish or discard saved Practice sessions before wiping learning progress".into());
+    pub async fn recorded_rows(&self) -> Result<Vec<HistoryRow>, LearningHistoryError> {
+        let mut result = Vec::new();
+        let mut before = None;
+        loop {
+            let page = self
+                .query_rows::<HistoryRow>(LearningQuery::Evidence {
+                    before: before.clone(),
+                })
+                .await?;
+            if page.is_empty() {
+                break;
+            }
+            let last = page.last().ok_or(LearningHistoryError::EmptyPage)?;
+            let event = LearningEvent::decode(&last.evidence)?;
+            before = Some((event.completed_at.utc_ms, event.id.0));
+            result.extend(page);
+        }
+        Ok(result)
     }
-    ensure_no_other_app_window(window).await?;
-    if backend::selected()? == DatabaseBackend::Native {
-        database.erase_learning_progress().await.map_err(|error| error.to_string())?;
-    } else {
-        PersonalLearningHistory::new(document.clone()).erase_progress().await.map_err(|error| error.to_string())?;
-    }
-    let observations = crate::practice::erase_observations(storage);
-    let courses = crate::courses::CourseProgressStore::new(storage.clone()).clear();
-    notifications.publish();
-    match (observations, courses) {
-        (Ok(()), Ok(())) => Ok(()),
-        (observations, courses) => Err(format!(
-            "Database progress was cleared, but local cleanup was incomplete. Retry the wipe. {} {}",
-            observations.err().unwrap_or_default(), courses.err().unwrap_or_default()
-        )),
-    }
-}
 
-async fn ensure_no_other_app_window(window: &web_sys::Window) -> Result<(), String> {
-    use js_sys::Array;
-    let locks = js_property(window.navigator().as_ref(), "locks")?;
-    if !locks.is_object() {
-        return Err("This browser cannot check for other Zipeek windows".into());
+    pub async fn summary(&self) -> Result<PracticeOutcomeSummary, LearningHistoryError> {
+        let rows = self.recorded_rows().await?;
+        Ok(PracticeOutcomeSummary::from_evidence_rows(
+            rows.iter().map(|row| (row.session_id.as_str(), row.evidence.as_str())),
+        )?)
     }
-    let snapshot = await_js(js_call(&locks, "query", &[])?).await?;
-    let held = Array::from(&js_property(&snapshot, "held")?);
-    let app_sessions = held.iter().filter(|lock| {
-        js_property(lock, "name").ok().and_then(|name| name.as_string()).as_deref() == Some("zipeek-app-storage-session")
-    }).count();
-    if app_sessions != 1 {
-        return Err("Close other Zipeek tabs or windows before wiping learning progress".into());
+
+    pub async fn count(&self) -> Result<u64, LearningHistoryError> {
+        let rows = self
+            .query(LearningQuery::Overview {
+                period: Default::default(),
+            })
+            .await?;
+        rows.first()
+            .and_then(|row| row["sessions"].as_u64())
+            .ok_or(LearningHistoryError::InvalidCount)
     }
-    Ok(())
+
+    pub async fn erase(&self) -> Result<(), LearningHistoryError> {
+        self.0.erase_history().await?;
+        Ok(())
+    }
 }

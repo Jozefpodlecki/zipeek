@@ -48,7 +48,7 @@ impl LearningTab {
 }
 
 #[function_component(LearningSettings)]
-pub(crate) fn learning_settings() -> Html {
+pub fn learning_settings() -> Html {
     let cap_notifications = use_notification_bus();
     let cap_preferences = use_preferences_service();
     let tab = use_state_eq(|| LearningTab::General);

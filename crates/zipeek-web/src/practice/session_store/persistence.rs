@@ -18,7 +18,7 @@ use super::{
 use web_sys::Storage;
 
 #[derive(Clone)]
-pub(crate) struct PracticeSessionStore {
+pub struct PracticeSessionStore {
     storage: Storage,
     notifications: Notifications,
 }

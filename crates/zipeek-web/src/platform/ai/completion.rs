@@ -5,7 +5,7 @@ use super::{AiRuntime, TranslationTask, native_ai};
 use zipeek_ai_client::{AiClient, ResponseFormat, StreamUpdate};
 
 impl AiRuntime {
-    pub(crate) async fn complete_sentence_exercise(
+    pub async fn complete_sentence_exercise(
         &self,
         endpoint: &str,
         model: &str,
@@ -53,7 +53,7 @@ impl AiRuntime {
             .map_err(|error| error.to_string())
     }
 
-    pub(crate) async fn complete(
+    pub async fn complete(
         &self,
         endpoint: &str,
         model: &str,
@@ -68,7 +68,7 @@ impl AiRuntime {
         self.native_or_web_complete(endpoint, model, messages).await
     }
 
-    pub(crate) async fn complete_exercise_json(
+    pub async fn complete_exercise_json(
         &self,
         endpoint: &str,
         model: &str,
@@ -113,7 +113,7 @@ impl AiRuntime {
         }
     }
 
-    pub(crate) async fn complete_recognition(
+    pub async fn complete_recognition(
         &self,
         endpoint: &str,
         model: &str,
@@ -144,7 +144,7 @@ impl AiRuntime {
             .map_err(|error| error.to_string())
     }
 
-    pub(crate) async fn complete_with_updates<F>(
+    pub async fn complete_with_updates<F>(
         &self,
         endpoint: &str,
         model: &str,
@@ -169,7 +169,7 @@ impl AiRuntime {
             .map_err(|error| error.to_string())
     }
 
-    pub(crate) async fn complete_translation_with_updates<F>(
+    pub async fn complete_translation_with_updates<F>(
         &self,
         endpoint: &str,
         model: &str,
@@ -223,7 +223,7 @@ impl AiRuntime {
         }
     }
 
-    pub(crate) async fn complete_with_progress<F>(
+    pub async fn complete_with_progress<F>(
         &self,
         endpoint: &str,
         model: &str,

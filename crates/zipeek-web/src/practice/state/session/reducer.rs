@@ -1,7 +1,7 @@
 use super::*;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct SessionState {
+pub struct SessionState {
     pub key: Option<SessionKey>,
     pub expected: Option<SessionKey>,
     pub active: ActiveRound,
@@ -10,7 +10,7 @@ pub(crate) struct SessionState {
     pub domain_session: Option<QuizSession>,
 }
 
-pub(crate) enum SessionAction {
+pub enum SessionAction {
     Ready(SessionKey, RoundContent, u64),
     McqSelect(SessionKey, usize),
     MatchSelect(SessionKey, u64, CardChoice),

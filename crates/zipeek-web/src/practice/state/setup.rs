@@ -8,13 +8,13 @@ use zipeek_core::{
 };
 
 #[derive(Clone, PartialEq)]
-pub(crate) struct SetupState {
+pub struct SetupState {
     pub level: HskLevel,
     pub fixed: bool,
     pub rounds: FixedRounds,
 }
 
-pub(crate) enum SetupAction {
+pub enum SetupAction {
     System(HskSystem),
     Level(HskLevel),
     SelectHsk(HskLevel),

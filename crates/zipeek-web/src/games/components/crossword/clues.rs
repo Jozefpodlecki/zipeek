@@ -4,14 +4,14 @@ use yew::prelude::*;
 use zipeek_exercises::crossword::Crossword;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct CrosswordCluesProps {
+pub struct CrosswordCluesProps {
     pub game: Crossword,
     pub active_clue: Option<u8>,
     pub on_activate: Callback<u8>,
 }
 
 #[function_component(CrosswordClues)]
-pub(crate) fn crossword_clues(props: &CrosswordCluesProps) -> Html {
+pub fn crossword_clues(props: &CrosswordCluesProps) -> Html {
     html! {
         <section
             class="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl border border-line bg-surface p-2 sm:p-3"

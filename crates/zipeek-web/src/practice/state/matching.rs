@@ -21,7 +21,7 @@ impl MatchKey {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Side {
+pub enum Side {
     Left,
     Right,
 }
@@ -52,7 +52,7 @@ impl MatchQuestion {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct WrongPair {
+pub struct WrongPair {
     pub first: CardChoice,
     pub second: CardChoice,
     pub serial: u64,

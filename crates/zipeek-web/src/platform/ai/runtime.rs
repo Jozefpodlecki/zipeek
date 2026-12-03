@@ -5,7 +5,7 @@ use zipeek_browser::ai_configuration::AiConfigurationStore;
 use zipeek_services::ai::AiService;
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct AiRuntime {
+pub struct AiRuntime {
     pub(super) capability: AiService,
     pub(super) store: AiConfigurationStore,
     pub(super) scene_json_debug: bool,
@@ -40,7 +40,7 @@ impl AiRuntime {
         self.scene_json_debug
     }
 
-    pub(crate) fn configuration(&self) -> AiConfiguration {
+    pub fn configuration(&self) -> AiConfiguration {
         let config = self.store.configuration();
         AiConfiguration {
             url: config.url,
@@ -49,20 +49,20 @@ impl AiRuntime {
         }
     }
 
-    pub(crate) fn external_configuration(&self) -> AiConfiguration {
+    pub fn external_configuration(&self) -> AiConfiguration {
         let config = self.store.external_configuration();
         AiConfiguration { url: config.url, model: config.model, key_present: config.key_present }
     }
 
-    pub(crate) fn save_external_endpoint(&self, endpoint: &zipeek_browser::ai_configuration::ExternalAiEndpoint) -> Result<(), String> {
+    pub fn save_external_endpoint(&self, endpoint: &zipeek_browser::ai_configuration::ExternalAiEndpoint) -> Result<(), String> {
         self.store.save_external_endpoint(endpoint)
     }
 
-    pub(crate) fn key_for_endpoint(&self, url: &str) -> String {
+    pub fn key_for_endpoint(&self, url: &str) -> String {
         self.store.key_for_endpoint(url)
     }
 
-    pub(crate) fn save_configuration(
+    pub fn save_configuration(
         &self,
         url: &str,
         model: &str,
@@ -76,11 +76,11 @@ impl AiRuntime {
         }
     }
 
-    pub(crate) fn clear_key(&self) {
+    pub fn clear_key(&self) {
         self.store.clear_key();
     }
 
-    pub(crate) fn api_key_for_request(&self) -> String {
+    pub fn api_key_for_request(&self) -> String {
         self.store.api_key_for_request()
     }
 }

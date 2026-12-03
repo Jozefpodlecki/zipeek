@@ -153,22 +153,22 @@ async fn remove_file(root: &JsValue, name: &str) -> Result<(), PersonalDataError
 const MAX_DIRECTORY_ENTRIES: usize = 500;
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct OpfsEntry {
-    pub(crate) name: String,
-    pub(crate) kind: String,
+pub struct OpfsEntry {
+    pub name: String,
+    pub kind: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct OpfsStore {
+pub struct OpfsStore {
     navigator: Navigator,
 }
 
 impl OpfsStore {
-    pub(crate) fn new(navigator: Navigator) -> Self {
+    pub fn new(navigator: Navigator) -> Self {
         Self { navigator }
     }
 
-    pub(crate) async fn list_root(&self) -> Result<(Vec<OpfsEntry>, bool), PersonalDataError> {
+    pub async fn list_root(&self) -> Result<(Vec<OpfsEntry>, bool), PersonalDataError> {
         let root = directory(&self.navigator).await?;
         let iterator = call(&root, "entries", &[])?;
         let mut entries = Vec::new();

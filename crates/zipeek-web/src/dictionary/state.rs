@@ -37,7 +37,7 @@ pub(super) struct BrowseState {
     pub word_set: String,
 }
 
-pub(crate) enum BrowseInput {
+pub(super) enum BrowseInput {
     QueryText(String),
     Field(String),
     Hsk(String),
@@ -52,7 +52,7 @@ pub(super) enum SearchMode {
     CurrentPage,
 }
 
-pub(crate) enum BrowseAction {
+pub(super) enum BrowseAction {
     SubmitSearch(SearchMode),
     OpenReference(String),
     Input(BrowseInput),
@@ -68,7 +68,7 @@ pub(crate) enum BrowseAction {
     Completed(u64, Result<BrowsePage, String>),
 }
 
-pub(crate) fn initial_dictionary_query(hash: &str) -> String {
+pub fn initial_dictionary_query(hash: &str) -> String {
     let Some((_, encoded)) = hash.split_once("?query=") else {
         return String::new();
     };
@@ -83,7 +83,7 @@ pub(crate) fn initial_dictionary_query(hash: &str) -> String {
 }
 
 impl BrowseState {
-    pub(crate) fn from_search_query(query: &str) -> Self {
+    pub fn from_search_query(query: &str) -> Self {
         let mut state = Self {
             query_text: query.chars().take(128).collect(),
             ..Self::default()
@@ -92,10 +92,10 @@ impl BrowseState {
         state
     }
 
-    pub(crate) fn from_hash(hash: &str) -> Self {
+    pub fn from_hash(hash: &str) -> Self {
         Self::from_search_query(&initial_dictionary_query(hash))
     }
-    pub(crate) fn search_request(&self, mode: SearchMode) -> BrowseSearch {
+    pub fn search_request(&self, mode: SearchMode) -> BrowseSearch {
         BrowseSearch {
             text: self.query_text.clone(),
             field: selected_field(&self.field),
@@ -121,7 +121,7 @@ impl BrowseState {
     }
 }
 
-pub(crate) fn selected_hsk(value: &str) -> Option<HskLevel> {
+pub fn selected_hsk(value: &str) -> Option<HskLevel> {
     let (system, number) = value.split_once(':')?;
     let system = HskSystem::from_code(system)?;
     let number = number.parse::<i32>().ok()?;

@@ -10,10 +10,10 @@ use yew_router::prelude::Link;
 use zipeek_core::{Word, WordId};
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct BrowseDetailProps { pub id: i32 }
+pub struct BrowseDetailProps { pub id: i32 }
 
 #[function_component(BrowseDetail)]
-pub(crate) fn browse_detail(props: &BrowseDetailProps) -> Html {
+pub fn browse_detail(props: &BrowseDetailProps) -> Html {
     let service = use_word_query_service();
     let result = use_state(|| None::<Result<Option<Word>, String>>);
     {

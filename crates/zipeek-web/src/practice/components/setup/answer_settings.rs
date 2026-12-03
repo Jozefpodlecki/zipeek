@@ -4,7 +4,7 @@ use yew::prelude::*;
 use crate::practice::options::VocabularyExerciseOptions;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct PracticeAnswerSettingsProps {
+pub struct PracticeAnswerSettingsProps {
     pub options: VocabularyExerciseOptions,
     pub on_retry_incorrect: Callback<bool>,
     pub on_show_audio: Callback<bool>,

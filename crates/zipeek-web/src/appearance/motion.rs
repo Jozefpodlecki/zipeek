@@ -7,14 +7,14 @@ pub(super) struct ThemeTransitionTimer {
 }
 
 impl ThemeTransitionTimer {
-    pub(crate) fn new(root: Element) -> Self {
+    pub fn new(root: Element) -> Self {
         Self {
             root,
             timeout: None,
         }
     }
 
-    pub(crate) fn begin(&mut self) {
+    pub fn begin(&mut self) {
         self.timeout.take();
         if let Err(error) = self.root.set_attribute("data-theme-transition", "") {
             log::warn!("Could not start theme transition: {error:?}");

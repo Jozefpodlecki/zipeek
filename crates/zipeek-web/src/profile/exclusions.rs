@@ -2,9 +2,9 @@ use std::collections::BTreeSet;
 use web_sys::Storage;
 use zipeek_core::WordId;
 
-pub(crate) const EXCLUSIONS_KEY: &str = "zipeek.excluded_words";
+pub const EXCLUSIONS_KEY: &str = "zipeek.excluded_words";
 
-pub(crate) fn read_saved(storage: &Storage) -> BTreeSet<WordId> {
+pub fn read_saved(storage: &Storage) -> BTreeSet<WordId> {
     match storage.get_item(EXCLUSIONS_KEY) {
         Ok(Some(value)) => parse_saved(&value),
         Ok(None) => BTreeSet::new(),
@@ -38,7 +38,7 @@ fn parse_saved(value: &str) -> BTreeSet<WordId> {
         .collect()
 }
 
-pub(crate) fn write_saved(storage: &Storage, ids: &BTreeSet<WordId>) -> Result<(), String> {
+pub fn write_saved(storage: &Storage, ids: &BTreeSet<WordId>) -> Result<(), String> {
     let values: Vec<i32> = ids.iter().map(|id| id.as_i32()).collect();
     let json = serde_json::to_string(&values)
         .map_err(|error| format!("Cannot serialize excluded words: {error}"))?;
@@ -47,7 +47,7 @@ pub(crate) fn write_saved(storage: &Storage, ids: &BTreeSet<WordId>) -> Result<(
         .map_err(|error| format!("Could not save excluded words: {error:?}"))
 }
 
-pub(crate) fn reset_saved(storage: &Storage) -> Result<(), String> {
+pub fn reset_saved(storage: &Storage) -> Result<(), String> {
     storage
         .remove_item(EXCLUSIONS_KEY)
         .map_err(|error| format!("Could not reset saved exclusions: {error:?}"))

@@ -23,7 +23,7 @@ struct ImageGenerationRequest<'a> {
     height: u32,
 }
 
-pub(crate) async fn generate(
+pub async fn generate(
     image: &ImageService,
     api_url: &str,
     prompt: &str,

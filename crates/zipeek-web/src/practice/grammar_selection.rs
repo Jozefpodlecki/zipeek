@@ -1,13 +1,13 @@
 use serde::{Deserialize, Serialize};
 use zipeek_pedagogy::grammar::catalogue::{GRAMMAR_PATTERNS, GrammarPattern};
 
-pub(crate) fn grammar_entries() -> impl Iterator<Item = GrammarPattern> {
+pub fn grammar_entries() -> impl Iterator<Item = GrammarPattern> {
     GRAMMAR_PATTERNS.iter().copied()
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct GrammarSelection {
+pub struct GrammarSelection {
     bits: [u32; 26],
 }
 

@@ -7,7 +7,7 @@ use crate::practice::session_store::ExerciseAssessment;
 mod exercise;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct SentenceBuilderProps {
+pub struct SentenceBuilderProps {
     pub seed: u64,
     pub prompt_index: usize,
     pub options: SentenceBuilderOptions,

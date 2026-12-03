@@ -80,6 +80,6 @@ pub fn use_stt_service() -> SpeechProviderHandle {
 }
 
 #[hook]
-pub(crate) fn use_speech_service() -> crate::speech::service::SpeechService {
+pub fn use_speech_service() -> crate::speech::service::SpeechService {
     use_context::<crate::speech::service::SpeechService>().expect("Application speech provider is required")
 }

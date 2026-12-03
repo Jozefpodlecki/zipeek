@@ -1,5 +1,3 @@
-use crate::platform::ai::AiRuntime;
-use crate::practice::session_store::PracticeSessionStore;
 
 use std::{cell::Cell, rc::Rc};
 
@@ -14,12 +12,11 @@ use crate::practice::session_controller::{SessionController, SessionLaunchReques
 use crate::word_sets::UserWordSet;
 
 pub(super) struct LaunchRequest {
-    pub ai_client: AiRuntime,
+    pub controller: SessionController,
     pub on_session_ready: Callback<String>,
     pub launching: UseStateHandle<bool>,
     pub draft: PracticeDraft,
     pub personal_sets: Result<Vec<UserWordSet>, String>,
-    pub store: PracticeSessionStore,
     pub exercise_options: PracticeExerciseOptions,
     pub debug_load_ms: u32,
     pub matching_mistake_tolerance: u8,
@@ -30,12 +27,11 @@ pub(super) struct LaunchRequest {
 
 pub(super) fn start(request: LaunchRequest) -> Callback<MouseEvent> {
     let LaunchRequest {
-        ai_client,
+        controller,
         on_session_ready,
         launching,
         draft,
         personal_sets,
-        store,
         exercise_options,
         debug_load_ms,
         matching_mistake_tolerance,
@@ -51,14 +47,12 @@ pub(super) fn start(request: LaunchRequest) -> Callback<MouseEvent> {
         launching.set(true);
         let on_session_ready = on_session_ready.clone();
         let launching = launching.clone();
-        let ai_client = ai_client.clone();
+        let controller = controller.clone();
         let draft = draft.clone();
         let personal_sets = personal_sets.clone();
-        let store = store.clone();
         let flow = flow.clone();
         let pending = pending.clone();
         spawn_local(async move {
-            let controller = SessionController::new(&ai_client, &store);
             let result = controller.launch(SessionLaunchRequest {
                 draft: &draft,
                 sets: &personal_sets,

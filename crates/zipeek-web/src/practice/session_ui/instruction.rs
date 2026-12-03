@@ -2,13 +2,13 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum InstructionIcon {
+pub enum InstructionIcon {
     Exercise(&'static str),
     Speak,
 }
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct ExerciseInstructionProps {
+pub struct ExerciseInstructionProps {
     pub icon: InstructionIcon,
     pub text: AttrValue,
 }

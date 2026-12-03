@@ -14,7 +14,7 @@ use yew::prelude::*;
 use zipeek_exercises::cloud_match::{CloudGame, CloudSide};
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct CloudFieldProps {
+pub struct CloudFieldProps {
     pub round: CloudGame,
     pub choose: Callback<(CloudSide, i32)>,
     pub show_match_hint: bool,
@@ -46,7 +46,7 @@ fn schedule_frame(
 }
 
 #[function_component(CloudField)]
-pub(crate) fn field(props: &CloudFieldProps) -> Html {
+pub fn field(props: &CloudFieldProps) -> Html {
     let root = use_node_ref();
     let paused = use_mut_ref(|| Rc::new(Cell::new(false)));
     let retained_world = use_mut_ref(|| None::<(usize, u64, Rc<RefCell<CloudWorld>>)>);

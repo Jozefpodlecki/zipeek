@@ -15,7 +15,7 @@ use crate::practice::session_store::ExerciseVerdict;
 #[derive(Properties, PartialEq)]
 pub struct SpotMistakeProps {
     pub seed: u64,
-    pub(crate) options: crate::practice::options::AuthoredOptions,
+    pub options: crate::practice::options::AuthoredOptions,
     pub on_completed: Callback<()>,
     #[prop_or_default]
     pub on_assessed: Option<Callback<ExerciseAssessment>>,

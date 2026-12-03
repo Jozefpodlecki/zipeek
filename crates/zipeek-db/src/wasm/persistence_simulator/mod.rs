@@ -3,13 +3,12 @@ use super::rows::table_rows;
 use js_sys::Array;
 use serde::{Deserialize, Serialize};
 use wasm_bindgen::JsValue;
-use web_sys::Document;
 
 use super::DbError;
 use super::error::js_error;
 use super::personal_history::HistoryLock;
-use super::personal_storage::{PersonalDatabase, finish_session};
-use super::session::DbSession;
+use super::personal_storage::PersonalDatabase;
+use super::personal_storage::PersonalDatabaseSession;
 
 mod queries;
 use queries::*;
@@ -30,15 +29,15 @@ struct StoredCheckpoint {
 
 #[derive(Clone)]
 pub struct PersonalPersistenceSimulator {
-    document: Document,
+    database: PersonalDatabase,
     lock: HistoryLock,
 }
 
 impl PersonalPersistenceSimulator {
-    pub fn new(document: Document) -> Self {
+    pub fn new(database: PersonalDatabase) -> Self {
         Self {
-            lock: HistoryLock::new(document.clone()),
-            document,
+            lock: HistoryLock::new(database.document().clone()),
+            database,
         }
     }
 
@@ -52,21 +51,21 @@ impl PersonalPersistenceSimulator {
                 "Invalid persistence simulation run or revision".into(),
             ));
         }
-        let document = self.document.clone();
+        let database = self.database.clone();
         let run_id = run_id.to_owned();
         self.lock
             .run("Running persistence simulation", move || async move {
-                save_locked(&document, &run_id, revision).await
+                save_locked(&database, &run_id, revision).await
             })
             .await
     }
 
     pub async fn verify_latest(&self) -> Result<Option<SimulationCheckpoint>, DbError> {
-        let document = self.document.clone();
+        let database = self.database.clone();
         self.lock
             .run(
                 "Verifying persisted simulation after reload",
-                move || async move { verify_latest_locked(&document).await },
+                move || async move { verify_latest_locked(&database).await },
             )
             .await
     }
@@ -85,12 +84,12 @@ fn payload(run_id: &str, revision: u32) -> String {
 }
 
 async fn read_checkpoint(
-    session: &DbSession,
+    session: &PersonalDatabaseSession,
     run_id: &str,
 ) -> Result<SimulationCheckpoint, DbError> {
     let params = Array::new();
     params.push(&JsValue::from_str(run_id));
-    let value = session.connection.execute_prepared(
+    let value = session.connection().execute_prepared(
         READ_CHECKPOINT,
         &params,
         "Reading simulator checkpoint",
@@ -121,18 +120,18 @@ async fn read_checkpoint(
 }
 
 async fn save_locked(
-    document: &Document,
+    database: &PersonalDatabase,
     run_id: &str,
     revision: u32,
 ) -> Result<SimulationCheckpoint, DbError> {
-    let (database, mut session) = PersonalDatabase::open(document).await?;
+    let mut session = database.connect().await?;
     let written = async {
         session
-            .connection
+            .connection()
             .query(CREATE_TABLE)
             .await
             .map_err(|error| js_error("Creating simulator table", error))?;
-        let mut transaction = session.connection.begin_transaction().await?;
+        let mut transaction = session.begin_transaction().await?;
         let operation = async {
             let params = Array::new();
             params.push(&JsValue::from_str(run_id));
@@ -149,17 +148,17 @@ async fn save_locked(
         .await;
         transaction.complete(operation).await?;
         session
-            .connection
+            .connection()
             .query("CHECKPOINT")
             .await
             .map_err(|error| js_error("Checkpointing simulated session", error))?;
         Ok::<(), DbError>(())
     }
     .await;
-    finish_session(session, written).await?;
+    session.finish(written).await?;
     let reopened = database.connect().await?;
     let verified = read_checkpoint(&reopened, run_id).await;
-    let record = finish_session(reopened, verified).await?;
+    let record = reopened.finish(verified).await?;
     if record.revision != revision {
         return Err(DbError::Decode(
             "Stored revision is not the requested revision".into(),
@@ -169,12 +168,12 @@ async fn save_locked(
 }
 
 async fn verify_latest_locked(
-    document: &Document,
+    database: &PersonalDatabase,
 ) -> Result<Option<SimulationCheckpoint>, DbError> {
-    let (_, session) = PersonalDatabase::open(document).await?;
+    let session = database.connect().await?;
     let checked = async {
         let result = session
-            .connection
+            .connection()
             .query(TABLE_EXISTS)
             .await
             .map_err(|error| js_error("Checking simulator table", error))?;
@@ -188,7 +187,7 @@ async fn verify_latest_locked(
             return Ok(None);
         }
         let result = session
-            .connection
+            .connection()
             .query(READ_LATEST)
             .await
             .map_err(|error| js_error("Reading latest persisted simulator session", error))?;
@@ -217,7 +216,7 @@ async fn verify_latest_locked(
         }))
     }
     .await;
-    finish_session(session, checked).await
+    session.finish(checked).await
 }
 
 #[cfg(test)]

@@ -1,9 +1,8 @@
-use crate::platform::database::queries::backend::DatabaseBackend;
+use zipeek_services::RuntimeKind;
 
 use std::error::Error as StdError;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
-use crate::platform::database::queries::backend::selected;
 
 use std::fmt::Display;
 use chrono::{SecondsFormat, Utc};
@@ -20,11 +19,11 @@ use web_sys::{Document, Navigator, Storage};
 
 pub use backup::Category as PersonalCategory;
 pub use error::PersonalDataError;
-pub(crate) use files::download_learning_database;
+pub use files::download_learning_database;
 use storage::PersonalStorage;
 use crate::word_sets::WordSetRepository;
 use crate::word_sets::UserWordSet;
-pub(crate) use opfs::{OpfsEntry, OpfsStore};
+pub use opfs::{OpfsEntry, OpfsStore};
 
 #[derive(Clone)]
 pub struct PersonalDataService {
@@ -35,7 +34,7 @@ pub struct PersonalDataService {
 }
 
 impl PersonalDataService {
-    pub(crate) fn new(storage: Storage, document: Document, navigator: Navigator, word_sets: WordSetRepository) -> Self {
+    pub fn new(storage: Storage, document: Document, navigator: Navigator, word_sets: WordSetRepository) -> Self {
         Self {
             storage: PersonalStorage::new(storage),
             word_sets,
@@ -136,7 +135,7 @@ pub async fn probe_personal_duckdb(
     database: &DatabaseService,
     document: &Document,
 ) -> Result<String, String> {
-    if selected()? == DatabaseBackend::Native {
+    if database.runtime() == RuntimeKind::Desktop {
         let rows = database
             .history_rows()
             .await

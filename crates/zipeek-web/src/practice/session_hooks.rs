@@ -10,18 +10,18 @@ use crate::practice::session_store::PracticeSessionStore;
 
 
 #[hook]
-pub(crate) fn use_practice_session_store() -> PracticeSessionStore {
+pub fn use_practice_session_store() -> PracticeSessionStore {
     use_context::<PracticeSessionStore>().expect("Application practice sessions provider is required")
 }
 
-pub(crate) struct PracticeInventory {
+pub struct PracticeInventory {
     pub result: Rc<Result<PracticeSessionInventory, PracticeSessionError>>,
     pub revision: u64,
     pub refresh: Callback<()>,
 }
 
 #[hook]
-pub(crate) fn use_practice_session_inventory() -> PracticeInventory {
+pub fn use_practice_session_inventory() -> PracticeInventory {
     let cap_notifications = use_notification_bus();
     let cap_practice_sessions = use_practice_session_store();
     let store = cap_practice_sessions.clone();

@@ -10,16 +10,16 @@ use yew::NodeRef;
 use super::progress::{AnimationProgress, StageStyle};
 use crate::platform::performance_clock::PerformanceClock;
 
-pub(crate) use super::progress::StageAnimation;
+pub use super::progress::StageAnimation;
 
-pub(crate) struct StageAnimator {
+pub struct StageAnimator {
     clock: PerformanceClock,
     region: NodeRef,
     window: Window,
 }
 
 impl StageAnimator {
-    pub(crate) fn new(clock: PerformanceClock, region: NodeRef, window: Window) -> Self {
+    pub fn new(clock: PerformanceClock, region: NodeRef, window: Window) -> Self {
         Self {
             clock,
             region,
@@ -27,7 +27,7 @@ impl StageAnimator {
         }
     }
 
-    pub(crate) fn prefers_reduced_motion(&self) -> bool {
+    pub fn prefers_reduced_motion(&self) -> bool {
         self.window
             .match_media("(prefers-reduced-motion: reduce)")
             .ok()
@@ -35,7 +35,7 @@ impl StageAnimator {
             .is_some_and(|media| media.matches())
     }
 
-    pub(crate) fn play(
+    pub fn play(
         &self,
         animation: StageAnimation,
         duration: f32,
@@ -137,7 +137,7 @@ impl AnimationRun {
     }
 }
 
-pub(crate) struct AnimationHandle {
+pub struct AnimationHandle {
     run: AnimationRun,
     style: Option<StageStyle>,
 }

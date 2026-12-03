@@ -9,12 +9,12 @@ use crate::dictionary::state::BrowseAction;
 use crate::dictionary::state::BrowseState;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct BrowseProviderProps {
+pub struct BrowseProviderProps {
     pub children: Children,
 }
 
 #[function_component(BrowseProvider)]
-pub(crate) fn browse_provider(props: &BrowseProviderProps) -> Html {
+pub fn browse_provider(props: &BrowseProviderProps) -> Html {
     let params = use_query_params();
     let initial_query = params.get("query").cloned().unwrap_or_default();
     let state = use_reducer_eq(move || BrowseState::from_search_query(&initial_query));
@@ -51,7 +51,7 @@ pub(crate) fn browse_provider(props: &BrowseProviderProps) -> Html {
     }
 
     html! {
-        <ContextProvider<BrowseController> context={BrowseController(state)}>
+        <ContextProvider<BrowseController> context={BrowseController::new(state)}>
             {props.children.clone()}
         </ContextProvider<BrowseController>>
     }

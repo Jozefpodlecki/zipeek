@@ -1,4 +1,4 @@
-﻿use std::{
+use std::{
     cell::RefCell,
     fmt,
     rc::{Rc, Weak},
@@ -7,9 +7,9 @@
 type Listener = dyn Fn();
 
 #[derive(Clone, Default)]
-pub(crate) struct Notifications(Rc<RefCell<Vec<Weak<Listener>>>>);
+pub struct Notifications(Rc<RefCell<Vec<Weak<Listener>>>>);
 
-pub(crate) struct Subscription {
+pub struct Subscription {
     _listener: Rc<Listener>,
 }
 
@@ -53,7 +53,7 @@ impl fmt::Debug for Notifications {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum SpeechNotification {
+pub enum SpeechNotification {
     BrowserFallback,
     Unavailable,
 }
@@ -61,9 +61,9 @@ pub(crate) enum SpeechNotification {
 type SpeechListener = dyn Fn(SpeechNotification);
 
 #[derive(Clone, Default)]
-pub(crate) struct SpeechNotifications(Rc<RefCell<Vec<Weak<SpeechListener>>>>);
+pub struct SpeechNotifications(Rc<RefCell<Vec<Weak<SpeechListener>>>>);
 
-pub(crate) struct SpeechSubscription {
+pub struct SpeechSubscription {
     _listener: Rc<SpeechListener>,
 }
 
@@ -107,7 +107,7 @@ impl fmt::Debug for SpeechNotifications {
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
-pub(crate) struct Revision(pub u64);
+pub struct Revision(pub u64);
 
 impl yew::Reducible for Revision {
     type Action = ();
@@ -118,7 +118,7 @@ impl yew::Reducible for Revision {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct AppNotifications {
+pub struct AppNotifications {
     pub learning: Notifications,
     pub configuration: Notifications,
     pub navigation: Notifications,

@@ -1,13 +1,10 @@
-use zipeek_db::wasm::DbError as WasmDbError;
-
 use serde::{Deserialize, de::DeserializeOwned};
 use web_sys::Document;
 use zipeek_db::wasm::{BaseBundle, DuckDb};
-use zipeek_services::database::DatabaseService;
+use zipeek_services::{RuntimeKind, database::DatabaseService};
 
 use super::DbError;
 
-use super::backend::{self, DatabaseBackend};
 pub use zipeek_db::contracts::DatabaseInfo;
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
@@ -45,16 +42,9 @@ enum DatabaseHandle {
 
 impl Database {
     pub async fn open(document: &Document, native: &DatabaseService) -> Result<Self, DbError> {
-        if backend::selected().map_err(|message| DbError::Operation {
-            operation: "Selecting dictionary backend",
-            message,
-        })? == DatabaseBackend::Native
-        {
+        if native.runtime() == RuntimeKind::Desktop {
             let native = native.clone();
-            let info = native.open().await.map_err(|message| DbError::Operation {
-                operation: "Opening native Tauri dictionary",
-                message: message.to_string(),
-            })?;
+            let info = native.open().await?;
             let database = Self {
                 handle: DatabaseHandle::Native(native),
                 info: DatabaseInfo {
@@ -69,14 +59,9 @@ impl Database {
                 .await?;
             return Ok(database);
         }
-        let bundle = BaseBundle::browser_default(document).map_err(|error| DbError::Operation {
-            operation: "Resolving DuckDB browser assets",
-            message: error.to_string(),
-        })?;
-        let handle = DuckDb::from_bundle(bundle, document)
-            .await
-            .map_err(adapt_error)?;
-        let db_info = handle.info().map_err(adapt_error)?;
+        let bundle = BaseBundle::browser_default(document)?;
+        let handle = DuckDb::from_bundle(bundle, document).await?;
+        let db_info = handle.info()?;
         let database = Self {
             handle: DatabaseHandle::Browser(handle),
             info: DatabaseInfo {
@@ -132,58 +117,22 @@ impl Database {
         self.query(sql, vec![]).await
     }
 
-    pub(super) async fn query<T: DeserializeOwned>(
+    pub async fn query<T: DeserializeOwned>(
         &self,
         sql: &str,
         parameters: Vec<serde_json::Value>,
     ) -> Result<T, DbError> {
         match &self.handle {
             DatabaseHandle::Browser(handle) => {
-                handle.query(sql, parameters).await.map_err(adapt_error)
+                handle.query(sql, parameters).await.map_err(DbError::from)
             }
             DatabaseHandle::Native(native) => {
                 native
                     .query(sql, parameters)
                     .await
-                    .map_err(|message| DbError::Operation {
-                        operation: "Native DuckDB IPC query",
-                        message: message.to_string(),
-                    })
+                    .map_err(DbError::from)
             }
         }
-    }
-}
-
-fn adapt_error(error: WasmDbError) -> DbError {
-    match error {
-        WasmDbError::Operation { operation, message } => DbError::Operation { operation, message },
-        WasmDbError::Decode(message) => DbError::Decode(message),
-        WasmDbError::Evidence(error) => DbError::Decode(error.to_string()),
-        WasmDbError::Transaction(error) => DbError::Operation {
-            operation: "DuckDB transaction",
-            message: error.to_string(),
-        },
-        WasmDbError::Prepared(error) => DbError::Operation {
-            operation: "DuckDB prepared statement",
-            message: error.to_string(),
-        },
-        WasmDbError::Transport(error) => DbError::Operation {
-            operation: "Dictionary transport",
-            message: error.to_string(),
-        },
-        WasmDbError::Interop(error) => DbError::Operation {
-            operation: "Browser DuckDB interop",
-            message: error.to_string(),
-        },
-        WasmDbError::DuckDb(error) => DbError::Operation {
-            operation: "DuckDB operation",
-            message: error.to_string(),
-        },
-        WasmDbError::Manifest(error) => DbError::Manifest(error.to_string()),
-        WasmDbError::Bundle(error) => DbError::Operation {
-            operation: "Resolving DuckDB browser assets",
-            message: error.to_string(),
-        },
     }
 }
 

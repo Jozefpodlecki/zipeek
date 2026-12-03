@@ -9,13 +9,13 @@ use yew_router::prelude::{use_navigator, use_route};
 use zipeek_services::maintenance::{MaintenanceAction, UpdatePhase, UpdateFailureStage, UpdateFailureKind};
 
 use crate::app::Route;
-use crate::shared::notifications::NotificationService;
+use crate::shared::notifications::use_notification_service;
 use wasm_bindgen_futures::spawn_local;
 
 use super::{BUTTON, bytes, use_maintenance, progress::TransferProgress};
 
 #[function_component(UpdateNotice)]
-pub(crate) fn update_notice() -> Html {
+pub fn update_notice() -> Html {
     let maintenance = use_maintenance();
     let navigator = use_navigator();
     let route = use_route::<Route>();
@@ -98,7 +98,7 @@ fn failure_summary(stage: Option<UpdateFailureStage>, kind: Option<UpdateFailure
 }
 
 #[function_component(AppUpdateSettings)]
-pub(crate) fn app_update_settings() -> Html {
+pub fn app_update_settings() -> Html {
     let cap_is_desktop = use_is_desktop();
     let cap_navigator = use_browser_navigator();
     let maintenance = use_maintenance();
@@ -114,7 +114,7 @@ pub(crate) fn app_update_settings() -> Html {
         let act = maintenance.act.clone();
         Callback::from(move |_| act.emit(MaintenanceAction::InstallUpdate))
     };
-    let notifications = use_context::<NotificationService>();
+    let notifications = use_notification_service();
     if !cap_is_desktop {
         return Html::default();
     }
@@ -128,8 +128,8 @@ pub(crate) fn app_update_settings() -> Html {
             let clipboard = clipboard.clone(); let notifications = notifications.clone();
             spawn_local(async move {
                 match zipeek_browser::clipboard::copy_hanzi(&clipboard, &value).await {
-                    Ok(_) => { if let Some(service) = notifications { service.success("Diagnostics copied"); } }
-                    Err(_) => { if let Some(service) = notifications { service.error("Could not copy diagnostics"); } }
+                    Ok(_) => { notifications.success("Diagnostics copied"); }
+                    Err(_) => { notifications.error("Could not copy diagnostics"); }
                 }
             });
         })

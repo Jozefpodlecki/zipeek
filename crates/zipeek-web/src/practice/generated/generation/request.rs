@@ -9,7 +9,7 @@ use crate::settings::PreferencesService;
 use crate::platform::ai::AiRuntime;
 use crate::platform::database::queries::WordQueryService;
 
-pub(crate) struct GenerationRequest<'a> {
+pub struct GenerationRequest<'a> {
     pub exercise_id: &'a str,
     pub vocabulary: &'a HashMap<String, String>,
     pub seed: u64,
@@ -22,7 +22,7 @@ pub(crate) struct GenerationRequest<'a> {
     pub image_options: ImageVocabularyOptions,
 }
 
-pub(crate) struct GenerationServices<'a> {
+pub struct GenerationServices<'a> {
     pub word_queries: &'a WordQueryService,
     pub preferences: &'a PreferencesService,
     pub image: &'a ImageService,

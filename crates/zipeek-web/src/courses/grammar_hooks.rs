@@ -4,7 +4,7 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 #[hook]
-pub(crate) fn use_grammar_catalogue() -> (UseStateHandle<Option<Result<Vec<GrammarPatternRow>, String>>>, UseStateHandle<u32>) {
+pub fn use_grammar_catalogue() -> (UseStateHandle<Option<Result<Vec<GrammarPatternRow>, String>>>, UseStateHandle<u32>) {
     let service = use_word_query_service();
     let catalogue = use_state(|| None::<Result<Vec<GrammarPatternRow>, String>>);
     let retry = use_state(|| 0_u32);

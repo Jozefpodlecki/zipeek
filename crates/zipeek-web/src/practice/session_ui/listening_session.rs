@@ -34,7 +34,7 @@ impl ListeningPrompt {
 }
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct ResumableListeningChoiceProps {
+pub struct ResumableListeningChoiceProps {
     pub vocabulary: HashMap<String, String>,
     pub seed: u64,
     pub options: ListeningChoiceOptions,

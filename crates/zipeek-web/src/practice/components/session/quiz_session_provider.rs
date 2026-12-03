@@ -65,7 +65,7 @@ impl Reducible for SharedQuizState {
 }
 
 #[derive(Clone)]
-pub(crate) struct QuizSessionContext {
+pub struct QuizSessionContext {
     state: UseReducerHandle<SharedQuizState>,
     next_scope: Rc<Cell<u64>>,
 }
@@ -77,28 +77,28 @@ impl PartialEq for QuizSessionContext {
 }
 
 impl QuizSessionContext {
-    pub(crate) fn session(&self) -> &QuizSession {
+    pub fn session(&self) -> &QuizSession {
         &self.state.session
     }
 
-    pub(crate) fn active(&self) -> bool {
+    pub fn active(&self) -> bool {
         self.state.session.status == SessionStatus::Active
     }
 
-    pub(crate) fn allocate_scope(&self) -> String {
+    pub fn allocate_scope(&self) -> String {
         let sequence = self.next_scope.get();
         self.next_scope.set(sequence.wrapping_add(1));
         format!("quiz-{}-source-{sequence}", self.state.generation)
     }
 
-    pub(crate) fn abandon(&self, instance_id: String) {
+    pub fn abandon(&self, instance_id: String) {
         self.state.dispatch(SharedQuizAction::Abandon(
             self.state.generation,
             instance_id,
         ));
     }
 
-    pub(crate) fn submit(&self, instance: ExerciseInstance, result: ExerciseResult) {
+    pub fn submit(&self, instance: ExerciseInstance, result: ExerciseResult) {
         self.state.dispatch(SharedQuizAction::Submit(
             self.state.generation,
             instance,
@@ -106,27 +106,27 @@ impl QuizSessionContext {
         ));
     }
 
-    pub(crate) fn finish(&self) {
+    pub fn finish(&self) {
         self.state.dispatch(SharedQuizAction::Finish);
     }
 
-    pub(crate) fn restart(&self) {
+    pub fn restart(&self) {
         self.state.dispatch(SharedQuizAction::Restart);
     }
 }
 
 #[hook]
-pub(crate) fn use_quiz_session() -> QuizSessionContext {
+pub fn use_quiz_session() -> QuizSessionContext {
     use_context::<QuizSessionContext>().expect("QuizSessionProvider must wrap translation")
 }
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct QuizSessionProviderProps {
+pub struct QuizSessionProviderProps {
     pub children: Children,
 }
 
 #[function_component(QuizSessionProvider)]
-pub(crate) fn quiz_session_provider(props: &QuizSessionProviderProps) -> Html {
+pub fn quiz_session_provider(props: &QuizSessionProviderProps) -> Html {
     let state = use_reducer_eq(SharedQuizState::default);
     let next_scope = use_mut_ref(|| Rc::new(Cell::new(0_u64)));
     html! {

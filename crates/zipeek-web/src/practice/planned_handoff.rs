@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::planned_handoff::PlannedRoundTicket;
 
-pub(crate) fn next_variant_for_ticket(
+pub fn next_variant_for_ticket(
     query: &HashMap<String, String>,
     ticket: &PlannedRoundTicket,
 ) -> Option<ExerciseVariant> {
@@ -26,18 +26,18 @@ const GENERATION: &str = "plan_generation";
 const INSTANCE: &str = "plan_instance";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum TicketQueryError {
+pub enum TicketQueryError {
     MissingField,
     InvalidGeneration,
     EmptyInstance,
 }
 
-pub(crate) fn write_ticket(query: &mut HashMap<String, String>, ticket: &PlannedRoundTicket) {
+pub fn write_ticket(query: &mut HashMap<String, String>, ticket: &PlannedRoundTicket) {
     query.insert(GENERATION.to_owned(), ticket.generation.to_string());
     query.insert(INSTANCE.to_owned(), ticket.instance_id.clone());
 }
 
-pub(crate) fn read_ticket(
+pub fn read_ticket(
     query: &HashMap<String, String>,
     definition_id: &'static str,
 ) -> Result<Option<PlannedRoundTicket>, TicketQueryError> {

@@ -9,7 +9,7 @@ mod state;
 
 use crate::platform::image_generation;
 use monitor::use_service_handle;
-pub(crate) use probe::with_timeout;
+pub use probe::with_timeout;
 use yew::prelude::*;
 use zipeek_services::process::ServiceStatus;
 

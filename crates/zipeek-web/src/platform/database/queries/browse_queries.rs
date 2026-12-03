@@ -186,7 +186,7 @@ fn browse_filter(request: &BrowseSearch) -> Result<(String, Vec<Value>), DbError
     Ok((sql, parameters))
 }
 
-pub(super) fn browse_query(request: &BrowseSearch) -> Result<(String, Vec<Value>), DbError> {
+pub fn browse_query(request: &BrowseSearch) -> Result<(String, Vec<Value>), DbError> {
     let (filter_sql, mut parameters) = browse_filter(request)?;
     let mut sql = format!("SELECT w.* {filter_sql}");
     let text = request.text.trim();

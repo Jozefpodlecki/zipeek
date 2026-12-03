@@ -3,7 +3,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_exercises::definition::ExternalService;
 
 #[derive(Properties, Clone, PartialEq)]
-pub(crate) struct LaunchProps {
+pub struct LaunchProps {
     pub can_start: bool,
     pub start_failed: bool,
     pub gate_message: String,

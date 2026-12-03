@@ -32,13 +32,13 @@ use crate::practice::options::WritingGuidance;
 use zipeek_exercises::definition::is_quick_exercise;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ExerciseStage {
+pub enum ExerciseStage {
     Choose,
     Configure,
 }
 
 #[derive(Clone, PartialEq)]
-pub(crate) struct PracticeSetupFlow {
+pub struct PracticeSetupFlow {
     pub draft: PracticeDraft,
     pub hsk_standard: u8,
     pub step: PracticeStep,
@@ -52,7 +52,7 @@ pub(crate) struct PracticeSetupFlow {
     pub debug_load_ms: u32,
 }
 
-pub(crate) enum PracticeSetupAction {
+pub enum PracticeSetupAction {
     SelectPath(bool),
     LoadProfile {
         draft: PracticeDraft,
@@ -120,11 +120,11 @@ pub(crate) enum PracticeSetupAction {
 }
 
 impl PracticeSetupFlow {
-    pub(crate) fn has_debug_test(&self) -> bool {
+    pub fn has_debug_test(&self) -> bool {
         cfg!(debug_assertions) && self.draft.has_exercise("test-exercise")
     }
 
-    pub(crate) fn test_duration_ms(&self) -> u32 {
+    pub fn test_duration_ms(&self) -> u32 {
         #[cfg(debug_assertions)]
         {
             self.debug_load_ms

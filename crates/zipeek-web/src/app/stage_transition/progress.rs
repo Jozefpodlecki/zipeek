@@ -6,7 +6,7 @@ use web_sys::CssStyleDeclaration;
 use crate::platform::performance_clock::PerformanceClock;
 
 #[derive(Clone, Copy)]
-pub(crate) enum StageAnimation {
+pub enum StageAnimation {
     Entrance,
     Exchange,
     Exit,

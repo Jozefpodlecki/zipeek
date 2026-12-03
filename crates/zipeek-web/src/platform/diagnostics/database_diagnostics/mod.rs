@@ -157,7 +157,7 @@ pub(super) fn database_diagnostics() -> Html {
             {if let Some(Err(error)) = &*probe { html! {
                 <p role="alert" class="mt-2 break-words text-sm text-red-300">{format!("WASM storage check failed: {error}")}</p>
             }} else { Html::default() }}
-            <PersistenceSimulator document={cap_document.clone()} disabled={cap_is_desktop} />
+            <PersistenceSimulator disabled={cap_is_desktop} />
         </section>
     }
 }

@@ -4,18 +4,18 @@ use serde_json::{Map, Value};
 
 use super::{Database, DbError, StorageStatistics};
 
-pub(crate) const TABLE_PAGE_SIZE: usize = 50;
-pub(crate) const MAX_ROWS: usize = 100;
+pub const TABLE_PAGE_SIZE: usize = 50;
+pub const MAX_ROWS: usize = 100;
 use zipeek_db::query_export::{validated_select, ExportRequest, QueryFileRequest, QueryExportWriter, MAX_QUERY_EXPORT_BYTES};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct CatalogTable {
+pub struct CatalogTable {
     pub name: String,
     pub kind: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct TableColumn {
+pub struct TableColumn {
     pub name: String,
     pub data_type: String,
     pub nullable: bool,
@@ -23,7 +23,7 @@ pub(crate) struct TableColumn {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct TablePreview {
+pub struct TablePreview {
     pub total_rows: u64,
     pub columns: Vec<String>,
     pub rows: Vec<Map<String, Value>>,
@@ -31,7 +31,7 @@ pub(crate) struct TablePreview {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct TableSort {
+pub struct TableSort {
     pub column: String,
     pub descending: bool,
 }
@@ -65,19 +65,19 @@ fn table_order_clause(columns: &[TableColumn], sort: Option<&TableSort>) -> Resu
 }
 
 #[derive(Clone, PartialEq)]
-pub(crate) struct DatabaseDebugService(Rc<Database>);
+pub struct DatabaseDebugService(Rc<Database>);
 
 impl DatabaseDebugService {
-    pub(crate) fn new(database: Database) -> Self {
+    pub fn new(database: Database) -> Self {
         Self(Rc::new(database))
     }
 
-    pub(crate) async fn select(&self, sql: &str) -> Result<Vec<Map<String, Value>>, DbError> {
+    pub async fn select(&self, sql: &str) -> Result<Vec<Map<String, Value>>, DbError> {
         let bounded = bounded_select(sql).map_err(|message| DbError::Decode(message.into()))?;
         self.0.debug_select(&bounded).await
     }
 
-    pub(crate) async fn export_file(&self, request: &QueryFileRequest) -> Result<ExportRequest, DbError> {
+    pub async fn export_file(&self, request: &QueryFileRequest) -> Result<ExportRequest, DbError> {
         let statement = request.statement().map_err(|error| DbError::Decode(error.to_string()))?;
         let mut writer = QueryExportWriter::new(Vec::new(), request.format, request.columns.clone(), MAX_QUERY_EXPORT_BYTES as u64)
             .map_err(|error| DbError::Decode(error.to_string()))?;
@@ -109,7 +109,7 @@ impl DatabaseDebugService {
         Ok(export)
     }
 
-    pub(crate) async fn list_tables(&self) -> Result<Vec<CatalogTable>, DbError> {
+    pub async fn list_tables(&self) -> Result<Vec<CatalogTable>, DbError> {
         let rows = self.0.debug_select(
             "SELECT table_name, table_type FROM information_schema.tables \
              WHERE table_schema = 'main' AND table_type IN ('BASE TABLE', 'VIEW') \
@@ -125,7 +125,7 @@ impl DatabaseDebugService {
             .collect()
     }
 
-    pub(crate) async fn table_columns(&self, table: &str) -> Result<Vec<TableColumn>, DbError> {
+    pub async fn table_columns(&self, table: &str) -> Result<Vec<TableColumn>, DbError> {
         let table = safe_table_name(table)?;
         let catalog = self.list_tables().await?;
         if !catalog.iter().any(|item| item.name == table) {
@@ -152,7 +152,7 @@ impl DatabaseDebugService {
             .collect()
     }
 
-    pub(crate) async fn preview_table(
+    pub async fn preview_table(
         &self,
         table: &str,
         page: usize,
@@ -185,17 +185,17 @@ impl DatabaseDebugService {
         })
     }
 
-    pub(crate) async fn storage_statistics(&self) -> Result<StorageStatistics, DbError> {
+    pub async fn storage_statistics(&self) -> Result<StorageStatistics, DbError> {
         self.0.storage_statistics().await
     }
 
-    pub(crate) async fn actual_storage_tags(&self) -> Result<String, DbError> {
+    pub async fn actual_storage_tags(&self) -> Result<String, DbError> {
         self.0.actual_storage_tags().await
     }
 }
 
 
-pub(crate) fn bounded_select(sql: &str) -> Result<String, &'static str> {
+pub fn bounded_select(sql: &str) -> Result<String, &'static str> {
     let statement = validated_select(sql)?;
     Ok(format!("SELECT * FROM ({statement}) AS debug_preview LIMIT {MAX_ROWS}"))
 }

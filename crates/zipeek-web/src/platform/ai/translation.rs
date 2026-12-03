@@ -15,7 +15,7 @@ use zipeek_ai_client::{
 };
 
 impl AiRuntime {
-    pub(crate) async fn translate(&self, source: &str, direction: &str) -> Result<String, String> {
+    pub async fn translate(&self, source: &str, direction: &str) -> Result<String, String> {
         let configured = self.configuration();
         let client =
             AiClient::new(&configured.url, &configured.model).map_err(|error| error.to_string())?;
@@ -37,7 +37,7 @@ impl AiRuntime {
             .map_err(|error| error.to_string())
     }
 
-    pub(crate) async fn test_connection(&self, url: &str, model: &str) -> Result<String, String> {
+    pub async fn test_connection(&self, url: &str, model: &str) -> Result<String, String> {
         if self.capability.enabled() {
             let text = self.native_or_web_complete(
             url,
@@ -107,7 +107,7 @@ impl AiRuntime {
             .map_err(|error| error.to_string())
     }
 
-    pub(crate) async fn translate_and_analyze_with_progress<F>(
+    pub async fn translate_and_analyze_with_progress<F>(
         &self,
         source: &str,
         direction: &str,
@@ -280,7 +280,7 @@ impl AiRuntime {
         }
     }
 
-    pub(crate) async fn translate_and_analyze(
+    pub async fn translate_and_analyze(
         &self,
         source: &str,
         direction: &str,
@@ -289,7 +289,7 @@ impl AiRuntime {
             .await
     }
 
-    pub(crate) async fn generate_sentence(
+    pub async fn generate_sentence(
         &self,
         hanzi: &str,
         pinyin: &str,
@@ -324,7 +324,7 @@ impl AiRuntime {
         Ok(sentence.to_owned())
     }
 
-    pub(crate) async fn test_connection_details_with_key(
+    pub async fn test_connection_details_with_key(
         &self,
         url: &str,
         model: &str,
@@ -351,11 +351,11 @@ impl AiRuntime {
         serde_json::from_str(&text).map_err(|_| "Invalid connection-test diagnostics".to_owned())
     }
 
-    pub(crate) async fn discover_models(&self, url: &str) -> Result<Vec<String>, String> {
+    pub async fn discover_models(&self, url: &str) -> Result<Vec<String>, String> {
         self.discover_models_with_key(url, &self.key_for_endpoint(url)).await
     }
 
-    pub(crate) async fn discover_models_with_key(&self, url: &str, key: &str) -> Result<Vec<String>, String> {
+    pub async fn discover_models_with_key(&self, url: &str, key: &str) -> Result<Vec<String>, String> {
         if self.capability.enabled() {
             return native_ai::models(&self.capability, url, key).await;
         }

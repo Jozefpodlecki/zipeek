@@ -3,7 +3,7 @@ use yew::Reducible;
 use zipeek_exercises::cloud_match::{Difficulty, GameLength, LifeLimit, MatchMode, SpawnMode};
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct CloudSetupState {
+pub struct CloudSetupState {
     pub source: String,
     pub standard: u8,
     pub level: u8,

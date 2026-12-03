@@ -4,7 +4,7 @@ use yew::prelude::*;
 use zipeek_exercises::image_questions::VisualWord;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct ImageAnswerGridProps {
+pub struct ImageAnswerGridProps {
     pub words: Vec<VisualWord>,
     pub selected: BTreeSet<i32>,
     pub columns: u8,
@@ -14,7 +14,7 @@ pub(crate) struct ImageAnswerGridProps {
 }
 
 #[function_component(ImageAnswerGrid)]
-pub(crate) fn image_answer_grid(props: &ImageAnswerGridProps) -> Html {
+pub fn image_answer_grid(props: &ImageAnswerGridProps) -> Html {
     let typography = crate::settings::use_preferences_service().read().exercise_typography();
     let grid_classes = classes!(
         "grid",

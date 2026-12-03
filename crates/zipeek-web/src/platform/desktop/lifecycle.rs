@@ -26,12 +26,12 @@ impl Reducible for ShutdownState {
 }
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct Props {
+pub struct Props {
     pub children: Children,
 }
 
 #[function_component(DesktopLifecycle)]
-pub(crate) fn desktop_lifecycle(props: &Props) -> Html {
+pub fn desktop_lifecycle(props: &Props) -> Html {
     let phase = use_reducer(|| ShutdownState(ShutdownPhase::default()));
     let service = use_native_lifecycle();
     let panel = use_node_ref();

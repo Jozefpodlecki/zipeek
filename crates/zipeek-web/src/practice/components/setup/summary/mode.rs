@@ -3,7 +3,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_exercises::practice_draft::{PracticeDraft, SessionLength};
 
 #[derive(Properties, Clone, PartialEq)]
-pub(crate) struct ModeProps {
+pub struct ModeProps {
     pub draft: PracticeDraft,
     pub on_length: Callback<SessionLength>,
 }

@@ -7,14 +7,14 @@ use zipeek_core::practice::{ExerciseVariant, NormalizedPracticeQuery};
 pub(super) const EXERCISES: [ExerciseVariant; ExerciseVariant::CANONICAL.len()] =
     ExerciseVariant::CANONICAL;
 
-pub(crate) fn canonical(types: &[ExerciseVariant]) -> Vec<ExerciseVariant> {
+pub fn canonical(types: &[ExerciseVariant]) -> Vec<ExerciseVariant> {
     EXERCISES
         .into_iter()
         .filter(|variant| types.contains(variant))
         .collect()
 }
 
-pub(crate) fn read_types(
+pub fn read_types(
     location: Option<&Location>,
     current: ExerciseVariant,
 ) -> Vec<ExerciseVariant> {
@@ -39,7 +39,7 @@ fn parse_types(raw: Option<&str>, current: ExerciseVariant) -> Vec<ExerciseVaria
     }
 }
 
-pub(crate) fn query_pairs(
+pub fn query_pairs(
     query: &NormalizedPracticeQuery,
     types: &[ExerciseVariant],
 ) -> BTreeMap<String, String> {
@@ -58,7 +58,7 @@ pub(crate) fn query_pairs(
     pairs
 }
 
-pub(crate) fn choose(
+pub fn choose(
     types: &[ExerciseVariant],
     previous: Option<ExerciseVariant>,
     sample: u64,
@@ -73,7 +73,7 @@ pub(crate) fn choose(
         .copied()
 }
 
-pub(crate) fn random_type(
+pub fn random_type(
     types: &[ExerciseVariant],
     previous: Option<ExerciseVariant>,
 ) -> Result<ExerciseVariant, String> {

@@ -5,12 +5,12 @@ use super::onboarding::OnboardingForm;
 use crate::app::AppStageTransition;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct LandingProps {
+pub struct LandingProps {
     pub on_enter: Callback<MouseEvent>,
 }
 
 #[function_component(LandingPage)]
-pub(crate) fn landing_page(props: &LandingProps) -> Html {
+pub fn landing_page(props: &LandingProps) -> Html {
     let configuring = use_state(|| false);
     let on_begin = {
         let configuring = configuring.clone();

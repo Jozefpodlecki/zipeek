@@ -1,20 +1,20 @@
 mod animator;
 mod progress;
 
-pub(crate) use animator::{AnimationHandle, StageAnimation, StageAnimator};
+pub use animator::{AnimationHandle, StageAnimation, StageAnimator};
 use crate::platform::browser::use_browser_window;
 use yew::prelude::*;
 
 use crate::platform::performance_clock::use_performance_clock;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct AppStageTransitionProps {
+pub struct AppStageTransitionProps {
     pub stage: AttrValue,
     pub children: Children,
 }
 
 #[function_component(AppStageTransition)]
-pub(crate) fn app_stage_transition(props: &AppStageTransitionProps) -> Html {
+pub fn app_stage_transition(props: &AppStageTransitionProps) -> Html {
     let cap_window = use_browser_window();
     let clock = use_performance_clock();
     let region = use_node_ref();
@@ -74,12 +74,12 @@ pub(crate) fn app_stage_transition(props: &AppStageTransitionProps) -> Html {
 }
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct StageEntranceProps {
+pub struct StageEntranceProps {
     pub children: Children,
 }
 
 #[function_component(StageEntrance)]
-pub(crate) fn stage_entrance(props: &StageEntranceProps) -> Html {
+pub fn stage_entrance(props: &StageEntranceProps) -> Html {
     let cap_window = use_browser_window();
     let clock = use_performance_clock();
     let region = use_node_ref();

@@ -1,9 +1,9 @@
 use gloo::net::http::Request;
 use zipeek_services::image::ImageService;
 
-pub(crate) const DEFAULT_URL: &str = "http://127.0.0.1:1431";
+pub const DEFAULT_URL: &str = "http://127.0.0.1:1431";
 
-pub(crate) fn validate_api_url(url: &str) -> Result<&str, &'static str> {
+pub fn validate_api_url(url: &str) -> Result<&str, &'static str> {
     let url = url.trim().trim_end_matches('/');
     if !(url.starts_with("http://") || url.starts_with("https://"))
         || url.contains(char::is_whitespace)
@@ -31,7 +31,7 @@ pub(crate) fn validate_api_url(url: &str) -> Result<&str, &'static str> {
 }
 
 mod client;
-pub(crate) use client::generate;
+pub use client::generate;
 
 mod native_image;
 #[derive(serde::Deserialize)]
@@ -40,7 +40,7 @@ struct ImageHealth {
     backend: String,
 }
 
-pub(crate) fn describe_backend(backend: &str) -> Result<String, String> {
+pub fn describe_backend(backend: &str) -> Result<String, String> {
     match backend {
         "sdxl" => Ok("SDXL ready".to_owned()),
         "placeholder" => Err("Preview-only backend: no AI images are generated. Start the SDXL service with its model files.".into()),
@@ -78,11 +78,11 @@ pub(super) async fn require_image_backend(
     describe_backend(&backend)
 }
 
-pub(crate) async fn check_health(image: &ImageService, api_url: &str) -> Result<String, String> {
+pub async fn check_health(image: &ImageService, api_url: &str) -> Result<String, String> {
     require_image_backend(image, api_url).await
 }
 
 
-pub(crate) fn release_preview(url: &str) {
+pub fn release_preview(url: &str) {
     native_image::release_blob_url(url);
 }

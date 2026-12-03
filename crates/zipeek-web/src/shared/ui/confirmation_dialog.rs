@@ -11,7 +11,7 @@ use crate::platform::performance_clock::use_performance_clock;
 enum Decision { Cancel, Confirm }
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct ConfirmationDialogProps {
+pub struct ConfirmationDialogProps {
     pub title: AttrValue,
     pub description: AttrValue,
     pub confirm_label: AttrValue,
@@ -26,7 +26,7 @@ pub(crate) struct ConfirmationDialogProps {
 }
 
 #[function_component(ConfirmationDialog)]
-pub(crate) fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
+pub fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
     let cap_document = use_browser_document();
     let cap_window = use_browser_window();
     let cancel = use_node_ref();

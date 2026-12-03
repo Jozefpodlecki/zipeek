@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum ExerciseReadiness {
+pub enum ExerciseReadiness {
     Ready,
     Unavailable(String),
     NeedsGeneration,
@@ -27,7 +27,7 @@ pub(crate) enum ExerciseReadiness {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct MatchingConfiguration {
+pub struct MatchingConfiguration {
     pub formats: Vec<String>,
     pub reverse_matching: bool,
     pub pair_count: u8,
@@ -50,7 +50,7 @@ impl Default for MatchingConfiguration {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct MultipleChoiceConfiguration {
+pub struct MultipleChoiceConfiguration {
     pub formats: Vec<String>,
 }
 
@@ -61,7 +61,7 @@ impl Default for MultipleChoiceConfiguration {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct SentenceTranslationConfiguration {
+pub struct SentenceTranslationConfiguration {
     pub direction: String,
     pub show_pinyin: bool,
     #[serde(default)]
@@ -77,41 +77,41 @@ impl Default for SentenceTranslationConfiguration {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct StoryBuilderConfiguration(pub NarrativeSettings, #[serde(default)] pub crate::practice::grammar_selection::GrammarSelection);
+pub struct StoryBuilderConfiguration(pub NarrativeSettings, #[serde(default)] pub crate::practice::grammar_selection::GrammarSelection);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct ReadingComprehensionConfiguration(pub NarrativeSettings, #[serde(default)] pub crate::practice::grammar_selection::GrammarSelection);
+pub struct ReadingComprehensionConfiguration(pub NarrativeSettings, #[serde(default)] pub crate::practice::grammar_selection::GrammarSelection);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct ConversationPracticeConfiguration(pub NarrativeSettings, #[serde(default)] pub crate::practice::grammar_selection::GrammarSelection);
+pub struct ConversationPracticeConfiguration(pub NarrativeSettings, #[serde(default)] pub crate::practice::grammar_selection::GrammarSelection);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct SpeakingConfiguration(pub crate::practice::options::AuthoredOptions);
+pub struct SpeakingConfiguration(pub crate::practice::options::AuthoredOptions);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct CharacterHuntConfiguration;
+pub struct CharacterHuntConfiguration;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct WordMosaicsConfiguration(pub crate::practice::options::MosaicOptions);
+pub struct WordMosaicsConfiguration(pub crate::practice::options::MosaicOptions);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct FillBlankConfiguration(pub crate::practice::options::AuthoredOptions);
+pub struct FillBlankConfiguration(pub crate::practice::options::AuthoredOptions);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct AudioDictationConfiguration(pub crate::practice::options::AuthoredOptions);
+pub struct AudioDictationConfiguration(pub crate::practice::options::AuthoredOptions);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct SpotMistakeConfiguration(pub crate::practice::options::AuthoredOptions);
+pub struct SpotMistakeConfiguration(pub crate::practice::options::AuthoredOptions);
 
 #[cfg(debug_assertions)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct TestExerciseConfiguration {
+pub struct TestExerciseConfiguration {
     pub duration_ms: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "settings", rename_all = "snake_case")]
-pub(crate) enum ExerciseConfiguration {
+pub enum ExerciseConfiguration {
     CharacterBuilder(CharacterBuilderOptions),
     SentenceBuilder(SentenceBuilderOptions),
     ImageVocabulary(ImageVocabularyOptions),
@@ -137,7 +137,7 @@ pub(crate) enum ExerciseConfiguration {
 }
 
 impl ExerciseConfiguration {
-    pub(crate) fn narrative_settings(&self) -> Option<NarrativeSettings> {
+    pub fn narrative_settings(&self) -> Option<NarrativeSettings> {
         match self {
             Self::StoryBuilder(settings) => Some(settings.0),
             Self::ReadingComprehension(settings) => Some(settings.0),
@@ -189,7 +189,7 @@ impl ExerciseConfiguration {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct PracticeStep {
+pub struct PracticeStep {
     pub id: String,
     pub exercise_id: String,
     pub configuration_id: String,
@@ -208,7 +208,7 @@ pub(crate) struct PracticeStep {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum SessionMode {
+pub enum SessionMode {
     #[default]
     Fixed,
     Endless,
@@ -222,7 +222,7 @@ impl SessionMode {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct PracticeSession {
+pub struct PracticeSession {
     pub id: String,
     pub revision: u64,
     pub current: usize,
@@ -242,7 +242,7 @@ pub(crate) struct PracticeSession {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
-pub(crate) enum PracticeSessionError {
+pub enum PracticeSessionError {
     #[error("Invalid Practice session ID")]
     InvalidId,
     #[error("Invalid Practice schedule: {0}")]

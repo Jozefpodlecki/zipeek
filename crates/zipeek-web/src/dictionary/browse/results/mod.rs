@@ -1,4 +1,3 @@
-use crate::word_sets::find;
 mod pagination;
 mod status;
 mod fade;
@@ -24,14 +23,14 @@ use self::{
 };
 
 #[function_component(BrowseResults)]
-pub(crate) fn browse_results() -> Html {
+pub fn browse_results() -> Html {
     let state = use_browse();
     let sets = use_word_sets();
     let viewport = use_node_ref();
     {
         let viewport = viewport.clone();
-        let scroll_top = state.scroll_top;
-        use_effect_with(state.visible_generation, move |_| {
+        let scroll_top = state.snapshot().scroll_top;
+        use_effect_with(state.snapshot().visible_generation, move |_| {
             if let Some(element) = viewport.cast::<HtmlElement>() {
                 element.set_scroll_top(scroll_top);
             }
@@ -58,37 +57,31 @@ pub(crate) fn browse_results() -> Html {
         Callback::from(move |_| state.submit_search(SearchMode::CurrentPage))
     };
     let on_toggle = {
-        let execute = sets.execute.clone();
-        Callback::from(move |id: i32| execute.emit(WordSetsCommand::Toggle(id)))
+        let sets = sets.clone();
+        Callback::from(move |id: i32| sets.emit(WordSetsCommand::Toggle(id)))
     };
-    let selected_set = sets.state.target.as_ref().and_then(|id| {
-        sets.state
-            .sets
-            .as_ref()
-            .ok()
-            .and_then(|saved| find(saved, id))
-    });
+    let selected_set = sets.selected_set();
 
     let first = { let state = state.clone(); Callback::from(move |_| state.first_page()) };
     let last = { let state = state.clone(); Callback::from(move |_| state.last_page()) };
-    let pending = matches!(&state.status, SearchState::Loading)
-        || (state.blocked.is_none()
-            && state.request.saved_word_ids.is_none()
-            && state.request.word_set.is_none()
-            && state.search_request(SearchMode::CurrentPage) != state.request);
-    let status_component = match &state.status {
-        SearchState::Loading if state.visible_generation.is_none() => Html::default(),
+    let pending = matches!(&state.snapshot().status, SearchState::Loading)
+        || (state.snapshot().blocked.is_none()
+            && state.snapshot().request.saved_word_ids.is_none()
+            && state.snapshot().request.word_set.is_none()
+            && state.snapshot().search_request(SearchMode::CurrentPage) != state.snapshot().request);
+    let status_component = match &state.snapshot().status {
+        SearchState::Loading if state.snapshot().visible_generation.is_none() => Html::default(),
         SearchState::Failed(message) => html! {
             <BrowseError
                 message={message.clone()}
                 on_retry={retry}
-                can_retry={state.blocked.is_none()}
-                show_regeneration_tip={state.blocked.is_none()}
+                can_retry={state.snapshot().blocked.is_none()}
+                show_regeneration_tip={state.snapshot().blocked.is_none()}
             />
         },
-        _ if state.visible_words.is_empty() => html! { <BrowseEmpty /> },
+        _ if state.snapshot().visible_words.is_empty() => html! { <BrowseEmpty /> },
         _ => {
-            let words = &state.visible_words;
+            let words = &state.snapshot().visible_words;
             html! {
                 <div
                     data-browse-results=""
@@ -128,13 +121,13 @@ pub(crate) fn browse_results() -> Html {
         >
             <div class="relative h-[min(40rem,62dvh)] rounded-xl border border-line bg-surface">
                 <div ref={viewport} onscroll={on_scroll} class="h-full overflow-y-auto">
-                <BrowseFade generation={state.visible_generation.map_or(0, |value| value.wrapping_add(1))}>
+                <BrowseFade generation={state.snapshot().visible_generation.map_or(0, |value| value.wrapping_add(1))}>
                     {status_component}
                 </BrowseFade>
                 </div>
                 if pending { <BrowseLoading /> }
             </div>
-            <BrowsePagination offset={state.visible_offset} total={state.total} disabled={pending || !matches!(&state.status, SearchState::Ready)} on_first={first} on_last={last} on_previous={previous} on_next={next} />
+            <BrowsePagination offset={state.snapshot().visible_offset} total={state.snapshot().total} disabled={pending || !matches!(&state.snapshot().status, SearchState::Ready)} on_first={first} on_last={last} on_previous={previous} on_next={next} />
         </section>
     }
 }

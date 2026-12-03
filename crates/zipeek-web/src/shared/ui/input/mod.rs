@@ -1,3 +1,3 @@
 mod chinese_text;
 
-pub(crate) use chinese_text::{ChineseInputMode, ChineseTextInput};
+pub use chinese_text::{ChineseInputMode, ChineseTextInput};

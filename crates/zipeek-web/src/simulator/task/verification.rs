@@ -1,14 +1,13 @@
-﻿use std::collections::{BTreeMap,BTreeSet};
+use std::collections::{BTreeMap,BTreeSet};
 use serde::Deserialize;
 use serde_json::Value;
 use thiserror::Error;
-use web_sys::Document;
 use zipeek_db::{contracts::HistoryRow,learning::{normalized_rows,projection::{RecognitionRow,project_rows},queries::{AuditEntity,LearningQuery}}};
 use zipeek_pedagogy::learning::{LearningEvent,LearningEventKind,LearningItem};
 use zipeek_pedagogy::learning::assessment::ExerciseOutcome;
 use zipeek_services::database::DatabaseService;
 use zipeek_simulator::{CancellationToken,Scenario};
-use crate::statistics::query_learning_history;
+use crate::statistics::LearningHistoryRepository;
 use crate::simulator::engine::SimulatorCatalogue;
 use crate::simulator::engine::encode_practice_event;
 use crate::simulator::engine::encode_study_sets;
@@ -59,8 +58,8 @@ fn recognition_inputs(event:&LearningEvent,result:&mut BTreeMap<LearningItem,Vec
     Ok(())
 }
 
-pub(super) async fn verify(scenario:&Scenario,catalogue:&SimulatorCatalogue,seed:u64,cancellation:&CancellationToken,controller:&SimulatorTaskController,database:&DatabaseService,document:&Document)->Result<VerificationReport,RecordingVerificationError> {
-    let sets=encode_study_sets(seed,&scenario.earliest,catalogue).map_err(RecordingVerificationError::Read)?.into_iter().map(|row|(row.session_id.clone(),row)).collect::<BTreeMap<_,_>>();
+pub(super) async fn verify(scenario:&Scenario,catalogue:&SimulatorCatalogue,seed:u64,cancellation:&CancellationToken,controller:&SimulatorTaskController,database:&DatabaseService)->Result<VerificationReport,RecordingVerificationError> {
+    let sets=encode_study_sets(seed,&scenario.earliest,catalogue).map_err(|error| RecordingVerificationError::Read(error.to_string()))?.into_iter().map(|row|(row.session_id.clone(),row)).collect::<BTreeMap<_,_>>();
     let indices=scenario.sessions.iter().enumerate().map(|(index,_)|(session_id(seed,index),index)).collect::<BTreeMap<_,_>>();
     let mut counts=BTreeMap::<AuditEntity,usize>::new();
     let mut expected_counts=BTreeMap::<AuditEntity,usize>::new();
@@ -71,7 +70,7 @@ pub(super) async fn verify(scenario:&Scenario,catalogue:&SimulatorCatalogue,seed
         let mut after=None;let mut cached_id=String::new();let mut cached_rows=BTreeMap::<String,Value>::new();
         loop {
             if cancellation.is_cancelled(){return Err(RecordingVerificationError::Cancelled);}
-            let page=query_learning_history(database,document,LearningQuery::Audit {entity,after:after.clone()}).await.map_err(RecordingVerificationError::Read)?;
+            let page=LearningHistoryRepository::new(database.clone()).query(LearningQuery::Audit {entity,after:after.clone()}).await.map_err(|error| RecordingVerificationError::Read(error.to_string()))?;
             if page.is_empty(){break;}
             for value in page {
                 let row:StoredRecord=serde_json::from_value(value).map_err(|error|RecordingVerificationError::Read(error.to_string()))?;
@@ -110,7 +109,7 @@ pub(super) async fn verify(scenario:&Scenario,catalogue:&SimulatorCatalogue,seed
     let mut hanzi=[0usize;7];let mut vocabulary=[0usize;7];
     for (item,rows) in recognition {
         if cancellation.is_cancelled(){return Err(RecordingVerificationError::Cancelled);}
-        let values=project_rows(&item,rows,scenario.latest.timestamp_millis()).map_err(RecordingVerificationError::Read)?;
+        let values=project_rows(&item,rows,scenario.latest.timestamp_millis()).map_err(|error| RecordingVerificationError::Read(error.to_string()))?;
         let stage=values[2].as_u64().ok_or_else(||RecordingVerificationError::Read("Invalid recognition stage".into()))? as usize;
         if (1..=7).contains(&stage){match item {LearningItem::Hanzi(_)=>hanzi[stage-1]+=1,LearningItem::Vocabulary(_)=>vocabulary[stage-1]+=1,_=>{}}}
         yield_to_browser().await;
@@ -118,14 +117,14 @@ pub(super) async fn verify(scenario:&Scenario,catalogue:&SimulatorCatalogue,seed
     for (domain,expected,actual) in [("hanzi",scenario.stage_counts,hanzi),("vocabulary",scenario.word_stage_counts,vocabulary)] {
         if expected!=actual{return Err(RecordingVerificationError::Recognition {domain:domain.into(),expected,actual});}
     }
-    let saved=query_learning_history(database,document,LearningQuery::Recognition {as_of_ms:scenario.latest.timestamp_millis()}).await.map_err(RecordingVerificationError::Read)?;
+    let saved=LearningHistoryRepository::new(database.clone()).query(LearningQuery::Recognition {as_of_ms:scenario.latest.timestamp_millis()}).await.map_err(|error| RecordingVerificationError::Read(error.to_string()))?;
     let mut projected=0;
     for (domain,expected) in [("hanzi",hanzi),("vocabulary",vocabulary)] {
         let mut actual=[0usize;7];
         for row in &saved {if row["domain"]==domain {let stage=row["stage"].as_u64().unwrap_or(0) as usize;let count=row["items"].as_u64().unwrap_or(0) as usize;if (1..=7).contains(&stage){actual[stage-1]+=count;projected+=count;}}}
         if expected!=actual{return Err(RecordingVerificationError::Recognition {domain:domain.into(),expected,actual});}
     }
-    let totals=query_learning_history(database,document,LearningQuery::Overview {period:Default::default()}).await.map_err(RecordingVerificationError::Read)?;
+    let totals=LearningHistoryRepository::new(database.clone()).query(LearningQuery::Overview {period:Default::default()}).await.map_err(|error| RecordingVerificationError::Read(error.to_string()))?;
     let totals=totals.first().ok_or_else(||RecordingVerificationError::Read("Stats did not return totals".into()))?;
     for (metric,expected) in [("sessions",scenario.sessions.len()-scenario.game_visits),("attempts",*counts.get(&AuditEntity::Attempts).unwrap_or(&0)),("assessed",expected_assessed),("correct",expected_correct),("games",scenario.game_visits),("study_sets",sets.len())] {
         let actual=totals[metric].as_u64().ok_or_else(||RecordingVerificationError::Read(format!("Missing Stats aggregate {metric}")))? as usize;

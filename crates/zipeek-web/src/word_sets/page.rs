@@ -1,4 +1,3 @@
-use crate::word_sets::model::find;
 use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
@@ -20,18 +19,7 @@ use crate::word_sets::provider::WordSetsCommand;
 pub fn word_sets_page() -> Html {
     let sets = use_word_sets();
     let word_queries = use_word_query_service();
-    let selected = sets
-        .state
-        .target
-        .as_ref()
-        .and_then(|id| {
-            sets.state
-                .sets
-                .as_ref()
-                .ok()
-                .and_then(|items| find(items, id))
-        })
-        .cloned();
+    let selected = sets.selected_set().cloned();
     let ids = selected
         .as_ref()
         .map(|set| set.word_ids.clone())
@@ -46,7 +34,7 @@ pub fn word_sets_page() -> Html {
     };
     {
         let search = search.clone();
-        use_effect_with((sets.state.target.clone(), ids.clone()), move |_| {
+        use_effect_with((sets.target().clone(), ids.clone()), move |_| {
             search.set(String::new());
         });
     }
@@ -80,8 +68,8 @@ pub fn word_sets_page() -> Html {
         });
     }
     let remove = {
-        let execute = sets.execute.clone();
-        Callback::from(move |id: i32| execute.emit(WordSetsCommand::Toggle(id)))
+        let sets = sets.clone();
+        Callback::from(move |id: i32| sets.emit(WordSetsCommand::Toggle(id)))
     };
     let word_set_content = {
         if selected.is_none() {

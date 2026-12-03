@@ -34,13 +34,13 @@ fn active(current: Option<&Route>, destination: &Route) -> bool {
     }
 }
 
-pub(crate) struct NavigationItemConfig {
-    pub(crate) route: Route,
-    pub(crate) label: &'static str,
-    pub(crate) icon: IconData,
+pub struct NavigationItemConfig {
+    pub route: Route,
+    pub label: &'static str,
+    pub icon: IconData,
 }
 
-pub(crate) const NAVIGATION_ITEMS: [NavigationItemConfig; 14] = [
+pub const NAVIGATION_ITEMS: [NavigationItemConfig; 14] = [
     NavigationItemConfig {
         route: Route::Home,
         label: "Home",
@@ -193,11 +193,11 @@ pub struct NavigationProps {
     pub collapsed: bool,
 }
 
-pub(crate) fn drawer_item_is_required(route: &Route) -> bool {
+pub fn drawer_item_is_required(route: &Route) -> bool {
     matches!(route, Route::Profile | Route::Settings)
 }
 
-pub(crate) fn drawer_item_visible(route: &Route, hidden: &[String]) -> bool {
+pub fn drawer_item_visible(route: &Route, hidden: &[String]) -> bool {
     drawer_item_is_required(route) || !hidden.iter().any(|key| key == &route.to_path())
 }
 

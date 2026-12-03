@@ -12,7 +12,7 @@ use zipeek_ai_client::{AiClient, ResponseFormat};
 use super::AiRuntime;
 
 impl AiRuntime {
-    pub(crate) async fn complete_scene<M: Serialize>(
+    pub async fn complete_scene<M: Serialize>(
         &self,
         endpoint: &str,
         model: &str,
@@ -89,7 +89,7 @@ impl AiRuntime {
         }
     }
 
-    pub(crate) fn log_scene_validation(&self, attempt: u8, raw: &str, category: &str) {
+    pub fn log_scene_validation(&self, attempt: u8, raw: &str, category: &str) {
         let diagnostic = scene_response_diagnostic(raw);
         error_1(&format!(
         "[ai.scene] validation_failed attempt={attempt} category={category} {diagnostic} chars={}",

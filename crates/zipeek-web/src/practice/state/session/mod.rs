@@ -14,6 +14,6 @@ mod reducer;
 mod round;
 mod types;
 
-pub(crate) use reducer::{SessionAction, SessionState};
-pub(crate) use round::ActiveRound;
-pub(crate) use types::{SessionKey, SessionStats};
+pub use reducer::{SessionAction, SessionState};
+pub use round::ActiveRound;
+pub use types::{SessionKey, SessionStats};

@@ -1,7 +1,7 @@
 use super::*;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct SessionKey {
+pub struct SessionKey {
     pub variant: ExerciseVariant,
     pub query: NormalizedPracticeQuery,
     pub types: Vec<ExerciseVariant>,
@@ -22,7 +22,7 @@ impl SessionKey {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct SessionStats {
+pub struct SessionStats {
     pub correct: u64,
     pub first_attempt: u64,
     pub mistakes: u64,

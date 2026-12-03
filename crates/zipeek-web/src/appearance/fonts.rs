@@ -1,11 +1,11 @@
 use std::collections::BTreeSet;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct HanziFont {
+pub struct HanziFont {
     pub key: &'static str,
     pub name: &'static str,
 }
 
-pub(crate) const HANZI_FONTS: [HanziFont; 10] = [
+pub const HANZI_FONTS: [HanziFont; 10] = [
     HanziFont {
         key: "system",
         name: "System",
@@ -49,7 +49,7 @@ pub(crate) const HANZI_FONTS: [HanziFont; 10] = [
 ];
 
 impl HanziFont {
-    pub(crate) fn from_key(key: &str) -> Self {
+    pub fn from_key(key: &str) -> Self {
         HANZI_FONTS
             .iter()
             .find(|font| font.key == key)
@@ -58,7 +58,7 @@ impl HanziFont {
     }
 }
 
-pub(crate) fn font_name(key: &str) -> &'static str {
+pub fn font_name(key: &str) -> &'static str {
     HANZI_FONTS
         .iter()
         .find(|font| font.key == key)
@@ -67,21 +67,21 @@ pub(crate) fn font_name(key: &str) -> &'static str {
 }
 
 
-pub(crate) const CHARACTER_SIZES: [(&str, &str); 3] = [
+pub const CHARACTER_SIZES: [(&str, &str); 3] = [
     ("normal", "Standard"),
     ("large", "Large"),
     ("extra-large", "Extra large"),
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum CharacterSize {
+pub enum CharacterSize {
     Normal,
     Large,
     ExtraLarge,
 }
 
 impl CharacterSize {
-    pub(crate) fn from_key(key: &str) -> Self {
+    pub fn from_key(key: &str) -> Self {
         match key {
             "large" => Self::Large,
             "extra-large" => Self::ExtraLarge,
@@ -89,7 +89,7 @@ impl CharacterSize {
         }
     }
 
-    pub(crate) const fn key(self) -> &'static str {
+    pub const fn key(self) -> &'static str {
         match self {
             Self::Normal => "normal",
             Self::Large => "large",
@@ -98,7 +98,7 @@ impl CharacterSize {
     }
 }
 
-pub(crate) fn character_size(value: &str) -> &'static str {
+pub fn character_size(value: &str) -> &'static str {
     CHARACTER_SIZES
         .iter()
         .find(|(key, _)| *key == value)

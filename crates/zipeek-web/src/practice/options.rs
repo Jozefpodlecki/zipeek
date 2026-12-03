@@ -271,7 +271,7 @@ pub(super) struct ListeningChoiceOptions {
     pub autoplay: bool,
 }
 
-pub(crate) fn default_matching_pinyin() -> bool {
+pub fn default_matching_pinyin() -> bool {
     true
 }
 
@@ -427,7 +427,7 @@ impl MosaicOptions {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct AuthoredOptions {
+pub struct AuthoredOptions {
     pub cloze_meaning: bool,
     pub cloze_grammar: u8,
     pub cloze_mode: u8,

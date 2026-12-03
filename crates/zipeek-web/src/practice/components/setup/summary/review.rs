@@ -6,7 +6,7 @@ use zipeek_exercises::practice_draft::{MatchingColumnOrder, PracticeDraft, Vocab
 use super::{exercise_label, format_label, vocabulary_label};
 
 #[derive(Properties, Clone, PartialEq)]
-pub(crate) struct ReviewProps {
+pub struct ReviewProps {
     pub draft: PracticeDraft,
     pub variants: Vec<ExerciseVariant>,
     pub matching_pairs: u8,

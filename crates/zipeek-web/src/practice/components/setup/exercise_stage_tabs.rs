@@ -4,7 +4,7 @@ use yew_icons::{Icon, IconData};
 use crate::practice::state::setup_flow::ExerciseStage;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct PracticeExerciseStageTabsProps {
+pub struct PracticeExerciseStageTabsProps {
     pub selected: ExerciseStage,
     pub selected_skill: Option<&'static str>,
     pub on_select_skill: Callback<Option<&'static str>>,

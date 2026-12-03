@@ -218,7 +218,7 @@ fn validate(profiles: &[PracticeProfile]) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn decode(raw: &str) -> Result<Vec<PracticeProfile>, String> {
+pub fn decode(raw: &str) -> Result<Vec<PracticeProfile>, String> {
     if raw.len() > MAX_STORED_PROFILES_BYTES {
         return Err("Saved Practice profiles exceed the storage limit".to_owned());
     }
@@ -228,7 +228,7 @@ pub(crate) fn decode(raw: &str) -> Result<Vec<PracticeProfile>, String> {
     Ok(profiles)
 }
 
-pub(crate) fn read(storage: &Storage) -> Result<Vec<PracticeProfile>, String> {
+pub fn read(storage: &Storage) -> Result<Vec<PracticeProfile>, String> {
     match storage
         .get_item(KEY)
         .map_err(|_| "Could not read Practice profiles")?
@@ -249,7 +249,7 @@ fn write(storage: &Storage, profiles: &[PracticeProfile]) -> Result<(), String> 
         .map_err(|_| "Could not save Practice profiles".to_owned())
 }
 
-pub(crate) fn save(storage: &Storage, profile: PracticeProfile) -> Result<(), String> {
+pub fn save(storage: &Storage, profile: PracticeProfile) -> Result<(), String> {
     let mut profiles = read(storage)?;
     if let Some(existing) = profiles
         .iter_mut()
@@ -271,29 +271,29 @@ fn remove_named(profiles: &mut Vec<PracticeProfile>, name: &str) -> Result<(), S
     Ok(())
 }
 
-pub(crate) fn remove(storage: &Storage, name: &str) -> Result<(), String> {
+pub fn remove(storage: &Storage, name: &str) -> Result<(), String> {
     let mut profiles = read(storage)?;
     remove_named(&mut profiles, name)?;
     write(storage, &profiles)
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PracticeProfilesStore(Storage);
+pub struct PracticeProfilesStore(Storage);
 
 impl PracticeProfilesStore {
-    pub(crate) fn new(storage: Storage) -> Self {
+    pub fn new(storage: Storage) -> Self {
         Self(storage)
     }
 
-    pub(crate) fn read(&self) -> Result<Vec<PracticeProfile>, String> {
+    pub fn read(&self) -> Result<Vec<PracticeProfile>, String> {
         read(&self.0)
     }
 
-    pub(crate) fn save(&self, profile: PracticeProfile) -> Result<(), String> {
+    pub fn save(&self, profile: PracticeProfile) -> Result<(), String> {
         save(&self.0, profile)
     }
 
-    pub(crate) fn remove(&self, name: &str) -> Result<(), String> {
+    pub fn remove(&self, name: &str) -> Result<(), String> {
         remove(&self.0, name)
     }
 }

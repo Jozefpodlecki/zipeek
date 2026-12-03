@@ -2,7 +2,7 @@ use serde::Deserialize;
 use super::{Database, DbError};
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub(crate) struct GrammarPatternRow {
+pub struct GrammarPatternRow {
     pub id: u16,
     pub region: usize,
     pub topic: String,
@@ -12,12 +12,12 @@ pub(crate) struct GrammarPatternRow {
 }
 
 impl GrammarPatternRow {
-    pub(crate) fn matches_query(&self, needle: &str) -> bool {
+    pub fn matches_query(&self, needle: &str) -> bool {
         [self.label.as_str(), self.explanation.as_str(), self.topic.as_str(), self.pinyin.as_str()]
             .iter().any(|text| text.to_lowercase().contains(needle))
             || (!self.pinyin.is_empty() && !needle.is_empty() && pinyin_search_key(&self.pinyin).contains(&pinyin_search_key(needle)) && !pinyin_search_key(needle).is_empty())
     }
-    pub(crate) fn learning_id(&self) -> String {
+    pub fn learning_id(&self) -> String {
         if self.id < 800 {
             format!("grammar-{}:{}", usize::from(self.id) / 8 + 1, self.id % 8)
         } else {
@@ -27,7 +27,7 @@ impl GrammarPatternRow {
 }
 
 impl Database {
-    pub(crate) async fn grammar_catalogue(&self) -> Result<Vec<GrammarPatternRow>, DbError> {
+    pub async fn grammar_catalogue(&self) -> Result<Vec<GrammarPatternRow>, DbError> {
         let rows: Vec<GrammarPatternRow> = self.query(
             "SELECT p.id, c.id AS region, c.name AS topic, p.label, coalesce(p.pinyin, '') AS pinyin, p.explanation FROM grammar_patterns p JOIN grammar_pattern_categories m ON m.pattern_id = p.id JOIN grammar_categories c ON c.id = m.category_id ORDER BY p.id", vec![]).await?;
         let authored = crate::practice::grammar_entries().collect::<Vec<_>>();

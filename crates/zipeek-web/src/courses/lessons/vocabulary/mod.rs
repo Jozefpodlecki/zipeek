@@ -157,14 +157,14 @@ pub fn vocabulary_course_page() -> Html {
         Callback::from(move |_: MouseEvent| state.dispatch(VocabularyAction::NextPage))
     };
     let on_acquire = {
-        let execute = sets.execute.clone();
+        let sets = sets.clone();
         let state = state.clone();
         Callback::from(move |index: usize| {
             if let (Some(course), RegionLoad::Ready(words)) =
                 (COURSES.get(state.selected), &state.load)
             {
                 if let Some(chunk) = words.chunks(WORD_SET_SIZE).nth(index) {
-                    execute.emit(WordSetsCommand::CreateFromCourse {
+                    sets.emit(WordSetsCommand::CreateFromCourse {
                         name: word_set_name(course.title, index),
                         word_ids: chunk.iter().map(|word| word.id.as_i32()).collect(),
                         source: CourseWordSetSource {

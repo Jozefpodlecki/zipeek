@@ -1,12 +1,12 @@
 use wasm_bindgen::JsCast;
 use web_sys::{Element, KeyboardEvent};
 
-pub(crate) struct KeyboardShortcut<'a> {
+pub struct KeyboardShortcut<'a> {
     event: &'a KeyboardEvent,
 }
 
 impl<'a> KeyboardShortcut<'a> {
-    pub(crate) fn new(event: &'a KeyboardEvent) -> Option<Self> {
+    pub fn new(event: &'a KeyboardEvent) -> Option<Self> {
         if event.repeat()
             || event.is_composing()
             || event.ctrl_key()
@@ -33,11 +33,11 @@ impl<'a> KeyboardShortcut<'a> {
         Some(Self { event })
     }
 
-    pub(crate) fn key(&self) -> String {
+    pub fn key(&self) -> String {
         self.event.key()
     }
 
-    pub(crate) fn prevent_default(&self) {
+    pub fn prevent_default(&self) {
         self.event.prevent_default();
     }
 }

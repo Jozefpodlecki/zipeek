@@ -1,4 +1,4 @@
-use crate::platform::database::queries::TextReadingCandidates;
+use crate::dictionary::TextReadingCandidates;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, PartialEq, Eq, Debug)]

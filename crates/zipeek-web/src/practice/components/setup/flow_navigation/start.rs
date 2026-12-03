@@ -3,7 +3,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_exercises::practice_draft::PracticeDraft;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct Props {
+pub struct Props {
     pub draft: PracticeDraft,
     pub can_start: bool,
     pub launching: bool,
@@ -11,7 +11,7 @@ pub(crate) struct Props {
 }
 
 #[function_component(PracticeStartButton)]
-pub(crate) fn practice_start_button(props: &Props) -> Html {
+pub fn practice_start_button(props: &Props) -> Html {
     let supported = props.draft.supports_local_vocabulary_session();
     let on_start = props.on_start.clone();
     html! {

@@ -1,4 +1,4 @@
-use crate::platform::browser::use_browser_window;
+use crate::shared::ui::use_scroller;
 use crate::platform::storage::use_local_storage;
 use super::pinyin_reference::groups_for;
 
@@ -60,65 +60,80 @@ struct PinyinLessonContentProps {
     lessons: Rc<Vec<PinyinLesson>>,
 }
 
+#[derive(Clone, Default, PartialEq)]
+struct LessonCheck {
+    answers: [Option<usize>; 2],
+    checking: bool,
+    submitted: bool,
+    error: Option<String>,
+}
+
+enum CheckAction {
+    Begin,
+    Reset,
+    Choose(usize, usize),
+    Submit(Option<String>),
+}
+
+impl Reducible for LessonCheck {
+    type Action = CheckAction;
+
+    fn reduce(self: Rc<Self>, action: CheckAction) -> Rc<Self> {
+        let mut next = (*self).clone();
+        match action {
+            CheckAction::Begin => next.checking = true,
+            CheckAction::Reset => next = Self { checking: true, ..Self::default() },
+            CheckAction::Choose(index, choice) if !next.submitted => next.answers[index] = Some(choice),
+            CheckAction::Choose(_, _) => {},
+            CheckAction::Submit(error) => {
+                next.submitted = true;
+                next.error = error;
+            }
+        }
+        Rc::new(next)
+    }
+}
+
 #[function_component(PinyinLessonContent)]
 fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
     let course_progress_store = CourseProgressStore::new(
         use_local_storage(),
     );
 
-    let cap_window = use_browser_window();
+    let scroller = use_scroller();
     let index = props.index;
     {
-        let window = cap_window.clone();
+        let scroller = scroller.clone();
         use_effect_with(index, move |_| {
-            window.scroll_to_with_x_and_y(0.0, 0.0);
+            scroller.to_top();
         });
     }
     let lessons = props.lessons.as_ref();
     let lesson = &lessons[index];
-    let answers = use_state_eq(|| [None::<usize>; 2]);
-    let checking = use_state_eq(|| false);
-    let submitted = use_state_eq(|| false);
-    let error = use_state_eq(|| None::<String>);
+    let check = use_reducer_eq(LessonCheck::default);
     let completed = course_progress_store
         .load()
         .ok()
         .is_some_and(|saved| saved.pinyin_passed.contains(&lesson.slug));
     let begin_check = {
-        let checking = checking.clone();
-        let course_progress_store = course_progress_store.clone();
-        Callback::from(move |_: MouseEvent| checking.set(true))
+        let check = check.clone();
+        Callback::from(move |_: MouseEvent| check.dispatch(CheckAction::Begin))
     };
     let reset_check = {
-        let answers = answers.clone();
-        let submitted = submitted.clone();
-        let error = error.clone();
-        let course_progress_store = course_progress_store.clone();
-        Callback::from(move |_: MouseEvent| {
-            answers.set([None; 2]);
-            submitted.set(false);
-            error.set(None);
-        })
+        let check = check.clone();
+        Callback::from(move |_: MouseEvent| check.dispatch(CheckAction::Reset))
     };
-    let score = grade(index, &answers);
+    let score = grade(index, &check.answers);
     let submit = {
-        let submitted = submitted.clone();
-        let error = error.clone();
+        let check = check.clone();
         let slug = lesson.slug.to_owned();
-        let answers = answers.clone();
         let course_progress_store = course_progress_store.clone();
         Callback::from(move |_: MouseEvent| {
-            if let Some(score) = grade(index, &answers) {
-                if score == 2 {
-                    if let Err(message) =
-                        course_progress_store.update(|saved| saved.mark_pinyin_passed(&slug))
-                    {
-                        error.set(Some(message));
-                    } else {
-                        error.set(None);
-                    }
-                }
-                submitted.set(true);
+            if let Some(score) = grade(index, &check.answers) {
+                let error = if score == 2 {
+                    course_progress_store.update(|saved| saved.mark_pinyin_passed(&slug)).err()
+                } else { None };
+                check.dispatch(CheckAction::Submit(error));
             }
         })
     };
@@ -138,7 +153,7 @@ fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
                 <p class="text-sm text-muted">{lesson.summary.clone()}</p>
                 if completed { <p class="text-sm text-accent" data-pinyin-completed="">{"Written check passed previously"}</p> }
             </header>
-            if !*checking {
+            if !check.checking {
                 <section class="space-y-3 rounded-2xl border border-line bg-surface p-5 sm:p-7" aria-label="Pinyin explanation">
                     <h2 class="text-lg font-bold">{"Learn the sounds"}</h2>
                     <p class="leading-7">{lesson.explanation.clone()}</p>
@@ -178,32 +193,28 @@ fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
                     <h2 class="text-xl font-bold">{"Check your Pinyin"}</h2>
                     <p class="text-sm text-muted">{"These are written recognition checks. They do not assess speech production or listening accuracy."}</p>
                     {for questions.iter().enumerate().map(|(question_index, question)| {
-                        let answer = answers[question_index];
+                        let answer = check.answers[question_index];
                         html! {
                             <fieldset class="space-y-2 rounded-xl border border-line bg-raised p-4" key={question_index.to_string()}>
                                 <legend class="font-semibold">{format!("{}. {}",question_index+1,question.prompt)}</legend>
                                 <div class="grid gap-2 sm:grid-cols-3">
                                     {for question.options.iter().enumerate().map(|(choice, option)| {
-                                        let answers = answers.clone();
-                                        let choose = Callback::from(move |_: MouseEvent| {
-                                            let mut updated = *answers;
-                                            updated[question_index] = Some(choice);
-                                            answers.set(updated);
-                                        });
+                                        let selection = check.clone();
+                                        let choose = Callback::from(move |_: MouseEvent| selection.dispatch(CheckAction::Choose(question_index, choice)));
                                         html! {
-                                            <button type="button" aria-pressed={(answer == Some(choice)).to_string()} disabled={*submitted}
+                                            <button type="button" aria-pressed={(answer == Some(choice)).to_string()} disabled={check.submitted}
                                                 class={classes!("rounded-lg", "border", "border-line", "px-3", "py-3", "text-left", "focus-visible:outline", "focus-visible:outline-2", "focus-visible:outline-accent", if answer == Some(choice) {"ring-2 ring-accent"} else {""})}
                                                 onclick={choose}>{*option}</button>
                                         }
                                     })}
                                 </div>
-                                if *submitted {
+                                if check.submitted {
                                     <p class="text-sm" role="status">{if answer == Some(question.answer) {"Correct. "} else {"Review needed. "}}{question.explanation}</p>
                                 }
                             </fieldset>
                         }
                     })}
-                    if *submitted {
+                    if check.submitted {
                         <div class="space-y-3" role="status">
                             <p class="font-semibold">{format!("{} of 2 correct",score.unwrap_or_default())}</p>
                             <p class="text-sm text-muted">{if score == Some(2) {"Written recognition check passed. This does not certify spoken pronunciation."} else {"Review the explanation and retry the two questions."}}</p>
@@ -214,7 +225,7 @@ fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
                     }
                 </section>
             }
-            if let Some(message) = &*error {
+            if let Some(message) = &check.error {
                 <p role="alert" class="rounded-lg border border-line bg-surface p-3 text-sm">{format!("Progress could not be saved: {message}")}</p>
             }
             <nav class="flex justify-between gap-3 text-sm">

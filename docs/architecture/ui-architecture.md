@@ -17,7 +17,7 @@ The web crate is organized by domain. `app/` owns startup, routing, composition 
 
 The existing root environment still composes durable services. Consumers should use the narrowest available domain hook. Consumers now subscribe to typed capability contexts rather than the complete environment. Capability hooks now reside in their owning domains. Feature roots expose deliberate interfaces rather than their internal module namespaces. Domain relocation must preserve route URLs, storage contracts and browser behavior.
 
-There are no unit-test modules in `zipeek-web`. Frontend verification belongs to `zipeek-e2e`, with browser probes in domain-grouped JavaScript fixtures. Pure algorithm tests belong in their owning non-web crates. Do not reconstruct WASM modules for native frontend tests.
+Practice setup uses `use_session_controller()` to acquire its launch controller. The Word Sets context encapsulates its reducer and callback fields and provides named selection and command operations. Browse exposes Word Set synchronization methods rather than its reducer to the Word Sets domain. Recognition dictionary matching is a WordQueryService operation. Market and Pinyin lesson workflows own coupled screen state in reducers. There are no unit-test modules in `zipeek-web`. Frontend verification belongs to `zipeek-e2e`, with browser probes in domain-grouped JavaScript fixtures. Pure algorithm tests belong in their owning non-web crates. Do not reconstruct WASM modules for native frontend tests.
 
 ## Practice composition
 
@@ -86,3 +86,7 @@ The root `NotificationProvider` owns a reducer-backed bounded queue (24 total, f
 ## Query export and cell interaction
 
 The SQL terminal shares cell selection, copy, context actions and explicit inspection across result grids. Desktop exports stream native query chunks independently of preview pagination; browser exports are bounded. SQL exports re-execute the statement and respect explicit LIMIT. Timestamped filenames and file receipts are handled by the shared export service.
+
+### Required notifications and model maintenance
+
+`use_notification_service()` checks the required root `NotificationProvider` invariant. Consumers use the service directly rather than treating its context as optional. The service is an opaque callback wrapper. Desktop model maintenance composes `ModelSlotView`, `ResolvedModel` and `ModelPack` under `platform/desktop/maintenance/models/`. The parent retains shared busy and pending state; the child components own focused presentation and callbacks.

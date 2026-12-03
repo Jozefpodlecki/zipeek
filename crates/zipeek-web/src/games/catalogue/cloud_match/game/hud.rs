@@ -4,7 +4,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::cloud_match::CloudGame;
 
-pub(crate) fn view(
+pub fn view(
     round: &CloudGame,
     feedback: &str,
     on_pause: Callback<MouseEvent>,

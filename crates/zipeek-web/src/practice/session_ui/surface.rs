@@ -25,7 +25,7 @@ impl ExerciseSurfaceSize {
 }
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct ExerciseSurfaceProps {
+pub struct ExerciseSurfaceProps {
     pub icon: InstructionIcon,
     pub instruction: AttrValue,
     #[prop_or_default]
@@ -39,7 +39,7 @@ pub(crate) struct ExerciseSurfaceProps {
 }
 
 #[function_component(ExerciseSurface)]
-pub(crate) fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
+pub fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
     html! {
         <section
             class={classes!(

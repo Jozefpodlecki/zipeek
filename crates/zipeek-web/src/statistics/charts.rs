@@ -4,7 +4,7 @@ use wasm_bindgen::JsValue;
 use web_sys::HtmlCanvasElement;
 use zipeek_browser::charts::ChartInstance;
 
-pub(crate) async fn summary(
+pub async fn summary(
     canvas: &HtmlCanvasElement,
     correct: u32,
     total: u32,
@@ -33,7 +33,7 @@ pub(crate) async fn summary(
     .await
 }
 
-pub(crate) async fn course_progress(
+pub async fn course_progress(
     canvas: &HtmlCanvasElement,
     completed: u32,
     total: u32,
@@ -68,7 +68,7 @@ pub(crate) async fn course_progress(
     .await
 }
 
-pub(crate) async fn stats_activity(
+pub async fn stats_activity(
     canvas: &HtmlCanvasElement,
     counts: &[u32; 5],
     accent: &str,

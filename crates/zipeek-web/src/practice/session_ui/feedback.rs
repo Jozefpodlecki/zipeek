@@ -124,7 +124,7 @@ pub(super) fn exercise_submit_action(props: &ExerciseSubmitActionProps) -> Html 
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) enum ContinueExerciseKind {
+pub enum ContinueExerciseKind {
     #[default]
     Generic,
     LocalQuiz,
@@ -139,7 +139,7 @@ pub(crate) enum ContinueExerciseKind {
 }
 
 impl ContinueExerciseKind {
-    pub(crate) const fn key(self) -> Option<&'static str> {
+    pub const fn key(self) -> Option<&'static str> {
         match self {
             Self::Generic => None,
             Self::LocalQuiz => Some("local-quiz"),
@@ -156,7 +156,7 @@ impl ContinueExerciseKind {
 }
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct ContinueExerciseProps {
+pub struct ContinueExerciseProps {
     pub on_continue: Callback<MouseEvent>,
     #[prop_or_default]
     pub label: Option<AttrValue>,
@@ -167,7 +167,7 @@ pub(crate) struct ContinueExerciseProps {
 }
 
 #[function_component(ContinueExercise)]
-pub(crate) fn continue_exercise(props: &ContinueExerciseProps) -> Html {
+pub fn continue_exercise(props: &ContinueExerciseProps) -> Html {
     let label = props
         .label
         .clone()

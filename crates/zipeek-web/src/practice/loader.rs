@@ -1,4 +1,5 @@
-use crate::practice::filter_source::decode;
+use crate::dictionary::DictionaryRepository;
+use super::{filter_source::decode, repository::PracticeRepository};
 
 use std::iter::once;
 
@@ -73,7 +74,9 @@ pub async fn prepare_practice(
     {
         ids.insert(id);
     }
-    let rows = database.words_by_ids(&ids).await?;
+    let dictionary = DictionaryRepository::new(database);
+    let repository = PracticeRepository::new(database);
+    let rows = dictionary.words_by_ids(&ids).await?;
     let rows = rows
         .iter()
         .map(|word| (word.id, word))
@@ -105,18 +108,16 @@ pub async fn prepare_practice(
             hsk_widened_any_pos: words,
         }
     } else if let Some(ids) = &query.word_set {
-        database
-            .candidate_pool_for_set(ids, &query.exclusions)
+        repository.candidate_pool_for_set(ids, &query.exclusions)
             .await?
     } else {
-        database
-            .candidate_pool(&initial_filter, &query.exclusions)
+        repository.candidate_pool(&initial_filter, &query.exclusions)
             .await?
     };
     let mut recovery = Vec::new();
     let mut recovered_views = Vec::new();
     if matches!(query.seed, SeedDisposition::RecoveryRequired(_)) {
-        recovery = database.hsk_union(&query.exclusions).await?;
+        recovery = repository.hsk_union(&query.exclusions).await?;
         let mut contexts = BTreeMap::new();
         for word in &recovery {
             if let Some(filter) = seed_context(word) {
@@ -130,7 +131,7 @@ pub async fn prepare_practice(
             }
         }
         for filter in contexts.into_values() {
-            let pool = database.candidate_pool(&filter, &query.exclusions).await?;
+            let pool = repository.candidate_pool(&filter, &query.exclusions).await?;
             recovered_views.push(ContextPool { filter, pool });
         }
     }
@@ -169,8 +170,7 @@ pub async fn prepare_practice(
     let next_pool_size = if filters.is_some() || query.word_set.is_some() {
         initial.strict.len() as u64
     } else if initial_filter != query.filter {
-        database
-            .candidate_pool(&query.filter, &query.exclusions)
+        repository.candidate_pool(&query.filter, &query.exclusions)
             .await?
             .strict
             .len() as u64

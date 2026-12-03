@@ -10,13 +10,13 @@ use yew_icons::{Icon, IconData};
 use zipeek_ui::config::CONFIG_CHOICE_CLASS;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct GrammarPatternPickerProps {
+pub struct GrammarPatternPickerProps {
     pub selected: GrammarSelection,
     pub on_change: Callback<GrammarSelection>,
 }
 
 #[function_component(GrammarPatternPicker)]
-pub(crate) fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
+pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
     let (catalogue, retry) = use_grammar_catalogue();
     let query = use_state(String::new);
     let open = use_state(|| false);

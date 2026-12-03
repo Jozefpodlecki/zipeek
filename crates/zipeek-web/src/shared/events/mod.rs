@@ -1,3 +1,3 @@
 mod keyboard;
 
-pub(crate) use keyboard::KeyboardShortcut;
+pub use keyboard::KeyboardShortcut;

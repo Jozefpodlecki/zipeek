@@ -1,7 +1,7 @@
 use super::*;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) enum ActiveRound {
+pub enum ActiveRound {
     #[default]
     Empty,
     Mcq(Rc<McqState>),

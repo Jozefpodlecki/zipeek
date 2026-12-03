@@ -5,20 +5,9 @@ use wasm_bindgen_futures::spawn_local;
 
 use crate::dictionary::hooks::use_browse;
 use crate::platform::database::hooks::use_word_query_service;
-use crate::platform::database::queries::BrowseRelation;
+use crate::dictionary::BrowseRelation;
 use yew::prelude::*;
 use zipeek_core::WordId;
-
-fn relation_label(relation_type: &str) -> &str {
-    match relation_type {
-        "abbreviation_of" => "Abbreviation of",
-        "short_for" => "Short for",
-        "variant_of" => "Variant of",
-        "also_written_as" => "Also written as",
-        "see_also" => "See also",
-        _ => "Reference",
-    }
-}
 
 #[function_component(BrowseWordRelations)]
 pub fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
@@ -68,7 +57,7 @@ pub fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
                             class="inline-flex items-center gap-1"
                             title={relation.source_annotation.clone()}
                         >
-                            {relation_label(&relation.relation_type)}
+                            {relation.relation_type.label()}
                             <a
                                 class="font-medium text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
                                 lang="zh-Hans"

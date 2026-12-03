@@ -1,6 +1,5 @@
 use crate::word_sets::WordSetsCommand;
 use crate::word_sets::use_word_sets;
-use crate::word_sets::WordSetsAction;
 use crate::word_sets::WordSetsFeedback;
 use crate::word_sets;
 use web_sys::HtmlTextAreaElement;
@@ -8,24 +7,20 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[function_component(WordSetsBackupPage)]
-pub(crate) fn word_sets_backup_page() -> Html {
+pub fn word_sets_backup_page() -> Html {
     let sets = use_word_sets();
     let backup_text = use_state(String::new);
     let on_export = {
         let sets = sets.clone();
         let backup_text = backup_text.clone();
         Callback::from(move |_: MouseEvent| {
-            if let Ok(saved) = &sets.state.sets {
+            if let Ok(saved) = sets.snapshot() {
                 match word_sets::export(saved) {
                     Ok(raw) => {
                         backup_text.set(raw);
-                        sets.state.dispatch(WordSetsAction::Feedback(
-                            WordSetsFeedback::Success("Backup generated".into()),
-                        ));
+                        sets.report_feedback(WordSetsFeedback::Success("Backup generated".into()));
                     }
-                    Err(error) => sets.state.dispatch(WordSetsAction::Feedback(
-                        WordSetsFeedback::Error(error),
-                    )),
+                    Err(error) => sets.report_feedback(WordSetsFeedback::Error(error)),
                 }
             }
         })
@@ -34,7 +29,7 @@ pub(crate) fn word_sets_backup_page() -> Html {
         let sets = sets.clone();
         let backup_text = backup_text.clone();
         Callback::from(move |_: MouseEvent| {
-            sets.execute.emit(WordSetsCommand::Import((*backup_text).clone()));
+            sets.emit(WordSetsCommand::Import((*backup_text).clone()));
         })
     };
     let on_backup_text = {
@@ -53,11 +48,11 @@ pub(crate) fn word_sets_backup_page() -> Html {
                 </div>
             </div>
             <div class="mt-6 flex flex-wrap gap-3">
-                <button type="button" data-export-word-sets="" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-action px-4 text-sm font-semibold text-white disabled:opacity-50" disabled={sets.state.sets.is_err()} onclick={on_export}>
+                <button type="button" data-export-word-sets="" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-action px-4 text-sm font-semibold text-white disabled:opacity-50" disabled={sets.snapshot().is_err()} onclick={on_export}>
                     <Icon data={IconData::LUCIDE_DOWNLOAD} width="17px" height="17px" />
                     {"Generate backup"}
                 </button>
-                <button type="button" data-import-word-sets="" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 text-sm font-semibold disabled:opacity-50" disabled={sets.state.sets.is_err() || backup_text.trim().is_empty()} onclick={on_import}>
+                <button type="button" data-import-word-sets="" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 text-sm font-semibold disabled:opacity-50" disabled={sets.snapshot().is_err() || backup_text.trim().is_empty()} onclick={on_import}>
                     <Icon data={IconData::LUCIDE_UPLOAD} width="17px" height="17px" />
                     {"Merge backup"}
                 </button>
@@ -67,7 +62,7 @@ pub(crate) fn word_sets_backup_page() -> Html {
                 <textarea data-word-set-backup-json="" class="min-h-52 w-full rounded-lg border border-line bg-surface p-3 font-mono text-xs font-normal" value={(*backup_text).clone()} oninput={on_backup_text} spellcheck="false" placeholder="Generate a backup or paste saved JSON here" />
             </label>
             <p class="mt-3 text-xs leading-relaxed text-muted">{"Restoring merges sets with matching names. Word IDs belong to the dictionary version that created them."}</p>
-            {match sets.state.feedback.as_ref() {
+            {match sets.feedback().as_ref() {
                 Some(WordSetsFeedback::Error(message)) => html! { <p role="alert" class="mt-3 text-sm text-red-400">{message}</p> },
                 Some(WordSetsFeedback::Success(message)) => html! { <p role="status" class="mt-3 text-sm text-muted">{message}</p> },
                 None => Html::default(),

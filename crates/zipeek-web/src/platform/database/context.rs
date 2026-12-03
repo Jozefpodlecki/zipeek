@@ -19,7 +19,7 @@ impl Dictionary {
         self.0.borrow().clone().ok_or(DbError::NotReady)
     }
 
-    pub(crate) fn new(slot: Rc<RefCell<Option<Database>>>) -> Self {
+    pub fn new(slot: Rc<RefCell<Option<Database>>>) -> Self {
         Self(slot)
     }
 }
@@ -34,7 +34,7 @@ impl PartialEq for Dictionary {
 pub struct DatabaseCommands(Callback<()>);
 
 impl DatabaseCommands {
-    pub(crate) fn new(retry: Callback<()>) -> Self {
+    pub fn new(retry: Callback<()>) -> Self {
         Self(retry)
     }
 

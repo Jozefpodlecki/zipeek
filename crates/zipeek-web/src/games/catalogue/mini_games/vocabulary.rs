@@ -100,7 +100,7 @@ impl GameVocabulary {
 pub(super) fn use_game_vocabulary() -> (GameVocabulary, Vec<UserWordSet>) {
     let word_queries = use_word_query_service();
     let sets = use_word_sets();
-    let available_sets = sets.state.sets.as_ref().ok().cloned().unwrap_or_default();
+    let available_sets = sets.available_sets().cloned().unwrap_or_default();
     let query = use_query_params();
     let source = GameSource::from_query(&query, &available_sets);
     let loaded = use_state_eq(|| None::<Rc<LoadedWords>>);

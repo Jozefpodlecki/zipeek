@@ -25,7 +25,7 @@ mod word_mosaics;
 use character_builder::CharacterBuilder;
 use progress::{ProgressAction, SessionProgress, VocabularyRoundResult};
 use type_exercise::TypeExercise;
-pub(crate) use vocabulary::load_words;
+pub use vocabulary::load_words;
 use word_mosaics::WordMosaics;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -4,7 +4,7 @@ use yew_icons::{Icon, IconData};
 
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct ListenButtonProps {
+pub struct ListenButtonProps {
     pub hanzi: AttrValue,
     #[prop_or_default]
     pub pinyin: Option<AttrValue>,
@@ -13,7 +13,7 @@ pub(crate) struct ListenButtonProps {
 }
 
 #[function_component(ListenButton)]
-pub(crate) fn listen_button(props: &ListenButtonProps) -> Html {
+pub fn listen_button(props: &ListenButtonProps) -> Html {
     let cap_speech = use_speech_service();
     let speech = cap_speech.clone();
     let onclick = {

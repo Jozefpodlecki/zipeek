@@ -8,7 +8,7 @@ use zipeek_services::file_export::{ExportFormat, ExportSource, QueryFileRequest}
 use crate::shared::notifications::ExportOperation;
 use crate::shared::notifications::Notification;
 use crate::shared::notifications::NotificationKind;
-use crate::shared::notifications::NotificationService;
+use crate::shared::notifications::use_notification_service;
 use crate::platform::browser::file_export::FileExportService;
 
 #[derive(Properties, PartialEq)]
@@ -24,7 +24,7 @@ pub(super) fn export_buttons(props: &ExportButtonsProps) -> Html {
     let cap_document = use_browser_document();
     let cap_is_desktop = use_is_desktop();
     let cap_native_file_export = use_native_file_export();
-    let notifications = use_context::<NotificationService>().expect("NotificationProvider required");
+    let notifications = use_notification_service();
     let busy = use_state_eq(|| false);
     let queries = crate::platform::database::hooks::use_database_debug_service();
     let export = {

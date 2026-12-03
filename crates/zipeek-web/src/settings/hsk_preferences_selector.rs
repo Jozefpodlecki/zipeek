@@ -4,7 +4,7 @@ use zipeek_core::HskSystem;
 use zipeek_exercises::practice_draft::HskBand;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct HskPreferencesSelectorProps {
+pub struct HskPreferencesSelectorProps {
     pub standard: u8,
     pub bands: BTreeSet<HskBand>,
     pub on_standard: Callback<u8>,
@@ -134,7 +134,7 @@ fn hsk_system_bands(props: &HskSystemBandsProps) -> Html {
 }
 
 #[function_component(HskPreferencesSelector)]
-pub(crate) fn hsk_preferences_selector(props: &HskPreferencesSelectorProps) -> Html {
+pub fn hsk_preferences_selector(props: &HskPreferencesSelectorProps) -> Html {
     let mixed = props.standard == 0;
     let visible_systems = HskSystem::ALL
         .into_iter()

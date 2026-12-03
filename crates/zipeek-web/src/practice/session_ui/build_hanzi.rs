@@ -10,7 +10,7 @@ use crate::platform::database::hooks::use_word_query_service;
 use super::{feedback::{ExerciseReview, FeedbackVerdict}, instruction::InstructionIcon, surface::ExerciseSurface, vocabulary_exercises::load_words};
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct BuildHanziExerciseProps {
+pub struct BuildHanziExerciseProps {
     pub options: BuildHanziOptions,
     pub vocabulary: HashMap<String, String>,
     pub seed: u64,

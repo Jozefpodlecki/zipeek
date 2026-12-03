@@ -7,7 +7,7 @@ use crate::appearance::font_name;
 use yew::prelude::*;
 
 #[function_component(CharacterSettings)]
-pub(crate) fn character_settings() -> Html {
+pub fn character_settings() -> Html {
     let cap_browser_document = use_document_root();
     let cap_preferences = use_preferences_service();
     let initial_appearance = cap_preferences.appearance();

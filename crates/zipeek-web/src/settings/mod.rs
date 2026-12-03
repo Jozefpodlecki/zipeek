@@ -5,8 +5,8 @@ mod preferences;
 mod widget;
 mod hooks;
 
-pub(crate) use hooks::use_preferences_service;
+pub use hooks::use_preferences_service;
 
-pub(crate) use hsk_preferences_selector::HskPreferencesSelector;
-pub(crate) use page::SettingsPage;
-pub(crate) use preferences::{ExerciseTypography, HanziAnimationSpeed, HskPreferences, KEY as PREFERENCES_KEY, PreferencesService, PreferencesStore};
+pub use hsk_preferences_selector::HskPreferencesSelector;
+pub use page::SettingsPage;
+pub use preferences::{ExerciseTypography, HanziAnimationSpeed, HskPreferences, KEY as PREFERENCES_KEY, PreferencesService, PreferencesStore};

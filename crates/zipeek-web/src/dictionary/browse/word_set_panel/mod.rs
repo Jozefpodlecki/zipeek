@@ -1,5 +1,5 @@
 mod backup;
-pub(crate) use backup::WordSetsBackupPage;
+pub use backup::WordSetsBackupPage;
 mod feedback;
 mod manager;
 use self::{feedback::WordSetMessages, manager::WordSetManager};
@@ -14,12 +14,12 @@ use crate::word_sets::WordSetsCommand;
 use crate::word_sets;
 
 #[function_component(WordSetPanel)]
-pub(crate) fn word_set_panel() -> Html {
+pub fn word_set_panel() -> Html {
     let sets = use_word_sets();
     let navigator = use_required_navigator();
     let open_selected_in_practice = {
         let navigator = navigator.clone();
-        let target = sets.state.target.clone();
+        let target = sets.target().clone();
         Callback::from(move |_| {
             let Some(target) = &target else {
                 return;
@@ -38,7 +38,7 @@ pub(crate) fn word_set_panel() -> Html {
     {
         let confirm_delete = confirm_delete.clone();
         let renamed_set = renamed_set.clone();
-        use_effect_with(sets.state.target.clone(), move |_| {
+        use_effect_with(sets.target().clone(), move |_| {
             confirm_delete.set(false);
             renamed_set.set(String::new());
         });
@@ -60,8 +60,7 @@ pub(crate) fn word_set_panel() -> Html {
         let sets = sets.clone();
         let renamed_set = renamed_set.clone();
         Callback::from(move |_: MouseEvent| {
-            sets.execute
-                .emit(WordSetsCommand::Rename((*renamed_set).clone()));
+            sets.emit(WordSetsCommand::Rename((*renamed_set).clone()));
             renamed_set.set(String::new());
         })
     };
@@ -78,18 +77,16 @@ pub(crate) fn word_set_panel() -> Html {
         let confirm_delete = confirm_delete.clone();
         Callback::from(move |()| {
             if *confirm_delete {
-                sets.execute.emit(WordSetsCommand::Delete);
+                sets.emit(WordSetsCommand::Delete);
                 confirm_delete.set(false);
             }
         })
     };
     let on_reload = {
-        let reload = sets.reload.clone();
-        Callback::from(move |_| reload.emit(()))
+        let sets = sets.clone();
+        Callback::from(move |_| sets.reload())
     };
-    let selected_name = sets.state.target.as_ref().and_then(|id| {
-        sets.state.sets.as_ref().ok().and_then(|saved| word_sets::find(saved, id))
-    }).map(|set| set.name.clone());
+    let selected_name = sets.selected_set().map(|set| set.name.clone());
     let target_word_content = selected_name.as_ref().map(|name| {
         html! {
             <WordSetManager
@@ -105,7 +102,7 @@ pub(crate) fn word_set_panel() -> Html {
         }
     });
     let selected_word_set_details = if let (Ok(saved), Some(id)) =
-        (&sets.state.sets, &sets.state.target)
+        (sets.snapshot(), sets.target())
     {
         if let Some(set) = word_sets::find(saved, id) {
             html! {
@@ -125,17 +122,17 @@ pub(crate) fn word_set_panel() -> Html {
     } else {
         Html::default()
     };
-    let saved_word_set_details = if let Ok(saved) = &sets.state.sets {
+    let saved_word_set_details = if let Ok(saved) = sets.snapshot() {
         html! {
             <div class="space-y-1" role="group" aria-label="My Word Sets">
                 {for saved.iter().map(|set| {
                     let id = set.id.clone();
-                    let chosen = sets.state.target.as_ref() == Some(&id);
-                    let select = sets.select.clone();
+                    let chosen = sets.target().as_ref() == Some(&id);
+                    let sets = sets.clone();
                     let confirm_delete = confirm_delete.clone();
                     let renamed_set = renamed_set.clone();
                     let on_select = Callback::from(move |_| {
-                        select.emit(Some(id.clone()));
+                        sets.select(Some(id.clone()));
                         confirm_delete.set(false);
                         renamed_set.set(String::new());
                     });
@@ -174,18 +171,18 @@ pub(crate) fn word_set_panel() -> Html {
                 move |event: SubmitEvent| {
                     event.prevent_default();
                     if !set_name.trim().is_empty() {
-                        sets.execute.emit(WordSetsCommand::Create((*set_name).clone()));
+                        sets.emit(WordSetsCommand::Create((*set_name).clone()));
                         set_name.set(String::new());
                     }
                 }
             })}>
                 <label class="sr-only" for="new-word-set-name">{"New Word Set name"}</label>
                 <input id="new-word-set-name" data-new-word-set="" class="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm" maxlength="64" value={(*set_name).clone()} oninput={on_set_name} placeholder="My vocabulary" />
-                <button type="submit" data-create-word-set="" class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50" aria-label="Create Word Set" title="New Word Set" disabled={sets.state.sets.is_err() || set_name.trim().is_empty()}>
+                <button type="submit" data-create-word-set="" class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50" aria-label="Create Word Set" title="New Word Set" disabled={sets.snapshot().is_err() || set_name.trim().is_empty()}>
                     <Icon data={IconData::LUCIDE_PLUS} width="17px" height="17px" />
                 </button>
             </form>
-            <WordSetMessages load_error={sets.state.sets.as_ref().err().cloned()} feedback={sets.state.feedback.clone()} on_reload={on_reload}/>
+            <WordSetMessages load_error={sets.snapshot().as_ref().err().cloned()} feedback={sets.feedback().clone()} on_reload={on_reload}/>
             <div class="min-h-0 space-y-2" data-component="word-set-selector">
                 <nav data-word-set-options="" aria-label="My Word Sets" class="max-h-64 overflow-y-auto overscroll-contain pr-1 lg:max-h-[min(42vh,22rem)]">
                     {saved_word_set_details}

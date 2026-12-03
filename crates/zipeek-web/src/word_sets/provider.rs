@@ -4,15 +4,13 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use crate::dictionary::BrowseController;
-use crate::dictionary::BrowseAction;
-use crate::dictionary::BrowseInput;
 use crate::word_sets::state::WordSetsAction;
 use crate::word_sets::state::WordSetsFeedback;
 use crate::word_sets::state::WordSetsState;
 use crate::word_sets::model as word_sets;
 
 #[derive(Clone)]
-pub(crate) enum WordSetsCommand {
+pub enum WordSetsCommand {
     Create(String),
     CreateFromCourse {
         name: String,
@@ -26,20 +24,83 @@ pub(crate) enum WordSetsCommand {
 }
 
 #[derive(Clone, PartialEq)]
-pub(super) struct WordSetsContext {
-    pub state: UseReducerHandle<WordSetsState>,
-    pub execute: Callback<WordSetsCommand>,
-    pub select: Callback<Option<word_sets::WordSetId>>,
-    pub reload: Callback<()>,
+pub struct WordSetsContext {
+    state: UseReducerHandle<WordSetsState>,
+    execute: Callback<WordSetsCommand>,
+    select: Callback<Option<word_sets::WordSetId>>,
+    reload: Callback<()>,
+}
+
+impl WordSetsContext {
+    pub fn snapshot(&self) -> &Result<Vec<word_sets::UserWordSet>, String> {
+        &self.state.sets
+    }
+
+    pub fn target(&self) -> &Option<word_sets::WordSetId> {
+        &self.state.target
+    }
+
+    pub fn feedback(&self) -> &Option<WordSetsFeedback> {
+        &self.state.feedback
+    }
+
+    pub fn course_feedback(&self) -> &Option<(word_sets::CourseWordSetSource, WordSetsFeedback)> {
+        &self.state.course_feedback
+    }
+
+    pub fn available_sets(&self) -> Option<&Vec<word_sets::UserWordSet>> {
+        self.state.sets.as_ref().ok()
+    }
+
+    pub fn selected_set(&self) -> Option<&word_sets::UserWordSet> {
+        word_sets::find(self.available_sets()?, self.state.target.as_ref()?)
+    }
+
+    pub fn word_ids_for_id(&self, id: Option<&word_sets::WordSetId>) -> Vec<i32> {
+        let Some(items) = self.available_sets() else {
+            return Vec::new();
+        };
+        let selected = match id {
+            Some(id) => word_sets::find(items, id),
+            None => items.first(),
+        };
+        selected.map(|set| set.word_ids.clone()).unwrap_or_default()
+    }
+
+    pub fn word_ids_for_selection(&self, reference: &str) -> Vec<i32> {
+        if reference.is_empty() {
+            return self.word_ids_for_id(None);
+        }
+        match reference.parse::<word_sets::WordSetId>() {
+            Ok(id) => self.word_ids_for_id(Some(&id)),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    pub fn report_feedback(&self, feedback: WordSetsFeedback) {
+        self.state.dispatch(WordSetsAction::Feedback(feedback));
+    }
+
+    pub fn select(&self, id: Option<word_sets::WordSetId>) {
+        self.select.emit(id);
+    }
+
+    pub fn reload(&self) {
+        self.reload.emit(());
+    }
+
+    pub fn emit(&self, command: WordSetsCommand) {
+        self.execute.emit(command);
+    }
 }
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct WordSetsProviderProps {
+pub struct WordSetsProviderProps {
     pub children: Children,
 }
 
 #[function_component(WordSetsProvider)]
-pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
+pub fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
     let cap_notifications = use_notification_bus();
     let cap_word_sets = use_word_set_repository();
     let initial_storage = cap_word_sets.clone();
@@ -139,18 +200,15 @@ pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
                     if invalidate {
                         let _ = storage.set_active_dictionary_set(None);
                         if let Some(browse) = &browse {
-                            browse
-                                .dispatch(BrowseAction::Input(BrowseInput::WordSet(String::new())));
+                            browse.clear_word_set();
                         }
                         state.dispatch(WordSetsAction::Removed(next, message));
                     } else {
                         if let Some(id) = changed_id {
                             if let Some(browse) = &browse
-                                && browse.word_set == format!("saved:{id}")
-                                && browse.request.saved_word_ids.is_some()
                                 && let Some(set) = word_sets::find(&next, &id)
                             {
-                                browse.dispatch(BrowseAction::SetChanged(set.word_ids.clone()));
+                                browse.refresh_selected_word_set(id.as_str(), set.word_ids.clone());
                             }
                         }
                         state.dispatch(WordSetsAction::Committed(next, message.clone()));
@@ -223,10 +281,10 @@ pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
                 if !*mounted.borrow() || *revision.borrow() != request { return; }
                 let current_browse = browse.borrow().clone();
                 if let (Some(browse), Ok(sets)) = (&current_browse, &result) {
-                    if let Some(id) = browse.word_set.strip_prefix("saved:").and_then(|value| value.parse::<word_sets::WordSetId>().ok()) {
+                    if let Some(id) = browse.saved_word_set_reference().and_then(|value| value.parse::<word_sets::WordSetId>().ok()) {
                         match word_sets::find(sets, &id) {
-                            Some(set) => browse.dispatch(BrowseAction::SetChanged(set.word_ids.clone())),
-                            None => browse.dispatch(BrowseAction::Input(BrowseInput::WordSet(String::new()))),
+                            Some(set) => browse.refresh_word_set(set.word_ids.clone()),
+                            None => browse.clear_word_set(),
                         }
                     }
                 }

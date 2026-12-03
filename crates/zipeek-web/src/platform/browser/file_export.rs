@@ -8,7 +8,7 @@ use zipeek_services::{ServiceError, file_export::{NativeFileExportService, Expor
 use zipeek_db::query_export::QueryExportError;
 
 #[derive(Debug, Error)]
-pub(crate) enum FileExportError {
+pub enum FileExportError {
     #[error(transparent)]
     Payload(#[from] QueryExportError),
     #[error("Could not construct export file: {0}")]
@@ -20,7 +20,7 @@ pub(crate) enum FileExportError {
 }
 
 #[derive(Clone)]
-pub(crate) struct FileExportService {
+pub struct FileExportService {
     document: Document,
     native: NativeFileExportService,
 }

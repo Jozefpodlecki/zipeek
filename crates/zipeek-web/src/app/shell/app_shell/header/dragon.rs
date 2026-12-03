@@ -1,8 +1,5 @@
 use crate::platform::browser::{use_browser_document, use_browser_window};
-use web_sys::Node;
-
-use web_sys::Element;
-use web_sys::KeyboardEvent;
+use web_sys::{KeyboardEvent, Node};
 
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
@@ -25,7 +22,7 @@ pub(super) fn header_dragon() -> Html {
                 let root = root.clone();
                 Some(EventListener::new(&document, "pointerdown", move |event| {
                     let inside = root
-                        .cast::<Element>()
+                        .get()
                         .zip(
                             event
                                 .target()
@@ -42,10 +39,7 @@ pub(super) fn header_dragon() -> Html {
             let escape = if *visible {
                 let open = open.clone();
                 Some(EventListener::new(&document, "keydown", move |event| {
-                    if event
-                        .dyn_ref::<KeyboardEvent>()
-                        .is_some_and(|key| key.key() == "Escape")
-                    {
+                    if event.unchecked_ref::<KeyboardEvent>().key() == "Escape" {
                         open.set(false);
                     }
                 }))

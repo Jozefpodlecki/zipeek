@@ -10,7 +10,7 @@ use crate::practice::session_store::PracticeStep;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct PracticeObservation {
+pub struct PracticeObservation {
     pub session_id: String,
     pub step_id: String,
     pub exercise_id: String,

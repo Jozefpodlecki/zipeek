@@ -3,7 +3,7 @@ use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
 #[function_component(PracticeSettings)]
-pub(crate) fn practice_settings() -> Html {
+pub fn practice_settings() -> Html {
     let cap_preferences = use_preferences_service();
     let preferences = cap_preferences.clone();
     let matching_autoplay =

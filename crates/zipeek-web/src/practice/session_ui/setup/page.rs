@@ -1,3 +1,5 @@
+use crate::word_sets::use_word_sets;
+use crate::practice::session_controller::use_session_controller;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::browser::use_browser_window;
 use crate::platform::service_hooks::use_native_image;
@@ -66,11 +68,12 @@ pub fn practice_setup() -> Html {
     let cap_preferences = use_preferences_service();
     let cap_window = use_browser_window();
     let store = use_practice_session_store();
+    let controller = use_session_controller();
     let session_inventory = use_practice_session_inventory();
     let saved = use_saved_exclusions();
     let navigator = use_required_navigator();
-    let word_sets = crate::word_sets::use_word_sets();
-    let personal_sets = &word_sets.state.sets;
+    let word_sets = use_word_sets();
+    let personal_sets = word_sets.snapshot();
     let params = use_query_params();
     let preselected_source = route_source::preselected_source(Some(&params));
     let flow = {
@@ -207,12 +210,11 @@ pub fn practice_setup() -> Html {
         })
     };
     let on_start_any = start(LaunchRequest {
-        ai_client: cap_ai.clone(),
+        controller,
         on_session_ready,
         launching: launching.clone(),
         draft: (*draft).clone(),
         personal_sets: (*personal_sets).clone(),
-        store: store.clone(),
         exercise_options: flow.exercise_options,
         debug_load_ms: flow.test_duration_ms(),
         matching_mistake_tolerance: cap_preferences.matching_mistake_tolerance(),

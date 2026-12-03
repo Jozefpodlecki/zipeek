@@ -2,14 +2,14 @@ use zipeek_ai_protocol::Sentence;
 use zipeek_exercises::session::{ExerciseInstance, SessionError};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum TranslationInstanceError {
+pub enum TranslationInstanceError {
     InvalidTileOrder,
     Session(SessionError),
 }
 
 use zipeek_exercises::translation::TranslationDirection;
 
-pub(crate) fn shuffled_bank_order(
+pub fn shuffled_bank_order(
     sentence: &Sentence,
     mut sample_index: impl FnMut(usize) -> Result<usize, String>,
 ) -> Result<Vec<usize>, String> {
@@ -32,7 +32,7 @@ pub(crate) fn shuffled_bank_order(
     Ok(order)
 }
 
-pub(crate) fn canonical_tile_positions(
+pub fn canonical_tile_positions(
     word_bank: &[String],
     solution: &[String],
 ) -> Vec<Option<usize>> {
@@ -49,7 +49,7 @@ pub(crate) fn canonical_tile_positions(
     positions
 }
 
-pub(crate) fn visible_instance(
+pub fn visible_instance(
     sentence: &Sentence,
     direction: TranslationDirection,
     order: &[usize],

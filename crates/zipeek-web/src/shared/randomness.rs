@@ -1,10 +1,10 @@
-pub(crate) fn random_seed() -> Result<u64, String> {
+pub fn random_seed() -> Result<u64, String> {
     let mut bytes = [0_u8; 8];
     getrandom::fill(&mut bytes).map_err(|error| format!("Randomness unavailable: {error}"))?;
     Ok(u64::from_le_bytes(bytes))
 }
 
-pub(crate) fn random_index(limit: usize) -> Result<usize, String> {
+pub fn random_index(limit: usize) -> Result<usize, String> {
     if limit == 0 {
         return Err("Cannot sample an empty range".to_owned());
     }
@@ -18,7 +18,7 @@ pub(crate) fn random_index(limit: usize) -> Result<usize, String> {
     }
 }
 
-pub(crate) fn random_bool() -> Result<bool, String> {
+pub fn random_bool() -> Result<bool, String> {
     Ok(random_seed()? & 1 != 0)
 }
 

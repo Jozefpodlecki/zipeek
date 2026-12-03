@@ -1,13 +1,13 @@
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct AiStreamProgressProps {
+pub struct AiStreamProgressProps {
     pub phase: AttrValue,
     pub received_chars: usize,
 }
 
 #[function_component(AiStreamProgress)]
-pub(crate) fn ai_stream_progress(props: &AiStreamProgressProps) -> Html {
+pub fn ai_stream_progress(props: &AiStreamProgressProps) -> Html {
     let stream_progress_text = if props.received_chars == 0 {
         "Waiting for the first response from the model…".to_owned()
     } else if props.phase.contains("reasoning") {

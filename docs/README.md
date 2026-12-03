@@ -20,6 +20,7 @@ Zipeek is a Mandarin Chinese dictionary and learning application. These pages de
 | --- | --- |
 | Crate boundaries | [Architecture](architecture/architecture.md) |
 | Code conventions | [Coding standards](engineering/coding-standards.md) |
+| Agent approvals, verification and delivery | [Agent workflow](engineering/agent-workflow.md) |
 | Curate vocabulary | [Editorial workflow](dictionary-data/editorial-workflow.md) |
 | Compile and generate | [Lexical protocol](dictionary-data/schema/lexical-protocol.md), [Regeneration](dictionary-data/schema/regeneration.md) |
 | Database tables and indexes | [Schema](dictionary-data/schema/schema.md) |

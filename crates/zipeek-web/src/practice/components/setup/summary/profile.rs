@@ -5,7 +5,7 @@ use crate::practice::options::PracticeExerciseOptions;
 use zipeek_exercises::practice_draft::PracticeDraft;
 
 #[derive(Properties, Clone, PartialEq)]
-pub(crate) struct ProfileProps {
+pub struct ProfileProps {
     pub draft: PracticeDraft,
     pub profile_name: String,
     pub profile_error: Option<String>,

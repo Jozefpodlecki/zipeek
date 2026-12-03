@@ -14,7 +14,7 @@ pub(super) fn completed_removal_allowed(
 }
 
 #[derive(Debug, Default)]
-pub(crate) struct PracticeSessionInventory {
+pub struct PracticeSessionInventory {
     pub sessions: Vec<PracticeSession>,
     pub invalid_records: usize,
     pub invalid_ids: Vec<String>,

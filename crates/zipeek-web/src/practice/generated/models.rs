@@ -11,7 +11,7 @@ use zipeek_exercises::{
 };
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct GeneratedImageChoice {
+pub struct GeneratedImageChoice {
     pub id: i32,
     pub hanzi: String,
     pub english: String,
@@ -19,7 +19,7 @@ pub(crate) struct GeneratedImageChoice {
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-pub(crate) enum GeneratedInstance {
+pub enum GeneratedInstance {
     Matching {
         words: Vec<QuizWord>,
     },

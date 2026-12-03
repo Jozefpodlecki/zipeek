@@ -3,11 +3,10 @@ use std::rc::Rc;
 use chrono::{DateTime, Utc};
 use futures::channel::oneshot;
 use gloo::timers::callback::Timeout;
-use web_sys::Document;
 use zipeek_services::database::DatabaseService;
 
 use crate::platform::database::queries::WordQueryService;
-use crate::statistics::{commit_learning_event, erase_learning_history};
+use crate::statistics::LearningHistoryRepository;
 use crate::simulator::engine::AdvanceOptions;
 use crate::simulator::engine::CancellationToken;
 use crate::simulator::engine::RecordingAudit;
@@ -28,7 +27,6 @@ pub(super) async fn execute(
     cancellation: &CancellationToken,
     controller: &SimulatorTaskController,
     database: &DatabaseService,
-    document: &Document,
     queries: &WordQueryService,
 ) -> Result<(Rc<Scenario>, RecordingAudit), SimulatorTaskError> {
     let scenario = generate(configuration, end_at, cancellation, controller).await?;
@@ -48,9 +46,9 @@ pub(super) async fn execute(
         "Clearing previous learning history".to_owned(),
     );
     controller.storage(StoragePhase::Replacing);
-    erase_learning_history(database, document)
+    LearningHistoryRepository::new(database.clone()).erase()
         .await
-        .map_err(SimulatorTaskError::LearningHistory)?;
+        .map_err(|error| SimulatorTaskError::LearningHistory(error.to_string()))?;
     controller.storage(StoragePhase::Recording);
     cancellation.ensure_not_cancelled()?;
     let mut audit = record(
@@ -60,7 +58,6 @@ pub(super) async fn execute(
         cancellation,
         controller,
         database,
-        document,
     )
     .await?;
     cancellation.ensure_not_cancelled()?;
@@ -76,7 +73,6 @@ pub(super) async fn execute(
         cancellation,
         controller,
         database,
-        document,
     )
     .await?;
     if verified.events != audit.practice_records + audit.game_records + audit.study_set_records {
@@ -142,7 +138,6 @@ async fn record(
     cancellation: &CancellationToken,
     controller: &SimulatorTaskController,
     database: &DatabaseService,
-    document: &Document,
 ) -> Result<RecordingAudit, SimulatorTaskError> {
     controller.publish(
         GENERATION_PROGRESS,
@@ -154,12 +149,12 @@ async fn record(
     let mut audit = RecordingAudit::default();
     let sets =
         crate::simulator::engine::encode_study_sets(seed, &scenario.earliest, catalogue)
-            .map_err(SimulatorTaskError::LearningHistory)?;
+            .map_err(|error| SimulatorTaskError::LearningHistory(error.to_string()))?;
     for set in sets {
         cancellation.ensure_not_cancelled()?;
-        commit_learning_event(database, document, &set.session_id, &set.evidence)
+        LearningHistoryRepository::new(database.clone()).commit(&set.session_id, &set.evidence)
             .await
-            .map_err(SimulatorTaskError::LearningHistory)?;
+            .map_err(|error| SimulatorTaskError::LearningHistory(error.to_string()))?;
         audit.study_set_records += 1;
         controller.recorded(audit);
         yield_to_browser().await;
@@ -168,7 +163,7 @@ async fn record(
         cancellation.ensure_not_cancelled()?;
         let completed = event.sequence.index() + 1;
         let outcome =
-            match persist_event(database, document, seed, event, catalogue, cancellation).await {
+            match persist_event(database, seed, event, catalogue, cancellation).await {
                 Ok(outcome) => outcome,
                 Err(error) => {
                     controller.recorded(audit);

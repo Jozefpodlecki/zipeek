@@ -62,7 +62,7 @@ pub(super) fn parse_word_ids(raw: &str) -> Result<BTreeSet<WordId>, String> {
     Ok(ids)
 }
 
-pub(crate) async fn load_words(
+pub async fn load_words(
     word_queries: &WordQueryService,
     query: &HashMap<String, String>,
     unique_meanings: bool,

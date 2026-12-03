@@ -1,3 +1,4 @@
+use crate::dictionary::{BrowseRelation, DictionaryRepository, TextReadingCandidates};
 use std::{collections::BTreeSet, rc::Rc};
 
 use zipeek_ai_protocol::sentence_analysis::VocabularyObservation;
@@ -5,7 +6,7 @@ use zipeek_core::{HskLevel, Word, WordId, WordIdError};
 use zipeek_exercises::practice_draft::DictionaryFilters;
 
 use super::{
-    BrowsePage, BrowseRelation, BrowseSearch, Database, DbError, DictionaryMeaning, TextReadingCandidates,
+    BrowsePage, BrowseSearch, Database, DbError, DictionaryMeaning,
     VerifiedVocabulary,
 };
 
@@ -27,18 +28,52 @@ fn parse_raw_word_ids(raw_ids: &[i32]) -> Result<BTreeSet<WordId>, WordIdError> 
 #[derive(Clone)]
 pub struct WordQueryService(Rc<Database>);
 
+#[derive(Clone, PartialEq)]
+pub struct RecognitionHit {
+    pub candidate: String,
+    pub dictionary: Option<DictionaryMatch>,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct DictionaryMatch {
+    pub id: i32,
+    pub pinyin: String,
+    pub english: String,
+}
+
 impl WordQueryService {
-    pub(crate) async fn ambient_vocabulary(&self) -> Result<Vec<String>, DbError> {
-        #[derive(serde::Deserialize)]
-        struct AmbientRow { simplified: String }
-        let rows: Vec<AmbientRow> = self.0.query(
-            "SELECT simplified FROM (SELECT DISTINCT simplified FROM lexical_entries WHERE length(simplified) BETWEEN 1 AND 4 AND regexp_full_match(simplified, '[一-龯㐀-䶿]+')) AS candidates ORDER BY random() LIMIT 100",
-            vec![],
-        ).await?;
-        Ok(rows.into_iter().map(|row| row.simplified).collect())
+    fn repository(&self) -> DictionaryRepository<'_> {
+        DictionaryRepository::new(&self.0)
     }
 
-    pub(crate) async fn grammar_catalogue(&self) -> Result<Vec<super::GrammarPatternRow>, DbError> {
+    pub async fn resolve_recognition_hits(
+        &self,
+        candidates: Vec<String>,
+    ) -> Result<Vec<RecognitionHit>, DbError> {
+        let mut hits = Vec::new();
+        for candidate in candidates {
+            let words = self
+                .write_hanzi_search(&candidate, "", 20)
+                .await?;
+            let dictionary = words
+                .into_iter()
+                .find(|word| word.simplified == candidate || word.traditional.as_deref() == Some(candidate.as_str()))
+                .map(|word| DictionaryMatch {
+                    id: word.id.as_i32(),
+                    pinyin: word.pinyin,
+                    english: word.english.unwrap_or_default(),
+                });
+            hits.push(RecognitionHit { candidate, dictionary });
+        }
+        Ok(hits)
+    }
+
+
+    pub async fn ambient_vocabulary(&self) -> Result<Vec<String>, DbError> {
+        self.repository().ambient_vocabulary().await
+    }
+
+    pub async fn grammar_catalogue(&self) -> Result<Vec<super::GrammarPatternRow>, DbError> {
         self.0.grammar_catalogue().await
     }
     pub async fn build_hanzi_catalogue(&self, characters: &BTreeSet<char>) -> Result<(Vec<zipeek_core::hanzi_composition::Decomposition>, Vec<char>), DbError> {
@@ -56,7 +91,7 @@ impl WordQueryService {
     ) -> Result<super::GlyphReference, DbError> {
         self.0.stroke_reference(character).await
     }
-    pub(crate) fn new(database: Database) -> Self {
+    pub fn new(database: Database) -> Self {
         Self(Rc::new(database))
     }
 
@@ -85,18 +120,18 @@ impl WordQueryService {
     }
 
     pub async fn suggest_words(&self, query: &str, limit: u32) -> Result<Vec<Word>, DbError> {
-        self.0.suggest_words(query, limit).await
+        self.repository().suggest_words(query, limit).await
     }
 
     pub async fn text_reading_candidates(
         &self,
         text: &str,
     ) -> Result<TextReadingCandidates, DbError> {
-        self.0.text_reading_candidates(text).await
+        self.repository().text_reading_candidates(text).await
     }
 
     pub async fn by_simplified(&self, spellings: &[&str]) -> Result<Vec<Word>, DbError> {
-        self.0.words_by_simplified(spellings).await
+        self.repository().words_by_simplified(spellings).await
     }
 
     pub async fn meanings(&self, id: WordId) -> Result<Vec<DictionaryMeaning>, DbError> {
@@ -104,15 +139,15 @@ impl WordQueryService {
     }
 
     pub async fn relations(&self, id: WordId) -> Result<Vec<BrowseRelation>, DbError> {
-        self.0.word_relations(id).await
+        self.repository().word_relations(id).await
     }
 
     pub async fn display_definition(&self, id: WordId) -> Result<Option<String>, DbError> {
-        self.0.word_display_definition(id).await
+        self.repository().word_display_definition(id).await
     }
 
     pub async fn count_words(&self, exclusions: &BTreeSet<WordId>) -> Result<u32, DbError> {
-        self.0.count_words(exclusions).await
+        self.repository().count_words(exclusions).await
     }
 
     pub async fn word_at_offset(
@@ -120,7 +155,7 @@ impl WordQueryService {
         offset: u32,
         exclusions: &BTreeSet<WordId>,
     ) -> Result<Option<Word>, DbError> {
-        self.0.word_at_offset(offset, exclusions).await
+        self.repository().word_at_offset(offset, exclusions).await
     }
 
     pub async fn practice_for_filters(
@@ -132,7 +167,7 @@ impl WordQueryService {
     }
 
     pub async fn translation_for_hsk(&self, level: HskLevel) -> Result<Vec<Word>, DbError> {
-        self.0.translation_words_for_hsk(level).await
+        self.repository().translation_words_for_hsk(level).await
     }
 
     pub async fn category_suggestions(&self, prefix: &str) -> Result<Vec<String>, DbError> {
@@ -164,7 +199,7 @@ impl WordQueryService {
     }
 
     pub async fn by_ids(&self, ids: &BTreeSet<WordId>) -> Result<Vec<Word>, DbError> {
-        self.0.words_by_ids(ids).await
+        self.repository().words_by_ids(ids).await
     }
 
     pub async fn by_raw_ids(&self, raw_ids: &[i32]) -> Result<Vec<Word>, WordLookupError> {
@@ -199,11 +234,11 @@ impl WordQueryService {
     }
 
     pub async fn by_id(&self, id: WordId) -> Result<Option<Word>, DbError> {
-        self.0.word_by_id(id).await
+        self.repository().word_by_id(id).await
     }
 
     pub async fn game_words_for_hsk(&self, standard: u8, level: u8) -> Result<Vec<Word>, DbError> {
-        self.0.game_words_for_hsk(standard, level).await
+        self.repository().game_words_for_hsk(standard, level).await
     }
 }
 

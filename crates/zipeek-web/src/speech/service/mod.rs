@@ -41,11 +41,11 @@ impl From<JsValue> for SpeechError {
     }
 }
 
-pub(crate) const E2E_SETTINGS_KEY: &str = "zipeek.e2e.settings.v1";
-pub(crate) const E2E_SPEECH_EVENTS_KEY: &str = "zipeek.e2e.speech.events.v1";
+pub const E2E_SETTINGS_KEY: &str = "zipeek.e2e.settings.v1";
+pub const E2E_SPEECH_EVENTS_KEY: &str = "zipeek.e2e.speech.events.v1";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) enum SpeechMode {
+pub enum SpeechMode {
     #[default]
     Browser,
     Silent,
@@ -57,7 +57,7 @@ struct E2eSettings {
     speech: Option<String>,
 }
 
-pub(crate) fn speech_mode(settings: Option<&str>, e2e_build: bool) -> SpeechMode {
+pub fn speech_mode(settings: Option<&str>, e2e_build: bool) -> SpeechMode {
     if !e2e_build {
         return SpeechMode::Browser;
     }
@@ -76,7 +76,7 @@ enum SpeechEvent {
 }
 
 #[derive(Clone)]
-pub(crate) struct SpeechService {
+pub struct SpeechService {
     window: Window,
     browser: BrowserSpeechService,
     local: LocalSpeechService,
@@ -94,7 +94,7 @@ impl fmt::Debug for SpeechService {
 }
 
 impl SpeechService {
-    pub(crate) fn new(
+    pub fn new(
         window: Window,
         clock: PerformanceClock,
         mode: SpeechMode,
@@ -129,15 +129,15 @@ impl SpeechService {
         }
     }
 
-    pub(crate) fn speak_mandarin(&self, hanzi: &str) -> Result<(), SpeechError> {
+    pub fn speak_mandarin(&self, hanzi: &str) -> Result<(), SpeechError> {
         self.speak(hanzi, "zh-CN")
     }
 
-    pub(crate) fn speak_mandarin_with_reading(&self, hanzi: &str, reading: &str) -> Result<(), SpeechError> {
+    pub fn speak_mandarin_with_reading(&self, hanzi: &str, reading: &str) -> Result<(), SpeechError> {
         self.speak_with_reading(hanzi, "zh-CN", Some(reading))
     }
 
-    pub(crate) fn speak(&self, text: &str, language: &str) -> Result<(), SpeechError> {
+    pub fn speak(&self, text: &str, language: &str) -> Result<(), SpeechError> {
         self.speak_with_reading(text, language, None)
     }
 
@@ -223,7 +223,7 @@ impl SpeechService {
         result
     }
 
-    pub(crate) fn cancel(&self) -> Result<(), SpeechError> {
+    pub fn cancel(&self) -> Result<(), SpeechError> {
         if self.mode == SpeechMode::Silent {
             self.record(SpeechEvent::Cancel);
             return Ok(());

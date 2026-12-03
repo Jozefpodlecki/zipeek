@@ -5,7 +5,7 @@ use yew::prelude::*;
 use zipeek_exercises::crossword::Crossword;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct CrosswordTilesProps {
+pub struct CrosswordTilesProps {
     pub game: Crossword,
     pub selected_tile: Option<usize>,
     pub active_clue: Option<u8>,
@@ -15,7 +15,7 @@ pub(crate) struct CrosswordTilesProps {
 }
 
 #[function_component(CrosswordTiles)]
-pub(crate) fn crossword_tiles(props: &CrosswordTilesProps) -> Html {
+pub fn crossword_tiles(props: &CrosswordTilesProps) -> Html {
     let pronunciations: BTreeMap<char, &str> = props
         .game
         .clues()

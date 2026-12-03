@@ -1,7 +1,6 @@
 use crate::EvidenceError;
 
 use super::bundle::BaseBundleError;
-use super::manifest::DictionaryManifestError;
 
 
 use thiserror::Error;
@@ -29,6 +28,12 @@ pub enum DuckDbError {
 #[derive(Debug, Error)]
 pub enum DbError {
     #[error(transparent)]
+    PersonalDatabase(#[from] super::personal_storage::PersonalDatabaseError),
+    #[error(transparent)]
+    PersonalHistory(#[from] super::personal_history::PersonalHistoryError),
+    #[error(transparent)]
+    Snapshot(#[from] super::personal_history::SnapshotError),
+    #[error(transparent)]
     DuckDb(#[from] DuckDbError),
     #[error(transparent)]
     Evidence(#[from] EvidenceError),
@@ -47,8 +52,6 @@ pub enum DbError {
     Prepared(#[from] super::duckdb_api::PreparedError),
     #[error(transparent)]
     Transport(#[from] super::transport::DictionaryTransportError),
-    #[error(transparent)]
-    Manifest(#[from] DictionaryManifestError),
     #[error(transparent)]
     Bundle(#[from] BaseBundleError),
 }

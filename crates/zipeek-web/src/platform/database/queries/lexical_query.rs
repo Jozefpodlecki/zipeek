@@ -1,4 +1,4 @@
-pub(super) const SENSE_TEXT: &str = r#"
+pub const SENSE_TEXT: &str = r#"
 SELECT s.entry_id, s.id AS sense_id, s.sense_order,
        coalesce(nullif(string_agg(g.gloss, '; ' ORDER BY g.gloss_order), ''), s.definition, s.definition_zh) AS definition
 FROM lexical_senses AS s LEFT JOIN lexical_glosses AS g ON g.sense_id = s.id

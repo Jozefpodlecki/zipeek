@@ -27,7 +27,7 @@ use self::{
 };
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct PracticeExerciseSettingsProps {
+pub struct PracticeExerciseSettingsProps {
     pub flow: UseReducerHandle<PracticeSetupFlow>,
 }
 

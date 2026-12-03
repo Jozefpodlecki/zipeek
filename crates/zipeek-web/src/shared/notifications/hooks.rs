@@ -1,6 +1,13 @@
 use yew::prelude::*;
 
+use super::{AppNotifications, NotificationService};
+
 #[hook]
-pub(crate) fn use_notification_bus() -> crate::shared::notifications::service::AppNotifications {
-    use_context::<crate::shared::notifications::service::AppNotifications>().expect("Application notifications provider is required")
+pub fn use_notification_bus() -> AppNotifications {
+    use_context::<AppNotifications>().expect("Application notifications provider is required")
+}
+
+#[hook]
+pub fn use_notification_service() -> NotificationService {
+    use_context::<NotificationService>().expect("NotificationProvider required")
 }

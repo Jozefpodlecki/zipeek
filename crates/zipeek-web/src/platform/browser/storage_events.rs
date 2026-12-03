@@ -9,12 +9,12 @@ use crate::settings::PREFERENCES_KEY;
 const WORD_SETS_KEY: &str = "zipeek.user_word_sets.v1";
 const ACTIVE_WORD_SET_KEY: &str = "zipeek.active_dictionary_word_set.v1";
 
-pub(crate) struct BrowserStorageEvents {
+pub struct BrowserStorageEvents {
     _listener: EventListener,
 }
 
 impl BrowserStorageEvents {
-    pub(crate) fn new(
+    pub fn new(
         window: &Window,
         local_storage: &Storage,
         notifications: AppNotifications,

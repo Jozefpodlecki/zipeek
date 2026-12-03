@@ -9,13 +9,13 @@ use yew::prelude::*;
 use zipeek_core::WordId;
 
 #[derive(Clone, PartialEq)]
-pub(crate) enum SavedExclusions {
+pub enum SavedExclusions {
     Loading,
     Ready(BTreeSet<WordId>),
     Failed,
 }
 
-pub(crate) struct ExclusionControls {
+pub struct ExclusionControls {
     pub status: SavedExclusions,
     pub retry: Callback<()>,
     pub reset: Callback<()>,
@@ -23,7 +23,7 @@ pub(crate) struct ExclusionControls {
 }
 
 #[hook]
-pub(crate) fn use_saved_exclusions() -> ExclusionControls {
+pub fn use_saved_exclusions() -> ExclusionControls {
     let words = use_word_query_service();
     let cap_local_storage = use_local_storage();
     let status = use_state_eq(|| SavedExclusions::Loading);

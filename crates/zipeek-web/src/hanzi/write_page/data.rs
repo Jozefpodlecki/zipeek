@@ -7,7 +7,6 @@ use yew_router::prelude::use_location;
 
 use crate::platform::database::hooks::use_word_query_service;
 use crate::word_sets::use_word_sets;
-use crate::word_sets::find;
 use crate::word_sets::UserWordSet;
 
 use super::{
@@ -69,24 +68,8 @@ pub(super) fn use_write_hanzi_data() -> (
         });
     }
 
-    let available_sets = sets.state.sets.as_ref().ok().cloned();
-    let ids = available_sets
-        .as_ref()
-        .and_then(|items| {
-            state
-                .selected_set
-                .as_ref()
-                .and_then(|id| find(items, id))
-                .or_else(|| {
-                    if state.selected_set.is_none() {
-                        items.first()
-                    } else {
-                        None
-                    }
-                })
-        })
-        .map(|set| set.word_ids.clone())
-        .unwrap_or_default();
+    let available_sets = sets.available_sets().cloned();
+    let ids = sets.word_ids_for_id(state.selected_set.as_ref());
 
     {
         let word_queries = word_queries.clone();

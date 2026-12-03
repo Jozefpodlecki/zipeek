@@ -12,12 +12,12 @@ use crate::appearance::Preset;
 use crate::appearance::CharacterSize;
 use crate::appearance::HanziFont;
 
-pub(crate) const KEY: &str = "zipeek.preferences.v1";
+pub const KEY: &str = "zipeek.preferences.v1";
 
 /// Persistent default for NEW dictionary Practice sessions. Existing sessions own their snapshot.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
-pub(crate) struct HskPreferences {
+pub struct HskPreferences {
     /// 2 = HSK 2.0, 3 = HSK 3.0, 0 = Mixed.
     pub standard: u8,
     pub bands: Vec<(u8, u8)>,
@@ -86,7 +86,7 @@ impl HskPreferences {
 /// This affects presentation only, not handwriting recognition or assessment.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum HanziAnimationSpeed {
+pub enum HanziAnimationSpeed {
     Slow,
     #[default]
     Normal,
@@ -95,14 +95,14 @@ pub(crate) enum HanziAnimationSpeed {
 }
 
 impl HanziAnimationSpeed {
-    pub(crate) const ALL: [(Self, &'static str); 4] = [
+    pub const ALL: [(Self, &'static str); 4] = [
         (Self::Slow, "Slow"),
         (Self::Normal, "Normal"),
         (Self::Fast, "Fast"),
         (Self::VeryFast, "Very fast"),
     ];
 
-    pub(crate) const fn key(self) -> &'static str {
+    pub const fn key(self) -> &'static str {
         match self {
             Self::Slow => "slow",
             Self::Normal => "normal",
@@ -111,12 +111,12 @@ impl HanziAnimationSpeed {
         }
     }
 
-    pub(crate) fn from_key(key: &str) -> Option<Self> {
+    pub fn from_key(key: &str) -> Option<Self> {
         Self::ALL.iter().find(|(speed, _)| speed.key() == key).map(|(speed, _)| *speed)
     }
 
     /// One stroke's full replay interval, including the short pause between strokes.
-    pub(crate) const fn stroke_interval_ms(self) -> usize {
+    pub const fn stroke_interval_ms(self) -> usize {
         match self {
             Self::Slow => 1200,
             Self::Normal => 850,
@@ -125,7 +125,7 @@ impl HanziAnimationSpeed {
         }
     }
 
-    pub(crate) const fn reveal_duration_ms(self) -> usize {
+    pub const fn reveal_duration_ms(self) -> usize {
         match self {
             Self::Slow => 1059,
             Self::Normal => 750,
@@ -134,11 +134,11 @@ impl HanziAnimationSpeed {
         }
     }
 
-    pub(crate) const fn direction_duration_ms(self) -> usize {
+    pub const fn direction_duration_ms(self) -> usize {
         self.stroke_interval_ms() * 2
     }
 
-    pub(crate) const fn pulse_duration_ms(self) -> usize {
+    pub const fn pulse_duration_ms(self) -> usize {
         self.stroke_interval_ms() * 1500 / 850
     }
 }
@@ -154,11 +154,11 @@ pub(super) enum ExerciseHanziSize {
 }
 
 impl ExerciseHanziSize {
-    pub(crate) const ALL: [(Self, &'static str); 4] = [(Self::Small, "Small"), (Self::Normal, "Normal"), (Self::Large, "Large"), (Self::ExtraLarge, "Extra large")];
-    pub(crate) const fn tile_class(self) -> &'static str {
+    pub const ALL: [(Self, &'static str); 4] = [(Self::Small, "Small"), (Self::Normal, "Normal"), (Self::Large, "Large"), (Self::ExtraLarge, "Extra large")];
+    pub const fn tile_class(self) -> &'static str {
         match self { Self::Small => "text-lg", Self::Normal => "text-2xl", Self::Large => "text-3xl", Self::ExtraLarge => "text-4xl" }
     }
-    pub(crate) const fn prompt_class(self) -> &'static str {
+    pub const fn prompt_class(self) -> &'static str {
         match self { Self::Small => "text-xl", Self::Normal => "text-3xl", Self::Large => "text-4xl", Self::ExtraLarge => "text-5xl" }
     }
 }
@@ -174,23 +174,23 @@ pub(super) enum ExerciseHanziSpacing {
 }
 
 impl ExerciseHanziSpacing {
-    pub(crate) const ALL: [(Self, &'static str); 4] = [(Self::Normal, "Normal"), (Self::Relaxed, "Relaxed"), (Self::Wide, "Wide"), (Self::ExtraWide, "Extra wide")];
-    pub(crate) const fn class(self) -> &'static str {
+    pub const ALL: [(Self, &'static str); 4] = [(Self::Normal, "Normal"), (Self::Relaxed, "Relaxed"), (Self::Wide, "Wide"), (Self::ExtraWide, "Extra wide")];
+    pub const fn class(self) -> &'static str {
         match self { Self::Normal => "tracking-normal", Self::Relaxed => "tracking-[0.05em]", Self::Wide => "tracking-[0.10em]", Self::ExtraWide => "tracking-[0.18em]" }
     }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct ExerciseTypography {
+pub struct ExerciseTypography {
     pub size: ExerciseHanziSize,
     pub spacing: ExerciseHanziSpacing,
 }
 
 impl ExerciseTypography {
-    pub(crate) fn prompt(self) -> yew::prelude::Classes {
+    pub fn prompt(self) -> yew::prelude::Classes {
         yew::classes!(self.size.prompt_class(), self.spacing.class(), "leading-relaxed")
     }
-    pub(crate) fn tile(self) -> yew::prelude::Classes {
+    pub fn tile(self) -> yew::prelude::Classes {
         yew::classes!(self.size.tile_class(), self.spacing.class(), "leading-relaxed")
     }
 }
@@ -205,24 +205,24 @@ pub(super) enum ReviewFocus {
 }
 
 impl ReviewFocus {
-    pub(crate) const ALL: [(Self, &'static str); 3] = [
+    pub const ALL: [(Self, &'static str); 3] = [
         (Self::All, "All evidence"),
         (Self::Practice, "Mistakes and practice"),
         (Self::Recognition, "Recognition and retention"),
     ];
 
-    pub(crate) const fn includes_practice(self) -> bool {
+    pub const fn includes_practice(self) -> bool {
         matches!(self, Self::All | Self::Practice)
     }
 
-    pub(crate) const fn includes_recognition(self) -> bool {
+    pub const fn includes_recognition(self) -> bool {
         matches!(self, Self::All | Self::Recognition)
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
-pub(crate) struct Preferences {
+pub struct Preferences {
     pub preset: String,
     pub density: String,
     pub dark: bool,
@@ -273,7 +273,7 @@ impl Default for Preferences {
 }
 
 impl Preferences {
-    pub(crate) fn exercise_typography(&self) -> ExerciseTypography {
+    pub fn exercise_typography(&self) -> ExerciseTypography {
         ExerciseTypography { size: self.exercise_hanzi_size, spacing: self.exercise_hanzi_spacing }
     }
 
@@ -283,7 +283,7 @@ impl Preferences {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PreferencesStore {
+pub struct PreferencesStore {
     storage: Storage,
 }
 
@@ -345,30 +345,30 @@ impl PreferencesStore {
 
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PreferencesService(PreferencesStore);
+pub struct PreferencesService(PreferencesStore);
 
 impl PreferencesService {
-    pub(crate) fn new(store: PreferencesStore) -> Self {
+    pub fn new(store: PreferencesStore) -> Self {
         Self(store)
     }
 
-    pub(crate) fn read(&self) -> Preferences {
+    pub fn read(&self) -> Preferences {
         self.0.read()
     }
 
-    pub(crate) fn read_checked(&self) -> Result<Preferences, String> {
+    pub fn read_checked(&self) -> Result<Preferences, String> {
         self.0.read_checked()
     }
 
-    pub(crate) fn ensure_initialized(&self) -> Result<(), String> {
+    pub fn ensure_initialized(&self) -> Result<(), String> {
         self.0.ensure_initialized()
     }
 
-    pub(crate) fn update(&self, change: impl FnOnce(&mut Preferences)) -> Result<(), String> {
+    pub fn update(&self, change: impl FnOnce(&mut Preferences)) -> Result<(), String> {
         self.0.update(change)
     }
 
-    pub(crate) fn appearance(&self) -> AppearanceSettings {
+    pub fn appearance(&self) -> AppearanceSettings {
         let settings = self.read();
         AppearanceSettings {
             preset: Preset::parse(&settings.preset).unwrap_or(Preset::Lavender),
@@ -379,51 +379,51 @@ impl PreferencesService {
     }
 
 
-    pub(crate) fn recording_enabled(&self) -> Result<bool, String> {
+    pub fn recording_enabled(&self) -> Result<bool, String> {
         Ok(self.read_checked()?.learning_history_enabled)
     }
 
-    pub(crate) fn set_recording_enabled(&self, enabled: bool) -> Result<(), String> {
+    pub fn set_recording_enabled(&self, enabled: bool) -> Result<(), String> {
         self.update(|settings| settings.learning_history_enabled = enabled)
     }
 
-    pub(crate) fn matching_mistake_tolerance(&self) -> u8 {
+    pub fn matching_mistake_tolerance(&self) -> u8 {
         self.read().matching_mistake_tolerance.min(2)
     }
 
-    pub(crate) fn set_matching_mistake_tolerance(&self, tolerance: u8) -> Result<(), String> {
+    pub fn set_matching_mistake_tolerance(&self, tolerance: u8) -> Result<(), String> {
         if tolerance > 2 {
             return Err("Matching mistake tolerance must be between 0 and 2".to_owned());
         }
         self.update(|settings| settings.matching_mistake_tolerance = tolerance)
     }
 
-    pub(crate) fn hanzi_animation_speed(&self) -> HanziAnimationSpeed {
+    pub fn hanzi_animation_speed(&self) -> HanziAnimationSpeed {
         self.read().hanzi_animation_speed
     }
 
-    pub(crate) fn set_hanzi_animation_speed(
+    pub fn set_hanzi_animation_speed(
         &self,
         speed: HanziAnimationSpeed,
     ) -> Result<(), String> {
         self.update(|settings| settings.hanzi_animation_speed = speed)
     }
 
-    pub(crate) fn matching_autoplay_enabled(&self) -> bool {
+    pub fn matching_autoplay_enabled(&self) -> bool {
         self.read().matching_autoplay
     }
 
-    pub(crate) fn set_matching_autoplay(&self, enabled: bool) -> Result<(), String> {
+    pub fn set_matching_autoplay(&self, enabled: bool) -> Result<(), String> {
         self.update(|settings| settings.matching_autoplay = enabled)
     }
 
-    pub(crate) fn image_server_url(&self) -> String {
+    pub fn image_server_url(&self) -> String {
         self.read()
             .image_server_url
             .unwrap_or_else(|| DEFAULT_URL.to_owned())
     }
 
-    pub(crate) fn set_image_server_url(&self, url: &str) -> Result<(), String> {
+    pub fn set_image_server_url(&self, url: &str) -> Result<(), String> {
         let url = validate_api_url(url)
             .map_err(str::to_owned)?;
         self.update(|settings| {
@@ -431,7 +431,7 @@ impl PreferencesService {
         })
     }
 
-    pub(crate) fn reset_image_server_url(&self) -> Result<(), String> {
+    pub fn reset_image_server_url(&self) -> Result<(), String> {
         self.update(|settings| settings.image_server_url = None)
     }
 }

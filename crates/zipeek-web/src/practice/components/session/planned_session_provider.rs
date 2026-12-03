@@ -54,24 +54,24 @@ impl Reducible for PlannedUiState {
 }
 
 #[derive(Clone, PartialEq)]
-pub(crate) struct PlannedSessionContext {
+pub struct PlannedSessionContext {
     state: UseReducerHandle<PlannedUiState>,
 }
 
 impl PlannedSessionContext {
-    pub(crate) fn runtime(&self) -> &PlannedRuntime {
+    pub fn runtime(&self) -> &PlannedRuntime {
         &self.state.runtime
     }
 
-    pub(crate) fn current_ticket(&self) -> Result<PlannedRoundTicket, HandoffError> {
+    pub fn current_ticket(&self) -> Result<PlannedRoundTicket, HandoffError> {
         PlannedRoundTicket::from_runtime(self.runtime())
     }
 
-    pub(crate) fn start(&self, draft: PracticeDraft) {
+    pub fn start(&self, draft: PracticeDraft) {
         self.state.dispatch(PlannedAction::Start(draft));
     }
 
-    pub(crate) fn publish(
+    pub fn publish(
         &self,
         ticket: PlannedRoundTicket,
         visible_input: String,
@@ -84,25 +84,25 @@ impl PlannedSessionContext {
         });
     }
 
-    pub(crate) fn acknowledge(&self, generation: u64, instance_id: String) {
+    pub fn acknowledge(&self, generation: u64, instance_id: String) {
         self.state.dispatch(PlannedAction::Acknowledge {
             generation,
             instance_id,
         });
     }
 
-    pub(crate) fn cancel(&self, generation: u64) {
+    pub fn cancel(&self, generation: u64) {
         self.state.dispatch(PlannedAction::Cancel { generation });
     }
 }
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct PlannedSessionProviderProps {
+pub struct PlannedSessionProviderProps {
     pub children: Children,
 }
 
 #[function_component(PlannedSessionProvider)]
-pub(crate) fn planned_session_provider(props: &PlannedSessionProviderProps) -> Html {
+pub fn planned_session_provider(props: &PlannedSessionProviderProps) -> Html {
     let state = use_reducer_eq(PlannedUiState::default);
     html! {
         <ContextProvider<PlannedSessionContext> context={PlannedSessionContext { state }}>

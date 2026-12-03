@@ -12,7 +12,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[function_component(AiTranslationSettings)]
-pub(crate) fn ai_translation_settings() -> Html {
+pub fn ai_translation_settings() -> Html {
     let controller = use_ai_settings_controller();
     let tab = use_state(|| AiSettingsTab::Provider);
     let cap_is_desktop = use_is_desktop();

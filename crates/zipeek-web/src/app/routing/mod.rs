@@ -248,4 +248,4 @@ impl Route {
 }
 mod hooks;
 
-pub(crate) use hooks::use_required_navigator;
+pub use hooks::use_required_navigator;

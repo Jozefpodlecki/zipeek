@@ -4,13 +4,13 @@ use yew_icons::{Icon, IconData};
 use zipeek_exercises::cloud_match::CloudGame;
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct CloudPauseOverlayProps {
+pub struct CloudPauseOverlayProps {
     pub round: CloudGame,
     pub on_resume: Callback<MouseEvent>,
 }
 
 #[function_component(CloudPauseOverlay)]
-pub(crate) fn cloud_pause_overlay(props: &CloudPauseOverlayProps) -> Html {
+pub fn cloud_pause_overlay(props: &CloudPauseOverlayProps) -> Html {
     let resume_button = use_node_ref();
     {
         let resume_button = resume_button.clone();

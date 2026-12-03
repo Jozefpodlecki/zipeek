@@ -15,7 +15,6 @@ use crate::platform::database::hooks::use_word_query_service;
 use crate::word_sets::use_word_sets;
 use crate::shared::randomness::random_seed;
 use crate::word_sets::WordSetId;
-use crate::word_sets::find;
 use question::QuestionView;
 use state::{Action, ListeningState, VocabularyState};
 
@@ -26,16 +25,8 @@ pub fn listening_choice_page() -> Html {
     let cap_speech = use_speech_service();
     let selected_set = use_state(|| None::<WordSetId>);
     let state = use_reducer_eq(ListeningState::default);
-    let saved_sets = sets.state.sets.as_ref().ok();
-    let ids = saved_sets
-        .and_then(|items| {
-            selected_set
-                .as_ref()
-                .and_then(|id| find(items, id))
-                .or_else(|| if selected_set.is_none() { items.first() } else { None })
-        })
-        .map(|set| set.word_ids.clone())
-        .unwrap_or_default();
+    let saved_sets = sets.available_sets();
+    let ids = sets.word_ids_for_id(selected_set.as_ref());
 
     {
         let word_queries = word_queries.clone();

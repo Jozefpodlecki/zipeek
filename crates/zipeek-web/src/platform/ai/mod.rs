@@ -6,9 +6,9 @@ mod runtime;
 mod scene;
 mod translation;
 
-pub(crate) use models::TranslationTask;
-pub(crate) use models::{AiConfiguration, AiConnectionTrace, AiTraceMessage, TranslationOutcome};
-pub(crate) use runtime::AiRuntime;
+pub use models::TranslationTask;
+pub use models::{AiConfiguration, AiConnectionTrace, AiTraceMessage, TranslationOutcome};
+pub use runtime::AiRuntime;
 mod hooks;
 
-pub(crate) use hooks::use_ai_runtime;
+pub use hooks::use_ai_runtime;

@@ -3,21 +3,21 @@ use wasm_bindgen_futures::spawn_local;
 use std::{cell::Cell, rc::Rc};
 
 use gloo::timers::callback::Interval;
-use web_sys::Document;
 use yew::prelude::*;
 use zipeek_db::wasm::PersonalPersistenceSimulator;
 
 use crate::platform::performance_clock::use_performance_clock;
+use crate::platform::service_hooks::use_database_service;
 use super::state::{SimulationAction, SimulationPhase, SimulationState};
 
 #[derive(Properties, PartialEq)]
 pub(super) struct PersistenceSimulatorProps {
-    pub document: Document,
     pub disabled: bool,
 }
 
 #[function_component(PersistenceSimulator)]
 pub(super) fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
+    let database_service = use_database_service();
     let state = use_reducer_eq(SimulationState::default);
     let clock = use_performance_clock();
     let mounted = use_mut_ref(|| true);
@@ -29,7 +29,7 @@ pub(super) fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
     {
         let state = state.clone();
         let in_flight = in_flight.clone();
-        let document = props.document.clone();
+        let database = database_service.clone();
         let run_id = state.run_id.clone();
         let completed = state.completed;
         let started_at = state.started_at;
@@ -40,7 +40,7 @@ pub(super) fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
             let interval = if running && completed < 10 && !run_id.is_empty() {
                 let state = state.clone();
                 let in_flight = in_flight.clone();
-                let document = document.clone();
+                let database = database.clone();
                 let alive = alive.clone();
                 let clock = clock.clone();
                 Some(Interval::new(5_000, move || {
@@ -53,16 +53,16 @@ pub(super) fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
                     let clock = clock.clone();
                     let state = state.clone();
                     let in_flight = in_flight.clone();
-                    let document = document.clone();
+                    let database = database.clone();
                     let run_id = run_id.clone();
                     let alive = alive.clone();
                     let cycle = completed + 1;
                     spawn_local(async move {
-                        let result = PersonalPersistenceSimulator::new(document)
-                            .save_and_verify(&run_id, cycle)
-                            .await
-                            .map(|checkpoint| checkpoint.revision)
-                            .map_err(|error| error.to_string());
+                        let result = match database.personal_database() {
+                            Ok(database) => PersonalPersistenceSimulator::new(database).save_and_verify(&run_id, cycle).await.map_err(|error| error.to_string()),
+                            Err(error) => Err(error.to_string()),
+                        }
+                        .map(|checkpoint| checkpoint.revision);
                         *in_flight.borrow_mut() = false;
                         if !alive.get() {
                             return;
@@ -100,27 +100,27 @@ pub(super) fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
         Callback::from(move |_: MouseEvent| state.dispatch(SimulationAction::Stop))
     };
     let on_verify = {
-        let document = props.document.clone();
+        let database = database_service.clone();
         let state = state.clone();
         let verification_id = state.verification_id.wrapping_add(1);
         let mounted = mounted.clone();
         Callback::from(move |_: MouseEvent| {
             state.dispatch(SimulationAction::VerifyStarted);
-            let document = document.clone();
+            let database = database.clone();
             let state = state.clone();
             let mounted = mounted.clone();
             spawn_local(async move {
-                let result = PersonalPersistenceSimulator::new(document)
-                    .verify_latest()
-                    .await
+                let result = match database.personal_database() {
+                    Ok(database) => PersonalPersistenceSimulator::new(database).verify_latest().await.map_err(|error| error.to_string()),
+                    Err(error) => Err(error.to_string()),
+                }
                     .map(|record| match record {
                         Some(value) => format!(
                             "Persisted run {} restored at revision {}/10",
                             value.run_id, value.revision
                         ),
                         None => "No simulator checkpoint has been saved".to_owned(),
-                    })
-                    .map_err(|error| error.to_string());
+                    });
                 if *mounted.borrow() {
                     state.dispatch(SimulationAction::VerifyFinished {
                         verification_id,

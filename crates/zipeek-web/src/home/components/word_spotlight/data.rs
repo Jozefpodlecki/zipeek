@@ -1,5 +1,5 @@
 use crate::platform::database::queries::WordQueryService;
-use crate::platform::database::queries::BrowseRelation;
+use crate::dictionary::BrowseRelation;
 use crate::platform::database::queries::DictionaryMeaning;
 use std::collections::BTreeSet;
 use zipeek_core::Word;

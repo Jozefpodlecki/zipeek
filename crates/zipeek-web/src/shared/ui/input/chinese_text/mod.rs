@@ -9,7 +9,7 @@ use yew::prelude::*;
 use state::{ChineseInputAction, ChineseInputState};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ChineseInputMode {
+pub enum ChineseInputMode {
     Hanzi,
     Pinyin,
     Latin,
@@ -34,7 +34,7 @@ impl ChineseInputMode {
 }
 
 #[derive(Properties, PartialEq)]
-pub(crate) struct ChineseTextInputProps {
+pub struct ChineseTextInputProps {
     pub id: AttrValue,
     pub aria_label: AttrValue,
     pub value: String,
@@ -71,7 +71,7 @@ fn target_value(target: Option<EventTarget>) -> Option<String> {
 }
 
 #[function_component(ChineseTextInput)]
-pub(crate) fn chinese_text_input(props: &ChineseTextInputProps) -> Html {
+pub fn chinese_text_input(props: &ChineseTextInputProps) -> Html {
     let state = use_reducer(|| ChineseInputState::new(props.value.clone()));
     let composing_now = use_mut_ref(|| false);
     let input_ref = use_node_ref();

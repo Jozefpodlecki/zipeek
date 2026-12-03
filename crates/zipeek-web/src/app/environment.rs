@@ -1,8 +1,6 @@
-use crate::platform::database::queries::backend::initialize;
 
 use crate::appearance::AppearanceManager;
 use crate::platform::ai::AiRuntime;
-use crate::platform::database::queries::backend::DatabaseBackend;
 use crate::word_sets::WordSetRepository;
 use crate::practice::PracticeProfilesStore;
 use crate::settings::PreferencesService;
@@ -158,13 +156,6 @@ impl AppEnvironment {
                 "Desktop assets require native Tauri IPC".into(),
             ));
         }
-        let backend = if is_desktop {
-            DatabaseBackend::Native
-        } else {
-            DatabaseBackend::Browser
-        };
-        initialize(backend)
-            .map_err(AppEnvironmentError::DatabaseBackend)?;
 
         let word_sets = WordSetRepository::new(local_storage.clone(), document.clone(), services.database(), preferences.clone(), notifications.clone());
 
