@@ -1,0 +1,1 @@
+const key='zipeek.preferences.v1';const settings=JSON.parse(localStorage.getItem(key)||'{}');settings.ai_url=arguments[0];settings.ai_model='fixture-model';localStorage.setItem(key,JSON.stringify(settings));

@@ -2,7 +2,7 @@
 
 ## Ownership and API
 
-`ChineseTextInput` lives in `zipeek-web/src/components/input/chinese_text/`. It is a focused Yew input widget, not an exercise and not an IME engine. A `use_reducer` state machine owns only the local display draft and composition phase. A synchronous `use_mut_ref` flag guards closely spaced native DOM events before Yew can render. No app-wide context or provider is required, because each text field has an independent composition lifecycle.
+`ChineseTextInput` lives in `zipeek-web/src/shared/ui/input/chinese_text/`. It is a focused Yew input widget, not an exercise and not an IME engine. A `use_reducer` state machine owns only the local display draft and composition phase. A synchronous `use_mut_ref` flag guards closely spaced native DOM events before Yew can render. No app-wide context or provider is required, because each text field has an independent composition lifecycle.
 
 The calling feature owns the authoritative answer (`value`), correctness, progress, retry, scoring, and any persistence. The widget receives `value`, `on_change`, and an input mode. Optional callbacks provide committed Enter values and composition start/end notifications. The modes available today are `Hanzi`, `Pinyin`, and `Latin`. A future mixed mode must be added only alongside explicit mixed-answer scoring rules.
 

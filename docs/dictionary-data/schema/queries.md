@@ -1,6 +1,6 @@
 # Dictionary queries
 
-Application-facing typed queries live in `crates/zipeek-web/src/services/database/`. The dictionary remains read-only.
+Application-facing typed queries live in `crates/zipeek-web/src/platform/database/queries/`. The dictionary remains read-only.
 
 ## Browse
 

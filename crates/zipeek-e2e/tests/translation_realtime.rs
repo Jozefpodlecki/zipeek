@@ -33,7 +33,7 @@ async fn select_answer(
 
 async fn assert_no_score(context: &ScenarioContext) -> HarnessResult<()> {
     let unscored = context.driver.execute(
-        "const sessions=Object.keys(localStorage).filter(k=>k.startsWith('zipeek.practice.session.v1.')).map(k=>JSON.parse(localStorage.getItem(k)));return sessions.length===1 && sessions.every(s=>s.current===0 && s.steps.length===5 && s.steps.every(t=>t.outcome===null));",
+        include_str!("../fixtures/browser_probes/translation/translation_realtime_unscored_01.js"),
         vec![],
     ).await?.convert::<bool>()?;
     e2e_ensure!(
@@ -60,7 +60,7 @@ async fn success(context: ScenarioContext, direction: &str) -> HarnessResult<()>
         page.continue_after_feedback().await?;
         page.wait_for_practice_progress(2).await?;
         let persisted = context.driver.execute(
-            "const key=Object.keys(localStorage).find(k=>k.startsWith('zipeek.practice.session.v1.'));return JSON.parse(localStorage.getItem(key));",
+            include_str!("../fixtures/browser_probes/translation/translation_realtime_persisted_02.js"),
             vec![],
         ).await?.convert::<serde_json::Value>()?;
         e2e_ensure!(persisted["current"] == 1
@@ -149,7 +149,7 @@ async fn evaluation_recovery(
         select_answer(&context, &backend).await?;
         if matches!(behavior, Behavior::TimeoutEvaluation) {
             context.driver.execute(
-                "window.originalAiTimeout=window.setTimeout;window.setTimeout=(callback,delay,...args)=>window.originalAiTimeout(callback,delay===120000?500:delay,...args);",
+                include_str!("../fixtures/browser_probes/translation/translation_realtime_probe_03.js"),
                 vec![],
             ).await?;
         }
@@ -158,7 +158,7 @@ async fn evaluation_recovery(
         match behavior {
             Behavior::SlowFirstEvaluation | Behavior::DisconnectEvaluation | Behavior::TimeoutEvaluation => {
                 if matches!(behavior, Behavior::DisconnectEvaluation) {
-                    context.driver.execute("window.localAiSockets.filter(socket=>socket.readyState===WebSocket.OPEN).forEach(socket=>socket.close());", vec![]).await?;
+                    context.driver.execute(include_str!("../fixtures/browser_probes/translation/translation_realtime_probe_04.js"), vec![]).await?;
                     context.driver.query_single("[data-generated-translation-error]").await?;
                 } else if matches!(behavior, Behavior::TimeoutEvaluation) {
                     let alert = context.driver.query_single("[data-generated-translation-error]").await?;

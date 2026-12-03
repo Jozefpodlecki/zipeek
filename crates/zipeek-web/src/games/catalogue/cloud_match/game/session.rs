@@ -1,0 +1,111 @@
+use std::iter::once;
+
+use std::rc::Rc;
+use yew::Reducible;
+use zipeek_exercises::cloud_match::{CloudGame, CloudSide, TapResult};
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct CloudSession {
+    pub game: Option<CloudGame>,
+    pub feedback: String,
+    pub feedback_sequence: u64,
+    pub incorrect_pairs: Vec<(CloudSide, i32)>,
+    pub setup_error: String,
+}
+
+pub(crate) enum CloudAction {
+    Start(CloudGame),
+    StartFailed(String),
+    ReturnToSetup,
+    Pause,
+    PauseWhenHidden,
+    Tick,
+    Finish,
+    Choose(CloudSide, i32),
+    ClearFeedback(u64),
+}
+
+impl Reducible for CloudSession {
+    type Action = CloudAction;
+
+    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+        let mut next = (*self).clone();
+        match action {
+            CloudAction::Start(game) => {
+                next.game = Some(game);
+                next.feedback.clear();
+                next.incorrect_pairs.clear();
+                next.setup_error.clear();
+            }
+            CloudAction::StartFailed(error) => {
+                next.game = None;
+                next.feedback.clear();
+                next.incorrect_pairs.clear();
+                next.setup_error = error;
+            }
+            CloudAction::ReturnToSetup => {
+                next.setup_error.clear();
+                next.game = None;
+                next.feedback.clear();
+                next.incorrect_pairs.clear();
+            }
+            CloudAction::Pause => {
+                if let Some(game) = &mut next.game {
+                    if !game.finished {
+                        game.paused = !game.paused;
+                    }
+                }
+            }
+            CloudAction::PauseWhenHidden => {
+                if let Some(game) = &mut next.game {
+                    if !game.finished {
+                        game.paused = true;
+                    }
+                }
+            }
+            CloudAction::Tick => {
+                if let Some(game) = &mut next.game {
+                    game.tick();
+                }
+            }
+            CloudAction::Finish => {
+                if let Some(game) = &mut next.game {
+                    game.finish_endless();
+                }
+            }
+            CloudAction::ClearFeedback(sequence) => {
+                if next.feedback_sequence == sequence {
+                    next.feedback.clear();
+                    next.incorrect_pairs.clear();
+                }
+            }
+            CloudAction::Choose(side, id) => {
+                if let Some(game) = &mut next.game {
+                    let previous = game.selected;
+                    let outcome = game.tap(side, id);
+                    if matches!(outcome, TapResult::Ignored) {
+                        return self;
+                    }
+                    next.feedback_sequence = next.feedback_sequence.wrapping_add(1);
+                    next.incorrect_pairs = if matches!(outcome, TapResult::Incorrect) {
+                        previous
+                            .into_iter()
+                            .chain(once((side, id)))
+                            .collect()
+                    } else {
+                        Vec::new()
+                    };
+                    next.feedback = match outcome {
+                        TapResult::Correct => "Match!".to_owned(),
+                        TapResult::Incorrect if game.infinite_lives => "Incorrect pair".to_owned(),
+                        TapResult::Incorrect => "−1 life".to_owned(),
+                        TapResult::Selected => String::new(),
+                        TapResult::Ignored => unreachable!(),
+                    };
+                }
+            }
+        }
+        Rc::new(next)
+    }
+}
+

@@ -1,0 +1,1 @@
+const keys=Object.keys(localStorage).filter(key=>key.startsWith('zipeek.practice.session.v1.'));return keys.length===1 && keys.every(key=>{const saved=JSON.parse(localStorage.getItem(key));return saved.current===0 && saved.steps.every(step=>step.outcome===null);});

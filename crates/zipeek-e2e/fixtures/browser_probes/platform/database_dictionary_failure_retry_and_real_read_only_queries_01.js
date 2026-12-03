@@ -1,0 +1,2 @@
+
+return {urls: ['*hanzi*.duckdb*']};

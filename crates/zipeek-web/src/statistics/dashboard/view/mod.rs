@@ -1,0 +1,77 @@
+mod charts;
+mod explorers;
+mod history;
+mod loader;
+mod sections;
+pub mod state;
+mod toolbar;
+
+use crate::simulator::task::SimulatorTaskContext;
+use crate::simulator::task::TaskPhase;
+use crate::app::hooks::use_app_environment;
+use crate::shared::notifications::service::Revision;
+use loader::{LoadState, use_statistics};
+use sections::StatisticsSection;
+use state::{DashboardAction, DashboardState};
+use toolbar::{DashboardToolbar, PageControls};
+use yew::prelude::*;
+
+pub(super) const CONTROL: &str = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
+pub(super) const CARD: &str = "rounded-2xl border border-line bg-surface p-4 sm:p-5";
+
+#[function_component(RecordedStatistics)]
+pub fn recorded_statistics() -> Html {
+    let environment = use_app_environment();
+    let state = use_reducer_eq(DashboardState::default);
+    let revision = use_reducer_eq(Revision::default);
+    let simulator = use_context::<SimulatorTaskContext>();
+    let phase = simulator.as_ref().map(|context| context.state.phase);
+    let paused = matches!(phase, Some(TaskPhase::Running | TaskPhase::Stopping));
+    {
+        let revision = revision.dispatcher();
+        let notifications = environment.notifications.learning.clone();
+        use_effect_with((), move |_| {
+            let subscription = notifications.subscribe(move || revision.dispatch(()));
+            move || drop(subscription)
+        });
+    }
+    let loaded = use_statistics((*state).clone(), revision.0, phase);
+    let retry = {
+        let state = state.clone();
+        Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::Refresh))
+    };
+    let on_section = {
+        let state = state.clone();
+        Callback::from(move |tab| state.dispatch(DashboardAction::Section(tab)))
+    };
+    let content = if paused {
+        html! { <div class={CARD} role="status"><h2 class="font-semibold">{"Simulation in progress"}</h2><p class="mt-2 text-sm text-muted">{"Statistics will reload the stored data when the simulator finishes or stops."}</p></div> }
+    } else {
+        match &loaded {
+            LoadState::Loading => {
+                html! { <div class={classes!(CARD, "min-h-48")} role="status" aria-live="polite"><p class="text-sm text-muted">{"Loading learning evidence..."}</p></div> }
+            }
+            LoadState::Failed(message) => {
+                html! { <div class={CARD} role="alert"><h2 class="font-semibold">{"Statistics could not load"}</h2><p class="my-3 break-words text-sm text-muted">{message}</p><button type="button" class={CONTROL} onclick={retry}>{"Try again"}</button></div> }
+            }
+            LoadState::Ready(data) => {
+                html! { <StatisticsSection query={(*state).clone()} data={data.clone()} {on_section} /> }
+            }
+        }
+    };
+    let page = match &loaded {
+        LoadState::Ready(data) if !paused => Some(data.clone()),
+        _ => None,
+    };
+    html! {
+        <section class="space-y-5" data-stats-recorded-activity="">
+            <DashboardToolbar state={state.clone()} />
+            <section aria-label={state.tab.label()} data-stats-recorded-panel={state.tab.key()} class="space-y-4" aria-busy={matches!(loaded, LoadState::Loading).to_string()}>
+                {content}
+            </section>
+            if state.tab.explorer() {
+                if let Some(data) = page { <PageControls state={state} data={data} /> }
+            }
+        </section>
+    }
+}

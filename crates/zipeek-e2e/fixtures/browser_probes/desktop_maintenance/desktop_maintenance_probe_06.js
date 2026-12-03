@@ -1,0 +1,1 @@
+return exportFixture.requests.length===1 && exportFixture.requests[0].sql.includes('export-fixture') && exportFixture.revealed.length===1 && exportFixture.revealed[0].endsWith('.csv');

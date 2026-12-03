@@ -1,0 +1,1 @@
+const rail = document.querySelector('[data-creature-progress]'); return !!(rail && !rail.querySelector('.practice-creature-ornament') && rail.querySelector('[data-reveal-treatment=feathered]'));

@@ -25,7 +25,7 @@ async fn mcq_session_feedback(ctx: ScenarioContext) -> HarnessResult<()> {
         .await?;
     let image_decoded = driver
         .execute_async(
-            "const done = arguments[arguments.length - 1]; const image = document.querySelector('[data-creature-progress] .practice-creature-illuminated'); if (!image) return done(false); image.decode().then(() => done(image.naturalWidth > 0)).catch(() => done(false));",
+            include_str!("../fixtures/browser_probes/practice/practice_session_mcq_ui_image_decoded_01.js"),
             vec![],
         )
         .await?
@@ -36,7 +36,7 @@ async fn mcq_session_feedback(ctx: ScenarioContext) -> HarnessResult<()> {
     );
     let animated_fill = driver
         .execute(
-            "const rail = document.querySelector('[data-creature-progress][data-animation-engine=animato]'); const fill = rail?.querySelector('[data-creature-reveal]'); const image = rail?.querySelector('.practice-creature-illuminated'); return !!(fill && image && image.getAttribute('src')?.includes('/practice/') && image.complete && image.naturalWidth > 0 && image.dataset.creatureArtwork?.endsWith('.webp') && getComputedStyle(fill).maskImage.includes('linear-gradient') && getComputedStyle(fill).clipPath === 'none');",
+            include_str!("../fixtures/browser_probes/practice/practice_session_mcq_ui_animated_fill_02.js"),
             vec![],
         )
         .await?
@@ -47,7 +47,7 @@ async fn mcq_session_feedback(ctx: ScenarioContext) -> HarnessResult<()> {
     );
     let no_rail_line = driver
         .execute(
-            "const rail = document.querySelector('[data-creature-progress]'); return !!(rail && !rail.querySelector('.practice-creature-ornament') && rail.querySelector('[data-reveal-treatment=feathered]'));",
+            include_str!("../fixtures/browser_probes/practice/practice_session_mcq_ui_no_rail_line_03.js"),
             vec![],
         )
         .await?
@@ -58,7 +58,7 @@ async fn mcq_session_feedback(ctx: ScenarioContext) -> HarnessResult<()> {
     );
     let viewport_is_bounded = driver
         .execute(
-            "return document.documentElement.scrollHeight <= document.documentElement.clientHeight + 1 && document.body.scrollHeight <= window.innerHeight + 1;",
+            include_str!("../fixtures/browser_probes/practice/practice_session_mcq_ui_viewport_is_bounded_04.js"),
             vec![],
         )
         .await?
@@ -76,7 +76,7 @@ async fn mcq_session_feedback(ctx: ScenarioContext) -> HarnessResult<()> {
     );
     let theme_creature_matches = driver
         .execute(
-            "const theme = document.documentElement.getAttribute('data-theme-preset'); const expected = {lavender:'dragon', jade:'qilin', sunset:'phoenix', midnight:'white-tiger', ink:'crane', maple:'deer'}; const rail = document.querySelector('[data-creature-progress]'); const art = rail?.querySelector('.practice-creature-underlay'); const prefix = location.pathname.startsWith('/zipeek/') ? '/zipeek/practice/' : '/practice/'; return !!(theme && rail && art && rail.getAttribute('data-progress-creature') === expected[theme] && art.complete && art.naturalWidth > 0 && art.getAttribute('src')?.startsWith(prefix) && art.dataset.creatureArtwork === expected[theme] + '.webp');",
+            include_str!("../fixtures/browser_probes/practice/practice_session_mcq_ui_theme_creature_matches_05.js"),
             vec![],
         )
         .await?
@@ -86,16 +86,16 @@ async fn mcq_session_feedback(ctx: ScenarioContext) -> HarnessResult<()> {
         "Progress creature must match the active appearance preset"
     );
     zipeek_e2e::page_objects::session::compact_workspace(driver).await?;
-    let orientation_is_correct = driver
+    let creature_layout_is_correct = driver
         .execute(
-            "const theme = document.documentElement.getAttribute('data-theme-preset'); const isHorizontal = theme === 'midnight' || theme === 'maple' || theme === 'lavender' || theme === 'ink'; const rail = document.querySelector('[data-creature-progress]'); const layout = document.querySelector('[data-practice-progress-layout]'); const art = rail?.querySelector('.practice-creature-underlay'); const mask = rail?.querySelector('[data-creature-reveal]'); return !!(theme && art && mask && rail?.dataset.creatureOrientation === (isHorizontal ? 'horizontal' : 'vertical') && layout?.dataset.practiceProgressLayout === 'top' && (isHorizontal ? art.naturalWidth > art.naturalHeight * 2 : art.naturalHeight > art.naturalWidth * 2) && getComputedStyle(mask).maskImage.includes(isHorizontal ? 'to right' : 'to top') && getComputedStyle(mask).clipPath === 'none');",
+            include_str!("../fixtures/browser_probes/practice/creature_progress_layout.js"),
             vec![],
         )
         .await?
         .convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(
-        orientation_is_correct,
-        "Creature artwork, layout and reveal must follow the active theme orientation"
+        creature_layout_is_correct,
+        "Creature artwork must decode in the top progress layout with a left-to-right reveal"
     );
     let answers = driver
         .find_all_css("[data-mcq-exercise] [role='group'] button")

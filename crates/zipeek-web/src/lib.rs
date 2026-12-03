@@ -1,99 +1,41 @@
-#![allow(dead_code)]
-#![allow(unused)]
-#![allow(private_interfaces)]
-#![allow(unused_imports)]
-
 #[cfg(target_arch = "wasm32")]
 mod app;
 #[cfg(target_arch = "wasm32")]
-pub mod appearance;
+mod appearance;
 #[cfg(target_arch = "wasm32")]
-pub mod components;
+mod character_sets;
 #[cfg(target_arch = "wasm32")]
-pub mod contexts;
+mod courses;
 #[cfg(target_arch = "wasm32")]
-mod env;
+mod dictionary;
 #[cfg(target_arch = "wasm32")]
-mod font_preference;
+mod documents;
 #[cfg(target_arch = "wasm32")]
-pub mod hooks;
+mod games;
 #[cfg(target_arch = "wasm32")]
-pub mod models;
+mod hanzi;
 #[cfg(target_arch = "wasm32")]
-pub mod pages;
+mod home;
 #[cfg(target_arch = "wasm32")]
-mod preferences;
+mod platform;
 #[cfg(target_arch = "wasm32")]
-mod reducers;
+mod practice;
 #[cfg(target_arch = "wasm32")]
-pub mod route;
+mod profile;
 #[cfg(target_arch = "wasm32")]
-mod services;
+mod settings;
 #[cfg(target_arch = "wasm32")]
-mod setup;
+mod shared;
 #[cfg(target_arch = "wasm32")]
-pub mod theme;
+mod simulator;
 #[cfg(target_arch = "wasm32")]
-mod theme_motion;
+mod speech;
+#[cfg(target_arch = "wasm32")]
+mod statistics;
+#[cfg(target_arch = "wasm32")]
+mod translation;
+#[cfg(target_arch = "wasm32")]
+mod word_sets;
 
 #[cfg(target_arch = "wasm32")]
-pub use app::*;
-#[cfg(target_arch = "wasm32")]
-pub use env::*;
-#[cfg(target_arch = "wasm32")]
-pub use services::app_reset::{
-    acquire_app_storage_session, mount_if_requested as mount_reset_if_requested,
-};
-#[cfg(target_arch = "wasm32")]
-pub use setup::{setup, show_fatal_error};
-
-#[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "pages/practice/vocabulary_exercises/character/mod.rs"]
-mod character;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-include!("native_tests/character_builder_contract.rs");
-#[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "services/practice_session_store/assessment.rs"]
-mod assessment;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-mod services {
-    pub(crate) mod practice_session_store {
-        pub(crate) use crate::assessment::*;
-    }
-}
-#[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "pages/practice/local_quiz_session/assessment.rs"]
-mod quiz_assessment;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "pages/practice/local_quiz_session/state.rs"]
-mod state;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "pages/practice/local_session/summary/totals.rs"]
-mod totals;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "components/desktop_maintenance/state.rs"]
-mod maintenance_state;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "components/providers/notification_provider/state.rs"]
-mod notification_state;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "pages/practice/generated_session/translation/state.rs"]
-mod translation_state;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "services/database/error.rs"]
-pub mod error;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-pub use error::DbError;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "services/database/stroke_reference.rs"]
-mod stroke_reference;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "services/database/row.rs"]
-mod row;
-
-#[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "pages/system/docs/model.rs"]
-mod model;
-#[cfg(all(test, not(target_arch = "wasm32")))]
-#[path = "pages/system/docs/explorer_state.rs"]
-mod explorer_state;
+pub use app::run;

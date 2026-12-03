@@ -1,5 +1,5 @@
 # Exercise E2E coverage audit
-This inventory was checked against the 16 selectable exercise IDs in `crates/zipeek-web/src/components/practice/setup/builder/exercise_selector/mod.rs`, the six `ExerciseVariant` values in `zipeek-core`, and actual Rust E2E test code. It records evidence, not an assertion of successful Chrome execution.
+This inventory was checked against the 16 selectable exercise IDs in `crates/zipeek-web/src/practice/components/setup/builder/exercise_selector/mod.rs`, the six `ExerciseVariant` values in `zipeek-core`, and actual Rust E2E test code. It records evidence, not an assertion of successful Chrome execution.
 
 | Exercise | Existing browser coverage in source | Remaining acceptance gap |
 | --- | --- | --- |

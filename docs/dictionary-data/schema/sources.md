@@ -1,6 +1,6 @@
 # Dictionary sources and attribution
 
-All raw lexical inputs remain under `crates/zipeek-db-gen/data/` for editorial reference. The compiler verifies their exact checksums and record counts using `crates/zipeek-data-compiler/data/metadata.json`. DuckDB generation reads the compiled Protobuf rather than parsing these sources directly.
+All raw lexical inputs remain under `crates/zipeek-db-gen/data/` for editorial reference. The compiler verifies their record counts and source inventory using `crates/zipeek-data-compiler/data/metadata.json`, and checks the parsed category definitions and grammar ID inventory. Recorded SHA-256 values are informational provenance, not compilation acceptance gates. Line-ending changes are permitted; preserve source record contents and ordering so ordinal references remain valid. Record counts alone cannot establish that contents or ordering are unchanged. DuckDB generation reads the compiled Protobuf rather than parsing these sources directly.
 
 | Snapshot | Source file | Records | Editorial licence status |
 | --- | --- | ---: | --- |

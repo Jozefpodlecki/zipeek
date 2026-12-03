@@ -1,0 +1,1 @@
+const groups = document.querySelectorAll('[data-matching-board] [role=group]'); if (groups.length !== 2) return false; const left = [...groups[0].children]; const right = [...groups[1].children]; return left.every((item, i) => { const a = item.getBoundingClientRect(), b = right[i].getBoundingClientRect(); return Math.abs(a.top-b.top) < 1 && Math.abs(a.height-b.height) < 1; });

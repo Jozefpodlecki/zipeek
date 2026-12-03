@@ -1,0 +1,1 @@
+window.originalAiTimeout=window.setTimeout;window.setTimeout=(callback,delay,...args)=>window.originalAiTimeout(callback,delay===120000?500:delay,...args);

@@ -59,7 +59,7 @@ the previous permanent spinner; gameplay is still unimplemented.
 
 ## Rust startup preferences
 
-`crates/zipeek-web/src/setup.rs` applies dark/light mode, Hanzi font, preset
+`crates/zipeek-web/src/app/bootstrap.rs` applies dark/light mode, Hanzi font, preset
 and layout density through the existing typed settings before calling Yew
 `Renderer::render()`. `index.html` contains no duplicate localStorage policy.
 The static HTML loader and hidden fatal panel remain available independently

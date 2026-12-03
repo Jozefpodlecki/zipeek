@@ -9,7 +9,7 @@ No pronunciation assessment, persistence, or upload exists. The
 
 - `zipeek-exercises`: speaking exercise definition/instance and future pronunciation evidence; a waveform is not a pronunciation score.
 - `zipeek-browser/src/microphone/`: browser permission, capture, MediaRecorder, Web Audio analysis, 30-second limit, playback URL, generation checks and release of tracks. This is Rust using `web-sys`; no JavaScript recorder module remains.
-- `zipeek-web/src/components/audio/speaking_recorder/`: Yew controls, status, errors, playback UI and callback lifetimes. The bindings adapter passes callback functions to `zipeek_browser::microphone::MicrophoneRecorder` and disposes it on unmount.
+- `zipeek-web/src/speech/components/speaking_recorder/`: Yew controls, status, errors, playback UI and callback lifetimes. The bindings adapter passes callback functions to `zipeek_browser::microphone::MicrophoneRecorder` and disposes it on unmount.
 - Future opt-in speech assessment is outside this local-only recorder.
 
 The recorder is a single-field tuple struct wrapping shared Rust lifecycle state.
@@ -65,7 +65,7 @@ compilation still require local verification. Extract a separate audio crate
 only if reusable signal processing and capture-domain contracts warrant it;
 `zipeek-exercises` must not depend on microphone APIs.
 
-`crates/zipeek-web/src/components/audio/audio_waveform.rs` remains a presentational 40-bar
+`crates/zipeek-web/src/speech/components/audio_waveform.rs` remains a presentational 40-bar
 SVG renderer with clamped amplitude input. Microphone samples are never stored
 as vocabulary proficiency evidence, and there is no implicit speech upload.
 

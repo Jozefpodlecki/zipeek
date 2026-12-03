@@ -78,6 +78,8 @@ features = [
     "PromiseRejectionEvent",
     "DomStringMap",
     "Blob",
+    "Response",
+    "Window",
     "File",
     "FileList",
     "HtmlAnchorElement",

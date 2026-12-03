@@ -1,0 +1,1 @@
+return localStorage.getItem('zipeek.reset.fixture') === 'private' && !sessionStorage.getItem('zipeek.reset.confirmed');

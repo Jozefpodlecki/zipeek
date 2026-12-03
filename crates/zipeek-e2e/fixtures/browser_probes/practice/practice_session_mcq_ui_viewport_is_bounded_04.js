@@ -1,0 +1,1 @@
+return document.documentElement.scrollHeight <= document.documentElement.clientHeight + 1 && document.body.scrollHeight <= window.innerHeight + 1;

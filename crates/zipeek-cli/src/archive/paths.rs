@@ -98,6 +98,9 @@ impl SourceFiles {
                         self.pending.extend(read_children(&path).await?);
                     }
                 } else if metadata.is_file() {
+                    let relative = path.strip_prefix(&self.root)?;
+                    if ["crates/zipeek-web/static/audio.data", "crates/zipeek-web/static/audio-lookup.json", "crates/zipeek-web/static/notices/audio-cmn.txt"]
+                        .iter().any(|name| relative == Path::new(name)) { continue; }
                     if path.strip_prefix(&self.root)?.components().count() == 1
                         && path.extension().is_some_and(|ext| ext == "zip") {
                         continue;

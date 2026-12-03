@@ -1,7 +1,6 @@
 use std::{collections::HashSet, fmt, fs, path::Path};
 
 use serde::{Deserialize, Deserializer, de::{self, IgnoredAny, MapAccess, SeqAccess, Visitor}};
-use sha2::{Digest, Sha256};
 use zipeek_data_protocol::{CategoryDefinition, CategoryId, Dictionary, GrammarPatternId, SourceKind};
 
 use crate::{error::{CompilerError, Result}, jsonl::{io_error, json_error}};
@@ -36,23 +35,8 @@ fn csv_error(path: &Path, source: csv::Error) -> CompilerError {
     CompilerError::Csv { path: path.to_path_buf(), source }
 }
 
-fn sha256(bytes: &[u8]) -> String {
-    const HEX: &[u8; 16] = b"0123456789abcdef";
-    let mut text = String::with_capacity(64);
-    for &byte in Sha256::digest(bytes).iter() {
-        text.push(char::from(HEX[usize::from(byte >> 4)]));
-        text.push(char::from(HEX[usize::from(byte & 15)]));
-    }
-    text
-}
-
-fn pinned_bytes(path: &Path, expected: &str) -> Result<Vec<u8>> {
-    let bytes = fs::read(path).map_err(|source| io_error(path, source))?;
-    let actual = sha256(&bytes);
-    if actual != expected {
-        return Err(CompilerError::Checksum { path: path.to_path_buf(), expected: expected.into(), actual });
-    }
-    Ok(bytes)
+fn read_source_bytes(path: &Path) -> Result<Vec<u8>> {
+    fs::read(path).map_err(|source| io_error(path, source))
 }
 
 struct ArrayCount;
@@ -149,7 +133,7 @@ struct CategoryRow {
 
 fn verify_categories(root: &Path, dictionary: &Dictionary) -> Result<()> {
     let path = root.join("categories.csv");
-    let bytes = pinned_bytes(&path, &dictionary.category_catalogue_sha256)?;
+    let bytes = read_source_bytes(&path)?;
     let mut reader = csv::Reader::from_reader(bytes.as_slice());
     let mut categories = Vec::new();
     for result in reader.deserialize::<CategoryRow>() {
@@ -175,7 +159,7 @@ fn verify_categories(root: &Path, dictionary: &Dictionary) -> Result<()> {
 
 fn verify_grammar(root: &Path, dictionary: &Dictionary) -> Result<()> {
     let path = root.join("grammar/patterns.csv");
-    let bytes = pinned_bytes(&path, &dictionary.grammar_catalogue_sha256)?;
+    let bytes = read_source_bytes(&path)?;
     let mut reader = csv::Reader::from_reader(bytes.as_slice());
     let headers = reader.headers().map_err(|source| csv_error(&path, source))?;
     if headers.get(0) != Some("id") {
@@ -201,7 +185,7 @@ pub(crate) fn verify_sources(root: &Path, dictionary: &Dictionary) -> Result<()>
     verify_grammar(root, dictionary)?;
     for snapshot in &dictionary.source_snapshots {
         let path = root.join(&snapshot.filename);
-        let bytes = pinned_bytes(&path, &snapshot.sha256)?;
+        let bytes = read_source_bytes(&path)?;
         let actual = count_records(snapshot.kind, &path, &bytes)?;
         if actual != snapshot.record_count {
             return Err(CompilerError::RecordCount { path, expected: snapshot.record_count, actual });

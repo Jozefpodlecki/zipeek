@@ -1,0 +1,69 @@
+use std::collections::HashMap;
+
+use super::{generation_error::GenerationErrorView, loading_character_hunt::LoadingCharacterHunt, registry};
+use yew::prelude::*;
+
+use crate::practice::session_store::ExerciseConfiguration;
+use crate::practice::session_store::ExerciseOutcome;
+use crate::practice::session_store::ExerciseReadiness;
+use crate::practice::session_store::PracticeSession;
+use crate::practice::session_store::PracticeStep;
+
+pub(super) fn render_exercise(
+    saved: &PracticeSession,
+    step: &PracticeStep,
+    query: &HashMap<String, String>,
+    on_outcome: Callback<ExerciseOutcome>,
+    on_retry: Callback<MouseEvent>,
+    on_hanzi_ready_change: Callback<bool>,
+) -> Html {
+    let query = query.clone();
+    match &step.readiness {
+        ExerciseReadiness::Ready => registry::render_registered(&registry::ExerciseRenderContext {
+            saved,
+            step,
+            query: &query,
+            on_outcome: &on_outcome,
+            on_retry: &on_retry,
+            on_hanzi_ready_change: &on_hanzi_ready_change,
+        }),
+        ExerciseReadiness::Unavailable(reason) => html! {
+            <p role="status" data-component="practice-exercise-unavailable" data-state="unavailable">
+                {format!("{reason}. You may skip this step without recording a score.")}
+            </p>
+        },
+        ExerciseReadiness::Failed(failure) => html! {
+            <GenerationErrorView key={format!("{}:{}", step.id, step.generation_attempt)}
+                failure={failure.clone()} exercise_id={step.exercise_id.clone()} session_id={saved.id.clone()}
+                position={if saved.session_mode.is_endless() { (saved.current + 1).to_string() } else { format!("{} / {}", saved.current + 1, saved.steps.len()) }}
+                attempt={step.generation_attempt}
+                settings={saved.exercise_configurations.get(&step.configuration_id).and_then(ExerciseConfiguration::narrative_settings)}
+                on_retry={on_retry} />
+        },
+        ExerciseReadiness::NeedsGeneration
+        | ExerciseReadiness::Queued
+        | ExerciseReadiness::Generating => render_generation_status(step, &query),
+    }
+}
+
+fn render_generation_status(step: &PracticeStep, vocabulary: &HashMap<String, String>) -> Html {
+    if step.exercise_id == "image-vocabulary" {
+        html! { <LoadingCharacterHunt key={step.id.clone()} vocabulary={vocabulary.clone()} /> }
+    } else {
+        html! {
+            <div
+                role="status"
+                aria-live="polite"
+                data-practice-generation-status=""
+                data-component="practice-generation-status"
+                data-state="preparing"
+                class="flex flex-col items-center gap-4 py-6 text-center"
+            >
+                <span class="loading-spinner" aria-hidden="true" />
+                <div class="space-y-2">
+                    <h2 class="text-xl font-semibold text-ink">{"Preparing your exercise"}</h2>
+                </div>
+            </div>
+        }
+    }
+}

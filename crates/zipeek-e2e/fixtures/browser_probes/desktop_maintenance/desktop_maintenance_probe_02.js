@@ -1,0 +1,1 @@
+const p=document.querySelector('[data-app-update-notice]');const r=p.getBoundingClientRect();const hit=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);return r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight+1 && hit!==null && p.contains(hit);

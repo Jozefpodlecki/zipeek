@@ -14,6 +14,9 @@ pub mod pedagogy_worker;
 pub mod speech_wav;
 
 #[cfg(target_arch = "wasm32")]
+pub mod recorded_audio;
+
+#[cfg(target_arch = "wasm32")]
 pub mod local_speech;
 
 #[cfg(target_arch = "wasm32")]

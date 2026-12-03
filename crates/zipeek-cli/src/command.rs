@@ -40,6 +40,10 @@ pub struct Cli {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    Audio {
+        #[command(subcommand)]
+        command: AudioCommand,
+    },
     Build {
         #[command(subcommand)]
         command: BuildCommand,
@@ -122,6 +126,13 @@ pub enum Command {
 }
 
 #[derive(Debug, Subcommand)]
+pub enum AudioCommand {
+    Fetch { #[arg(long)] revision: Option<String> },
+    Build,
+    Install,
+}
+
+#[derive(Debug, Subcommand)]
 pub enum BuildCommand {
     PedagogyWorker,
     WebFrontend,
@@ -196,6 +207,11 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
         .canonicalize()
         .map_err(CliError::Workspace)?;
     match args.command {
+        Command::Audio { command } => match command {
+            AudioCommand::Fetch { revision } => zipeek_db_gen::audio::fetch(&root, revision.as_deref()),
+            AudioCommand::Build => zipeek_db_gen::audio::build(&root),
+            AudioCommand::Install => zipeek_db_gen::audio::install(&root),
+        }.map_err(|error| CliError::command("audio", error)),
         Command::Build { command } => match command {
             BuildCommand::WebFrontend => build::web_frontend(&root)
                 .map_err(|error| CliError::command("build web-frontend", error)),

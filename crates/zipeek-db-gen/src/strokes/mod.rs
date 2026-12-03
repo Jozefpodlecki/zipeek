@@ -6,14 +6,13 @@ use zipeek_db::native::Connection;
 use crate::inputs::VerifiedInputs;
 
 mod domain;
-mod git;
 mod queries;
 mod repository;
 mod source;
 
 pub use domain::{SourceFile, SourceIndex};
 use domain::{HanziCharacter, StrokeRecord};
-pub use git::GitObjectError;
+pub use crate::git_objects::GitObjectError;
 use repository::StrokeRepository;
 use source::StrokeSource;
 

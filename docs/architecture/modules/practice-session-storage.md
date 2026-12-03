@@ -1,6 +1,6 @@
 # Practice session persistence and lifecycle boundaries
 
-**Current source boundaries:** `crates/zipeek-web/src/services/practice_session_store/`, `pages/practice/local_session/` and `pages/practice/generated_session/`. These modules do not yet constitute a verified end-to-end browser acceptance. This architecture concerns temporary Practice session state, **not** authoritative R608 pedagogical evidence.
+**Current source boundaries:** `crates/zipeek-web/src/practice/session_store/`, `pages/practice/local_session/` and `pages/practice/generated_session/`. These modules do not yet constitute a verified end-to-end browser acceptance. This architecture concerns temporary Practice session state, **not** authoritative R608 pedagogical evidence.
 
 ## Local session ownership
 

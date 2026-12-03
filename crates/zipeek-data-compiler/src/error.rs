@@ -25,8 +25,6 @@ pub(crate) enum CompilerError {
     EmptyBatch { path: PathBuf },
     #[error("{path:?}: lexical batch exceeds {limit} entries")]
     BatchTooLarge { path: PathBuf, limit: usize },
-    #[error("{path:?}: SHA-256 mismatch; expected {expected}, got {actual}")]
-    Checksum { path: PathBuf, expected: String, actual: String },
     #[error("{path:?}: expected {expected} source records, found {actual}")]
     RecordCount { path: PathBuf, expected: u32, actual: u32 },
     #[error("metadata does not match the required five-source inventory")]

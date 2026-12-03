@@ -117,7 +117,7 @@ async fn abandoned_evaluation_does_not_score(context: ScenarioContext) -> Harnes
     context.driver.goto(saved_url.as_str()).await?;
     page.generate().await?;
     let unscored = context.driver.execute(
-        "const keys=Object.keys(localStorage).filter(key=>key.startsWith('zipeek.practice.session.v1.'));return keys.length===1 && keys.every(key=>{const saved=JSON.parse(localStorage.getItem(key));return saved.current===0 && saved.steps.every(step=>step.outcome===null);});",
+        include_str!("../fixtures/browser_probes/translation/translation_fixture_unscored_01.js"),
         vec![],
     ).await?.convert::<bool>()?;
     e2e_ensure!(

@@ -1,0 +1,1 @@
+const p=document.querySelector('[data-model-downloads]');const r=p.getBoundingClientRect();return p.scrollWidth<=p.clientWidth+1 && r.right<=innerWidth+1;

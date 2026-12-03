@@ -1,0 +1,1 @@
+const button = document.querySelector('[data-practice-continue][data-exercise-kind="sentence-builder"]'); button.click(); button.click();

@@ -412,3 +412,22 @@ args = ["test", "--locked", "--no-fail-fast", "-p", "zipeek-e2e", "--tests", "--
 description = "Run native speech lifecycle contracts with the CUDA build toolchain"
 command = "cargo"
 args = ["test", "--locked", "-p", "zipeek-e2e", "--features", "native-service-contracts", "--test", "speech_server_lifecycle", "--", "--test-threads=1", "--nocapture"]
+
+
+[tasks.audio-fetch]
+dependencies = ["duckdb-env"]
+description = "Acquire Mandarin recordings using the shared Git object cache"
+command = "cargo"
+args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--", "audio", "fetch"]
+
+[tasks.audio-build]
+dependencies = ["duckdb-env"]
+description = "Build the indexed MP3 archive from cached objects"
+command = "cargo"
+args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--", "audio", "build"]
+
+[tasks.audio-install]
+description = "Fetch, build and install the Mandarin recording archive"
+dependencies = ["duckdb-env", "audio-fetch", "audio-build"]
+command = "cargo"
+args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--", "audio", "install"]

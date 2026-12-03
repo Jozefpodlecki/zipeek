@@ -59,7 +59,7 @@ async fn docs_cross_document_heading(ctx: ScenarioContext) -> HarnessResult<()> 
     driver.query_single("#editorial-checkpoint").await?;
     let positioned = driver
         .execute(
-            "const heading = document.getElementById('editorial-checkpoint'); if (!heading) return false; const top = heading.getBoundingClientRect().top; return top >= -100 && top < window.innerHeight;",
+            include_str!("../fixtures/browser_probes/docs_reader/docs_reader_positioned_01.js"),
             vec![],
         )
         .await?
@@ -73,7 +73,7 @@ async fn docs_cross_document_heading(ctx: ScenarioContext) -> HarnessResult<()> 
     driver.query_single("#editorial-checkpoint").await?;
     let positioned_after_reload = driver
         .execute(
-            "const heading = document.getElementById('editorial-checkpoint'); if (!heading) return false; const top = heading.getBoundingClientRect().top; return top >= -100 && top < window.innerHeight;",
+            include_str!("../fixtures/browser_probes/docs_reader/docs_reader_positioned_after_reload_02.js"),
             vec![],
         )
         .await?
@@ -150,7 +150,7 @@ async fn docs_all_sections_and_issue_images(ctx: ScenarioContext) -> HarnessResu
     let image = driver.query_single("[data-docs-markdown] img").await?;
     let valid_image = driver
         .execute(
-            "const image = document.querySelector('[data-docs-markdown] img'); return image.decode().then(() => image.naturalWidth > 0, () => false);",
+            include_str!("../fixtures/browser_probes/docs_reader/docs_reader_valid_image_03.js"),
             vec![],
         )
         .await?

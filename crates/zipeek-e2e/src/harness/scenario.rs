@@ -218,7 +218,7 @@ impl ScenarioContext {
     pub async fn use_ai_fixture(&self, scenario: FixtureScenario) -> HarnessResult<()> {
         FixtureClient::from_ai_url(&self.ai_url)?.reset(scenario).await?;
         self.driver.execute(
-            "const key='zipeek.preferences.v1';const settings=JSON.parse(localStorage.getItem(key)||'{}');settings.ai_url=arguments[0];settings.ai_model='fixture-model';localStorage.setItem(key,JSON.stringify(settings));",
+            include_str!("../../fixtures/browser_probes/harness/scenario_probe_01.js"),
             vec![self.ai_url.clone().into()],
         ).await?;
         self.driver.refresh().await?;
@@ -373,7 +373,7 @@ impl ScenarioContext {
         self.add_init_script(include_str!("../../fixtures/browser_probes/diagnostics.js"))
             .await?;
         self.add_init_script(
-            "try { if (location.protocol.startsWith('http')) sessionStorage.setItem('zipeek.e2e.settings.v1', JSON.stringify({speech:'silent'})); } catch (_) {}",
+            include_str!("../../fixtures/browser_probes/harness/scenario_probe_02.js"),
         )
         .await?;
         let onboarding = ChromeDevTools::new(&driver).init_script(BTreeMap::from([(

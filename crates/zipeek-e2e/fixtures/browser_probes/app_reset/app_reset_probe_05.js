@@ -1,0 +1,1 @@
+return document.activeElement?.matches('[data-reset-app]') && !document.getElementById('root').hasAttribute('inert') && localStorage.getItem('zipeek.reset.fixture') === 'private';

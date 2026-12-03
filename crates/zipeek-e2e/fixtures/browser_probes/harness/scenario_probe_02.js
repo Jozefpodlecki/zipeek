@@ -1,0 +1,1 @@
+try { if (location.protocol.startsWith('http')) sessionStorage.setItem('zipeek.e2e.settings.v1', JSON.stringify({speech:'silent'})); } catch (_) {}

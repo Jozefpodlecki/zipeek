@@ -4,6 +4,8 @@
 #![allow(unused_imports)]
 
 pub mod artifact;
+pub mod audio;
+mod git_objects;
 mod bulk;
 pub mod decompositions;
 pub use zipeek_db::native as database;

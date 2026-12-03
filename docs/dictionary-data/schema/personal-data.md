@@ -4,7 +4,7 @@
 
 The application uses `localStorage` for settings, personal Word Sets, Pinyin-course progress, exclusions and temporary UUID Practice records. The keys and backup boundary are documented in [Personal Data](../personal/personal-data-storage.md). `PracticeSessionStore` saves unfinished work under `zipeek.practice.session.v1.<uuid-v7>`; completion removes that temporary record. The the historical source unverified checkpoint introduces a dedicated OPFS DuckDB outcome ledger, gated by a default-off recording preference. This requires browser validation before durability claims.
 
-The Settings Personal Data page implements category-based JSON backup/preview/import/delete. It also exposes isolated OPFS/snapshot diagnostics and a writable DuckDB-WASM persistence **probe**. The probe uses its own database and does not migrate or replace user Word Sets, exclusions, course progress or Practice records. See [`zipeek-db/src/wasm/probe.rs`](../../../crates/zipeek-db/src/wasm/probe.rs) and [`zipeek-web/src/services/personal_data/`](../../../crates/zipeek-web/src/services/personal_data).
+The Settings Personal Data page implements category-based JSON backup/preview/import/delete. It also exposes isolated OPFS/snapshot diagnostics and a writable DuckDB-WASM persistence **probe**. The probe uses its own database and does not migrate or replace user Word Sets, exclusions, course progress or Practice records. See [`zipeek-db/src/wasm/probe.rs`](../../../crates/zipeek-db/src/wasm/probe.rs) and [`zipeek-web/src/platform/storage/personal_data/`](../../../crates/zipeek-web/src/platform/storage/personal_data).
 
 ## Not yet production-accepted
 

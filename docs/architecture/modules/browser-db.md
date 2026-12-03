@@ -3,8 +3,8 @@
 ## Implemented boundaries
 
 - [`zipeek-db/src/wasm/`](../../../crates/zipeek-db/src/wasm) owns the DuckDB-WASM bridge, local worker asset resolution, manifest validation, transport and connection lifetime. It is not a separate `zipeek-db-wasm` crate.
-- [`zipeek-web/src/services/database/`](../../../crates/zipeek-web/src/services/database) owns application-facing typed read-only queries, result projection and metadata. Its runtime SQL remains private; Debug uses `Database::storage_statistics()`.
-- [`zipeek-web/src/components/browse/`](../../../crates/zipeek-web/src/components/browse) drives Browse searches and pagination; [`services/database/browse_queries.rs`](../../../crates/zipeek-web/src/services/database/browse_queries.rs) implements the active normalized Browse query. This is **not** an unconnected future query proposal.
+- [`zipeek-web/src/platform/database/queries/`](../../../crates/zipeek-web/src/platform/database/queries) owns application-facing typed read-only queries, result projection and metadata. Its runtime SQL remains private; Debug uses `Database::storage_statistics()`.
+- [`zipeek-web/src/dictionary/browse/`](../../../crates/zipeek-web/src/dictionary/browse) drives Browse searches and pagination; [`services/database/browse_queries.rs`](../../../crates/zipeek-web/src/platform/database/queries/browse_queries.rs) implements the active normalized Browse query. This is **not** an unconnected future query proposal.
 - [`zipeek-db/src/wasm/probe.rs`](../../../crates/zipeek-db/src/wasm/probe.rs) is a separate writable personal-data **probe**, not a production learner-history database.
 
 ## Runtime and query behavior

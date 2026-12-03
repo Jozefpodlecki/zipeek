@@ -45,6 +45,7 @@ Use [CODING_STANDARDS](docs/engineering/coding-standards.md) as the detailed imp
 - Maintain the existing Tailwind design system, responsive presentation, accessible semantic controls, focus and keyboard behavior, and explicit loading/empty/error/retry/completion states. Do not perform unrelated broad redesigns.
 - Keep async ownership, cancellation, listener cleanup and stale-response protection explicit. Do not mistake deferral of synchronous CPU work for nonblocking execution.
 - Follow the no-code-comments policy without exceptions. Clarify implementation through naming, types, and module structure; keep rationale in documentation. Avoid em dashes and long dash typography in code, UI text, documentation and replies.
+- **Web source ownership:** `zipeek-web` is application code only. Organize production modules by functional domain. Do not put unit tests, native test-only module trees, test `#[path]`/`include!` workarounds, or test-only dependencies in this crate. Frontend behavior is verified in `zipeek-e2e`; pure algorithms are tested in their existing owning non-web crates. Keep browser JavaScript probes in `crates/zipeek-e2e/fixtures/browser_probes/`, not lengthy inline Rust strings. Export only deliberate domain interfaces and do not add crate-wide warning suppressions.
 - Test modifications at the correct level and preserve meaningful E2E assertions. See [testing](docs/testing-quality/acceptance/testing.md) and [E2E architecture](docs/testing-quality/e2e/e2e-architecture.md).
 
 ## 6. Verification and honest evidence

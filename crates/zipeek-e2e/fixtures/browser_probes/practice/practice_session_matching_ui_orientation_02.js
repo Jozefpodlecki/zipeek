@@ -1,0 +1,1 @@
+return document.querySelector('[data-practice-progress-layout]')?.dataset.practiceProgressLayout === 'top' && document.querySelector('[data-creature-progress]')?.dataset.creatureOrientation === 'horizontal';

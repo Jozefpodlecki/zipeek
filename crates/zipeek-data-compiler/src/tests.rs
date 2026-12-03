@@ -173,7 +173,7 @@ fn raw_inventory_count_handles_multiline_csv_and_rejects_duplicate_object_keys()
 }
 
 #[test]
-fn pinned_repository_sources_match_metadata() {
+fn repository_source_counts_and_catalogues_match_metadata() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../zipeek-db-gen/data");
     let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
     let dictionary = editorial::load(&directory, Some(&root)).unwrap();
@@ -186,6 +186,24 @@ fn pinned_repository_sources_match_metadata() {
         370_031
     );
     sources::verify_sources(&root, &dictionary).unwrap();
+}
+
+#[test]
+fn source_verification_ignores_checksum_mismatches_but_rejects_count_mismatches() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../zipeek-db-gen/data");
+    let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+    let mut dictionary = editorial::load(&directory, None).unwrap();
+    dictionary.category_catalogue_sha256 = "0".repeat(64);
+    dictionary.grammar_catalogue_sha256 = "0".repeat(64);
+    for snapshot in &mut dictionary.source_snapshots {
+        snapshot.sha256 = "0".repeat(64);
+    }
+    sources::verify_sources(&root, &dictionary).unwrap();
+    dictionary.source_snapshots[0].record_count += 1;
+    assert!(matches!(
+        sources::verify_sources(&root, &dictionary),
+        Err(CompilerError::RecordCount { .. })
+    ));
 }
 
 #[test]

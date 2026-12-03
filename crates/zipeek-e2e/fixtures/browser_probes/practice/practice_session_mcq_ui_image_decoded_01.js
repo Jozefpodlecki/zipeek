@@ -1,0 +1,1 @@
+const done = arguments[arguments.length - 1]; const image = document.querySelector('[data-creature-progress] .practice-creature-illuminated'); if (!image) return done(false); image.decode().then(() => done(image.naturalWidth > 0)).catch(() => done(false));

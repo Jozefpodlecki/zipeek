@@ -1,0 +1,121 @@
+use wasm_bindgen::{JsCast, JsValue};
+use web_sys::HtmlElement;
+use yew::prelude::*;
+use yew_icons::{Icon, IconData};
+use crate::app::stage_transition::StageAnimation;
+use crate::app::stage_transition::StageAnimator;
+use crate::app::hooks::use_app_environment;
+use crate::app::hooks::use_performance_clock;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Decision { Cancel, Confirm }
+
+#[derive(Properties, PartialEq)]
+pub(crate) struct ConfirmationDialogProps {
+    pub title: AttrValue,
+    pub description: AttrValue,
+    pub confirm_label: AttrValue,
+    pub on_cancel: Callback<()>,
+    pub on_confirm: Callback<()>,
+    #[prop_or_default]
+    pub busy: bool,
+    #[prop_or_default]
+    pub confirm_test_id: Option<AttrValue>,
+    #[prop_or_default]
+    pub cancel_test_id: Option<AttrValue>,
+}
+
+#[function_component(ConfirmationDialog)]
+pub(crate) fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
+    let environment = use_app_environment();
+    let cancel = use_node_ref();
+    let confirm = use_node_ref();
+    let panel = use_node_ref();
+    let motion = use_node_ref();
+    let clock = use_performance_clock();
+    let decision = use_state_eq(|| None::<Decision>);
+    let requested = use_mut_ref(|| false);
+    let closing = decision.is_some();
+    {
+        let motion = motion.clone();
+        let window = environment.window.clone();
+        let on_cancel = props.on_cancel.clone();
+        let on_confirm = props.on_confirm.clone();
+        use_effect_with(*decision, move |decision| {
+            let animator = StageAnimator::new(clock, motion, window);
+            let handle = match decision {
+                None => animator.play(StageAnimation::Entrance, 0.18, None, None),
+                Some(Decision::Cancel) => animator.play(StageAnimation::Exit, 0.14, None, Some(Box::new(move || on_cancel.emit(())))),
+                Some(Decision::Confirm) => animator.play(StageAnimation::Exit, 0.14, None, Some(Box::new(move || on_confirm.emit(())))),
+            };
+            move || drop(handle)
+        });
+    }
+    let request = {
+        let decision = decision.clone();
+        let busy = props.busy;
+        let requested = requested.clone();
+        Callback::from(move |value: Decision| {
+            if busy || *requested.borrow() { return; }
+            *requested.borrow_mut() = true;
+            decision.set(Some(value));
+        })
+    };
+    {
+        let document = environment.document.clone();
+        let cancel = cancel.clone();
+        use_effect_with((), move |_| {
+            let previous = document.active_element().and_then(|element| element.dyn_into::<HtmlElement>().ok());
+            let root = document.get_element_by_id("root");
+            let already_inert = root.as_ref().is_some_and(|element| element.has_attribute("inert"));
+            if let Some(element) = &root { let _ = element.set_attribute("inert", ""); }
+            if let Some(button) = cancel.cast::<HtmlElement>() { let _ = button.focus(); }
+            move || {
+                if !already_inert { if let Some(element) = root { let _ = element.remove_attribute("inert"); } }
+                if let Some(element) = previous { let _ = element.focus(); }
+            }
+        });
+    }
+    {
+        let panel = panel.clone();
+        use_effect_with(props.busy || closing, move |busy| {
+            if *busy { if let Some(element) = panel.cast::<HtmlElement>() { let _ = element.focus(); } }
+        });
+    }
+    let onkeydown = {
+        let cancel = cancel.clone();
+        let confirm = confirm.clone();
+        let document = environment.document.clone();
+        let request = request.clone();
+        let busy = props.busy || closing;
+        Callback::from(move |event: KeyboardEvent| {
+            if event.key() == "Escape" && !busy { event.prevent_default(); event.stop_propagation(); request.emit(Decision::Cancel); }
+            if event.key() != "Tab" { return; }
+            if busy { event.prevent_default(); return; }
+            let (Some(first), Some(last)) = (cancel.cast::<HtmlElement>(), confirm.cast::<HtmlElement>()) else { return; };
+            let current = document.active_element().map(JsValue::from);
+            if event.shift_key() && current.as_ref() == Some(&JsValue::from(first.clone())) {
+                event.prevent_default(); let _ = last.focus();
+            } else if !event.shift_key() && current.as_ref() == Some(&JsValue::from(last.clone())) {
+                event.prevent_default(); let _ = first.focus();
+            }
+        })
+    };
+    let on_cancel = request.reform(|_: MouseEvent| Decision::Cancel);
+    let on_confirm = request.reform(|_: MouseEvent| Decision::Confirm);
+    let surface = html! {
+        <div class="fixed inset-0 z-[200] grid place-items-center overflow-y-auto bg-black/65 p-4" role="presentation">
+            <div ref={motion} data-stage-motion="" class="w-full max-w-md">
+                    <section ref={panel} tabindex="-1" role="alertdialog" aria-modal="true" aria-label={props.title.clone()} aria-describedby="confirmation-dialog-description" aria-busy={(props.busy || closing).to_string()} {onkeydown} class="space-y-4 rounded-2xl border border-line bg-surface p-5 text-ink shadow-2xl focus:outline-none">
+                        <div class="flex items-center gap-3"><Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="22px" height="22px"/><h2 class="text-lg font-semibold">{props.title.clone()}</h2></div>
+                        <p id="confirmation-dialog-description" class="text-sm leading-relaxed text-muted">{props.description.clone()}</p>
+                        <div class="flex justify-end gap-2 border-t border-line pt-4">
+                            <button ref={cancel} type="button" data-cancel-action={props.cancel_test_id.clone().unwrap_or_else(|| AttrValue::from("confirmation"))} onclick={on_cancel} disabled={props.busy || closing} class="min-h-9 rounded-lg border border-line px-4 text-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">{"Cancel"}</button>
+                            <button ref={confirm} type="button" onclick={on_confirm} disabled={props.busy || closing} data-confirm-action={props.confirm_test_id.clone()} class="inline-flex min-h-9 items-center gap-2 rounded-lg bg-brand-action px-4 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"><Icon data={IconData::LUCIDE_TRASH_2} width="16px" height="16px"/>{if props.busy { AttrValue::from("Working...") } else { props.confirm_label.clone() }}</button>
+                        </div>
+                    </section>
+            </div>
+        </div>
+    };
+    match environment.document.body() { Some(body) => yew::create_portal(surface, body.into()), None => surface }
+}

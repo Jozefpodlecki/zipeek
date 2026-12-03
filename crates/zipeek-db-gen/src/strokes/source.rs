@@ -3,9 +3,8 @@ use std::{collections::BTreeMap, fs, path::Path};
 use super::{
     StrokeImportError,
     domain::{HanziCharacter, SourceIndex, StrokeRecord},
-    git::{GitBlobReader, GitObjectCache, GitObjectId},
 };
-use crate::inputs::SourceFile;
+use crate::{git_objects::{GitBlobReader, GitObjectCache, GitObjectId}, inputs::SourceFile};
 
 struct StrokeInventory<'a> {
     characters: BTreeMap<HanziCharacter, (&'a SourceFile, GitObjectId)>,
@@ -31,7 +30,7 @@ impl StrokeSource {
     }
 
     fn inventory(&self) -> Result<StrokeInventory<'_>, StrokeImportError> {
-        let mut objects = self.cache.inventory(&self.identity.revision)?;
+        let mut objects = self.cache.inventory(&self.identity.revision, &["data", "ARPHICPL.TXT"])?;
         let mut characters = BTreeMap::new();
         for file in &self.identity.files {
             let character = HanziCharacter::from_path(Path::new(&file.path))?;

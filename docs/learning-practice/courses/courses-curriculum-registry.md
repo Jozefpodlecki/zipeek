@@ -16,7 +16,7 @@ introduces a stable, local authoring registry for the four currently published g
 
 The recommended prior-course relationship is teaching guidance, **not** an access restriction or assessed prerequisite. Existing authored lesson routes remain available directly.
 
-The registry lives in `crates/zipeek-web/src/pages/learning/courses/curriculum_registry.rs` and enforces unique course regions, course IDs and grammar point IDs, matching authored lesson/check counts, and backward-only valid prerequisite references. Validation runs in Rust unit tests, not as a startup blocker. IDs are intended to remain stable once published and must not be treated as acquired grammar-point evidence.
+The registry lives in `crates/zipeek-web/src/courses/lessons/curriculum_registry.rs` and enforces unique course regions, course IDs and grammar point IDs, matching authored lesson/check counts, and backward-only valid prerequisite references. Validation runs in Rust unit tests, not as a startup blocker. IDs are intended to remain stable once published and must not be treated as acquired grammar-point evidence.
 
 ## Syllabus provenance and limitations
 

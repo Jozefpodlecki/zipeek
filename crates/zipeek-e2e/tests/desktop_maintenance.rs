@@ -129,14 +129,14 @@ async fn native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
     zipeek_e2e::e2e_ensure_eq!(starts, 2);
     ctx.checkpoint("native-model-cancel-resume-select").await?;
     ctx.viewport().viewport(390, 844, true).await?;
-    let model_fits: bool = ctx.driver.execute("const p=document.querySelector('[data-model-downloads]');const r=p.getBoundingClientRect();return p.scrollWidth<=p.clientWidth+1 && r.right<=innerWidth+1;",vec![]).await?.convert()?;
+    let model_fits: bool = ctx.driver.execute(include_str!("../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_probe_01.js"),vec![]).await?.convert()?;
     zipeek_e2e::e2e_ensure!(model_fits);
     ctx.checkpoint("native-model-mobile-width").await?;
     ctx.driver
         .execute("window.location.hash='#/docs';", vec![])
         .await?;
     ctx.driver.query_single("[data-app-update-notice]").await?;
-    let notice_fits: bool = ctx.driver.execute("const p=document.querySelector('[data-app-update-notice]');const r=p.getBoundingClientRect();const hit=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);return r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight+1 && hit!==null && p.contains(hit);",vec![]).await?.convert()?;
+    let notice_fits: bool = ctx.driver.execute(include_str!("../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_probe_02.js"),vec![]).await?.convert()?;
     zipeek_e2e::e2e_ensure!(notice_fits);
     ctx.checkpoint("native-update-mobile-notice").await?;
     ctx.driver
@@ -175,16 +175,7 @@ async fn open_export_query(ctx: &ScenarioContext) -> HarnessResult<()> {
 
 async fn browser_export_notifications(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.add_init_script(
-        r#"
-        window.exportFixture = {downloads: []};
-        const create = URL.createObjectURL.bind(URL);
-        URL.createObjectURL = blob => { window.exportFixture.blob = blob; return create(blob); };
-        const click = HTMLAnchorElement.prototype.click;
-        HTMLAnchorElement.prototype.click = function() {
-            if (this.download) { window.exportFixture.downloads.push(this.download); return; }
-            return click.call(this);
-        };
-    "#,
+        include_str!("../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_probe_03.js"),
     )
     .await?;
     ctx.driver.refresh().await?;
@@ -203,14 +194,7 @@ async fn browser_export_notifications(ctx: ScenarioContext) -> HarnessResult<()>
             .with_text("Download requested")
             .first()
             .await?;
-        let valid: bool = ctx.driver.execute_async(r#"
-            const done = arguments[arguments.length - 1];
-            const format = arguments[0];
-            exportFixture.blob.text().then(text => done(
-                exportFixture.downloads.at(-1).endsWith('.' + format) &&
-                (format === 'json' ? JSON.parse(text)[0].value === 'export-fixture' : text.includes('"export-fixture"'))
-            ), () => done(false));
-        "#,vec![format.into()]).await?.convert()?;
+        let valid: bool = ctx.driver.execute_async(include_str!("../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_notice_04.js"),vec![format.into()]).await?.convert()?;
         zipeek_e2e::e2e_ensure!(valid);
         zipeek_e2e::e2e_ensure!(
             notice
@@ -260,23 +244,7 @@ async fn browser_export_notifications(ctx: ScenarioContext) -> HarnessResult<()>
 
 async fn native_exports_and_health(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.add_init_script(NATIVE_FIXTURE).await?;
-    ctx.add_init_script(r#"
-        const invoke = window.__TAURI__.core.invoke;
-        window.exportFixture = {requests:[],revealed:[],fail:false,health:{state:'reachable',models:['fixture-model']}};
-        window.__TAURI__.core.invoke = async (command,args) => {
-            if(command==='database_query' && JSON.stringify(args).includes('export-fixture')) return [{value:'export-fixture'}];
-            if(command==='export_dictionary_query') {
-                exportFixture.requests.push(args.request);
-                await new Promise(resolve=>setTimeout(resolve,600));
-                if(exportFixture.fail) throw {kind:'write',details:'Fixture disk failure'};
-                const filename=args.request.filename_stem+'.'+args.request.format;
-                return {filename,path:'C:/Downloads/'+filename};
-            }
-            if(command==='reveal_export') {exportFixture.revealed.push(args.path);return;}
-            if(command==='ai_probe') return exportFixture.health;
-            return invoke(command,args);
-        };
-    "#).await?;
+    ctx.add_init_script(include_str!("../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_probe_05.js")).await?;
     ctx.driver.refresh().await?;
     open_export_query(&ctx).await?;
     ctx.driver
@@ -300,7 +268,7 @@ async fn native_exports_and_health(ctx: ScenarioContext) -> HarnessResult<()> {
         .await?
         .click()
         .await?;
-    let valid: bool = ctx.driver.execute("return exportFixture.requests.length===1 && exportFixture.requests[0].sql.includes('export-fixture') && exportFixture.revealed.length===1 && exportFixture.revealed[0].endsWith('.csv');",vec![]).await?.convert()?;
+    let valid: bool = ctx.driver.execute(include_str!("../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_probe_06.js"),vec![]).await?.convert()?;
     zipeek_e2e::e2e_ensure!(valid);
     notice
         .find(By::Css("[aria-label='Dismiss notification']"))

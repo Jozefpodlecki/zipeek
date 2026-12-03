@@ -1,0 +1,1 @@
+const heading = document.getElementById('editorial-checkpoint'); if (!heading) return false; const top = heading.getBoundingClientRect().top; return top >= -100 && top < window.innerHeight;

@@ -694,13 +694,7 @@ async fn builder_keyboard_and_pointer(ctx: ScenarioContext) -> HarnessResult<()>
 
     let source = driver.query_first(available).await?;
     let slot = driver.query_single(empty).await?;
-    driver.execute(r#"
-        const source = arguments[0], target = arguments[1];
-        const transfer = new DataTransfer();
-        source.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: transfer }));
-        target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }));
-        source.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: transfer }));
-    "#, vec![source.to_json()?, slot.to_json()?]).await?;
+    driver.execute(include_str!("../fixtures/browser_probes/practice/practice_answer_options_slot_01.js"), vec![source.to_json()?, slot.to_json()?]).await?;
     driver.query_single(filled).await?;
 
     driver.refresh().await?;

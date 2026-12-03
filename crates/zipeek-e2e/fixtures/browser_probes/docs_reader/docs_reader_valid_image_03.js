@@ -1,0 +1,1 @@
+const image = document.querySelector('[data-docs-markdown] img'); return image.decode().then(() => image.naturalWidth > 0, () => false);

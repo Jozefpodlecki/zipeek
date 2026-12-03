@@ -33,7 +33,7 @@ The query logic and `QueryLoad<T>` lifecycle are pure Rust so backend adapters c
 ## Proposed module boundaries
 
 ```text
-crates/zipeek-web/src/pages/system/stats/
+crates/zipeek-web/src/statistics/dashboard/
   mod.rs                     Feature entry, provider setup, route lifetime
   state.rs                   State/actions/reducer, invariants, tests
   context.rs                 Narrow typed context and dispatch hooks

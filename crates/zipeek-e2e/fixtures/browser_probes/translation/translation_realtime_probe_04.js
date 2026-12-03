@@ -1,0 +1,1 @@
+window.localAiSockets.filter(socket=>socket.readyState===WebSocket.OPEN).forEach(socket=>socket.close());

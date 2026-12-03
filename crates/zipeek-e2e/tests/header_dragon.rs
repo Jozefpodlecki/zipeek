@@ -9,38 +9,7 @@ const TRIGGER: &str = "[data-learning-dragon] button[aria-controls='dragon-progr
 const PANEL: &str = "#dragon-progress-status";
 
 async fn geometry(ctx: &ScenarioContext, width: u32) -> HarnessResult<()> {
-    let result = ctx.driver.execute_async(r#"
-        const done = arguments[arguments.length - 1];
-        const header = document.querySelector('[data-component="app-header"]');
-        const trigger = document.querySelector('[data-learning-dragon] button');
-        const art = trigger?.querySelector('svg[data-header-dragon-art]');
-        const raster = art?.querySelector('image');
-        if (!header || !trigger || !art || !raster) return done({error:'Missing dragon header'});
-        const source = raster.getAttribute('href');
-        const image = new Image();
-        image.onload = () => {
-            const h = header.getBoundingClientRect(), t = trigger.getBoundingClientRect();
-            const brand = header.querySelector('[data-brand-link]').getBoundingClientRect();
-            const theme = header.querySelector('[data-theme-toggle]').getBoundingClientRect();
-            const menu = header.querySelector('[data-drawer-toggle]').getBoundingClientRect();
-            const matrix = raster.getScreenCTM();
-            const head = new DOMPoint(180,350).matrixTransform(matrix);
-            const r = art.getBoundingClientRect(), view = art.viewBox.baseVal;
-            done({
-                source, imageWidth:image.naturalWidth, imageHeight:image.naturalHeight,
-                headerHeight:h.height, triggerWidth:t.width, artWidth:r.width,
-                isotropic: Math.abs(matrix.a-matrix.d)<0.000001 && Math.abs(matrix.b)<0.000001 && Math.abs(matrix.c)<0.000001,
-                naturalRatio: Math.abs(r.width/r.height-view.width/view.height)<0.001,
-                separate: brand.right<=t.left && t.right<=theme.left && menu.right<=brand.left,
-                headVisible: head.x>=t.left && head.x<=t.right && head.y>=t.top && head.y<=t.bottom,
-                inViewport: t.left>=0 && theme.right<=innerWidth && menu.left>=0,
-                noOverflow: document.documentElement.scrollWidth<=innerWidth,
-                theme: document.documentElement.getAttribute('data-theme')
-            });
-        };
-        image.onerror = () => done({error:'Dragon asset did not load',source});
-        image.src = source;
-    "#, vec![]).await?.convert::<Value>()?;
+    let result = ctx.driver.execute_async(include_str!("../fixtures/browser_probes/header_dragon/header_dragon_result_01.js"), vec![]).await?.convert::<Value>()?;
     e2e_ensure!(
         result.get("error").is_none(),
         "Dragon rendering failed: {result}"
@@ -157,7 +126,7 @@ async fn details_keyboard_and_reduced_motion(ctx: ScenarioContext) -> HarnessRes
     driver
         .query_single(&format!("{PANEL}[aria-hidden='false']"))
         .await?;
-    let fits = driver.execute("const r=document.querySelector(arguments[0]).getBoundingClientRect();return r.left>=0 && r.right<=innerWidth;",vec![PANEL.into()]).await?.convert::<bool>()?;
+    let fits = driver.execute(include_str!("../fixtures/browser_probes/header_dragon/header_dragon_fits_02.js"),vec![PANEL.into()]).await?.convert::<bool>()?;
     e2e_ensure!(fits, "Mobile details must stay within the viewport");
     geometry(&ctx, 320).await?;
     ctx.checkpoint_visible("header-dragon-mobile-details", PANEL)

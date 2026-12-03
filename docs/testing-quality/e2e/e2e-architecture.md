@@ -1,5 +1,9 @@
 # E2E architecture and evidence contract
 
+## Source ownership
+
+Keep frontend behavioral tests in this crate. Put substantial WebDriver script bodies in domain-specific files under `fixtures/browser_probes/`; Rust may use named `include_str!` constants and short parameterized expressions, but must not duplicate long JavaScript bodies. The JavaScript fixture is the authoritative probe source.
+
 ## Goals
 
 - One independent Chrome WebDriver session per scenario. The servers and deterministic AI fixture may be shared per suite, not the browser state.

@@ -48,7 +48,7 @@ The [outcome contract](practice-outcomes.md), [shared foundation](shared-exercis
 
 ## Implementation and verification pointers
 
-Inspect `crates/zipeek-web/src/pages/practice/setup/`, `crates/zipeek-web/src/components/practice/setup/`, `crates/zipeek-exercises/src/practice_draft/` and session persistence services before changing code. This specification is the target behavior, not proof of current implementation.
+Inspect `crates/zipeek-web/src/practice/session_ui/setup/`, `crates/zipeek-web/src/practice/components/setup/`, `crates/zipeek-exercises/src/practice_draft/` and session persistence services before changing code. This specification is the target behavior, not proof of current implementation.
 
 Earlier implementation snapshots and checkpoint details are preserved in archived setup source.
 

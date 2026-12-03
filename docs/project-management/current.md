@@ -1,5 +1,11 @@
 # Current state
 
+R798 WIP reorganizes `zipeek-web` by functional domain and removes frontend unit tests, native test-only module wiring, and crate-wide warning suppressions. Disconnected source from the superseded statistics dashboard has been removed; the recorded-evidence dashboard remains active. Browser scripts are extracted into E2E fixtures and source-path references updated. The WASM library exposes one startup entry point. Static module/path and JavaScript syntax checks were performed. Cargo, rustfmt and browser execution are unavailable here, so Rust/WASM compilation, Clippy, formatting, E2E acceptance and Docs regeneration remain open. Further narrowing of the broad application environment and reconciliation of former unit assertions with browser coverage remain outstanding.
+
+R796 WIP adds the optional recorded Mandarin audio archive generator and pronunciation playback integration. The six Practice creature assets now share a horizontal presentation; phoenix and qilin were rotated clockwise, and the orientation build gate was removed. The original WebP file/header checks remain. See [web assets](../architecture/modules/web-assets.md#recorded-mandarin-audio). Cargo and GitHub network access are unavailable in the authoring environment: the real audio archive, native/WASM tests, browser playback and Docs index regeneration remain outstanding. The lexical data is unchanged from R795.
+
+The lexical compiler no longer rejects source or catalogue files for SHA-256 mismatches. Recorded hashes remain provenance metadata; source inventory, record counts, category definitions, grammar IDs and canonical structural checks remain enforced. Native verification of this change remains outstanding. The reconciled JSONL baseline contains 2,854 entries and 3,808 senses across three batches; the older editorial notes below describe the prior Codex checkpoint.
+
 The curated lexical pipeline is implemented: JSONL to Protobuf to normalized DuckDB. The user has successfully run the native compiler, the full pinned Hanzi Writer test, and a 50-entry database generation with artifact snapshot and read-only reopen verification. That evidence does not establish browser acceptance or successful compilation of subsequent editorial batches.
 
 ## Editorial checkpoint

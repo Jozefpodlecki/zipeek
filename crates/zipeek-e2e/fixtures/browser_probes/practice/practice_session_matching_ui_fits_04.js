@@ -1,0 +1,1 @@
+const summary = document.querySelector('[data-practice-local-summary]'); const actions = summary?.querySelector('nav'); return !!actions && document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight && actions.getBoundingClientRect().bottom <= innerHeight;

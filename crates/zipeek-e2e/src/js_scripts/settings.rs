@@ -1,15 +1,7 @@
-pub const SETTINGS_DIAGNOSTICS_FONT_AND_TILE_SIZE_PERSIST_01: &str = r####"
-return document.documentElement.getAttribute('data-hanzi-font')
-"####;
+pub const SETTINGS_DIAGNOSTICS_FONT_AND_TILE_SIZE_PERSIST_01: &str = include_str!("../../fixtures/browser_probes/settings/settings_diagnostics_font_and_tile_size_persist_01.js");
 
-pub const SETTINGS_DIAGNOSTICS_FONT_AND_TILE_SIZE_PERSIST_02: &str = r####"
-return document.documentElement.getAttribute('data-character-size')
-"####;
+pub const SETTINGS_DIAGNOSTICS_FONT_AND_TILE_SIZE_PERSIST_02: &str = include_str!("../../fixtures/browser_probes/settings/settings_diagnostics_font_and_tile_size_persist_02.js");
 
-pub const SETTINGS_INTERACTIONS_FONT_CHOICES_ARE_NOT_INERT_01: &str = r####"
-return document.documentElement.getAttribute('data-hanzi-font')
-"####;
+pub const SETTINGS_INTERACTIONS_FONT_CHOICES_ARE_NOT_INERT_01: &str = include_str!("../../fixtures/browser_probes/settings/settings_interactions_font_choices_are_not_inert_01.js");
 
-pub const SETTINGS_INTERACTIONS_FONT_CHOICES_ARE_NOT_INERT_02: &str = r####"
-return document.documentElement.getAttribute('data-character-size')
-"####;
+pub const SETTINGS_INTERACTIONS_FONT_CHOICES_ARE_NOT_INERT_02: &str = include_str!("../../fixtures/browser_probes/settings/settings_interactions_font_choices_are_not_inert_02.js");

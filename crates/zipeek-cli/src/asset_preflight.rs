@@ -94,21 +94,12 @@ pub fn verify(root: &Path, require_worker: bool) -> io::Result<Summary> {
         let artwork = root.join("crates/zipeek-web/static/practice").join(name);
         require_regular_file(&artwork)?;
         let webp = fs::read(&artwork)?;
-        let (width, height) = practice_webp_dimensions(&webp).ok_or_else(|| {
+        practice_webp_dimensions(&webp).ok_or_else(|| {
             invalid(format!(
                 "invalid Practice creature artwork: {}",
                 artwork.display()
             ))
         })?;
-        let horizontal = matches!(name, "white-tiger.webp" | "deer.webp");
-        if (horizontal && width < height.saturating_mul(2))
-            || (!horizontal && height < width.saturating_mul(2))
-        {
-            return Err(invalid(format!(
-                "Practice creature artwork has incorrect orientation: {}",
-                artwork.display()
-            )));
-        }
     }
 
     let worker_dir = root.join("crates/zipeek-web/static/pedagogy-worker");
@@ -162,16 +153,26 @@ pub fn verify(root: &Path, require_worker: bool) -> io::Result<Summary> {
 }
 
 fn practice_webp_dimensions(webp: &[u8]) -> Option<(u32, u32)> {
-    if webp.len() < 30
-        || &webp[..4] != b"RIFF"
-        || &webp[8..16] != b"WEBPVP8X"
-        || webp[20] & 0x10 == 0
-    {
+    if webp.len() < 20 || &webp[..4] != b"RIFF" || &webp[8..12] != b"WEBP" {
         return None;
     }
-    let width = u32::from(webp[24]) | (u32::from(webp[25]) << 8) | (u32::from(webp[26]) << 16);
-    let height = u32::from(webp[27]) | (u32::from(webp[28]) << 8) | (u32::from(webp[29]) << 16);
-    Some((width + 1, height + 1))
+    match &webp[12..16] {
+        b"VP8X" if webp.len() >= 30 => {
+            let width = u32::from(webp[24]) | (u32::from(webp[25]) << 8) | (u32::from(webp[26]) << 16);
+            let height = u32::from(webp[27]) | (u32::from(webp[28]) << 8) | (u32::from(webp[29]) << 16);
+            Some((width + 1, height + 1))
+        }
+        b"VP8L" if webp.len() >= 25 && webp[20] == 0x2f => {
+            let bits = u32::from_le_bytes(webp[21..25].try_into().ok()?);
+            (bits >> 29 == 0).then_some(((bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1))
+        }
+        b"VP8 " if webp.len() >= 30 && webp[23..26] == [0x9d, 0x01, 0x2a] => {
+            let width = u16::from_le_bytes(webp[26..28].try_into().ok()?) & 0x3fff;
+            let height = u16::from_le_bytes(webp[28..30].try_into().ok()?) & 0x3fff;
+            (width > 0 && height > 0).then_some((u32::from(width), u32::from(height)))
+        }
+        _ => None,
+    }
 }
 
 fn safe_relative(input: &str) -> io::Result<PathBuf> {
@@ -342,15 +343,25 @@ mod tests {
     }
 
     #[test]
-    fn incorrectly_oriented_practice_creature_is_rejected() {
+    fn accepts_rotated_lossless_practice_assets() {
+        for bytes in [
+            include_bytes!("../../zipeek-web/static/practice/phoenix.webp").as_slice(),
+            include_bytes!("../../zipeek-web/static/practice/qilin.webp").as_slice(),
+        ] {
+            let (width, height) = practice_webp_dimensions(bytes).unwrap();
+            assert!(width > height);
+        }
+    }
+
+    #[test]
+    fn practice_creature_orientation_is_unrestricted() {
         let root = fixture();
         fs::write(
             root.join("crates/zipeek-web/static/practice/deer.webp"),
             mock_creature_webp(720, 2160),
         )
         .unwrap();
-        let error = verify(&root, false).unwrap_err().to_string();
-        assert!(error.contains("incorrect orientation"));
+        assert!(verify(&root, false).is_ok());
         fs::remove_dir_all(root).unwrap();
     }
 

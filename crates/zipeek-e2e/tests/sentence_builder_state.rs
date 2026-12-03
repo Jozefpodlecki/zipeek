@@ -55,17 +55,7 @@ async fn selection(driver: &WebDriver) -> HarnessResult<Vec<String>> {
 }
 
 async fn drag(driver: &WebDriver, source: &str, target: &str) -> HarnessResult<()> {
-    let applied = driver.execute(r#"
-        const source = document.querySelector(arguments[0]);
-        const target = document.querySelector(arguments[1]);
-        if (!source || !target) return false;
-        const dataTransfer = new DataTransfer();
-        source.dispatchEvent(new DragEvent('dragstart', {bubbles:true, cancelable:true, dataTransfer}));
-        target.dispatchEvent(new DragEvent('dragover', {bubbles:true, cancelable:true, dataTransfer}));
-        target.dispatchEvent(new DragEvent('drop', {bubbles:true, cancelable:true, dataTransfer}));
-        source.dispatchEvent(new DragEvent('dragend', {bubbles:true, dataTransfer}));
-        return true;
-    "#, vec![source.into(), target.into()]).await?.convert::<bool>()?;
+    let applied = driver.execute(include_str!("../fixtures/browser_probes/translation/sentence_builder_state_applied_01.js"), vec![source.into(), target.into()]).await?.convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(applied);
     Ok(())
 }
@@ -85,11 +75,7 @@ async fn grade(driver: &WebDriver, automatic: bool) -> HarnessResult<()> {
 async fn session_position(driver: &WebDriver) -> HarnessResult<usize> {
     let value = driver
         .execute(
-            r#"
-        const match = location.hash.match(/practice\/session\/([^/?]+)/);
-        if (!match) throw new Error('Missing session route');
-        return JSON.parse(localStorage.getItem('zipeek.practice.session.v1.' + match[1])).current;
-    "#,
+            include_str!("../fixtures/browser_probes/translation/sentence_builder_state_value_02.js"),
             vec![],
         )
         .await?
@@ -99,7 +85,7 @@ async fn session_position(driver: &WebDriver) -> HarnessResult<usize> {
 
 async fn advance_once(driver: &WebDriver) -> HarnessResult<()> {
     let current = session_position(driver).await?;
-    driver.execute("const button = document.querySelector('[data-practice-continue][data-exercise-kind=\"sentence-builder\"]'); button.click(); button.click();", vec![]).await?;
+    driver.execute(include_str!("../fixtures/browser_probes/translation/sentence_builder_state_current_03.js"), vec![]).await?;
     driver
         .query_single("[data-sentence-builder-selection]:not(:has(button))")
         .await?;

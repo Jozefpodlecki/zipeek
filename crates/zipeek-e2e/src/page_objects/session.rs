@@ -46,7 +46,7 @@ pub async fn end(driver: &WebDriver) -> WebDriverResult<()> {
 
 pub async fn compact_workspace(driver: &WebDriver) -> HarnessResult<()> {
     let compact = driver.execute_async(
-        "const done = arguments[arguments.length - 1]; const deadline = performance.now() + 2000; function check() { const toolbar = document.querySelector('[data-practice-session-toolbar]'); const progress = toolbar?.querySelector('[data-creature-progress]'); const surface = document.querySelector('[data-practice-session-exercise]'); const leave = surface?.querySelector('[data-practice-leave] a'); let valid = false; if (toolbar && progress && leave && surface) { const p = progress.getBoundingClientRect(), l = leave.getBoundingClientRect(), s = surface.getBoundingClientRect(); valid = s.top >= p.bottom && s.top - p.bottom <= 40 && l.left >= s.left && l.right <= s.right && l.top >= s.top && l.bottom <= s.bottom && document.documentElement.scrollWidth <= innerWidth; } if (valid || performance.now() >= deadline) done(valid); else requestAnimationFrame(check); } check();",
+        include_str!("../../fixtures/browser_probes/page_objects/session_compact_01.js"),
         vec![],
     ).await?.convert::<bool>()?;
     e2e_ensure!(

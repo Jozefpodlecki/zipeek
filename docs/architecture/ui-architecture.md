@@ -11,6 +11,14 @@ The root application owns durable cross-route services and readiness boundaries.
 
 Read [state ownership](ui-state-ownership.md), [Browse state](ui-browse-state.md), [system architecture](architecture.md) and [shared Practice exercise foundation](../learning-practice/practice/shared-exercise-foundation.md) before changing providers.
 
+## Web source layout
+
+The web crate is organized by domain. `app/` owns startup, routing, composition and the shell. The root library exposes only the WASM `run` entry point. Feature roots include `dictionary/`, `practice/`, `courses/`, `games/`, `hanzi/`, `speech/`, `translation/`, `statistics/`, `simulator/`, `word_sets/`, `character_sets/`, `appearance/`, `settings/`, `profile/`, `home/` and `documents/`. `platform/` owns browser/desktop integration, database access, AI, image generation, storage and diagnostic tools. `shared/` owns reusable UI and notifications. State, persistence, hooks and presentation live with their domain rather than in crate-root technical layers. Keep local implementation modules private and expose only consumed interfaces. Do not recreate root-level `pages`, `components`, `services`, `reducers`, `hooks`, `models` or `contexts` aggregators.
+
+The existing root environment still composes durable services. Consumers should use the narrowest available domain hook. Preference access and Practice profile access have dedicated hooks; the remaining broad environment consumers need further decomposition as individual domains evolve. Domain relocation must preserve route URLs, storage contracts and browser behavior.
+
+There are no unit-test modules in `zipeek-web`. Frontend verification belongs to `zipeek-e2e`, with browser probes in domain-grouped JavaScript fixtures. Pure algorithm tests belong in their owning non-web crates. Do not reconstruct WASM modules for native frontend tests.
+
 ## Practice composition
 
 A session host owns session identity, persistence, scheduling, navigation and aggregate progress. A shared exercise frame owns common presentation, accessibility, actions and feedback. Each exercise owns its domain interaction rules and emits typed attempts/outcomes to the host. Do not make an oversized component that switches on every exercise type. Skip and Replace does not count as an exercise verdict. See [Practice outcomes](../learning-practice/practice/practice-outcomes.md).
@@ -25,7 +33,7 @@ Configuration controls and stroke progress use component-owned Tailwind utilitie
 
 ## Verification and source boundaries
 
-Implementation should be checked against the actual Yew provider tree, `crates/zipeek-web/src/pages/`, and the responsible domain crates before refactoring. Names in this document are conceptual boundaries, not claims that every shared component already exists. Validate both root and hosted routing, keyboard access, browser storage and in-flight work cancellation.
+Implementation should be checked against the actual Yew provider tree, the domain modules under `crates/zipeek-web/src/`, and the responsible domain crates before refactoring. Names in this document are conceptual boundaries, not claims that every shared component already exists. Validate both root and hosted routing, keyboard access, browser storage and in-flight work cancellation.
 
 Older checkpoint observations, including source descriptions of Tailwind, Grammar and course adapters, are preserved in the archived UI architecture snapshot. They are not evidence of current compilation or acceptance.
 
@@ -36,7 +44,7 @@ The approved Statistics 2.0 UI uses a feature reducer and scoped context only fo
 ## Record feature ownership
 The Record reference and replay panels read `currentTime / duration` from the active local browser audio element to render a progressing PCM waveform and offer accessible seeking; the reference text highlights progressively by character index. This highlight approximates timing and does not represent forced speech alignment. Playback progress is transient component state, not the reducer or persistent learning data.
 
-The `/record` route is composed within `crates/zipeek-web/src/pages/record/`. `mod.rs` mounts the feature controller and typed child views. `state.rs` owns target and workflow transitions, with a `RecordingId` identifying the current captured utterance. `audio.rs` owns the transient microphone WAV and its PCM-derived waveform. `controller.rs` owns local TTS/STT callbacks, cancellation, stale-request invalidation and the audio resource lifecycle. Target selection, reference, microphone, waveform and transcription panels render from typed properties and emit callbacks; they do not independently own speech requests or WAV buffers. The recorded payload is never in a Yew render-state value, and no audio persists beyond the route lifecycle. This is an authored, not yet WASM/browser-verified source boundary.
+The `/record` route is composed within `crates/zipeek-web/src/speech/record/`. `mod.rs` mounts the feature controller and typed child views. `state.rs` owns target and workflow transitions, with a `RecordingId` identifying the current captured utterance. `audio.rs` owns the transient microphone WAV and its PCM-derived waveform. `controller.rs` owns local TTS/STT callbacks, cancellation, stale-request invalidation and the audio resource lifecycle. Target selection, reference, microphone, waveform and transcription panels render from typed properties and emit callbacks; they do not independently own speech requests or WAV buffers. The recorded payload is never in a Yew render-state value, and no audio persists beyond the route lifecycle. This is an authored, not yet WASM/browser-verified source boundary.
 
 ## Practice host and quiz exercise ownership
 

@@ -25,7 +25,7 @@ testing strategy in [testing/TESTING.md](../testing-quality/acceptance/testing.m
 
 - Use `mod.rs` as the module root whenever a Rust module has a directory of submodules. Do not pair `name.rs` with `name/` for the same module. Standalone leaf modules remain `name.rs`; crate entry points (`lib.rs` and `main.rs`), Cargo binary roots under `src/bin/`, and data-only directories are not directory module roots.
 
-Prefer ordinary `pub` for exported items throughout the workspace. Keep local implementation details private. Do not use ancestor-scoped `pub(in ...)` declarations. Extract lengthy class expressions and callbacks into local bindings before Yew markup. Use `use_scroller()` for ID-based document scrolling in components.
+Prefer ordinary `pub` for exported items throughout the workspace. Keep local implementation details private, and group web code by functional domain. The web crate must not contain unit tests or test-only module wiring; frontend behavior belongs in `zipeek-e2e`. Do not use ancestor-scoped `pub(in ...)` declarations. Extract lengthy class expressions and callbacks into local bindings before Yew markup. Use `use_scroller()` for ID-based document scrolling in components.
 
 ### Formatting and lints
 
@@ -170,7 +170,7 @@ Prefer ordinary `pub` for exported items throughout the workspace. Keep local im
 
 ### Modules and file organization
 
-- One module per file. `web/src/components/foo.rs` not `web/src/components.rs`.
+- One module per file. `zipeek-web/src/practice/foo.rs` for a Practice leaf module.
 - Public API goes through `mod.rs` re-exports where it improves ergonomics
   (e.g., `pub use round::{build_round, CandidatePool, RoundFilter};`).
 - Pure logic lives in `zipeek-core` when shared between `web` and `db-gen`;

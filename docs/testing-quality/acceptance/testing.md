@@ -31,7 +31,6 @@ The [owning workflow](../../architecture/modules/desktop-updates-and-model-downl
 cargo test -p zipeek-app --lib downloads::
 cargo test -p zipeek-app --lib updates::
 cargo test -p zipeek-services --lib maintenance::
-cargo test -p zipeek-web --lib maintenance_state
 cargo check -p zipeek-web --target wasm32-unknown-unknown
 cargo test -p zipeek-e2e --test desktop_maintenance -- --nocapture
 ```
@@ -165,4 +164,4 @@ It uses fresh managed Chrome profiles and the existing screenshot/video harness.
 
 The scene case uses the real `image_scene` protocol contract in streaming and non-streaming modes; translation uses the shared generated-sentence and evaluation parsers, Matching uses the same parser as `zipeek-web`, and narrative cases use the actual `zipeek-exercises` validators. Narrative prompts currently live inline in the web service and are mirrored in this test; changes to those instructions must be reconciled. `analysis` explicitly verifies the current server's 400 response to the unsupported `sentence_analysis` schema. A passing `analysis` case is not a successful structured analysis result. Plain free-form translation, browser exercise persistence, external providers, and Yew behavior require separate acceptance.
 
-Browser and desktop integration scenarios belong in `zipeek-e2e`. Native web state and decoder unit tests run with `cargo test -p zipeek-web --lib`; worker wire and runtime unit tests run with `cargo test -p zipeek-pedagogy-worker`.
+Browser and desktop frontend scenarios belong in `zipeek-e2e`. The application-only `zipeek-web` crate has no unit tests or native test-only module reconstruction. Pure algorithms are verified in their owning non-web crates; worker wire and runtime unit tests run with `cargo test -p zipeek-pedagogy-worker`.

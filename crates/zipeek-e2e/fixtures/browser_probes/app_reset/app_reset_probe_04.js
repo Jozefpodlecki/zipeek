@@ -1,0 +1,1 @@
+return document.activeElement?.matches('[data-cancel-action=confirmation]') && document.getElementById('root').hasAttribute('inert');

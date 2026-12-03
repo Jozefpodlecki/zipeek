@@ -41,6 +41,8 @@ This is a project-level inventory, not an exhaustive dependency bill of material
 
 ## Geography, artwork and other inputs
 
+- [audio-cmn](https://github.com/loqu8/audio-cmn): Chen Wang (syllables), Yue Tan (HSK words), Hugo Lopez (curation and processing), Nicolas Vion (recording software and technical support). Upstream declares CC BY-SA. The optional generator retains the original compressed MP3 clips and packages them into a byte-indexed archive; the installed notice preserves the upstream README and resolved revision. Exact collection licence versions and public redistribution conditions require verification before deployment. The generated reading correspondence uses CC-CEDICT under CC BY-SA 4.0.
+
 - [AreaCity-JsSpider-StatsGov](https://github.com/xiangyuecn/AreaCity-JsSpider-StatsGov), dataset revision `2025.251231.260403`: Province Quest map bundle. Upstream references include AreaCity, National Geographical Names Database, Tencent Maps and Amap. Redistribution rights remain unresolved; local development only pending review.
 - Shared course and practice artwork: `crates/zipeek-web/static/courses/` and `crates/zipeek-web/static/practice/`. Provenance and any adaptation or generation rights still require review before public distribution.
 - Other retained generator inputs, including classifications, relationships and the idiom JSON, are not assigned a licence merely because they appear in the source tree. Verify their provenance and actual import/distribution status before redistribution.
