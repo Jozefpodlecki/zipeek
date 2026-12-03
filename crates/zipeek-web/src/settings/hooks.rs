@@ -1,9 +1,6 @@
 use yew::prelude::*;
 
-use crate::app::hooks::use_app_environment;
-use super::preferences::PreferencesService;
-
 #[hook]
-pub fn use_preferences() -> PreferencesService {
-    use_app_environment().preferences
+pub(crate) fn use_preferences_service() -> crate::settings::preferences::PreferencesService {
+    use_context::<crate::settings::preferences::PreferencesService>().expect("Application preferences provider is required")
 }

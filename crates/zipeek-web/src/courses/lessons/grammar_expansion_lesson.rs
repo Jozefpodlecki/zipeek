@@ -1,3 +1,5 @@
+use crate::platform::browser::use_browser_window;
+use crate::platform::storage::use_local_storage;
 use zipeek_pedagogy::grammar::pinyin::example_pinyin;
 
 use super::progress::CourseProgressStore;
@@ -5,9 +7,8 @@ use super::grammar_ai_example::GrammarAiExample;
 use super::grammar_expansion::expanded_course;
 use super::grammar_learning_flow::{self, LearningPhase, PracticeAction, PracticeState};
 use super::grammar_lesson_scaffold::GrammarLessonScaffold;
-use crate::speech::components::listen_button::ListenButton;
-use crate::app::hooks::use_app_environment;
-use crate::app::routing::Route;
+use crate::speech::ListenButton;
+use crate::app::Route;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
@@ -33,13 +34,13 @@ struct ExpandedLessonContentProps {
 #[function_component(ExpandedLessonContent)]
 fn expanded_lesson_content(props: &ExpandedLessonContentProps) -> Html {
     let course_progress_store = CourseProgressStore::new(
-        use_app_environment().local_storage,
+        use_local_storage(),
     );
 
     let Some(course) = expanded_course(props.region) else {
         return Html::default();
     };
-    let environment = use_app_environment();
+    let cap_window = use_browser_window();
     let total_steps = grammar_learning_flow::step_count(course.points.len());
     let initial = course_progress_store
         .load()
@@ -52,7 +53,7 @@ fn expanded_lesson_content(props: &ExpandedLessonContentProps) -> Html {
     let save_error = use_state(|| None::<String>);
     let current = *step;
     {
-        let window = environment.window.clone();
+        let window = cap_window.clone();
         use_effect_with(current, move |_| {
             window.scroll_to_with_x_and_y(0.0, 0.0);
         });

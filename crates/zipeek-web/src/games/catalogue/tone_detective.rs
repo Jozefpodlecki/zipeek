@@ -1,4 +1,5 @@
 ﻿use crate::games::recording::use_game_recording;
+use crate::speech::use_speech_service;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use chrono::Utc;
 
@@ -6,7 +7,6 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::tone_detective::ToneGame;
 
-use crate::app::hooks::use_app_environment;
 
 #[derive(Properties, PartialEq)]
 struct ToneDetectiveWelcomeProps {
@@ -40,7 +40,7 @@ fn tone_detective_welcome(props: &ToneDetectiveWelcomeProps) -> Html {
 
 #[function_component(ToneDetectivePage)]
 pub fn tone_detective_page() -> Html {
-    let environment = use_app_environment();
+    let cap_speech = use_speech_service();
     let game = use_state(|| None::<ToneGame>);
     let audio_error = use_state(|| None::<String>);
 
@@ -48,7 +48,7 @@ pub fn tone_detective_page() -> Html {
     let on_new_game = {
         let game = game.clone();
         let audio_error = audio_error.clone();
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         Callback::from(move |_: MouseEvent| {
             let _ = speech.cancel();
             game.set(Some(ToneGame::new(
@@ -60,7 +60,7 @@ pub fn tone_detective_page() -> Html {
     let on_exit = {
         let game = game.clone();
         let audio_error = audio_error.clone();
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         Callback::from(move |_: MouseEvent| {
             let _ = speech.cancel();
             game.set(None);
@@ -70,7 +70,7 @@ pub fn tone_detective_page() -> Html {
     let on_next = {
         let game = game.clone();
         let audio_error = audio_error.clone();
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         Callback::from(move |_: MouseEvent| {
             if let Some(mut round) = (*game).clone() {
                 if round.next() {
@@ -82,7 +82,7 @@ pub fn tone_detective_page() -> Html {
         })
     };
     let on_listen = {
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         let audio_error = audio_error.clone();
         let pronunciation = (*game)
             .as_ref()

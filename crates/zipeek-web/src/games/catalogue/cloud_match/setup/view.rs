@@ -3,7 +3,7 @@ use super::{
     session_options::SessionOptions, spawn_selector::SpawnSelector, start_controls::StartControls,
     state::CloudSetupState, vocabulary_source::VocabularySource,
 };
-use crate::word_sets::model::UserWordSet;
+use crate::word_sets::UserWordSet;
 use yew::prelude::*;
 use zipeek_exercises::cloud_match::CloudPair;
 

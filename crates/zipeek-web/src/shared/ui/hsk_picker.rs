@@ -1,4 +1,4 @@
-use crate::practice::setup_choice::SetupChoice;
+use crate::practice::SetupChoice;
 use yew::prelude::*;
 use zipeek_core::{HskLevel, HskSystem};
 

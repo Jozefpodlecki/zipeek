@@ -1,6 +1,6 @@
+use crate::platform::service_hooks::use_is_desktop;
 use crate::platform::desktop::maintenance::ModelDownloads;
-use crate::app::stage_transition::StageEntrance;
-use crate::app::hooks::use_app_environment;
+use crate::app::StageEntrance;
 use zipeek_services::maintenance::ModelSlot;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -65,7 +65,7 @@ fn speech_activity() -> Html {
 
 #[function_component(SpeechSettings)]
 pub(super) fn speech_settings() -> Html {
-    let environment = use_app_environment();
+    let cap_is_desktop = use_is_desktop();
     let tab = use_state(|| SpeechTab::Provider);
     let SpeechSettingsController {
         local,
@@ -89,7 +89,7 @@ pub(super) fn speech_settings() -> Html {
                 <h2 class="text-xl font-semibold">{"Speech"}</h2>
             </div>
             <nav class="flex flex-wrap gap-1 border-b border-line pb-2" aria-label="Speech sections">
-                {for [(SpeechTab::Provider, "Provider", IconData::LUCIDE_SERVER), (SpeechTab::Models, "Models", IconData::LUCIDE_FILE_BOX), (SpeechTab::Playback, "Playback", IconData::LUCIDE_VOLUME_2), (SpeechTab::Diagnostics, "Diagnostics", IconData::LUCIDE_INFO)].into_iter().filter(|(value, _, _)| *value != SpeechTab::Models || environment.is_desktop).map(|(value, label, icon)| {
+                {for [(SpeechTab::Provider, "Provider", IconData::LUCIDE_SERVER), (SpeechTab::Models, "Models", IconData::LUCIDE_FILE_BOX), (SpeechTab::Playback, "Playback", IconData::LUCIDE_VOLUME_2), (SpeechTab::Diagnostics, "Diagnostics", IconData::LUCIDE_INFO)].into_iter().filter(|(value, _, _)| *value != SpeechTab::Models || cap_is_desktop).map(|(value, label, icon)| {
                     let active = *tab == value;
                     let tab = tab.clone();
                     let onclick = Callback::from(move |_| tab.set(value));

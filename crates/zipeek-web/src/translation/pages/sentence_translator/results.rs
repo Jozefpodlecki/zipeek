@@ -1,5 +1,5 @@
 use std::iter::once;
-use crate::speech::components::listen_button::ListenButton;
+use crate::speech::ListenButton;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -20,7 +20,7 @@ pub(super) struct TranslationResultsProps {
 
 #[function_component(TranslationResults)]
 pub(super) fn translation_results(props: &TranslationResultsProps) -> Html {
-    let typography = crate::settings::hooks::use_preferences().read().exercise_typography();
+    let typography = crate::settings::use_preferences_service().read().exercise_typography();
     if props.result.is_empty() && !props.busy {
         return Html::default();
     }

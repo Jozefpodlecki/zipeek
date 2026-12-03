@@ -2,6 +2,10 @@ mod header;
 mod other_tab;
 mod session_background;
 mod session_reminder;
+use crate::platform::browser::use_browser_document;
+use crate::platform::storage::use_local_storage;
+use crate::shared::notifications::use_notification_bus;
+use crate::settings::use_preferences_service;
 use self::header::ShellHeader;
 use self::other_tab::OtherTabIndicator;
 use self::session_background::SessionBackground;
@@ -10,11 +14,10 @@ use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_router::prelude::*;
 
-use crate::home::components::landing::LandingPage;
+use crate::home::LandingPage;
 use crate::app::shell::navigation::Navigation;
 use crate::app::stage_transition::StageEntrance;
-use crate::app::hooks::use_app_environment;
-use crate::settings::preferences::KEY as PREFERENCES_KEY;
+use crate::settings::PREFERENCES_KEY;
 use crate::app::routing::Route;
 
 #[derive(Properties, PartialEq)]
@@ -24,16 +27,19 @@ pub struct AppShellProps {
 
 #[function_component(AppShell)]
 pub fn app_shell(props: &AppShellProps) -> Html {
-    let environment = use_app_environment();
+    let cap_document = use_browser_document();
+    let cap_local_storage = use_local_storage();
+    let cap_notifications = use_notification_bus();
+    let cap_preferences = use_preferences_service();
     let content = use_node_ref();
     let route = use_route::<Route>();
     let recording_enabled = {
-        let preferences = environment.preferences.clone();
+        let preferences = cap_preferences.clone();
         use_state_eq(move || preferences.recording_enabled().unwrap_or(false))
     };
     {
-        let preferences = environment.preferences.clone();
-        let notifications = environment.notifications.recording.clone();
+        let preferences = cap_preferences.clone();
+        let notifications = cap_notifications.recording.clone();
         let state = recording_enabled.clone();
         use_effect_with((), move |_| {
             let state_changed = state.clone();
@@ -46,7 +52,7 @@ pub fn app_shell(props: &AppShellProps) -> Html {
     }
     {
         let content = content.clone();
-        let document = environment.document.clone();
+        let document = cap_document.clone();
         use_effect_with(route.clone(), move |route| {
             document.set_title(&format!(
                 "{} · Zipeek",
@@ -59,7 +65,7 @@ pub fn app_shell(props: &AppShellProps) -> Html {
             }
         });
     }
-    let initial_storage = environment.local_storage.clone();
+    let initial_storage = cap_local_storage.clone();
     let entered = use_state(move || {
         [
             PREFERENCES_KEY,
@@ -74,7 +80,7 @@ pub fn app_shell(props: &AppShellProps) -> Html {
     let on_enter = {
         let entered = entered.clone();
         let entered_from_welcome = entered_from_welcome.clone();
-        let preferences = environment.preferences.clone();
+        let preferences = cap_preferences.clone();
         Callback::from(move |_: MouseEvent| {
             if let Err(error) = preferences.ensure_initialized() {
                 log::warn!("Could not save initial preferences: {error}");

@@ -5,7 +5,7 @@ use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
 use crate::appearance::fonts::CharacterSize;
 use crate::appearance::fonts::HanziFont;
 
-use crate::settings::preferences::PreferencesService;
+use crate::settings::PreferencesService;
 use crate::appearance::motion::ThemeTransitionTimer;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

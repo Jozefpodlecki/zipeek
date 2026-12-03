@@ -1,7 +1,7 @@
+use crate::speech::use_speech_service;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::app::hooks::use_app_environment;
 
 #[derive(Properties, PartialEq)]
 pub(crate) struct ListenButtonProps {
@@ -14,8 +14,8 @@ pub(crate) struct ListenButtonProps {
 
 #[function_component(ListenButton)]
 pub(crate) fn listen_button(props: &ListenButtonProps) -> Html {
-    let environment = use_app_environment();
-    let speech = environment.speech.clone();
+    let cap_speech = use_speech_service();
+    let speech = cap_speech.clone();
     let onclick = {
         let hanzi = props.hanzi.clone();
         let pinyin = props.pinyin.clone();

@@ -7,11 +7,11 @@ use web_sys::{Document, Storage};
 use zipeek_db::{wasm::PersonalLearningHistory, word_sets::{ReplaceWordSets, validate}};
 use zipeek_services::database::DatabaseService;
 
-use crate::settings::preferences::PreferencesService;
-use crate::app::reset::browser;
+use crate::settings::PreferencesService;
+use crate::platform::browser::{await_js, js_call, js_property};
 use crate::platform::database::queries::backend;
 use crate::platform::database::queries::backend::DatabaseBackend;
-use crate::shared::notifications::service::AppNotifications;
+use crate::shared::notifications::AppNotifications;
 use crate::word_sets::model as word_sets;
 use crate::word_sets::model::UserWordSet;
 use crate::word_sets::model::WordSetId;
@@ -108,7 +108,7 @@ impl WordSetRepository {
     async fn locked<T, F, Fut>(&self, task: F) -> Result<T, String>
     where T: 'static, F: FnOnce() -> Fut + 'static, Fut: Future<Output = Result<T, String>> + 'static {
         let window = self.document.default_view().ok_or("Word Set storage window unavailable")?;
-        let locks = browser::property(window.navigator().as_ref(), "locks")?;
+        let locks = js_property(window.navigator().as_ref(), "locks")?;
         if !locks.is_object() { return Err("Word Sets require browser storage locking support".into()); }
         let mut task = Some(task);
         let output = Rc::new(RefCell::new(None));
@@ -124,8 +124,8 @@ impl WordSetRepository {
                 Ok(JsValue::UNDEFINED)
             })
         });
-        let promise = browser::call(&locks, "request", &[JsValue::from_str(LOCK_NAME), callback.as_ref().clone()])?;
-        browser::wait(promise).await?;
+        let promise = js_call(&locks, "request", &[JsValue::from_str(LOCK_NAME), callback.as_ref().clone()])?;
+        await_js(promise).await?;
         let result = output.borrow_mut().take().ok_or("Word Set operation returned no result")?;
         result
     }

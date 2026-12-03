@@ -1,10 +1,11 @@
+use crate::shared::notifications::use_notification_bus;
+use crate::settings::use_preferences_service;
 use crate::app::routing::GameId;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 
-use crate::app::hooks::use_app_environment;
 use crate::app::routing::Route;
 
 fn active(current: Option<&Route>, destination: &Route) -> bool {
@@ -202,12 +203,13 @@ pub(crate) fn drawer_item_visible(route: &Route, hidden: &[String]) -> bool {
 
 #[function_component(Navigation)]
 pub fn navigation(props: &NavigationProps) -> Html {
-    let environment = use_app_environment();
-    let preferences = environment.preferences.clone();
+    let cap_notifications = use_notification_bus();
+    let cap_preferences = use_preferences_service();
+    let preferences = cap_preferences.clone();
     let hidden = use_state(move || preferences.read().hidden_drawer_items);
     {
-        let preferences = environment.preferences.clone();
-        let notifications = environment.notifications.navigation.clone();
+        let preferences = cap_preferences.clone();
+        let notifications = cap_notifications.navigation.clone();
         let hidden = hidden.clone();
         use_effect_with((), move |_| {
             let reload = {

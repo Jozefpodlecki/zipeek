@@ -1,4 +1,4 @@
-use crate::settings::hsk_preferences_selector::HskPreferencesSelector;
+use crate::settings::HskPreferencesSelector;
 use web_sys::{HtmlInputElement, HtmlSelectElement, KeyboardEvent};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -9,8 +9,8 @@ mod tabs;
 use tabs::{VocabularyTab, VocabularyTabs};
 
 use crate::platform::database::hooks::use_word_query_service;
-use crate::word_sets::model as word_sets;
-use crate::word_sets::model::UserWordSet;
+use crate::word_sets;
+use crate::word_sets::UserWordSet;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 

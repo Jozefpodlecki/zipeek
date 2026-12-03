@@ -1,3 +1,7 @@
+use crate::platform::ai::use_ai_runtime;
+use crate::platform::browser::use_browser_window;
+use crate::platform::service_hooks::use_native_image;
+use crate::settings::use_preferences_service;
 use super::launch::LaunchRequest;
 use super::launch::start;
 
@@ -14,13 +18,13 @@ use zipeek_exercises::definition::needs_generated_content;
 use zipeek_exercises::practice_draft::HskBand;
 
 use super::{route_source, session_recovery::PracticeSessionRecovery};
-use crate::app::query_params::use_query_params;
-use crate::word_sets::model as word_sets;
-use crate::app::routing::Route;
-use crate::app::stage_transition::AnimationHandle;
-use crate::app::stage_transition::StageAnimation;
-use crate::app::stage_transition::StageAnimator;
-use crate::app::hooks::use_performance_clock;
+use crate::app::use_query_params;
+use crate::word_sets;
+use crate::app::Route;
+use crate::app::AnimationHandle;
+use crate::app::StageAnimation;
+use crate::app::StageAnimator;
+use crate::platform::performance_clock::use_performance_clock;
 
 use yew::prelude::*;
 use zipeek_core::{HskLevel, HskSystem};
@@ -39,12 +43,11 @@ use crate::practice::components::setup::summary::PracticeSetupSummary;
 use crate::practice::components::setup::panels::PracticeVocabularyPanel;
 use crate::platform::service_management::ServiceAvailability;
 use crate::platform::service_hooks::use_ai_service;
-use crate::profile::exclusion_hooks::SavedExclusions;
-use crate::app::hooks::use_app_environment;
+use crate::profile::SavedExclusions;
 use crate::practice::session_hooks::use_practice_session_inventory;
 use crate::practice::session_hooks::use_practice_session_store;
-use crate::app::hooks::use_required_navigator;
-use crate::profile::exclusion_hooks::use_saved_exclusions;
+use crate::app::use_required_navigator;
+use crate::profile::use_saved_exclusions;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 use crate::practice::state::setup::SetupAction;
 use crate::practice::state::setup::SetupState;
@@ -58,17 +61,20 @@ pub fn practice_setup() -> Html {
     let launch_region = use_node_ref();
     let launch_animation = use_mut_ref(|| None::<AnimationHandle>);
     let clock = use_performance_clock();
-    let environment = use_app_environment();
+    let cap_ai = use_ai_runtime();
+    let cap_native_image = use_native_image();
+    let cap_preferences = use_preferences_service();
+    let cap_window = use_browser_window();
     let store = use_practice_session_store();
     let session_inventory = use_practice_session_inventory();
     let saved = use_saved_exclusions();
     let navigator = use_required_navigator();
-    let word_sets = crate::word_sets::hooks::use_word_sets();
+    let word_sets = crate::word_sets::use_word_sets();
     let personal_sets = &word_sets.state.sets;
     let params = use_query_params();
     let preselected_source = route_source::preselected_source(Some(&params));
     let flow = {
-        let hsk_defaults = environment.preferences.read().hsk_defaults;
+        let hsk_defaults = cap_preferences.read().hsk_defaults;
         use_reducer(move || route_source::initial_practice_flow(preselected_source, hsk_defaults))
     };
     let profiles = use_profile_controls(flow.clone());
@@ -133,8 +139,8 @@ pub fn practice_setup() -> Html {
     let selected_variants = draft.active_formats();
     let (image_readiness, on_retry_image) = use_image_readiness(
         draft.has_exercise("image-vocabulary"),
-        environment.preferences.image_server_url(),
-        environment.services.image(),
+        cap_preferences.image_server_url(),
+        cap_native_image.clone(),
     );
     let ai_handle = use_ai_service();
     let ai_readiness = use_ai_readiness(
@@ -143,7 +149,7 @@ pub fn practice_setup() -> Html {
             .iter()
             .any(|id| needs_generated_content(id)),
         ai_handle,
-        environment.ai.clone(),
+        cap_ai.clone(),
     );
     let needs_tts = needs_local_tts(&selected_variants);
     let speech_readiness = use_speech_readiness(needs_tts);
@@ -187,7 +193,7 @@ pub fn practice_setup() -> Html {
         let navigator = navigator.clone();
         let region = launch_region.clone();
         let animation = launch_animation.clone();
-        let window = environment.window.clone();
+        let window = cap_window.clone();
         Callback::from(move |id: String| {
             let navigator = navigator.clone();
             let animator = StageAnimator::new(clock.clone(), region.clone(), window.clone());
@@ -201,7 +207,7 @@ pub fn practice_setup() -> Html {
         })
     };
     let on_start_any = start(LaunchRequest {
-        ai_client: environment.ai.clone(),
+        ai_client: cap_ai.clone(),
         on_session_ready,
         launching: launching.clone(),
         draft: (*draft).clone(),
@@ -209,7 +215,7 @@ pub fn practice_setup() -> Html {
         store: store.clone(),
         exercise_options: flow.exercise_options,
         debug_load_ms: flow.test_duration_ms(),
-        matching_mistake_tolerance: environment.preferences.matching_mistake_tolerance(),
+        matching_mistake_tolerance: cap_preferences.matching_mistake_tolerance(),
         can_start,
         needs_tts,
         flow: flow.clone(),

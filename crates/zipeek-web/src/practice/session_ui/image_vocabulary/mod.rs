@@ -1,4 +1,7 @@
-use crate::app::query_params::use_query_params;
+use crate::platform::ai::use_ai_runtime;
+use crate::platform::service_hooks::use_native_image;
+use crate::settings::use_preferences_service;
+use crate::app::use_query_params;
 mod answer_choices;
 mod generation;
 mod image_review;
@@ -12,9 +15,8 @@ use yew::prelude::*;
 use yew_router::prelude::Link;
 use zipeek_exercises::image_questions::ImageQuestionMode;
 
-use crate::app::hooks::use_app_environment;
 use crate::platform::database::hooks::use_word_query_service;
-use crate::app::routing::Route;
+use crate::app::Route;
 use crate::platform::image_generation;
 use source::ImageSource;
 use state::{Action, ImageVocabularyState};
@@ -22,10 +24,12 @@ use state::{Action, ImageVocabularyState};
 #[function_component(ImageVocabularyPage)]
 pub fn image_vocabulary_page() -> Html {
     let word_queries = use_word_query_service();
-    let environment = use_app_environment();
-    let image_server = environment.preferences.image_server_url();
-    let image = environment.services.image();
-    let ai_service = environment.ai.clone();
+    let cap_ai = use_ai_runtime();
+    let cap_native_image = use_native_image();
+    let cap_preferences = use_preferences_service();
+    let image_server = cap_preferences.image_server_url();
+    let image = cap_native_image.clone();
+    let ai_service = cap_ai.clone();
     let params = use_query_params();
     let source = ImageSource::from_query(&params);
     let retry_number = use_state(|| 0u32);

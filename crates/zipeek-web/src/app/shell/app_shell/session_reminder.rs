@@ -1,14 +1,14 @@
-use crate::practice::session_store::inventory::PracticeSessionInventory;
+use crate::practice::PracticeSessionInventory;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
-use crate::practice::session_hooks::use_practice_session_inventory;
-use crate::practice::session_hooks::use_practice_session_store;
+use crate::practice::use_practice_session_inventory;
+use crate::practice::use_practice_session_store;
 use crate::app::routing::Route;
-use crate::practice::session_store::PracticeSession;
-use crate::practice::session_store::PracticeSessionError;
+use crate::practice::PracticeSession;
+use crate::practice::PracticeSessionError;
 
 #[derive(Properties, PartialEq)]
 pub(super) struct SessionReminderProps {

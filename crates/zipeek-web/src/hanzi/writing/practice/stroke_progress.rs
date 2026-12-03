@@ -1,5 +1,5 @@
 use super::stroke_loading::StrokeStudy;
-use crate::settings::preferences::HanziAnimationSpeed;
+use crate::settings::HanziAnimationSpeed;
 use yew::prelude::*;
 use zipeek_ui::stroke_progress::{StrokeProgress as ProgressView, StrokeSegment, StrokeState};
 

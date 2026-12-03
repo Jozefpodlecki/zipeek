@@ -1,10 +1,12 @@
-use crate::shared::notifications::service::Revision;
+use crate::platform::service_hooks::{use_is_desktop, use_native_process};
+use crate::shared::notifications::use_notification_bus;
+use crate::settings::use_preferences_service;
+use crate::shared::notifications::Revision;
 
 mod monitor;
 mod probe;
 mod state;
 
-use crate::app::hooks::use_app_environment;
 use crate::platform::image_generation;
 use monitor::use_service_handle;
 pub(crate) use probe::with_timeout;
@@ -95,11 +97,14 @@ pub struct ServiceProviderProps {
 
 #[function_component(ServiceProvider)]
 pub fn service_provider(props: &ServiceProviderProps) -> Html {
-    let environment = use_app_environment();
+    let cap_is_desktop = use_is_desktop();
+    let cap_native_process = use_native_process();
+    let cap_notifications = use_notification_bus();
+    let cap_preferences = use_preferences_service();
     let config_epoch = use_reducer_eq(Revision::default);
     {
         let config_epoch = config_epoch.clone();
-        let notifications = environment.notifications.configuration.clone();
+        let notifications = cap_notifications.configuration.clone();
         use_effect_with(notifications, move |notifications| {
             let listener = notifications.subscribe(move || {
                 config_epoch.dispatch(());
@@ -107,25 +112,25 @@ pub fn service_provider(props: &ServiceProviderProps) -> Html {
             move || drop(listener)
         });
     }
-    let preferences = environment.preferences.read();
-    let process = environment.services.process();
+    let preferences = cap_preferences.read();
+    let process = cap_native_process.clone();
     let ai = use_service_handle(
         "ai",
-        environment.is_desktop,
+        cap_is_desktop,
         preferences.ai_url,
         config_epoch.0,
         process.clone(),
     );
     let image = use_service_handle(
         "image",
-        environment.is_desktop,
-        environment.preferences.image_server_url(),
+        cap_is_desktop,
+        cap_preferences.image_server_url(),
         config_epoch.0,
         process.clone(),
     );
     let speech = use_service_handle(
         "speech",
-        environment.is_desktop,
+        cap_is_desktop,
         "http://127.0.0.1:8799".to_owned(),
         config_epoch.0,
         process,

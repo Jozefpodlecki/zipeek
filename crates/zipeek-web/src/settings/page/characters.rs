@@ -1,21 +1,23 @@
-use crate::appearance::fonts::CHARACTER_SIZES;
-use crate::appearance::fonts::HANZI_FONTS;
-use crate::appearance::fonts::character_size;
-use crate::appearance::fonts::font_name;
-use crate::app::hooks::use_app_environment;
+use crate::platform::browser::use_document_root;
+use crate::settings::use_preferences_service;
+use crate::appearance::CHARACTER_SIZES;
+use crate::appearance::HANZI_FONTS;
+use crate::appearance::character_size;
+use crate::appearance::font_name;
 use yew::prelude::*;
 
 #[function_component(CharacterSettings)]
 pub(crate) fn character_settings() -> Html {
-    let environment = use_app_environment();
-    let initial_appearance = environment.preferences.appearance();
+    let cap_browser_document = use_document_root();
+    let cap_preferences = use_preferences_service();
+    let initial_appearance = cap_preferences.appearance();
     let font = use_state(move || initial_appearance.font.key.to_owned());
     let character_size_value =
         use_state(move || initial_appearance.character_size.key().to_owned());
     let on_character_size = {
         let character_size_value = character_size_value.clone();
-        let document = environment.browser_document.clone();
-        let preferences = environment.preferences.clone();
+        let document = cap_browser_document.clone();
+        let preferences = cap_preferences.clone();
         Callback::from(move |selected: String| {
             if character_size(&selected) != selected {
                 return;
@@ -35,8 +37,8 @@ pub(crate) fn character_settings() -> Html {
     };
     let on_font = {
         let font = font.clone();
-        let browser_document = environment.browser_document.clone();
-        let preferences = environment.preferences.clone();
+        let browser_document = cap_browser_document.clone();
+        let preferences = cap_preferences.clone();
         Callback::from(move |selected: String| {
             if !HANZI_FONTS.iter().any(|option| option.key == selected) {
                 return;

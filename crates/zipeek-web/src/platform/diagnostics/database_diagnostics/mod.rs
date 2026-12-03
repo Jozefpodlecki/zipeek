@@ -1,3 +1,5 @@
+use crate::platform::browser::use_browser_document;
+use crate::platform::service_hooks::use_is_desktop;
 use wasm_bindgen_futures::spawn_local;
 
 mod simulator;
@@ -12,7 +14,6 @@ use std::{cell::Cell, rc::Rc};
 use yew::prelude::*;
 
 use crate::platform::database::context::DatabaseStatus;
-use crate::app::hooks::use_app_environment;
 use crate::platform::database::hooks::use_database_debug_service;
 use crate::platform::database::hooks::use_database_status;
 use crate::platform::database::queries::StorageStatistics;
@@ -26,13 +27,14 @@ struct DictionaryMetadata {
 #[function_component(DatabaseDiagnostics)]
 pub(super) fn database_diagnostics() -> Html {
     let debug_queries = use_database_debug_service();
-    let environment = use_app_environment();
+    let cap_document = use_browser_document();
+    let cap_is_desktop = use_is_desktop();
     let probe = use_state(|| None::<Result<ProbeReport, String>>);
     let metadata = use_state(DictionaryMetadata::default);
     {
         let probe = probe.clone();
-        let document = environment.document.clone();
-        let is_desktop = environment.is_desktop;
+        let document = cap_document.clone();
+        let is_desktop = cap_is_desktop;
         use_effect_with((), move |_| {
             let active = Rc::new(Cell::new(true));
             if !is_desktop {
@@ -95,7 +97,7 @@ pub(super) fn database_diagnostics() -> Html {
     let manifest_details = match &status {
         DatabaseStatus::Ready(info) => html! {
             <dl class="mt-3 grid grid-cols-2 gap-2 text-sm">
-                <dt>{if environment.is_desktop { "Native DuckDB engine" } else { "Browser DuckDB engine" }}</dt>
+                <dt>{if cap_is_desktop { "Native DuckDB engine" } else { "Browser DuckDB engine" }}</dt>
                 <dd>{&info.engine}</dd>
                 <dt>{"Generator DuckDB engine"}</dt>
                 <dd>{&info.native_engine}</dd>
@@ -105,8 +107,8 @@ pub(super) fn database_diagnostics() -> Html {
                     Some(Err(_)) => "Unavailable",
                     None => "Loading...",
                 }}</dd>
-                <dt>{if environment.is_desktop { "Native storage version" } else { "WASM supported storage version" }}</dt>
-                <dd role="status">{if environment.is_desktop {
+                <dt>{if cap_is_desktop { "Native storage version" } else { "WASM supported storage version" }}</dt>
+                <dd role="status">{if cap_is_desktop {
                     info.storage_compatibility.as_str()
                 } else {
                     match &*probe {
@@ -145,7 +147,7 @@ pub(super) fn database_diagnostics() -> Html {
         <section class="rounded-xl border border-line bg-raised p-4" data-duckdb-diagnostics="">
             <h3 class="font-semibold">{"Loaded dictionary storage"}</h3>
             <p class="mt-1 text-xs text-muted">
-                {if environment.is_desktop { "Live native DuckDB metadata from the desktop dictionary." } else { "Live storage metadata from the loaded dictionary and the browser DuckDB runtime." }}
+                {if cap_is_desktop { "Live native DuckDB metadata from the desktop dictionary." } else { "Live storage metadata from the loaded dictionary and the browser DuckDB runtime." }}
             </p>
             {manifest_details}
             {storage_details}
@@ -155,7 +157,7 @@ pub(super) fn database_diagnostics() -> Html {
             {if let Some(Err(error)) = &*probe { html! {
                 <p role="alert" class="mt-2 break-words text-sm text-red-300">{format!("WASM storage check failed: {error}")}</p>
             }} else { Html::default() }}
-            <PersistenceSimulator document={environment.document.clone()} disabled={environment.is_desktop} />
+            <PersistenceSimulator document={cap_document.clone()} disabled={cap_is_desktop} />
         </section>
     }
 }

@@ -2,7 +2,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use super::onboarding::OnboardingForm;
-use crate::app::stage_transition::AppStageTransition;
+use crate::app::AppStageTransition;
 
 #[derive(Properties, PartialEq)]
 pub(crate) struct LandingProps {

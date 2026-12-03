@@ -1,4 +1,4 @@
-use crate::app::hooks::use_app_environment;
+use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -16,8 +16,8 @@ pub(super) struct SentencePromptProps {
 
 #[function_component(SentencePrompt)]
 pub(super) fn sentence_prompt(props: &SentencePromptProps) -> Html {
-    let environment = use_app_environment();
-    let typography = environment.preferences.read().exercise_typography();
+    let cap_preferences = use_preferences_service();
+    let typography = cap_preferences.read().exercise_typography();
     html! {
         <div class="rounded-xl border border-line p-4 text-center sm:p-5" data-generated-translation-prompt={props.translation.then_some("")}>
             <div class="flex flex-wrap items-center justify-center gap-3">

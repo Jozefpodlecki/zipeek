@@ -15,7 +15,7 @@ pub(super) struct MultipleChoiceProps {
 
 #[function_component(MultipleChoice)]
 pub(super) fn multiple_choice(props: &MultipleChoiceProps) -> Html {
-    let typography = crate::settings::hooks::use_preferences().read().exercise_typography();
+    let typography = crate::settings::use_preferences_service().read().exercise_typography();
     let question = &props.question;
     let interaction = props.interaction.clone();
     let on_continue = props.on_continue.clone();

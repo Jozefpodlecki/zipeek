@@ -1,11 +1,11 @@
+use crate::shared::notifications::use_notification_bus;
 use super::{Notification, NotificationKind};
-use crate::app::hooks::use_app_environment;
 use crate::shared::notifications::service::SpeechNotification;
 use yew::prelude::*;
 
 #[hook]
 pub(super) fn use_speech_events(publish: Callback<Notification>) {
-    let notifications = use_app_environment().notifications.speech.clone();
+    let notifications = use_notification_bus().speech.clone();
     use_effect_with((notifications, publish), move |(notifications, publish)| {
         let publish = publish.clone();
         let subscription = notifications.subscribe(move |notification| {

@@ -1,4 +1,6 @@
-use crate::app::query_params::use_query_params;
+use crate::platform::ai::use_ai_runtime;
+use crate::word_sets::use_word_set_repository;
+use crate::app::use_query_params;
 mod actions;
 mod state;
 mod view;
@@ -10,8 +12,7 @@ use yew::prelude::*;
 use zipeek_ai_protocol::starter_set;
 use zipeek_exercises::translation::DirectionSelection;
 
-use crate::practice::components::session::quiz_session_provider::use_quiz_session;
-use crate::app::hooks::use_app_environment;
+use crate::practice::use_quiz_session;
 
 use state::{TranslationController, TranslationRuntime, TranslationSession};
 
@@ -50,7 +51,8 @@ pub fn sentence_translation() -> Html {
 
     let direction = direction_from_query(&query);
 
-    let environment = use_app_environment();
+    let cap_ai = use_ai_runtime();
+    let cap_word_sets = use_word_set_repository();
     let quiz_session = use_quiz_session();
     let word_queries = use_word_query_service();
 
@@ -62,11 +64,11 @@ pub fn sentence_translation() -> Html {
     };
     let runtime = use_mut_ref(TranslationRuntime::new);
     let controller = TranslationController {
-        ai: environment.ai.clone(),
+        ai: cap_ai.clone(),
         session,
         runtime,
         word_queries,
-        storage: environment.word_sets.clone(),
+        storage: cap_word_sets.clone(),
         round_limit,
         quiz_session,
     };

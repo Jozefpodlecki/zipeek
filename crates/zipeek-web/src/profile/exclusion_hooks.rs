@@ -1,6 +1,6 @@
+use crate::platform::storage::use_local_storage;
 use wasm_bindgen_futures::spawn_local;
 
-use crate::app::hooks::use_app_environment;
 use crate::platform::database::hooks::use_word_query_service;
 use crate::profile::exclusions;
 use futures::future::{AbortHandle, Abortable};
@@ -25,7 +25,7 @@ pub(crate) struct ExclusionControls {
 #[hook]
 pub(crate) fn use_saved_exclusions() -> ExclusionControls {
     let words = use_word_query_service();
-    let environment = use_app_environment();
+    let cap_local_storage = use_local_storage();
     let status = use_state_eq(|| SavedExclusions::Loading);
     let attempt = use_state(|| 0u64);
     let generation = use_mut_ref(|| 0u64);
@@ -44,7 +44,7 @@ pub(crate) fn use_saved_exclusions() -> ExclusionControls {
         let generation = generation.clone();
         let status = status.clone();
         let reset_failed = reset_failed.clone();
-        let storage = environment.local_storage.clone();
+        let storage = cap_local_storage.clone();
         use_callback((), move |(), _| match exclusions::reset_saved(&storage) {
             Ok(()) => {
                 let next = generation.borrow().wrapping_add(1);
@@ -61,7 +61,7 @@ pub(crate) fn use_saved_exclusions() -> ExclusionControls {
     {
         let generation = generation.clone();
         let status = status.clone();
-        let storage = environment.local_storage.clone();
+        let storage = cap_local_storage.clone();
         use_effect_with((words, *attempt), move |(words, request)| {
             let request = *request;
             let (abort, registration) = AbortHandle::new_pair();

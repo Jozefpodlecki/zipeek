@@ -1,0 +1,357 @@
+use std::collections::BTreeMap;
+
+use thiserror::Error;
+use wasm_bindgen::JsValue;
+use zipeek_browser::local_speech;
+use zipeek_exercises::definition::needs_generated_content;
+use zipeek_exercises::practice_draft::{
+    MatchingColumnOrder, PracticeDraft, SessionLength, TranslationDirection, VocabularySource,
+};
+
+use crate::platform::ai::AiRuntime;
+use crate::word_sets::{self, UserWordSet};
+
+use super::filter_source::encode;
+use super::options::PracticeExerciseOptions;
+use super::session_store::{
+    ExerciseConfiguration, ExerciseReadiness, PracticeSession, PracticeSessionError,
+    PracticeSessionStore, SessionMode,
+};
+
+fn personal_set_ids<'a>(
+    sets: &'a Result<Vec<UserWordSet>, String>,
+    reference: &str,
+) -> Result<&'a [i32], SessionLaunchError> {
+    let snapshot = sets
+        .as_ref()
+        .map_err(|error| SessionLaunchError::WordSetsUnavailable(error.clone()))?;
+    word_sets::practice_snapshot(snapshot, reference)
+        .map_err(SessionLaunchError::InvalidWordSet)?
+        .ok_or(SessionLaunchError::MissingWordSet)
+}
+
+pub(super) struct SessionController<'a> {
+    ai: &'a AiRuntime,
+    store: &'a PracticeSessionStore,
+}
+
+pub(super) struct SessionLaunchRequest<'a> {
+    pub draft: &'a PracticeDraft,
+    pub sets: &'a Result<Vec<UserWordSet>, String>,
+    pub exercise_options: PracticeExerciseOptions,
+    pub debug_load_ms: u32,
+    pub matching_mistake_tolerance: u8,
+    pub needs_tts: bool,
+}
+
+#[derive(Debug, Error)]
+pub(super) enum SessionLaunchError {
+    #[error("Choose valid exercise settings")]
+    InvalidExerciseSettings,
+    #[error("Select supported exercises and a valid Practice session mode")]
+    UnsupportedSession,
+    #[error("Configure an AI model in Settings before starting generated exercises")]
+    MissingAiModel,
+    #[error("Configure an AI model in Settings before generating Matching questions")]
+    MissingMatchingAiModel,
+    #[error("Local sessions require 1 to 20 exercises")]
+    InvalidLength,
+    #[error("Word Sets unavailable: {0}")]
+    WordSetsUnavailable(String),
+    #[error("{0}")]
+    InvalidWordSet(String),
+    #[error("Choose a saved Word Set")]
+    MissingWordSet,
+    #[error("Choose a valid Picture Vocabulary grid and answer count")]
+    InvalidImageVocabulary,
+    #[error("Select an available Sentence Transformation pattern")]
+    InvalidTransformation,
+    #[error("{0}")]
+    InvalidNarrative(String),
+    #[error("Local speech server has no available TTS engine")]
+    SpeechUnavailable,
+    #[error("Local speech TTS preflight failed: {0:?}")]
+    SpeechPreflight(JsValue),
+    #[error("Cannot prepare local session: {0:?}")]
+    Preparation(#[source] PracticeSessionError),
+    #[error("Cannot prepare exercise formats: {0:?}")]
+    QuizFormats(#[source] PracticeSessionError),
+    #[error("Cannot prepare upcoming exercises: {0:?}")]
+    UpcomingExercises(#[source] PracticeSessionError),
+    #[error("Invalid prepared session: {0:?}")]
+    InvalidSession(#[source] PracticeSessionError),
+    #[error("Cannot save local session: {0:?}")]
+    Persistence(#[source] PracticeSessionError),
+}
+
+impl<'a> SessionController<'a> {
+    pub(super) fn new(ai: &'a AiRuntime, store: &'a PracticeSessionStore) -> Self {
+        Self { ai, store }
+    }
+
+    pub(super) async fn launch(
+        &self,
+        request: SessionLaunchRequest<'_>,
+    ) -> Result<String, SessionLaunchError> {
+        if request.needs_tts {
+            let capabilities = local_speech::service_capabilities()
+                .await
+                .map_err(SessionLaunchError::SpeechPreflight)?;
+            if !capabilities.synthesis {
+                return Err(SessionLaunchError::SpeechUnavailable);
+            }
+        }
+        let session = self.prepare(request)?;
+        self.store
+            .create(&session)
+            .map_err(SessionLaunchError::Persistence)?;
+        Ok(session.id)
+    }
+
+    fn validate_request(
+        &self,
+        request: &SessionLaunchRequest<'_>,
+    ) -> Result<(), SessionLaunchError> {
+        let draft = request.draft;
+        let exercise_options = &request.exercise_options;
+        if !exercise_options.build_hanzi.valid()
+            || !exercise_options.mosaic.valid()
+            || !exercise_options.authored.valid()
+            || !exercise_options.narrative_patterns.valid()
+        {
+            return Err(SessionLaunchError::InvalidExerciseSettings);
+        }
+        if !draft.supports_local_vocabulary_session() {
+            return Err(SessionLaunchError::UnsupportedSession);
+        }
+        if draft
+            .exercise_ids
+            .iter()
+            .any(|id| needs_generated_content(id))
+            && self.ai.configuration().model.trim().is_empty()
+        {
+            return Err(SessionLaunchError::MissingAiModel);
+        }
+        if draft.has_exercise("matching")
+            && exercise_options.matching_ai_generated
+            && self.ai.configuration().model.trim().is_empty()
+        {
+            return Err(SessionLaunchError::MissingMatchingAiModel);
+        }
+        Ok(())
+    }
+
+    fn prepare(
+        &self,
+        request: SessionLaunchRequest<'_>,
+    ) -> Result<PracticeSession, SessionLaunchError> {
+        self.validate_request(&request)?;
+        let draft = request.draft;
+        let endless = matches!(draft.length, SessionLength::Endless);
+        let count = if endless {
+            3
+        } else {
+            draft
+                .length
+                .resumable_rounds()
+                .ok_or(SessionLaunchError::InvalidLength)?
+        };
+        let mut vocabulary = session_vocabulary_query(&draft.vocabulary, request.sets)?;
+        if draft.has_exercise("character-hunt") {
+            vocabulary.insert(
+                "difficulty".to_owned(),
+                draft.hunt_difficulty.key().to_owned(),
+            );
+        }
+        let uuid = uuid::Uuid::now_v7();
+        let seed = u64::from_le_bytes(uuid.as_bytes()[..8].try_into().expect("eight UUID bytes"));
+        let mut session = PracticeSession::new(
+            uuid.to_string(),
+            &draft.exercise_ids,
+            count,
+            seed,
+            vocabulary,
+        )
+        .map_err(SessionLaunchError::Preparation)?;
+        Self::configure_session(&mut session, &request, endless)?;
+        Ok(session)
+    }
+
+    fn configure_session(
+        session: &mut PracticeSession,
+        request: &SessionLaunchRequest<'_>,
+        endless: bool,
+    ) -> Result<(), SessionLaunchError> {
+        let draft = request.draft;
+        let exercise_options = request.exercise_options;
+        #[cfg(not(debug_assertions))]
+        let _ = request.debug_load_ms;
+        for config in session.exercise_configurations.values_mut() {
+            match config {
+                ExerciseConfiguration::BuildHanzi(options) => *options = exercise_options.build_hanzi,
+                ExerciseConfiguration::WordMosaics(options) => options.0 = exercise_options.mosaic,
+                ExerciseConfiguration::FillBlank(options) => options.0 = exercise_options.authored,
+                ExerciseConfiguration::AudioDictation(options) => options.0 = exercise_options.authored,
+                ExerciseConfiguration::SpotMistake(options) => options.0 = exercise_options.authored,
+                ExerciseConfiguration::Speaking(options) => options.0 = exercise_options.authored,
+                _ => {}
+            }
+        }
+        session.matching_mistake_tolerance = request.matching_mistake_tolerance.min(2);
+        #[cfg(debug_assertions)]
+        if let Some(ExerciseConfiguration::TestExercise(options)) =
+            session.exercise_configurations.get_mut("test-exercise")
+        {
+            options.duration_ms = request.debug_load_ms;
+        }
+        if let Some(ExerciseConfiguration::TypeExercise(options)) =
+            session.exercise_configurations.get_mut("type")
+        {
+            *options = exercise_options.type_exercise;
+        }
+        if let Some(ExerciseConfiguration::CharacterBuilder(options)) =
+            session.exercise_configurations.get_mut("character-builder")
+        {
+            *options = exercise_options.character_builder;
+        }
+        if let Some(ExerciseConfiguration::SentenceBuilder(options)) =
+            session.exercise_configurations.get_mut("sentence-builder")
+        {
+            *options = exercise_options.sentence_builder;
+        }
+        if !exercise_options.image_vocabulary.valid() {
+            return Err(SessionLaunchError::InvalidImageVocabulary);
+        }
+        if let Some(ExerciseConfiguration::ImageVocabulary(options)) =
+            session.exercise_configurations.get_mut("image-vocabulary")
+        {
+            *options = exercise_options.image_vocabulary;
+        }
+        if let Some(ExerciseConfiguration::ListeningChoice(options)) =
+            session.exercise_configurations.get_mut("listening-choice")
+        {
+            *options = exercise_options.listening_choice;
+        }
+        if let Some(ExerciseConfiguration::WriteHanzi(options)) =
+            session.exercise_configurations.get_mut("write-hanzi")
+        {
+            *options = exercise_options.write_hanzi;
+        }
+        if session
+            .exercise_configurations
+            .contains_key("sentence-transformation")
+            && !exercise_options.sentence_transformation.valid()
+        {
+            return Err(SessionLaunchError::InvalidTransformation);
+        }
+        if let Some(ExerciseConfiguration::SentenceTransformation(options)) = session
+            .exercise_configurations
+            .get_mut("sentence-transformation")
+        {
+            *options = exercise_options.sentence_transformation;
+        }
+        exercise_options
+            .narrative
+            .validate()
+            .map_err(|error| SessionLaunchError::InvalidNarrative(error.to_owned()))?;
+        for id in [
+            "story-builder",
+            "reading-comprehension",
+            "conversation-practice",
+        ] {
+            let configuration = session.exercise_configurations.get_mut(id);
+            match configuration {
+                Some(ExerciseConfiguration::StoryBuilder(options)) => {
+                    options.0 = exercise_options.narrative;
+                    options.1 = exercise_options.narrative_patterns;
+                }
+                Some(ExerciseConfiguration::ReadingComprehension(options)) => {
+                    options.0 = exercise_options.narrative;
+                    options.1 = exercise_options.narrative_patterns;
+                }
+                Some(ExerciseConfiguration::ConversationPractice(options)) => {
+                    options.0 = exercise_options.narrative;
+                    options.1 = exercise_options.narrative_patterns;
+                }
+                _ => {}
+            }
+        }
+        let direction = match draft.translation.direction {
+            TranslationDirection::ChineseToEnglish => "zh-to-en",
+            TranslationDirection::EnglishToChinese => "en-to-zh",
+            TranslationDirection::Mixed => "mixed",
+        }
+        .to_owned();
+        if let Some(ExerciseConfiguration::SentenceTranslation(options)) = session
+            .exercise_configurations
+            .get_mut("sentence-translation")
+        {
+            options.direction = direction;
+            options.show_pinyin = exercise_options.translation_show_pinyin;
+            options.highlight_boundary_words = exercise_options.translation_highlight_boundary_words;
+            options.play_source_audio = exercise_options.translation_play_source_audio;
+        }
+        session.session_mode = if endless {
+            SessionMode::Endless
+        } else {
+            SessionMode::Fixed
+        };
+        session
+            .configure_quiz_formats(
+                &draft.matching_formats,
+                &draft.multiple_choice_formats,
+                draft.matching_column_order == MatchingColumnOrder::Reversed,
+            )
+            .map_err(SessionLaunchError::QuizFormats)?;
+        if let Some(ExerciseConfiguration::Matching(options)) =
+            session.exercise_configurations.get_mut("matching")
+        {
+            options.pair_count = exercise_options.matching_pairs;
+            options.ai_generated = exercise_options.matching_ai_generated;
+            options.show_pinyin = exercise_options.matching_show_pinyin;
+            options.play_hanzi_audio = exercise_options.matching_play_hanzi_audio;
+        }
+        if exercise_options.matching_ai_generated {
+            for step in &mut session.steps {
+                if step.exercise_id == "matching" {
+                    step.readiness = ExerciseReadiness::NeedsGeneration;
+                }
+            }
+            session.queue_generation(2);
+        }
+        session
+            .replenish_endless_steps()
+            .map_err(SessionLaunchError::UpcomingExercises)?;
+        session.queue_generation(3);
+        session
+            .validate()
+            .map_err(SessionLaunchError::InvalidSession)?;
+        Ok(())
+    }
+}
+
+fn session_vocabulary_query(
+    source: &VocabularySource,
+    sets: &Result<Vec<UserWordSet>, String>,
+) -> Result<BTreeMap<String, String>, SessionLaunchError> {
+    let mut query = BTreeMap::new();
+    match source {
+        VocabularySource::Dictionary(filters) => {
+            query.insert(
+                "source".to_owned(),
+                encode(filters),
+            );
+        }
+        VocabularySource::PersonalSet { reference } => {
+            let ids = personal_set_ids(sets, reference)?;
+            query.insert(
+                "set_ids".to_owned(),
+                ids.iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(","),
+            );
+        }
+    }
+    Ok(query)
+}

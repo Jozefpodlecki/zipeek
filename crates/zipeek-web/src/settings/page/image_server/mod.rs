@@ -1,5 +1,8 @@
 mod state;
 
+use crate::platform::service_hooks::{use_is_desktop, use_native_image};
+use crate::shared::notifications::use_notification_bus;
+use crate::settings::use_preferences_service;
 use state::{Feedback, ImageServerAction, ImageServerState, ImageTask};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
@@ -7,7 +10,6 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::status::{StatusKind, StatusNotice};
 
-use crate::app::hooks::use_app_environment;
 use crate::platform::image_generation;
 
 #[derive(Properties, PartialEq)]
@@ -32,10 +34,13 @@ fn image_service_feedback(props: &ImageServiceFeedbackProps) -> Html {
 
 #[function_component(ImageServerSettings)]
 pub fn image_server_settings() -> Html {
-    let environment = use_app_environment();
-    let is_desktop = environment.is_desktop;
-    let image = environment.services.image();
-    let preferences = environment.preferences.clone();
+    let cap_is_desktop = use_is_desktop();
+    let cap_native_image = use_native_image();
+    let cap_notifications = use_notification_bus();
+    let cap_preferences = use_preferences_service();
+    let is_desktop = cap_is_desktop;
+    let image = cap_native_image.clone();
+    let preferences = cap_preferences.clone();
     let state = use_reducer(|| ImageServerState::new(preferences.image_server_url()));
     let generation = use_mut_ref(|| 0u64);
 
@@ -69,8 +74,8 @@ pub fn image_server_settings() -> Html {
         })
     };
     let on_save = {
-        let notifications = environment.notifications.configuration.clone();
-        let preferences = environment.preferences.clone();
+        let notifications = cap_notifications.configuration.clone();
+        let preferences = cap_preferences.clone();
         let state = state.clone();
         Callback::from(move |_: MouseEvent| {
             match preferences.set_image_server_url(&state.url) {
@@ -83,8 +88,8 @@ pub fn image_server_settings() -> Html {
         })
     };
     let on_reset = {
-        let notifications = environment.notifications.configuration.clone();
-        let preferences = environment.preferences.clone();
+        let notifications = cap_notifications.configuration.clone();
+        let preferences = cap_preferences.clone();
         let generation = generation.clone();
         let state = state.clone();
         Callback::from(move |_: MouseEvent| {

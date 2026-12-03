@@ -1,3 +1,6 @@
-pub mod exclusion_hooks;
+mod exclusion_hooks;
 mod exclusions;
-pub mod page;
+mod page;
+
+pub(crate) use exclusion_hooks::{SavedExclusions, use_saved_exclusions};
+pub(crate) use page::ProfilePage;

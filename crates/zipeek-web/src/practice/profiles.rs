@@ -2,7 +2,7 @@ use zipeek_exercises::definition::definition as exercise_definition;
 
 use crate::practice::options::AnswerPolicy;
 use zipeek_exercises::definition::is_quick_exercise;
-use crate::word_sets::model::WordSetId;
+use crate::word_sets::WordSetId;
 
 use serde::{Deserialize, Serialize};
 use web_sys::Storage;

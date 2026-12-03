@@ -8,7 +8,6 @@ use gloo::timers::callback::Interval;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::app::hooks::use_app_environment;
 use crate::platform::image_generation;
 
 use zipeek_services::process::{ProcessService, ServiceStatus};

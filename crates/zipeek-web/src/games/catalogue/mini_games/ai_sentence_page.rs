@@ -1,6 +1,6 @@
 ﻿use crate::games::recording::use_game_recording;
+use crate::platform::ai::use_ai_runtime;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
-use crate::app::hooks::use_app_environment;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -129,7 +129,7 @@ pub fn sentence_page() -> Html {
         });
     }
     let on_start = {
-        let ai_client = use_app_environment().ai;
+        let ai_client = use_ai_runtime();
         let view = view.clone();
         let request = request.clone();
         let source = source.clone();

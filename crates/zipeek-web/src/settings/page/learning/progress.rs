@@ -1,17 +1,17 @@
+use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use zipeek_ui::config::{ConfigLayout, ConfigOptionGroup, ConfigSection, CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS};
 
-use crate::app::hooks::use_app_environment;
 use crate::settings::preferences::HanziAnimationSpeed;
 
 #[function_component(ProgressionSettings)]
 pub(super) fn progression_settings() -> Html {
-    let environment = use_app_environment();
-    let tolerance = use_state_eq(|| environment.preferences.matching_mistake_tolerance());
-    let speed = use_state_eq(|| environment.preferences.hanzi_animation_speed());
+    let cap_preferences = use_preferences_service();
+    let tolerance = use_state_eq(|| cap_preferences.matching_mistake_tolerance());
+    let speed = use_state_eq(|| cap_preferences.hanzi_animation_speed());
     let error = use_state(|| None::<String>);
     let set_tolerance = {
-        let preferences = environment.preferences.clone();
+        let preferences = cap_preferences.clone();
         let tolerance = tolerance.clone();
         let error = error.clone();
         Callback::from(move |value: u8| {
@@ -22,7 +22,7 @@ pub(super) fn progression_settings() -> Html {
         })
     };
     let set_speed = {
-        let preferences = environment.preferences.clone();
+        let preferences = cap_preferences.clone();
         let speed = speed.clone();
         let error = error.clone();
         Callback::from(move |value: HanziAnimationSpeed| {

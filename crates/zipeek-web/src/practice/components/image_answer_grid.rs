@@ -15,7 +15,7 @@ pub(crate) struct ImageAnswerGridProps {
 
 #[function_component(ImageAnswerGrid)]
 pub(crate) fn image_answer_grid(props: &ImageAnswerGridProps) -> Html {
-    let typography = crate::settings::hooks::use_preferences().read().exercise_typography();
+    let typography = crate::settings::use_preferences_service().read().exercise_typography();
     let grid_classes = classes!(
         "grid",
         "gap-2",

@@ -1,7 +1,7 @@
 use super::backup::MAX_IMPORT_BYTES;
 use super::backup::parse;
 
-use crate::word_sets::model::generate_id;
+use crate::word_sets::generate_id;
 
 use js_sys::{Array, Function, Object, Promise, Reflect};
 use wasm_bindgen::{JsCast, JsValue};

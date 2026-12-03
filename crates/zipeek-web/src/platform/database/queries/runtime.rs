@@ -3,7 +3,7 @@ use zipeek_db::wasm::DbError as WasmDbError;
 use serde::{Deserialize, de::DeserializeOwned};
 use web_sys::Document;
 use zipeek_db::wasm::{BaseBundle, DuckDb};
-use zipeek_services::{AppServices, database::DatabaseService};
+use zipeek_services::database::DatabaseService;
 
 use super::DbError;
 
@@ -44,13 +44,13 @@ enum DatabaseHandle {
 }
 
 impl Database {
-    pub async fn open(document: &Document, services: &AppServices) -> Result<Self, DbError> {
+    pub async fn open(document: &Document, native: &DatabaseService) -> Result<Self, DbError> {
         if backend::selected().map_err(|message| DbError::Operation {
             operation: "Selecting dictionary backend",
             message,
         })? == DatabaseBackend::Native
         {
-            let native = services.database();
+            let native = native.clone();
             let info = native.open().await.map_err(|message| DbError::Operation {
                 operation: "Opening native Tauri dictionary",
                 message: message.to_string(),

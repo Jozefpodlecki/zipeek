@@ -1,3 +1,4 @@
+use crate::platform::storage::use_local_storage;
 use super::lesson::{chinese_characters, example_reading};
 
 use super::progress::CourseProgressStore;
@@ -5,9 +6,8 @@ use super::workspace::CourseWorkspace;
 use super::{course_data::{pinyin_load_error, pinyin_loading, use_pinyin_lessons}, track_navigation::{CourseTrack, CourseTrackNavigation}};
 use crate::platform::database::queries::PinyinLesson;
 use std::rc::Rc;
-use crate::speech::components::listen_button::ListenButton;
-use crate::app::hooks::use_app_environment;
-use crate::app::routing::Route;
+use crate::speech::ListenButton;
+use crate::app::Route;
 use yew::prelude::*;
 use yew_router::prelude::*;
 
@@ -39,7 +39,7 @@ struct PinyinCourseContentProps {
 fn pinyin_course_content(props: &PinyinCourseContentProps) -> Html {
     let all_lessons = props.lessons.as_ref();
     let course_progress_store =
-        CourseProgressStore::new(use_app_environment().local_storage);
+        CourseProgressStore::new(use_local_storage());
     let selected = use_state(|| 0usize);
     let module_start = *selected * 2;
     let lessons = &all_lessons[module_start..module_start + 2];

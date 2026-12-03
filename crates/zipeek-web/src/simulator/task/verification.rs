@@ -8,7 +8,7 @@ use zipeek_pedagogy::learning::{LearningEvent,LearningEventKind,LearningItem};
 use zipeek_pedagogy::learning::assessment::ExerciseOutcome;
 use zipeek_services::database::DatabaseService;
 use zipeek_simulator::{CancellationToken,Scenario};
-use crate::statistics::learning_history;
+use crate::statistics::query_learning_history;
 use crate::simulator::engine::SimulatorCatalogue;
 use crate::simulator::engine::encode_practice_event;
 use crate::simulator::engine::encode_study_sets;
@@ -71,7 +71,7 @@ pub(super) async fn verify(scenario:&Scenario,catalogue:&SimulatorCatalogue,seed
         let mut after=None;let mut cached_id=String::new();let mut cached_rows=BTreeMap::<String,Value>::new();
         loop {
             if cancellation.is_cancelled(){return Err(RecordingVerificationError::Cancelled);}
-            let page=learning_history::query(database,document,LearningQuery::Audit {entity,after:after.clone()}).await.map_err(RecordingVerificationError::Read)?;
+            let page=query_learning_history(database,document,LearningQuery::Audit {entity,after:after.clone()}).await.map_err(RecordingVerificationError::Read)?;
             if page.is_empty(){break;}
             for value in page {
                 let row:StoredRecord=serde_json::from_value(value).map_err(|error|RecordingVerificationError::Read(error.to_string()))?;
@@ -118,14 +118,14 @@ pub(super) async fn verify(scenario:&Scenario,catalogue:&SimulatorCatalogue,seed
     for (domain,expected,actual) in [("hanzi",scenario.stage_counts,hanzi),("vocabulary",scenario.word_stage_counts,vocabulary)] {
         if expected!=actual{return Err(RecordingVerificationError::Recognition {domain:domain.into(),expected,actual});}
     }
-    let saved=learning_history::query(database,document,LearningQuery::Recognition {as_of_ms:scenario.latest.timestamp_millis()}).await.map_err(RecordingVerificationError::Read)?;
+    let saved=query_learning_history(database,document,LearningQuery::Recognition {as_of_ms:scenario.latest.timestamp_millis()}).await.map_err(RecordingVerificationError::Read)?;
     let mut projected=0;
     for (domain,expected) in [("hanzi",hanzi),("vocabulary",vocabulary)] {
         let mut actual=[0usize;7];
         for row in &saved {if row["domain"]==domain {let stage=row["stage"].as_u64().unwrap_or(0) as usize;let count=row["items"].as_u64().unwrap_or(0) as usize;if (1..=7).contains(&stage){actual[stage-1]+=count;projected+=count;}}}
         if expected!=actual{return Err(RecordingVerificationError::Recognition {domain:domain.into(),expected,actual});}
     }
-    let totals=learning_history::query(database,document,LearningQuery::Overview {period:Default::default()}).await.map_err(RecordingVerificationError::Read)?;
+    let totals=query_learning_history(database,document,LearningQuery::Overview {period:Default::default()}).await.map_err(RecordingVerificationError::Read)?;
     let totals=totals.first().ok_or_else(||RecordingVerificationError::Read("Stats did not return totals".into()))?;
     for (metric,expected) in [("sessions",scenario.sessions.len()-scenario.game_visits),("attempts",*counts.get(&AuditEntity::Attempts).unwrap_or(&0)),("assessed",expected_assessed),("correct",expected_correct),("games",scenario.game_visits),("study_sets",sets.len())] {
         let actual=totals[metric].as_u64().ok_or_else(||RecordingVerificationError::Read(format!("Missing Stats aggregate {metric}")))? as usize;

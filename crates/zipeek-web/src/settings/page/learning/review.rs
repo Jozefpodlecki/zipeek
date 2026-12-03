@@ -1,17 +1,19 @@
+use crate::shared::notifications::use_notification_bus;
+use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use zipeek_ui::config::{ConfigLayout, ConfigOptionGroup, ConfigSection, CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS};
 
-use crate::app::hooks::use_app_environment;
 use crate::settings::preferences::ReviewFocus;
 
 #[function_component(ReviewSettings)]
 pub(super) fn review_settings() -> Html {
-    let environment = use_app_environment();
-    let focus = use_state_eq(|| environment.preferences.read().review_focus);
+    let cap_notifications = use_notification_bus();
+    let cap_preferences = use_preferences_service();
+    let focus = use_state_eq(|| cap_preferences.read().review_focus);
     let error = use_state(|| None::<String>);
     let choose = {
-        let preferences = environment.preferences.clone();
-        let notifications = environment.notifications.configuration.clone();
+        let preferences = cap_preferences.clone();
+        let notifications = cap_notifications.configuration.clone();
         let focus = focus.clone();
         let error = error.clone();
         Callback::from(move |value: ReviewFocus| {

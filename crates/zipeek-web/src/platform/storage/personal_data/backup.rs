@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::error::PersonalDataError;
-use crate::word_sets::model as word_sets;
+use crate::word_sets;
 
 pub const FORMAT: &str = "zipeek-personal-backup";
 pub const VERSION: u8 = 1;

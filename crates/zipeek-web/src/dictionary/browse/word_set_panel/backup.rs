@@ -1,8 +1,8 @@
-use crate::word_sets::provider::WordSetsCommand;
-use crate::word_sets::hooks::use_word_sets;
-use crate::word_sets::state::WordSetsAction;
-use crate::word_sets::state::WordSetsFeedback;
-use crate::word_sets::model as word_sets;
+use crate::word_sets::WordSetsCommand;
+use crate::word_sets::use_word_sets;
+use crate::word_sets::WordSetsAction;
+use crate::word_sets::WordSetsFeedback;
+use crate::word_sets;
 use web_sys::HtmlTextAreaElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

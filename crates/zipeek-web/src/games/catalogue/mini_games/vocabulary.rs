@@ -1,6 +1,6 @@
 use wasm_bindgen_futures::spawn_local;
 
-use crate::app::query_params::use_query_params;
+use crate::app::use_query_params;
 use std::{
     cell::Cell,
     collections::{BTreeSet, HashMap},
@@ -11,9 +11,9 @@ use yew::prelude::*;
 use zipeek_core::{Word, WordId};
 
 use crate::platform::database::hooks::use_word_query_service;
-use crate::word_sets::hooks::use_word_sets;
+use crate::word_sets::use_word_sets;
 use crate::platform::database::queries::WordQueryService;
-use crate::word_sets::model::UserWordSet;
+use crate::word_sets::UserWordSet;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum GameSource {

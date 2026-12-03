@@ -1,4 +1,4 @@
-use crate::word_sets::state::WordSetsFeedback;
+use crate::word_sets::WordSetsFeedback;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]

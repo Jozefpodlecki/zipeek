@@ -1,10 +1,13 @@
+use crate::platform::ai::use_ai_runtime;
+use crate::platform::storage::use_local_storage;
+use crate::platform::service_hooks::use_native_image;
+use crate::settings::use_preferences_service;
 use futures::future::{AbortHandle, Abortable};
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::app::hooks::use_app_environment;
 use crate::practice::session_hooks::use_practice_session_store;
 use crate::platform::database::hooks::use_word_query_service;
 use crate::practice::generated as practice_generated;
@@ -21,13 +24,16 @@ pub(super) fn use_exercise_generation(
     session: UseReducerHandle<SessionState>,
     session_id: String,
 ) -> Rc<RefCell<u64>> {
-    let environment = use_app_environment();
+    let cap_ai = use_ai_runtime();
+    let cap_local_storage = use_local_storage();
+    let cap_native_image = use_native_image();
+    let cap_preferences = use_preferences_service();
     let word_queries = use_word_query_service();
-    let storage = environment.local_storage.clone();
-    let preferences = environment.preferences.clone();
+    let storage = cap_local_storage.clone();
+    let preferences = cap_preferences.clone();
     let store = use_practice_session_store();
-    let image = environment.services.image();
-    let ai_service = environment.ai.clone();
+    let image = cap_native_image.clone();
+    let ai_service = cap_ai.clone();
     let mounted = use_mut_ref(|| true);
     let active_session_id = use_mut_ref(|| session_id.clone());
     let generation_epoch = use_mut_ref(|| 0_u64);

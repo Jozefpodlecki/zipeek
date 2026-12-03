@@ -1,6 +1,8 @@
+use crate::settings::use_preferences_service;
+use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
-use crate::shared::ui::loader::Loader;
-use crate::app::stage_transition::StageEntrance;
+use crate::shared::ui::Loader;
+use crate::app::StageEntrance;
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::use_database_commands;
 use crate::platform::database::hooks::use_database_status;
@@ -18,10 +20,11 @@ pub struct DatabaseBoundaryProps {
 #[function_component(DatabaseBoundary)]
 pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
     let status = use_database_status();
-    let environment = crate::app::hooks::use_app_environment();
+    let cap_preferences = use_preferences_service();
+    let cap_word_sets = use_word_set_repository();
     {
-        let repository = environment.word_sets.clone();
-        let preferences = environment.preferences.clone();
+        let repository = cap_word_sets.clone();
+        let preferences = cap_preferences.clone();
         use_effect_with(matches!(&status, DatabaseStatus::Ready(_)), move |ready| {
             if *ready && preferences.recording_enabled().unwrap_or(false) {
                 spawn_local(async move {

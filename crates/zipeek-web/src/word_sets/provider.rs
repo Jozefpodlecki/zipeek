@@ -1,10 +1,11 @@
+use crate::shared::notifications::use_notification_bus;
+use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::dictionary::browse_controller::BrowseController;
-use crate::app::hooks::use_app_environment;
-use crate::dictionary::state::BrowseAction;
-use crate::dictionary::state::BrowseInput;
+use crate::dictionary::BrowseController;
+use crate::dictionary::BrowseAction;
+use crate::dictionary::BrowseInput;
 use crate::word_sets::state::WordSetsAction;
 use crate::word_sets::state::WordSetsFeedback;
 use crate::word_sets::state::WordSetsState;
@@ -39,8 +40,9 @@ pub(crate) struct WordSetsProviderProps {
 
 #[function_component(WordSetsProvider)]
 pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
-    let environment = use_app_environment();
-    let initial_storage = environment.word_sets.clone();
+    let cap_notifications = use_notification_bus();
+    let cap_word_sets = use_word_set_repository();
+    let initial_storage = cap_word_sets.clone();
     let state = use_reducer_eq(move || WordSetsState::loading(initial_storage.active_dictionary_set()));
     let busy = use_mut_ref(|| false);
     let revision = use_mut_ref(|| 0_u64);
@@ -52,7 +54,7 @@ pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
     let execute = {
         let state = state.clone();
         let browse = browse.clone();
-        let storage = environment.word_sets.clone();
+        let storage = cap_word_sets.clone();
         let busy = busy.clone();
         let revision = revision.clone();
         let mounted = mounted.clone();
@@ -181,7 +183,7 @@ pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
 
     let select = {
         let state = state.clone();
-        let storage = environment.word_sets.clone();
+        let storage = cap_word_sets.clone();
         Callback::from(move |id: Option<word_sets::WordSetId>| {
             if let Some(selected) = id.as_ref() {
                 if !state
@@ -203,7 +205,7 @@ pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
 
     let reload = {
         let state = state.clone();
-        let storage = environment.word_sets.clone();
+        let storage = cap_word_sets.clone();
         let busy = busy.clone();
         let revision = revision.clone();
         let mounted = mounted.clone();
@@ -234,7 +236,7 @@ pub(crate) fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
     };
     {
         let reload = reload.clone();
-        let notifications = environment.notifications.word_sets.clone();
+        let notifications = cap_notifications.word_sets.clone();
         let mounted = mounted.clone();
         use_effect_with((), move |_| {
             *mounted.borrow_mut() = true;

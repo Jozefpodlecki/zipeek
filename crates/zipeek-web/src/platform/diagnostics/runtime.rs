@@ -1,10 +1,11 @@
+use crate::platform::browser::use_browser_navigator;
+use crate::platform::storage::use_local_storage;
 use js_sys::{Function, Promise, Reflect};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::app::hooks::use_app_environment;
 
 #[derive(Clone, PartialEq)]
 struct RuntimeSnapshot {
@@ -78,13 +79,14 @@ pub(super) struct RuntimeDiagnosticsProps {
 
 #[function_component(RuntimeDiagnostics)]
 pub(super) fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
-    let environment = use_app_environment();
+    let cap_local_storage = use_local_storage();
+    let cap_navigator = use_browser_navigator();
     let snapshot = use_state(|| None::<RuntimeSnapshot>);
     let refresh = use_state(|| 0u64);
     {
         let snapshot = snapshot.clone();
-        let navigator = environment.navigator.clone();
-        let storage = environment.local_storage.clone();
+        let navigator = cap_navigator.clone();
+        let storage = cap_local_storage.clone();
         use_effect_with(*refresh, move |_| {
             snapshot.set(None);
             let active = std::rc::Rc::new(std::cell::Cell::new(true));

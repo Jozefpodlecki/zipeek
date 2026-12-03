@@ -1,4 +1,5 @@
 ﻿use zipeek_pedagogy::learning::LearningItem;
+use crate::platform::browser::use_browser_document;
 use super::drag::use_pointer_drag;
 
 use super::super::{character::builder_bank, progress::VocabularyRoundResult};
@@ -9,8 +10,7 @@ use super::{
     state::{BuilderPhase, BuilderState},
     timing::ClickSuppression,
 };
-use crate::app::hooks::use_app_environment;
-use crate::app::hooks::use_performance_clock;
+use crate::platform::performance_clock::use_performance_clock;
 use crate::practice::options::AnswerPolicy;
 use crate::practice::session_store::AssessmentCapability;
 use crate::practice::session_store::AssessmentEvidence;
@@ -39,7 +39,7 @@ pub(super) struct BuilderController {
 #[hook]
 pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
     let state = use_reducer(BuilderState::default);
-    let environment = use_app_environment();
+    let cap_document = use_browser_document();
     let dragged_tile = use_state(|| None::<usize>);
     let pointer_drag = use_mut_ref(|| None::<PointerDrag>);
     let suppress_click = use_mut_ref(ClickSuppression::default);
@@ -132,7 +132,7 @@ pub(super) fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
         })
     };
     use_pointer_drag(
-        &environment.document,
+        &cap_document,
         &state,
         &pointer_drag,
         &suppress_click,

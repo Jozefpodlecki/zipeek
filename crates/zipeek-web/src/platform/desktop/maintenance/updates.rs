@@ -1,3 +1,5 @@
+use crate::platform::browser::use_browser_navigator;
+use crate::platform::service_hooks::use_is_desktop;
 use std::collections::HashMap;
 
 use yew::prelude::*;
@@ -6,9 +8,8 @@ use yew_icons::{Icon, IconData};
 use yew_router::prelude::{use_navigator, use_route};
 use zipeek_services::maintenance::{MaintenanceAction, UpdatePhase, UpdateFailureStage, UpdateFailureKind};
 
-use crate::app::hooks::use_app_environment;
-use crate::app::routing::Route;
-use crate::shared::notifications::provider::NotificationService;
+use crate::app::Route;
+use crate::shared::notifications::NotificationService;
 use wasm_bindgen_futures::spawn_local;
 
 use super::{BUTTON, bytes, use_maintenance, progress::TransferProgress};
@@ -98,7 +99,8 @@ fn failure_summary(stage: Option<UpdateFailureStage>, kind: Option<UpdateFailure
 
 #[function_component(AppUpdateSettings)]
 pub(crate) fn app_update_settings() -> Html {
-    let environment = use_app_environment();
+    let cap_is_desktop = use_is_desktop();
+    let cap_navigator = use_browser_navigator();
     let maintenance = use_maintenance();
     let on_check = {
         let act = maintenance.act.clone();
@@ -113,13 +115,13 @@ pub(crate) fn app_update_settings() -> Html {
         Callback::from(move |_| act.emit(MaintenanceAction::InstallUpdate))
     };
     let notifications = use_context::<NotificationService>();
-    if !environment.is_desktop {
+    if !cap_is_desktop {
         return Html::default();
     }
     let state = &maintenance.state;
     let diagnostics = state.update.as_ref().and_then(|update| update.error.as_ref().map(|error| format!("Installed: {}\nServer: {}\nStage: {:?}\nCause: {:?}\nHTTP status: {:?}\nDetails: {}", update.current, update.server_origin.as_deref().unwrap_or("Unavailable"), update.failure_stage, update.failure_kind, update.http_status, error))).or_else(|| state.poll_error.clone()).or_else(|| state.action_error.clone());
     let on_copy = {
-        let clipboard = environment.navigator.clipboard();
+        let clipboard = cap_navigator.clipboard();
         let diagnostics = diagnostics.clone();
         Callback::from(move |_| {
             let Some(value) = diagnostics.clone() else { return; };

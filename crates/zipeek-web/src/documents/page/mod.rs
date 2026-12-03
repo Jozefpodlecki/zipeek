@@ -10,7 +10,7 @@ use yew::prelude::*;
 use yew_router::prelude::*;
 use zipeek_docs::{DocumentEntry, DocumentHeading};
 
-use crate::app::routing::Route;
+use crate::app::Route;
 use components::{DocsArticle, DocsExplorer, DocsTableOfContents};
 use explorer_state::{ExplorerAction, ExplorerState};
 use hooks::{LoadState, use_index};

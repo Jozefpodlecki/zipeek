@@ -1,16 +1,16 @@
-use crate::app::hooks::use_app_environment;
+use crate::settings::use_preferences_service;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
 #[function_component(PracticeSettings)]
 pub(crate) fn practice_settings() -> Html {
-    let environment = use_app_environment();
-    let preferences = environment.preferences.clone();
+    let cap_preferences = use_preferences_service();
+    let preferences = cap_preferences.clone();
     let matching_autoplay =
         use_state(move || preferences.matching_autoplay_enabled());
     let on_matching_autoplay = {
         let matching_autoplay = matching_autoplay.clone();
-        let preferences = environment.preferences.clone();
+        let preferences = cap_preferences.clone();
         Callback::from(move |event: Event| {
             let selected = event.target_unchecked_into::<HtmlInputElement>().checked();
             match preferences.set_matching_autoplay(selected) {

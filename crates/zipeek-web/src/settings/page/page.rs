@@ -1,23 +1,23 @@
+use crate::platform::service_hooks::use_is_desktop;
 use crate::platform::desktop::maintenance::AppUpdateSettings;
 use crate::platform::desktop::maintenance::ModelDownloads;
-use crate::app::routing::Route;
-use crate::app::stage_transition::StageEntrance;
+use crate::app::Route;
+use crate::app::StageEntrance;
 use zipeek_services::maintenance::ModelSlot;
 
 use super::{
     ai, appearance, characters, exercises, image_server, learning, navigation,
     navigation::SettingsNavigation, practice, reset, services, speech,
 };
-use crate::app::hooks::use_app_environment;
-use crate::app::query_params::use_query_params;
-use crate::app::hooks::use_required_navigator;
+use crate::app::use_query_params;
+use crate::app::use_required_navigator;
 use std::collections::HashMap;
 use yew::prelude::*;
 
 #[function_component(SettingsPage)]
 pub fn settings_page() -> Html {
-    let environment = use_app_environment();
-    let is_desktop = environment.is_desktop;
+    let cap_is_desktop = use_is_desktop();
+    let is_desktop = cap_is_desktop;
     let params = use_query_params();
     let navigator = use_required_navigator();
     let section = params

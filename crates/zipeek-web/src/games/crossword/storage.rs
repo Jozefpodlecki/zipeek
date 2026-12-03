@@ -1,11 +1,11 @@
 use super::rotation::{CrosswordRotation, HISTORY_KEY};
-use crate::app::environment::AppEnvironment;
+use web_sys::{Storage, Window};
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::crossword::{Crossword, CrosswordWord, Placement};
 use zipeek_exercises::practice_draft::HskBand;
 
-pub(super) fn load_rotation(environment: &AppEnvironment) -> CrosswordRotation {
-    match environment.local_storage.get_item(HISTORY_KEY) {
+pub(super) fn load_rotation(storage: &Storage) -> CrosswordRotation {
+    match storage.get_item(HISTORY_KEY) {
         Ok(Some(raw)) if raw.len() > 65_536 => {
             log::warn!("Crossword rotation history exceeds the permitted size");
             CrosswordRotation::default()
@@ -25,17 +25,17 @@ pub(super) fn load_rotation(environment: &AppEnvironment) -> CrosswordRotation {
     }
 }
 
-pub(super) fn record_rotation(environment: &AppEnvironment, session_id: &str, game: &Crossword) {
+pub(super) fn record_rotation(storage: &Storage, session_id: &str, game: &Crossword) {
     if !valid_session_id(session_id) {
         return;
     }
-    let mut history = load_rotation(environment);
+    let mut history = load_rotation(storage);
     if !history.record(session_id, game) {
         return;
     }
     match serde_json::to_string(&history) {
         Ok(raw) => {
-            if let Err(error) = environment.local_storage.set_item(HISTORY_KEY, &raw) {
+            if let Err(error) = storage.set_item(HISTORY_KEY, &raw) {
                 log::warn!("Crossword rotation history could not be saved: {error:?}");
             }
         }
@@ -81,12 +81,12 @@ fn key(session_id: &str) -> String {
 }
 
 pub(super) fn save(
-    environment: &AppEnvironment,
+    storage: &Storage,
     session_id: &str,
     game: &Crossword,
     bands: &[HskBand],
 ) {
-    let storage = &environment.local_storage;
+    
     let snapshot = SavedGame {
         version: STORAGE_VERSION,
         seed: game.seed(),
@@ -126,11 +126,10 @@ pub(super) fn save(
 }
 
 pub(super) fn load(
-    environment: &AppEnvironment,
+    storage: &Storage,
     session_id: &str,
 ) -> Option<(Crossword, Vec<HskBand>)> {
-    let raw = environment
-        .local_storage
+    let raw = storage
         .get_item(&key(session_id))
         .ok()??;
     let saved: SavedGame = serde_json::from_str(&raw).ok()?;
@@ -230,12 +229,12 @@ pub(super) fn new_session_id() -> String {
     )
 }
 
-pub(super) fn update_url(environment: &AppEnvironment, session_id: &str) {
+pub(super) fn update_url(window: &Window, session_id: &str) {
     if !valid_session_id(session_id) {
         return;
     }
     let hash = format!("/games/crosswords?session_id={session_id}");
-    if let Err(error) = environment.window.location().set_hash(&hash) {
+    if let Err(error) = window.location().set_hash(&hash) {
         log::warn!("Could not update crossword session URL: {error:?}");
     }
 }

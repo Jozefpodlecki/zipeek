@@ -4,7 +4,7 @@ use js_sys::Object;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
 use std::fmt::Debug;
-use crate::shared::notifications::service::Notifications;
+use crate::shared::notifications::Notifications;
 
 use super::codec::decode_stored_session;
 use super::inventory::{

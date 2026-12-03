@@ -1,7 +1,7 @@
-use crate::app::hooks::use_app_environment;
-use crate::app::hooks::use_performance_clock;
-use crate::app::stage_transition::StageAnimator;
-use crate::app::stage_transition::StageAnimation;
+use crate::platform::browser::use_browser_window;
+use crate::platform::performance_clock::use_performance_clock;
+use crate::app::StageAnimator;
+use crate::app::StageAnimation;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
@@ -12,12 +12,12 @@ pub(super) struct BrowseFadeProps {
 
 #[function_component(BrowseFade)]
 pub(super) fn browse_fade(props: &BrowseFadeProps) -> Html {
-    let environment = use_app_environment();
+    let cap_window = use_browser_window();
     let clock = use_performance_clock();
     let region = use_node_ref();
     {
         let region = region.clone();
-        let window = environment.window.clone();
+        let window = cap_window.clone();
         use_effect_with(props.generation, move |generation| {
             let handle = (*generation != 0).then(|| {
                 StageAnimator::new(clock, region, window).play(StageAnimation::Entrance, 0.15, None, None)

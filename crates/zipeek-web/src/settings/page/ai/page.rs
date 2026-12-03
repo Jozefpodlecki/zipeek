@@ -1,8 +1,8 @@
+use crate::platform::service_hooks::use_is_desktop;
 use super::diagnostics::status;
 use super::diagnostics::trace;
 
 use super::{controller::use_ai_settings_controller, state::AiProvider};
-use crate::app::hooks::use_app_environment;
 use crate::platform::desktop::maintenance::ModelDownloads;
 use zipeek_services::maintenance::ModelSlot;
 
@@ -15,9 +15,9 @@ use yew_icons::{Icon, IconData};
 pub(crate) fn ai_translation_settings() -> Html {
     let controller = use_ai_settings_controller();
     let tab = use_state(|| AiSettingsTab::Provider);
-    let environment = use_app_environment();
+    let cap_is_desktop = use_is_desktop();
     let state = &controller.state;
-    let local = state.provider() == AiProvider::Local && environment.is_desktop;
+    let local = state.provider() == AiProvider::Local && cap_is_desktop;
     let provider_card = "flex min-h-20 flex-col items-start gap-2 rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
     let field = "min-h-11 w-full rounded-lg border border-line bg-raised px-3 text-sm font-normal text-ink focus-visible:outline-2 focus-visible:outline-accent";
     let action = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm font-medium transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50";
@@ -33,7 +33,7 @@ pub(crate) fn ai_translation_settings() -> Html {
                 </div>
             </div>
             <nav class="mt-4 flex flex-wrap gap-1 border-b border-line pb-2" aria-label="Language AI sections">
-                {for [(AiSettingsTab::Provider, "Provider", IconData::LUCIDE_SERVER), (AiSettingsTab::Models, "Models", IconData::LUCIDE_FILE_BOX), (AiSettingsTab::Diagnostics, "Diagnostics", IconData::LUCIDE_INFO)].into_iter().filter(|(value, _, _)| *value != AiSettingsTab::Models || environment.is_desktop).map(|(value, label, icon)| {
+                {for [(AiSettingsTab::Provider, "Provider", IconData::LUCIDE_SERVER), (AiSettingsTab::Models, "Models", IconData::LUCIDE_FILE_BOX), (AiSettingsTab::Diagnostics, "Diagnostics", IconData::LUCIDE_INFO)].into_iter().filter(|(value, _, _)| *value != AiSettingsTab::Models || cap_is_desktop).map(|(value, label, icon)| {
                     let tab = tab.clone();
                     let active = *tab == value;
                     let onclick = Callback::from(move |_| tab.set(value));
@@ -45,7 +45,7 @@ pub(crate) fn ai_translation_settings() -> Html {
             }
             if *tab == AiSettingsTab::Provider {
             <div class="mt-4 grid gap-3 sm:grid-cols-2" role="group" aria-label="AI provider">
-                if environment.is_desktop {
+                if cap_is_desktop {
                     <button type="button" onclick={controller.on_local.clone()} data-ai-provider="local"
                         aria-pressed={local.to_string()}
                         class={classes!(provider_card, if local {"border-brand-action bg-brand-action/10 text-ink"} else {"border-line bg-raised/50 text-ink hover:border-brand-action/50 hover:bg-raised"})}>

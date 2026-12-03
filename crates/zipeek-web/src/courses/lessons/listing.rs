@@ -2,8 +2,8 @@ use super::{
     mosaic::CourseMosaic,
     track_navigation::{CourseTrack, CourseTrackNavigation},
 };
-use crate::app::routing::GameId;
-use crate::app::routing::Route;
+use crate::app::GameId;
+use crate::app::Route;
 use yew::prelude::*;
 use yew_router::prelude::*;
 

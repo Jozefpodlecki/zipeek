@@ -1,3 +1,4 @@
+use crate::platform::storage::use_local_storage;
 use wasm_bindgen_futures::spawn_local;
 
 mod state;
@@ -5,7 +6,6 @@ mod state;
 use gloo::timers::callback::Timeout;
 use std::{cell::Cell, rc::Rc};
 
-use crate::app::hooks::use_app_environment;
 use crate::platform::database::hooks::use_word_query_service;
 use crate::profile::exclusions;
 use web_sys::{HtmlInputElement, KeyboardEvent};
@@ -17,9 +17,9 @@ use self::state::{Action, ExcludedWordsState, ListState, QueryState};
 
 #[function_component(ExcludedWords)]
 pub(super) fn excluded_words() -> Html {
-    let environment = use_app_environment();
+    let cap_local_storage = use_local_storage();
     let words = use_word_query_service();
-    let storage = environment.local_storage.clone();
+    let storage = cap_local_storage.clone();
     let state = use_reducer_eq(move || ExcludedWordsState::new(exclusions::read_saved(&storage)));
 
     {
@@ -70,7 +70,7 @@ pub(super) fn excluded_words() -> Html {
 
     let save = {
         let state = state.clone();
-        let storage = environment.local_storage.clone();
+        let storage = cap_local_storage.clone();
         Callback::from(move |(id, include): (WordId, bool)| {
             let mut ids = state.ids.clone();
             if include {

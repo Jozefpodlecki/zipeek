@@ -1,6 +1,6 @@
 use yew::prelude::*;
-use crate::word_sets::model::UserWordSet;
-use crate::word_sets::model::WordSetId;
+use crate::word_sets::UserWordSet;
+use crate::word_sets::WordSetId;
 use super::{state, word_set_picker::WordSetPicker};
 
 #[derive(Properties, PartialEq)]

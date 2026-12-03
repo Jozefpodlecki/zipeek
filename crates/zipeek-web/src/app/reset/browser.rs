@@ -1,6 +1,5 @@
-use js_sys::{Array, Function, Object, Promise, Reflect};
-use wasm_bindgen::{JsCast, JsValue, prelude::wasm_bindgen};
-use wasm_bindgen_futures::JsFuture;
+use crate::platform::browser::{await_js, js_call, js_options, js_property};
+use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
 use web_sys::{Navigator, Storage, Window};
 
 use super::policy::{owns_private_entry, owns_storage_key};
@@ -22,47 +21,20 @@ unsafe extern "C" {
     pub async fn acquire_storage_session() -> Result<JsValue, JsValue>;
 }
 
-pub fn property(target: &JsValue, key: &str) -> Result<JsValue, String> {
-    Reflect::get(target, &JsValue::from_str(key)).map_err(message)
-}
-
-pub fn call(target: &JsValue, name: &str, values: &[JsValue]) -> Result<JsValue, String> {
-    let function = property(target, name)?
-        .dyn_into::<Function>()
-        .map_err(|_| format!("Browser storage does not support {name}"))?;
-    let args = Array::new();
-    for value in values {
-        args.push(value);
-    }
-    function.apply(target, &args).map_err(message)
-}
-
-pub async fn wait(value: JsValue) -> Result<JsValue, String> {
-    JsFuture::from(Promise::resolve(&value))
-        .await
-        .map_err(message)
-}
-
-pub fn options(key: &str, value: &JsValue) -> Result<JsValue, String> {
-    let options = Object::new();
-    Reflect::set(&options, &JsValue::from_str(key), value).map_err(message)?;
-    Ok(options.into())
-}
-
 pub async fn private_directory(navigator: &Navigator) -> Result<JsValue, String> {
-    let storage = property(navigator.as_ref(), "storage")?;
-    wait(call(&storage, "getDirectory", &[])?).await
+    let storage = js_property(navigator.as_ref(), "storage")?;
+    await_js(js_call(&storage, "getDirectory", &[])?).await
 }
 
 async fn owned_private_entries(directory: &JsValue) -> Result<Vec<String>, String> {
-    let iterator = call(directory, "keys", &[])?;
+    let iterator = js_call(directory, "keys", &[])?;
     let mut names = Vec::new();
     loop {
-        let next = wait(call(&iterator, "next", &[])?).await?;
-        if property(&next, "done")?.as_bool() == Some(true) {
+        let next = await_js(js_call(&iterator, "next", &[])?).await?;
+        if js_property(&next, "done")?.as_bool() == Some(true) {
             return Ok(names);
         }
-        let name = property(&next, "value")?
+        let name = js_property(&next, "value")?
             .as_string()
             .ok_or("Invalid private storage entry")?;
         if owns_private_entry(&name) {
@@ -73,12 +45,12 @@ async fn owned_private_entries(directory: &JsValue) -> Result<Vec<String>, Strin
 
 pub async fn clear_private_data(directory: &JsValue) -> Result<(), String> {
     for name in owned_private_entries(directory).await? {
-        wait(call(
+        await_js(js_call(
             directory,
             "removeEntry",
             &[
                 JsValue::from_str(&name),
-                options("recursive", &JsValue::TRUE)?,
+                js_options("recursive", &JsValue::TRUE)?,
             ],
         )?)
         .await?;

@@ -1,3 +1,6 @@
+use crate::platform::browser::use_browser_document;
+use crate::platform::service_hooks::use_native_database;
+use crate::shared::notifications::use_notification_bus;
 use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
@@ -5,14 +8,15 @@ use yew::prelude::*;
 
 use super::repository;
 use super::CharacterStudySet;
-use crate::simulator::task::SimulatorTaskContext;
+use crate::simulator::SimulatorTaskContext;
 use crate::platform::database::context::DatabaseStatus;
-use crate::app::hooks::use_app_environment;
 use crate::platform::database::hooks::use_database_status;
 
 #[hook]
 pub fn use_character_study_sets() -> UseStateHandle<Option<Result<Vec<CharacterStudySet>, String>>> {
-    let environment = use_app_environment();
+    let cap_document = use_browser_document();
+    let cap_native_database = use_native_database();
+    let cap_notifications = use_notification_bus();
     let database_status = use_database_status();
     let phase = use_context::<SimulatorTaskContext>().map(|context| context.state.phase);
     let state = use_state(|| None);
@@ -20,7 +24,7 @@ pub fn use_character_study_sets() -> UseStateHandle<Option<Result<Vec<CharacterS
 
     {
         let revision = revision.clone();
-        let notifications = environment.notifications.learning.clone();
+        let notifications = cap_notifications.learning.clone();
         use_effect_with((), move |_| {
             let subscription = notifications.subscribe(move || {
                 revision.set(revision.wrapping_add(1));
@@ -31,8 +35,8 @@ pub fn use_character_study_sets() -> UseStateHandle<Option<Result<Vec<CharacterS
 
     {
         let state = state.clone();
-        let database = environment.services.database();
-        let document = environment.document.clone();
+        let database = cap_native_database.clone();
+        let document = cap_document.clone();
         use_effect_with((database_status, phase, *revision), move |(status, _, _)| {
             let alive = Rc::new(Cell::new(true));
             match status {

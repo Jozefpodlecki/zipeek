@@ -1,4 +1,6 @@
 ﻿use crate::games::recording::use_game_recording;
+use crate::platform::storage::use_local_storage;
+use crate::speech::use_speech_service;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use chrono::Utc;
 
@@ -15,7 +17,6 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::time_weaver::{DateQuestionKind, TimeWeaver};
 
-use crate::app::hooks::use_app_environment;
 use options_model::{GameOptions, TileSize};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -210,9 +211,10 @@ fn time_weaver_answer_tile(props: &TimeWeaverAnswerTileProps) -> Html {
 
 #[function_component(TimeWeaverPage)]
 pub fn time_weaver_page() -> Html {
-    let environment = use_app_environment();
+    let cap_local_storage = use_local_storage();
+    let cap_speech = use_speech_service();
     let options = {
-        let storage = environment.local_storage.clone();
+        let storage = cap_local_storage.clone();
         use_state(move || GameOptions::load(&storage))
     };
     let started = use_state(|| false);
@@ -258,7 +260,7 @@ pub fn time_weaver_page() -> Html {
         };
         let on_pinyin = {
             let options = options.clone();
-            let storage = environment.local_storage.clone();
+            let storage = cap_local_storage.clone();
             Callback::from(move |_: MouseEvent| {
                 let next = GameOptions {
                     show_pinyin: !options.show_pinyin,
@@ -270,7 +272,7 @@ pub fn time_weaver_page() -> Html {
         };
         let on_audio = {
             let options = options.clone();
-            let storage = environment.local_storage.clone();
+            let storage = cap_local_storage.clone();
             Callback::from(move |_: MouseEvent| {
                 let next = GameOptions {
                     audio_on_click: !options.audio_on_click,
@@ -282,7 +284,7 @@ pub fn time_weaver_page() -> Html {
         };
         let on_count = {
             let options = options.clone();
-            let storage = environment.local_storage.clone();
+            let storage = cap_local_storage.clone();
             Callback::from(move |count: usize| {
                 let next = GameOptions {
                     question_count: count,
@@ -294,7 +296,7 @@ pub fn time_weaver_page() -> Html {
         };
         let on_size = {
             let options = options.clone();
-            let storage = environment.local_storage.clone();
+            let storage = cap_local_storage.clone();
             Callback::from(move |size: TileSize| {
                 let next = GameOptions {
                     tile_size: size,
@@ -378,7 +380,7 @@ pub fn time_weaver_page() -> Html {
     }
 
     let speak = {
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         let audio_error = audio_error.clone();
         Callback::from(move |hanzi: String| {
             if let Err(error) = speech.speak_mandarin(&hanzi) {

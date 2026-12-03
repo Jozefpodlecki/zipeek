@@ -3,6 +3,7 @@ mod answer_actions;
 mod prompt;
 mod state;
 
+use crate::speech::use_speech_service;
 use state::{TranslationAction, TranslationState};
 use actions::use_translation_evaluation;
 use answer_actions::AnswerActions;
@@ -13,11 +14,10 @@ use super::super::{
     instruction::InstructionIcon,
     surface::ExerciseSurface,
 };
-use crate::translation::components::sentence_word_bank::SentenceWordBank;
-use crate::app::hooks::use_app_environment;
-use crate::translation::components::sentence_word_bank::BoundaryWordHints;
-use crate::translation::components::sentence_word_bank::WordBankPresentation;
-use crate::translation::instance::canonical_tile_positions;
+use crate::translation::SentenceWordBank;
+use crate::translation::BoundaryWordHints;
+use crate::translation::WordBankPresentation;
+use crate::translation::canonical_tile_positions;
 use zipeek_core::sentence_tiles::{TileMove, is_complete};
 use yew::prelude::*;
 use zipeek_ai_protocol::Sentence;
@@ -35,10 +35,10 @@ pub(super) struct TranslationPracticeProps {
 #[function_component(TranslationPractice)]
 pub(super) fn translation_practice(props: &TranslationPracticeProps) -> Html {
     let state = use_reducer(TranslationState::default);
-    let environment = use_app_environment();
+    let cap_speech = use_speech_service();
     let audio_error = use_state(|| None::<String>);
     let on_play_audio = {
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         let chinese = props.sentence.chinese.clone();
         let audio_error = audio_error.clone();
         Callback::from(move |_: MouseEvent| {

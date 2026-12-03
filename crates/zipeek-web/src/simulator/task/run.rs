@@ -7,7 +7,7 @@ use web_sys::Document;
 use zipeek_services::database::DatabaseService;
 
 use crate::platform::database::queries::WordQueryService;
-use crate::statistics::learning_history;
+use crate::statistics::{commit_learning_event, erase_learning_history};
 use crate::simulator::engine::AdvanceOptions;
 use crate::simulator::engine::CancellationToken;
 use crate::simulator::engine::RecordingAudit;
@@ -48,7 +48,7 @@ pub(super) async fn execute(
         "Clearing previous learning history".to_owned(),
     );
     controller.storage(StoragePhase::Replacing);
-    learning_history::erase(database, document)
+    erase_learning_history(database, document)
         .await
         .map_err(SimulatorTaskError::LearningHistory)?;
     controller.storage(StoragePhase::Recording);
@@ -157,7 +157,7 @@ async fn record(
             .map_err(SimulatorTaskError::LearningHistory)?;
     for set in sets {
         cancellation.ensure_not_cancelled()?;
-        learning_history::commit(database, document, &set.session_id, &set.evidence)
+        commit_learning_event(database, document, &set.session_id, &set.evidence)
             .await
             .map_err(SimulatorTaskError::LearningHistory)?;
         audit.study_set_records += 1;

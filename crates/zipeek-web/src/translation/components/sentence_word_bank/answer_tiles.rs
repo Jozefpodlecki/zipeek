@@ -1,3 +1,4 @@
+use crate::settings::use_preferences_service;
 use web_sys::{DragEvent, KeyboardEvent};
 use yew::prelude::*;
 
@@ -24,8 +25,8 @@ pub(super) struct AnswerTilesProps {
 #[function_component(AnswerTiles)]
 pub(super) fn answer_tiles(props: &AnswerTilesProps) -> Html {
     let dragging = props.dragging.clone();
-    let environment = crate::app::hooks::use_app_environment();
-    let size_class = if props.exercise_sizing && props.target_language == "zh" { environment.preferences.read().exercise_typography().tile() } else { classes!("text-base") };
+    let cap_preferences = use_preferences_service();
+    let size_class = if props.exercise_sizing && props.target_language == "zh" { cap_preferences.read().exercise_typography().tile() } else { classes!("text-base") };
     let on_drop_answer = {
         let dragging = dragging.clone();
         let selected = props.selected.clone();

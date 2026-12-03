@@ -1,12 +1,17 @@
-use crate::shared::ui::confirmation_dialog::ConfirmationDialog;
+use crate::platform::browser::{use_browser_document, use_browser_window};
+use crate::platform::storage::use_local_storage;
+use crate::platform::service_hooks::use_native_database;
+use crate::shared::notifications::use_notification_bus;
+use crate::practice::use_practice_session_store;
+use crate::word_sets::use_word_set_repository;
+use crate::shared::ui::ConfirmationDialog;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::simulator::task::SimulatorTaskContext;
-use crate::simulator::task::TaskPhase;
-use crate::app::hooks::use_app_environment;
-use crate::statistics::learning_history;
+use crate::simulator::SimulatorTaskContext;
+use crate::simulator::TaskPhase;
+use crate::statistics::wipe_learning_progress;
 use crate::platform::storage::personal_data::download_learning_database;
 
 const ACTION_CLASS: &str = "grid size-9 shrink-0 place-items-center rounded-lg border border-line text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
@@ -19,7 +24,13 @@ enum Operation {
 
 #[function_component(PersonalLearningHistoryPanel)]
 pub(super) fn personal_learning_history_panel() -> Html {
-    let environment = use_app_environment();
+    let cap_document = use_browser_document();
+    let cap_local_storage = use_local_storage();
+    let cap_native_database = use_native_database();
+    let cap_notifications = use_notification_bus();
+    let cap_practice_sessions = use_practice_session_store();
+    let cap_window = use_browser_window();
+    let cap_word_sets = use_word_set_repository();
     let simulator = use_context::<SimulatorTaskContext>();
     let simulator_busy = simulator.is_some_and(|context| matches!(context.state.phase, TaskPhase::Running | TaskPhase::Stopping));
     let confirm_wipe = use_state(|| false);
@@ -41,7 +52,13 @@ pub(super) fn personal_learning_history_panel() -> Html {
             *in_flight.borrow_mut() = true;
             busy.set(Some(operation));
             feedback.set(None);
-            let environment = environment.clone();
+            let document = cap_document.clone();
+            let window = cap_window.clone();
+            let storage = cap_local_storage.clone();
+            let sessions = cap_practice_sessions.clone();
+            let notifications = cap_notifications.learning.clone();
+            let database = cap_native_database.clone();
+            let word_sets = cap_word_sets.clone();
             let busy = busy.clone();
             let feedback = feedback.clone();
             let in_flight = in_flight.clone();
@@ -49,11 +66,11 @@ pub(super) fn personal_learning_history_panel() -> Html {
             spawn_local(async move {
                 let result = match operation {
                     Operation::Export => {
-                        learning_history::export_database(&environment).await
-                            .and_then(|bytes| download_learning_database(&environment.document, &bytes).map_err(|error| error.to_string()))
+                        word_sets.export_database().await
+                            .and_then(|bytes| download_learning_database(&document, &bytes).map_err(|error| error.to_string()))
                             .map(|()| "Learning database download requested.".to_owned())
                     }
-                    Operation::Wipe => learning_history::wipe_progress(&environment).await
+                    Operation::Wipe => wipe_learning_progress(&database, &document, &window, &storage, &sessions, &notifications).await
                         .map(|()| "Learning progress cleared. Personal collections and settings were kept.".to_owned()),
                 };
                 *in_flight.borrow_mut() = false;

@@ -1,6 +1,6 @@
 use super::loading::{ExplorerLoading, LoadingPhase};
 use super::state::RegionLoad;
-use crate::speech::components::listen_button::ListenButton;
+use crate::speech::ListenButton;
 use yew::prelude::*;
 
 pub const PAGE_SIZE: usize = 4;

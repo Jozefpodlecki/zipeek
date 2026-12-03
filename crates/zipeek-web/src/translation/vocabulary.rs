@@ -1,14 +1,14 @@
-use crate::word_sets::repository::WordSetRepository;
+use crate::word_sets::WordSetRepository;
 
-use crate::word_sets::model::WordSetId;
+use crate::word_sets::WordSetId;
 use std::collections::BTreeSet;
 
 use zipeek_ai_protocol::{SentenceVocabulary, starter_set};
 use zipeek_core::{Hsk3Level, HskLevel, HskSystem, WordId};
 
 use crate::platform::database::queries::WordQueryService;
-use crate::practice::filter_source as practice_filter_source;
-use crate::word_sets::model as word_sets;
+use crate::practice::decode_vocabulary_filter;
+use crate::word_sets;
 use zipeek_exercises::practice_draft::DictionaryFilters;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -21,7 +21,7 @@ enum VocabularySource {
 
 fn parse_source(value: &str) -> Result<VocabularySource, String> {
     if value.starts_with("filters:") {
-        return practice_filter_source::decode(value).map(VocabularySource::Filters);
+        return decode_vocabulary_filter(value).map(VocabularySource::Filters);
     }
     if let Some(id) = value.strip_prefix("starter:") {
         return starter_set(id)

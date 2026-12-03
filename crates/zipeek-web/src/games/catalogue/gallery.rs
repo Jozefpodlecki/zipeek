@@ -2,8 +2,8 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
-use crate::app::routing::GameId;
-use crate::app::routing::Route;
+use crate::app::GameId;
+use crate::app::Route;
 
 const PAGE_CAPACITY: usize = 9;
 const CARD_CLASS: &str = "group relative flex min-h-28 flex-col gap-3 rounded-2xl border border-line bg-surface p-4 text-ink no-underline transition-colors hover:border-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action";

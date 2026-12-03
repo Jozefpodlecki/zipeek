@@ -1,4 +1,4 @@
-use crate::app::hooks::use_app_environment;
+use crate::shared::notifications::use_notification_bus;
 use zipeek_services::process::ServiceStatus;
 
 use std::{cell::Cell, rc::Rc};
@@ -52,7 +52,7 @@ pub(super) fn use_ai_readiness(
     handle: ServiceHandle,
     ai_client: AiRuntime,
 ) -> AiReadiness {
-    let environment = use_app_environment();
+    let cap_notifications = use_notification_bus();
     let config = ai_client.configuration();
     let revision = use_state_eq(|| 0_u64);
     {
@@ -95,7 +95,7 @@ pub(super) fn use_ai_readiness(
             {
                 let key = key.clone();
                 let active = active.clone();
-                let notifications = environment.notifications.configuration.clone();
+                let notifications = cap_notifications.configuration.clone();
                 spawn_local(async move {
                     let outcome = Abortable::new(
                         async {

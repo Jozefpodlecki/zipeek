@@ -3,15 +3,15 @@ pub(crate) use backup::WordSetsBackupPage;
 mod feedback;
 mod manager;
 use self::{feedback::WordSetMessages, manager::WordSetManager};
-use crate::app::hooks::use_required_navigator;
-use crate::word_sets::hooks::use_word_sets;
-use crate::app::routing::Route;
+use crate::app::use_required_navigator;
+use crate::word_sets::use_word_sets;
+use crate::app::Route;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::word_sets::provider::WordSetsCommand;
-use crate::word_sets::model as word_sets;
+use crate::word_sets::WordSetsCommand;
+use crate::word_sets;
 
 #[function_component(WordSetPanel)]
 pub(crate) fn word_set_panel() -> Html {

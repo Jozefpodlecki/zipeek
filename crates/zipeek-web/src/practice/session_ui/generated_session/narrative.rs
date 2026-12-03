@@ -7,7 +7,7 @@ use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::ai_narrative::{ConversationPractice, ReadingComprehension, StoryBuilder, StoryPinyinVisibility};
-use crate::settings::preferences::ExerciseTypography;
+use crate::settings::ExerciseTypography;
 
 #[derive(Properties, PartialEq)]
 struct NarrativeLineProps {
@@ -38,7 +38,7 @@ pub(super) struct StoryProps {
 
 #[function_component(StoryPractice)]
 pub(super) fn story_practice(props: &StoryProps) -> Html {
-    let typography = crate::settings::hooks::use_preferences().read().exercise_typography();
+    let typography = crate::settings::use_preferences_service().read().exercise_typography();
     let selected = use_state(|| vec![None::<usize>; props.content.gaps.len()]);
     let reviewed = use_state(|| None::<bool>);
     let answered = reviewed.is_some();
@@ -130,7 +130,7 @@ pub(super) struct ReadingProps {
 
 #[function_component(ReadingPractice)]
 pub(super) fn reading_practice(props: &ReadingProps) -> Html {
-    let typography = crate::settings::hooks::use_preferences().read().exercise_typography();
+    let typography = crate::settings::use_preferences_service().read().exercise_typography();
     let selected = use_state(|| None::<u8>);
     let on_check = {
         let selected = selected.clone();
@@ -220,7 +220,7 @@ pub(super) struct ConversationProps {
 
 #[function_component(ConversationPracticeView)]
 pub(super) fn conversation_practice(props: &ConversationProps) -> Html {
-    let typography = crate::settings::hooks::use_preferences().read().exercise_typography();
+    let typography = crate::settings::use_preferences_service().read().exercise_typography();
     let state = use_reducer_eq(ConversationState::default);
     let Some(turn) = props.content.turns.get(state.turn_index) else {
         return html! {};

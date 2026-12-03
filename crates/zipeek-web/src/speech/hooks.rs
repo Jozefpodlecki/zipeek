@@ -1,4 +1,4 @@
-use crate::app::hooks::use_app_environment;
+use crate::platform::service_hooks::use_is_desktop;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -50,7 +50,7 @@ fn use_local_speech_capabilities() -> UseStateHandle<Option<local_speech::LocalS
 
 #[hook]
 fn use_speech_provider(recognition: bool) -> SpeechProviderHandle {
-    let environment = use_app_environment();
+    let cap_is_desktop = use_is_desktop();
     let status = use_local_speech_capabilities();
     SpeechProviderHandle {
         selected: if local_speech::enabled() {
@@ -65,7 +65,7 @@ fn use_speech_provider(recognition: bool) -> SpeechProviderHandle {
                 capabilities.synthesis
             }
         }),
-        desktop: environment.is_desktop,
+        desktop: cap_is_desktop,
     }
 }
 
@@ -79,3 +79,7 @@ pub fn use_stt_service() -> SpeechProviderHandle {
     use_speech_provider(true)
 }
 
+#[hook]
+pub(crate) fn use_speech_service() -> crate::speech::service::SpeechService {
+    use_context::<crate::speech::service::SpeechService>().expect("Application speech provider is required")
+}

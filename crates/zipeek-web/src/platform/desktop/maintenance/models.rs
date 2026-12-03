@@ -1,13 +1,14 @@
+use crate::platform::browser::use_browser_navigator;
+use crate::platform::service_hooks::{use_is_desktop, use_native_maintenance};
 use yew::prelude::*;
 use zipeek_ui::status::{StatusKind, StatusNotice};
 use wasm_bindgen_futures::spawn_local;
-use crate::shared::notifications::provider::NotificationService;
+use crate::shared::notifications::NotificationService;
 use yew_icons::{Icon, IconData};
 use super::progress::TransferProgress;
 use zipeek_services::maintenance::AiModelResolution;
 use zipeek_services::maintenance::{DownloadPhase, MaintenanceAction, ModelSlot};
 
-use crate::app::hooks::use_app_environment;
 
 use super::{BUTTON, bytes, use_maintenance};
 
@@ -20,12 +21,14 @@ pub(crate) struct ModelDownloadsProps {
 
 #[function_component(ModelDownloads)]
 pub(crate) fn model_downloads(props: &ModelDownloadsProps) -> Html {
-    let environment = use_app_environment();
+    let cap_is_desktop = use_is_desktop();
+    let cap_native_maintenance = use_native_maintenance();
+    let cap_navigator = use_browser_navigator();
     let maintenance = use_maintenance();
     let service = crate::platform::service_hooks::use_ai_service();
     let notifications = use_context::<NotificationService>();
     let reveal = {
-        let native = environment.services.maintenance();
+        let native = cap_native_maintenance.clone();
         let notifications = notifications.clone();
         Callback::from(move |_: MouseEvent| {
             let native = native.clone(); let notifications = notifications.clone();
@@ -36,7 +39,7 @@ pub(crate) fn model_downloads(props: &ModelDownloadsProps) -> Html {
             });
         })
     };
-    if !environment.is_desktop {
+    if !cap_is_desktop {
         return Html::default();
     }
     let state = &maintenance.state;
@@ -64,7 +67,7 @@ pub(crate) fn model_downloads(props: &ModelDownloadsProps) -> Html {
                                     {match &models.ai_resolution {
                                         AiModelResolution::Detected { path, origin } => {
                                             let copy = {
-                                                let clipboard = environment.navigator.clipboard();
+                                                let clipboard = cap_navigator.clipboard();
                                                 let path = path.clone();
                                                 let notifications = notifications.clone();
                                                 Callback::from(move |_: MouseEvent| {

@@ -5,7 +5,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::build_hanzi::{Assembly, Puzzle, BuildHanziOptions, generate_configured};
 
-use crate::speech::components::listen_button::ListenButton;
+use crate::speech::ListenButton;
 use crate::platform::database::hooks::use_word_query_service;
 use super::{feedback::{ExerciseReview, FeedbackVerdict}, instruction::InstructionIcon, surface::ExerciseSurface, vocabulary_exercises::load_words};
 
@@ -74,7 +74,7 @@ fn slot_style(bounds: SlotBounds) -> String {
 
 #[function_component(AssemblyBoard)]
 fn assembly_board(props: &AssemblyBoardProps) -> Html {
-    let typography = crate::settings::hooks::use_preferences().read().exercise_typography();
+    let typography = crate::settings::use_preferences_service().read().exercise_typography();
     let state = use_state(|| Assembly::for_puzzle(&props.puzzle));
     let finished = use_mut_ref(|| false);
     let puzzle = &props.puzzle;

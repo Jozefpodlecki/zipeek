@@ -9,7 +9,7 @@ Rust unit/integration tests and real Chrome runs answer different questions. Jav
 
 ```powershell
 cargo fmt --all -- --check
-cargo test --workspace
+cargo test --workspace --exclude zipeek-web
 cargo check --target wasm32-unknown-unknown -p zipeek-web
 cargo check -p zipeek-e2e --tests
 ```

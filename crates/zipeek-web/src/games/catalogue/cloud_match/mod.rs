@@ -1,10 +1,12 @@
 ﻿use crate::games::recording::use_game_recording;
+use crate::platform::browser::{use_browser_document, use_browser_window};
+use crate::speech::use_speech_service;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
-use crate::word_sets::model::find;
+use crate::word_sets::find;
 use wasm_bindgen_futures::spawn_local;
 use chrono::Utc;
 
-use crate::word_sets::model::WordSetId;
+use crate::word_sets::WordSetId;
 use zipeek_exercises::cloud_match::CloudGame;
 
 mod game;
@@ -19,12 +21,11 @@ use setup::CloudSetupState;
 use std::{cell::Cell, rc::Rc};
 
 use crate::platform::database::hooks::use_word_query_service;
-use crate::word_sets::hooks::use_word_sets;
+use crate::word_sets::use_word_sets;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::cloud_match::CloudSide;
 
-use crate::app::hooks::use_app_environment;
 
 #[function_component(CloudMatchNavigation)]
 fn cloud_match_navigation() -> Html {
@@ -52,7 +53,9 @@ fn cloud_match_navigation() -> Html {
 
 #[function_component(CloudMatchPage)]
 pub fn cloud_match_page() -> Html {
-    let environment = use_app_environment();
+    let cap_document = use_browser_document();
+    let cap_speech = use_speech_service();
+    let cap_window = use_browser_window();
     let word_queries = use_word_query_service();
     let sets = use_word_sets();
     let setup = use_reducer_eq(CloudSetupState::default);
@@ -113,7 +116,7 @@ pub fn cloud_match_page() -> Html {
     }
 
     let in_game = session.game.is_some();
-    use_cloud_lifecycle(environment.document.clone(), session.clone());
+    use_cloud_lifecycle(cap_document.clone(), session.clone());
 
     let on_start = {
         let pool = pool.clone();
@@ -148,7 +151,7 @@ pub fn cloud_match_page() -> Html {
     };
     let on_stop = {
         let session = session.clone();
-        let window = environment.window;
+        let window = cap_window;
         Callback::from(move |_| {
             let confirmed = window
                 .confirm_with_message(
@@ -171,7 +174,7 @@ pub fn cloud_match_page() -> Html {
     };
     let choose = {
         let session = session.clone();
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         Callback::from(move |(side, id): (CloudSide, i32)| {
             if let Some(round) = &session.game {
                 if !round.finished && !round.paused {

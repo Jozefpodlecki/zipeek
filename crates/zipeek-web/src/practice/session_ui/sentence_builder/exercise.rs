@@ -9,8 +9,8 @@ use zipeek_exercises::sentence_builder::{
     self, BuilderAction, BuilderState, SentencePrompt, TileId, Verdict,
 };
 
-use crate::translation::components::sentence_word_bank::SentenceWordBank;
-use crate::translation::components::sentence_word_bank::WordBankPresentation;
+use crate::translation::SentenceWordBank;
+use crate::translation::WordBankPresentation;
 use zipeek_core::sentence_tiles::TileMove;
 use crate::practice::session_ui::feedback::ExerciseFeedback;
 use crate::practice::session_ui::feedback::ExerciseReview;

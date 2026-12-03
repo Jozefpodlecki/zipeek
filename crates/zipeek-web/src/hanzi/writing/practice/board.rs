@@ -1,5 +1,5 @@
-use crate::practice::options::WritingGuidance;
-use crate::settings::preferences::HanziAnimationSpeed;
+use crate::practice::WritingGuidance;
+use crate::settings::HanziAnimationSpeed;
 
 use super::{
     direction_guide::{DirectionGuide, replay_median_path},

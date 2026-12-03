@@ -4,7 +4,7 @@ use super::{
     state::CharactersState,
     study_sets::{character_set, radical_set},
 };
-use crate::character_sets::repository::CharacterStudySet;
+use crate::character_sets::CharacterStudySet;
 use crate::platform::database::queries::REGION_COUNT;
 
 #[derive(Properties, PartialEq)]

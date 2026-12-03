@@ -1,7 +1,14 @@
-pub mod browse;
-pub mod browse_controller;
-pub mod browse_page;
+mod browse;
+mod browse_controller;
+mod browse_page;
 mod hooks;
-pub mod provider;
-pub mod random_page;
-pub mod state;
+mod provider;
+mod random_page;
+mod state;
+
+pub(crate) use browse::{BrowseDetail, WordSetPanel, WordSetsBackupPage};
+pub(crate) use browse_controller::BrowseController;
+pub(crate) use browse_page::Browse;
+pub(crate) use provider::BrowseProvider;
+pub(crate) use random_page::Random;
+pub(crate) use state::{BrowseAction, BrowseInput};

@@ -111,8 +111,8 @@ pub(super) fn use_writing_canvas(
     ink: zipeek_hanzi_writing::InkCapture,
     resize_epoch: u64,
     device_pixel_ratio: f64,
-    theme: crate::appearance::theme::Theme,
-    preset: crate::appearance::manager::Preset,
+    theme: crate::appearance::Theme,
+    preset: crate::appearance::Preset,
 ) {
     use_effect_with((ink, resize_epoch, device_pixel_ratio, theme, preset), move |(ink, _, dpr, _, _)| {
         if let Some(canvas) = canvas.cast::<HtmlCanvasElement>() {

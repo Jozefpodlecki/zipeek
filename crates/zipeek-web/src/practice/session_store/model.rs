@@ -12,6 +12,7 @@ use crate::practice::options::VocabularyExerciseOptions;
 use crate::practice::options::WriteHanziOptions;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -240,19 +241,31 @@ pub(crate) struct PracticeSession {
     pub steps: Vec<PracticeStep>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub(crate) enum PracticeSessionError {
+    #[error("Invalid Practice session ID")]
     InvalidId,
+    #[error("Invalid Practice schedule: {0}")]
     InvalidSchedule(String),
+    #[error("Invalid stored Practice session")]
     InvalidStoredSession,
+    #[error("Practice session not found")]
     NotFound,
+    #[error("Operation targets the wrong Practice session")]
     WrongSession,
+    #[error("Practice session changed; reload before retrying")]
     OutOfDate,
+    #[error("Practice exercise is not ready")]
     NotReady,
+    #[error("Practice session has already finished")]
     AlreadyFinished,
+    #[error("An unfinished Practice session already exists")]
     ExistingSession,
+    #[error("Invalid Practice exercise result")]
     InvalidResult,
+    #[error("Stale Practice generation response")]
     StaleGeneration,
+    #[error("Practice session storage failed: {0}")]
     Storage(String),
 }
 

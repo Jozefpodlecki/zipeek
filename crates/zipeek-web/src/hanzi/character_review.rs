@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use crate::character_sets::repository::CharacterStudySet;
+use crate::character_sets::CharacterStudySet;
 
 #[derive(Properties, PartialEq)]
 pub struct ReviewProps {

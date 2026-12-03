@@ -1,6 +1,6 @@
-use crate::character_sets::repository::CharacterStudySet;
-use crate::character_sets::repository::StudyItem;
-use crate::character_sets::repository::StudyKind;
+use crate::character_sets::CharacterStudySet;
+use crate::character_sets::StudyItem;
+use crate::character_sets::StudyKind;
 use crate::platform::database::queries::CharacterRegionPage;
 
 pub(super) fn character_set(region: usize, page: usize, data: &CharacterRegionPage) -> Option<CharacterStudySet> {

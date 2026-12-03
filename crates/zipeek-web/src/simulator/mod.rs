@@ -1,3 +1,6 @@
-pub mod page;
+mod page;
 mod engine;
-pub mod task;
+mod task;
+
+pub(crate) use page::LearningSimulator;
+pub(crate) use task::{SimulatorTaskContext, SimulatorTaskProvider, TaskPhase};

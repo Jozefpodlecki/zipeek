@@ -8,8 +8,8 @@ From the workspace root:
 
 ```powershell
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo clippy --workspace --exclude zipeek-web --all-targets -- -D warnings
+cargo test --workspace --exclude zipeek-web
 cargo check --target wasm32-unknown-unknown -p zipeek-web
 cargo check -p zipeek-e2e --tests
 cargo make e2e-full

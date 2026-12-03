@@ -1,5 +1,6 @@
+use crate::settings::use_preferences_service;
+use crate::speech::use_speech_service;
 use super::{MatchingProps, waveform::MatchingWaveform};
-use crate::app::hooks::use_app_environment;
 use crate::practice::session_ui::feedback::ContinueExercise;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::practice::session_ui::local_quiz_session::tile::matching_tile_classes;
@@ -17,9 +18,10 @@ pub(super) struct MatchingBoardProps {
 
 #[function_component(MatchingBoard)]
 pub(super) fn matching_board(board: &MatchingBoardProps) -> Html {
-    let environment = use_app_environment();
-    let typography = environment.preferences.read().exercise_typography();
-    let speech = environment.speech.clone();
+    let cap_preferences = use_preferences_service();
+    let cap_speech = use_speech_service();
+    let typography = cap_preferences.read().exercise_typography();
+    let speech = cap_speech.clone();
     let props = &board.matching;
     let question = &props.question;
     let interaction = props.interaction.clone();

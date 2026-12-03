@@ -1,11 +1,12 @@
+use crate::settings::use_preferences_service;
+use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::appearance::manager::Preset;
-use crate::app::hooks::use_app_environment;
-use crate::appearance::hooks::use_appearance;
+use crate::appearance::Preset;
+use crate::appearance::use_appearance;
 
 #[derive(Properties, PartialEq)]
 pub(super) struct Props {
@@ -15,7 +16,8 @@ pub(super) struct Props {
 
 #[function_component(OnboardingForm)]
 pub(super) fn onboarding_form(props: &Props) -> Html {
-    let environment = use_app_environment();
+    let cap_preferences = use_preferences_service();
+    let cap_word_sets = use_word_set_repository();
     let appearance = use_appearance();
     let initial_preset = use_state(|| appearance.preset);
     let original_preset = *initial_preset;
@@ -32,7 +34,7 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
             }
         });
     }
-    let existing_consent = environment.preferences.recording_enabled();
+    let existing_consent = cap_preferences.recording_enabled();
     let initially_enabled = matches!(&existing_consent, Ok(true));
     let recording_enabled = use_state(move || initially_enabled);
     let saving = use_state_eq(|| false);
@@ -52,8 +54,8 @@ pub(super) fn onboarding_form(props: &Props) -> Html {
     };
 
     let on_save = {
-        let repository = environment.word_sets.clone();
-        let preferences = environment.preferences.clone();
+        let repository = cap_word_sets.clone();
+        let preferences = cap_preferences.clone();
         let selected = selected.clone();
         let preview_preset = appearance.preview_preset.clone();
         let committed = committed.clone();

@@ -5,7 +5,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
-use crate::app::routing::Route;
+use crate::app::Route;
 use crate::practice::history::CompletionDisposition;
 use crate::practice::session_store::PracticeSession;
 

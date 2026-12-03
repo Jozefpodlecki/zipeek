@@ -1,4 +1,4 @@
-use crate::speech::components::listen_button::ListenButton;
+use crate::speech::ListenButton;
 use yew::prelude::*;
 use zipeek_exercises::province_quest::{
     AnswerMode, LearningSupport, MapRegion, QuestionKind, reading,

@@ -1,3 +1,4 @@
+use crate::platform::service_hooks::use_native_lifecycle;
 use zipeek_services::ServiceError;
 
 use std::{
@@ -11,7 +12,6 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 
-use crate::app::hooks::use_app_environment;
 use zipeek_services::lifecycle::ShutdownPhase;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -33,7 +33,7 @@ pub(crate) struct Props {
 #[function_component(DesktopLifecycle)]
 pub(crate) fn desktop_lifecycle(props: &Props) -> Html {
     let phase = use_reducer(|| ShutdownState(ShutdownPhase::default()));
-    let service = use_app_environment().services.lifecycle();
+    let service = use_native_lifecycle();
     let panel = use_node_ref();
 
     {

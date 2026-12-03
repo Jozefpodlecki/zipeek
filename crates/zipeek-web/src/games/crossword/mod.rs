@@ -1,4 +1,6 @@
 ﻿use crate::games::recording::use_game_recording;
+use crate::platform::browser::{use_browser_document, use_browser_window};
+use crate::platform::storage::use_local_storage;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 mod gameplay;
 mod pinyin;
@@ -17,20 +19,21 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::{crossword::CrosswordWord, practice_draft::DictionaryFilters};
 
-use crate::app::hooks::use_app_environment;
-use crate::app::query_params::use_query_params;
+use crate::app::use_query_params;
 use state::{CrosswordAction, CrosswordState};
 use workflow::{CrosswordWorkflow, WorkflowAction};
 
 #[function_component(CrosswordPage)]
 pub fn crossword_page() -> Html {
-    let environment = use_app_environment();
+    let cap_document = use_browser_document();
+    let cap_local_storage = use_local_storage();
+    let cap_window = use_browser_window();
     let word_queries = use_word_query_service();
     let params = use_query_params();
     let initial_session_id = params.get("session_id").cloned();
-    let initial_environment = environment.clone();
+    let initial_storage = cap_local_storage.clone();
     let session = use_reducer(move || {
-        CrosswordState::from_environment(&initial_environment, initial_session_id.as_deref())
+        CrosswordState::restore(&initial_storage, initial_session_id.as_deref())
     });
     let workflow = use_reducer(CrosswordWorkflow::default);
     let recording = use_game_recording(session.game.is_some(),session.game.as_ref().filter(|game|game.finished()).map(|game|RecordedGameDetails::Crosswords {words:game.clues().iter().map(|clue|clue.answer.clone()).collect(),filled_cells:game.completed(),total_cells:game.total(),mistakes:game.mistakes}));
@@ -45,9 +48,9 @@ pub fn crossword_page() -> Html {
 
     {
         let id = session.session_id.clone();
-        let environment = environment.clone();
+        let window = cap_window.clone();
         use_effect_with(id, move |id| {
-            storage::update_url(&environment, id);
+            storage::update_url(&window, id);
             || ()
         });
     }
@@ -55,11 +58,11 @@ pub fn crossword_page() -> Html {
         let game = session.game.clone();
         let id = session.session_id.clone();
         let bands = session.bands.clone();
-        let environment = environment.clone();
+        let local_storage = cap_local_storage.clone();
         use_effect_with((id, game, bands), move |(id, game, bands)| {
             if let Some(game) = game.as_ref() {
                 if !id.is_empty() {
-                    storage::save(&environment, id, game, bands);
+                    storage::save(&local_storage, id, game, bands);
                 }
             }
             || ()
@@ -70,16 +73,16 @@ pub fn crossword_page() -> Html {
         let id = session.session_id.clone();
         let seed = session.game.as_ref().map(|game| game.seed());
         let game = session.game.clone();
-        let environment = environment.clone();
+        let local_storage = cap_local_storage.clone();
         use_effect_with((id, seed), move |(id, _)| {
             if let Some(game) = game.as_ref() {
-                storage::record_rotation(&environment, id, game);
+                storage::record_rotation(&local_storage, id, game);
             }
             || ()
         });
     }
 
-    let pinyin = pinyin::use_crossword_pinyin(session.clone(), environment.document.clone());
+    let pinyin = pinyin::use_crossword_pinyin(session.clone(), cap_document.clone());
 
     let on_toggle_band = {
         let workflow = workflow.clone();
@@ -89,7 +92,7 @@ pub fn crossword_page() -> Html {
         let word_queries = word_queries.clone();
         let session = session.clone();
         let workflow = workflow.clone();
-        let environment = environment.clone();
+        let local_storage = cap_local_storage.clone();
         let mounted = mounted.clone();
         Callback::from(move |_| {
             if workflow.loading {
@@ -104,7 +107,7 @@ pub fn crossword_page() -> Html {
             let word_queries = word_queries.clone();
             let session = session.clone();
             let workflow = workflow.clone();
-            let history = storage::load_rotation(&environment);
+            let history = storage::load_rotation(&local_storage);
             workflow.dispatch(WorkflowAction::Begin);
             let mounted = mounted.clone();
             spawn_local(async move {
@@ -150,13 +153,13 @@ pub fn crossword_page() -> Html {
         let session = session.clone();
         let pinyin_input = pinyin.query.clone();
         let workflow = workflow.clone();
-        let environment = environment.clone();
+        let local_storage = cap_local_storage.clone();
         let mounted = mounted.clone();
         Callback::from(move |_| {
             if workflow.loading {
                 return;
             }
-            let history = storage::load_rotation(&environment);
+            let history = storage::load_rotation(&local_storage);
             pinyin_input.set(String::new());
             workflow.dispatch(WorkflowAction::Regenerate);
             let workflow = workflow.clone();

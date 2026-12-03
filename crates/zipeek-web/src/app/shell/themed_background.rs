@@ -1,7 +1,7 @@
 use yew::prelude::*;
 use zipeek_themes::{ThemeRequest, resolve_theme};
 
-use crate::appearance::hooks::use_appearance;
+use crate::appearance::use_appearance;
 
 #[derive(Properties, PartialEq)]
 pub struct ThemedBackgroundProps {

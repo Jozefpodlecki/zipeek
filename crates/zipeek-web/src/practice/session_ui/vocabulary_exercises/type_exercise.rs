@@ -7,8 +7,8 @@ use super::super::{
     instruction::InstructionIcon,
     surface::ExerciseSurface,
 };
-use crate::shared::ui::input::ChineseInputMode;
-use crate::shared::ui::input::ChineseTextInput;
+use crate::shared::ui::ChineseInputMode;
+use crate::shared::ui::ChineseTextInput;
 use crate::practice::options::AnswerPolicy;
 use crate::practice::options::TypeExerciseOptions;
 use crate::practice::options::TypedAnswerKind;
@@ -32,7 +32,7 @@ pub(super) struct TypeExerciseProps {
 
 #[function_component(TypeExercise)]
 pub(super) fn type_exercise(props: &TypeExerciseProps) -> Html {
-    let typography = crate::settings::hooks::use_preferences().read().exercise_typography();
+    let typography = crate::settings::use_preferences_service().read().exercise_typography();
     let answer = use_reducer(AnswerState::default);
     let input = use_state(String::new);
     let reviewed = matches!(answer.phase, AnswerPhase::Reviewed { .. });

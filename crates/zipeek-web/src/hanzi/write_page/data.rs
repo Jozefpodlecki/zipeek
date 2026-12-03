@@ -6,9 +6,9 @@ use yew::prelude::*;
 use yew_router::prelude::use_location;
 
 use crate::platform::database::hooks::use_word_query_service;
-use crate::word_sets::hooks::use_word_sets;
-use crate::word_sets::model::find;
-use crate::word_sets::model::UserWordSet;
+use crate::word_sets::use_word_sets;
+use crate::word_sets::find;
+use crate::word_sets::UserWordSet;
 
 use super::{
     route_query, search,

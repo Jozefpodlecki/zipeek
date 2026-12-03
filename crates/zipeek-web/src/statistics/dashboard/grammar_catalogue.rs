@@ -1,4 +1,4 @@
-use crate::courses::grammar_hooks::use_grammar_catalogue;
+use crate::courses::use_grammar_catalogue;
 use std::collections::BTreeMap;
 use web_sys::{HtmlInputElement, HtmlSelectElement};
 use yew::prelude::*;

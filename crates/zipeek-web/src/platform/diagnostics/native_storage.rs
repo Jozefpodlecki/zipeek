@@ -1,10 +1,10 @@
+use crate::platform::service_hooks::use_native_database;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use zipeek_services::database::PersonalStorageInfo;
 
-use crate::app::hooks::use_app_environment;
 
 #[derive(Clone, PartialEq)]
 enum NativeStorageState {
@@ -15,7 +15,7 @@ enum NativeStorageState {
 
 #[function_component(NativeStorageInspector)]
 pub(super) fn native_storage_inspector() -> Html {
-    let native_database = use_app_environment().services.database();
+    let native_database = use_native_database();
     let state = use_state(|| NativeStorageState::Loading);
     let action_error = use_state(|| None::<String>);
     let request_generation = use_mut_ref(|| 0_u64);

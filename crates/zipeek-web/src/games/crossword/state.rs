@@ -4,7 +4,7 @@ use zipeek_exercises::crossword::{Crossword, CrosswordWord, Placement};
 use zipeek_exercises::practice_draft::HskBand;
 
 use super::{rotation::CrosswordRotation, storage};
-use crate::app::environment::AppEnvironment;
+use web_sys::Storage;
 
 #[derive(Clone, PartialEq)]
 pub(super) struct CrosswordState {
@@ -38,13 +38,13 @@ pub(super) enum CrosswordAction {
 }
 
 impl CrosswordState {
-    pub(super) fn from_environment(
-        environment: &AppEnvironment,
+    pub(super) fn restore(
+        storage: &Storage,
         url_session_id: Option<&str>,
     ) -> Self {
         let session_id =
             storage::session_id_from_query(url_session_id).unwrap_or_else(storage::new_session_id);
-        let restored = storage::load(environment, &session_id);
+        let restored = storage::load(storage, &session_id);
         let (game, bands) = match restored {
             Some((game, bands)) => (Some(game), bands),
             None => (None, Vec::new()),

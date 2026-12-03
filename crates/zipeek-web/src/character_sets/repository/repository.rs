@@ -9,8 +9,8 @@ use zipeek_pedagogy::learning::{
 use zipeek_pedagogy::learning::study_sets::{CharacterStudySet, validate};
 use zipeek_services::database::DatabaseService;
 
-use crate::statistics::learning_history;
-use crate::statistics::learning_time;
+use crate::statistics::{commit_learning_event, query_learning_history};
+use crate::statistics::capture_learning_time;
 
 const MAX_STUDY_SETS: usize = 4000;
 
@@ -35,7 +35,7 @@ pub async fn read(
     let mut before = None;
 
     loop {
-        let values = learning_history::query(
+        let values = query_learning_history(
             database,
             document,
             LearningQuery::Collections {
@@ -72,7 +72,7 @@ pub async fn acquire(
 ) -> Result<Vec<CharacterStudySet>, String> {
     validate(std::slice::from_ref(&set))?;
     let id = format!("study-set:{}", set.id);
-    let existing = learning_history::query(
+    let existing = query_learning_history(
         database,
         document,
         LearningQuery::Event { id: id.clone() },
@@ -90,13 +90,13 @@ pub async fn acquire(
             version: EVIDENCE_VERSION,
             id: EventId(id),
             started_at_ms: Some(now),
-            completed_at: learning_time::capture(now)?,
+            completed_at: capture_learning_time(now)?,
             source: RecordingSource::Learner,
             context: None,
             activity: LearningEventKind::StudySet(set),
         };
         let evidence = event.encode().map_err(|error| error.to_string())?;
-        learning_history::commit(database, document, &event.id.0, &evidence).await?;
+        commit_learning_event(database, document, &event.id.0, &evidence).await?;
     }
 
     read(database, document).await

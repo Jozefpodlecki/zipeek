@@ -2,6 +2,9 @@ mod error;
 mod run;
 mod verification;
 
+use crate::platform::browser::use_browser_document;
+use crate::platform::service_hooks::use_native_database;
+use crate::shared::notifications::use_notification_bus;
 use std::rc::Rc;
 
 use error::SimulatorTaskError;
@@ -10,7 +13,6 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::app::hooks::use_app_environment;
 use crate::platform::database::hooks::use_word_query_service;
 use crate::simulator::engine::CancellationToken;
 use crate::simulator::engine::RecordingAudit;
@@ -81,7 +83,9 @@ pub(crate) struct SimulatorTaskProviderProps {
 
 #[function_component(SimulatorTaskProvider)]
 pub(crate) fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
-    let environment = use_app_environment();
+    let cap_document = use_browser_document();
+    let cap_native_database = use_native_database();
+    let cap_notifications = use_notification_bus();
     let queries = use_word_query_service();
     let state = use_reducer_eq(SimulatorTaskState::default);
     let controller = SimulatorTaskController(state.clone());
@@ -93,10 +97,10 @@ pub(crate) fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Htm
         let controller = controller.clone();
         let cancellation = cancellation.clone();
         let active = active.clone();
-        let document = environment.document.clone();
+        let document = cap_document.clone();
         let queries = queries.clone();
-        let database = environment.services.database();
-        let notifications = environment.notifications.learning.clone();
+        let database = cap_native_database.clone();
+        let notifications = cap_notifications.learning.clone();
         Callback::from(
             move |(configuration, end_at): (ScenarioConfiguration, DateTime<Utc>)| {
                 if *active.borrow() {

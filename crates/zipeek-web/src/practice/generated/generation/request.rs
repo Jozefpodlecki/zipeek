@@ -5,7 +5,7 @@ use super::error::GenerationError;
 use zipeek_exercises::{ai_narrative::NarrativeSettings, image_questions::ImageVocabularyOptions};
 use zipeek_services::image::ImageService;
 
-use crate::settings::preferences::PreferencesService;
+use crate::settings::PreferencesService;
 use crate::platform::ai::AiRuntime;
 use crate::platform::database::queries::WordQueryService;
 

@@ -1,3 +1,5 @@
 mod hooks;
-pub mod page;
+mod page;
 mod service;
+
+pub(crate) use page::DocsPage;

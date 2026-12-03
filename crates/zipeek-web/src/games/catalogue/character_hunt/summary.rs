@@ -1,7 +1,7 @@
 use yew::prelude::*;
 use yew_router::prelude::Link;
 
-use crate::app::routing::Route;
+use crate::app::Route;
 
 use super::state::use_hunt_session;
 

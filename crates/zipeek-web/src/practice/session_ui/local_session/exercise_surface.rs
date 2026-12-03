@@ -1,11 +1,11 @@
-use crate::shared::ui::confirmation_dialog::ConfirmationDialog;
+use crate::shared::ui::ConfirmationDialog;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
-use crate::app::routing::Route;
+use crate::app::Route;
 use crate::practice::session_hooks::use_practice_session_store;
-use crate::app::hooks::use_required_navigator;
+use crate::app::use_required_navigator;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum ExerciseSurfaceState {

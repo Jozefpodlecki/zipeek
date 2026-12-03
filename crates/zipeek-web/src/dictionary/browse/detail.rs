@@ -1,6 +1,6 @@
-use crate::speech::components::listen_button::ListenButton;
+use crate::speech::ListenButton;
 use crate::platform::database::hooks::use_word_query_service;
-use crate::app::routing::Route;
+use crate::app::Route;
 use super::results::{BrowseMeaningPanel, BrowseWordRelations};
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;

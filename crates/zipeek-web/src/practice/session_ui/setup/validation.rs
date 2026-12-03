@@ -6,8 +6,8 @@ use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::definition::ExternalService;
 use zipeek_exercises::practice_draft::{PracticeDraft, VocabularySource};
 
-use crate::word_sets::model as word_sets;
-use crate::word_sets::model::UserWordSet;
+use crate::word_sets;
+use crate::word_sets::UserWordSet;
 
 pub(super) fn needs_local_tts(variants: &[ExerciseVariant]) -> bool {
     variants.iter().any(|variant| {

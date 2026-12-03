@@ -1,8 +1,9 @@
+use crate::shared::notifications::use_notification_bus;
+use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::config::CONFIG_NAV_ITEM_CLASS;
 
-use crate::app::hooks::use_app_environment;
 use crate::settings::personal_storage::PersonalStoragePanel;
 
 use super::{diagnostics::LearningDiagnostics, progress::ProgressionSettings, recording::RecordingControl, review::ReviewSettings};
@@ -48,13 +49,14 @@ impl LearningTab {
 
 #[function_component(LearningSettings)]
 pub(crate) fn learning_settings() -> Html {
-    let environment = use_app_environment();
+    let cap_notifications = use_notification_bus();
+    let cap_preferences = use_preferences_service();
     let tab = use_state_eq(|| LearningTab::General);
-    let enabled = use_state_eq(|| environment.preferences.recording_enabled().unwrap_or(false));
+    let enabled = use_state_eq(|| cap_preferences.recording_enabled().unwrap_or(false));
     {
         let enabled = enabled.clone();
-        let preferences = environment.preferences.clone();
-        let notifications = environment.notifications.recording.clone();
+        let preferences = cap_preferences.clone();
+        let notifications = cap_notifications.recording.clone();
         use_effect_with((), move |_| {
             let subscription = notifications.subscribe(move || {
                 enabled.set(preferences.recording_enabled().unwrap_or(false));

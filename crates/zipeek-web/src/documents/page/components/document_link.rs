@@ -3,7 +3,7 @@ use yew_router::prelude::*;
 use zipeek_docs::DocumentEntry;
 
 use super::super::navigation::doc_route;
-use crate::app::routing::Route;
+use crate::app::Route;
 
 #[derive(Properties, PartialEq)]
 pub struct DocumentLinkProps {

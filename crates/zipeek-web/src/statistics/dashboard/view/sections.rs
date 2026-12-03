@@ -19,7 +19,7 @@ pub struct SectionProps {
 #[function_component(StatisticsSection)]
 pub fn statistics_section(props: &SectionProps) -> Html {
     let data = &props.data;
-    let review_focus = crate::settings::hooks::use_preferences().read().review_focus;
+    let review_focus = crate::settings::use_preferences_service().read().review_focus;
     let section = match props.query.tab {
         DashboardTab::Overview => html! { <>
             <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">{for [

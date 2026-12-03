@@ -7,7 +7,7 @@ use zipeek_docs::DocumentEntry;
 
 use super::super::model::{group_entries, ordered_categories};
 use super::super::navigation::doc_route;
-use crate::app::routing::Route;
+use crate::app::Route;
 
 #[derive(Properties, PartialEq)]
 pub struct DocsLandingProps {

@@ -6,8 +6,8 @@ use gloo::timers::callback::Timeout;
 use yew::prelude::*;
 
 use super::controller::{WritingAction, WritingState};
-use crate::practice::options::StrokeAssistance;
-use crate::settings::preferences::HanziAnimationSpeed;
+use crate::practice::StrokeAssistance;
+use crate::settings::HanziAnimationSpeed;
 
 #[hook]
 pub(super) fn use_resize_epoch(window: Window) -> u64 {

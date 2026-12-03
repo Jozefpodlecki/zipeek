@@ -1,3 +1,5 @@
+use crate::platform::browser::use_browser_window;
+use crate::speech::use_speech_service;
 use web_sys::console::error_1;
 use web_sys::console::error_2;
 use wasm_bindgen_futures::spawn_local;
@@ -6,8 +8,7 @@ use gloo::timers::callback::Interval;
 use wasm_bindgen::prelude::*;
 use yew::prelude::*;
 
-use crate::app::hooks::use_app_environment;
-use crate::speech::browser_stt;
+use crate::speech::test_mandarin;
 use zipeek_browser::local_speech;
 
 pub(super) const VOICE_SAMPLE: &str = "今天天气晴朗。";
@@ -56,7 +57,8 @@ pub(super) struct SpeechSettingsController {
 
 #[hook]
 pub(super) fn use_speech_settings_controller() -> SpeechSettingsController {
-    let environment = use_app_environment();
+    let cap_speech = use_speech_service();
+    let cap_window = use_browser_window();
     let local = use_state(local_speech::enabled);
     let tts_feedback = use_state(|| None::<Result<String, String>>);
     let stt_feedback = use_state(|| None::<Result<String, String>>);
@@ -98,7 +100,7 @@ pub(super) fn use_speech_settings_controller() -> SpeechSettingsController {
         let stt = stt_feedback.clone();
         let capabilities = capabilities.clone();
         let epoch = epoch.clone();
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         let playing = playing.clone();
         let listening = listening.clone();
         let recording_phase = recording_phase.clone();
@@ -145,7 +147,7 @@ pub(super) fn use_speech_settings_controller() -> SpeechSettingsController {
         let feedback = tts_feedback.clone();
         let listening = listening.clone();
         let playing = playing.clone();
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         let epoch = epoch.clone();
         Callback::from(move |_: MouseEvent| {
             if *playing || *listening {
@@ -187,7 +189,7 @@ pub(super) fn use_speech_settings_controller() -> SpeechSettingsController {
         let microphone_level = microphone_level.clone();
         let local = local.clone();
         let playing = playing.clone();
-        let window = environment.window.clone();
+        let window = cap_window.clone();
         let epoch = epoch.clone();
         Callback::from(move |_: MouseEvent| {
             if *listening || *playing {
@@ -235,7 +237,7 @@ pub(super) fn use_speech_settings_controller() -> SpeechSettingsController {
                     listening_out.set(false);
                     recording_phase_out.set(RecordingPhase::Idle);
                 });
-                if let Err(error) = browser_stt::test_mandarin(&window, finished) {
+                if let Err(error) = test_mandarin(&window, finished) {
                     error_1(&JsValue::from_str(&error));
                     feedback.set(Some(Err(
                         "Microphone could not start. Check browser permissions.".into(),

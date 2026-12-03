@@ -1,12 +1,12 @@
-use crate::settings::hsk_preferences_selector::HskPreferencesSelector;
-use crate::app::hooks::use_app_environment;
-use crate::settings::preferences::HskPreferences;
+use crate::settings::use_preferences_service;
+use crate::settings::HskPreferencesSelector;
+use crate::settings::HskPreferences;
 use yew::prelude::*;
 
 #[function_component(HskSettings)]
 pub(super) fn hsk_settings() -> Html {
-    let environment = use_app_environment();
-    let preferences = environment.preferences.clone();
+    let cap_preferences = use_preferences_service();
+    let preferences = cap_preferences.clone();
     let selection = use_state(move || {
         preferences
             .read()
@@ -17,7 +17,7 @@ pub(super) fn hsk_settings() -> Html {
     let on_change = {
         let selection = selection.clone();
         let error = error.clone();
-        let preferences = environment.preferences.clone();
+        let preferences = cap_preferences.clone();
         Callback::from(move |next: HskPreferences| {
             let next = next.normalized();
             match preferences.update(|prefs| prefs.hsk_defaults = next.clone())

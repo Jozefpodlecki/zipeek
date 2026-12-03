@@ -1,3 +1,4 @@
+use crate::platform::browser::{use_browser_document, use_browser_window};
 use web_sys::Node;
 
 use web_sys::Element;
@@ -7,15 +8,15 @@ use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use yew::prelude::*;
 
-use crate::app::hooks::use_app_environment;
 
 #[function_component(HeaderDragon)]
 pub(super) fn header_dragon() -> Html {
     let open = use_state(|| false);
     let root = use_node_ref();
-    let environment = use_app_environment();
+    let cap_document = use_browser_document();
+    let cap_window = use_browser_window();
     {
-        let document = environment.document.clone();
+        let document = cap_document.clone();
         let root = root.clone();
         let open = open.clone();
         use_effect_with(*open, move |visible| {
@@ -57,8 +58,7 @@ pub(super) fn header_dragon() -> Html {
             }
         });
     }
-    let hosted = environment
-        .window
+    let hosted = cap_window
         .location()
         .pathname()
         .ok()

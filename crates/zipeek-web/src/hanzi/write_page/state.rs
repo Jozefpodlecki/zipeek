@@ -4,7 +4,7 @@ pub(super) const PAGE_SIZE: usize = 7;
 
 use std::rc::Rc;
 
-use crate::word_sets::model::WordSetId;
+use crate::word_sets::WordSetId;
 use yew::Reducible;
 use zipeek_core::Word;
 use zipeek_hanzi_writing::hanzi_characters;

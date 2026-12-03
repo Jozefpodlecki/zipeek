@@ -2,11 +2,11 @@
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 
-use crate::hanzi::character_review::CharacterReview;
-use crate::app::routing::Route;
-use crate::character_sets::repository as character_sets;
-use crate::character_sets::repository::CharacterStudySet;
-use crate::character_sets::repository::StudyKind;
+use crate::hanzi::CharacterReview;
+use crate::app::Route;
+use crate::character_sets;
+use crate::character_sets::CharacterStudySet;
+use crate::character_sets::StudyKind;
 
 #[function_component(ProfileCharacterSets)]
 pub(super) fn profile_character_sets() -> Html {

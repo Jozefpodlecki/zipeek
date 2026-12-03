@@ -9,7 +9,7 @@ use super::{
 use std::{cell::RefCell, rc::Rc};
 use yew::prelude::*;
 use zipeek_core::Word;
-use crate::app::hooks::use_performance_clock;
+use crate::platform::performance_clock::use_performance_clock;
 
 #[derive(Properties, PartialEq)]
 pub(super) struct SelectedCharactersProps {

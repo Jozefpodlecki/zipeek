@@ -1,5 +1,5 @@
-use crate::word_sets::model::UserWordSet;
-use crate::word_sets::model::WordSetId;
+use crate::word_sets::UserWordSet;
+use crate::word_sets::WordSetId;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 

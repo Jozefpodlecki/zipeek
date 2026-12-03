@@ -1,3 +1,6 @@
+use crate::platform::ai::use_ai_runtime;
+use crate::platform::browser::use_browser_navigator;
+use crate::settings::use_preferences_service;
 use wasm_bindgen_futures::JsFuture;
 mod controls;
 mod generation;
@@ -5,9 +8,9 @@ mod insights;
 mod results;
 mod state;
 
-use crate::app::query_params::use_query_params;
+use crate::app::use_query_params;
 use crate::platform::database::hooks::use_word_query_service;
-use crate::practice::grammar_selection::GrammarSelection;
+use crate::practice::GrammarSelection;
 use generation::{GenerationControls, TargetWord};
 use yew_icons::{Icon, IconData};
 use wasm_bindgen_futures::spawn_local;
@@ -15,7 +18,6 @@ use web_sys::{HtmlTextAreaElement, KeyboardEvent};
 use yew::prelude::*;
 
 use crate::platform::ai_stream_progress::AiStreamProgress;
-use crate::app::hooks::use_app_environment;
 use crate::platform::ai;
 use controls::TranslatorControls;
 use insights::TranslatorInsights;
@@ -74,8 +76,9 @@ struct SentenceWorkspaceProps {
 
 #[function_component(SentenceWorkspace)]
 fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
-    let ai_client = use_app_environment().ai;
-    let environment = use_app_environment();
+    let ai_client = use_ai_runtime();
+    let cap_navigator = use_browser_navigator();
+    let cap_preferences = use_preferences_service();
     let word_queries = use_word_query_service();
     let mode = use_state(|| props.initial_mode);
     let target = use_state(|| props.initial_target.clone());
@@ -282,7 +285,7 @@ fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
     };
 
     let on_copy = {
-        let navigator = environment.navigator.clone();
+        let navigator = cap_navigator.clone();
         let copy_generation = copy_generation.clone();
         let state = state.clone();
         let generation = generation.clone();
@@ -406,7 +409,7 @@ fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
             />
             }
             if *mode == SentenceMode::Generate && !state.source.is_empty() && state.result.is_empty() && !state.busy {
-                <section class="rounded-xl border border-line bg-surface p-4 space-y-2"><p class="text-xs text-muted">{"Generated sentence (analysis unavailable)"}</p><p lang="zh-Hans" class={environment.preferences.read().exercise_typography().prompt()}>{&state.source}</p></section>
+                <section class="rounded-xl border border-line bg-surface p-4 space-y-2"><p class="text-xs text-muted">{"Generated sentence (analysis unavailable)"}</p><p lang="zh-Hans" class={cap_preferences.read().exercise_typography().prompt()}>{&state.source}</p></section>
             }
             {translation_error_message}
             {translation_progress_indicator}

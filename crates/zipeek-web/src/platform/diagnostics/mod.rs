@@ -1,5 +1,9 @@
 mod database_diagnostics;
-use crate::simulator::page::LearningSimulator;
+use crate::platform::ai::use_ai_runtime;
+use crate::platform::service_hooks::use_is_desktop;
+use crate::platform::storage::use_local_storage;
+use crate::settings::use_preferences_service;
+use crate::simulator::LearningSimulator;
 mod native_storage;
 mod opfs;
 mod runtime;
@@ -7,16 +11,15 @@ mod sql;
 mod sql_examples;
 mod sql_terminal;
 
-use crate::settings::preferences::KEY;
+use crate::settings::PREFERENCES_KEY;
 use database_diagnostics::DatabaseDiagnostics;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 
-use crate::appearance::manager::Density;
-use crate::appearance::manager::Preset;
-use crate::app::hooks::use_app_environment;
-use crate::app::routing::Route;
+use crate::appearance::Density;
+use crate::appearance::Preset;
+use crate::app::Route;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum DebugTab {
@@ -59,7 +62,7 @@ impl DebugTab {
 
 #[function_component(DebugPage)]
 pub fn debug_page() -> Html {
-    let ai_client = use_app_environment().ai;
+    let ai_client = use_ai_runtime();
     if !cfg!(debug_assertions) {
         return html! {
             <Redirect<Route>
@@ -68,14 +71,15 @@ pub fn debug_page() -> Html {
         };
     }
     let tab = use_state(|| DebugTab::Overview);
-    let environment = use_app_environment();
-    let desktop = environment.is_desktop;
+    let cap_is_desktop = use_is_desktop();
+    let cap_local_storage = use_local_storage();
+    let cap_preferences = use_preferences_service();
+    let desktop = cap_is_desktop;
     let config = ai_client.configuration();
-    let preferences = environment.preferences.read();
+    let preferences = cap_preferences.read();
     let preset = Preset::parse(&preferences.preset).unwrap_or(Preset::Lavender);
     let density = Density::parse(&preferences.density).unwrap_or(Density::Grid);
-    let preferences_saved = environment
-        .local_storage
+    let preferences_saved = cap_local_storage
         .get_item(KEY)
         .ok()
         .flatten()

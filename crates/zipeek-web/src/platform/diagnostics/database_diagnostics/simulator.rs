@@ -7,7 +7,7 @@ use web_sys::Document;
 use yew::prelude::*;
 use zipeek_db::wasm::PersonalPersistenceSimulator;
 
-use crate::app::hooks::use_performance_clock;
+use crate::platform::performance_clock::use_performance_clock;
 use super::state::{SimulationAction, SimulationPhase, SimulationState};
 
 #[derive(Properties, PartialEq)]

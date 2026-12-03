@@ -1,7 +1,7 @@
 use zipeek_exercises::definition::definition as exercise_definition;
 
 use crate::practice::options::StrokeAssistance;
-use crate::word_sets::model::WordSetId;
+use crate::word_sets::WordSetId;
 use zipeek_exercises::sentence_transformation::AnswerMode;
 use crate::practice::grammar_selection::GrammarSelection;
 

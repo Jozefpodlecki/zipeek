@@ -5,14 +5,13 @@ use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_browser::local_speech;
 use zipeek_exercises::practice_draft::PracticeDraft;
 
 use crate::practice::options::PracticeExerciseOptions;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 use crate::practice::state::setup_flow::PracticeSetupFlow;
-use crate::practice::launch as practice_launch;
-use crate::word_sets::model::UserWordSet;
+use crate::practice::session_controller::{SessionController, SessionLaunchRequest};
+use crate::word_sets::UserWordSet;
 
 pub(super) struct LaunchRequest {
     pub ai_client: AiRuntime,
@@ -59,44 +58,26 @@ pub(super) fn start(request: LaunchRequest) -> Callback<MouseEvent> {
         let flow = flow.clone();
         let pending = pending.clone();
         spawn_local(async move {
-            let speech_ready = if needs_tts {
-                match local_speech::service_capabilities().await {
-                    Ok(capabilities) if capabilities.synthesis => true,
-                    Ok(_) => {
-                        log::error!("Local speech server has no available TTS engine");
-                        false
-                    }
-                    Err(error) => {
-                        log::error!("Local speech TTS preflight failed: {error:?}");
-                        false
-                    }
+            let controller = SessionController::new(&ai_client, &store);
+            let result = controller.launch(SessionLaunchRequest {
+                draft: &draft,
+                sets: &personal_sets,
+                exercise_options,
+                debug_load_ms,
+                matching_mistake_tolerance,
+                needs_tts,
+            })
+            .await;
+            match result {
+                Ok(id) => {
+                    on_session_ready.emit(id);
+                    flow.dispatch(PracticeSetupAction::StartFailed(false));
                 }
-            } else {
-                true
-            };
-            if speech_ready {
-                match practice_launch::create_session(
-                    &ai_client,
-                    &draft,
-                    &personal_sets,
-                    &store,
-                    exercise_options,
-                    debug_load_ms,
-                    matching_mistake_tolerance,
-                ) {
-                    Ok(id) => {
-                        on_session_ready.emit(id);
-                        flow.dispatch(PracticeSetupAction::StartFailed(false));
-                    }
-                    Err(error) => {
-                        log::error!("Could not create Practice session: {error}");
-                        launching.set(false);
-                        flow.dispatch(PracticeSetupAction::StartFailed(true));
-                    }
+                Err(error) => {
+                    log::error!("Could not create Practice session: {error}");
+                    launching.set(false);
+                    flow.dispatch(PracticeSetupAction::StartFailed(true));
                 }
-            } else {
-                launching.set(false);
-                flow.dispatch(PracticeSetupAction::StartFailed(true));
             }
             pending.set(false);
         });

@@ -1,4 +1,4 @@
-use crate::app::hooks::use_app_environment;
+use crate::settings::use_preferences_service;
 use crate::settings::preferences::ExerciseHanziSize;
 use crate::settings::preferences::ExerciseHanziSpacing;
 use crate::settings::preferences::ExerciseTypography;
@@ -6,13 +6,13 @@ use yew::prelude::*;
 
 #[function_component(ExerciseSettings)]
 pub(super) fn exercise_settings() -> Html {
-    let environment = use_app_environment();
-    let size = use_state(|| environment.preferences.read().exercise_hanzi_size);
-    let spacing = use_state(|| environment.preferences.read().exercise_hanzi_spacing);
-    let ambient = use_state(|| environment.preferences.read().ambient_practice_vocabulary);
+    let cap_preferences = use_preferences_service();
+    let size = use_state(|| cap_preferences.read().exercise_hanzi_size);
+    let spacing = use_state(|| cap_preferences.read().exercise_hanzi_spacing);
+    let ambient = use_state(|| cap_preferences.read().ambient_practice_vocabulary);
     let error = use_state(|| None::<String>);
     let choose = {
-        let preferences = environment.preferences.clone();
+        let preferences = cap_preferences.clone();
         let size = size.clone();
         let error = error.clone();
         Callback::from(move |value: ExerciseHanziSize| {
@@ -23,7 +23,7 @@ pub(super) fn exercise_settings() -> Html {
         })
     };
     let choose_spacing = {
-        let preferences = environment.preferences.clone();
+        let preferences = cap_preferences.clone();
         let spacing = spacing.clone();
         let error = error.clone();
         Callback::from(move |value: ExerciseHanziSpacing| {
@@ -34,7 +34,7 @@ pub(super) fn exercise_settings() -> Html {
         })
     };
     let toggle_ambient = {
-        let preferences = environment.preferences.clone();
+        let preferences = cap_preferences.clone();
         let ambient = ambient.clone();
         let error = error.clone();
         Callback::from(move |event: Event| {

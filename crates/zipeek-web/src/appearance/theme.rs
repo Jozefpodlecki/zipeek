@@ -1,4 +1,4 @@
-use crate::settings::preferences::PreferencesService;
+use crate::settings::PreferencesService;
 use yew::prelude::*;
 use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
 

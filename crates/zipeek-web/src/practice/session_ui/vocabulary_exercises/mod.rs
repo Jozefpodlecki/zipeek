@@ -8,7 +8,7 @@ use zipeek_core::Word;
 
 use crate::platform::database::hooks::use_word_query_service;
 use crate::practice::options::VocabularyExerciseOptions;
-use crate::app::routing::Route;
+use crate::app::Route;
 use crate::practice::session_store::ExerciseAssessment;
 use crate::practice::session_store::ExerciseVerdict;
 

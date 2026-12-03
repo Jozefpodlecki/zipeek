@@ -1,17 +1,17 @@
+use crate::shared::notifications::use_notification_bus;
 use std::rc::Rc;
 
 use yew::prelude::*;
 
 use crate::practice::session_store::inventory::PracticeSessionInventory;
-use crate::shared::notifications::service::Revision;
+use crate::shared::notifications::Revision;
 use crate::practice::session_store::PracticeSessionError;
 use crate::practice::session_store::PracticeSessionStore;
 
-use crate::app::hooks::use_app_environment;
 
 #[hook]
 pub(crate) fn use_practice_session_store() -> PracticeSessionStore {
-    use_app_environment().practice_sessions
+    use_context::<PracticeSessionStore>().expect("Application practice sessions provider is required")
 }
 
 pub(crate) struct PracticeInventory {
@@ -22,12 +22,13 @@ pub(crate) struct PracticeInventory {
 
 #[hook]
 pub(crate) fn use_practice_session_inventory() -> PracticeInventory {
-    let environment = use_app_environment();
-    let store = environment.practice_sessions.clone();
+    let cap_notifications = use_notification_bus();
+    let cap_practice_sessions = use_practice_session_store();
+    let store = cap_practice_sessions.clone();
     let revision = use_reducer_eq(Revision::default);
     {
         let revision = revision.clone();
-        let notifications = environment.notifications.sessions.clone();
+        let notifications = cap_notifications.sessions.clone();
         use_effect_with((), move |_| {
             let current = revision.clone();
             let subscription = notifications.subscribe(move || current.dispatch(()));
@@ -52,5 +53,5 @@ use crate::practice::profiles::PracticeProfilesStore;
 
 #[hook]
 pub(super) fn use_practice_profiles_store() -> PracticeProfilesStore {
-    use_app_environment().practice_profiles
+    use_context::<PracticeProfilesStore>().expect("Application practice profiles provider is required")
 }

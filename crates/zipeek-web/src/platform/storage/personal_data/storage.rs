@@ -14,7 +14,7 @@ impl PersonalStorage {
         Self(storage)
     }
 
-    pub fn export(&self, exported_at: String, sets: &[crate::word_sets::model::UserWordSet]) -> Result<String, PersonalDataError> {
+    pub fn export(&self, exported_at: String, sets: &[crate::word_sets::UserWordSet]) -> Result<String, PersonalDataError> {
         let mut data = Map::new();
         data.insert(Category::WordSets.name().to_owned(), serde_json::to_value(sets).map_err(|error| PersonalDataError::InvalidBackup(error.to_string()))?);
         for category in [Category::Exclusions] {

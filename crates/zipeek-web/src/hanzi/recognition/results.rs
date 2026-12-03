@@ -1,11 +1,11 @@
-use crate::word_sets::model::find;
+use crate::word_sets::find;
 use js_sys::encode_uri_component;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::speech::components::listen_button::ListenButton;
-use crate::word_sets::provider::WordSetsCommand;
-use crate::word_sets::hooks::use_word_sets;
+use crate::speech::ListenButton;
+use crate::word_sets::WordSetsCommand;
+use crate::word_sets::use_word_sets;
 
 use super::{DictionaryMatch, RecognitionHit};
 use super::state::{RecognitionFailure, RecognitionEngine};

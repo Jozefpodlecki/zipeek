@@ -1,7 +1,7 @@
 use std::cell::Cell;
 
-use crate::shared::notifications::service::SpeechNotification;
-use crate::shared::notifications::service::SpeechNotifications;
+use crate::shared::notifications::SpeechNotification;
+use crate::shared::notifications::SpeechNotifications;
 
 #[derive(Default)]
 pub(super) struct SpeechState {

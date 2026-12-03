@@ -6,11 +6,11 @@ use zipeek_exercises::practice_draft::HskBand;
 use serde::{Deserialize, Serialize};
 use web_sys::Storage;
 
-use crate::appearance::manager::AppearanceSettings;
-use crate::appearance::manager::Density;
-use crate::appearance::manager::Preset;
-use crate::appearance::fonts::CharacterSize;
-use crate::appearance::fonts::HanziFont;
+use crate::appearance::AppearanceSettings;
+use crate::appearance::Density;
+use crate::appearance::Preset;
+use crate::appearance::CharacterSize;
+use crate::appearance::HanziFont;
 
 pub(crate) const KEY: &str = "zipeek.preferences.v1";
 

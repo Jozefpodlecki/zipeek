@@ -1,12 +1,12 @@
+use crate::platform::browser::use_browser_window;
 use web_sys::Element;
 
 use animato::{Easing, Tween, Update};
 use gloo::timers::callback::Interval;
 use yew::prelude::*;
 
-use crate::appearance::manager::Preset;
-use crate::app::hooks::use_app_environment;
-use crate::appearance::hooks::use_appearance;
+use crate::appearance::Preset;
+use crate::appearance::use_appearance;
 
 fn creature_for(preset: Preset) -> (&'static str, &'static str) {
     match preset {
@@ -61,11 +61,10 @@ fn endless_combo_tier(completed: usize) -> u8 {
 
 #[function_component(CreatureProgress)]
 pub(super) fn creature_progress(props: &CreatureProgressProps) -> Html {
-    let environment = use_app_environment();
+    let cap_window = use_browser_window();
     let appearance = use_appearance();
     let (creature, artwork) = creature_for(appearance.preset);
-    let hosted = environment
-        .window
+    let hosted = cap_window
         .location()
         .pathname()
         .ok()
@@ -123,7 +122,7 @@ pub(super) fn creature_progress(props: &CreatureProgressProps) -> Html {
         let previous_completion = previous_completion.clone();
         let completed = props.completed;
         let endless = props.endless;
-        let reduced_motion = environment.window
+        let reduced_motion = cap_window
             .match_media("(prefers-reduced-motion: reduce)")
             .ok().flatten().is_some_and(|query| query.matches());
         use_effect_with((completed, endless, reduced_motion), move |_| {

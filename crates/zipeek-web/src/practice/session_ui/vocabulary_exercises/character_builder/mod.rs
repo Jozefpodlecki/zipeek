@@ -4,7 +4,7 @@ use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use yew::prelude::*;
 use zipeek_core::Word;
 
-use crate::speech::components::listen_button::ListenButton;
+use crate::speech::ListenButton;
 use crate::practice::options::AudioPreference;
 use crate::practice::options::CharacterBuilderOptions;
 use crate::practice::session_ui::feedback::ExercisePrimaryAction;

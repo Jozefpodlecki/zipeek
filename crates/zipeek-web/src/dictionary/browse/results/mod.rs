@@ -1,4 +1,4 @@
-use crate::word_sets::model::find;
+use crate::word_sets::find;
 mod pagination;
 mod status;
 mod fade;
@@ -8,11 +8,11 @@ pub(super) use word_card::meaning_panel::BrowseMeaningPanel;
 pub(super) use word_card::relations::BrowseWordRelations;
 
 use crate::dictionary::hooks::use_browse;
-use crate::word_sets::hooks::use_word_sets;
+use crate::word_sets::use_word_sets;
 use yew::prelude::*;
 use web_sys::HtmlElement;
 
-use crate::word_sets::provider::WordSetsCommand;
+use crate::word_sets::WordSetsCommand;
 use crate::dictionary::state::PAGE_SIZE;
 use crate::dictionary::state::SearchMode;
 use crate::dictionary::state::SearchState;

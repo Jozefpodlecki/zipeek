@@ -57,8 +57,24 @@ async fn insufficient_word_set_is_not_silently_replaced(context: ScenarioContext
     context.checkpoint("word-set-minimum-is-explicit").await
 }
 
+async fn rapid_launch_creates_one_session(context: ScenarioContext) -> HarnessResult<()> {
+    let driver = &context.driver;
+    let setup = PracticeSetup::new(&context);
+    setup.choose_only(ExerciseId::MultipleChoice).await?;
+    setup.configure().await?;
+    setup.review(&VocabularyPreset::Dictionary).await?;
+    let before = driver.execute(include_str!("../fixtures/browser_probes/practice/session_inventory_count.js"), vec![]).await?.convert::<u32>()?;
+    let clicked = driver.execute(include_str!("../fixtures/browser_probes/practice/rapid_launch.js"), vec![]).await?.convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(clicked, "Practice launch button must be enabled");
+    driver.query_single("[data-mcq-prompt]").await?;
+    zipeek_e2e::e2e_ensure!(driver.current_url().await?.as_str().contains("#/practice/session/"));
+    let after = driver.execute(include_str!("../fixtures/browser_probes/practice/session_inventory_count.js"), vec![]).await?.convert::<u32>()?;
+    zipeek_e2e::e2e_ensure_eq!(after, before + 1, "Rapid launch must persist exactly one new session");
+    context.checkpoint("rapid-launch-single-session").await
+}
+
 fn scenarios() -> Vec<ScenarioCase> {
-    vec![ScenarioCase::new("profile_word_set_launch", saved_profile_restores_word_set_and_launches_only_its_words), ScenarioCase::new("insufficient_word_set", insufficient_word_set_is_not_silently_replaced)]
+    vec![ScenarioCase::new("rapid_launch", rapid_launch_creates_one_session), ScenarioCase::new("profile_word_set_launch", saved_profile_restores_word_set_and_launches_only_its_words), ScenarioCase::new("insufficient_word_set", insufficient_word_set_is_not_silently_replaced)]
 }
 
 #[tokio::test]

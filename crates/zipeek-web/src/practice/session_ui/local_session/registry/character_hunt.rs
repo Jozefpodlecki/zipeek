@@ -1,5 +1,5 @@
 use super::{ExerciseDefinition, ExerciseRenderContext};
-use crate::games::catalogue::ResumableCharacterHunt;
+use crate::games::ResumableCharacterHunt;
 use yew::prelude::*;
 
 pub(super) struct CharacterHuntDefinition;

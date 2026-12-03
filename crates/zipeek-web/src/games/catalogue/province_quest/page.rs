@@ -8,7 +8,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
-use crate::app::routing::Route;
+use crate::app::Route;
 use zipeek_exercises::province_quest::{
     Action, AnswerMode, Difficulty, LearningSupport, Phase, ROUND_LIMIT, Session, build_deck,
 };

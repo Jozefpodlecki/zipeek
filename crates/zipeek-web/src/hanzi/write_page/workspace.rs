@@ -1,4 +1,4 @@
-use crate::speech::components::listen_button::ListenButton;
+use crate::speech::ListenButton;
 use crate::hanzi::writing::HanziWriting;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

@@ -1,6 +1,6 @@
-use crate::practice::components::setup::exercise_settings::grammar_picker::GrammarPatternPicker;
+use crate::practice::GrammarPatternPicker;
 use crate::platform::database::hooks::use_word_query_service;
-use crate::practice::grammar_selection::GrammarSelection;
+use crate::practice::GrammarSelection;
 use gloo::timers::callback::Timeout;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;

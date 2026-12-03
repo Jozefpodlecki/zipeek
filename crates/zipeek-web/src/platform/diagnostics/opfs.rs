@@ -1,8 +1,8 @@
+use crate::platform::storage::use_opfs_store;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::app::hooks::use_app_environment;
 use crate::platform::storage::personal_data::OpfsEntry;
 
 #[derive(Clone, PartialEq)]
@@ -15,13 +15,13 @@ enum Listing {
 
 #[function_component(OpfsInspector)]
 pub(super) fn opfs_inspector() -> Html {
-    let environment = use_app_environment();
+    let cap_opfs_store = use_opfs_store();
     let listing = use_state(|| Listing::Idle);
     let request = use_mut_ref(|| 0_u64);
     {
         let listing = listing.clone();
         let request = request.clone();
-        let opfs = environment.opfs_store.clone();
+        let opfs = cap_opfs_store.clone();
         use_effect_with((), move |_| {
             let id = {
                 let mut current = request.borrow_mut();
@@ -47,7 +47,7 @@ pub(super) fn opfs_inspector() -> Html {
         });
     }
     let refresh = {
-        let opfs = environment.opfs_store.clone();
+        let opfs = cap_opfs_store.clone();
         let listing = listing.clone();
         let request = request.clone();
         Callback::from(move |_: MouseEvent| {

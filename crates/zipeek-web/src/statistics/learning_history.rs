@@ -1,4 +1,5 @@
-﻿use serde_json::Value;
+﻿use crate::platform::browser::{await_js, js_call, js_property};
+use serde_json::Value;
 use web_sys::Document;
 use zipeek_db::{contracts::HistoryRow, learning::queries::LearningQuery, wasm::PersonalLearningHistory, PracticeOutcomeSummary};
 use zipeek_pedagogy::learning::LearningEvent;
@@ -59,26 +60,28 @@ pub async fn erase(database: &DatabaseService,document: &Document) -> Result<(),
 }
 
 
-pub(crate) async fn export_database(environment: &crate::app::environment::AppEnvironment) -> Result<Vec<u8>, String> {
-    environment.word_sets.export_database().await
-}
-
-pub(crate) async fn wipe_progress(environment: &crate::app::environment::AppEnvironment) -> Result<(), String> {
-    let inventory = environment.practice_sessions.recoverable_sessions()
+pub(crate) async fn wipe_progress(
+    database: &DatabaseService,
+    document: &Document,
+    window: &web_sys::Window,
+    storage: &web_sys::Storage,
+    sessions: &crate::practice::PracticeSessionStore,
+    notifications: &crate::shared::notifications::Notifications,
+) -> Result<(), String> {
+    let inventory = sessions.recoverable_sessions()
         .map_err(|error| format!("Cannot inspect saved Practice sessions: {error:?}"))?;
     if !inventory.sessions.is_empty() || inventory.invalid_records != 0 {
         return Err("Finish or discard saved Practice sessions before wiping learning progress".into());
     }
-    ensure_no_other_app_window(&environment.window).await?;
-    let database = environment.services.database();
+    ensure_no_other_app_window(window).await?;
     if backend::selected()? == DatabaseBackend::Native {
         database.erase_learning_progress().await.map_err(|error| error.to_string())?;
     } else {
-        PersonalLearningHistory::new(environment.document.clone()).erase_progress().await.map_err(|error| error.to_string())?;
+        PersonalLearningHistory::new(document.clone()).erase_progress().await.map_err(|error| error.to_string())?;
     }
-    let observations = crate::practice::observations::erase(&environment.local_storage);
-    let courses = crate::courses::lessons::progress::CourseProgressStore::new(environment.local_storage.clone()).clear();
-    environment.notifications.learning.publish();
+    let observations = crate::practice::erase_observations(storage);
+    let courses = crate::courses::CourseProgressStore::new(storage.clone()).clear();
+    notifications.publish();
     match (observations, courses) {
         (Ok(()), Ok(())) => Ok(()),
         (observations, courses) => Err(format!(
@@ -89,18 +92,15 @@ pub(crate) async fn wipe_progress(environment: &crate::app::environment::AppEnvi
 }
 
 async fn ensure_no_other_app_window(window: &web_sys::Window) -> Result<(), String> {
-    use crate::app::reset::browser::call;
-    use crate::app::reset::browser::property;
-    use crate::app::reset::browser::wait;
     use js_sys::Array;
-    let locks = property(window.navigator().as_ref(), "locks")?;
+    let locks = js_property(window.navigator().as_ref(), "locks")?;
     if !locks.is_object() {
         return Err("This browser cannot check for other Zipeek windows".into());
     }
-    let snapshot = wait(call(&locks, "query", &[])?).await?;
-    let held = Array::from(&property(&snapshot, "held")?);
+    let snapshot = await_js(js_call(&locks, "query", &[])?).await?;
+    let held = Array::from(&js_property(&snapshot, "held")?);
     let app_sessions = held.iter().filter(|lock| {
-        property(lock, "name").ok().and_then(|name| name.as_string()).as_deref() == Some("zipeek-app-storage-session")
+        js_property(lock, "name").ok().and_then(|name| name.as_string()).as_deref() == Some("zipeek-app-storage-session")
     }).count();
     if app_sessions != 1 {
         return Err("Close other Zipeek tabs or windows before wiping learning progress".into());

@@ -1,15 +1,17 @@
+use crate::shared::notifications::use_notification_bus;
+use crate::settings::use_preferences_service;
 use web_sys::HtmlInputElement;
-use crate::app::shell::navigation::NAVIGATION_ITEMS;
-use crate::app::shell::navigation::drawer_item_is_required;
-use crate::app::hooks::use_app_environment;
+use crate::app::NAVIGATION_ITEMS;
+use crate::app::drawer_item_is_required;
 use yew::prelude::*;
 use yew_icons::Icon;
 use yew_router::Routable;
 
 #[function_component(DrawerPreferences)]
 pub(super) fn drawer_preferences() -> Html {
-    let environment = use_app_environment();
-    let preferences = environment.preferences.clone();
+    let cap_notifications = use_notification_bus();
+    let cap_preferences = use_preferences_service();
+    let preferences = cap_preferences.clone();
     let hidden = use_state(move || preferences.read().hidden_drawer_items);
     let error = use_state(|| None::<String>);
     html! {
@@ -21,8 +23,8 @@ pub(super) fn drawer_preferences() -> Html {
                     let required = drawer_item_is_required(&route);
                     let path = route.to_path();
                     let checked = required || !hidden.contains(&path);
-                    let preferences = environment.preferences.clone();
-                    let notifications = environment.notifications.navigation.clone();
+                    let preferences = cap_preferences.clone();
+                    let notifications = cap_notifications.navigation.clone();
                     let hidden = hidden.clone();
                     let error = error.clone();
                     let onchange = Callback::from(move |event: Event| {

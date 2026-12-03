@@ -1,6 +1,7 @@
+use crate::platform::browser::use_browser_document;
 use super::widgets::{ConfigAutocomplete, ConfigSection};
 use crate::practice::grammar_selection::GrammarSelection;
-use crate::courses::grammar_hooks::use_grammar_catalogue;
+use crate::courses::use_grammar_catalogue;
 use yew::prelude::*;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
@@ -20,9 +21,9 @@ pub(crate) fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html 
     let query = use_state(String::new);
     let open = use_state(|| false);
     let root = use_node_ref();
-    let environment = crate::app::hooks::use_app_environment();
+    let cap_document = use_browser_document();
     {
-        let document = environment.document.clone();
+        let document = cap_document.clone();
         let root = root.clone();
         let open = open.clone();
         use_effect_with(*open, move |visible| {

@@ -2,7 +2,7 @@ use yew::prelude::*;
 use zipeek_exercises::practice_draft::{HskBand, VocabularySource};
 
 use super::vocabulary_source::PracticeVocabularySource;
-use crate::word_sets::model as word_sets;
+use crate::word_sets;
 
 #[derive(Properties, PartialEq)]
 pub struct PracticeVocabularyPanelProps {

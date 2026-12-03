@@ -1,8 +1,8 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::appearance::theme_hooks::use_theme;
-use crate::appearance::theme_hooks::use_theme_commands;
+use crate::appearance::use_theme;
+use crate::appearance::use_theme_commands;
 
 #[function_component(ThemeToggle)]
 pub fn theme_toggle() -> Html {

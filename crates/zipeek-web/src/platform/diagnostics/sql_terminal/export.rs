@@ -1,13 +1,14 @@
+use crate::platform::browser::use_browser_document;
+use crate::platform::service_hooks::{use_is_desktop, use_native_file_export};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::file_export::{ExportFormat, ExportSource, QueryFileRequest};
 
-use crate::shared::notifications::provider::ExportOperation;
-use crate::shared::notifications::provider::Notification;
-use crate::shared::notifications::provider::NotificationKind;
-use crate::shared::notifications::provider::NotificationService;
-use crate::app::hooks::use_app_environment;
+use crate::shared::notifications::ExportOperation;
+use crate::shared::notifications::Notification;
+use crate::shared::notifications::NotificationKind;
+use crate::shared::notifications::NotificationService;
 use crate::platform::browser::file_export::FileExportService;
 
 #[derive(Properties, PartialEq)]
@@ -20,13 +21,15 @@ pub(super) struct ExportButtonsProps {
 
 #[function_component(ExportButtons)]
 pub(super) fn export_buttons(props: &ExportButtonsProps) -> Html {
-    let environment = use_app_environment();
+    let cap_document = use_browser_document();
+    let cap_is_desktop = use_is_desktop();
+    let cap_native_file_export = use_native_file_export();
     let notifications = use_context::<NotificationService>().expect("NotificationProvider required");
     let busy = use_state_eq(|| false);
     let queries = crate::platform::database::hooks::use_database_debug_service();
     let export = {
-        let service = FileExportService::new(environment.document, environment.services);
-        let desktop = environment.is_desktop;
+        let service = FileExportService::new(cap_document, cap_native_file_export.clone());
+        let desktop = cap_is_desktop;
         let statement = props.statement.clone();
         let name = props.name.clone();
         let columns = props.columns.clone();

@@ -22,8 +22,8 @@ The current `.github/workflows/ci.yml` does **not** run the retired Node source-
 
 ```powershell
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo clippy --workspace --exclude zipeek-web --all-targets -- -D warnings
+cargo test --workspace --exclude zipeek-web
 cargo check --target wasm32-unknown-unknown -p zipeek-web
 ```
 

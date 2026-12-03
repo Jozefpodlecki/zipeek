@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use crate::appearance::hooks::use_appearance;
+use crate::appearance::use_appearance;
 
 #[function_component(SessionBackground)]
 pub(super) fn session_background() -> Html {

@@ -5,7 +5,7 @@ use zipeek_core::sentence_tiles::is_complete;
 
 use crate::platform::ai_stream_progress::AiStreamProgress;
 use crate::translation::components::sentence_word_bank::SentenceWordBank;
-use crate::app::shell::themed_background::ThemedBackground;
+use crate::app::ThemedBackground;
 use crate::translation::components::translation_feedback::TranslationFeedback;
 
 use super::{

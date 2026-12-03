@@ -3,17 +3,17 @@ use yew_router::{HashRouter, Switch};
 
 use crate::platform::desktop::lifecycle::DesktopLifecycle;
 use crate::platform::desktop::maintenance::MaintenanceProvider;
-use crate::simulator::task::SimulatorTaskProvider;
+use crate::simulator::SimulatorTaskProvider;
 use crate::platform::browser::error_monitor::BrowserErrorMonitor;
 use crate::platform::browser::storage_events::BrowserStorageEvents;
 use crate::app::environment::AppEnvironment;
 use crate::app::shell::app_shell::AppShell;
 use crate::platform::database::boundary::DatabaseBoundary;
 use crate::platform::database::provider::DatabaseProvider;
-use crate::practice::components::session::planned_session_provider::PlannedSessionProvider;
-use crate::practice::components::session::quiz_session_provider::QuizSessionProvider;
-use crate::appearance::provider::ThemeProvider;
-use crate::shared::notifications::provider::NotificationProvider;
+use crate::practice::PlannedSessionProvider;
+use crate::practice::QuizSessionProvider;
+use crate::appearance::ThemeProvider;
+use crate::shared::notifications::NotificationProvider;
 use crate::platform::service_management::ServiceProvider;
 use crate::app::routing::{Route, switch};
 
@@ -31,7 +31,7 @@ pub fn app(props: &AppEnvironment) -> Html {
     }
 
     html! {
-        <ContextProvider<AppEnvironment> context={props.clone()}>
+        <CapabilityProviders environment={props.clone()}>
         <ThemeProvider
             manager={props.theme_manager.clone()}
             appearance_manager={props.appearance_manager.clone()}
@@ -60,6 +60,50 @@ pub fn app(props: &AppEnvironment) -> Html {
             </NotificationProvider>
             </DesktopLifecycle>
         </ThemeProvider>
-        </ContextProvider<AppEnvironment>>
+        </CapabilityProviders>
+    }
+}
+
+#[derive(Properties, PartialEq)]
+struct CapabilityProvidersProps {
+    environment: AppEnvironment,
+    children: Children,
+}
+
+#[function_component(CapabilityProviders)]
+fn capability_providers(props: &CapabilityProvidersProps) -> Html {
+    let environment = &props.environment;
+    html! {
+        <ContextProvider<web_sys::Window> context={environment.window.clone()}>
+            <ContextProvider<web_sys::Document> context={environment.document.clone()}>
+                <ContextProvider<zipeek_browser::document::BrowserDocument> context={environment.browser_document.clone()}>
+                    <ContextProvider<web_sys::Navigator> context={environment.navigator.clone()}>
+                        <ContextProvider<web_sys::Storage> context={environment.local_storage.clone()}>
+                            <ContextProvider<crate::settings::PreferencesService> context={environment.preferences.clone()}>
+                                <ContextProvider<crate::word_sets::WordSetRepository> context={environment.word_sets.clone()}>
+                                    <ContextProvider<crate::practice::PracticeProfilesStore> context={environment.practice_profiles.clone()}>
+                                        <ContextProvider<crate::practice::PracticeSessionStore> context={environment.practice_sessions.clone()}>
+                                            <ContextProvider<crate::platform::storage::personal_data::OpfsStore> context={environment.opfs_store.clone()}>
+                                                <ContextProvider<crate::platform::performance_clock::PerformanceClock> context={environment.performance_clock.clone()}>
+                                                    <ContextProvider<crate::speech::SpeechService> context={environment.speech.clone()}>
+                                                        <ContextProvider<crate::platform::ai::AiRuntime> context={environment.ai.clone()}>
+                                                            <ContextProvider<crate::shared::notifications::AppNotifications> context={environment.notifications.clone()}>
+                                                                <ContextProvider<zipeek_services::AppServices> context={environment.services.clone()}>
+                                                                    {props.children.clone()}
+                                                                </ContextProvider<zipeek_services::AppServices>>
+                                                            </ContextProvider<crate::shared::notifications::AppNotifications>>
+                                                        </ContextProvider<crate::platform::ai::AiRuntime>>
+                                                    </ContextProvider<crate::speech::SpeechService>>
+                                                </ContextProvider<crate::platform::performance_clock::PerformanceClock>>
+                                            </ContextProvider<crate::platform::storage::personal_data::OpfsStore>>
+                                        </ContextProvider<crate::practice::PracticeSessionStore>>
+                                    </ContextProvider<crate::practice::PracticeProfilesStore>>
+                                </ContextProvider<crate::word_sets::WordSetRepository>>
+                            </ContextProvider<crate::settings::PreferencesService>>
+                        </ContextProvider<web_sys::Storage>>
+                    </ContextProvider<web_sys::Navigator>>
+                </ContextProvider<zipeek_browser::document::BrowserDocument>>
+            </ContextProvider<web_sys::Document>>
+        </ContextProvider<web_sys::Window>>
     }
 }

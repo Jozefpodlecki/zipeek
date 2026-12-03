@@ -1,4 +1,4 @@
-use crate::appearance::hooks::use_appearance;
+use crate::appearance::use_appearance;
 use yew::prelude::*;
 
 #[function_component(Background)]

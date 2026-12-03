@@ -1,6 +1,7 @@
 mod question;
 mod state;
 
+use crate::speech::use_speech_service;
 use std::{cell::Cell, collections::BTreeSet, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
@@ -10,12 +11,11 @@ use yew_icons::{Icon, IconData};
 use zipeek_core::WordId;
 use zipeek_exercises::listening_choice::{ListeningWord, prepare};
 
-use crate::app::hooks::use_app_environment;
 use crate::platform::database::hooks::use_word_query_service;
-use crate::word_sets::hooks::use_word_sets;
+use crate::word_sets::use_word_sets;
 use crate::shared::randomness::random_seed;
-use crate::word_sets::model::WordSetId;
-use crate::word_sets::model::find;
+use crate::word_sets::WordSetId;
+use crate::word_sets::find;
 use question::QuestionView;
 use state::{Action, ListeningState, VocabularyState};
 
@@ -23,7 +23,7 @@ use state::{Action, ListeningState, VocabularyState};
 pub fn listening_choice_page() -> Html {
     let word_queries = use_word_query_service();
     let sets = use_word_sets();
-    let environment = use_app_environment();
+    let cap_speech = use_speech_service();
     let selected_set = use_state(|| None::<WordSetId>);
     let state = use_reducer_eq(ListeningState::default);
     let saved_sets = sets.state.sets.as_ref().ok();
@@ -40,7 +40,7 @@ pub fn listening_choice_page() -> Html {
     {
         let word_queries = word_queries.clone();
         let state = state.clone();
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         use_effect_with(ids, move |ids| {
             let active = Rc::new(Cell::new(true));
             let still_active = active.clone();
@@ -81,7 +81,7 @@ pub fn listening_choice_page() -> Html {
         })
     };
     let next_question = {
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         let state = state.clone();
         Callback::from(move |_| {
             let _ = speech.cancel();
@@ -105,7 +105,7 @@ pub fn listening_choice_page() -> Html {
     };
     let play = {
         let state = state.clone();
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         Callback::from(move |_| {
             if let Some(question) = &state.question {
                 match speech.speak_mandarin(&question.spoken_hanzi) {

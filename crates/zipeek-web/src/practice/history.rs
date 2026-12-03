@@ -1,11 +1,11 @@
-﻿use crate::statistics::learning_history::commit;
+﻿use crate::statistics::commit_learning_event;
 
 use zipeek_services::database::DatabaseService;
 
 
 use web_sys::{Document, Storage};
 
-use crate::settings::preferences::PreferencesStore;
+use crate::settings::PreferencesStore;
 
 use crate::practice::session_store::ExerciseOutcome;
 use crate::practice::session_store::PracticeSession;
@@ -32,12 +32,12 @@ pub(crate) fn encode_evidence(session: &PracticeSession) -> Result<String, Pract
     session.validate()?;
     if !session.is_completed() { return Err(PracticeSessionError::NotReady); }
     let completed_at_ms = session.completed_at.ok_or(PracticeSessionError::InvalidResult)?.timestamp_millis();
-    let completed_at = crate::statistics::learning_time::capture(completed_at_ms).map_err(PracticeSessionError::Storage)?;
+    let completed_at = crate::statistics::capture_learning_time(completed_at_ms).map_err(PracticeSessionError::Storage)?;
     let attempts = session.steps.iter().map(|step| {
         let timestamp = step.finished_at.ok_or(PracticeSessionError::InvalidResult)?.timestamp_millis();
         Ok(LearningAttempt {
             id: EventId(step.id.clone()), exercise_id: step.exercise_id.clone(),
-            occurred_at: crate::statistics::learning_time::capture(timestamp).map_err(PracticeSessionError::Storage)?,
+            occurred_at: crate::statistics::capture_learning_time(timestamp).map_err(PracticeSessionError::Storage)?,
             outcome: step.outcome.clone().ok_or(PracticeSessionError::InvalidResult)?,
         })
     }).collect::<Result<Vec<_>,PracticeSessionError>>()?;

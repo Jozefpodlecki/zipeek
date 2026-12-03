@@ -1,11 +1,11 @@
+use crate::platform::browser::{use_browser_document, use_browser_window};
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use crate::app::stage_transition::StageAnimation;
-use crate::app::stage_transition::StageAnimator;
-use crate::app::hooks::use_app_environment;
-use crate::app::hooks::use_performance_clock;
+use crate::app::StageAnimation;
+use crate::app::StageAnimator;
+use crate::platform::performance_clock::use_performance_clock;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Decision { Cancel, Confirm }
@@ -27,7 +27,8 @@ pub(crate) struct ConfirmationDialogProps {
 
 #[function_component(ConfirmationDialog)]
 pub(crate) fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
-    let environment = use_app_environment();
+    let cap_document = use_browser_document();
+    let cap_window = use_browser_window();
     let cancel = use_node_ref();
     let confirm = use_node_ref();
     let panel = use_node_ref();
@@ -38,7 +39,7 @@ pub(crate) fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
     let closing = decision.is_some();
     {
         let motion = motion.clone();
-        let window = environment.window.clone();
+        let window = cap_window.clone();
         let on_cancel = props.on_cancel.clone();
         let on_confirm = props.on_confirm.clone();
         use_effect_with(*decision, move |decision| {
@@ -62,7 +63,7 @@ pub(crate) fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
         })
     };
     {
-        let document = environment.document.clone();
+        let document = cap_document.clone();
         let cancel = cancel.clone();
         use_effect_with((), move |_| {
             let previous = document.active_element().and_then(|element| element.dyn_into::<HtmlElement>().ok());
@@ -85,7 +86,7 @@ pub(crate) fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
     let onkeydown = {
         let cancel = cancel.clone();
         let confirm = confirm.clone();
-        let document = environment.document.clone();
+        let document = cap_document.clone();
         let request = request.clone();
         let busy = props.busy || closing;
         Callback::from(move |event: KeyboardEvent| {
@@ -117,5 +118,5 @@ pub(crate) fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
             </div>
         </div>
     };
-    match environment.document.body() { Some(body) => yew::create_portal(surface, body.into()), None => surface }
+    match cap_document.body() { Some(body) => yew::create_portal(surface, body.into()), None => surface }
 }

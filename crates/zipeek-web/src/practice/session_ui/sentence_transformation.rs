@@ -3,8 +3,8 @@ use web_sys::HtmlTextAreaElement;
 
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use super::feedback::{ExerciseReview, FeedbackVerdict};
-use crate::translation::components::sentence_word_bank::SentenceWordBank;
-use crate::translation::components::sentence_word_bank::WordBankPresentation;
+use crate::translation::SentenceWordBank;
+use crate::translation::WordBankPresentation;
 use super::sentence_presentation::{SentenceActions, SentenceActionKind, SentencePrompt};
 use super::instruction::InstructionIcon;
 use super::surface::ExerciseSurface;
@@ -75,7 +75,7 @@ impl yew::Reducible for TransformationUiState {
 #[function_component(TransformationExercise)]
 fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
     let item = &props.item;
-    let typography = crate::settings::hooks::use_preferences().read().exercise_typography();
+    let typography = crate::settings::use_preferences_service().read().exercise_typography();
     let mode = props.mode;
     let state = use_reducer(|| TransformationUiState(TransformationState::new(mode)));
     let selected = &state.selected;

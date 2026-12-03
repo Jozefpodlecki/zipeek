@@ -1,6 +1,6 @@
+use crate::platform::browser::{use_browser_document, use_browser_window};
 use js_sys::Reflect;
 
-use crate::app::hooks::use_app_environment;
 use futures::future::{AbortHandle, Abortable};
 use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::spawn_local;
@@ -45,7 +45,8 @@ pub(super) fn learning_diagnostics() -> Html {
     }
     let on_check = {
         let pending = pending.clone();
-        let environment = use_app_environment();
+        let cap_document = use_browser_document();
+        let cap_window = use_browser_window();
         let status = status.clone();
         let mounted = mounted.clone();
         let in_flight = in_flight.clone();
@@ -58,13 +59,14 @@ pub(super) fn learning_diagnostics() -> Html {
             let status = status.clone();
             let mounted = mounted.clone();
             let in_flight = in_flight.clone();
-            let environment = environment.clone();
+            let window = cap_window.clone();
+            let document = cap_document.clone();
             let (abort, registration) = AbortHandle::new_pair();
             *pending.borrow_mut() = Some(abort);
             let pending = pending.clone();
             spawn_local(async move {
                 let outcome = Abortable::new(
-                    inspect_worker(&environment.window, &environment.document),
+                    inspect_worker(&window, &document),
                     registration,
                 )
                 .await;

@@ -1,3 +1,5 @@
+use crate::settings::use_preferences_service;
+use crate::speech::use_speech_service;
 use std::rc::Rc;
 
 use yew::prelude::*;
@@ -7,9 +9,8 @@ use zipeek_exercises::{audio_dictation, fill_blank};
 use super::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
 use super::instruction::InstructionIcon;
 use super::surface::ExerciseSurface;
-use crate::shared::ui::input::ChineseInputMode;
-use crate::shared::ui::input::ChineseTextInput;
-use crate::app::hooks::use_app_environment;
+use crate::shared::ui::ChineseInputMode;
+use crate::shared::ui::ChineseTextInput;
 use crate::practice::session_store::ExerciseAssessment;
 use crate::practice::session_store::ExerciseVerdict;
 
@@ -79,8 +80,9 @@ impl Reducible for AuthoredAnswer {
 
 #[function_component(AuthoredExercise)]
 pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
-    let environment = use_app_environment();
-    let typography = environment.preferences.read().exercise_typography();
+    let cap_preferences = use_preferences_service();
+    let cap_speech = use_speech_service();
+    let typography = cap_preferences.read().exercise_typography();
     let answer = use_reducer(AuthoredAnswer::default);
     {
         let answer = answer.clone();
@@ -120,7 +122,7 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
     };
     let playback_allowed = props.options.dictation_replays == 0 || answer.plays < props.options.dictation_replays;
     let on_play = {
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         let answer = answer.clone();
         let transcript = dictation.transcript.to_owned();
         Callback::from(

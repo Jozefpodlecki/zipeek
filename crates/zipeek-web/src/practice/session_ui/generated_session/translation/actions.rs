@@ -1,3 +1,4 @@
+use crate::platform::ai::use_ai_runtime;
 use futures::future::{AbortHandle, Abortable};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -5,7 +6,6 @@ use zipeek_ai_protocol::{Sentence, evaluation_messages_for_direction, parse_eval
 use zipeek_core::sentence_tiles::assembled_answer_with_separator;
 use zipeek_exercises::translation::TranslationDirection;
 
-use crate::app::hooks::use_app_environment;
 use crate::platform::ai::TranslationTask;
 
 use super::state::{TranslationAction, TranslationState};
@@ -21,7 +21,7 @@ pub(super) fn use_translation_evaluation(
     seed: u64,
     state: UseReducerHandle<TranslationState>,
 ) -> EvaluationActions {
-    let ai_client = use_app_environment().ai;
+    let ai_client = use_ai_runtime();
     let active_task = use_mut_ref(|| None::<AbortHandle>);
     {
         let state = state.clone();

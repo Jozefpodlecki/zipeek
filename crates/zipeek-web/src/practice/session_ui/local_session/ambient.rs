@@ -1,10 +1,11 @@
+use crate::platform::browser::use_browser_window;
+use crate::settings::use_preferences_service;
 use std::{cell::{Cell, RefCell}, collections::{HashMap, HashSet, VecDeque}, rc::Rc};
 
 use gloo::timers::callback::Interval;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::app::hooks::use_app_environment;
 use crate::platform::database::hooks::use_word_query_service;
 use crate::practice::session_ui::vocabulary_exercises::load_words;
 
@@ -32,10 +33,11 @@ fn random_word(text: String) -> AmbientWord {
 
 #[function_component(PracticeAmbientVocabulary)]
 pub(super) fn practice_ambient_vocabulary(props: &AmbientVocabularyProps) -> Html {
-    let environment = use_app_environment();
+    let cap_preferences = use_preferences_service();
+    let cap_window = use_browser_window();
     let queries = use_word_query_service();
-    let enabled = environment.preferences.read().ambient_practice_vocabulary;
-    let reduced_motion = environment.window.match_media("(prefers-reduced-motion: reduce)")
+    let enabled = cap_preferences.read().ambient_practice_vocabulary;
+    let reduced_motion = cap_window.match_media("(prefers-reduced-motion: reduce)")
         .ok().flatten().is_some_and(|query| query.matches());
     let word = use_state_eq(|| None::<AmbientWord>);
     {

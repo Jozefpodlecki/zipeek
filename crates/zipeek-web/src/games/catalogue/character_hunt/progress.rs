@@ -1,7 +1,7 @@
 use yew::prelude::*;
 
 use super::{state::use_hunt_session, summary::HuntSummary};
-use crate::speech::components::listen_button::ListenButton;
+use crate::speech::ListenButton;
 
 #[function_component(HuntProgress)]
 pub(super) fn hunt_progress() -> Html {

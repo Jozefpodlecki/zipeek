@@ -1,6 +1,7 @@
+use crate::platform::browser::{await_js, js_call, js_options, js_property};
 use zipeek_services::ServiceFactory;
 
-pub mod browser;
+mod browser;
 mod policy;
 mod view;
 
@@ -97,11 +98,11 @@ async fn reset_data(window: &Window, native: bool) -> Result<(), String> {
 }
 
 pub async fn reset(window: &Window, native: bool) -> Result<(), String> {
-    let locks = browser::property(window.navigator().as_ref(), "locks")?;
+    let locks = js_property(window.navigator().as_ref(), "locks")?;
     if !locks.is_object() {
         return Err("This browser cannot safely reset app storage. Update it and retry.".into());
     }
-    let options = browser::options("ifAvailable", &JsValue::TRUE)?;
+    let options = js_options("ifAvailable", &JsValue::TRUE)?;
     let window = window.clone();
     let callback = Closure::<dyn FnMut(JsValue) -> Promise>::new(move |lock: JsValue| {
         if lock.is_null() || lock.is_undefined() {
@@ -117,7 +118,7 @@ pub async fn reset(window: &Window, native: bool) -> Result<(), String> {
                 .map_err(|error| JsValue::from_str(&error))
         })
     });
-    let result = browser::call(
+    let result = js_call(
         &locks,
         "request",
         &[
@@ -126,6 +127,6 @@ pub async fn reset(window: &Window, native: bool) -> Result<(), String> {
             callback.as_ref().clone(),
         ],
     )?;
-    browser::wait(result).await?;
+    await_js(result).await?;
     Ok(())
 }

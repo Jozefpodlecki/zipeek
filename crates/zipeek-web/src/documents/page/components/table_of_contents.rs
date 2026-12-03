@@ -1,7 +1,7 @@
 use yew::prelude::*;
 use zipeek_docs::DocumentHeading;
 
-use crate::shared::ui::scroller::use_scroller;
+use crate::shared::ui::use_scroller;
 
 #[derive(Properties, PartialEq)]
 pub struct TableOfContentsProps {

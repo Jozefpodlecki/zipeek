@@ -2,10 +2,10 @@ mod animator;
 mod progress;
 
 pub(crate) use animator::{AnimationHandle, StageAnimation, StageAnimator};
+use crate::platform::browser::use_browser_window;
 use yew::prelude::*;
 
-use crate::app::hooks::use_app_environment;
-use crate::app::hooks::use_performance_clock;
+use crate::platform::performance_clock::use_performance_clock;
 
 #[derive(Properties, PartialEq)]
 pub(crate) struct AppStageTransitionProps {
@@ -15,7 +15,7 @@ pub(crate) struct AppStageTransitionProps {
 
 #[function_component(AppStageTransition)]
 pub(crate) fn app_stage_transition(props: &AppStageTransitionProps) -> Html {
-    let environment = use_app_environment();
+    let cap_window = use_browser_window();
     let clock = use_performance_clock();
     let region = use_node_ref();
     let displayed = use_state(|| (props.stage.clone(), props.children.clone()));
@@ -27,7 +27,7 @@ pub(crate) fn app_stage_transition(props: &AppStageTransitionProps) -> Html {
         let displayed = displayed.clone();
         let animating = animating.clone();
         let region = region.clone();
-        let window = environment.window.clone();
+        let window = cap_window.clone();
         let incoming = latest_children.clone();
         use_effect_with(requested, move |stage| {
             if displayed.0 == *stage {
@@ -80,12 +80,12 @@ pub(crate) struct StageEntranceProps {
 
 #[function_component(StageEntrance)]
 pub(crate) fn stage_entrance(props: &StageEntranceProps) -> Html {
-    let environment = use_app_environment();
+    let cap_window = use_browser_window();
     let clock = use_performance_clock();
     let region = use_node_ref();
     {
         let region = region.clone();
-        let window = environment.window.clone();
+        let window = cap_window.clone();
         use_effect_with((), move |_| {
             let animator = StageAnimator::new(clock, region, window);
             let handle = animator.play(StageAnimation::Entrance, 0.26, None, None);

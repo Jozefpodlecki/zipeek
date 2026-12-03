@@ -4,8 +4,8 @@ mod excluded_words;
 mod hsk;
 
 use self::{character_sets::ProfileCharacterSets, drawer::DrawerPreferences, excluded_words::ExcludedWords, hsk::HskSettings};
-use crate::word_sets::page::WordSetsPage;
-use crate::dictionary::browse::WordSetsBackupPage;
+use crate::word_sets::WordSetsPage;
+use crate::dictionary::WordSetsBackupPage;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement, KeyboardEvent};
 use yew::prelude::*;

@@ -3,17 +3,17 @@ mod identity;
 mod protocol;
 mod registry;
 
+use crate::platform::service_hooks::use_is_desktop;
 use yew::prelude::*;
 
-use crate::app::hooks::use_app_environment;
 
 use self::coordinator::TabCoordinator;
 
 #[function_component(OtherTabIndicator)]
 pub(super) fn other_tab_indicator() -> Html {
-    let environment = use_app_environment();
+    let cap_is_desktop = use_is_desktop();
     let other_open = use_state(|| false);
-    let browser_mode = !environment.is_desktop;
+    let browser_mode = !cap_is_desktop;
 
     {
         let other_open = other_open.clone();

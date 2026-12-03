@@ -2,10 +2,10 @@ use web_sys::HtmlElement;
 
 use chrono::Utc;
 
-use crate::practice::session_ui::feedback::ContinueExerciseKind;
+use crate::practice::ContinueExerciseKind;
 use wasm_bindgen::JsCast;
 
-use crate::practice::session_ui::feedback::ContinueExercise;
+use crate::practice::ContinueExercise;
 use yew::prelude::*;
 
 use super::{

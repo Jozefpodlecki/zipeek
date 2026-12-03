@@ -1,19 +1,23 @@
+use crate::shared::notifications::use_notification_bus;
+use crate::settings::use_preferences_service;
+use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
-use crate::app::hooks::use_app_environment;
 
 #[function_component(RecordingControl)]
 pub(super) fn recording_control() -> Html {
-    let environment = use_app_environment();
-    let recording = use_state(|| environment.preferences.recording_enabled());
+    let cap_notifications = use_notification_bus();
+    let cap_preferences = use_preferences_service();
+    let cap_word_sets = use_word_set_repository();
+    let recording = use_state(|| cap_preferences.recording_enabled());
     let busy = use_state_eq(|| false);
     let in_flight = use_mut_ref(|| false);
     let feedback = use_state(|| None::<String>);
     {
-        let notifications = environment.notifications.recording.clone();
-        let preferences = environment.preferences.clone();
+        let notifications = cap_notifications.recording.clone();
+        let preferences = cap_preferences.clone();
         let recording = recording.clone();
         use_effect_with((), move |_| {
             let subscription = notifications.subscribe(move || {
@@ -23,8 +27,8 @@ pub(super) fn recording_control() -> Html {
         });
     }
     let on_change = {
-        let repository = environment.word_sets.clone();
-        let preferences = environment.preferences.clone();
+        let repository = cap_word_sets.clone();
+        let preferences = cap_preferences.clone();
         let recording = recording.clone();
         let feedback = feedback.clone();
         let busy = busy.clone();

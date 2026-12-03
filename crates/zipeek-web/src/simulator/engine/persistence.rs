@@ -1,5 +1,5 @@
 use super::{evidence::encode_practice_event, identity::SimulatorCatalogue};
-use crate::statistics::learning_history;
+use crate::statistics::commit_learning_event;
 use thiserror::Error;
 use web_sys::Document;
 use zipeek_services::database::DatabaseService;
@@ -35,7 +35,7 @@ pub async fn persist_event(
         if cancellation.is_cancelled() {
             return Err(EventPersistenceError::Cancelled);
         }
-        learning_history::commit(database, document, &record.session_id, &record.evidence)
+        commit_learning_event(database, document, &record.session_id, &record.evidence)
             .await
             .map_err(|reason| EventPersistenceError::Storage { sequence, reason })?;
     }

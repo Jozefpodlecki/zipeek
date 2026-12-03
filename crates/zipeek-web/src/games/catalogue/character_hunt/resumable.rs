@@ -3,8 +3,8 @@ use wasm_bindgen_futures::spawn_local;
 use std::{cell::Cell, collections::HashMap, rc::Rc};
 
 use crate::platform::database::hooks::use_word_query_service;
-use crate::practice::session_ui::instruction::InstructionIcon;
-use crate::practice::session_ui::surface::ExerciseSurface;
+use crate::practice::InstructionIcon;
+use crate::practice::ExerciseSurface;
 use yew::prelude::*;
 use zipeek_exercises::character_hunt::Candidate;
 

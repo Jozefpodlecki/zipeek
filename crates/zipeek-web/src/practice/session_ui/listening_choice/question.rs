@@ -22,7 +22,7 @@ struct AnswerChoiceProps {
 
 #[function_component(AnswerChoice)]
 fn answer_choice(props: &AnswerChoiceProps) -> Html {
-    let typography = crate::settings::hooks::use_preferences().read().exercise_typography();
+    let typography = crate::settings::use_preferences_service().read().exercise_typography();
     let id = props.id;
     let on_choose = {
         let on_choose = props.on_choose.clone();

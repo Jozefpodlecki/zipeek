@@ -1,10 +1,10 @@
+use crate::platform::browser::use_browser_document;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, KeyboardEvent};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::app::hooks::use_app_environment;
 
 use super::super::sql_examples::EXAMPLES;
 
@@ -16,7 +16,7 @@ pub(super) struct QueryExamplesProps {
 #[function_component(QueryExamples)]
 pub(super) fn query_examples(props: &QueryExamplesProps) -> Html {
     let element = use_node_ref();
-    let document = use_app_environment().document;
+    let document = use_browser_document();
 
     {
         let element = element.clone();

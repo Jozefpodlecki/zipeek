@@ -1,4 +1,4 @@
-use crate::translation::pages::speaking::SpeakingPractice;
+use crate::translation::SpeakingPractice;
 
 use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;

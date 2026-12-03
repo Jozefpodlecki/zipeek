@@ -1,4 +1,7 @@
-pub mod catalogue;
+mod catalogue;
 mod components;
-pub mod crossword;
+mod crossword;
 mod recording;
+
+pub(crate) use catalogue::{ClassifierMarketPage, CloudMatchPage, DialogueQuestPage, GamesPage, IconPairsPage, ListeningNavigatorPage, MarketBargainPage, ProvinceQuestPage, RadicalForgePage, ResumableCharacterHunt, SentenceRelayPage, TimeWeaverPage, ToneDetectivePage};
+pub(crate) use crossword::CrosswordPage;

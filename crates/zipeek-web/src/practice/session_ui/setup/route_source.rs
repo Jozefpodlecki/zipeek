@@ -1,7 +1,7 @@
-use crate::settings::preferences::HskPreferences;
+use crate::settings::HskPreferences;
 use crate::practice::state::setup_flow::PracticeSetupFlow;
 use zipeek_exercises::practice_draft::VocabularySource;
-use crate::word_sets::model::WordSetId;
+use crate::word_sets::WordSetId;
 
 use std::collections::HashMap;
 

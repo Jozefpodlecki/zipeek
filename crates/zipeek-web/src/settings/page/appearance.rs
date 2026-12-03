@@ -1,11 +1,11 @@
 use yew::prelude::*;
 
-use crate::appearance::manager::Density;
-use crate::appearance::manager::Preset;
-use crate::appearance::palette_preview::PalettePreview;
-use crate::appearance::hooks::use_appearance;
-use crate::appearance::theme_hooks::use_theme;
-use crate::appearance::theme_hooks::use_theme_commands;
+use crate::appearance::Density;
+use crate::appearance::Preset;
+use crate::appearance::PalettePreview;
+use crate::appearance::use_appearance;
+use crate::appearance::use_theme;
+use crate::appearance::use_theme_commands;
 
 #[function_component(AppearanceSettings)]
 pub(super) fn appearance_settings() -> Html {

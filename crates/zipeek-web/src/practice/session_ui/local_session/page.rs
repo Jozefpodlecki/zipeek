@@ -1,9 +1,11 @@
 
+use crate::platform::browser::use_browser_document;
+use crate::platform::storage::use_local_storage;
+use crate::platform::service_hooks::use_native_database;
 use std::rc::Rc;
 
 use yew::prelude::*;
 
-use crate::app::hooks::use_app_environment;
 use crate::practice::session_hooks::use_practice_session_store;
 
 
@@ -45,8 +47,10 @@ impl Reducible for RetryState {
 
 #[function_component(LocalPracticeSessionPage)]
 pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
-    let environment = use_app_environment();
-    let storage = environment.local_storage.clone();
+    let cap_document = use_browser_document();
+    let cap_local_storage = use_local_storage();
+    let cap_native_database = use_native_database();
+    let storage = cap_local_storage.clone();
     let store = use_practice_session_store();
     let session = use_reducer_eq(SessionState::default);
     let hanzi_ready_preview = use_state(|| None::<HanziCompletionPreview>);
@@ -65,8 +69,8 @@ pub(super) fn local_practice_session_page(props: &LocalPracticeSessionProps) -> 
         session.clone(),
         retries.history,
         storage.clone(),
-        environment.document.clone(),
-        environment.services.database(),
+        cap_document.clone(),
+        cap_native_database.clone(),
         store.clone(),
     );
     let generation_epoch =

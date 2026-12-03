@@ -3,7 +3,7 @@ use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 
 use super::super::model::{category, topic};
-use crate::app::routing::Route;
+use crate::app::Route;
 
 #[derive(Properties, PartialEq)]
 pub struct ArticleHeaderProps {

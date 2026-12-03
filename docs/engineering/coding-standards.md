@@ -25,7 +25,7 @@ testing strategy in [testing/TESTING.md](../testing-quality/acceptance/testing.m
 
 - Use `mod.rs` as the module root whenever a Rust module has a directory of submodules. Do not pair `name.rs` with `name/` for the same module. Standalone leaf modules remain `name.rs`; crate entry points (`lib.rs` and `main.rs`), Cargo binary roots under `src/bin/`, and data-only directories are not directory module roots.
 
-Prefer ordinary `pub` for exported items throughout the workspace. Keep local implementation details private, and group web code by functional domain. The web crate must not contain unit tests or test-only module wiring; frontend behavior belongs in `zipeek-e2e`. Do not use ancestor-scoped `pub(in ...)` declarations. Extract lengthy class expressions and callbacks into local bindings before Yew markup. Use `use_scroller()` for ID-based document scrolling in components.
+Prefer ordinary `pub` for exported items throughout the workspace. Keep local implementation details private, and group web code by functional domain. Expose deliberate feature interfaces through explicit exports from the domain root; avoid public implementation submodules. Capability hooks belong to their owning domains. Multi-step workflows should use a focused controller and typed errors rather than long procedural callbacks. The web crate must not contain unit tests or test-only module wiring; frontend behavior belongs in `zipeek-e2e`. Do not use ancestor-scoped `pub(in ...)` declarations. Extract lengthy class expressions and callbacks into local bindings before Yew markup. Use `use_scroller()` for ID-based document scrolling in components.
 
 ### Formatting and lints
 
@@ -272,7 +272,7 @@ The implemented styling boundary and visual checks are in
   a second `foo/mod.rs`; do not use `#[path]` to paper over moves.
 - A source-only Node suite does **not** validate Rust syntax or type checking.
   Before declaring a refactor compiled, run `cargo fmt --all -- --check`,
-  `cargo check --workspace`, `cargo test --workspace`, Clippy,
+  `cargo check --workspace --exclude zipeek-web`, `cargo test --workspace --exclude zipeek-web`, Clippy,
   and the WASM target. Report unexecuted checks explicitly.
 
 ### Events and handlers

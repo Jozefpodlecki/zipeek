@@ -1,17 +1,17 @@
-use crate::practice::session_ui::feedback::ContinueExerciseKind;
+use crate::practice::ContinueExerciseKind;
 use yew::prelude::*;
 use zipeek_exercises::speaking::PREVIEW_TARGETS;
 
-use crate::speech::components::speaking_recorder::SpeakingRecorder;
-use crate::practice::session_ui::feedback::ContinueExercise;
-use crate::practice::session_ui::instruction::InstructionIcon;
-use crate::practice::session_ui::surface::ExerciseSurface;
+use crate::speech::SpeakingRecorder;
+use crate::practice::ContinueExercise;
+use crate::practice::InstructionIcon;
+use crate::practice::ExerciseSurface;
 
 #[derive(Properties, PartialEq)]
 pub struct SpeakingPracticeProps {
     pub seed: u64,
     #[prop_or_default]
-    pub(crate) options: crate::practice::options::AuthoredOptions,
+    pub(crate) options: crate::practice::AuthoredOptions,
     pub on_completed: Option<Callback<()>>,
 }
 
@@ -27,7 +27,7 @@ pub fn speaking() -> Html {
 
 #[function_component(SpeakingPractice)]
 pub fn speaking_practice(props: &SpeakingPracticeProps) -> Html {
-    let typography = crate::settings::hooks::use_preferences().read().exercise_typography();
+    let typography = crate::settings::use_preferences_service().read().exercise_typography();
     let in_session = props.on_completed.is_some();
     let initial = props.seed as usize % PREVIEW_TARGETS.len();
     let selected = use_state(move || initial);

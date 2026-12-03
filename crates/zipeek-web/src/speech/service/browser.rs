@@ -4,8 +4,8 @@ use wasm_bindgen::{JsCast, prelude::Closure};
 use web_sys::{Event, SpeechSynthesis, SpeechSynthesisUtterance, SpeechSynthesisVoice, Window};
 
 use super::{SpeechError, state::SpeechState};
-use crate::shared::notifications::service::SpeechNotification;
-use crate::shared::notifications::service::SpeechNotifications;
+use crate::shared::notifications::SpeechNotification;
+use crate::shared::notifications::SpeechNotifications;
 
 struct BrowserSpeechSession {
     utterance: SpeechSynthesisUtterance,

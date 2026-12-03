@@ -1,3 +1,4 @@
+use crate::platform::browser::use_browser_window;
 use wasm_bindgen_futures::spawn_local;
 
 mod bindings;
@@ -15,7 +16,6 @@ use self::{
     state::{RecorderAction, RecorderState, RecordingPhase},
 };
 use super::audio_waveform::AudioWaveform;
-use crate::app::hooks::use_app_environment;
 
 #[derive(Properties, PartialEq)]
 struct RecorderControlsProps {
@@ -94,7 +94,7 @@ enum TranscriptionState {
 
 #[function_component(SpeakingRecorder)]
 pub fn speaking_recorder() -> Html {
-    let environment = use_app_environment();
+    let cap_window = use_browser_window();
     let recorder = use_reducer(RecorderState::default);
     let bindings = use_mut_ref(|| None::<RecorderBindings>);
     let transcription = use_state(|| TranscriptionState::Idle);
@@ -103,7 +103,7 @@ pub fn speaking_recorder() -> Html {
     {
         let recorder = recorder.clone();
         let bindings = bindings.clone();
-        let window = environment.window.clone();
+        let window = cap_window.clone();
         let transcription_epoch = transcription_epoch.clone();
         use_effect_with((), move |_| {
             let levels_callback = {

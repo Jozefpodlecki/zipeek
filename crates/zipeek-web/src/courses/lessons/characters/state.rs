@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use yew::Reducible;
 
-use crate::character_sets::repository::CharacterStudySet;
+use crate::character_sets::CharacterStudySet;
 use crate::platform::database::queries::CharacterRegionPage;
 use crate::platform::database::queries::REGION_COUNT;
 

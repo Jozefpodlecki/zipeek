@@ -1,3 +1,5 @@
+use crate::platform::browser::use_browser_navigator;
+use crate::platform::service_hooks::use_native_file_export;
 use gloo::timers::callback::Timeout;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::spawn_local;
@@ -7,7 +9,6 @@ use yew_icons::{Icon, IconData};
 use zipeek_browser::clipboard::copy_hanzi;
 
 use super::{NotificationService, state::{Action, Entry, NotificationKind, NotificationLifetime, Phase}};
-use crate::app::hooks::use_app_environment;
 
 #[derive(Properties, PartialEq)]
 pub(super) struct CardProps {
@@ -17,7 +18,8 @@ pub(super) struct CardProps {
 
 #[function_component(NotificationCard)]
 pub(super) fn notification_card(props: &CardProps) -> Html {
-    let environment = use_app_environment();
+    let cap_native_file_export = use_native_file_export();
+    let cap_navigator = use_browser_navigator();
     let service = use_context::<NotificationService>();
     let hovered = use_state_eq(|| false);
     let focused = use_state_eq(|| false);
@@ -84,7 +86,7 @@ pub(super) fn notification_card(props: &CardProps) -> Html {
     let actions = if let Some(receipt) = &notification.receipt {
         let path = receipt.path.clone();
         let reveal = {
-            let native = environment.services.file_export();
+            let native = cap_native_file_export.clone();
             let service = service.clone();
             let path = path.clone();
             Callback::from(move |_: MouseEvent| {
@@ -99,7 +101,7 @@ pub(super) fn notification_card(props: &CardProps) -> Html {
             })
         };
         let copy = {
-            let clipboard = environment.navigator.clipboard();
+            let clipboard = cap_navigator.clipboard();
             let path = path.clone();
             let service = service.clone();
             Callback::from(move |_: MouseEvent| {

@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use crate::app::routing::Route;
+use crate::app::Route;
 
 #[derive(Deserialize)]
 pub struct HeadingQuery {

@@ -1,19 +1,19 @@
 use crate::platform::database::queries::backend::initialize;
 
-use crate::appearance::manager::AppearanceManager;
+use crate::appearance::AppearanceManager;
 use crate::platform::ai::AiRuntime;
 use crate::platform::database::queries::backend::DatabaseBackend;
-use crate::word_sets::repository::WordSetRepository;
-use crate::practice::profiles::PracticeProfilesStore;
-use crate::settings::preferences::PreferencesService;
-use crate::settings::preferences::PreferencesStore;
-use crate::shared::notifications::service::AppNotifications;
-use crate::practice::session_store::PracticeSessionStore;
+use crate::word_sets::WordSetRepository;
+use crate::practice::PracticeProfilesStore;
+use crate::settings::PreferencesService;
+use crate::settings::PreferencesStore;
+use crate::shared::notifications::AppNotifications;
+use crate::practice::PracticeSessionStore;
 use zipeek_services::AppServices;
 use zipeek_services::RuntimeKind;
 use zipeek_services::ServiceFactory;
 
-use std::{rc::Rc, str::FromStr};
+use std::str::FromStr;
 
 use log::Level;
 use thiserror::Error;
@@ -23,10 +23,10 @@ use crate::platform::performance_clock::PerformanceClock;
 use crate::platform::storage::personal_data::OpfsStore;
 use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
 
-use crate::speech::service as speech;
-use crate::speech::service::SpeechMode;
-use crate::speech::service::SpeechService;
-use crate::appearance::theme::ThemeManager;
+use crate::speech;
+use crate::speech::SpeechMode;
+use crate::speech::SpeechService;
+use crate::appearance::ThemeManager;
 use yew::prelude::*;
 
 #[derive(Debug, Clone, PartialEq, Properties)]
@@ -36,22 +36,19 @@ pub struct AppEnvironment {
     pub document: Document,
     pub browser_document: BrowserDocument,
     pub theme_manager: ThemeManager,
-    pub(crate) appearance_manager: AppearanceManager,
+    pub(super) appearance_manager: AppearanceManager,
     pub local_storage: Storage,
-    pub(crate) preferences: PreferencesService,
-    pub(crate) word_sets: WordSetRepository,
-    pub(crate) practice_profiles: PracticeProfilesStore,
-    pub app_name: Rc<str>,
-    pub version: Rc<str>,
+    pub(super) preferences: PreferencesService,
+    pub(super) word_sets: WordSetRepository,
+    pub(super) practice_profiles: PracticeProfilesStore,
     pub navigator: Navigator,
-    pub(crate) opfs_store: OpfsStore,
-    pub(crate) performance_clock: PerformanceClock,
-    pub(crate) speech: SpeechService,
-    pub is_desktop: bool,
+    pub(super) opfs_store: OpfsStore,
+    pub(super) performance_clock: PerformanceClock,
+    pub(super) speech: SpeechService,
     pub services: AppServices,
-    pub(crate) ai: AiRuntime,
-    pub(crate) notifications: AppNotifications,
-    pub(crate) practice_sessions: PracticeSessionStore,
+    pub(super) ai: AiRuntime,
+    pub(super) notifications: AppNotifications,
+    pub(super) practice_sessions: PracticeSessionStore,
 }
 
 #[derive(Debug, Error)]
@@ -191,13 +188,10 @@ impl AppEnvironment {
             preferences,
             word_sets,
             practice_profiles,
-            app_name: Rc::from("Zipeek"),
-            version: Rc::from(env!("CARGO_PKG_VERSION")),
             navigator,
             opfs_store,
             performance_clock,
             speech,
-            is_desktop,
             services,
             ai,
             notifications,
@@ -205,7 +199,7 @@ impl AppEnvironment {
         })
     }
 
-    pub(crate) fn detect_desktop(window: &Window) -> Result<bool, AppEnvironmentError> {
+    pub(super) fn detect_desktop(window: &Window) -> Result<bool, AppEnvironmentError> {
         ServiceFactory::create(window)
             .map(|services| services.runtime() == RuntimeKind::Desktop)
             .map_err(|error| AppEnvironmentError::CheckFailed(error.to_string()))

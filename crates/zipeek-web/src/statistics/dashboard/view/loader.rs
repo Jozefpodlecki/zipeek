@@ -1,7 +1,8 @@
+use crate::platform::browser::use_browser_document;
+use crate::platform::service_hooks::use_native_database;
 use super::super::{records::SectionPayload, source::RecordedStatisticsSource};
 use super::state::DashboardState;
-use crate::simulator::task::TaskPhase;
-use crate::app::hooks::use_app_environment;
+use crate::simulator::TaskPhase;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -15,13 +16,14 @@ pub enum LoadState {
 
 #[hook]
 pub fn use_statistics(query: DashboardState, revision: u64, phase: Option<TaskPhase>) -> LoadState {
-    let environment = use_app_environment();
+    let cap_document = use_browser_document();
+    let cap_native_database = use_native_database();
     let snapshot = use_state(|| None::<(DashboardState, u64, Option<TaskPhase>, LoadState)>);
     {
         let snapshot = snapshot.clone();
         let source = RecordedStatisticsSource {
-            database: environment.services.database(),
-            document: environment.document,
+            database: cap_native_database.clone(),
+            document: cap_document,
         };
         use_effect_with(
             (query.clone(), revision, phase),

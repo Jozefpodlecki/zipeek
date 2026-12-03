@@ -1,3 +1,5 @@
+use crate::platform::ai::use_ai_runtime;
+use crate::platform::browser::{use_browser_window, use_document_root};
 use web_sys::Element;
 
 use std::rc::Rc;
@@ -18,7 +20,6 @@ use zipeek_browser::recognition_workspace::{
 };
 
 use crate::platform::database::queries::WordQueryService;
-use crate::app::hooks::use_app_environment;
 use crate::platform::database::hooks::use_word_query_service;
 use crate::platform::ai;
 use controls::RecognitionControls;
@@ -65,12 +66,13 @@ async fn resolve_hits(
 
 #[function_component(RecognizeHanziPage)]
 pub fn recognize_hanzi_page() -> Html {
-    let ai_client = use_app_environment().ai;
+    let ai_client = use_ai_runtime();
     let canvas = use_node_ref();
     let file_input = use_node_ref();
     let results_panel = use_node_ref();
     let workspace = use_mut_ref(|| None::<RecognitionWorkspace>);
-    let environment = use_app_environment();
+    let cap_browser_document = use_document_root();
+    let cap_window = use_browser_window();
     let word_queries = use_word_query_service();
     let state = use_reducer(RecognitionState::default);
     let active = use_mut_ref(|| true);
@@ -79,8 +81,8 @@ pub fn recognize_hanzi_page() -> Html {
     {
         let canvas = canvas.clone();
         let file_input = file_input.clone();
-        let window = environment.window.clone();
-        let document = environment.browser_document.clone();
+        let window = cap_window.clone();
+        let document = cap_browser_document.clone();
         let workspace = workspace.clone();
         let active = active.clone();
         let state = state.clone();
@@ -145,7 +147,7 @@ pub fn recognize_hanzi_page() -> Html {
 
     {
         let results_panel = results_panel.clone();
-        let window = environment.window.clone();
+        let window = cap_window.clone();
         use_effect_with(state.results.len(), move |count| {
             if *count > 0
                 && window

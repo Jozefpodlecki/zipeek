@@ -25,7 +25,7 @@ This is the **current** acceptance checklist for `#/games/crosswords`. It replac
 
 ```sh
 cargo fmt --all -- --check
-cargo check --workspace
+cargo check --workspace --exclude zipeek-web
 cargo check -p zipeek-web --target wasm32-unknown-unknown
 cargo test -p zipeek-exercises crossword
 cargo test -p zipeek-web

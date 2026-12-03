@@ -14,8 +14,8 @@ use browser::BrowserSpeechService;
 use local::LocalSpeechService;
 use recorded::RecordedSpeechService;
 use state::SpeechState;
-use crate::shared::notifications::service::SpeechNotification;
-use crate::shared::notifications::service::SpeechNotifications;
+use crate::shared::notifications::SpeechNotification;
+use crate::shared::notifications::SpeechNotifications;
 use crate::platform::performance_clock::PerformanceClock;
 
 #[derive(Clone, Debug)]

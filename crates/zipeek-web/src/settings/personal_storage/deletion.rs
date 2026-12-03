@@ -1,5 +1,7 @@
+use crate::platform::browser::{use_browser_document, use_browser_navigator};
+use crate::platform::storage::use_local_storage;
+use crate::word_sets::use_word_set_repository;
 use web_sys::HtmlInputElement;
-use crate::app::hooks::use_app_environment;
 use crate::platform::storage::personal_data::PersonalDataService;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlTextAreaElement;
@@ -14,12 +16,15 @@ pub(super) struct DeletionPanelProps {
 
 #[function_component(DeletionPanel)]
 pub(super) fn deletion_panel(props: &DeletionPanelProps) -> Html {
-    let environment = use_app_environment();
+    let cap_document = use_browser_document();
+    let cap_local_storage = use_local_storage();
+    let cap_navigator = use_browser_navigator();
+    let cap_word_sets = use_word_set_repository();
     let personal_data = PersonalDataService::new(
-        environment.local_storage.clone(),
-        environment.document.clone(),
-        environment.navigator.clone(),
-        environment.word_sets.clone(),
+        cap_local_storage.clone(),
+        cap_document.clone(),
+        cap_navigator.clone(),
+        cap_word_sets.clone(),
     );
     let message = props.message.clone();
     let selected = use_state(Vec::<String>::new);

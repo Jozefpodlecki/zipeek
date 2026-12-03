@@ -1,4 +1,4 @@
-use crate::word_sets::repository::WordSetRepository;
+use crate::word_sets::WordSetRepository;
 
 use crate::platform::ai::AiRuntime;
 use crate::shared::randomness::random_bool;
@@ -10,7 +10,7 @@ use zipeek_ai_protocol::{Evaluation, Sentence};
 use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
 use zipeek_exercises::{session::ExerciseInstance, translation::DirectionSelection};
 
-use crate::practice::components::session::quiz_session_provider::QuizSessionContext;
+use crate::practice::QuizSessionContext;
 use crate::platform::database::queries::WordQueryService;
 
 #[derive(Clone, PartialEq)]

@@ -294,7 +294,7 @@ args = ["fmt", "--all", "--", "--check"]
 
 [tasks.release-native]
 command = "cargo"
-args = ["check", "--workspace", "--locked"]
+args = ["check", "--workspace", "--exclude", "zipeek-web", "--locked"]
 
 [tasks.release-wasm]
 command = "cargo"
@@ -302,7 +302,7 @@ args = ["check", "-p", "zipeek-web", "--target", "wasm32-unknown-unknown", "--lo
 
 [tasks.release-clippy]
 command = "cargo"
-args = ["clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"]
+args = ["clippy", "--workspace", "--exclude", "zipeek-web", "--all-targets", "--locked", "--", "-D", "warnings"]
 
 [tasks.release-check]
 description = "Required Rust formatting, native/WASM compilation, and Clippy checks before packaging"

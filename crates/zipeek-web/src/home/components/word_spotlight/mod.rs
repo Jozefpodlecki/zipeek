@@ -1,3 +1,5 @@
+use crate::platform::ai::use_ai_runtime;
+use crate::platform::browser::use_browser_navigator;
 use zipeek_browser::clipboard::copy_hanzi;
 
 use js_sys::encode_uri_component;
@@ -6,7 +8,6 @@ use std::rc::Rc;
 use chrono::Utc;
 use wasm_bindgen_futures::spawn_local;
 
-use crate::app::hooks::use_app_environment;
 use crate::platform::database::queries::BrowseRelation;
 use crate::platform::database::queries::DictionaryMeaning;
 
@@ -22,7 +23,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::{HskLevel, Word};
 
-use crate::shared::notifications::provider::NotificationService;
+use crate::shared::notifications::NotificationService;
 use crate::platform::ai;
 
 mod relations;
@@ -39,9 +40,9 @@ pub struct WordSpotlightProps {
 
 #[function_component(WordSpotlight)]
 pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
-    let ai_client = use_app_environment().ai;
+    let ai_client = use_ai_runtime();
     let word_queries = use_word_query_service();
-    let environment = use_app_environment();
+    let cap_navigator = use_browser_navigator();
     let mounted = use_mut_ref(|| true);
     {
         let mounted = mounted.clone();
@@ -95,7 +96,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                 );
                 let writing_link = format!("#/write-hanzi?word_id={}", word.id.as_i32());
                 let on_copy = {
-                    let clipboard = environment.navigator.clipboard();
+                    let clipboard = cap_navigator.clipboard();
                     let hanzi = word.simplified.clone();
                     let toast = toast.clone();
                     let mounted = mounted.clone();

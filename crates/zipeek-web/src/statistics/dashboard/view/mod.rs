@@ -6,10 +6,10 @@ mod sections;
 pub mod state;
 mod toolbar;
 
-use crate::simulator::task::SimulatorTaskContext;
-use crate::simulator::task::TaskPhase;
-use crate::app::hooks::use_app_environment;
-use crate::shared::notifications::service::Revision;
+use crate::shared::notifications::use_notification_bus;
+use crate::simulator::SimulatorTaskContext;
+use crate::simulator::TaskPhase;
+use crate::shared::notifications::Revision;
 use loader::{LoadState, use_statistics};
 use sections::StatisticsSection;
 use state::{DashboardAction, DashboardState};
@@ -21,7 +21,7 @@ pub(super) const CARD: &str = "rounded-2xl border border-line bg-surface p-4 sm:
 
 #[function_component(RecordedStatistics)]
 pub fn recorded_statistics() -> Html {
-    let environment = use_app_environment();
+    let cap_notifications = use_notification_bus();
     let state = use_reducer_eq(DashboardState::default);
     let revision = use_reducer_eq(Revision::default);
     let simulator = use_context::<SimulatorTaskContext>();
@@ -29,7 +29,7 @@ pub fn recorded_statistics() -> Html {
     let paused = matches!(phase, Some(TaskPhase::Running | TaskPhase::Stopping));
     {
         let revision = revision.dispatcher();
-        let notifications = environment.notifications.learning.clone();
+        let notifications = cap_notifications.learning.clone();
         use_effect_with((), move |_| {
             let subscription = notifications.subscribe(move || revision.dispatch(()));
             move || drop(subscription)

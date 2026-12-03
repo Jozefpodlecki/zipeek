@@ -1,3 +1,4 @@
+use crate::platform::browser::{use_browser_navigator, use_browser_window};
 use std::rc::Rc;
 
 use serde_json::{Map, Value};
@@ -6,8 +7,7 @@ use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::shared::notifications::provider::NotificationService;
-use crate::app::hooks::use_app_environment;
+use crate::shared::notifications::NotificationService;
 
 #[derive(Clone, PartialEq)]
 pub(super) struct SelectedCell {
@@ -78,7 +78,7 @@ impl Reducible for CellInteractionState {
 
 #[hook]
 pub(super) fn use_cell_copy() -> Callback<String> {
-    let clipboard = use_app_environment().navigator.clipboard();
+    let clipboard = use_browser_navigator().clipboard();
     let notifications = use_context::<NotificationService>().expect("NotificationProvider required");
     Callback::from(move |text: String| {
         let clipboard = clipboard.clone();
@@ -166,7 +166,7 @@ pub(super) struct CellOverlayProps {
 
 #[function_component(CellOverlay)]
 pub(super) fn cell_overlay(props: &CellOverlayProps) -> Html {
-    let window = use_app_environment().window;
+    let window = use_browser_window();
     let first = use_node_ref();
     {
         let first = first.clone();

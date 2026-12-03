@@ -2,7 +2,7 @@ use std::rc::Rc;
 use yew::prelude::*;
 
 use super::vocabulary_picker::VocabularyPicker;
-use crate::word_sets::model::UserWordSet;
+use crate::word_sets::UserWordSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GamePhase {

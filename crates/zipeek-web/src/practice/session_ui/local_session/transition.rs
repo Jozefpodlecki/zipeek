@@ -1,11 +1,11 @@
+use crate::platform::browser::use_browser_window;
 use web_sys::HtmlElement;
 
 use yew::prelude::*;
 
-use crate::app::stage_transition::StageAnimation;
-use crate::app::stage_transition::StageAnimator;
-use crate::app::hooks::use_app_environment;
-use crate::app::hooks::use_performance_clock;
+use crate::app::StageAnimation;
+use crate::app::StageAnimator;
+use crate::platform::performance_clock::use_performance_clock;
 
 #[derive(Properties, PartialEq)]
 pub(super) struct ExerciseTransitionProps {
@@ -17,7 +17,7 @@ pub(super) struct ExerciseTransitionProps {
 
 #[function_component(ExerciseTransition)]
 pub(super) fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
-    let environment = use_app_environment();
+    let cap_window = use_browser_window();
     let clock = use_performance_clock();
     let region = use_node_ref();
     let displayed = use_state(|| (props.step_id.clone(), props.children.clone()));
@@ -48,7 +48,7 @@ pub(super) fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
         let animating = animating.clone();
         let region = region.clone();
         let next_content = latest_children.clone();
-        let window = environment.window.clone();
+        let window = cap_window.clone();
         use_effect_with((requested, props.hold), move |(next_step, hold)| {
             if *hold {
                 animating.set(false);

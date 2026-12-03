@@ -1,6 +1,6 @@
+use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_management::ServiceAvailability;
 use crate::platform::service_hooks::use_ai_service;
-use crate::app::hooks::use_app_environment;
 use crate::platform::ai;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -37,7 +37,7 @@ pub struct GrammarAiExampleProps {
 
 #[function_component(GrammarAiExample)]
 pub fn grammar_ai_example(props: &GrammarAiExampleProps) -> Html {
-    let ai_client = use_app_environment().ai;
+    let ai_client = use_ai_runtime();
     let service = use_ai_service();
     let configured = !ai_client.configuration().model.trim().is_empty();
     let available = configured && matches!(service.availability, ServiceAvailability::Available);

@@ -3,7 +3,7 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use crate::dictionary::browse_controller::BrowseController;
-use crate::app::query_params::use_query_params;
+use crate::app::use_query_params;
 use crate::platform::database::hooks::use_word_query_service;
 use crate::dictionary::state::BrowseAction;
 use crate::dictionary::state::BrowseState;

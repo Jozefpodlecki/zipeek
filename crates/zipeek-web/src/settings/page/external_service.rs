@@ -1,4 +1,6 @@
-use crate::app::hooks::use_app_environment;
+use crate::platform::ai::use_ai_runtime;
+use crate::platform::service_hooks::use_native_ai;
+use crate::shared::notifications::use_notification_bus;
 use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
@@ -41,8 +43,10 @@ impl HealthState {
 
 #[function_component(ExternalAiServicePanel)]
 pub(super) fn external_ai_service_panel() -> Html {
-    let environment = use_app_environment();
-    let initial = environment.ai.external_configuration().url;
+    let cap_ai = use_ai_runtime();
+    let cap_native_ai = use_native_ai();
+    let cap_notifications = use_notification_bus();
+    let initial = cap_ai.external_configuration().url;
     let initial_saved = initial.clone();
     let saved = use_state(move || initial_saved);
     let draft = use_state(move || initial);
@@ -68,25 +72,25 @@ pub(super) fn external_ai_service_panel() -> Html {
     };
     let on_save = {
         let draft = draft.clone(); let saved = saved.clone(); let error = error.clone(); let state = state.clone();
-        let environment = environment.clone(); let generation = generation.borrow().clone();
+        let ai = cap_ai.clone(); let notifications = cap_notifications.configuration.clone(); let generation = generation.borrow().clone();
         Callback::from(move |_: MouseEvent| {
             generation.set(generation.get().wrapping_add(1));
             let endpoint = match ExternalAiEndpoint::parse(&draft) {
                 Ok(endpoint) => endpoint,
                 Err(failure) => { error.set(Some(failure.to_string())); return; }
             };
-            match environment.ai.save_external_endpoint(&endpoint) {
+            match ai.save_external_endpoint(&endpoint) {
                 Ok(()) => {
                     let value = endpoint.as_str().to_owned();
                     saved.set(value.clone()); draft.set(value); state.set(HealthState::Idle); error.set(None);
-                    environment.notifications.configuration.publish();
+                    notifications.publish();
                 }
                 Err(failure) => error.set(Some(failure)),
             }
         })
     };
     let on_probe = {
-        let saved = saved.clone(); let state = state.clone(); let environment = environment.clone();
+        let saved = saved.clone(); let state = state.clone(); let ai = cap_ai.clone(); let native_ai = cap_native_ai.clone();
         let generation = generation.borrow().clone();
         Callback::from(move |_: MouseEvent| {
             let endpoint = match ExternalAiEndpoint::parse(&saved) {
@@ -94,8 +98,8 @@ pub(super) fn external_ai_service_panel() -> Html {
                 Err(failure) => { state.set(HealthState::Failed(failure.to_string())); return; }
             };
             let ticket = generation.get().wrapping_add(1); generation.set(ticket);
-            let key = environment.ai.key_for_endpoint(endpoint.as_str());
-            let service = environment.services.ai(); let generation = generation.clone(); let state = state.clone();
+            let key = ai.key_for_endpoint(endpoint.as_str());
+            let service = native_ai.clone(); let generation = generation.clone(); let state = state.clone();
             state.set(HealthState::Checking);
             spawn_local(async move {
                 let report = service.probe(endpoint.as_str(), &key).await;

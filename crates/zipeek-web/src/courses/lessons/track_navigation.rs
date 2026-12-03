@@ -1,4 +1,4 @@
-use crate::app::routing::Route;
+use crate::app::Route;
 use yew::prelude::*;
 use yew_router::prelude::*;
 

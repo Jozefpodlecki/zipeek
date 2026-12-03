@@ -1,11 +1,11 @@
 ﻿use crate::games::recording::use_game_recording;
+use crate::platform::ai::use_ai_runtime;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use super::{
     ai_content,
     setup::GameSetup,
     vocabulary::{GameVocabulary, VocabularyFallback, use_game_vocabulary},
 };
-use crate::app::hooks::use_app_environment;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -119,7 +119,7 @@ pub fn dialogue_page() -> Html {
         });
     }
     let on_start = {
-        let ai_client = use_app_environment().ai;
+        let ai_client = use_ai_runtime();
         let request = request.clone();
         let view = view.clone();
         let words = words.clone();

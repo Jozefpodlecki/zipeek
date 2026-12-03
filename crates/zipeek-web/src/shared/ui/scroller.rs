@@ -1,7 +1,7 @@
+use crate::platform::browser::use_browser_document;
 use web_sys::Document;
 use yew::prelude::*;
 
-use crate::app::hooks::use_app_environment;
 
 #[derive(Clone)]
 pub struct Scroller {
@@ -20,8 +20,8 @@ impl Scroller {
 
 #[hook]
 pub fn use_scroller() -> Scroller {
-    let environment = use_app_environment();
+    let cap_document = use_browser_document();
     Scroller {
-        document: environment.document,
+        document: cap_document,
     }
 }

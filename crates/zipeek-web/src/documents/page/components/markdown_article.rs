@@ -4,7 +4,7 @@ use yew::prelude::*;
 use zipeek_docs::render_document;
 
 use crate::documents::hooks::use_document_service;
-use crate::shared::ui::scroller::use_scroller;
+use crate::shared::ui::use_scroller;
 
 #[derive(Properties, PartialEq)]
 pub struct MarkdownArticleProps {

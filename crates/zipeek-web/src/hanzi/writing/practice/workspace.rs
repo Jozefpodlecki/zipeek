@@ -1,3 +1,5 @@
+use crate::platform::browser::use_browser_window;
+use crate::settings::use_preferences_service;
 use super::canvas_input::{canvas_pointer_handlers, use_writing_canvas};
 use super::commands::use_writing_commands;
 use super::lifecycle::use_resize_epoch;
@@ -9,13 +11,12 @@ use super::stroke_loading::load;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::hanzi::stroke_reference::HanziStrokeReference;
-use crate::app::hooks::use_app_environment;
-use crate::appearance::hooks::use_appearance;
-use crate::appearance::theme_hooks::use_theme;
-use crate::practice::options::StrokeAssistance;
-use crate::practice::options::WriteHanziOptions;
-use crate::practice::options::WritingGuidance;
-use crate::settings::preferences::HanziAnimationSpeed;
+use crate::appearance::use_appearance;
+use crate::appearance::use_theme;
+use crate::practice::StrokeAssistance;
+use crate::practice::WriteHanziOptions;
+use crate::practice::WritingGuidance;
+use crate::settings::HanziAnimationSpeed;
 use yew::prelude::*;
 
 use std::{cell::Cell, rc::Rc};
@@ -44,7 +45,8 @@ pub struct HanziWritingProps {
 #[function_component(HanziWriting)]
 pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
     let queries = crate::platform::database::hooks::use_word_query_service();
-    let environment = use_app_environment();
+    let cap_preferences = use_preferences_service();
+    let cap_window = use_browser_window();
     let appearance = use_appearance();
     let theme = use_theme();
     let is_practice = props.options.is_some();
@@ -59,7 +61,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
     let canvas = use_node_ref();
     let state = use_reducer(WritingState::default);
     let retry_epoch = use_state(|| 0u64);
-    let resize_epoch = use_resize_epoch(environment.window.clone());
+    let resize_epoch = use_resize_epoch(cap_window.clone());
     let (character, pinyin, meaning) = if let Some((character, pinyin, meaning)) = &props.selected {
         (character.as_str(), pinyin.as_str(), meaning.as_str())
     } else {
@@ -95,7 +97,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
             },
         );
     }
-    let animation_speed: HanziAnimationSpeed = environment.preferences.hanzi_animation_speed();
+    let animation_speed: HanziAnimationSpeed = cap_preferences.hanzi_animation_speed();
     use_writing_assistance(state.clone(), practice_options.assistance, animation_speed);
     let completed_character = state.character == character
         && matches!(&state.study, Some(Ok(study)) if study.session.is_complete());
@@ -123,7 +125,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
         canvas.clone(),
         state.ink.clone(),
         resize_epoch,
-        environment.window.device_pixel_ratio(),
+        cap_window.device_pixel_ratio(),
         theme,
         appearance.preset,
     );

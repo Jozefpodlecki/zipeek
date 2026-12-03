@@ -5,7 +5,7 @@ use zipeek_core::Word;
 use zipeek_exercises::image_questions::{ImageQuestionMode, ImageVocabularyOptions, candidates_from_dictionary, prepare as prepare_image_question};
 use zipeek_services::image::ImageService;
 
-use crate::settings::preferences::PreferencesService;
+use crate::settings::PreferencesService;
 use crate::platform::ai::AiRuntime;
 use crate::platform::image_generation;
 

@@ -1,3 +1,5 @@
+use crate::platform::browser::use_browser_window;
+use crate::platform::storage::use_local_storage;
 use super::pinyin_reference::groups_for;
 
 use super::progress::CourseProgressStore;
@@ -5,9 +7,8 @@ use super::course_data::{pinyin_load_error, pinyin_loading, use_pinyin_lessons};
 use crate::platform::database::queries::PinyinLesson;
 use std::rc::Rc;
 use super::pinyin_practice::{PINYIN_CHECKS, grade};
-use crate::speech::components::listen_button::ListenButton;
-use crate::app::hooks::use_app_environment;
-use crate::app::routing::Route;
+use crate::speech::ListenButton;
+use crate::app::Route;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
@@ -62,13 +63,13 @@ struct PinyinLessonContentProps {
 #[function_component(PinyinLessonContent)]
 fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
     let course_progress_store = CourseProgressStore::new(
-        use_app_environment().local_storage,
+        use_local_storage(),
     );
 
-    let environment = use_app_environment();
+    let cap_window = use_browser_window();
     let index = props.index;
     {
-        let window = environment.window.clone();
+        let window = cap_window.clone();
         use_effect_with(index, move |_| {
             window.scroll_to_with_x_and_y(0.0, 0.0);
         });

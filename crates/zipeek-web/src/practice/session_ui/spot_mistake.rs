@@ -6,8 +6,8 @@ use zipeek_exercises::spot_mistake::{self, MistakePrompt};
 use super::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
 use super::instruction::InstructionIcon;
 use super::surface::ExerciseSurface;
-use crate::shared::ui::input::ChineseInputMode;
-use crate::shared::ui::input::ChineseTextInput;
+use crate::shared::ui::ChineseInputMode;
+use crate::shared::ui::ChineseTextInput;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::practice::session_store::ExerciseAssessment;
 use crate::practice::session_store::ExerciseVerdict;
@@ -62,7 +62,7 @@ impl Reducible for SpotAnswer {
 
 #[function_component(SpotMistake)]
 pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
-    let typography = crate::settings::hooks::use_preferences().read().exercise_typography();
+    let typography = crate::settings::use_preferences_service().read().exercise_typography();
     let prompt: &'static MistakePrompt =
         &spot_mistake::PROMPTS[props.seed as usize % spot_mistake::PROMPTS.len()];
     let answer = use_reducer(SpotAnswer::default);

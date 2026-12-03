@@ -1,4 +1,5 @@
 ﻿use crate::games::recording::use_game_recording;
+use crate::speech::use_speech_service;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use std::rc::Rc;
 use yew::prelude::*;
@@ -13,7 +14,6 @@ use super::{
     summary::GameSummary,
     vocabulary::{GameVocabulary, VocabularyFallback, use_game_vocabulary},
 };
-use crate::app::hooks::use_app_environment;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 struct NavigatorController(NavigatorState);
@@ -92,7 +92,7 @@ fn game_session(props: &GameSessionProps) -> Html {
     let state =
         use_reducer(move || NavigatorController(NavigatorState::from_rounds(initial_rounds)));
     let audio_error = use_state(|| None::<String>);
-    let environment = use_app_environment();
+    let cap_speech = use_speech_service();
     let recording = use_game_recording(true,state.0.complete().then(||RecordedGameDetails::ListeningNavigator {direction_indices:state.0.rounds.clone(),mistakes:state.0.mistakes,final_position:state.0.position}));
     let on_move = {
         let state = state.clone();
@@ -107,7 +107,7 @@ fn game_session(props: &GameSessionProps) -> Html {
         })
     };
     let on_listen = {
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         let audio_error = audio_error.clone();
         let current = state.0.current();
         Callback::from(move |_: MouseEvent| {

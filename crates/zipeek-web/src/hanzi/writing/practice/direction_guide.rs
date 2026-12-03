@@ -1,5 +1,5 @@
 use zipeek_hanzi_writing::Point;
-use crate::practice::options::WritingGuidance;
+use crate::practice::WritingGuidance;
 
 use yew::prelude::*;
 use zipeek_hanzi_writing::Stroke;

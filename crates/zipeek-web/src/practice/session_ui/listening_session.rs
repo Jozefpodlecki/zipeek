@@ -1,3 +1,5 @@
+use crate::settings::use_preferences_service;
+use crate::speech::use_speech_service;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use std::{cell::Cell, collections::HashMap, rc::Rc};
 
@@ -7,7 +9,6 @@ use yew_icons::{Icon, IconData};
 use zipeek_core::Word;
 use zipeek_exercises::listening_choice::{ListeningQuestion, ListeningWord, prepare};
 
-use crate::app::hooks::use_app_environment;
 use crate::platform::database::hooks::use_word_query_service;
 use crate::practice::options::ListeningChoiceOptions;
 use crate::practice::session_store::ExerciseAssessment;
@@ -45,13 +46,14 @@ pub(crate) struct ResumableListeningChoiceProps {
 #[function_component(ResumableListeningChoice)]
 pub(super) fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html {
     let word_queries = use_word_query_service();
-    let environment = use_app_environment();
-    let typography = environment.preferences.read().exercise_typography();
+    let cap_preferences = use_preferences_service();
+    let cap_speech = use_speech_service();
+    let typography = cap_preferences.read().exercise_typography();
     let prepared = use_state(|| None::<Result<ListeningPrompt, String>>);
     let selected = use_state(|| None::<i32>);
     let audio_error = use_state(String::new);
     {
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         use_effect_with((props.vocabulary.clone(), props.seed), move |_| {
             let _ = speech.cancel();
             move || {
@@ -98,7 +100,7 @@ pub(super) fn resumable_listening_choice(props: &ResumableListeningChoiceProps) 
         );
     }
     {
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         let audio_error = audio_error.clone();
         use_effect_with(
             ((*prepared).clone(), props.options.autoplay),
@@ -120,7 +122,7 @@ pub(super) fn resumable_listening_choice(props: &ResumableListeningChoiceProps) 
     let play = {
         let prepared = prepared.clone();
         let audio_error = audio_error.clone();
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         Callback::from(move |_: MouseEvent| {
             if let Some(Ok(prompt)) = &*prepared {
                 match speech.speak_mandarin(&prompt.question.spoken_hanzi) {

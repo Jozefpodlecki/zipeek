@@ -31,7 +31,7 @@ pub(super) struct WordMosaicsProps {
 
 #[function_component(WordMosaics)]
 pub(super) fn word_mosaics(props: &WordMosaicsProps) -> Html {
-    let typography = crate::settings::hooks::use_preferences().read().exercise_typography();
+    let typography = crate::settings::use_preferences_service().read().exercise_typography();
     let game = use_reducer_eq(MosaicState::default);
     {
         let game = game.clone();

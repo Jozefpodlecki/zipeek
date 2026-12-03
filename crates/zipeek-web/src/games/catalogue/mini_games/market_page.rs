@@ -1,4 +1,5 @@
 ﻿use crate::games::recording::use_game_recording;
+use crate::speech::use_speech_service;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use std::rc::Rc;
 
@@ -8,7 +9,6 @@ use zipeek_exercises::mini_games::market::{
     MarketAction, MarketDifficulty, MarketState, MarketSupport, ROUND_COUNT,
 };
 
-use crate::app::hooks::use_app_environment;
 
 #[derive(Clone, Debug, PartialEq)]
 struct MarketController(MarketState);
@@ -211,7 +211,7 @@ pub fn market_page() -> Html {
     let state = use_reducer(|| MarketController(MarketState::default()));
     let audio_error = use_state(|| None::<String>);
     let setup_error = use_state(|| None::<String>);
-    let environment = use_app_environment();
+    let cap_speech = use_speech_service();
     let recording = use_game_recording(*playing,state.0.complete().then(||RecordedGameDetails::MarketBargain {questions:state.0.questions.len(),correct:state.0.step,mistakes:state.0.mistakes,difficulty:state.0.difficulty.label().into(),support:state.0.support.label().into()}));
 
     let on_difficulty = {
@@ -237,7 +237,7 @@ pub fn market_page() -> Html {
         let support = support.clone();
         let setup_error = setup_error.clone();
         let audio_error = audio_error.clone();
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         Callback::from(move |_: MouseEvent| match random_seed() {
             Ok(seed) => {
                 let _ = speech.cancel();
@@ -252,7 +252,7 @@ pub fn market_page() -> Html {
     let on_setup = {
         let playing = playing.clone();
         let audio_error = audio_error.clone();
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         Callback::from(move |_: MouseEvent| {
             let _ = speech.cancel();
             audio_error.set(None);
@@ -260,7 +260,7 @@ pub fn market_page() -> Html {
         })
     };
     let on_listen = {
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         let audio_error = audio_error.clone();
         let prompt = state.0.current().map(|question| question.prompt.clone());
         Callback::from(move |_: MouseEvent| {
@@ -292,7 +292,7 @@ pub fn market_page() -> Html {
         let setup_error = setup_error.clone();
         let playing = playing.clone();
         let audio_error = audio_error.clone();
-        let speech = environment.speech.clone();
+        let speech = cap_speech.clone();
         Callback::from(move |_: MouseEvent| match random_seed() {
             Ok(seed) => {
                 let _ = speech.cancel();

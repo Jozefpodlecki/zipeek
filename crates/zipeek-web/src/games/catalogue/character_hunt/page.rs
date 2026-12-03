@@ -1,6 +1,6 @@
 use wasm_bindgen_futures::spawn_local;
 
-use crate::app::query_params::use_query_params;
+use crate::app::use_query_params;
 use std::{cell::Cell, rc::Rc};
 
 use crate::platform::database::hooks::use_word_query_service;

@@ -6,14 +6,14 @@ use wasm_bindgen_futures::spawn_local;
 use std::collections::BTreeSet;
 
 use crate::platform::database::hooks::use_word_query_service;
-use crate::word_sets::hooks::use_word_sets;
+use crate::word_sets::use_word_sets;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::{Word, WordId};
 
-use crate::dictionary::browse::WordSetPanel;
-use crate::speech::components::listen_button::ListenButton;
+use crate::dictionary::WordSetPanel;
+use crate::speech::ListenButton;
 use crate::word_sets::provider::WordSetsCommand;
 
 #[function_component(WordSetsPage)]

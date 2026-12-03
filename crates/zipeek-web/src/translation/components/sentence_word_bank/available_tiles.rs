@@ -1,3 +1,4 @@
+use crate::settings::use_preferences_service;
 use web_sys::DragEvent;
 
 use super::{BoundaryWordHints, WordBankPresentation};
@@ -23,8 +24,8 @@ pub(super) struct AvailableTilesProps {
 #[function_component(AvailableTiles)]
 pub(super) fn available_tiles(props: &AvailableTilesProps) -> Html {
     let dragging = props.dragging.clone();
-    let environment = crate::app::hooks::use_app_environment();
-    let size_class = if props.exercise_sizing && props.target_language == "zh" { environment.preferences.read().exercise_typography().tile() } else { classes!("text-base") };
+    let cap_preferences = use_preferences_service();
+    let size_class = if props.exercise_sizing && props.target_language == "zh" { cap_preferences.read().exercise_typography().tile() } else { classes!("text-base") };
     let on_drop_bank = {
         let dragging = dragging.clone();
         let remove = props.on_remove.clone();

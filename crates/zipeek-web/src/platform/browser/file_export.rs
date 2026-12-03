@@ -3,7 +3,7 @@ use js_sys::Array;
 use thiserror::Error;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{Blob, Document, HtmlAnchorElement, Url};
-use zipeek_services::{AppServices, ServiceError, file_export::{ExportReceipt, ExportRequest, QueryFileRequest}};
+use zipeek_services::{ServiceError, file_export::{NativeFileExportService, ExportReceipt, ExportRequest, QueryFileRequest}};
 
 use zipeek_db::query_export::QueryExportError;
 
@@ -22,22 +22,22 @@ pub(crate) enum FileExportError {
 #[derive(Clone)]
 pub(crate) struct FileExportService {
     document: Document,
-    services: AppServices,
+    native: NativeFileExportService,
 }
 
 impl FileExportService {
-    pub fn new(document: Document, services: AppServices) -> Self {
-        Self { document, services }
+    pub fn new(document: Document, native: NativeFileExportService) -> Self {
+        Self { document, native }
     }
 
     pub async fn desktop(&self, request: ExportRequest) -> Result<ExportReceipt, FileExportError> {
         request.validate()?;
-        Ok(self.services.file_export().export(request).await?)
+        Ok(self.native.export(request).await?)
     }
 
     pub async fn desktop_query(&self, request: QueryFileRequest) -> Result<ExportReceipt, FileExportError> {
         request.statement()?;
-        Ok(self.services.file_export().export_query(request).await?)
+        Ok(self.native.export_query(request).await?)
     }
 
     pub fn browser(&self, request: ExportRequest) -> Result<String, FileExportError> {

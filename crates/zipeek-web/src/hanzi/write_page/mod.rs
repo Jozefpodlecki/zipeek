@@ -12,7 +12,7 @@ mod state;
 mod source_controls;
 mod workspace;
 
-use crate::word_sets::model::WordSetId;
+use crate::word_sets::WordSetId;
 use yew::prelude::*;
 use zipeek_core::Word;
 

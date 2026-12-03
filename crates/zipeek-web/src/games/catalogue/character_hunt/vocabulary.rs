@@ -5,7 +5,7 @@ use zipeek_exercises::character_hunt::Candidate;
 
 use super::config::VocabularySource;
 use crate::platform::database::queries::WordQueryService;
-use crate::practice::filter_source as practice_filter_source;
+use crate::practice::decode_vocabulary_filter;
 
 pub(super) async fn load_candidates(
     words: &WordQueryService,
@@ -30,7 +30,7 @@ pub(super) async fn load_candidates(
             .await
             .map_err(|error| error.to_string())?,
         VocabularySource::Filters(encoded) => {
-            let filters = practice_filter_source::decode(encoded)?;
+            let filters = decode_vocabulary_filter(encoded)?;
             words
                 .character_hunt_for_filters(&filters)
                 .await

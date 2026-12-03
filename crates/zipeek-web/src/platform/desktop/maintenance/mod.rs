@@ -6,6 +6,9 @@ mod updates;
 pub(crate) use models::ModelDownloads;
 pub(crate) use updates::{AppUpdateSettings, UpdateNotice};
 
+use crate::platform::browser::use_browser_document;
+use crate::platform::service_hooks::{use_is_desktop, use_native_maintenance};
+use crate::practice::use_practice_session_store;
 use std::{cell::Cell, rc::Rc};
 
 use gloo::timers::callback::Interval;
@@ -14,8 +17,7 @@ use yew::prelude::*;
 use yew_router::prelude::use_route;
 use zipeek_services::maintenance::{MaintenanceAction, UpdatePhase};
 
-use crate::app::hooks::use_app_environment;
-use crate::app::routing::Route;
+use crate::app::Route;
 use state::{Action, MaintenanceState};
 
 #[derive(Clone, PartialEq)]
@@ -37,7 +39,10 @@ pub(crate) struct Props {
 
 #[function_component(MaintenanceProvider)]
 pub(crate) fn maintenance_provider(props: &Props) -> Html {
-    let environment = use_app_environment();
+    let cap_document = use_browser_document();
+    let cap_is_desktop = use_is_desktop();
+    let cap_native_maintenance = use_native_maintenance();
+    let cap_practice_sessions = use_practice_session_store();
     let state = use_reducer(MaintenanceState::default);
     let active = use_mut_ref(|| Rc::new(Cell::new(true)));
     let generation = use_mut_ref(|| Rc::new(Cell::new(0u64)));
@@ -45,8 +50,8 @@ pub(crate) fn maintenance_provider(props: &Props) -> Html {
     let route = use_route::<Route>();
     {
         let state = state.clone();
-        let enabled = environment.is_desktop;
-        let service = environment.services.maintenance();
+        let enabled = cap_is_desktop;
+        let service = cap_native_maintenance.clone();
         let active = active.borrow().clone();
         let generation = generation.borrow().clone();
         let pending = pending.borrow().clone();
@@ -102,12 +107,12 @@ pub(crate) fn maintenance_provider(props: &Props) -> Html {
 
     let act = {
         let state = state.clone();
-        let service = environment.services.maintenance();
-        let store = environment.practice_sessions.clone();
+        let service = cap_native_maintenance.clone();
+        let store = cap_practice_sessions.clone();
         let active = active.borrow().clone();
         let pending = pending.borrow().clone();
         let generation = generation.borrow().clone();
-        let enabled = environment.is_desktop;
+        let enabled = cap_is_desktop;
         Callback::from(move |action: MaintenanceAction| {
             if !enabled || pending.replace(true) {
                 return;
@@ -176,8 +181,7 @@ pub(crate) fn maintenance_provider(props: &Props) -> Html {
     } else {
         html! { <UpdateNotice /> }
     };
-    let body = environment
-        .document
+    let body = cap_document
         .body()
         .expect("The application document must have a body");
     let surface = yew::create_portal(surface, body.into());

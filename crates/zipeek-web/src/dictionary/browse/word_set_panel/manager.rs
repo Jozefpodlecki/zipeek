@@ -1,4 +1,4 @@
-use crate::shared::ui::confirmation_dialog::ConfirmationDialog;
+use crate::shared::ui::ConfirmationDialog;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 

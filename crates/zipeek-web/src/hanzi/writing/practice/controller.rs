@@ -1,4 +1,4 @@
-use crate::practice::options::StrokeAssistance;
+use crate::practice::StrokeAssistance;
 use std::rc::Rc;
 use yew::Reducible;
 use zipeek_hanzi_writing::{InkCapture, MatchConfig, Point, StrokeOutcome, StrokeRejection};

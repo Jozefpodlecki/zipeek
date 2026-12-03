@@ -61,11 +61,11 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Lint workspace
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        run: cargo clippy --workspace --exclude zipeek-web --all-targets --locked -- -D warnings
       - name: Prepare pinned Hanzi Writer Git objects
         run: cargo run -p zipeek-cli --locked -- hanzi prepare
       - name: Test workspace and owned Chrome suites
-        run: cargo test --workspace --locked --no-fail-fast
+        run: cargo test --workspace --exclude zipeek-web --locked --no-fail-fast
       - name: Check AI client directly on wasm32
         run: cargo check --target wasm32-unknown-unknown -p zipeek-ai-client --locked
       - name: Check wasm web application

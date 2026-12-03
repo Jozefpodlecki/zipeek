@@ -1,47 +1,47 @@
-use crate::courses::lessons::authored_grammar_title_for_slug;
+use crate::courses::authored_grammar_title_for_slug;
 
 use yew::*;
 use yew_router::{Routable, prelude::Redirect};
 
-use crate::dictionary::provider::BrowseProvider;
+use crate::dictionary::BrowseProvider;
 use crate::app::stage_transition::StageEntrance;
-use crate::word_sets::provider::WordSetsProvider;
-use crate::courses::lessons::VocabularyCoursePage;
-use crate::home::page::Home;
-use crate::speech::record::RecordPage;
-use crate::dictionary::browse_page::Browse;
-use crate::courses::lessons::AuthoredGrammarLessonPage;
-use crate::courses::lessons::CharactersCoursePage;
-use crate::courses::lessons::CourseLessonPage;
-use crate::courses::lessons::CoursesPage;
-use crate::courses::lessons::GrammarAssessmentPage;
-use crate::courses::lessons::GrammarExpandedLessonPage;
-use crate::courses::lessons::PinyinCoursePage;
-use crate::games::crossword::CrosswordPage;
+use crate::word_sets::WordSetsProvider;
+use crate::courses::VocabularyCoursePage;
+use crate::home::Home;
+use crate::speech::RecordPage;
+use crate::dictionary::Browse;
+use crate::courses::AuthoredGrammarLessonPage;
+use crate::courses::CharactersCoursePage;
+use crate::courses::CourseLessonPage;
+use crate::courses::CoursesPage;
+use crate::courses::GrammarAssessmentPage;
+use crate::courses::GrammarExpandedLessonPage;
+use crate::courses::PinyinCoursePage;
+use crate::games::CrosswordPage;
 use crate::platform::diagnostics::DebugPage;
-use crate::documents::page::DocsPage;
-use crate::games::catalogue::ClassifierMarketPage;
-use crate::games::catalogue::CloudMatchPage;
-use crate::games::catalogue::DialogueQuestPage;
-use crate::games::catalogue::GamesPage;
-use crate::games::catalogue::IconPairsPage;
-use crate::games::catalogue::ListeningNavigatorPage;
-use crate::games::catalogue::MarketBargainPage;
-use crate::games::catalogue::ProvinceQuestPage;
-use crate::games::catalogue::RadicalForgePage;
-use crate::games::catalogue::SentenceRelayPage;
-use crate::games::catalogue::TimeWeaverPage;
-use crate::games::catalogue::ToneDetectivePage;
+use crate::documents::DocsPage;
+use crate::games::ClassifierMarketPage;
+use crate::games::CloudMatchPage;
+use crate::games::DialogueQuestPage;
+use crate::games::GamesPage;
+use crate::games::IconPairsPage;
+use crate::games::ListeningNavigatorPage;
+use crate::games::MarketBargainPage;
+use crate::games::ProvinceQuestPage;
+use crate::games::RadicalForgePage;
+use crate::games::SentenceRelayPage;
+use crate::games::TimeWeaverPage;
+use crate::games::ToneDetectivePage;
 use crate::app::not_found::NotFound;
-use crate::practice::session_ui::setup::PracticeSetup;
-use crate::profile::page::ProfilePage;
-use crate::dictionary::random_page::Random;
-use crate::translation::pages::sentence_translator::SentencesPage;
-use crate::settings::page::SettingsPage;
-use crate::statistics::dashboard::StatsPage;
-use crate::hanzi::write_page::WriteHanziPage;
-use crate::practice::session_ui::local_session::LocalPracticeSession;
-use crate::hanzi::recognition::RecognizeHanziPage;
+use crate::practice::PracticeSetup;
+use crate::profile::ProfilePage;
+use crate::dictionary::Random;
+use crate::translation::SentencesPage;
+use crate::settings::SettingsPage;
+use crate::statistics::StatsPage;
+use crate::hanzi::WriteHanziPage;
+use crate::practice::LocalPracticeSession;
+use crate::hanzi::RecognizeHanziPage;
 
 mod game;
 pub use game::GameId;
@@ -157,7 +157,7 @@ pub fn switch(routes: Route) -> Html {
         route @ (Route::Browse | Route::BrowseEntry { .. }) => {
             let content = match route {
                 Route::BrowseEntry { id } => html! {
-                    <StageEntrance><crate::dictionary::browse::BrowseDetail key={id.to_string()} id={id} /></StageEntrance>
+                    <StageEntrance><crate::dictionary::BrowseDetail key={id.to_string()} id={id} /></StageEntrance>
                 },
                 _ => html! { <Browse /> },
             };
@@ -246,3 +246,6 @@ impl Route {
         }
     }
 }
+mod hooks;
+
+pub(crate) use hooks::use_required_navigator;
