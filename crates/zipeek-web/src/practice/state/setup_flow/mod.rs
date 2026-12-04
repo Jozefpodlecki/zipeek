@@ -48,7 +48,7 @@ pub struct PracticeSetupFlow {
     pub exercise_stage: ExerciseStage,
     pub advanced: bool,
     pub active_tab: &'static str,
-    pub start_failed: bool,
+    pub start_error: Option<String>,
     pub exercise_options: PracticeExerciseOptions,
     #[cfg(debug_assertions)]
     pub debug_load_ms: u32,
@@ -112,7 +112,7 @@ pub enum PracticeSetupAction {
     SetTranslationHighlightBoundaryWords(bool),
     SetTranslationPlaySourceAudio(bool),
     SetHuntDifficulty(HuntDifficulty),
-    StartFailed(bool),
+    StartFailed(Option<String>),
     SetCharacterBuilderRetry(bool),
     SetTypeExerciseRetry(bool),
     SetCharacterBuilderAudio(bool),
@@ -152,7 +152,10 @@ impl PracticeSetupFlow {
         let mut draft = PracticeDraft::default();
         draft.exercise_ids.clear();
         draft.length = SessionLength::Fixed(5);
-        if let Some(reference) = source
+        if source.as_deref() == Some("recall-review") {
+            draft.vocabulary = VocabularySource::RecallReview;
+            draft.exercise_ids.insert("multiple-choice".to_owned());
+        } else if let Some(reference) = source
             .as_deref()
             .and_then(|value| value.strip_prefix("saved:"))
         {
@@ -170,7 +173,7 @@ impl PracticeSetupFlow {
             exercise_stage: ExerciseStage::Choose,
             advanced: false,
             active_tab: "matching",
-            start_failed: false,
+            start_error: None,
             exercise_options: PracticeExerciseOptions::default(),
             #[cfg(debug_assertions)]
             debug_load_ms: 5_000,
@@ -183,7 +186,7 @@ impl Reducible for PracticeSetupFlow {
 
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         let mut next = (*self).clone();
-        next.start_failed = false;
+        next.start_error = None;
         match action {
             PracticeSetupAction::LoadProfile {
                 draft,
@@ -460,7 +463,7 @@ impl Reducible for PracticeSetupFlow {
             PracticeSetupAction::SetHuntDifficulty(difficulty) => {
                 next.draft.hunt_difficulty = difficulty
             }
-            PracticeSetupAction::StartFailed(value) => next.start_failed = value,
+            PracticeSetupAction::StartFailed(error) => next.start_error = error,
             PracticeSetupAction::SetCharacterBuilderRetry(value) => {
                 next.exercise_options.character_builder.answer_policy = if value {
                     AnswerPolicy::RetryUntilCorrect

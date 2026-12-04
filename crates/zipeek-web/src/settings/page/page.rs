@@ -7,7 +7,7 @@ use zipeek_services::maintenance::ModelSlot;
 
 use super::{
     ai, appearance, characters, exercises, image_server, learning, navigation,
-    navigation::SettingsNavigation, practice, reset, services, speech,
+    navigation::SettingsNavigation, reset, services, speech,
 };
 use crate::app::use_query_params;
 use crate::app::use_required_navigator;
@@ -53,7 +53,6 @@ pub fn settings_page() -> Html {
         "appearance" => html! { <appearance::AppearanceSettings /> },
         "characters" => html! { <characters::CharacterSettings /> },
         "exercises" => html! { <exercises::ExerciseSettings /> },
-        "practice" => html! { <practice::PracticeSettings /> },
         "ai" => {
             html! { <ai::AiTranslationSettings /> }
         }

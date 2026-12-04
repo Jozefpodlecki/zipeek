@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-Only new visitors to the root Home route receive a short first-visit landing experience. The current application Home, Word of the Day, navigation drawer and all functional routes are unchanged after entry. This is not a mandatory account sign-in or a wizard.
+Only new visitors to the root Home route receive a short first-visit landing experience. After entry, the adaptive Home dashboard exposes learning tools, Word of the Day and the appropriate learning-history state. This is not a mandatory account sign-in or a wizard.
 
 ## Entry and persistence
 
@@ -23,3 +23,5 @@ Only new visitors to the root Home route receive a short first-visit landing exp
 ## Verification
 
 Source contract tests are not equivalent to a compiled/browser pass. Run Windows Rust/WASM checks, then verify first root visit, entry and reload, existing-user bypass, direct deep links, theme colors, touch/keyboard navigation and the explicit startup failure when localStorage is blocked. Do not reset actual learning data to test onboarding; use a clean browser profile or an isolated origin.
+
+When enabled learning analysis identifies enough vocabulary with unresolved recall mistakes, Home offers Practice recall review. The Practice launch revalidates current evidence, exclusions and eligibility; the Home recommendation is not a due-date or mastery claim.

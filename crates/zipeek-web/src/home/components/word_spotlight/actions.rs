@@ -1,96 +1,78 @@
+use crate::app::Route;
+use crate::word_sets::{WordSetsCommand, use_word_sets};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use yew_router::prelude::Link;
+use zipeek_core::WordId;
 
 #[derive(Properties, PartialEq)]
 pub struct ActionsProps {
     pub daily: bool,
-    pub on_refresh: Callback<MouseEvent>,
+    #[prop_or_default]
+    pub compact: bool,
+    pub word_id: WordId,
     pub dictionary_link: String,
     pub writing_link: String,
     pub sentences_link: String,
     pub ai_configured: bool,
 }
 
-#[function_component(SpotlightActions)]
-pub fn spotlight_actions(props: &ActionsProps) -> Html {
-    let on_refresh = props.on_refresh.clone();
-    let spotlight_refresh_action = if !props.daily {
+#[derive(Properties, PartialEq)]
+struct WordSetActionProps {
+    word_id: WordId,
+}
+
+#[function_component(SpotlightWordSetAction)]
+fn spotlight_word_set_action(props: &WordSetActionProps) -> Html {
+    let sets = use_word_sets();
+    if let Some(set) = sets.selected_set() {
+        let id = props.word_id.as_i32();
+        let included = set.word_ids.contains(&id);
+        let title = if included { format!("Remove from {}", set.name) } else { format!("Save to {}", set.name) };
+        let toggle = Callback::from(move |_: MouseEvent| sets.emit(WordSetsCommand::Toggle(id)));
         html! {
-            <button
-                type="button"
-                data-next-random-word=""
-                data-action="refresh-spotlight-word"
-                onclick={on_refresh}
-                class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-action px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-                <Icon
-                    data={IconData::LUCIDE_DICE_5}
-                    width="18px"
-                    height="18px"
-                />{"Surprise me"}
+            <button type="button" data-discover-bookmark="" title={title.clone()} aria-label={title} aria-pressed={included.to_string()} onclick={toggle} class="grid size-10 place-items-center rounded-lg border border-line text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
+                <Icon data={if included { IconData::LUCIDE_BOOKMARK_MINUS } else { IconData::LUCIDE_BOOKMARK_PLUS }} width="18px" height="18px" />
             </button>
         }
     } else {
-        Html::default()
-    };
-    let action_grid_classes = classes!(
-        "mt-2",
-        "grid",
-        "w-full",
-        "grid-cols-1",
-        "gap-2",
-        if props.daily {
-            "sm:grid-cols-3"
-        } else {
-            "sm:grid-cols-4"
-        },
+        html! {
+            <Link<Route> to={Route::Profile} classes="grid size-10 place-items-center rounded-lg border border-line text-muted hover:text-accent focus-visible:outline-2 focus-visible:outline-accent">
+                <span class="sr-only">{"Choose a Word Set"}</span>
+                <Icon data={IconData::LUCIDE_BOOKMARK_PLUS} width="18px" height="18px" />
+            </Link<Route>>
+        }
+    }
+}
+
+#[function_component(SpotlightActions)]
+pub fn spotlight_actions(props: &ActionsProps) -> Html {
+    let action_classes = classes!(
+        "inline-flex", "min-h-10", "min-w-10", "items-center", "justify-center", "gap-2", "rounded-lg", "border", "border-line", "text-accent", "hover:bg-raised", "focus-visible:outline-2", "focus-visible:outline-accent",
+        if props.daily && !props.compact { "px-3" } else { "px-2" },
     );
+    let labels = props.daily && !props.compact;
     html! {
-        <div
-            class={action_grid_classes}
-            data-spotlight-actions=""
-        >
-            {spotlight_refresh_action}
-            <a
-                class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-raised px-4 text-sm font-semibold text-ink transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                href={props.dictionary_link.clone()}
-            >
-                <Icon
-                    data={IconData::LUCIDE_BOOK_OPEN}
-                    width="18px"
-                    height="18px"
-                />{"Dictionary"}
+        <div class="mt-2 flex flex-wrap items-center justify-center gap-2" data-spotlight-actions="">
+            if !props.daily {
+                <SpotlightWordSetAction word_id={props.word_id} />
+            }
+            <a class={action_classes.clone()} href={props.dictionary_link.clone()} aria-label="Open dictionary entry" title="Dictionary">
+                <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
+                if labels { {"Dictionary"} }
             </a>
-            <a
-                data-write-hanzi-action=""
-                class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-raised px-4 text-sm font-semibold text-ink transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                href={props.writing_link.clone()}
-            >
-                <Icon
-                    data={IconData::LUCIDE_FILE_TEXT}
-                    width="18px"
-                    height="18px"
-                />{"Write Hanzi"}
+            <a data-write-hanzi-action="" class={action_classes.clone()} href={props.writing_link.clone()} aria-label="Write Hanzi" title="Write Hanzi">
+                <Icon data={IconData::LUCIDE_FILE_TEXT} width="18px" height="18px" />
+                if labels { {"Write Hanzi"} }
             </a>
             if props.ai_configured {
-                <a
-                    data-example-sentence=""
-                    href={props.sentences_link.clone()}
-                    class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-raised px-4 text-sm font-semibold text-ink no-underline hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                    <Icon data={IconData::LUCIDE_FILE_TEXT} width="16px" height="16px" />
-                    {"Sentences"}
+                <a data-example-sentence="" href={props.sentences_link.clone()} aria-label="Generate sentences" title="Generate sentences" class={action_classes.clone()}>
+                    <Icon data={IconData::LUCIDE_WAND_2} width="18px" height="18px" />
+                    if labels { {"Sentences"} }
                 </a>
             } else {
-                <span
-                    data-sentences-unavailable=""
-                    title="Choose an AI model in Settings to generate sentences"
-                    role="note"
-                    aria-label="Sentences unavailable until an AI model is configured"
-                    class="inline-flex min-h-10 cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-line bg-raised px-4 text-sm font-semibold text-muted opacity-50"
-                >
-                    <Icon data={IconData::LUCIDE_FILE_TEXT} width="16px" height="16px" />
-                    {"Sentences"}
+                <span data-sentences-unavailable="" title="Choose an AI model in Settings to generate sentences" role="note" aria-label="Sentences unavailable until an AI model is configured" class="grid size-10 place-items-center rounded-lg border border-line text-muted opacity-50">
+                    <Icon data={IconData::LUCIDE_WAND_2} width="18px" height="18px" />
                 </span>
             }
         </div>

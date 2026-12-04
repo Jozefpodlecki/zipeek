@@ -22,6 +22,7 @@ pub struct VocabularySourceControlsProps {
 #[function_component(VocabularySourceControls)]
 pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html {
     let available_sets = props.available_sets.as_deref();
+    let has_sets = available_sets.is_some_and(|items| !items.is_empty());
     let on_set_change = props.on_set_change.clone();
     let on_query_input = props.on_query_input.clone();
     let vocabulary_mode_content = {
@@ -34,12 +35,7 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
                 >
                     {"Saved Word Sets could not be read."}
                 </p>},
-                Some(items) if items.is_empty() => html! {
-                <p
-                    class="text-sm text-muted"
-                >
-                    {"No saved Word Sets yet. Add words in Dictionary or use Search vocabulary."}
-                </p>},
+                Some(items) if items.is_empty() => Html::default(),
                 Some(items) => html! {
                     <div
                         class="space-y-2"
@@ -81,6 +77,7 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
                                             "py-2",
                                             "text-sm",
                                             "font-semibold",
+                                            "disabled:opacity-40",
                                             if props.mode == value { "border-accent" } else { "border-line" },
                                             if props.mode == value { "bg-brand-action" } else { "bg-raised" },
                                             if props.mode == value { "text-white" } else { "text-muted" },
@@ -89,6 +86,8 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
                                 <button
                                     key={value.as_str()}
                                     type="button"
+                                    data-vocabulary-source={value.as_str()}
+                                    disabled={value == state::VocabularyMode::Sets && !has_sets}
                                     aria-pressed={(props.mode == value).to_string()}
                                     class={element_classes_1}
                                     onclick={on_switch_mode}
@@ -99,6 +98,7 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
                         })}
                     </div>
             {vocabulary_mode_content}
+            if props.mode == state::VocabularyMode::Search || has_sets {
             <div class="space-y-2">
                 <div class="flex items-center gap-2 rounded-lg border border-line bg-raised px-2 focus-within:border-accent/60">
                     <input
@@ -122,6 +122,7 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
                     {search_progress_indicator}
                 </div>
             </div>
+            }
         </>
     }
 }

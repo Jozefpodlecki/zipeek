@@ -1,12 +1,9 @@
 mod suggestions;
 use self::suggestions::BrowseFilterSuggestions;
-use crate::dictionary::filter_catalogue::{FilterCatalogue, FilterChoice, apply_choice};
-use crate::dictionary::hooks::use_browse;
-use crate::dictionary::state::BrowseFilter;
-use crate::dictionary::use_word_query_service;
+use crate::dictionary::filter_catalogue::FilterChoice;
+use crate::dictionary::hooks::{use_browse, use_filter_catalogue};
+
 use gloo::timers::callback::Timeout;
-use std::{cell::Cell, rc::Rc};
-use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -42,34 +39,8 @@ pub fn browse_search_form() -> Html {
             }
         });
     }
-    let service = use_word_query_service();
-    let metadata = use_state(|| None::<Result<Rc<FilterCatalogue>, String>>);
-    let metadata_revision = use_state(|| 0_u64);
-    {
-        let metadata = metadata.clone();
-        use_effect_with((service, *metadata_revision), move |(service, revision)| {
-            let alive = Rc::new(Cell::new(true));
-            let pending = alive.clone();
-            let service = service.clone();
-            metadata.set(None);
-            let retry = *revision > 0;
-            spawn_local(async move {
-                let result = service
-                    .filter_catalogue(retry)
-                    .await
-                    .map_err(|error| error.to_string());
-                if pending.get() {
-                    metadata.set(Some(result));
-                }
-            });
-            move || alive.set(false)
-        });
-    }
-    let retry_metadata = {
-        let revision = metadata_revision.clone();
-        Callback::from(move |_| revision.set((*revision).wrapping_add(1)))
-    };
-    let catalogue = match &*metadata {
+    let (metadata, retry_metadata) = use_filter_catalogue();
+    let catalogue = match &metadata {
         Some(Ok(catalogue)) => Some(catalogue.clone()),
         _ => None,
     };
@@ -128,7 +99,7 @@ pub fn browse_search_form() -> Html {
                     filter_options.get((*highlighted).min(filter_options.len().saturating_sub(1)))
                 {
                     event.prevent_default();
-                    apply_choice(&state, choice);
+                    state.set_input(BrowseInput::AddFilter(choice.filter().clone()));
                     filter_text.set(String::new());
                     highlighted.set(0);
                     focused.set(false);
@@ -183,14 +154,7 @@ pub fn browse_search_form() -> Html {
                 .as_ref()
                 .and_then(|catalogue| catalogue.label(&filter))
                 .map(str::to_owned)
-                .unwrap_or_else(|| match &filter {
-                    BrowseFilter::Field(value) => format!("{value:?}"),
-                    BrowseFilter::EntryType(value) => value.label().to_owned(),
-                    BrowseFilter::Hsk(value) => value.badge_label(),
-                    BrowseFilter::PartOfSpeech(value)
-                    | BrowseFilter::Category(value)
-                    | BrowseFilter::ExpressionSubtype(value) => value.clone(),
-                });
+                .unwrap_or_else(|| filter.fallback_label());
             (label, filter)
         })
         .collect();
@@ -200,7 +164,7 @@ pub fn browse_search_form() -> Html {
         let highlighted = highlighted.clone();
         let focused = focused.clone();
         Callback::from(move |choice: FilterChoice| {
-            apply_choice(&state, &choice);
+            state.set_input(BrowseInput::AddFilter(choice.filter().clone()));
             filter_text.set(String::new());
             highlighted.set(0);
             focused.set(false);
@@ -241,7 +205,7 @@ pub fn browse_search_form() -> Html {
     html! {
         <section
             data-component="browse-search-form"
-            data-filter-catalogue-state={match &*metadata { None => "loading", Some(Ok(_)) => "ready", Some(Err(_)) => "failed" }}
+            data-filter-catalogue-state={match &metadata { None => "loading", Some(Ok(_)) => "ready", Some(Err(_)) => "failed" }}
             data-state={if *focused { "suggesting" } else { "idle" }}
             class="relative flex flex-col gap-2 rounded-xl border border-line bg-surface p-3"
         >
@@ -290,8 +254,8 @@ pub fn browse_search_form() -> Html {
                 </label>
                 if metadata.is_none() {
                     <p role="status" class="text-xs text-muted">{"Loading dictionary categories and grammatical filters…"}</p>
-                } else if let Some(Err(error)) = &*metadata {
-                    <p role="alert" class="text-xs text-muted">{error}</p>
+                } else if let Some(Err(error)) = &metadata {
+                    <p role="alert" class="text-xs text-muted">{error.to_string()}</p>
                     <button type="button" data-filter-catalogue-retry="" class="text-sm text-accent" onclick={retry_metadata}>{"Retry dictionary filter catalogue"}</button>
                 }
                 <BrowseFilterSuggestions

@@ -169,7 +169,7 @@ pub fn write_hanzi_page() -> Html {
                         submitted={state.submitted.clone()}
                         query={state.query.clone()}
                         selected={state.chosen.clone()}
-                        expanded={state.suggestions_open}
+                        expanded={state.suggestions_open && (state.mode == state::VocabularyMode::Search || available_sets.as_ref().is_some_and(|sets| !sets.is_empty()))}
                         highlighted={state.highlighted}
                         page={state.page}
                         on_page={on_page}

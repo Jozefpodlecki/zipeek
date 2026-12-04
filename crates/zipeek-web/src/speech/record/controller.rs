@@ -1,5 +1,5 @@
 use super::reference::use_record_reference;
-use crate::speech::{SpeechOperation, use_speech_service};
+use crate::speech::{SpeechOperation, SpeechService, use_speech_service};
 use web_sys::console::error_1;
 
 use gloo::timers::callback::Interval;
@@ -13,8 +13,8 @@ use zipeek_browser::local_speech::{self, AutoStopMode};
 
 use super::audio::AudioResources;
 use super::readings::ReadingGlyph;
-use super::state::{Playback, RecordAction, RecordState, RecordingId, RecordingStage, TargetMode};
-use crate::dictionary::use_word_query_service;
+use super::state::{Playback, RecordAction, RecordState, RecordingId, RecordingStage, TargetMode, VocabularyTarget};
+use crate::dictionary::{LexicalCriteria, PronunciationEligibility, use_word_query_service};
 
 fn public_error(error: JsValue) -> String {
     error_1(&error);
@@ -33,11 +33,18 @@ fn public_error(error: JsValue) -> String {
     }
 }
 
+fn cancel_speech(speech: &SpeechService) {
+    if let Err(error) = speech.cancel() {
+        log::warn!("Speech cancellation failed: {error}");
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ReferenceStatus {
     Idle,
     Loading,
     Ready,
+    PlaybackOnly,
     Failed,
 }
 
@@ -52,7 +59,8 @@ pub struct RecordController {
     pub has_recording: bool,
     pub on_mode: Callback<TargetMode>,
     pub on_sentence: Callback<InputEvent>,
-    pub on_bank: Callback<(u8, u8)>,
+    pub on_criteria: Callback<LexicalCriteria>,
+    pub on_eligibility: Callback<PronunciationEligibility>,
     pub on_random: Callback<MouseEvent>,
     pub on_play: Callback<MouseEvent>,
     pub on_retry: Callback<MouseEvent>,
@@ -73,30 +81,28 @@ pub fn use_record_controller() -> RecordController {
     let audio = use_mut_ref(AudioResources::default);
 
     {
-        let words = words.clone();
-        let state = state.clone();
-        let generation = generation.clone();
-        let audio = audio.clone();
-        use_effect_with(state.bank, move |(system, level)| {
-            *generation.borrow_mut() += 1;
-            let request = *generation.borrow();
-            audio.borrow_mut().clear();
-            local_speech::cancel();
-            let (system, level) = (*system, *level);
+        let dispatch = state.dispatcher();
+        let pending = match &state.vocabulary {
+            VocabularyTarget::Pending { previous } => Some(*previous),
+            _ => None,
+        };
+        use_effect_with((words, state.mode, state.criteria.clone(), state.eligibility, state.selection_revision), move |(words, mode, criteria, eligibility, revision)| {
             let active = Rc::new(Cell::new(true));
-            let pending = active.clone();
-            spawn_local(async move {
-                let result = words
-                    .game_words_for_hsk(system, level)
-                    .await
-                    .map_err(|error| error.to_string())
-                    .map_err(|_| {
-                        "Could not load the HSK vocabulary. Try another level.".to_owned()
+            if *mode == TargetMode::Vocabulary {
+                if let Some(previous) = pending {
+                    let pending = active.clone();
+                    let words = words.clone();
+                    let criteria = criteria.clone();
+                    let eligibility = *eligibility;
+                    let revision = *revision;
+                    spawn_local(async move {
+                        let result = words.random_lexical_word(&criteria, Some(eligibility), previous).await;
+                        if pending.get() {
+                            dispatch.dispatch(RecordAction::VocabularyLoaded(revision, result));
+                        }
                     });
-                if pending.get() && *generation.borrow() == request {
-                    state.dispatch(RecordAction::LoadWords(result));
                 }
-            });
+            }
             move || active.set(false)
         });
     }
@@ -124,11 +130,12 @@ pub fn use_record_controller() -> RecordController {
     }
     {
         let generation = generation.clone();
+        let speech = speech.clone();
         use_effect_with((), move |_| {
             move || {
                 let mut revision = generation.borrow_mut();
                 *revision = revision.wrapping_add(1);
-                local_speech::cancel();
+                cancel_speech(&speech);
             }
         });
     }
@@ -137,6 +144,7 @@ pub fn use_record_controller() -> RecordController {
     let reference_status = reference.status;
     let reading_glyphs = reference.glyphs;
     let on_mode = {
+        let speech = speech.clone();
         let state = state.clone();
         let generation = generation.clone();
         let audio = audio.clone();
@@ -146,11 +154,12 @@ pub fn use_record_controller() -> RecordController {
             }
             *generation.borrow_mut() += 1;
             audio.borrow_mut().clear();
-            local_speech::cancel();
+            cancel_speech(&speech);
             state.dispatch(RecordAction::ChangeMode(mode));
         })
     };
     let on_sentence = {
+        let speech = speech.clone();
         let state = state.clone();
         let generation = generation.clone();
         let audio = audio.clone();
@@ -167,32 +176,52 @@ pub fn use_record_controller() -> RecordController {
             }
             *generation.borrow_mut() += 1;
             audio.borrow_mut().clear();
-            local_speech::cancel();
+            cancel_speech(&speech);
             state.dispatch(RecordAction::ChangeSentence(value));
         })
     };
-    let on_bank = {
+    let on_criteria = {
         let state = state.clone();
         let generation = generation.clone();
         let audio = audio.clone();
-        Callback::from(move |next: (u8, u8)| {
-            if next == state.bank || !matches!(next, (2, 1..=6) | (3, 1..=7)) {
+        let speech = speech.clone();
+        Callback::from(move |criteria: LexicalCriteria| {
+            if criteria == state.criteria || state.mode != TargetMode::Vocabulary || state.stage != RecordingStage::Idle || state.playback != Playback::None {
                 return;
             }
             *generation.borrow_mut() += 1;
             audio.borrow_mut().clear();
-            local_speech::cancel();
-            state.dispatch(RecordAction::ChangeBank(next));
+            cancel_speech(&speech);
+            state.dispatch(RecordAction::ChangeCriteria(criteria));
+        })
+    };
+    let on_eligibility = {
+        let state = state.clone();
+        let generation = generation.clone();
+        let audio = audio.clone();
+        let speech = speech.clone();
+        Callback::from(move |eligibility: PronunciationEligibility| {
+            if eligibility == state.eligibility || state.mode != TargetMode::Vocabulary || state.stage != RecordingStage::Idle || state.playback != Playback::None {
+                return;
+            }
+            *generation.borrow_mut() += 1;
+            audio.borrow_mut().clear();
+            cancel_speech(&speech);
+            state.dispatch(RecordAction::ChangeEligibility(eligibility));
         })
     };
     let on_random = {
+        let speech = speech.clone();
         let state = state.clone();
         let generation = generation.clone();
         let audio = audio.clone();
         Callback::from(move |_: MouseEvent| {
+            if state.mode != TargetMode::Vocabulary || state.vocabulary.is_pending() || state.stage != RecordingStage::Idle || state.playback != Playback::None {
+                return;
+            }
             *generation.borrow_mut() += 1;
             audio.borrow_mut().clear();
-            local_speech::cancel();
+            cancel_speech(&speech);
             state.dispatch(RecordAction::NextWord);
         })
     };
@@ -200,32 +229,44 @@ pub fn use_record_controller() -> RecordController {
         let state = state.clone();
         let generation = generation.clone();
         let audio = audio.clone();
+        let speech = speech.clone();
         let reference_status = reference_status.clone();
         Callback::from(move |_: MouseEvent| {
             if state.playback == Playback::Reference {
                 *generation.borrow_mut() += 1;
-                local_speech::cancel();
+                cancel_speech(&speech);
                 state.dispatch(RecordAction::Cancel);
                 return;
             }
-            if state.stage != RecordingStage::Idle || state.playback != Playback::None {
+            if state.stage != RecordingStage::Idle || state.playback != Playback::None || matches!(*reference_status, ReferenceStatus::Idle | ReferenceStatus::Loading) {
                 return;
             }
-            if *reference_status != ReferenceStatus::Ready {
-                return;
-            }
-            let Some(prepared) = audio.borrow().reference() else {
+            let Some(text) = state.target().map(str::to_owned) else {
                 return;
             };
+            let prepared = audio.borrow().reference();
             state.dispatch(RecordAction::BeginPlayback(Playback::Reference));
             *generation.borrow_mut() += 1;
             let request = *generation.borrow();
             let generation = generation.clone();
             let state = state.clone();
+            let speech = speech.clone();
             spawn_local(async move {
-                let result = local_speech::play_prepared_reference(&prepared).await;
+                if *generation.borrow() != request {
+                    return;
+                }
+                let result = match prepared {
+                    Some(prepared) => local_speech::play_prepared_reference(&prepared).await.map_err(public_error),
+                    None => match speech.speak_mandarin_tracked(&text) {
+                        Ok(completion) => match completion.await {
+                            Ok(result) => result.map_err(|error| error.to_string()),
+                            Err(_) => Err("Reference playback was interrupted".to_owned()),
+                        },
+                        Err(error) => Err(error.to_string()),
+                    },
+                };
                 if *generation.borrow() == request {
-                    state.dispatch(RecordAction::EndPlayback(result.err().map(public_error)));
+                    state.dispatch(RecordAction::EndPlayback(result.err()));
                 }
             });
         })
@@ -246,26 +287,29 @@ pub fn use_record_controller() -> RecordController {
                 }
                 return;
             }
-            if state.stage != RecordingStage::Idle {
+            if state.stage != RecordingStage::Idle || state.playback != Playback::None || state.target().is_none() {
                 return;
             }
             *generation.borrow_mut() += 1;
             let request = *generation.borrow();
             audio.borrow_mut().clear_recording();
-            local_speech::cancel();
+            cancel_speech(&speech);
             state.dispatch(RecordAction::BeginRecording);
             let generation = generation.clone();
             let state = state.clone();
             let audio = audio.clone();
             let auto_mode = match state.mode {
-                TargetMode::Hsk => AutoStopMode::HskWord,
+                TargetMode::Vocabulary => AutoStopMode::HskWord,
                 TargetMode::Sentence | TargetMode::Live => AutoStopMode::CustomSentence,
             };
             let speech = speech.clone();
             spawn_local(async move {
                 if let Err(error) = speech.stt_provider(SpeechOperation::RecordedAudio).await {
                     if *generation.borrow() == request {
-                        state.dispatch(RecordAction::Error(error.to_string()));
+                        state.dispatch(RecordAction::CompleteRecording {
+                            transcript: Err(error.to_string()),
+                            recording_id: None,
+                        });
                     }
                     return;
                 }
@@ -293,13 +337,14 @@ pub fn use_record_controller() -> RecordController {
         })
     };
     let on_replay = {
+        let speech = speech.clone();
         let state = state.clone();
         let generation = generation.clone();
         let audio = audio.clone();
         Callback::from(move |_: MouseEvent| {
             if state.playback == Playback::Recording {
                 *generation.borrow_mut() += 1;
-                local_speech::cancel();
+                cancel_speech(&speech);
                 state.dispatch(RecordAction::Cancel);
                 return;
             }
@@ -324,11 +369,12 @@ pub fn use_record_controller() -> RecordController {
         })
     };
     let on_cancel = {
+        let speech = speech.clone();
         let state = state.clone();
         let generation = generation.clone();
         Callback::from(move |_: MouseEvent| {
             *generation.borrow_mut() += 1;
-            local_speech::cancel();
+            cancel_speech(&speech);
             state.dispatch(RecordAction::Cancel);
         })
     };
@@ -358,7 +404,8 @@ pub fn use_record_controller() -> RecordController {
         has_recording,
         on_mode,
         on_sentence,
-        on_bank,
+        on_criteria,
+        on_eligibility,
         on_random,
         on_play,
         on_retry,

@@ -1,14 +1,16 @@
 use yew::prelude::*;
-use zipeek_core::{HskLevel, Word};
+use zipeek_core::HskLevel;
+use crate::dictionary::DictionaryEntrySummary;
 
 #[derive(Properties, PartialEq)]
 pub struct MetadataProps {
-    pub word: Word,
+    pub entry: DictionaryEntrySummary,
+    pub show_kind: bool,
 }
 
 #[function_component(SpotlightMetadata)]
 pub fn spotlight_metadata(props: &MetadataProps) -> Html {
-    let word = &props.word;
+    let word = &props.entry.word;
     let hsk2_word_level = {
         if let Some(level) = word.hsk2_level {
             html! {
@@ -38,6 +40,14 @@ pub fn spotlight_metadata(props: &MetadataProps) -> Html {
             class="mt-1 flex flex-wrap items-center justify-center gap-1.5"
             data-word-metadata=""
         >
+            if props.show_kind {
+                <span data-discovery-entry-kind={props.entry.kind.clone()} data-discovery-expression-subtype={props.entry.expression_subtype.clone().unwrap_or_default()} class="text-xs capitalize text-muted">{props.entry.kind.replace('_', " ")}</span>
+                if let Some(subtype) = &props.entry.expression_subtype {
+                    <span class="text-xs text-muted">{match subtype.as_str() {
+                        "chengyu" => "成语", "yanyu" => "谚语", "xiehouyu" => "歇后语", "guanyongyu" => "惯用语", "suyu" => "俗语", other => other,
+                    }}</span>
+                }
+            }
             {hsk3_word_level}
             {hsk2_word_level}
             {for word.part_of_speech.iter().map(|pos| html! {

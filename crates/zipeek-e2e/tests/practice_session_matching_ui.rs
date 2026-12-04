@@ -21,6 +21,12 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
     driver
         .click("[data-practice-exercise-stage='configure']")
         .await?;
+    let audio = driver.query_single("[data-matching-hanzi-audio] input").await?;
+    zipeek_e2e::e2e_ensure!(!audio.is_selected().await?, "Matching autoplay defaults to off");
+    audio.click().await?;
+    driver.query_single("[data-matching-hanzi-audio] input:checked").await?;
+    driver.query_single("[data-matching-hanzi-audio] input").await?.click().await?;
+    driver.query_single("[data-matching-hanzi-audio] input:not(:checked)").await?;
     driver.click("[data-pair-count='2']").await?;
     driver
         .query_single("[data-pair-count='2'][aria-pressed='true']")

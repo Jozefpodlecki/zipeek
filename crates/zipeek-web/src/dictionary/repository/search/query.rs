@@ -1,6 +1,8 @@
 use serde_json::json;
 use zipeek_ai_protocol::starter_set;
-use zipeek_core::{HskSystem, normalize_for_comparison};
+use zipeek_core::{HskSystem, WordId, normalize_for_comparison};
+
+use crate::dictionary::{LexicalCriteria, PronunciationEligibility};
 use zipeek_db::{SelectQuery, SqlFragment, SqlStatement, dictionary::LexicalEntries};
 
 use crate::platform::database::queries::DbError;
@@ -17,23 +19,7 @@ impl BrowseQuery {
         if !text.is_empty() {
             Self::search(&mut query, request.field, text);
         }
-        if let Some(level) = request.hsk {
-            let system = match level.system() {
-                HskSystem::Hsk2 => "hsk2",
-                HskSystem::Hsk3 => "hsk3",
-            };
-            query.filter(SqlFragment::new(
-                sql::HSK,
-                [json!(system), json!(level.as_i32())],
-            ));
-        }
-        Self::entry_type(&mut query, request.entry_type);
-        if let Some(subtype) = &request.expression_subtype {
-            query.filter(SqlFragment::new(
-                "w.expression_subtype = ?",
-                [json!(subtype)],
-            ));
-        }
+        Self::lexical(&mut query, &request.lexical)?;
         Self::collections(&mut query, request)?;
         Self::order(&mut query, request.field, text);
         query.paginate(request.limit, request.offset);
@@ -48,18 +34,35 @@ impl BrowseQuery {
         self.0.select("w.*")
     }
 
-    fn validate(request: &BrowseSearch) -> Result<(), DbError> {
-        if request.limit == 0 || request.limit > 100 {
-            return Err(DbError::InvalidRequest(
-                "Browse page size must be between 1 and 100".to_owned(),
+    pub fn random(
+        criteria: &LexicalCriteria,
+        eligibility: Option<PronunciationEligibility>,
+        previous: Option<WordId>,
+    ) -> Result<SqlStatement, DbError> {
+        let mut query = SelectQuery::from_table(LexicalEntries::BROWSE);
+        Self::lexical(&mut query, criteria)?;
+        if let Some(eligibility) = eligibility {
+            query.filter(SqlFragment::new(sql::PRONUNCIATION_ELIGIBLE, []));
+            if !eligibility.include_single_character {
+                query.filter(SqlFragment::new("w.character_count > 1", []));
+            }
+            if !eligibility.include_classifier_only {
+                query.filter(SqlFragment::new(sql::NOT_CLASSIFIER_ONLY, []));
+            }
+        }
+        if let Some(previous) = previous {
+            query.order_by(SqlFragment::new(
+                "CASE WHEN w.id = ? THEN 1 ELSE 0 END",
+                [json!(previous.as_i32())],
             ));
         }
-        if request.text.trim().chars().count() > 128 {
-            return Err(DbError::InvalidRequest(
-                "Browse search is limited to 128 characters".to_owned(),
-            ));
-        }
-        for codes in [&request.part_of_speech, &request.categories] {
+        query.order_by(SqlFragment::new("random()", []));
+        query.limit(1);
+        Ok(query.select("w.*"))
+    }
+
+    fn lexical(query: &mut SelectQuery, criteria: &LexicalCriteria) -> Result<(), DbError> {
+        for codes in [&criteria.part_of_speech, &criteria.categories] {
             if codes.len() > 64
                 || codes.iter().any(|code| {
                     code.is_empty()
@@ -70,9 +73,59 @@ impl BrowseQuery {
                 })
             {
                 return Err(DbError::InvalidRequest(
-                    "Invalid browse filter code".to_owned(),
+                    "Invalid lexical filter code".to_owned(),
                 ));
             }
+        }
+        if let Some(level) = criteria.hsk {
+            let system = match level.system() {
+                HskSystem::Hsk2 => "hsk2",
+                HskSystem::Hsk3 => "hsk3",
+            };
+            query.filter(SqlFragment::new(sql::HSK, [json!(system), json!(level.as_i32())]));
+        }
+        Self::entry_type(query, criteria.entry_type);
+        if let Some(subtype) = &criteria.expression_subtype {
+            query.filter(SqlFragment::new("w.expression_subtype = ?", [json!(subtype)]));
+        }
+        if !criteria.part_of_speech.is_empty() || !criteria.categories.is_empty() {
+            let mut predicates = Vec::new();
+            let mut parameters = Vec::new();
+            if !criteria.part_of_speech.is_empty() {
+                let placeholders = vec!["?"; criteria.part_of_speech.len()].join(", ");
+                predicates.push(format!(
+                    "EXISTS (SELECT 1 FROM lexical_sense_pos AS p WHERE p.sense_id = s.id AND p.code IN ({placeholders}))"
+                ));
+                parameters.extend(criteria.part_of_speech.iter().map(|code| json!(code)));
+            }
+            if !criteria.categories.is_empty() {
+                let placeholders = vec!["?"; criteria.categories.len()].join(", ");
+                predicates.push(format!(
+                    "EXISTS (SELECT 1 FROM lexical_sense_categories AS m JOIN categories AS c ON c.id = m.category_id JOIN category_ancestry AS a ON a.descendant_slug = c.slug WHERE m.sense_id = s.id AND a.ancestor_slug IN ({placeholders}))"
+                ));
+                parameters.extend(criteria.categories.iter().map(|code| json!(code)));
+            }
+            query.filter(SqlFragment::new(
+                format!(
+                    "EXISTS (SELECT 1 FROM lexical_senses AS s WHERE s.entry_id = w.id AND {})",
+                    predicates.join(" AND ")
+                ),
+                parameters,
+            ));
+        }
+        Ok(())
+    }
+
+    fn validate(request: &BrowseSearch) -> Result<(), DbError> {
+        if request.limit == 0 || request.limit > 100 {
+            return Err(DbError::InvalidRequest(
+                "Browse page size must be between 1 and 100".to_owned(),
+            ));
+        }
+        if request.text.trim().chars().count() > 128 {
+            return Err(DbError::InvalidRequest(
+                "Browse search is limited to 128 characters".to_owned(),
+            ));
         }
         if let Some(ids) = &request.saved_word_ids {
             if ids.len() > 1000 || ids.iter().any(|id| *id <= 0) {
@@ -151,31 +204,6 @@ impl BrowseQuery {
     }
 
     fn collections(query: &mut SelectQuery, request: &BrowseSearch) -> Result<(), DbError> {
-        if !request.part_of_speech.is_empty() || !request.categories.is_empty() {
-            let mut predicates = Vec::new();
-            let mut parameters = Vec::new();
-            if !request.part_of_speech.is_empty() {
-                let placeholders = vec!["?"; request.part_of_speech.len()].join(", ");
-                predicates.push(format!(
-                    "EXISTS (SELECT 1 FROM lexical_sense_pos AS p WHERE p.sense_id = s.id AND p.code IN ({placeholders}))"
-                ));
-                parameters.extend(request.part_of_speech.iter().map(|code| json!(code)));
-            }
-            if !request.categories.is_empty() {
-                let placeholders = vec!["?"; request.categories.len()].join(", ");
-                predicates.push(format!(
-                    "EXISTS (SELECT 1 FROM lexical_sense_categories AS m JOIN categories AS c ON c.id = m.category_id JOIN category_ancestry AS a ON a.descendant_slug = c.slug WHERE m.sense_id = s.id AND a.ancestor_slug IN ({placeholders}))"
-                ));
-                parameters.extend(request.categories.iter().map(|code| json!(code)));
-            }
-            query.filter(SqlFragment::new(
-                format!(
-                    "EXISTS (SELECT 1 FROM lexical_senses AS s WHERE s.entry_id = w.id AND {})",
-                    predicates.join(" AND ")
-                ),
-                parameters,
-            ));
-        }
         if let Some(ids) = &request.saved_word_ids {
             query.filter(LexicalEntries::BROWSE_ID.in_values(ids.iter().map(|id| json!(id))));
         }

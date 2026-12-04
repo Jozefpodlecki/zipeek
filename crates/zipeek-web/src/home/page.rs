@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use crate::home::components::daily_word_card::DailyWordCard;
+use super::dashboard::HomeDashboard;
 
 #[derive(Debug, Clone, PartialEq, Properties)]
 pub struct Props {}
@@ -11,9 +11,9 @@ pub fn home(_props: &Props) -> Html {
         <main
             data-component="home-page"
             data-home=""
-            class="mx-auto flex w-full max-w-5xl flex-col gap-3 py-5 sm:py-8"
+            class="mx-auto flex w-full max-w-6xl flex-col gap-4"
         >
-            <DailyWordCard />
+            <HomeDashboard />
         </main>
     }
 }

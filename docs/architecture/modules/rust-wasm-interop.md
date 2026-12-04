@@ -32,7 +32,7 @@ This is an ownership guideline, not a requirement to wrap every primitive in a n
 - **Third-party dependencies:** Keep approved pinned libraries, including Chart.js under D35 and DuckDB-WASM, with their required JavaScript/WASM artifacts, build steps, notices and license obligations. Using a library through thin bindings does not mean rewriting the vendor implementation in Rust.
 - **Build tooling:** Node scripts for asset preparation, checks, licensing and code generation execute at build time, not as an application service.
 - **Tests:** Browser probes and E2E helpers may use JavaScript when they are the appropriate browser-instrumentation boundary. Keep production behavior in Rust.
-- **Early bootstrap:** The HTML/theme/loading shell may need minimal JavaScript before Rust/WASM is available. Do not use this exception to create another long-lived state manager.
+- **Early bootstrap:** The HTML/theme/loading shell may need minimal JavaScript before Rust/WASM is available. Do not use this exception to create another long-lived state manager. The pedagogy worker is created by Rust from a Blob module containing only an absolute ES module import and awaited WASM initialization. Do not publish a separate bootstrap script. Rust owns the startup hook, object URL lifetime, typed readiness signal, request channels and message handlers; the browser client must wait for readiness, with cancellation and a bounded timeout. A deployment CSP must permit Blob workers and the generated bindings.
 
 A new substantial handwritten runtime `.js` module needs a documented technical reason and approval if it changes an existing controlled requirement. Do not migrate or remove supported vendor tooling merely to achieve a zero-JavaScript file count.
 
@@ -55,3 +55,5 @@ These examples establish the intended boundary. R541 and earlier WIP migrations 
 ## Recognition workspace state events
 
 The recognition canvas communicates changes to Yew using an injected Rust `RecognitionWorkspaceCallback` and `RecognitionWorkspaceEvent`. The browser crate emits `RecognitionInputState` and typed `RecognitionWorkspaceError` values. The web crate translates them into reducer actions. DOM attributes and synthetic custom events must not be used to round-trip internal recognition state. Browser events themselves remain checked at the runtime boundary.
+
+The `zipeek-browser` runtime targets WASM; its module exports are unconditional rather than individually guarded by `target_arch = "wasm32"`. Native workspace membership does not imply native browser execution support.

@@ -14,46 +14,6 @@ const GENERATED_FILES: [&str; 4] = [
     "pedagogy_wasm_bg.wasm.d.ts",
 ];
 
-const WORKER_BOOTSTRAP: &str = r#"
-
-let pending = [];
-let startupFailure;
-
-function reportInitializationFailure(data) {
-  const correlationId = typeof data?.correlation_id === 'string'
-    ? data.correlation_id : null;
-  self.postMessage({
-    version: 1,
-    correlation_id: correlationId,
-    error: `worker initialization failed: ${startupFailure}`,
-  });
-}
-
-function duringStartup(event) {
-  if (startupFailure !== undefined) {
-    reportInitializationFailure(event.data);
-  } else if (pending !== null) {
-    pending.push(event.data);
-  }
-}
-
-self.addEventListener('message', duringStartup);
-
-
-import('./pedagogy_wasm.js').then(async ({ default: init, start_worker }) => {
-  await init();
-
-
-  start_worker(pending);
-  self.removeEventListener('message', duringStartup);
-  pending = null;
-}).catch(error => {
-  startupFailure = String(error);
-  for (const message of pending ?? []) reportInitializationFailure(message);
-  pending = [];
-});
-"#;
-
 pub fn web_frontend(root: &Path) -> crate::archive::Result<()> {
     let web = root.join("crates/zipeek-web");
     let source = fs::read_to_string(web.join("index.html"))?;
@@ -65,8 +25,7 @@ pub fn web_frontend(root: &Path) -> crate::archive::Result<()> {
 
 pub fn pedagogy_worker(root: &Path) -> Result<(), Box<dyn StdError + Send + Sync>> {
     let output_dir = root.join("crates/zipeek-web/static/pedagogy-worker");
-    ensure_worker_bootstrap(&output_dir)?;
-    let wasm = root.join("target/wasm32-unknown-unknown/release/pedagogy_worker.wasm");
+    let wasm = root.join("target/wasm32-unknown-unknown/release/zipeek_pedagogy_worker.wasm");
     let staging = root.join("target/pedagogy-worker-bindgen-staging");
 
     fs::create_dir_all(&output_dir)?;
@@ -101,8 +60,7 @@ pub fn pedagogy_worker(root: &Path) -> Result<(), Box<dyn StdError + Send + Sync
             TARGET,
             "-p",
             "zipeek-pedagogy-worker",
-            "--bin",
-            "pedagogy_worker",
+            "--lib",
         ],
     )?;
     require_nonempty(&wasm)?;
@@ -143,27 +101,6 @@ pub fn pedagogy_worker(root: &Path) -> Result<(), Box<dyn StdError + Send + Sync
     }
     println!("Built pedagogy worker bindings in {}", output_dir.display());
     Ok(())
-}
-
-fn ensure_worker_bootstrap(output_dir: &Path) -> io::Result<()> {
-    fs::create_dir_all(output_dir)?;
-    let bootstrap = output_dir.join("worker.mjs");
-    if fs::metadata(&bootstrap).is_ok_and(|metadata| metadata.is_file() && metadata.len() > 0) {
-        let existing = fs::read_to_string(&bootstrap)?;
-        if existing.replace("\r\n", "\n") != WORKER_BOOTSTRAP {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                format!(
-                    "worker bootstrap differs from canonical Rust runtime: {}. Replace it with the canonical worker.mjs from this release before building",
-                    bootstrap.display()
-                ),
-            ));
-        }
-        return Ok(());
-    }
-
-    fs::write(&bootstrap, WORKER_BOOTSTRAP)?;
-    require_nonempty(&bootstrap)
 }
 
 fn remove_outputs(dir: &Path) -> io::Result<()> {
@@ -272,54 +209,7 @@ mod tests {
     }
 
     #[test]
-    fn bootstrap_writer_produces_canonical_module() {
-        let directory = temp_dir().join(format!(
-            "zipeek-bootstrap-{}-{}",
-            id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        ensure_worker_bootstrap(&directory).unwrap();
-        assert_eq!(
-            read_to_string(directory.join("worker.mjs")).unwrap(),
-            WORKER_BOOTSTRAP
-        );
-        remove_dir_all(directory).unwrap();
-    }
-
-    #[test]
-    fn restores_missing_or_empty_bootstrap_and_rejects_incompatible_existing_content() {
-        use std::sync::atomic::{AtomicU64, Ordering};
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        let dir = temp_dir().join(format!(
-            "zipeek-worker-bootstrap-{}-{}",
-            id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
-        fs::create_dir_all(&dir).unwrap();
-        let bootstrap = dir.join("worker.mjs");
-
-        ensure_worker_bootstrap(&dir).unwrap();
-        assert_eq!(fs::read_to_string(&bootstrap).unwrap(), WORKER_BOOTSTRAP);
-
-        fs::write(&bootstrap, "").unwrap();
-        ensure_worker_bootstrap(&dir).unwrap();
-        assert_eq!(fs::read_to_string(&bootstrap).unwrap(), WORKER_BOOTSTRAP);
-
-        fs::write(&bootstrap, "// existing custom bootstrap\n").unwrap();
-        let error = ensure_worker_bootstrap(&dir).unwrap_err();
-        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
-        assert_eq!(
-            fs::read_to_string(&bootstrap).unwrap(),
-            "// existing custom bootstrap\n"
-        );
-        fs::remove_dir_all(&dir).unwrap();
-    }
-
-    #[test]
-    fn artifact_pair_matches_worker_bootstrap() {
+    fn artifact_pair_matches_worker_library() {
         assert_eq!(GENERATED_FILES.len(), 4);
         assert_eq!(GENERATED_FILES[0], "pedagogy_wasm.js");
         assert_eq!(GENERATED_FILES[1], "pedagogy_wasm_bg.wasm");

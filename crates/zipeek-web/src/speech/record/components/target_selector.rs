@@ -1,58 +1,75 @@
-use web_sys::InputEvent;
+use crate::dictionary::{LexicalCriteria, LexicalFilterPicker, PronunciationEligibility};
+use web_sys::{HtmlInputElement, InputEvent};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::speech::record::state::RecordState;
-use crate::speech::record::state::TargetMode;
+use crate::speech::record::state::{Playback, RecordState, RecordingStage, TargetMode};
 
 #[derive(Properties, PartialEq)]
 pub struct TargetSelectorProps {
     pub state: UseReducerHandle<RecordState>,
     pub on_mode: Callback<TargetMode>,
     pub on_sentence: Callback<InputEvent>,
-    pub on_bank: Callback<(u8, u8)>,
+    pub on_criteria: Callback<LexicalCriteria>,
+    pub on_eligibility: Callback<PronunciationEligibility>,
     pub on_random: Callback<MouseEvent>,
 }
 
 #[function_component(TargetSelector)]
 pub fn target_selector(props: &TargetSelectorProps) -> Html {
     let state = &props.state;
+    let busy = state.stage != RecordingStage::Idle || state.playback != Playback::None;
+    let include_single = {
+        let eligibility = state.eligibility;
+        let on_change = props.on_eligibility.clone();
+        Callback::from(move |event: Event| {
+            let mut eligibility = eligibility;
+            eligibility.include_single_character = event.target_unchecked_into::<HtmlInputElement>().checked();
+            on_change.emit(eligibility);
+        })
+    };
+    let include_classifiers = {
+        let eligibility = state.eligibility;
+        let on_change = props.on_eligibility.clone();
+        Callback::from(move |event: Event| {
+            let mut eligibility = eligibility;
+            eligibility.include_classifier_only = event.target_unchecked_into::<HtmlInputElement>().checked();
+            on_change.emit(eligibility);
+        })
+    };
     html! {
         <>
-            <div class="flex items-center gap-2" role="group" aria-label="Recording target">
-                {for [(TargetMode::Hsk, "HSK word"), (TargetMode::Sentence, "Custom sentence"), (TargetMode::Live, "Live") ].into_iter().map(|(mode, label)| {
+            <div class="flex flex-wrap items-center gap-3 border-b border-line" role="group" aria-label="Recording target">
+                {for [(TargetMode::Vocabulary, "Vocabulary", IconData::LUCIDE_BOOK_OPEN), (TargetMode::Sentence, "Sentence", IconData::LUCIDE_FILE_TEXT), (TargetMode::Live, "Live", IconData::LUCIDE_MIC)].into_iter().map(|(mode, label, icon)| {
                     let on_mode = props.on_mode.clone();
-                    html! { <button type="button" key={label} aria-pressed={(state.mode == mode).to_string()} onclick={Callback::from(move |_| on_mode.emit(mode))} class={classes!("rounded-lg", "px-4", "py-2", "text-sm", "font-semibold", if state.mode == mode {"bg-brand-action text-white"} else {"bg-surface border border-line"})}>{label}</button> }
+                    let selected = state.mode == mode;
+                    html! {
+                        <button type="button" key={label} aria-pressed={selected.to_string()} onclick={Callback::from(move |_| on_mode.emit(mode))} class={classes!("inline-flex", "min-h-10", "items-center", "gap-2", "border-b-2", "px-2", "text-sm", if selected { classes!("border-accent", "text-accent", "font-semibold") } else { classes!("border-transparent", "text-muted", "hover:text-ink") })}>
+                            <Icon data={icon} width="16px" height="16px" />{label}
+                        </button>
+                    }
                 })}
             </div>
-            if state.mode == TargetMode::Hsk {
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-surface px-4 py-3" data-record-hsk-bank="">
-                    <fieldset class="flex items-center gap-2">
-                        <legend class="sr-only">{"HSK standard"}</legend>
-                        <span class="text-xs font-semibold text-muted" aria-hidden="true">{"HSK"}</span>
-                        <div role="group" aria-label="HSK standard" class="inline-flex rounded-lg border border-line bg-raised p-0.5">
-                            {for [2_u8, 3_u8].into_iter().map(|system| {
-                                let active = state.bank.0 == system;
-                                let on_bank = props.on_bank.clone();
-                                let level = state.bank.1.min(if system == 2 {6} else {7});
-                                html! { <button type="button" key={system.to_string()} data-record-hsk-system={system.to_string()} aria-pressed={active.to_string()} onclick={Callback::from(move |_| on_bank.emit((system, level)))} class={classes!("min-h-9", "rounded-md", "px-3", "text-sm", "font-semibold", if active {"bg-brand-action text-white"} else {"text-muted hover:text-ink"})}>{format!("{system}.0")}</button> }
-                            })}
+            if state.mode == TargetMode::Vocabulary {
+                <div data-record-vocabulary-filters="" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface p-2">
+                    <LexicalFilterPicker criteria={state.criteria.clone()} on_change={props.on_criteria.clone()} disabled={busy}>
+                        <div class="mt-2 space-y-2 border-t border-line pt-2 text-sm">
+                            <label class="flex items-center gap-2">
+                                <input type="checkbox" data-record-include-single="" checked={state.eligibility.include_single_character} onchange={include_single} disabled={busy} />
+                                {"Include single-character words"}
+                            </label>
+                            <label class="flex items-center gap-2">
+                                <input type="checkbox" data-record-include-classifier-only="" checked={state.eligibility.include_classifier_only} onchange={include_classifiers} disabled={busy} />
+                                {"Include classifier-only entries"}
+                            </label>
                         </div>
-                    </fieldset>
-                    <fieldset class="flex min-w-0 items-center gap-1.5">
-                        <legend class="sr-only">{"HSK level"}</legend>
-                        <span class="mr-1 text-xs font-semibold text-muted" aria-hidden="true">{"Level"}</span>
-                        {for (1_u8..=(if state.bank.0 == 2 {6} else {7})).map(|level| {
-                            let active = state.bank.1 == level;
-                            let on_bank = props.on_bank.clone();
-                            let system = state.bank.0;
-                            html! { <button type="button" key={level.to_string()} data-record-hsk-level={level.to_string()} aria-label={format!("HSK {system}.0 level {level}")} aria-pressed={active.to_string()} onclick={Callback::from(move |_| on_bank.emit((system, level)))} class={classes!("h-9", "min-w-9", "rounded-lg", "border", "text-sm", "font-semibold", if active {"border-brand-action bg-brand-action text-white"} else {"border-line bg-raised hover:bg-surface"})}>{level}</button> }
-                        })}
-                    </fieldset>
-                    <button type="button" data-record-random="" disabled={state.loading || state.pool.is_empty()} onclick={props.on_random.clone()} aria-label="Random word" title="Random word" class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-40 sm:ml-auto"><Icon data={IconData::LUCIDE_DICE_5} width="18px" height="18px" /></button>
+                    </LexicalFilterPicker>
+                    <button type="button" data-record-random="" disabled={busy || state.vocabulary.is_pending()} onclick={props.on_random.clone()} aria-label="Choose another word" title="Choose another word" class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-action text-white disabled:opacity-40">
+                        <Icon data={IconData::LUCIDE_DICE_5} width="18px" height="18px" />
+                    </button>
                 </div>
-            } else {
-                <textarea data-record-sentence="" aria-label="Mandarin sentence" rows="2" maxlength="200" placeholder="Enter a Mandarin sentence..." value={state.sentence.clone()} oninput={props.on_sentence.clone()} class="w-full resize-none rounded-xl border border-line bg-surface px-4 py-3 text-xl text-ink" />
+            } else if state.mode == TargetMode::Sentence {
+                <textarea data-record-sentence="" aria-label="Mandarin sentence" rows="2" maxlength="200" placeholder="Enter a Mandarin sentence…" value={state.sentence.clone()} oninput={props.on_sentence.clone()} class="w-full resize-none rounded-xl border border-line bg-surface px-4 py-3 text-xl text-ink" />
             }
         </>
     }

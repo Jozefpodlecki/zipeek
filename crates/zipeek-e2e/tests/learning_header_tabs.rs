@@ -4,11 +4,11 @@ use zipeek_e2e::{
     Harness, HarnessResult, ScenarioContext, SuiteKind, js_scripts, page_objects::WebDriverActions,
 };
 
-const DRAGON: &str = "[data-learning-dragon]";
+const PROGRESS: &str = "[data-learning-progress][data-progress-state=unscored]";
 const RECORDING_TOGGLE: &str = "[data-personal-learning-history-toggle]";
 const OTHER_TAB: &str = "[data-other-tab-warning]";
 
-async fn dragon_follows_recording_preference(ctx: ScenarioContext) -> HarnessResult<()> {
+async fn ribbon_follows_recording_preference(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/settings?section=learning").await?;
     driver.query_single(RECORDING_TOGGLE).await?;
@@ -30,27 +30,29 @@ async fn dragon_follows_recording_preference(ctx: ScenarioContext) -> HarnessRes
     if checkbox.is_selected().await? {
         checkbox.click().await?;
     }
-    zipeek_e2e::e2e_ensure!(driver.find_all_css(DRAGON).await?.is_empty());
+    driver.query_single("[data-learning-progress][data-progress-state='disabled']").await?;
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-learning-progress] button").await?.is_empty());
     let checkbox = driver.find_css(RECORDING_TOGGLE).await?;
     checkbox.click().await?;
-    driver.query_single(DRAGON).await?;
+    driver.query_single(PROGRESS).await?;
     zipeek_e2e::e2e_ensure_eq!(
         driver
-            .find_css(DRAGON)
+            .find_css(PROGRESS)
             .await?
-            .attr("data-evidence-state")
+            .attr("data-progress-state")
             .await?
             .as_deref(),
-        Some("unavailable"),
+        Some("unscored"),
     );
     ctx.open_route("/practice").await?;
-    driver.query_single(DRAGON).await?;
+    driver.query_single(PROGRESS).await?;
     driver.refresh().await?;
-    driver.query_single(DRAGON).await?;
+    driver.query_single(PROGRESS).await?;
     ctx.open_route("/settings?section=learning").await?;
     driver.click(RECORDING_TOGGLE).await?;
-    zipeek_e2e::e2e_ensure!(driver.find_all_css(DRAGON).await?.is_empty());
-    ctx.checkpoint("dragon-follows-learning-activation").await?;
+    driver.query_single("[data-learning-progress][data-progress-state='disabled']").await?;
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-learning-progress] button").await?.is_empty());
+    ctx.checkpoint("ribbon-follows-learning-activation").await?;
     Ok(())
 }
 
@@ -138,8 +140,8 @@ async fn learning_header_and_browser_tabs() -> HarnessResult<()> {
     let mut harness = Harness::start(SuiteKind::Root).await?;
     harness
         .run(
-            "learning_dragon_unassessed",
-            dragon_follows_recording_preference,
+            "learning_progress_unassessed",
+            ribbon_follows_recording_preference,
         )
         .await?;
     harness

@@ -63,3 +63,11 @@ No worker, browser persistence adapter, production capture, award writes, or
 `/stats` view was described in the historical source. The independent choice-validation gate,
 learner timezone authority, consent controls, and authoritative OPFS durability
 remain prerequisites to production integration.
+
+## Current application worker integration (R816 WIP)
+
+The current learning-event pipeline records and projects vocabulary and Hanzi recognition evidence transactionally. The WASM-only worker uses a shared unversioned typed contract and a Rust-owned Blob module bootstrap. It receives bounded batches of changed item histories through the existing personal database service; it never opens OPFS. Derived checkpoints are persisted with source fingerprints and stale results are rejected. Recording consent gates analysis; simulation pauses it. Manual health checks may run without evidence while recording is disabled.
+
+Practice can select Recall review using current checkpoint results for vocabulary with unresolved recall mistakes. The launch boundary rechecks consent, checkpoint freshness, saved exclusions and dictionary eligibility. Multiple Choice and dictionary-based Matching are supported; at least ten eligible entries are required. Home links to this source. The existing transactional recognition projection remains authoritative. Recall review is not a scheduled review queue.
+
+Committed learning changes notify other tabs through a same-origin BroadcastChannel without transmitting evidence. Focus refreshes locally. When Web Locks are available, a dedicated analysis lock serializes analysis across tabs; fingerprint validation remains in place even when the lock is unavailable. Individual changed item histories are replayed, not incrementally folded event by event. Scheduled review policy, event-level incremental processing and runtime verification remain outstanding.

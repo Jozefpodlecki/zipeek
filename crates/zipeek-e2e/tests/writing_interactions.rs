@@ -5,8 +5,11 @@ use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, page_object
 
 async fn writing_source_switches_are_exclusive(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
+    ctx.open_route("/word-sets").await?;
+    zipeek_e2e::page_objects::word_sets::create(driver, "Writing vocabulary").await?;
     ctx.open_route("/write-hanzi").await?;
     driver.query_single(writing::PAGE).await?;
+    driver.query_single("[data-vocabulary-source='sets']:not(:disabled)").await?;
     let choices = driver.find_all_css(writing::SOURCES).await?;
     zipeek_e2e::e2e_ensure_eq!(
         choices.len(),
@@ -32,8 +35,13 @@ async fn writing_search_is_available_without_word_sets(ctx: ScenarioContext) -> 
     let driver = &ctx.driver;
     ctx.open_route("/write-hanzi").await?;
     driver.query_single(writing::PAGE).await?;
-    let search = driver.query(By::XPath("//div[@role='group' and @aria-label='Vocabulary source']//button[normalize-space()='Search vocabulary']")).single().await?;
-    search.click().await?;
+    driver.query_single("[data-vocabulary-source='search'][aria-pressed='true']").await?;
+    let sets = driver.query_single("[data-vocabulary-source='sets']").await?;
+    zipeek_e2e::e2e_ensure!(!sets.is_enabled().await?, "Unavailable Word Sets must not be selectable");
+    zipeek_e2e::e2e_ensure!(
+        driver.find_all_css("#write-hanzi-search[placeholder='Find in this set']").await?.is_empty(),
+        "No set filter should appear when the collection is absent"
+    );
     let field = driver.query_single(writing::SEARCH).await?;
     zipeek_e2e::e2e_ensure!(
         field.is_displayed().await?,

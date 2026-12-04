@@ -2,6 +2,8 @@ use crate::app::use_query_params;
 use crate::practice::GrammarSelection;
 use yew::prelude::*;
 
+const SOURCE_LIMIT: usize = 4000;
+
 mod controls;
 mod generation;
 mod insights;
@@ -47,7 +49,7 @@ pub fn sentences_page() -> Html {
         .unwrap_or_default();
     let source = params
         .get("source")
-        .filter(|value| value.chars().count() <= 4000)
+        .filter(|value| value.encode_utf16().count() <= SOURCE_LIMIT)
         .cloned()
         .unwrap_or_default();
     let mode = match params.get("mode").map(String::as_str) {

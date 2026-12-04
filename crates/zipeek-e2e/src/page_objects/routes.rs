@@ -44,8 +44,8 @@ pub const ROUTES: &[RouteCase] = &[
         marker: "[data-component='app-shell']",
     },
     RouteCase {
-        path: "/random",
-        marker: "[data-component='random-page']",
+        path: "/discover",
+        marker: "[data-component='discover-page']",
     },
     RouteCase {
         path: "/practice",

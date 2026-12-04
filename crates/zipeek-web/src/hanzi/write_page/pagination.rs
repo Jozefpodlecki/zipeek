@@ -65,21 +65,21 @@ pub fn pagination_controls(props: &PaginationProps) -> Html {
             on_change.emit(action.resolve(page, page_count));
         })
     };
-    let button_class = "inline-flex size-9 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-35";
+    let button_class = "inline-flex size-8 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-35";
     html! {
-        <nav class="flex shrink-0 items-center justify-between gap-2 border-t border-line pt-2" aria-label="Word results pages">
+        <nav class="flex shrink-0 items-center justify-center gap-2 border-t border-line pt-2" aria-label="Word results pages">
             <button type="button" data-page-action="first" aria-label="First page" disabled={page == 0} class={button_class} onclick={on_click.clone()}>
-                <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="15" height="15" /><Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="15" height="15" />
+                <Icon data={IconData::LUCIDE_CHEVRONS_LEFT} width="16" height="16" />
             </button>
             <button type="button" data-page-action="previous" aria-label="Previous page" disabled={page == 0} class={button_class} onclick={on_click.clone()}>
-                <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="18" height="18" />
+                <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="16" height="16" />
             </button>
             <span class="text-xs tabular-nums text-muted" aria-live="polite">{format!("{} / {}", page + 1, props.page_count)}</span>
             <button type="button" data-page-action="next" aria-label="Next page" disabled={page + 1 >= props.page_count} class={button_class} onclick={on_click.clone()}>
-                <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18" height="18" />
+                <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="16" height="16" />
             </button>
             <button type="button" data-page-action="last" aria-label="Last page" disabled={page + 1 >= props.page_count} class={button_class} onclick={on_click}>
-                <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="15" height="15" /><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="15" height="15" />
+                <Icon data={IconData::LUCIDE_CHEVRONS_RIGHT} width="16" height="16" />
             </button>
         </nav>
     }

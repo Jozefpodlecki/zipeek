@@ -12,7 +12,6 @@ pub fn is_valid_section(section: &str, is_desktop: bool) -> bool {
             | "exercises"
             | "ai"
             | "images"
-            | "practice"
             | "learning"
             | "speech"
             | "reset"
@@ -37,7 +36,6 @@ pub fn settings_navigation(props: &SettingsNavigationProps) -> Html {
         ),
         ("ai", "Language AI", IconData::LUCIDE_CPU),
         ("images", "Image Generation", IconData::LUCIDE_IMAGE),
-        ("practice", "Practice", IconData::LUCIDE_VOLUME_2),
         ("exercises", "Exercises", IconData::LUCIDE_PENCIL),
         ("speech", "Speech", IconData::LUCIDE_MIC),
         ("learning", "Learning", IconData::LUCIDE_BOOKMARK),

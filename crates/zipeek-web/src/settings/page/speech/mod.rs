@@ -5,12 +5,14 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::maintenance::ModelSlot;
 
-use super::speech_controller::{SpeechSettingsController, use_speech_settings_controller};
+use controller::{SpeechSettingsController, use_speech_settings_controller};
 
+mod controller;
 mod diagnostics;
 mod feedback;
 mod playback;
 mod provider;
+mod state;
 
 use diagnostics::SpeechDiagnostics;
 use playback::SpeechPlayback;
@@ -29,13 +31,7 @@ pub fn speech_settings() -> Html {
     let cap_is_desktop = use_is_desktop();
     let tab = use_state(|| SpeechTab::Provider);
     let SpeechSettingsController {
-        local,
-        tts_feedback,
-        stt_feedback,
-        listening,
-        recording_phase,
-        microphone_level,
-        playing,
+        state,
         on_tts_test,
         on_stop_recording,
         on_stt_test,
@@ -51,7 +47,7 @@ pub fn speech_settings() -> Html {
                     let active = *tab == value;
                     let tab = tab.clone();
                     let onclick = Callback::from(move |_| tab.set(value));
-                    html! { <button type="button" {onclick} disabled={*listening || *playing} data-speech-subtab={match value { SpeechTab::Provider => "provider", SpeechTab::Models => "models", SpeechTab::Playback => "playback", SpeechTab::Diagnostics => "diagnostics" }} aria-pressed={active.to_string()} class={classes!("inline-flex", "items-center", "gap-2", "rounded-lg", "px-3", "py-2", "text-sm", "disabled:opacity-50", if active { "bg-accent-soft text-accent" } else { "text-muted hover:bg-raised" })}><Icon data={icon} width="16px" height="16px"/>{label}</button> }
+                    html! { <button type="button" {onclick} disabled={!state.phase.is_idle()} data-speech-subtab={match value { SpeechTab::Provider => "provider", SpeechTab::Models => "models", SpeechTab::Playback => "playback", SpeechTab::Diagnostics => "diagnostics" }} aria-pressed={active.to_string()} class={classes!("inline-flex", "items-center", "gap-2", "rounded-lg", "px-3", "py-2", "text-sm", "disabled:opacity-50", if active { "bg-accent-soft text-accent" } else { "text-muted hover:bg-raised" })}><Icon data={icon} width="16px" height="16px"/>{label}</button> }
                 })}
             </nav>
             if *tab == SpeechTab::Models { <StageEntrance key="models"><ModelDownloads slots={vec![ModelSlot::Tts, ModelSlot::Stt]} embedded={true}/></StageEntrance> }
@@ -63,9 +59,8 @@ pub fn speech_settings() -> Html {
             if *tab == SpeechTab::Playback {
                 <StageEntrance key="playback">
                     <SpeechPlayback
-                        local={*local}
-                        playing={*playing}
-                        tts_feedback={(*tts_feedback).clone()}
+                        playing={state.phase.playback_active()}
+                        tts_feedback={state.tts_feedback.clone()}
                         on_cancel={on_cancel.clone()}
                         on_tts_test={on_tts_test.clone()}
                     />
@@ -74,11 +69,9 @@ pub fn speech_settings() -> Html {
             if *tab == SpeechTab::Diagnostics {
                 <StageEntrance key="diagnostics">
                     <SpeechDiagnostics
-                        local={*local}
-                        listening={*listening}
-                        recording_phase={*recording_phase}
-                        microphone_level={*microphone_level}
-                        stt_feedback={(*stt_feedback).clone()}
+                        phase={state.phase}
+                        stt_feedback={state.stt_feedback.clone()}
+                        on_cancel={on_cancel.clone()}
                         on_stop_recording={on_stop_recording.clone()}
                         on_stt_test={on_stt_test.clone()}
                     />

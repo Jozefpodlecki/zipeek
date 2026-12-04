@@ -131,3 +131,25 @@ CASE
     ELSE 0
 END
 "#;
+
+
+pub const PRONUNCIATION_ELIGIBLE: &str = r#"
+w.kind <> 'symbol'
+AND trim(w.pinyin) <> ''
+AND NOT regexp_full_match(w.simplified, '[0-9０-９]+')
+"#;
+
+pub const NOT_CLASSIFIER_ONLY: &str = r#"
+(
+    NOT EXISTS (
+        SELECT 1 FROM lexical_senses AS s
+        JOIN lexical_sense_pos AS p ON p.sense_id = s.id
+        WHERE s.entry_id = w.id AND p.code = 'classifier'
+    )
+    OR EXISTS (
+        SELECT 1 FROM lexical_senses AS s
+        JOIN lexical_sense_pos AS p ON p.sense_id = s.id
+        WHERE s.entry_id = w.id AND p.code <> 'classifier'
+    )
+)
+"#;

@@ -4,7 +4,9 @@ Zipeek has **two different translation experiences**. They share Settings-owned 
 
 ## Translate a supplied sentence
 
-`#/translate-sentence` accepts text authored by the learner and provides a model-generated translation, including optional analysis where supported. It is a utility, not a scored Practice question. Source input limits, direction controls and cancellation/error handling are owned by the translator page and AI client. Do not count its requests as Practice results.
+`#/sentences` (with Translate, Generate and Analyse modes) accepts text authored by the learner and provides a model-generated translation, including optional analysis where supported. It is a utility, not a scored Practice question. Source input limits, direction controls and cancellation/error handling are owned by the translator page and AI client. Do not count its requests as Practice results.
+
+The compact utility uses a language swap control, contextual model-configuration warning and submit-action shortcut tooltip. Source counts are disclosed near the UTF-16 input limit. Generate uses compact selected vocabulary and grammar controls. Vocabulary suggestions retain a 200ms debounce, stale-response rejection, a five-result cap and explicit popup dismissal; the shared grammar picker supports compact five-result pages. Opaque theme-aware menus fade on dismissal and honor reduced motion. Internal meaning delimiters are not displayed to learners. These presentation changes do not change scoring or editorial data.
 
 ## Sentence Translation in Practice
 

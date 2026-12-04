@@ -93,6 +93,10 @@ pub async fn first_visit_enters_app_before_database_readiness(
             .is_empty(),
         "Landing entry should disappear after entering the app"
     );
+    driver.query_single("[data-home-learning-state=disabled]").await?;
+    driver.query_single("[data-home-enable-learning]").await?;
+    driver.query_single("[data-component=daily-word-card]").await?;
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-home-metric]").await?.is_empty());
     ctx.checkpoint_visible("landing-entry-completed", "[data-database-state='ready']")
         .await?;
     Ok(())
@@ -128,9 +132,11 @@ pub async fn onboarding_opt_in_persists_and_updates_header(
         preferences["learning_history_enabled"],
         serde_json::Value::Bool(true),
     );
-    driver.query_single("[data-learning-dragon]").await?;
+    driver.query_single("[data-learning-progress][data-progress-state=unscored]").await?;
+    driver.query_single("[data-home-learning-state=empty], [data-home-learning-state=available]").await?;
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-home-enable-learning]").await?.is_empty());
     driver.refresh().await?;
-    driver.query_single("[data-learning-dragon]").await?;
+    driver.query_single("[data-learning-progress][data-progress-state=unscored]").await?;
     Ok(())
 }
 
@@ -232,7 +238,7 @@ pub async fn responsive_shell_preserves_navigation_theme_and_keyboard_access(
     zipeek_e2e::e2e_ensure_eq!(tiles.len(), 4);
     for (tile, expected) in tiles
         .iter()
-        .zip(["Practice", "Browse", "Word Sets", "Random"])
+        .zip(["Practice", "Browse", "Word Sets", "Discover"])
     {
         zipeek_e2e::e2e_ensure_eq!(tile.find_css("h2").await?.text().await?, expected);
     }
@@ -350,7 +356,7 @@ pub async fn responsive_shell_preserves_navigation_theme_and_keyboard_access(
         .await?;
     zipeek_e2e::e2e_ensure!(
         driver
-            .query_single(selectors::shell::RANDOM_PAGE)
+            .query_single(selectors::shell::DISCOVER_PAGE)
             .await?
             .is_displayed()
             .await?

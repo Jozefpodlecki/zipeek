@@ -6,6 +6,7 @@ use zipeek_db::{
     wasm::BrowserLockError,
 };
 use zipeek_pedagogy::learning::{LearningEvent, RecordingError};
+use zipeek_db::learning::analysis::AnalysisCheckpoint;
 use zipeek_services::{ServiceError, database::DatabaseService};
 
 use crate::platform::storage::AppStorageError;
@@ -81,6 +82,10 @@ impl LearningHistoryRepository {
             .into_iter()
             .map(|row| serde_json::from_value(row).map_err(LearningHistoryError::from))
             .collect()
+    }
+
+    pub async fn save_analysis_checkpoints(&self, checkpoints: Vec<AnalysisCheckpoint>) -> Result<(), LearningHistoryError> {
+        Ok(self.0.save_analysis_checkpoints(checkpoints).await?)
     }
 
     pub async fn erase_progress(&self) -> Result<(), LearningHistoryError> {

@@ -8,19 +8,19 @@ pub fn daily_word_card() -> Html {
         <section
             aria-labelledby="daily-word-heading"
             data-component="daily-word-card"
-            class="mx-auto w-full max-w-3xl space-y-3"
+            class="min-w-0 w-full space-y-2"
         >
             <div
                 class="w-full"
             >
-                <h1
+                <h2
                     id="daily-word-heading"
-                    class="text-xl font-bold tracking-tight sm:text-2xl"
+                    class="text-base font-semibold"
                 >
                     {"Word of the Day"}
-                </h1>
+                </h2>
             </div>
-            <WordSpotlight daily={true} />
+            <WordSpotlight daily={true} compact={true} />
         </section>
     }
 }

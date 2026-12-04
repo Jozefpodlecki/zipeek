@@ -28,7 +28,6 @@ body {
 .loading-panel p { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.5; }
 .loading-panel .loading-detail { max-width: 19rem; text-align: center; font-size: .875rem; font-weight: 400; opacity: .8; }
 .loading-spinner { display: block; width: 3rem; height: 3rem; border: 2px solid var(--border, #cbd5e1); border-top-color: var(--accent, #2563eb); border-radius: 50%; animation: loading-turn .8s linear infinite; }
-.loading-screen-inline { min-height: min(24rem, 60dvh); }
 @keyframes loading-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
     .loading-spinner { animation: none; }

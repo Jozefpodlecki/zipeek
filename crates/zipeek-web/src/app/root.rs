@@ -16,6 +16,7 @@ use crate::app::shell::app_shell::AppShell;
 use crate::appearance::ThemeProvider;
 use crate::platform::browser::error_monitor::BrowserErrorMonitor;
 use crate::platform::browser::storage_events::BrowserStorageEvents;
+use crate::platform::browser::learning_events::LearningEvents;
 use crate::platform::database::boundary::DatabaseBoundary;
 use crate::platform::database::provider::DatabaseProvider;
 use crate::platform::desktop::lifecycle::DesktopLifecycle;
@@ -25,6 +26,7 @@ use crate::practice::PlannedSessionProvider;
 use crate::practice::QuizSessionProvider;
 use crate::shared::notifications::NotificationProvider;
 use crate::simulator::SimulatorTaskProvider;
+use crate::statistics::PedagogyAnalysisProvider;
 use crate::word_sets::WordSetRepository;
 
 #[function_component(App)]
@@ -35,8 +37,9 @@ pub fn app(props: &AppEnvironment) -> Html {
         let notifications = props.notifications.clone();
         use_effect_with((), move |_| {
             let error_monitor = BrowserErrorMonitor::new(&window);
+            let learning_events = LearningEvents::new(&window, notifications.learning.clone());
             let storage_events = BrowserStorageEvents::new(&window, &storage, notifications);
-            move || drop((error_monitor, storage_events))
+            move || drop((error_monitor, storage_events, learning_events))
         });
     }
 
@@ -54,6 +57,7 @@ pub fn app(props: &AppEnvironment) -> Html {
                 <QuizSessionProvider>
                     <PlannedSessionProvider>
                     <SimulatorTaskProvider>
+                    <PedagogyAnalysisProvider>
                     <HashRouter>
                     <MaintenanceProvider>
                     <AppShell>
@@ -61,6 +65,7 @@ pub fn app(props: &AppEnvironment) -> Html {
                     </AppShell>
                     </MaintenanceProvider>
                     </HashRouter>
+                    </PedagogyAnalysisProvider>
                     </SimulatorTaskProvider>
                     </PlannedSessionProvider>
                     </QuizSessionProvider>

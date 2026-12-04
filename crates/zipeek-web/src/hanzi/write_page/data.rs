@@ -18,7 +18,17 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
     let location = use_location();
     let word_queries = use_word_query_service();
     let sets = use_word_sets();
-    let state = use_reducer(WriteHanziState::default);
+    let available_sets = sets.available_sets().cloned();
+    let has_sets = available_sets.as_ref().is_some_and(|items| !items.is_empty());
+    let initial_mode = if available_sets.as_ref().is_some_and(Vec::is_empty) {
+        state::VocabularyMode::Search
+    } else {
+        state::VocabularyMode::Sets
+    };
+    let state = use_reducer(move || WriteHanziState {
+        mode: initial_mode,
+        ..WriteHanziState::default()
+    });
     let direct_word_id = route_query::selected_word_id(location.as_ref());
     {
         let word_queries = word_queries.clone();
@@ -64,8 +74,21 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
         });
     }
 
-    let available_sets = sets.available_sets().cloned();
-    let ids = sets.word_ids_for_id(state.selected_set.as_ref());
+    let ids = if state.mode == state::VocabularyMode::Sets {
+        sets.word_ids_for_id(state.selected_set.as_ref())
+    } else {
+        Vec::new()
+    };
+    let source_ready = state.mode == state::VocabularyMode::Search || has_sets;
+    {
+        let state = state.clone();
+        let no_sets = available_sets.as_ref().is_some_and(Vec::is_empty);
+        use_effect_with(no_sets, move |no_sets| {
+            if *no_sets {
+                state.dispatch(WriteHanziAction::WordSetsEmpty);
+            }
+        });
+    }
 
     {
         let word_queries = word_queries.clone();
@@ -76,29 +99,32 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
                 state.selected_set.clone(),
                 ids,
                 state.submitted.clone(),
+                source_ready,
             ),
-            move |(mode, selected_set, ids, submitted)| {
+            move |(mode, selected_set, ids, submitted, source_ready)| {
                 let alive = Rc::new(Cell::new(true));
                 let pending = alive.clone();
                 let source_mode = *mode;
                 let selected_set = selected_set.clone();
                 let ids = ids.clone();
                 let submitted = submitted.clone();
-                state.dispatch(WriteHanziAction::SearchLoading);
-                let state = state.clone();
-                spawn_local(async move {
-                    let response = search::load(&word_queries, source_mode, &ids, &submitted)
-                        .await
-                        .map_err(|error| error.to_string());
-                    if pending.get() {
-                        state.dispatch(WriteHanziAction::SearchLoaded {
-                            mode: source_mode,
-                            selected_set,
-                            submitted,
-                            result: response,
-                        });
-                    }
-                });
+                if *source_ready {
+                    state.dispatch(WriteHanziAction::SearchLoading);
+                    let state = state.clone();
+                    spawn_local(async move {
+                        let response = search::load(&word_queries, source_mode, &ids, &submitted)
+                            .await
+                            .map_err(|error| error.to_string());
+                        if pending.get() {
+                            state.dispatch(WriteHanziAction::SearchLoaded {
+                                mode: source_mode,
+                                selected_set,
+                                submitted,
+                                result: response,
+                            });
+                        }
+                    });
+                }
                 move || alive.set(false)
             },
         );

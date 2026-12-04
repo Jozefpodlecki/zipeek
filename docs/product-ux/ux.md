@@ -6,7 +6,7 @@ Zipeek uses a consistent violet visual system, accessible controls, and a Chines
 
 - [Interface and platform policy](foundation/interface-and-platform-policy.md): navigation, copy, startup recovery, SEO and settings.
 - [Accessibility](foundation/ux-accessibility.md) and [appearance](foundation/ux-appearance.md): readable text, keyboard support, system theme and reduced motion.
-- [Header and dragon](foundation/header-and-dragon.md): the dragon itself is the evidence-based progress display, with no labels above it.
+- [Header and learning progress](foundation/header-and-dragon.md): a responsive decorative cloud ribbon without unsupported progress scoring.
 - [Credits](credits.md): distribution resources, licensing evidence and inspirations.
 - [Screenshot-based review](references/ui-screenshot-review.md): approved changes derived from the working application.
 - [Landing page](pages/landing-page.md) and [Browse](pages/ux-browse.md): individual screen contracts.
@@ -43,3 +43,7 @@ General controls opt-in and automatic header animal visibility. Progression expo
 
 ## Application notifications
 Notifications use active palette surfaces and borders, severity icons, and a compact stack separate from saved practice. Entry/exit transitions fade and shift subtly, with reduced-motion overrides. Warnings and exports have longer lifetimes than routine success messages; errors persist until dismissed. Desktop query export notifications show the actual file path and allow reveal/copy. CSV and JSON share a download icon with a format label. Browser notifications confirm download initiation only.
+
+## Adaptive Home
+
+Home prioritizes recoverable Practice sessions, course checkpoints and actual recorded activity. Disabled recording shows a concise optional invitation linking to Learning settings; enabled recording with no history encourages a first activity instead of displaying fabricated metrics. Loading, failures and running simulations remain distinct states. Reuse the existing statistics repository, notification bus and independently persisted course/session data. Word of the Day remains compact secondary content, with learning shortcuts available regardless of consent. No scheduled-review count, daily goal or aggregate mastery percentage is implied.

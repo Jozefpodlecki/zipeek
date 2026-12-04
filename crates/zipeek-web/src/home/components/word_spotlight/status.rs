@@ -4,20 +4,20 @@ use yew::prelude::*;
 pub struct SpotlightStatusProps {
     #[prop_or_default]
     pub error: Option<String>,
+    #[prop_or_default]
+    pub on_retry: Option<Callback<MouseEvent>>,
 }
 
-#[function_component(SpotlightStatus)]
+#[function_component(SpotlightStatusView)]
 pub fn spotlight_status(props: &SpotlightStatusProps) -> Html {
     if let Some(error) = &props.error {
         html! {
-            <p
-                data-component="word-spotlight-status"
-                data-state="error"
-                role="alert"
-                class="py-16 text-center text-sm text-red-500"
-            >
-                {error}
-            </p>
+            <div data-component="word-spotlight-status" data-state="error" class="space-y-2 py-5 text-center">
+                <p role="alert" class="text-sm text-muted">{error}</p>
+                if let Some(retry) = &props.on_retry {
+                    <button type="button" class="rounded-lg border border-line px-3 py-1.5 text-sm text-accent" onclick={retry.clone()}>{"Retry"}</button>
+                }
+            </div>
         }
     } else {
         html! {
@@ -25,7 +25,7 @@ pub fn spotlight_status(props: &SpotlightStatusProps) -> Html {
                 data-component="word-spotlight-status"
                 data-state="loading"
                 role="status"
-                class="py-16 text-center text-sm text-muted"
+                class="py-5 text-center text-sm text-muted"
             >
                 {"Loading vocabulary…"}
             </p>

@@ -1,8 +1,10 @@
 use std::rc::Rc;
 use yew::Reducible;
-use zipeek_core::Word;
+use zipeek_core::{Hsk3Level, HskLevel, Word, WordId};
 
-use crate::shared::randomness::random_index;
+use crate::dictionary::{LexicalCriteria, PronunciationEligibility};
+use crate::platform::database::queries::DbError;
+
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RecordingId(pub(super) u64);
@@ -12,17 +14,6 @@ pub enum RecordingStage {
     Idle,
     Recording,
     Recognizing,
-}
-
-fn pick_word(words: &[Word], previous: Option<&Word>) -> Result<Option<Word>, String> {
-    if words.is_empty() {
-        return Ok(None);
-    }
-    let mut index = random_index(words.len())?;
-    if words.len() > 1 && previous.is_some_and(|last| last.id == words[index].id) {
-        index = (index + 1) % words.len();
-    }
-    Ok(Some(words[index].clone()))
 }
 
 pub fn comparable(text: &str) -> String {
@@ -40,7 +31,7 @@ pub fn comparable(text: &str) -> String {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum TargetMode {
-    Hsk,
+    Vocabulary,
     Sentence,
     Live,
 }
@@ -52,14 +43,47 @@ pub enum Playback {
     Recording,
 }
 
+#[derive(Clone)]
+pub enum VocabularyTarget {
+    Pending { previous: Option<WordId> },
+    Ready(Word),
+    Empty,
+    Failed(Rc<DbError>),
+}
+
+impl PartialEq for VocabularyTarget {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Pending { previous: a }, Self::Pending { previous: b }) => a == b,
+            (Self::Ready(a), Self::Ready(b)) => a == b,
+            (Self::Empty, Self::Empty) => true,
+            (Self::Failed(a), Self::Failed(b)) => Rc::ptr_eq(a, b),
+            _ => false,
+        }
+    }
+}
+
+impl VocabularyTarget {
+    pub fn is_pending(&self) -> bool {
+        matches!(self, Self::Pending { .. })
+    }
+
+    pub fn selected(&self) -> Option<&Word> {
+        match self {
+            Self::Ready(word) => Some(word),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, PartialEq)]
 pub struct RecordState {
     pub(super) mode: TargetMode,
     pub(super) sentence: String,
-    pub(super) bank: (u8, u8),
-    pub(super) pool: Vec<Word>,
-    pub(super) selected: Option<Word>,
-    pub(super) loading: bool,
+    pub(super) criteria: LexicalCriteria,
+    pub(super) eligibility: PronunciationEligibility,
+    pub(super) vocabulary: VocabularyTarget,
+    pub(super) selection_revision: u64,
     pub(super) error: Option<String>,
     pub(super) transcript: Option<String>,
     pub(super) playback: Playback,
@@ -70,12 +94,15 @@ pub struct RecordState {
 impl Default for RecordState {
     fn default() -> Self {
         Self {
-            mode: TargetMode::Hsk,
+            mode: TargetMode::Vocabulary,
             sentence: String::new(),
-            bank: (3, 1),
-            pool: Vec::new(),
-            selected: None,
-            loading: true,
+            criteria: LexicalCriteria {
+                hsk: Some(HskLevel::Hsk3(Hsk3Level::One)),
+                ..Default::default()
+            },
+            eligibility: PronunciationEligibility::default(),
+            vocabulary: VocabularyTarget::Pending { previous: None },
+            selection_revision: 0,
             error: None,
             transcript: None,
             playback: Playback::None,
@@ -88,8 +115,9 @@ impl Default for RecordState {
 pub enum RecordAction {
     ChangeMode(TargetMode),
     ChangeSentence(String),
-    ChangeBank((u8, u8)),
-    LoadWords(Result<Vec<Word>, String>),
+    ChangeCriteria(LexicalCriteria),
+    ChangeEligibility(PronunciationEligibility),
+    VocabularyLoaded(u64, Result<Option<Word>, DbError>),
     NextWord,
     BeginPlayback(Playback),
     EndPlayback(Option<String>),
@@ -120,45 +148,35 @@ impl Reducible for RecordState {
                 next.sentence = sentence;
                 next.clear_speech();
             }
-            RecordAction::ChangeBank(bank) => {
-                if next.bank == bank {
+            RecordAction::ChangeCriteria(criteria) => {
+                if next.criteria == criteria || next.mode != TargetMode::Vocabulary {
                     return self;
                 }
-                next.bank = bank;
-                next.loading = true;
-                next.pool.clear();
-                next.selected = None;
-                next.clear_speech();
+                next.criteria = criteria;
+                next.request_word();
             }
-            RecordAction::LoadWords(result) => {
-                next.loading = false;
-                match result {
-                    Ok(words) if !words.is_empty() => {
-                        match pick_word(&words, None) {
-                            Ok(selected) => {
-                                next.selected = selected;
-                                next.error = None;
-                            }
-                            Err(error) => {
-                                next.selected = None;
-                                next.error = Some(error);
-                            }
-                        }
-                        next.pool = words;
-                    }
-                    Ok(_) => next.error = Some("No words found for this HSK bank.".into()),
-                    Err(message) => next.error = Some(message),
+            RecordAction::ChangeEligibility(eligibility) => {
+                if next.eligibility == eligibility || next.mode != TargetMode::Vocabulary {
+                    return self;
                 }
+                next.eligibility = eligibility;
+                next.request_word();
+            }
+            RecordAction::VocabularyLoaded(revision, result) => {
+                if revision != next.selection_revision || next.mode != TargetMode::Vocabulary || !next.vocabulary.is_pending() {
+                    return self;
+                }
+                next.vocabulary = match result {
+                    Ok(Some(word)) => VocabularyTarget::Ready(word),
+                    Ok(None) => VocabularyTarget::Empty,
+                    Err(error) => VocabularyTarget::Failed(Rc::new(error)),
+                };
             }
             RecordAction::NextWord => {
-                next.clear_speech();
-                match pick_word(&next.pool, next.selected.as_ref()) {
-                    Ok(selected) => {
-                        next.selected = selected;
-                        next.error = None;
-                    }
-                    Err(error) => next.error = Some(error),
+                if next.mode != TargetMode::Vocabulary || next.vocabulary.is_pending() {
+                    return self;
                 }
+                next.request_word();
             }
             RecordAction::BeginPlayback(kind) => {
                 if next.stage == RecordingStage::Idle {
@@ -203,13 +221,24 @@ impl Reducible for RecordState {
 impl RecordState {
     pub fn target(&self) -> Option<&str> {
         match self.mode {
-            TargetMode::Hsk => self.selected.as_ref().map(|word| word.simplified.as_str()),
+            TargetMode::Vocabulary => self.vocabulary.selected().map(|word| word.simplified.as_str()),
             TargetMode::Live => None,
             TargetMode::Sentence => {
                 let text = self.sentence.trim();
                 if text.is_empty() { None } else { Some(text) }
             }
         }
+    }
+
+    fn request_word(&mut self) {
+        let previous = match &self.vocabulary {
+            VocabularyTarget::Pending { previous } => *previous,
+            VocabularyTarget::Ready(word) => Some(word.id),
+            VocabularyTarget::Empty | VocabularyTarget::Failed(_) => None,
+        };
+        self.vocabulary = VocabularyTarget::Pending { previous };
+        self.selection_revision = self.selection_revision.wrapping_add(1);
+        self.clear_speech();
     }
 
     fn clear_speech(&mut self) {

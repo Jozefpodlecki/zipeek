@@ -27,6 +27,8 @@ pub struct PracticeProfile {
     pub advanced: bool,
     exercises: Vec<String>,
     personal_set: Option<String>,
+    #[serde(default)]
+    recall_review: bool,
     hsk: Vec<(u8, u8)>,
     categories: Vec<String>,
     parts_of_speech: Vec<String>,
@@ -52,6 +54,7 @@ impl PracticeProfile {
             return Err("Profile name must contain 1–64 printable characters".to_owned());
         }
         let (personal_set, hsk, categories, parts_of_speech) = match &draft.vocabulary {
+            VocabularySource::RecallReview => (None, vec![], vec![], vec![]),
             VocabularySource::PersonalSet { reference } => {
                 (Some(reference.clone()), vec![], vec![], vec![])
             }
@@ -71,6 +74,7 @@ impl PracticeProfile {
             advanced,
             exercises: draft.exercise_ids.iter().cloned().collect(),
             personal_set,
+            recall_review: matches!(draft.vocabulary, VocabularySource::RecallReview),
             hsk,
             categories,
             parts_of_speech,
@@ -115,7 +119,12 @@ impl PracticeProfile {
                 return Err("Saved profile has an unknown or duplicate exercise".to_owned());
             }
         }
-        draft.vocabulary = if let Some(reference) = &self.personal_set {
+        draft.vocabulary = if self.recall_review {
+            if self.personal_set.is_some() || !self.hsk.is_empty() || !self.categories.is_empty() || !self.parts_of_speech.is_empty() {
+                return Err("Saved review profile has conflicting vocabulary sources".to_owned());
+            }
+            VocabularySource::RecallReview
+        } else if let Some(reference) = &self.personal_set {
             if reference.parse::<WordSetId>().is_err() {
                 return Err("Saved profile references an invalid Word Set".to_owned());
             }

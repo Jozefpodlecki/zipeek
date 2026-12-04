@@ -8,9 +8,10 @@ use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 
-use crate::dictionary::{WordSpotlightData, WordSpotlightError, WordSpotlightSelection};
+use crate::dictionary::{LexicalCriteria, WordSpotlightData, WordSpotlightSelection};
 
 mod meaning_navigator;
+mod state;
 mod status;
 mod word_header;
 
@@ -20,19 +21,25 @@ use yew::prelude::*;
 use crate::shared::notifications::use_notification_service;
 
 mod relations;
-pub use meaning_navigator::MeaningNavigator;
+use meaning_navigator::MeaningNavigator;
 use relations::SpotlightRelations;
 mod actions;
 use actions::SpotlightActions;
 mod metadata;
 use metadata::SpotlightMetadata;
-use status::SpotlightStatus;
+use state::{SpotlightAction, SpotlightState, SpotlightStatus};
+use status::SpotlightStatusView;
+use yew_icons::{Icon, IconData};
 use word_header::WordSpotlightHeader;
 
 #[derive(Properties, PartialEq)]
 pub struct WordSpotlightProps {
     #[prop_or_default]
     pub daily: bool,
+    #[prop_or_default]
+    pub compact: bool,
+    #[prop_or_default]
+    pub criteria: LexicalCriteria,
 }
 
 #[function_component(WordSpotlight)]
@@ -49,52 +56,76 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
         });
     }
     let day = Utc::now().timestamp().div_euclid(86_400) as u32;
-    let refresh = use_state(|| 0_u32);
-    let result = use_state(|| None::<Result<WordSpotlightData, WordSpotlightError>>);
-    let meaning_index = use_state(|| 0_usize);
+    let selection = if props.daily {
+        WordSpotlightSelection::Daily(day)
+    } else {
+        WordSpotlightSelection::Discover(props.criteria.clone())
+    };
+    let state = {
+        let selection = selection.clone();
+        use_reducer(move || SpotlightState::new(selection))
+    };
     {
-        let word_queries = word_queries.clone();
-        let meaning_index = meaning_index.clone();
-        let result = result.clone();
-        let selection = if props.daily {
-            WordSpotlightSelection::Daily(day)
-        } else {
-            WordSpotlightSelection::Random
-        };
-        use_effect_with((selection, *refresh), move |(selection, _)| {
-            let selection = *selection;
+        let dispatch = state.dispatcher();
+        use_effect_with(selection.clone(), move |selection| {
+            dispatch.dispatch(SpotlightAction::Configure(selection.clone()));
+        });
+    }
+    {
+        let dispatch = state.dispatcher();
+        let previous = state.previous_id();
+        let loading = state.is_loading();
+        use_effect_with((word_queries, state.selection.clone(), state.revision), move |(service, selection, revision)| {
             let active = Rc::new(Cell::new(true));
-            let pending = active.clone();
-            result.set(None);
-            meaning_index.set(0);
-            spawn_local(async move {
-                let loaded = word_queries.spotlight(selection).await;
-                if pending.get() {
-                    result.set(Some(loaded));
-                }
-            });
+            if loading {
+                let pending = active.clone();
+                let selection = selection.clone();
+                let service = service.clone();
+                let revision = *revision;
+                spawn_local(async move {
+                    let result = service.spotlight(selection, previous).await;
+                    if pending.get() {
+                        dispatch.dispatch(SpotlightAction::Loaded(revision, result));
+                    }
+                });
+            }
             move || active.set(false)
         });
     }
     let toast = use_notification_service();
-    let on_refresh = {
-        let refresh = refresh.clone();
-        let meaning_index = meaning_index.clone();
-        Callback::from(move |_| {
-            meaning_index.set(0);
-            refresh.set((*refresh).wrapping_add(1));
-        })
+    let on_next = {
+        let dispatch = state.dispatcher();
+        Callback::from(move |_: MouseEvent| dispatch.dispatch(SpotlightAction::Next))
+    };
+    let on_previous = {
+        let dispatch = state.dispatcher();
+        Callback::from(move |_: MouseEvent| dispatch.dispatch(SpotlightAction::Previous))
+    };
+    let on_retry = {
+        let dispatch = state.dispatcher();
+        Callback::from(move |_: MouseEvent| dispatch.dispatch(SpotlightAction::Retry))
+    };
+    let configured = state.selection == selection;
+    let result = if configured {
+        match &state.status {
+            SpotlightStatus::Loading => None,
+            SpotlightStatus::Failed(error) => Some(Err(error.as_ref())),
+            SpotlightStatus::Ready => state.current().map(Ok),
+        }
+    } else {
+        None
     };
     let spotlight_content = {
-        match &*result {
-            None => html! { <SpotlightStatus /> },
-            Some(Err(error)) => html! { <SpotlightStatus error={Some(error.to_string())} /> },
+        match result {
+            None => html! { <SpotlightStatusView /> },
+            Some(Err(error)) => html! { <SpotlightStatusView error={Some(error.to_string())} on_retry={Some(on_retry.clone())} /> },
             Some(Ok(WordSpotlightData {
-                word,
+                entry,
                 meanings,
                 relations,
             })) => {
-                let link = format!("#/browse?query={}", encode_uri_component(&word.simplified));
+                let word = &entry.word;
+                let link = format!("#/browse/{}", word.id.as_i32());
                 let writing_link = format!("#/write-hanzi?word_id={}", word.id.as_i32());
                 let on_copy = {
                     let clipboard = cap_navigator.clipboard();
@@ -120,11 +151,11 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                         });
                     })
                 };
-                let meaning = meanings.get((*meaning_index).min(meanings.len().saturating_sub(1)));
+                let meaning = meanings.get(state.meaning_index.min(meanings.len().saturating_sub(1)));
                 let on_select_meaning = {
-                    let meaning_index = meaning_index.clone();
+                    let dispatch = state.dispatcher();
                     Callback::from(move |index: usize| {
-                        meaning_index.set(index);
+                        dispatch.dispatch(SpotlightAction::SelectMeaning(index));
                     })
                 };
                 let ai_configured = !ai_client.configuration().model.trim().is_empty();
@@ -141,26 +172,32 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                 let word_display_meaning = html! {
                     <MeaningNavigator
                         meanings={meanings.clone()}
-                        selected={*meaning_index}
+                        selected={state.meaning_index}
                         on_select={on_select_meaning}
                     />
                 };
                 html! {
                     <div
-                        class="mx-auto flex w-full max-w-2xl flex-col items-center gap-3 text-center"
+                        class={classes!(
+                            "mx-auto", "flex", "w-full", "max-w-2xl", "flex-col",
+                            "items-center", "text-center",
+                            if props.compact { "gap-2" } else { "gap-3" },
+                        )}
                     >
                         <WordSpotlightHeader
                             simplified={word.simplified.clone()}
                             traditional={word.traditional.clone()}
                             pinyin={word.pinyin.clone()}
                             on_copy={on_copy}
+                            compact={props.compact}
                         />
                         {word_display_meaning}
                         <SpotlightRelations relations={relations.clone()} />
-                        <SpotlightMetadata word={word.clone()} />
+                        <SpotlightMetadata entry={entry.clone()} show_kind={!props.daily} />
                         <SpotlightActions
                             daily={props.daily}
-                            on_refresh={on_refresh.clone()}
+                            compact={props.compact}
+                            word_id={word.id}
                             dictionary_link={link}
                             writing_link={writing_link}
                             sentences_link={sentences_link}
@@ -174,11 +211,28 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
     html! {
         <section
             data-component="word-spotlight"
-            data-state={match &*result { None => "loading", Some(Err(_)) => "error", Some(Ok(_)) => "ready" }}
+            data-state={match result { None => "loading", Some(Err(_)) => "error", Some(Ok(_)) => "ready" }}
             data-daily-word={if props.daily {"available"} else {"random"}}
-            class="relative w-full rounded-2xl border border-line bg-surface/95 px-4 py-5 shadow-lg sm:px-7 sm:py-6"
+            class={classes!(
+                "relative", "w-full", "border", "border-line", "bg-surface",
+                if props.compact {
+                    classes!("rounded-xl", "p-4")
+                } else {
+                    classes!("rounded-2xl", "px-4", "py-5", "shadow-lg", "sm:px-7", "sm:py-6")
+                },
+            )}
         >
             {spotlight_content}
+            if !props.daily {
+                <div class="mt-4 flex items-center justify-center gap-3 border-t border-line pt-3" aria-label="Discovery history">
+                    <button type="button" data-discover-previous="" aria-label="Previous discovery" title="Previous discovery" disabled={!configured || state.is_loading() || !state.can_previous()} onclick={on_previous} class="grid size-9 place-items-center rounded-lg border border-line text-muted hover:text-ink disabled:opacity-35">
+                        <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
+                    </button>
+                    <button type="button" data-next-random-word="" data-action="refresh-spotlight-word" aria-label="Next discovery" title="Next discovery" disabled={!configured || !matches!(state.status, SpotlightStatus::Ready)} onclick={on_next} class="inline-flex h-9 items-center gap-2 rounded-lg bg-brand-action px-3 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-40">
+                        <Icon data={IconData::LUCIDE_DICE_5} width="18px" height="18px" />{"Discover"}
+                    </button>
+                </div>
+            }
         </section>
     }
 }

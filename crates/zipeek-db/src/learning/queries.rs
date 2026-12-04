@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 pub const PAGE_SIZE: usize = 100;
+use super::analysis::{EvidenceRevision, evidence_plan, manifest_plan};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -82,6 +83,8 @@ pub enum LearningQuery {
     Recognition {
         as_of_ms: i64,
     },
+    RecognitionManifest,
+    RecognitionEvidence { revisions: Vec<EvidenceRevision> },
     RecognitionItems {
         as_of_ms: i64,
         domain: String,
@@ -108,6 +111,11 @@ pub struct QueryPlan {
 
 impl LearningQuery {
     pub fn plan(&self) -> Result<QueryPlan, String> {
+        match self {
+            Self::RecognitionManifest => return Ok(manifest_plan()),
+            Self::RecognitionEvidence { revisions } => return evidence_plan(revisions),
+            _ => {}
+        }
         let all = ReportingPeriod::default();
         let period = match self {
             Self::Overview { period }
@@ -169,6 +177,7 @@ WITH reporting_period AS (
                 parameters.push(json!(id));
                 "SELECT event_id AS session_id, evidence_json AS evidence FROM events WHERE event_id=?".into()
             }
+            Self::RecognitionManifest | Self::RecognitionEvidence { .. } => unreachable!("analysis queries have their own plans"),
             Self::Recognition { as_of_ms } => {
                 if *as_of_ms<=0 {return Err("Invalid recognition reporting time".into());}
                 parameters.push(json!(as_of_ms));

@@ -100,3 +100,7 @@ The SQL terminal shares cell selection, copy, context actions and explicit inspe
 ## Dictionary session catalogue ownership
 
 DatabaseBoundary memoizes WordQueryService by the identity of the opened Database session. Cloned database handles preserve that identity; a fresh open creates a new identity even when its metadata and native service compare equal. The dictionary query service owns the existing FilterCatalogue through a shared local initialization future. Browse owns only loading/ready/failure presentation and a retry action. Navigation therefore reuses pending and completed catalogue work without introducing global state or a second catalogue representation. A response remains associated with its original query service and cannot update a replacement session.
+
+## Workspace route motion
+
+Ordinary route changes animate the incoming workspace through the existing Animato stage animator. Persistent shell elements remain stationary; navigation does not wait for outgoing animation.

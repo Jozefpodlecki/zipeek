@@ -16,7 +16,7 @@ use crate::courses::PinyinCoursePage;
 use crate::courses::VocabularyCoursePage;
 use crate::dictionary::Browse;
 use crate::dictionary::BrowseProvider;
-use crate::dictionary::Random;
+use crate::dictionary::Discover;
 use crate::documents::DocsPage;
 use crate::games::ClassifierMarketPage;
 use crate::games::CloudMatchPage;
@@ -55,8 +55,8 @@ pub enum Route {
     Sentences,
     #[at("/record")]
     Record,
-    #[at("/random")]
-    Random,
+    #[at("/discover")]
+    Discover,
     #[at("/practice")]
     PracticeSetup,
     #[at("/practice/session/:id")]
@@ -116,7 +116,11 @@ pub fn switch(routes: Route) -> Html {
     let page = match routes {
         Route::Home => html! { <Home /> },
         Route::Sentences => html! { <SentencesPage /> },
-        Route::Random => html! { <Random /> },
+        Route::Discover => html! {
+            <WordSetsProvider>
+                <Discover />
+            </WordSetsProvider>
+        },
         Route::Record => html! { <RecordPage /> },
         Route::PracticeSetup => html! { <WordSetsProvider><PracticeSetup /></WordSetsProvider> },
         Route::LocalPracticeSession { id } => {
@@ -215,7 +219,7 @@ impl Route {
         match self {
             Self::Home => "Home",
             Self::Sentences => "Sentences",
-            Self::Random => "Random",
+            Self::Discover => "Discover",
             Self::Record => "Record",
             Self::PracticeSetup => "Practice",
             Self::LocalPracticeSession { .. } => "Practice session",

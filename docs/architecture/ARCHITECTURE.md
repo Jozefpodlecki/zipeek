@@ -27,7 +27,7 @@ The root Cargo workspace contains:
 | `zipeek-cli` | Clap command orchestration, asset preparation, source pack/unpack, dictionary publication tooling |
 | `zipeek-static-server` | Tokio/Axum server for already-built static Trunk assets, supporting root and Pages prefixes |
 
-The `zipeek-pedagogy-worker` crate owns the independently compiled WASM worker entry point and its wire/runtime implementation. The browser client remains in `zipeek-browser`.
+The WASM-only `zipeek-pedagogy-worker` library owns the independently compiled worker runtime and automatic `#[wasm_bindgen(start)]` initialization and typed readiness notification. The typed wire contract and recognition algorithms belong to `zipeek-pedagogy`; `zipeek-browser` owns the persistent request client. The application-scoped analysis provider in Statistics subscribes to committed learning notifications, respects learning-recording consent, coalesces refreshes, pauses during simulation, and terminates obsolete workers. It reads committed recognition observations through the existing personal database service; the worker never opens the database or writes authoritative learning projections.
 
 Other workspace members include `zipeek-services`, `zipeek-app`, `zipeek-simulator`, `zipeek-geo-assets`, `zipeek-docs`, `zipeek-pedagogy`, `zipeek-tts-stt` and `zipeek-tts-stt-client`. `Cargo.toml` is authoritative for current members. Tool/version pins are enforced by manifests and lockfiles, not historical documentation.
 

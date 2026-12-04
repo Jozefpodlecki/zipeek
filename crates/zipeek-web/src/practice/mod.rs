@@ -11,6 +11,7 @@ mod options;
 mod planned_handoff;
 mod profiles;
 mod repository;
+mod recall_review;
 mod session_controller;
 mod session_hooks;
 mod session_store;

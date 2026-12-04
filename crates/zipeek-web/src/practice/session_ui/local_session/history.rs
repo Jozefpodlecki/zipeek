@@ -20,6 +20,7 @@ pub fn use_history_finalization(
     database: DatabaseService,
     store: PracticeSessionStore,
 ) -> UseStateHandle<Option<Result<CompletionDisposition, String>>> {
+    let notifications = crate::shared::notifications::use_notification_bus().learning;
     let result = use_state(|| None::<Result<CompletionDisposition, String>>);
     {
         let result = result.clone();
@@ -33,7 +34,7 @@ pub fn use_history_finalization(
                     let active_for_result = active.clone();
                     spawn_local(async move {
                         let outcome =
-                            practice_history::finalize_completed(storage, database, saved, &store)
+                            practice_history::finalize_completed(storage, database, saved, &store, &notifications)
                                 .await;
                         if active_for_result.get() {
                             result.set(Some(outcome));

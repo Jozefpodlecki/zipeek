@@ -90,6 +90,7 @@ pub struct VocabularyCandidate<'a> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VocabularySource {
     PersonalSet { reference: String },
+    RecallReview,
     Dictionary(DictionaryFilters),
 }
 
@@ -155,6 +156,7 @@ pub enum DraftError {
     UnknownExercise(String),
     EmptyPersonalSetReference,
     NoDictionaryFilters,
+    UnsupportedRecallReviewExercise,
     InvalidHskBand { system: u8, level: u8 },
     EmptyCategory,
     InvalidSessionLength,

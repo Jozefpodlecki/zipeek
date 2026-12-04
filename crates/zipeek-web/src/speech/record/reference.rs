@@ -38,10 +38,10 @@ pub fn use_record_reference(
         let reading_glyphs = reading_glyphs.clone();
         let key = state.target().map(str::to_owned);
         let mode = state.mode;
-        let word_numeric = if state.mode == TargetMode::Hsk {
+        let word_numeric = if state.mode == TargetMode::Vocabulary {
             state
-                .selected
-                .as_ref()
+                .vocabulary
+                .selected()
                 .and_then(|word| word.pinyin_numeric.clone())
         } else {
             None
@@ -68,7 +68,7 @@ pub fn use_record_reference(
                     let reference_status = reference_status.clone();
                     let reading_glyphs = reading_glyphs.clone();
                     let pending = pending.clone();
-                    Timeout::new(if *mode == TargetMode::Hsk { 0 } else { 600 }, move || {
+                    Timeout::new(if *mode == TargetMode::Vocabulary { 0 } else { 600 }, move || {
                         let reading_text = text.clone();
                         let reading_pending = pending.clone();
                         spawn_local(async move {
@@ -98,7 +98,7 @@ pub fn use_record_reference(
                             if let Err(error) = speech.require_waveform().await {
                                 log::warn!("Reference speech unavailable: {error}");
                                 if pending.get() {
-                                    reference_status.set(ReferenceStatus::Failed);
+                                    reference_status.set(ReferenceStatus::PlaybackOnly);
                                 }
                                 return;
                             }

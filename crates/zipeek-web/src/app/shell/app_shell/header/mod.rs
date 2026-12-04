@@ -1,7 +1,7 @@
-mod dragon;
+mod progress;
 use crate::app::routing::Route;
 use crate::app::shell::theme_toggle::ThemeToggle;
-use dragon::HeaderDragon;
+use progress::HeaderProgress;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
@@ -77,7 +77,7 @@ pub fn shell_header(props: &ShellHeaderProps) -> Html {
                     </span>
                 </div>
                 <div class="min-w-0 flex-1 px-1 sm:px-3 lg:px-7">
-                    if props.recording_enabled { <HeaderDragon /> }
+                    <HeaderProgress key={props.recording_enabled.to_string()} recording_enabled={props.recording_enabled} />
                 </div>
                 <div
                     class="flex shrink-0 items-center gap-3"

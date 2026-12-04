@@ -24,7 +24,7 @@ use zipeek_db::native::{Connection, Environment, Parameters, StorageLocation};
 use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
 
 mod reset;
-use zipeek_db::learning::{queries::LearningQuery, schema};
+use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery, schema};
 use zipeek_db::native::learning::NativeLearningRepository;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -54,6 +54,7 @@ enum Request {
     CommitHistory(String, String, mpsc::Sender<Result<(), String>>),
     ReadHistory(mpsc::Sender<Result<Vec<HistoryRow>, String>>),
     LearningQuery(LearningQuery, mpsc::Sender<Result<Vec<Value>, String>>),
+    SaveAnalysisCheckpoints(Vec<AnalysisCheckpoint>, mpsc::Sender<Result<(), String>>),
     EraseHistory(mpsc::Sender<Result<(), String>>),
     EraseLearningProgress(mpsc::Sender<Result<(), String>>),
     ExportLearningDatabase(mpsc::Sender<Result<Vec<u8>, String>>),
@@ -202,6 +203,17 @@ impl NativeDatabase {
         let (tx, rx) = mpsc::channel();
         self.tx
             .send(Request::LearningQuery(query, tx))
+            .map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv())
+            .await
+            .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+            .map_err(|_| DatabaseError::WorkerUnavailable)?
+            .map_err(DatabaseError::Operation)
+    }
+
+    pub async fn save_analysis_checkpoints(&self, checkpoints: Vec<AnalysisCheckpoint>) -> Result<(), DatabaseError> {
+        let (tx, rx) = mpsc::channel();
+        self.tx.send(Request::SaveAnalysisCheckpoints(checkpoints, tx))
             .map_err(|_| DatabaseError::WorkerUnavailable)?;
         tauri::async_runtime::spawn_blocking(move || rx.recv())
             .await
@@ -452,6 +464,16 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
                     NativeLearningRepository::new(connection)
                         .query(query)
                         .map_err(|error| error.to_string())
+                });
+                let _ = reply.send(result);
+            }
+            Request::SaveAnalysisCheckpoints(checkpoints, reply) => {
+                let result = personal_connection(connections.as_ref()).and_then(|connection| {
+                    NativeLearningRepository::new(connection).save_analysis_checkpoints(&checkpoints)
+                        .map_err(|error| error.to_string())?;
+                    connection.execute("CHECKPOINT personal", Parameters::None)
+                        .map_err(|error| error.to_string())?;
+                    Ok(())
                 });
                 let _ = reply.send(result);
             }

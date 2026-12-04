@@ -11,7 +11,6 @@ pub enum Section {
     Characters,
     Ai,
     Images,
-    Practice,
     Exercises,
     Speech,
     Learning,
@@ -19,12 +18,11 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 8] = [
         Self::Appearance,
         Self::Characters,
         Self::Ai,
         Self::Images,
-        Self::Practice,
         Self::Exercises,
         Self::Speech,
         Self::Learning,
@@ -37,7 +35,6 @@ impl Section {
             Self::Characters => "characters",
             Self::Ai => "ai",
             Self::Images => "images",
-            Self::Practice => "practice",
             Self::Exercises => "exercises",
             Self::Speech => "speech",
             Self::Learning => "learning",

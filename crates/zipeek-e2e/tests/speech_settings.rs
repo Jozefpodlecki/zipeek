@@ -105,7 +105,7 @@ async fn automatic_fallback_preserves_preferences_and_cancels_on_navigation(
     ctx: ScenarioContext,
 ) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.add_init_script(include_str!("../fixtures/browser_probes/r816/speech.js"))
+    ctx.add_init_script(include_str!("../fixtures/browser_probes/settings/speech_provider.js"))
         .await?;
     driver.refresh().await?;
     ctx.open_route("/settings?section=speech").await?;
@@ -128,6 +128,9 @@ async fn automatic_fallback_preserves_preferences_and_cancels_on_navigation(
         .query_single("[data-speech-test-tts]")
         .await?
         .click()
+        .await?;
+    driver
+        .query_single("[data-speech-test-tts][aria-label='Play sample']")
         .await?;
     let spoken = driver
         .execute("return speechFixture.spoken.length;", vec![])
@@ -194,10 +197,10 @@ async fn prefixed_recognition_uses_typed_configuration_results_and_errors(
     ctx: ScenarioContext,
 ) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.add_init_script(include_str!("../fixtures/browser_probes/r816/speech.js"))
+    ctx.add_init_script(include_str!("../fixtures/browser_probes/settings/speech_provider.js"))
         .await?;
     ctx.add_init_script(include_str!(
-        "../fixtures/browser_probes/r816/prefixed_recognition.js"
+        "../fixtures/browser_probes/settings/prefixed_recognition.js"
     ))
     .await?;
     driver.refresh().await?;
@@ -270,8 +273,81 @@ async fn prefixed_recognition_uses_typed_configuration_results_and_errors(
     Ok(())
 }
 
+async fn playback_lifecycle_waits_for_completion_and_supports_cancellation(
+    ctx: ScenarioContext,
+) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.add_init_script(include_str!("../fixtures/browser_probes/settings/speech_provider.js"))
+        .await?;
+    driver.refresh().await?;
+    ctx.open_route("/settings?section=speech").await?;
+    driver
+        .execute("speechFixture.finishPlayback = false;", vec![])
+        .await?;
+    driver
+        .query_single("[data-speech-subtab=playback]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-speech-test-tts][aria-label='Play sample']")
+        .await?
+        .click()
+        .await?;
+    let stop = driver
+        .query_single("[data-speech-test-tts][aria-label='Stop']")
+        .await?;
+    driver
+        .query_single("[data-speech-subtab=diagnostics][disabled]")
+        .await?;
+    let started = driver
+        .execute("return speechFixture.spoken.length;", vec![])
+        .await?
+        .convert::<u32>()?;
+    zipeek_e2e::e2e_ensure_eq!(started, 1);
+    driver
+        .execute("window.cancelledUtterance = speechFixture.utterance;", vec![])
+        .await?;
+    stop.click().await?;
+    let play = driver
+        .query_single("[data-speech-test-tts][aria-label='Play sample']")
+        .await?;
+    let detached = driver
+        .execute("return cancelledUtterance.onstart === null && cancelledUtterance.onend === null && cancelledUtterance.onerror === null;", vec![])
+        .await?
+        .convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(detached, "Cancelled playback must detach every event handler");
+    let cancelled = driver
+        .execute("return speechFixture.playbackCancelled;", vec![])
+        .await?
+        .convert::<u32>()?;
+    zipeek_e2e::e2e_ensure_eq!(cancelled, 1);
+    play.click().await?;
+    driver
+        .query_single("[data-speech-test-tts][aria-label='Stop']")
+        .await?;
+    driver.execute("speechFixture.completePlayback();", vec![]).await?;
+    driver
+        .query_single("[data-speech-test-tts][aria-label='Play sample']")
+        .await?;
+    driver
+        .query_single("[data-speech-subtab=diagnostics]:not([disabled])")
+        .await?;
+    let spoken = driver
+        .execute("return speechFixture.spoken.length;", vec![])
+        .await?
+        .convert::<u32>()?;
+    zipeek_e2e::e2e_ensure_eq!(spoken, 2);
+    ctx.checkpoint("speech-playback-completion-and-cancellation").await?;
+    Ok(())
+}
+
 fn scenarios() -> Vec<zipeek_e2e::ScenarioCase> {
     vec![
+        zipeek_e2e::ScenarioCase::new(
+            "speech_playback_lifecycle",
+            playback_lifecycle_waits_for_completion_and_supports_cancellation,
+        ),
         zipeek_e2e::ScenarioCase::new(
             "prefixed_typed_recognition",
             prefixed_recognition_uses_typed_configuration_results_and_errors,

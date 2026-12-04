@@ -100,6 +100,27 @@ CREATE TABLE IF NOT EXISTS learning_recognition (
     timezone_offset_minutes INTEGER NOT NULL,
     PRIMARY KEY (domain, item_id)
 );
+
+CREATE TABLE IF NOT EXISTS learning_analysis_sources (
+    domain VARCHAR NOT NULL,
+    item_id VARCHAR NOT NULL,
+    fingerprint VARCHAR NOT NULL,
+    observation_count INTEGER NOT NULL CHECK (observation_count >= 0),
+    PRIMARY KEY (domain, item_id)
+);
+
+CREATE TABLE IF NOT EXISTS learning_analysis_checkpoints (
+    domain VARCHAR NOT NULL,
+    item_id VARCHAR NOT NULL,
+    fingerprint VARCHAR NOT NULL,
+    observation_count INTEGER NOT NULL CHECK (observation_count > 0),
+    accepted_attempts INTEGER NOT NULL CHECK (accepted_attempts >= 0),
+    supporting_attempts INTEGER NOT NULL CHECK (supporting_attempts >= 0),
+    needs_review BOOLEAN NOT NULL,
+    projection_version INTEGER NOT NULL,
+    CHECK (accepted_attempts + supporting_attempts = observation_count),
+    PRIMARY KEY (domain, item_id)
+);
 "#;
 
 pub const INSERT_EVENT: &str = r#"
@@ -184,6 +205,8 @@ WHERE event_id = ?
 "#;
 
 pub const ERASE: &str = r#"
+DELETE FROM learning_analysis_checkpoints;
+DELETE FROM learning_analysis_sources;
 DELETE FROM learning_recognition;
 DELETE FROM learning_observations;
 DELETE FROM learning_attempts;
@@ -193,6 +216,8 @@ DELETE FROM learning_events;
 "#;
 
 pub const ERASE_PROGRESS: &str = r#"
+DELETE FROM learning_analysis_checkpoints;
+DELETE FROM learning_analysis_sources;
 DELETE FROM learning_recognition;
 DELETE FROM learning_observations;
 DELETE FROM learning_attempts;

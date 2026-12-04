@@ -2,7 +2,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use thiserror::Error;
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
-use zipeek_db::learning::queries::LearningQuery;
+use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery};
 #[cfg(target_arch = "wasm32")]
 use zipeek_db::wasm::{
     BrowserLockError, BrowserLockService, LockManager, PersonalDatabase, PersonalLearningHistory,
@@ -143,6 +143,16 @@ impl DatabaseService {
             .await
             .map_err(ServiceError::from)
     }
+    pub async fn save_analysis_checkpoints(&self, checkpoints: Vec<AnalysisCheckpoint>) -> Result<(), ServiceError> {
+        #[cfg(target_arch = "wasm32")]
+        if self.runtime() == RuntimeKind::Browser {
+            return Ok(self.personal_history()?.save_analysis_checkpoints(checkpoints).await?);
+        }
+        self.0.native()?.execute::<commands::SaveAnalysisCheckpoints>(
+            &commands::SaveAnalysisCheckpointsArguments { checkpoints },
+        ).await.map_err(ServiceError::from)
+    }
+
     pub async fn history_rows(&self) -> Result<Vec<HistoryRow>, ServiceError> {
         self.0
             .native()?

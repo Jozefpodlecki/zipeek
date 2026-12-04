@@ -51,8 +51,8 @@ pub fn recognition_result(props: &RecognitionResultProps) -> Html {
     let expected_normalized = comparable(expected);
     let heard_normalized = comparable(heard);
     let matches = expected_normalized == heard_normalized;
-    let expected_pinyin = if state.mode == TargetMode::Hsk {
-        state.selected.as_ref().map(|word| word.pinyin.as_str())
+    let expected_pinyin = if state.mode == TargetMode::Vocabulary {
+        state.vocabulary.selected().map(|word| word.pinyin.as_str())
     } else {
         None
     };

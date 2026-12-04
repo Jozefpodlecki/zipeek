@@ -1,3 +1,6 @@
+#[path = "personal_storage/navigation_contention.rs"]
+mod navigation_contention;
+
 use zipeek_e2e::{
     Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions,
 };
@@ -197,6 +200,12 @@ async fn run_suite(kind: SuiteKind) -> HarnessResult<()> {
         .run(
             "progress_wipe_session_race",
             progress_wipe_blocks_new_session_admission,
+        )
+        .await?;
+    harness
+        .run(
+            "word_sets_rapid_drawer_contention",
+            navigation_contention::rapid_drawer_navigation_queues_personal_storage_operations,
         )
         .await?;
     harness.finish().await

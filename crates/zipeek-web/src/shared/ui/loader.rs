@@ -8,7 +8,7 @@ pub fn loader(_props: &Props) -> Html {
     html! {
         <div
             data-loading="yew"
-            class="loading-screen loading-screen-inline"
+            class="loading-screen"
             role="status"
             aria-live="polite"
         >

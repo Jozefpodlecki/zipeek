@@ -39,7 +39,8 @@ pub fn record_view(props: &RecordViewProps) -> Html {
                 state={state.clone()}
                 on_mode={controller.on_mode.clone()}
                 on_sentence={controller.on_sentence.clone()}
-                on_bank={controller.on_bank.clone()}
+                on_criteria={controller.on_criteria.clone()}
+                on_eligibility={controller.on_eligibility.clone()}
                 on_random={controller.on_random.clone()}
             />
             if state.mode == TargetMode::Live {

@@ -6,6 +6,7 @@ use crate::platform::service_hooks::use_native_image;
 use crate::practice::session_controller::use_session_controller;
 use crate::settings::use_preferences_service;
 use crate::word_sets::use_word_sets;
+use crate::statistics::{AnalysisState, use_pedagogy_analysis};
 
 use super::ai_readiness::use_ai_readiness;
 use super::image_readiness::use_image_readiness;
@@ -69,6 +70,13 @@ pub fn practice_setup() -> Html {
     let controller = use_session_controller();
     let session_inventory = use_practice_session_inventory();
     let saved = use_saved_exclusions();
+    let analysis = use_pedagogy_analysis();
+    let review_count = match (&analysis.state, &saved.status) {
+        (AnalysisState::Ready(result), SavedExclusions::Ready(excluded)) => Some(
+            result.review_word_ids().filter(|id| !excluded.contains(id)).count()
+        ),
+        _ => None,
+    };
     let navigator = use_required_navigator();
     let word_sets = use_word_sets();
     let personal_sets = word_sets.snapshot();
@@ -158,7 +166,7 @@ pub fn practice_setup() -> Html {
     let local_available = speech_readiness.local_available;
     let personal_reference = match &draft.vocabulary {
         VocabularySource::PersonalSet { reference } => reference.as_str(),
-        VocabularySource::Dictionary(_) => "",
+        VocabularySource::Dictionary(_) | VocabularySource::RecallReview => "",
     };
     let snapshot_error = match personal_sets {
         Ok(sets) => word_sets::practice_snapshot(sets, personal_reference).err(),
@@ -178,6 +186,8 @@ pub fn practice_setup() -> Html {
         personal_sets,
         matches!(saved.status, SavedExclusions::Ready(_)),
         snapshot_error.is_none(),
+        review_count,
+        flow.exercise_options.matching_ai_generated,
         session_creation_blocked,
         &ai_readiness,
     );
@@ -255,6 +265,7 @@ pub fn practice_setup() -> Html {
             <PracticeVocabularyPanel
                 source={draft.vocabulary.clone()}
                 hsk_standard={flow.hsk_standard}
+                review_count={review_count}
                 personal_sets={(*personal_sets).clone()}
                 on_change={on_vocabulary.clone()}
                 on_toggle_hsk_band={on_toggle_hsk_band.clone()}
@@ -265,7 +276,7 @@ pub fn practice_setup() -> Html {
             <PracticeSetupSummary
                 launch={LaunchProps {
                     can_start,
-                    start_failed: flow.start_failed,
+                    start_error: flow.start_error.clone(),
                     gate_message: start_gate_message.clone(),
                     missing_service: eligibility.missing_service,
                     on_retry_image: on_retry_image.clone(),

@@ -65,12 +65,12 @@ pub fn start(request: LaunchRequest) -> Callback<MouseEvent> {
             match result {
                 Ok(id) => {
                     on_session_ready.emit(id);
-                    flow.dispatch(PracticeSetupAction::StartFailed(false));
+                    flow.dispatch(PracticeSetupAction::StartFailed(None));
                 }
                 Err(error) => {
                     log::error!("Could not create Practice session: {error}");
                     launching.set(false);
-                    flow.dispatch(PracticeSetupAction::StartFailed(true));
+                    flow.dispatch(PracticeSetupAction::StartFailed(Some(error.to_string())));
                 }
             }
             pending.set(false);

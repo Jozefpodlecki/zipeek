@@ -8,6 +8,8 @@ pub struct WordSpotlightHeaderProps {
     pub traditional: Option<String>,
     pub pinyin: String,
     pub on_copy: Callback<MouseEvent>,
+    #[prop_or_default]
+    pub compact: bool,
 }
 
 #[function_component(WordSpotlightHeader)]
@@ -24,7 +26,15 @@ pub fn word_spotlight_header(props: &WordSpotlightHeaderProps) -> Html {
         >
             <div class="flex items-center justify-center gap-4">
                 <strong
-                    class="text-5xl font-semibold tracking-wide sm:text-6xl"
+                    class={classes!(
+                        "font-semibold",
+                        "tracking-wide",
+                        if props.compact {
+                            classes!("text-3xl", "sm:text-4xl")
+                        } else {
+                            classes!("text-5xl", "sm:text-6xl")
+                        },
+                    )}
                     lang="zh-Hans"
                 >
                     {&props.simplified}

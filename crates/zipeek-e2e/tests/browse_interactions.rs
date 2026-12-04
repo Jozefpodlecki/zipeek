@@ -1,3 +1,6 @@
+#[path = "browse_interactions/metadata.rs"]
+mod metadata;
+
 use thirtyfour::WebElement;
 use zipeek_e2e::page_objects;
 use zipeek_e2e::page_objects::{WebDriverActions, WebElementQueryActions};
@@ -312,7 +315,7 @@ async fn browse_live_query_round_trip(ctx: ScenarioContext) -> HarnessResult<()>
 
 async fn word_discovery_meaning_navigation(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.open_route("/random").await?;
+    ctx.open_route("/discover").await?;
     let current = driver.query_single("[data-meaning-counter]").await?;
     let label = current.text().await?;
     zipeek_e2e::e2e_ensure!(
@@ -429,5 +432,34 @@ async fn browse_interactions() -> HarnessResult<()> {
             browse_filter_suggestions_are_bounded,
         )
         .await?;
+    run_metadata_cases(&mut harness).await?;
+    harness.finish().await
+}
+
+async fn run_metadata_cases(harness: &mut Harness) -> HarnessResult<()> {
+    harness
+        .run(
+            "detail_grammar_and_sense_relationships",
+            metadata::detail_grammar_and_sense_relationship_navigation,
+        )
+        .await?;
+    harness
+        .run(
+            "catalogue_session_and_pending_coalescing",
+            metadata::catalogue_survives_navigation_and_coalesces_pending_initialization,
+        )
+        .await?;
+    harness
+        .run(
+            "catalogue_failure_retry",
+            metadata::catalogue_failure_can_retry_without_poisoning_the_session,
+        )
+        .await
+}
+
+#[tokio::test]
+async fn browse_metadata_pages() -> HarnessResult<()> {
+    let mut harness = Harness::start(SuiteKind::Pages).await?;
+    run_metadata_cases(&mut harness).await?;
     harness.finish().await
 }

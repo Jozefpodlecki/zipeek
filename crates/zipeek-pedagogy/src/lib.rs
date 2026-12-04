@@ -10,10 +10,7 @@ pub mod knowledge;
 mod calendar;
 mod clock;
 mod journal;
-mod monitor;
 mod recognition;
-mod worker;
-mod worker_protocol;
 
 pub use calendar::{CalendarError, local_day_number};
 pub use recognition::{
@@ -24,19 +21,7 @@ pub use recognition::{
 
 pub use journal::{EvidenceJournal, JournalError, append_and_verify, project_committed};
 
-pub use worker::{
-    AnalysisRequest, RunOutcome, WorkerCoordinator, WorkerError, WorkerHealth, WorkerPhase,
-};
-
-pub use worker_protocol::{
-    ProtocolError, WORKER_PROTOCOL_VERSION, WorkerCommand, WorkerEndpoint, WorkerMessage,
-    WorkerReply, WorkerResponse,
-};
-
-pub use monitor::{
-    HealthMonitor, HealthPhase, HealthReply, HealthRequest, HealthSnapshot, MonitorError,
-    Resolution, WireHealth,
-};
-
 pub use clock::{RecognitionClock, SystemRecognitionClock, project_at_clock};
 pub mod learning;
+
+pub mod worker_wire;

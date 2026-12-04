@@ -1,6 +1,6 @@
 # Settings workspace: implemented behavior
 
-The Settings route is [`#/settings`](../../../crates/zipeek-web/src/app/routing/mod.rs). The active panel is managed by [`pages/system/settings/mod.rs`](../../../crates/zipeek-web/src/settings/page/mod.rs) and its seven-tab [`navigation.rs`](../../../crates/zipeek-web/src/settings/page/navigation.rs). This is the current layout, not the earlier five-section the historical source proposal.
+The Settings route is [`#/settings`](../../../crates/zipeek-web/src/app/routing/mod.rs). The active panel is managed by [`pages/system/settings/mod.rs`](../../../crates/zipeek-web/src/settings/page/mod.rs) and its section-based [`navigation.rs`](../../../crates/zipeek-web/src/settings/page/navigation.rs). This is the current layout, not the earlier five-section the historical source proposal.
 
 | Tab | Current ownership |
 | --- | --- |
@@ -8,13 +8,14 @@ The Settings route is [`#/settings`](../../../crates/zipeek-web/src/app/routing/
 | Chinese Characters | Hanzi font preference and Character Builder sizes (Standard, Large, Extra large) |
 | Language AI | Provider, model discovery and downloads, diagnostics, memory-only optional API key |
 | Image Generation | Local image server configuration and test controls |
-| Practice | Practice/matching audio preference |
 | Learning | Practice history preference/status, saved outcome inspection, grouped backup/restore and deletion, and diagnostic worker check |
 
 
 ## Preferences and credentials
 
-[`preferences.rs`](../../../crates/zipeek-web/src/settings/preferences.rs) stores a JSON document at `zipeek.preferences.v1` with ten fields: `preset`, `density`, `dark`, `font`, `character_size`, `matching_autoplay`, `image_server_url`, `ai_url`, `ai_model`, `learning_history_enabled`. The source supplies defaults for omitted fields. The saved model and endpoint are shared with both the public translator and Practice generated translation; neither question should expose another editable model/URL form. [`zipeek-browser/src/ai_configuration.rs`](../../../crates/zipeek-browser/src/ai_configuration.rs) keeps an optional API key in thread-local browser module memory, not in the JSON preferences. It may be lost on reload.
+[`preferences.rs`](../../../crates/zipeek-web/src/settings/preferences.rs) stores a JSON document at `zipeek.preferences.v1` including `preset`, `density`, `dark`, `font`, `character_size`, `image_server_url`, `ai_url`, `ai_model`, `learning_history_enabled` and independent speech-provider preferences. The source supplies defaults for omitted fields. The saved model and endpoint are shared with both the public translator and Practice generated translation; neither question should expose another editable model/URL form. [`zipeek-browser/src/ai_configuration.rs`](../../../crates/zipeek-browser/src/ai_configuration.rs) keeps an optional API key in thread-local browser module memory, not in the JSON preferences. It may be lost on reload.
+
+Matching Hanzi-click audio is owned exclusively by the existing per-exercise configuration, persisted in its Practice session configuration. The obsolete global setting and Practice-only settings section are removed; no migration is provided.
 
 Selecting a palette does not itself change dark/light mode. Font preference does not install a missing host font. Character Builder tiles share the selected font and size; pinyin labels are separate.
 
@@ -40,7 +41,7 @@ Add verified portable history export/import, retention policy, schema migrations
 
 The current settings UI displays the persisted `learning_history_enabled` preference as Practice history saving: On, Off or Unavailable. This preference is not a pedagogy-analysis enablement switch. A separate Pedagogical assessment status explicitly says the analysis is not connected to saved Practice evidence. The worker check remains a one-shot availability diagnostic under Technical diagnostics and cannot record or award proficiency. Backup/restore and deletion are grouped under collapsed sections, with separate history inspection and irreversible-history confirmation. Source changes are unverified by Rust/WASM/Chrome.
 
-The approved long evidence-driven dragon in `docs/product-ux/foundation/header-and-dragon.md` is still open. Current `AppShell` uses a small conditional SVG and redundant centered route title; this does not satisfy the artwork or authoritative evidence contract.
+The global header uses the responsive decorative cloud ribbon specified in [Header and learning progress](../../product-ux/foundation/header-and-dragon.md). An aggregate progress score is not yet defined.
 
 ## Learning controls and ownership
 

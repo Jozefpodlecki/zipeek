@@ -107,7 +107,6 @@ pub fn verify(root: &Path, require_worker: bool) -> io::Result<Summary> {
     }
 
     let worker_dir = root.join("crates/zipeek-web/static/pedagogy-worker");
-    let bootstrap = worker_dir.join("worker.mjs");
     let generated = [
         "pedagogy_wasm.js",
         "pedagogy_wasm_bg.wasm",
@@ -118,16 +117,6 @@ pub fn verify(root: &Path, require_worker: bool) -> io::Result<Summary> {
         .iter()
         .map(|p| worker_dir.join(p).exists())
         .collect();
-    let bootstrap_present = bootstrap.exists();
-    if bootstrap_present || require_worker || present.iter().any(|value| *value) {
-        require_regular_file(&bootstrap)?;
-        let text = fs::read_to_string(&bootstrap)?;
-        if !text.contains("./pedagogy_wasm.js") || !text.contains("start_worker") {
-            return Err(invalid(
-                "worker.mjs is incompatible with Rust start_worker; regenerate matching worker assets",
-            ));
-        }
-    }
     if present.iter().any(|v| *v) && !present.iter().all(|v| *v) {
         return Err(invalid(
             "partial pedagogy WASM bindings: run `zipeek-cli build pedagogy-worker`",
@@ -147,8 +136,8 @@ pub fn verify(root: &Path, require_worker: bool) -> io::Result<Summary> {
             return Err(invalid("pedagogy WASM binding has invalid magic bytes"));
         }
         let js = fs::read_to_string(worker_dir.join("pedagogy_wasm.js"))?;
-        if !js.contains("start_worker") {
-            return Err(invalid("pedagogy bindings lack start_worker export"));
+        if !js.contains("__wbindgen_start") {
+            return Err(invalid("pedagogy bindings lack WASM startup invocation"));
         }
     }
     Ok(Summary {
@@ -307,11 +296,6 @@ mod tests {
             fs::write(practice.join(name), mock_creature_webp(width, height)).unwrap();
         }
         fs::create_dir_all(root.join("crates/zipeek-web/static/pedagogy-worker")).unwrap();
-        fs::write(
-            root.join("crates/zipeek-web/static/pedagogy-worker/worker.mjs"),
-            "import('./pedagogy_wasm.js').then(({start_worker}) => start_worker());",
-        )
-        .unwrap();
         build_docs(&root).unwrap();
         root
     }
@@ -325,13 +309,12 @@ mod tests {
     }
 
     #[test]
-    fn missing_bootstrap_is_rejected_if_bindings_exist() {
+    fn partial_worker_bindings_are_rejected() {
         let root = fixture();
         let worker = root.join("crates/zipeek-web/static/pedagogy-worker");
-        fs::remove_file(worker.join("worker.mjs")).unwrap();
         fs::write(worker.join("pedagogy_wasm.js"), "partial").unwrap();
         let error = verify(&root, false).unwrap_err().to_string();
-        assert!(error.contains("worker.mjs"));
+        assert!(error.contains("partial pedagogy WASM bindings"));
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -439,11 +422,11 @@ mod tests {
             verify(&root, true)
                 .unwrap_err()
                 .to_string()
-                .contains("start_worker")
+                .contains("startup invocation")
         );
         fs::write(
             dir.join("pedagogy_wasm.js"),
-            "export function start_worker(){}",
+            "wasm.__wbindgen_start();",
         )
         .unwrap();
         assert!(verify(&root, true).is_ok());

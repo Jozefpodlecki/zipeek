@@ -1,0 +1,33 @@
+use yew::prelude::*;
+use yew_icons::{Icon, IconData};
+
+use super::super::state::TranslationDirection;
+
+#[derive(Properties, PartialEq)]
+pub struct TranslationDirectionSwitchProps {
+    pub direction: TranslationDirection,
+    pub on_direction: Callback<TranslationDirection>,
+}
+
+#[function_component(TranslationDirectionSwitch)]
+pub fn translation_direction_switch(props: &TranslationDirectionSwitchProps) -> Html {
+    let (from, to, reverse) = match props.direction {
+        TranslationDirection::EnglishToChinese => ("English", "中文", TranslationDirection::ChineseToEnglish),
+        TranslationDirection::ChineseToEnglish => ("中文", "English", TranslationDirection::EnglishToChinese),
+    };
+    let onclick = {
+        let change = props.on_direction.clone();
+        Callback::from(move |_: MouseEvent| change.emit(reverse.clone()))
+    };
+    html! {
+        <div data-translation-direction-switch="" class="flex items-center justify-center gap-3 text-sm font-medium">
+            <span>{from}</span>
+            <button type="button" data-translation-direction={props.direction.code()}
+                aria-label="Swap translation direction" title="Swap translation direction" {onclick}
+                class="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-raised focus-visible:outline-accent">
+                <Icon data={IconData::LUCIDE_REFRESH_CW} width="17px" />
+            </button>
+            <span>{to}</span>
+        </div>
+    }
+}

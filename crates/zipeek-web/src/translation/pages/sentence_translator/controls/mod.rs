@@ -1,4 +1,4 @@
-mod direction_tabs;
+mod direction_switch;
 mod sentence_input;
 mod submit_action;
 
@@ -6,7 +6,7 @@ use web_sys::KeyboardEvent;
 use yew::prelude::*;
 
 use super::state::TranslationDirection;
-use direction_tabs::TranslationDirectionTabs;
+use direction_switch::TranslationDirectionSwitch;
 use sentence_input::TranslationSentenceInput;
 use submit_action::TranslationSubmitAction;
 
@@ -30,15 +30,12 @@ pub fn translator_controls(props: &TranslatorControlsProps) -> Html {
         <div
             class="space-y-4"
         >
-            if !props.analyse_only {
-            <TranslationDirectionTabs
-                direction={props.direction.clone()}
-                on_direction={props.on_direction.clone()}
-            />
-            }
             <section
-                class="rounded-2xl border border-line bg-surface p-4 sm:p-5"
+                class="space-y-2 rounded-2xl border border-line bg-surface p-4 sm:p-5"
             >
+                if !props.analyse_only {
+                    <TranslationDirectionSwitch direction={props.direction.clone()} on_direction={props.on_direction.clone()} />
+                }
                 <TranslationSentenceInput
                     analyse_only={props.analyse_only}
                     direction={props.direction.clone()}

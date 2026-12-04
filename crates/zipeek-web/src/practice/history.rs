@@ -84,6 +84,7 @@ pub async fn finalize_completed(
     database: DatabaseService,
     session: PracticeSession,
     store: &PracticeSessionStore,
+    notifications: &crate::shared::notifications::Notifications,
 ) -> Result<CompletionDisposition, String> {
     let evidence = encode_evidence(&session)
         .map_err(|error| format!("Invalid completed session: {error:?}"))?;
@@ -93,6 +94,7 @@ pub async fn finalize_completed(
             .commit(&session.id, &evidence)
             .await
             .map_err(|error| format!("Learning history was not committed: {error}"))?;
+        notifications.publish();
     }
     store.remove_completed(&session).map_err(|error| {
         format!(

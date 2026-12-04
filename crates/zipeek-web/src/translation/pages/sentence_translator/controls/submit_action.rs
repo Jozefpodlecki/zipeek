@@ -14,20 +14,15 @@ pub struct TranslationSubmitActionProps {
 pub fn translation_submit_action(props: &TranslationSubmitActionProps) -> Html {
     html! {
         <div
-            class="mt-3 flex flex-wrap items-center justify-between gap-3"
+            class="mt-3 flex flex-wrap items-center justify-end gap-3"
         >
-            <span
-                class="text-xs text-muted"
-            >
-                {"Ctrl+Enter or ⌘+Enter"}
-            </span>
             <button
                 data-translate-submit=""
                 type="button"
                 disabled={props.busy || !props.model_ready || !props.has_source}
                 onclick={props.on_submit.clone()}
                 aria-label={if props.analyse_only { "Analyse sentence" } else { "Translate and analyse" }}
-                title={if props.analyse_only { "Analyse sentence" } else { "Translate and analyse" }}
+                title={if props.analyse_only { "Analyse · Ctrl+Enter / ⌘+Enter" } else { "Translate · Ctrl+Enter / ⌘+Enter" }}
                 class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
                 <Icon

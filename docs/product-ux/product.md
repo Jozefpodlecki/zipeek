@@ -17,7 +17,7 @@ Zipeek helps learners study Chinese vocabulary, Hanzi, pronunciation, grammar an
 | Area | Maintained requirements |
 | --- | --- |
 | Application shell, copy, accessibility and appearance | [UX overview](ux.md), [platform policy](foundation/interface-and-platform-policy.md) |
-| Header, long dragon and responsive navigation | [Header and dragon](foundation/header-and-dragon.md) |
+| Header, cloud ribbon and responsive navigation | [Header and learning progress](foundation/header-and-dragon.md) |
 | Practice setup, session and exercise foundation | [Practice overview](../learning-practice/practice/practice-overview.md), [shared exercise foundation](../learning-practice/practice/shared-exercise-foundation.md) |
 | Outcomes, skip/replacement and persisted sessions | [Practice outcomes](../learning-practice/practice/practice-outcomes.md) |
 | Vocabulary filters and global exclusions | [Vocabulary selection](../dictionary-data/vocabulary/vocabulary-selection.md) |

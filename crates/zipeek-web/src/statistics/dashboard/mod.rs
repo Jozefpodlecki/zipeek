@@ -1,10 +1,12 @@
 mod activity;
 mod grammar_catalogue;
+mod home_summary;
 mod recognition;
 mod records;
 mod source;
 mod view;
 
+pub use home_summary::{LearningSummary, LearningSummaryError};
 use view::RecordedStatistics;
 use yew::prelude::*;
 

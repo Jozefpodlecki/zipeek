@@ -1,5 +1,4 @@
-use crate::dictionary::browse_controller::BrowseController;
-use crate::dictionary::state::{BrowseFilter, BrowseInput};
+use super::criteria::{BrowseFilter, LexicalFilter};
 use crate::dictionary::{BrowseEntryType, BrowseField, BrowseFilterKind, BrowseFilterMetadata};
 use zipeek_core::HskSystem;
 
@@ -42,6 +41,13 @@ impl FilterChoice {
 
     pub fn filter(&self) -> &BrowseFilter {
         &self.filter
+    }
+
+    pub fn lexical_filter(&self) -> Option<&LexicalFilter> {
+        match &self.filter {
+            BrowseFilter::Lexical(filter) => Some(filter),
+            BrowseFilter::Field(_) => None,
+        }
     }
 
     fn match_rank(&self, query: &str) -> Option<MatchRank> {
@@ -95,7 +101,7 @@ impl FilterCatalogue {
                 _ => &[],
             };
             choices.push(FilterChoice::new(
-                BrowseFilter::EntryType(value),
+                BrowseFilter::Lexical(LexicalFilter::EntryType(value)),
                 label.to_owned(),
                 terms,
             ));
@@ -110,7 +116,7 @@ impl FilterCatalogue {
         for system in HskSystem::ALL {
             for level in system.levels() {
                 choices.push(FilterChoice::new(
-                    BrowseFilter::Hsk(*level),
+                    BrowseFilter::Lexical(LexicalFilter::Hsk(*level)),
                     level.badge_label(),
                     &[],
                 ));
@@ -119,12 +125,12 @@ impl FilterCatalogue {
         for item in metadata {
             let (filter, prefix) = match item.kind {
                 BrowseFilterKind::PartOfSpeech => (
-                    BrowseFilter::PartOfSpeech(item.value.clone()),
+                    BrowseFilter::Lexical(LexicalFilter::PartOfSpeech(item.value.clone())),
                     "Part of speech",
                 ),
-                BrowseFilterKind::Category => (BrowseFilter::Category(item.value.clone()), "Topic"),
+                BrowseFilterKind::Category => (BrowseFilter::Lexical(LexicalFilter::Category(item.value.clone())), "Topic"),
                 BrowseFilterKind::ExpressionSubtype => (
-                    BrowseFilter::ExpressionSubtype(item.value.clone()),
+                    BrowseFilter::Lexical(LexicalFilter::ExpressionSubtype(item.value.clone())),
                     "Expression",
                 ),
             };
@@ -139,11 +145,24 @@ impl FilterCatalogue {
     }
 
     pub fn search(&self, query: &str, selected: &[BrowseFilter]) -> FilterChoices {
+        self.search_where(query, selected, |_| true)
+    }
+
+    pub fn search_lexical(&self, query: &str, selected: &[BrowseFilter]) -> FilterChoices {
+        self.search_where(query, selected, |choice| choice.lexical_filter().is_some())
+    }
+
+    fn search_where(
+        &self,
+        query: &str,
+        selected: &[BrowseFilter],
+        accepts: impl Fn(&FilterChoice) -> bool,
+    ) -> FilterChoices {
         let query = query.trim().to_lowercase();
         let mut matches: Vec<_> = self
             .0
             .iter()
-            .filter(|choice| !selected.contains(choice.filter()))
+            .filter(|choice| accepts(choice) && !selected.contains(choice.filter()))
             .filter_map(|choice| choice.match_rank(&query).map(|rank| (rank, choice)))
             .collect();
         matches.sort_by_key(|(rank, _)| *rank);
@@ -164,6 +183,3 @@ impl FilterCatalogue {
     }
 }
 
-pub fn apply_choice(state: &BrowseController, choice: &FilterChoice) {
-    state.set_input(BrowseInput::AddFilter(choice.filter().clone()));
-}

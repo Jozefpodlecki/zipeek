@@ -261,6 +261,10 @@ impl AutoStopMode {
     }
 }
 
+pub fn microphone_recording() -> bool {
+    LOCAL.with(|cell| cell.borrow().capture.recording_stop.is_some())
+}
+
 pub fn microphone_processing() -> bool {
     LOCAL.with(|cell| cell.borrow().capture.finishing)
 }
@@ -400,6 +404,7 @@ async fn playback_blob(
     blob: Blob,
     generation: SpeechGeneration,
     abort: &AbortController,
+    on_started: impl FnOnce(),
 ) -> Result<(), JsValue> {
     let url = ObjectUrl::from_blob(&blob)?;
     let audio = match HtmlAudioElement::new_with_src(url.as_str()) {
@@ -454,18 +459,21 @@ async fn playback_blob(
             }
         })
     };
-    audio.set_onended(Some(on_end.as_ref().unchecked_ref()));
-    audio.set_onerror(Some(on_error.as_ref().unchecked_ref()));
     let signal = abort.signal();
     signal.add_event_listener_with_callback("abort", on_abort.as_ref().unchecked_ref())?;
-    let started = JsFuture::from(audio.play()?).await;
-    if started.is_ok() {
-        let _ = JsFuture::from(finished).await;
+    audio.set_onended(Some(on_end.as_ref().unchecked_ref()));
+    audio.set_onerror(Some(on_error.as_ref().unchecked_ref()));
+    let result = async {
+        JsFuture::from(audio.play()?).await?;
+        on_started();
+        JsFuture::from(finished).await?;
+        Ok::<_, JsValue>(())
     }
+    .await;
     audio.set_onended(None);
     audio.set_onerror(None);
     let _ = signal.remove_event_listener_with_callback("abort", on_abort.as_ref().unchecked_ref());
-    started?;
+    result?;
     if !active(generation) {
         return Err(SpeechError::Cancelled.into());
     }
@@ -479,8 +487,8 @@ pub async fn play(text: &str) -> Result<String, JsValue> {
     play_with_waveform(text, |_| {}).await
 }
 
-pub async fn play_trusted_tts(text: &str) -> Result<String, JsValue> {
-    play_impl(text, |_| {}).await
+pub async fn play_trusted_tts(text: &str, on_started: impl FnOnce()) -> Result<String, JsValue> {
+    play_impl(text, |_| {}, on_started).await
 }
 
 pub async fn play_with_waveform(
@@ -488,10 +496,14 @@ pub async fn play_with_waveform(
     on_waveform: impl FnOnce(Vec<f32>),
 ) -> Result<String, JsValue> {
     require_available()?;
-    play_impl(text, on_waveform).await
+    play_impl(text, on_waveform, || {}).await
 }
 
-async fn play_impl(text: &str, on_waveform: impl FnOnce(Vec<f32>)) -> Result<String, JsValue> {
+async fn play_impl(
+    text: &str,
+    on_waveform: impl FnOnce(Vec<f32>),
+    on_started: impl FnOnce(),
+) -> Result<String, JsValue> {
     if !allowed() {
         return Err(rejected("Local speech synthesis requires a trusted origin"));
     }
@@ -537,7 +549,7 @@ async fn play_impl(text: &str, on_waveform: impl FnOnce(Vec<f32>)) -> Result<Str
                 }
             }
         }
-        playback_blob(blob, generation, &abort).await?;
+        playback_blob(blob, generation, &abort, on_started).await?;
         Ok("Local Mandarin WAV playback completed".to_owned())
     }
     .await;
@@ -601,7 +613,7 @@ pub async fn play_recorded_wav(wav: &[u8]) -> Result<(), JsValue> {
     let (generation, abort) = begin(OperationKind::Playback)?;
     let result = async {
         let blob = wav_blob(wav)?;
-        playback_blob(blob, generation, &abort).await
+        playback_blob(blob, generation, &abort, || {}).await
     }
     .await;
     if active(generation) {
@@ -1028,7 +1040,7 @@ pub async fn play_prepared_reference(audio: &MatchingAudio) -> Result<(), JsValu
             .object_url_response(&audio.url)
             .await?;
         let blob: Blob = JsFuture::from(response.blob()?).await?.dyn_into()?;
-        playback_blob(blob, generation, &abort).await
+        playback_blob(blob, generation, &abort, || {}).await
     }
     .await;
     if active(generation) {

@@ -96,8 +96,8 @@ pub const NAVIGATION_ITEMS: [NavigationItemConfig; 14] = [
         icon: IconData::LUCIDE_MIC,
     },
     NavigationItemConfig {
-        route: Route::Random,
-        label: "Random",
+        route: Route::Discover,
+        label: "Discover",
         icon: IconData::LUCIDE_SHUFFLE,
     },
     NavigationItemConfig {

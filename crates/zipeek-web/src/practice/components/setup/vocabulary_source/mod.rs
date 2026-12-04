@@ -22,6 +22,7 @@ use wasm_bindgen_futures::spawn_local;
 pub struct PracticeVocabularySourceProps {
     pub source: VocabularySource,
     pub hsk_standard: u8,
+    pub review_count: Option<usize>,
     pub personal_sets: Vec<UserWordSet>,
     pub on_change: Callback<VocabularySource>,
     pub on_toggle_hsk_band: Callback<HskBand>,
@@ -31,6 +32,11 @@ pub struct PracticeVocabularySourceProps {
 #[function_component(PracticeVocabularySource)]
 pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
     let is_personal = matches!(&props.source, VocabularySource::PersonalSet { .. });
+    let is_review = matches!(&props.source, VocabularySource::RecallReview);
+    let on_review = {
+        let on_change = props.on_change.clone();
+        Callback::from(move |_| on_change.emit(VocabularySource::RecallReview))
+    };
     let vocabulary_tab = use_state(|| VocabularyTab::Source);
     let on_select_vocabulary_tab = {
         let vocabulary_tab = vocabulary_tab.clone();
@@ -149,7 +155,13 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
         _ => None,
     };
     let vocabulary_source_content = {
-        if is_personal {
+        if is_review {
+            let message = match props.review_count {
+                Some(count) => format!("{count} vocabulary entries with unresolved recall mistakes. At least {} eligible words are required. Choose Multiple Choice or Matching.", word_sets::MIN_PRACTICE_WORDS),
+                None => "Recall review requires enabled learning history and current analysis results.".to_owned(),
+            };
+            html! { <p class="text-sm text-muted">{message}</p> }
+        } else if is_personal {
             let selected_reference = match &props.source {
                 VocabularySource::PersonalSet { reference } => reference.clone(),
                 _ => props
@@ -286,10 +298,10 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
         "border",
         "px-4",
         "text-sm",
-        if !is_personal {
-            "border-brand-action bg-brand-action text-white"
+        if !is_personal && !is_review {
+            classes!("border-brand-action", "bg-brand-action", "text-white")
         } else {
-            "border-line bg-raised"
+            classes!("border-line", "bg-raised")
         },
     );
     let element_classes_4 = classes!(
@@ -311,7 +323,7 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
     html! {
         <section
             data-component="practice-vocabulary-source"
-            data-state={if is_personal { "personal" } else { "dictionary" }}
+            data-state={if is_review { "review" } else if is_personal { "personal" } else { "dictionary" }}
             class="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 sm:p-5"
         >
             <div
@@ -334,7 +346,7 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
                     data-vocabulary-dictionary=""
                     data-action="select-dictionary-vocabulary"
                     role="tab"
-                    aria-selected={(!is_personal).to_string()}
+                    aria-selected={(!is_personal && !is_review).to_string()}
                     onclick={on_dictionary}
                     class={element_classes_3}
                 >
@@ -359,6 +371,13 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
                         width="17px"
                         height="17px"
                     />{"My Word Sets"}
+                </button>
+                <button type="button" role="tab" data-vocabulary-review=""
+                    aria-selected={is_review.to_string()}
+                    disabled={props.review_count.is_none_or(|count| count < word_sets::MIN_PRACTICE_WORDS) && !is_review}
+                    onclick={on_review}
+                    class={classes!("inline-flex", "min-h-11", "items-center", "gap-2", "rounded-lg", "border", "px-4", "text-sm", "disabled:opacity-50", if is_review { classes!("border-brand-action", "bg-brand-action", "text-white") } else { classes!("border-line", "bg-raised") })}>
+                    <Icon data={IconData::LUCIDE_REFRESH_CW} width="17px" height="17px" />{"Recall review"}
                 </button>
             </div>
             {vocabulary_source_content}

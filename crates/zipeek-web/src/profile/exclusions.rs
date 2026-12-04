@@ -5,28 +5,23 @@ use zipeek_core::WordId;
 pub const EXCLUSIONS_KEY: &str = "zipeek.excluded_words";
 
 pub fn read_saved(storage: &Storage) -> BTreeSet<WordId> {
-    match storage.get_item(EXCLUSIONS_KEY) {
-        Ok(Some(value)) => parse_saved(&value),
-        Ok(None) => BTreeSet::new(),
-        Err(error) => {
-            log::warn!("Could not read saved exclusions: {error:?}");
-            BTreeSet::new()
-        }
-    }
+    read_saved_checked(storage).unwrap_or_else(|error| {
+        log::warn!("{error}");
+        BTreeSet::new()
+    })
 }
 
-fn parse_saved(value: &str) -> BTreeSet<WordId> {
-    if value.len() > 2 * 1024 * 1024 {
-        log::warn!("Saved exclusions exceed the supported size limit");
-        return BTreeSet::new();
-    }
-    let Ok(serde_json::Value::Array(values)) = serde_json::from_str(value) else {
-        if cfg!(debug_assertions) {
-            log::warn!("Saved exclusions must be a JSON array of WordIds");
-        }
-        return BTreeSet::new();
+pub fn read_saved_checked(storage: &Storage) -> Result<BTreeSet<WordId>, String> {
+    let Some(value) = storage.get_item(EXCLUSIONS_KEY).map_err(|error| format!("Could not read saved exclusions: {error:?}"))? else {
+        return Ok(BTreeSet::new());
     };
-    values
+    if value.len() > 2 * 1024 * 1024 {
+        return Err("Saved exclusions exceed the supported size limit".to_owned());
+    }
+    let serde_json::Value::Array(values) = serde_json::from_str(&value).map_err(|error| error.to_string())? else {
+        return Err("Saved exclusions must be a JSON array of WordIds".to_owned());
+    };
+    Ok(values
         .into_iter()
         .filter_map(|value| {
             let id = value.as_i64().and_then(|id| WordId::try_from(id).ok());
@@ -35,7 +30,7 @@ fn parse_saved(value: &str) -> BTreeSet<WordId> {
             }
             id
         })
-        .collect()
+        .collect())
 }
 
 pub fn write_saved(storage: &Storage, ids: &BTreeSet<WordId>) -> Result<(), String> {

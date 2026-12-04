@@ -364,8 +364,21 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
             data-state={if state.busy { "translating" } else if !state.error.is_empty() { "error" } else if !state.result.is_empty() { "ready" } else { "idle" }}
             class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-4 px-3 py-5 sm:px-5"
         >
-            <header class="flex items-center gap-2"><Icon data={IconData::LUCIDE_FILE_TEXT} width="22px" /><h1 class="text-xl font-semibold">{"Sentences"}</h1></header>
-            <nav aria-label="Sentence tools" class="grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1">
+            <header class="flex items-center justify-between gap-2">
+                <h1 class="text-xl font-semibold">{"Sentences"}</h1>
+                if configured.model.trim().is_empty() {
+                    <details class="relative" data-sentence-model-warning="">
+                        <summary aria-label="AI model not configured" title="AI model not configured" class="flex size-9 cursor-pointer list-none items-center justify-center rounded-lg text-amber-600 hover:bg-raised dark:text-amber-300 [&::-webkit-details-marker]:hidden">
+                            <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="20px" />
+                        </summary>
+                        <div class="absolute right-0 z-40 mt-1 w-64 max-w-[80vw] space-y-2 rounded-lg border border-line bg-canvas p-3 text-sm shadow-lg">
+                            <p>{"Configure an AI model to enable sentence tools."}</p>
+                            <a href="#/settings?section=ai" class="text-accent underline">{"Open AI settings"}</a>
+                        </div>
+                    </details>
+                }
+            </header>
+            <nav aria-label="Sentence tools" class="flex flex-wrap gap-x-5 border-b border-line">
                 {for [(SentenceMode::Translate, "Translate", IconData::LUCIDE_LANGUAGES), (SentenceMode::Generate, "Generate", IconData::LUCIDE_WAND_2), (SentenceMode::Analyse, "Analyse", IconData::LUCIDE_SEARCH)].into_iter().map(|(value, label, icon)| {
                     let mode = mode.clone();
                     let selected = *mode == value;
@@ -378,7 +391,7 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
                         state.dispatch(TranslatorAction::Clear);
                         state.dispatch(TranslatorAction::SetDirection(if value == SentenceMode::Translate { TranslationDirection::EnglishToChinese } else { TranslationDirection::ChineseToEnglish }));
                     });
-                    html! { <button type="button" {onclick} aria-pressed={selected.to_string()} class={classes!("flex", "min-h-10", "items-center", "justify-center", "gap-2", "rounded-lg", "text-sm", if selected { "bg-accent-soft text-ink" } else { "text-muted hover:bg-raised" })}><Icon data={icon} width="17px" />{label}</button> }
+                    html! { <button type="button" {onclick} aria-pressed={selected.to_string()} class={classes!("flex", "min-h-10", "items-center", "justify-center", "gap-2", "border-b-2", "px-1", "text-sm", if selected { "border-accent text-ink" } else { "border-transparent text-muted hover:text-ink" })}><Icon data={icon} width="17px" />{label}</button> }
                 })}
             </nav>
             if *mode == SentenceMode::Generate {

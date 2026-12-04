@@ -1,5 +1,5 @@
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     rc::{Rc, Weak},
 };
 
@@ -13,12 +13,14 @@ use crate::speech::{NoSpeechProvider, SpeechOperation};
 
 struct BrowserSpeechSession {
     utterance: SpeechSynthesisUtterance,
+    _onstart: Closure<dyn FnMut(Event)>,
     _onend: Closure<dyn FnMut(Event)>,
     _onerror: Closure<dyn FnMut(Event)>,
 }
 
 fn clear_browser_session(session: &Rc<RefCell<Option<BrowserSpeechSession>>>) {
     if let Some(active) = session.borrow_mut().take() {
+        active.utterance.set_onstart(None);
         active.utterance.set_onend(None);
         active.utterance.set_onerror(None);
     }
@@ -98,6 +100,9 @@ impl BrowserSpeechService {
             utterance.set_voice(Some(voice));
         }
 
+        let started = Rc::new(Cell::new(false));
+        let start_flag = started.clone();
+        let onstart = Closure::<dyn FnMut(Event)>::new(move |_| start_flag.set(true));
         let failed_notifications = notifications.clone();
         let failed_state: Weak<SpeechState> = Rc::downgrade(state);
         let notify_failure = language.starts_with("zh");
@@ -111,31 +116,33 @@ impl BrowserSpeechService {
                 }
                 if notify_failure {
                     log::warn!("Browser Mandarin speech synthesis failed to play");
-                    if let Some(fallback) = &fallback {
+                    if !started.get() && let Some(fallback) = &fallback {
                         fallback();
-                    } else {
-                        state.announce_once(&failed_notifications, SpeechNotification::Unavailable);
+                        return;
                     }
+                    state.announce_once(&failed_notifications, SpeechNotification::Unavailable);
                 }
+                state.complete_playback(request_id, Err(SpeechError::PlaybackFailed));
             }
         });
         let ended_session = Rc::downgrade(&self.session);
         let ended_state = Rc::downgrade(state);
         let onend = Closure::<dyn FnMut(Event)>::new(move |_| {
-            if ended_state
-                .upgrade()
-                .is_some_and(|state| state.is_current(request_id))
-                && let Some(session) = ended_session.upgrade()
-            {
-                clear_browser_session(&session);
+            if let Some(state) = ended_state.upgrade() && state.is_current(request_id) {
+                if let Some(session) = ended_session.upgrade() {
+                    clear_browser_session(&session);
+                }
+                state.complete_playback(request_id, Ok(()));
             }
         });
+        utterance.set_onstart(Some(onstart.as_ref().unchecked_ref()));
         utterance.set_onend(Some(onend.as_ref().unchecked_ref()));
         utterance.set_onerror(Some(onerror.as_ref().unchecked_ref()));
         clear_browser_session(&self.session);
         synthesis.cancel();
         *self.session.borrow_mut() = Some(BrowserSpeechSession {
             utterance: utterance.clone(),
+            _onstart: onstart,
             _onend: onend,
             _onerror: onerror,
         });

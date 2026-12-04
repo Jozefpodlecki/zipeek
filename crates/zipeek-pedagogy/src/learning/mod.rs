@@ -1,3 +1,4 @@
+pub mod analysis;
 pub mod assessment;
 pub mod events;
 pub mod games;

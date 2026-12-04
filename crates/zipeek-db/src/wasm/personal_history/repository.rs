@@ -2,10 +2,11 @@ use js_sys::Array;
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::Value;
 use wasm_bindgen::JsValue;
-use zipeek_pedagogy::learning::LearningEvent;
+use zipeek_pedagogy::learning::{LearningEvent, analysis::ANALYSIS_BATCH_ITEMS};
 
 use crate::PracticeOutcomeSummary;
 use crate::learning::{
+    analysis::{AnalysisCheckpoint, checkpoint_plan, source_revision_plan},
     projection::{affected_items, project_rows},
     queries::LearningQuery,
     recording_plan, schema,
@@ -57,6 +58,30 @@ impl PersonalLearningHistory {
                 session.finish(result).await
             })
             .await
+    }
+
+    pub async fn save_analysis_checkpoints(&self, checkpoints: Vec<AnalysisCheckpoint>) -> Result<(), DbError> {
+        let plan = checkpoint_plan(&checkpoints).map_err(PersonalHistoryError::Validation)?;
+        let items = checkpoints.iter().map(|checkpoint| checkpoint.revision.item.clone()).collect::<Vec<_>>();
+        let source = source_revision_plan(&items).map_err(PersonalHistoryError::Validation)?;
+        let database = self.database.clone();
+        self.lock.run(move || async move {
+            let mut session = database.connect().await?;
+            let result = async {
+                initialize(session.connection()).await?;
+                let mut transaction = session.begin_transaction().await?;
+                let operation = async {
+                    let params = parameters(&source.parameters)?;
+                    transaction.connection().execute_prepared(&source.sql, &params, "Verifying recognition source revisions").await?;
+                    let params = parameters(&plan.parameters)?;
+                    transaction.connection().execute_prepared(&plan.sql, &params, "Saving recognition analysis checkpoints").await?;
+                    Ok(())
+                }.await;
+                transaction.complete(operation).await?;
+                checkpoint(session.connection(), "Checkpointing recognition analysis").await
+            }.await;
+            session.finish(result).await
+        }).await
     }
 
     pub async fn recorded_rows(&self) -> Result<HistoryRows, DbError> {
@@ -325,7 +350,8 @@ async fn update_recognition(
     connection: &DbConnection,
     event: &LearningEvent,
 ) -> Result<(), DbError> {
-    for item in affected_items(event) {
+    let items = affected_items(event).into_iter().collect::<Vec<_>>();
+    for item in &items {
         let params = parameters(&[
             Value::String(item.domain().into()),
             Value::String(item.key()),
@@ -338,7 +364,7 @@ async fn update_recognition(
             )
             .await?;
         let rows = decode_rows(raw)?;
-        let values = project_rows(&item, rows, event.completed_at.utc_ms)
+        let values = project_rows(item, rows, event.completed_at.utc_ms)
             .map_err(PersonalHistoryError::Validation)?;
         let params = parameters(&values)?;
         connection
@@ -348,6 +374,11 @@ async fn update_recognition(
                 "Saving recognition projection",
             )
             .await?;
+    }
+    for batch in items.chunks(ANALYSIS_BATCH_ITEMS) {
+        let source = source_revision_plan(batch).map_err(PersonalHistoryError::Validation)?;
+        let params = parameters(&source.parameters)?;
+        connection.execute_prepared(&source.sql, &params, "Updating recognition source revision").await?;
     }
     Ok(())
 }

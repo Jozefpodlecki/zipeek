@@ -2,7 +2,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use zipeek_pedagogy::learning::assessment::{AssessmentEvidence, ExerciseOutcome, ExerciseVerdict};
-use zipeek_pedagogy::learning::{LearningEvent, LearningEventKind, LearningItem, LearningTime};
+use zipeek_pedagogy::learning::{LearningEvent, LearningEventKind, LearningItem, LearningTime, analysis::MAX_ITEM_EVIDENCE_ROWS};
 use zipeek_pedagogy::{
     AssessmentFormat, DailyStatus, MistakeAllowance, RecognitionEvent, SessionEvidence,
     project_recognition,
@@ -36,16 +36,9 @@ pub fn affected_items(event: &LearningEvent) -> BTreeSet<LearningItem> {
     items
 }
 
-pub fn project_rows(
-    item: &LearningItem,
-    rows: Vec<RecognitionRow>,
-    as_of_ms: i64,
-) -> Result<Vec<Value>, String> {
-    if rows.len() > 100_000 {
-        return Err("Recognition item evidence exceeds bounded projection limit".into());
-    }
-    let mut events = Vec::with_capacity(rows.len());
-    for row in rows {
+impl RecognitionRow {
+    pub fn into_event(self, item: &LearningItem) -> Result<RecognitionEvent<LearningItem>, String> {
+        let row = self;
         let time: LearningTime =
             serde_json::from_str(&row.time_json).map_err(|error| error.to_string())?;
         let evidence: AssessmentEvidence =
@@ -54,7 +47,7 @@ pub fn project_rows(
         if !evidence.valid() || evidence.item.as_ref() != Some(item) {
             return Err("Invalid recognition item evidence".into());
         }
-        events.push(RecognitionEvent {
+        Ok(RecognitionEvent {
             attempt_id: row.observation_id,
             character: item.clone(),
             session: SessionEvidence {
@@ -77,8 +70,21 @@ pub fn project_rows(
             } else {
                 AssessmentFormat::SupportingOnly
             },
-        });
+        })
     }
+}
+
+pub fn project_rows(
+    item: &LearningItem,
+    rows: Vec<RecognitionRow>,
+    as_of_ms: i64,
+) -> Result<Vec<Value>, String> {
+    if rows.len() > MAX_ITEM_EVIDENCE_ROWS {
+        return Err("Recognition item evidence exceeds bounded projection limit".into());
+    }
+    let events = rows.into_iter()
+        .map(|row| row.into_event(item))
+        .collect::<Result<Vec<_>, _>>()?;
     let as_of_ms = events
         .iter()
         .map(|event| event.occurred_at_utc_ms)

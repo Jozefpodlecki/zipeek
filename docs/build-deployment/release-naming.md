@@ -21,6 +21,8 @@ cargo run -p zipeek-cli -- unpack C:\path\to\archive.zip
 
 Before delivering an archive, validate that its filename is recognized by the actual parser in `crates/zipeek-cli/src/command.rs`. Check the ZIP structure for `Cargo.toml`, `Cargo.lock`, `AGENTS.md`, the `crates/` and `docs/` trees at the ZIP root, with no wrapper directory. The CLI also validates required source files before modifying the checkout. Preserve local edits and backups before unpacking.
 
+ZIP entries with non-ASCII paths must use UTF-8 filename bytes and set general-purpose bit 11 in both local and central headers. Validate decoded entry names against the source inventory, including `crates/zipeek-db-gen/data/成语及俗语词典.json`; a CRC-only integrity check does not validate filename encoding.
+
 The legacy `unpack.ps1` expects an older date-only naming format. The current time-stamped handoff contract is authoritative for `cargo make unpack`; do not assume legacy PowerShell acceptance. Do not silently rename an old archive to a higher release number.
 
 ## Native source snapshots

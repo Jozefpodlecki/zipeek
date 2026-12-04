@@ -42,7 +42,6 @@ default-members = [
     "crates/zipeek-ai-server",
     "crates/zipeek-ai-client",
     "crates/zipeek-ui",
-    "crates/zipeek-browser",
     "crates/zipeek-themes",
     "crates/zipeek-db",
     "crates/zipeek-e2e",

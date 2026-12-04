@@ -1,3 +1,4 @@
+use crate::speech::SpeechError;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::status::{StatusKind, StatusNotice};
@@ -21,19 +22,20 @@ pub fn microphone_meter(level: f32) -> Html {
     }
 }
 
-pub fn speech_feedback(result: &Result<String, String>, transcript: bool) -> Html {
+pub fn speech_feedback(result: &Result<String, SpeechError>) -> Html {
     match result {
-        Ok(value) if transcript => html! {
+        Ok(value) => html! {
             <div class="flex items-start gap-2 text-sm text-foreground" role="status">
                 <Icon data={IconData::LUCIDE_CHECK} width="16px" height="16px" />
                 <span><span class="text-muted">{"Heard: "}</span><span lang="zh-CN" class="font-semibold">{value}</span></span>
             </div>
         },
-        Ok(_) => Html::default(),
-        Err(message) => html! {
-            <StatusNotice kind={StatusKind::Error} message={message.clone()}/>
-        },
+        Err(error) => speech_error(error),
     }
+}
+
+pub fn speech_error(error: &SpeechError) -> Html {
+    html! { <StatusNotice kind={StatusKind::Error} message={error.to_string()}/> }
 }
 
 pub fn speech_activity() -> Html {

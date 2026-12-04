@@ -49,11 +49,11 @@ impl RecordedAudioPlayer {
         }
     }
 
-    pub async fn play(&self, clip: &Blob) -> Result<(), JsValue> {
+    pub async fn play(&self, clip: &Blob, on_started: impl FnOnce()) -> Result<(), JsValue> {
         self.cancel();
         let playback = Rc::new(Playback::new(clip)?);
         *self.0.borrow_mut() = Some(playback.clone());
-        let result = wait_for_playback(&playback).await;
+        let result = wait_for_playback(&playback, on_started).await;
         let mut current = self.0.borrow_mut();
         if current
             .as_ref()
@@ -65,7 +65,10 @@ impl RecordedAudioPlayer {
     }
 }
 
-async fn wait_for_playback(playback: &Playback) -> Result<(), JsValue> {
+async fn wait_for_playback(
+    playback: &Playback,
+    on_started: impl FnOnce(),
+) -> Result<(), JsValue> {
     let audio = &playback.audio;
     let resolver = Rc::new(RefCell::new(None::<Function>));
     let finished = Promise::new(&mut {
@@ -91,6 +94,7 @@ async fn wait_for_playback(playback: &Playback) -> Result<(), JsValue> {
     audio.set_onerror(Some(on_error.as_ref().unchecked_ref()));
     let result = async {
         JsFuture::from(audio.play()?).await?;
+        on_started();
         let completed = JsFuture::from(finished).await?.as_bool() == Some(true);
         if completed && !signal.aborted() {
             Ok(())

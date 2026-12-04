@@ -15,3 +15,7 @@ The database builds English full-text search documents and normalized written-fo
 See [database schema](schema/schema.md), [editorial workflow](editorial-workflow.md) and [Current state](../project-management/current.md).
 
 Default browsing ranks numeric-leading and all-numeric headwords after Chinese headwords; explicit searches retain relevance. Expression subtypes are discovered from existing entries and use English presentation labels. The detail route reads normalized senses, glosses, examples, qualifiers, regions, classifiers and forms independently of the practice Word projection. Grammar links retain pattern identity, sense order, role and note, and navigate through the existing authored or expanded lesson route. Batched lexical relationship retrieval preserves type, incoming/outgoing direction, source and target sense IDs and sense order. Sense-specific references appear with their own meaning; entry-wide references appear once below the meanings. Related entries navigate by dictionary ID. Empty metadata sections are omitted.
+
+## Discovery filters
+
+Discover uses the shared lexical criteria and session catalogue; random selection applies database predicates before selecting an entry. Discovery history is session-local. The `/discover` route is the entry point.

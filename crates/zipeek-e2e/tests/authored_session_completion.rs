@@ -62,7 +62,7 @@ async fn launch(ctx: &ScenarioContext, exercise: Exercise) -> HarnessResult<usiz
             .send_keys("Basic 把 sentence")
             .await?;
         driver
-            .query_single("[data-grammar-pattern-id='104']")
+            .query_single("#grammar-pattern-results[data-open='true'] [data-grammar-pattern-id='104']")
             .await?
             .click()
             .await?;

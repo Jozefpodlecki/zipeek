@@ -8,5 +8,5 @@ pub use provider::{
     ExportOperation, Notification, NotificationKind, NotificationProvider, NotificationService,
 };
 pub use service::{
-    AppNotifications, Notifications, Revision, SpeechNotification, SpeechNotifications,
+    AppNotifications, Notifications, Revision, SpeechNotification, SpeechNotifications, Subscription,
 };

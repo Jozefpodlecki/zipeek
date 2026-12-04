@@ -39,7 +39,7 @@ pub fn summary(props: &PracticeSetupSummaryProps) -> Html {
             >
                 <PracticeLaunchNotice
                     can_start={props.launch.can_start}
-                    start_failed={props.launch.start_failed}
+                    start_error={props.launch.start_error.clone()}
                     gate_message={props.launch.gate_message.clone()}
                     missing_service={props.launch.missing_service}
                     on_retry_image={props.launch.on_retry_image.clone()}
@@ -84,6 +84,7 @@ fn format_label(variant: ExerciseVariant) -> &'static str {
 
 fn vocabulary_label(source: &VocabularySource) -> String {
     match source {
+        VocabularySource::RecallReview => "Recall review".to_owned(),
         VocabularySource::PersonalSet { reference } => format!("Word Set {reference}"),
         VocabularySource::Dictionary(filters) => {
             let mut parts = Vec::new();

@@ -268,7 +268,6 @@ pub struct Preferences {
     pub exercise_hanzi_size: ExerciseHanziSize,
     pub exercise_hanzi_spacing: ExerciseHanziSpacing,
     pub ambient_practice_vocabulary: bool,
-    pub matching_autoplay: bool,
     pub matching_mistake_tolerance: u8,
     pub hanzi_animation_speed: HanziAnimationSpeed,
     pub learning_history_enabled: bool,
@@ -295,7 +294,6 @@ impl Default for Preferences {
             exercise_hanzi_size: ExerciseHanziSize::default(),
             exercise_hanzi_spacing: ExerciseHanziSpacing::default(),
             ambient_practice_vocabulary: false,
-            matching_autoplay: false,
             matching_mistake_tolerance: 0,
             hanzi_animation_speed: HanziAnimationSpeed::Normal,
             learning_history_enabled: false,
@@ -445,14 +443,6 @@ impl PreferencesService {
 
     pub fn set_hanzi_animation_speed(&self, speed: HanziAnimationSpeed) -> Result<(), String> {
         self.update(|settings| settings.hanzi_animation_speed = speed)
-    }
-
-    pub fn matching_autoplay_enabled(&self) -> bool {
-        self.read().matching_autoplay
-    }
-
-    pub fn set_matching_autoplay(&self, enabled: bool) -> Result<(), String> {
-        self.update(|settings| settings.matching_autoplay = enabled)
     }
 
     pub fn image_server_url(&self) -> String {

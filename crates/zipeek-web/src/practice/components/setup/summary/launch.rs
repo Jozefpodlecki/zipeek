@@ -5,7 +5,7 @@ use zipeek_exercises::definition::ExternalService;
 #[derive(Properties, Clone, PartialEq)]
 pub struct LaunchProps {
     pub can_start: bool,
-    pub start_failed: bool,
+    pub start_error: Option<String>,
     pub gate_message: String,
     pub missing_service: Option<ExternalService>,
     pub on_retry_image: Callback<MouseEvent>,
@@ -14,7 +14,7 @@ pub struct LaunchProps {
 
 #[function_component(PracticeLaunchNotice)]
 pub fn practice_launch_notice(props: &LaunchProps) -> Html {
-    if props.can_start && !props.start_failed {
+    if props.can_start && props.start_error.is_none() {
         return Html::default();
     }
     let settings = match props.missing_service {
@@ -54,8 +54,8 @@ pub fn practice_launch_notice(props: &LaunchProps) -> Html {
                     }
                 </div>
             }
-            if props.start_failed {
-                <p role="alert" class="text-sm text-red-500">{"Could not start practice. Check your selections and retry."}</p>
+            if let Some(error) = &props.start_error {
+                <p role="alert" class="text-sm text-red-500">{format!("Could not start practice: {error}")}</p>
             }
         </div>
     }

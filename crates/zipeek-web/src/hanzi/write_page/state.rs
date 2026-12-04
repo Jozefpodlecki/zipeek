@@ -59,6 +59,7 @@ impl Default for WriteHanziState {
 
 pub enum WriteHanziAction {
     SwitchMode(VocabularyMode),
+    WordSetsEmpty,
     SelectSet(WordSetId),
     QueryChanged(String),
     SubmitSearch(String),
@@ -92,6 +93,16 @@ impl Reducible for WriteHanziState {
                     next.page = 0;
                     next.results = None;
                     next.chosen = None;
+                    next.suggestions_open = true;
+                }
+            }
+            WriteHanziAction::WordSetsEmpty => {
+                if next.mode == VocabularyMode::Sets {
+                    next.mode = VocabularyMode::Search;
+                    next.selected_set = None;
+                    next.highlighted = 0;
+                    next.page = 0;
+                    next.results = None;
                     next.suggestions_open = true;
                 }
             }

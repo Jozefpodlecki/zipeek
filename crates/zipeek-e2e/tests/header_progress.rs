@@ -5,59 +5,38 @@ use zipeek_e2e::{
     page_objects::WebDriverActions,
 };
 
-const TRIGGER: &str = "[data-learning-dragon] button[aria-controls='dragon-progress-status']";
-const PANEL: &str = "#dragon-progress-status";
+const TRIGGER: &str = "[data-learning-progress] button[aria-controls='learning-progress-status']";
+const PANEL: &str = "#learning-progress-status";
 
 async fn geometry(ctx: &ScenarioContext, width: u32) -> HarnessResult<()> {
     let result = ctx
         .driver
         .execute_async(
-            include_str!("../fixtures/browser_probes/header_dragon/header_dragon_result_01.js"),
+            include_str!("../fixtures/browser_probes/header_progress/geometry.js"),
             vec![],
         )
         .await?
         .convert::<Value>()?;
     e2e_ensure!(
         result.get("error").is_none(),
-        "Dragon rendering failed: {result}"
+        "Cloud ribbon rendering failed: {result}"
     );
-    for property in [
-        "isotropic",
-        "naturalRatio",
-        "separate",
-        "headVisible",
-        "inViewport",
-        "noOverflow",
-    ] {
+    for property in ["isotropic", "separate", "inViewport", "noOverflow", "artInsideTrigger"] {
         e2e_ensure_eq!(
             result[property].as_bool(),
             Some(true),
             "Header invariant {property} failed at {width}px: {result}"
         );
     }
-    e2e_ensure_eq!(result["imageWidth"].as_u64(), Some(2172));
-    e2e_ensure_eq!(result["imageHeight"].as_u64(), Some(724));
     e2e_ensure_eq!(result["headerHeight"].as_f64(), Some(48.0));
-    let expected = if ctx.base_url.contains("/zipeek") {
-        "/zipeek/practice/header-dragon-wide.png"
-    } else {
-        "/practice/header-dragon-wide.png"
-    };
-    e2e_ensure_eq!(result["source"].as_str(), Some(expected));
+    e2e_ensure!(
+        result["artWidth"].as_f64().is_some_and(|value| value <= 900.0),
+        "Cloud ribbon must respect its maximum width: {result}"
+    );
     if width >= 1280 {
         e2e_ensure!(
-            result["artWidth"]
-                .as_f64()
-                .is_some_and(|value| value > 350.0),
-            "Desktop dragon must remain a long illustration: {result}"
-        );
-    }
-    if width <= 390 {
-        e2e_ensure!(
-            result["triggerWidth"]
-                .as_f64()
-                .is_some_and(|value| value >= 80.0),
-            "Mobile head needs recognizable space: {result}"
+            result["artWidth"].as_f64().is_some_and(|value| value > 350.0),
+            "Desktop ribbon must use available central space: {result}"
         );
     }
     Ok(())
@@ -72,7 +51,7 @@ async fn responsive_artwork(ctx: ScenarioContext) -> HarnessResult<()> {
     if !consent.is_selected().await? {
         consent.click().await?;
     }
-    ctx.driver.query_single("[data-learning-dragon]").await?;
+    ctx.driver.query_single("[data-learning-progress][data-progress-state=unscored]").await?;
     let driver = &ctx.driver;
     for width in [1920, 1280, 768, 390, 320] {
         ctx.viewport()
@@ -80,7 +59,7 @@ async fn responsive_artwork(ctx: ScenarioContext) -> HarnessResult<()> {
             .await?;
         for theme in 0..2 {
             geometry(&ctx, width).await?;
-            ctx.checkpoint(&format!("header-dragon-{width}-theme-{theme}"))
+            ctx.checkpoint(&format!("header-progress-{width}-theme-{theme}"))
                 .await?;
             let toggle = driver.query_single("[data-theme-toggle]").await?;
             let dark = toggle.attr("aria-checked").await?.as_deref() == Some("true");
@@ -104,11 +83,11 @@ async fn details_keyboard_and_reduced_motion(ctx: ScenarioContext) -> HarnessRes
     if !consent.is_selected().await? {
         consent.click().await?;
     }
-    ctx.driver.query_single("[data-learning-dragon]").await?;
+    ctx.driver.query_single("[data-learning-progress][data-progress-state=unscored]").await?;
     let trigger = driver.query_single(TRIGGER).await?;
     e2e_ensure_eq!(
         trigger.attr("aria-label").await?.as_deref(),
-        Some("Dragon learning progress status")
+        Some("Learning progress status")
     );
     trigger.click().await?;
     driver
@@ -117,7 +96,7 @@ async fn details_keyboard_and_reduced_motion(ctx: ScenarioContext) -> HarnessRes
     let panel = driver
         .query_single(&format!("{PANEL}[aria-hidden='false']"))
         .await?;
-    e2e_ensure!(panel.text().await?.contains("Dragon progress unavailable"));
+    e2e_ensure!(panel.text().await?.contains("No overall progress score"));
     e2e_ensure!(
         !panel.text().await?.contains('%'),
         "Unverified evidence must not invent mastery percentages"
@@ -132,7 +111,7 @@ async fn details_keyboard_and_reduced_motion(ctx: ScenarioContext) -> HarnessRes
     driver
         .query_single(&format!("{TRIGGER}[aria-expanded='true']"))
         .await?;
-    ctx.checkpoint_visible("header-dragon-keyboard-details", PANEL)
+    ctx.checkpoint_visible("header-progress-keyboard-details", PANEL)
         .await?;
     driver.click("[data-theme-toggle]").await?;
     driver
@@ -145,25 +124,25 @@ async fn details_keyboard_and_reduced_motion(ctx: ScenarioContext) -> HarnessRes
         .await?;
     let fits = driver
         .execute(
-            include_str!("../fixtures/browser_probes/header_dragon/header_dragon_fits_02.js"),
+            include_str!("../fixtures/browser_probes/header_progress/panel_fits.js"),
             vec![PANEL.into()],
         )
         .await?
         .convert::<bool>()?;
     e2e_ensure!(fits, "Mobile details must stay within the viewport");
     geometry(&ctx, 320).await?;
-    ctx.checkpoint_visible("header-dragon-mobile-details", PANEL)
+    ctx.checkpoint_visible("header-progress-mobile-details", PANEL)
         .await
 }
 
 async fn run(kind: SuiteKind) -> HarnessResult<()> {
     let mut harness = Harness::start(kind).await?;
     harness
-        .run("header-dragon-artwork-responsive", responsive_artwork)
+        .run("header-progress-artwork-responsive", responsive_artwork)
         .await?;
     harness
         .run(
-            "header-dragon-details-keyboard",
+            "header-progress-details-keyboard",
             details_keyboard_and_reduced_motion,
         )
         .await?;
@@ -171,11 +150,11 @@ async fn run(kind: SuiteKind) -> HarnessResult<()> {
 }
 
 #[tokio::test]
-async fn header_dragon_at_root() -> HarnessResult<()> {
+async fn header_progress_at_root() -> HarnessResult<()> {
     run(SuiteKind::Root).await
 }
 
 #[tokio::test]
-async fn header_dragon_at_pages_base() -> HarnessResult<()> {
+async fn header_progress_at_pages_base() -> HarnessResult<()> {
     run(SuiteKind::Pages).await
 }

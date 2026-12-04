@@ -1,0 +1,1 @@
+const r=document.querySelector(arguments[0]).getBoundingClientRect();return r.left>=0 && r.right<=innerWidth;

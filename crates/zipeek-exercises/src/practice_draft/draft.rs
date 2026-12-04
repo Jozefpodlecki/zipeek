@@ -154,6 +154,11 @@ impl PracticeDraft {
         tabs
     }
 
+    pub fn supports_recall_review(&self) -> bool {
+        !self.exercise_ids.is_empty()
+            && self.exercise_ids.iter().all(|id| matches!(id.as_str(), "multiple-choice" | "matching"))
+    }
+
     pub fn validate(&self) -> Result<(), DraftError> {
         if self.exercise_ids.is_empty() {
             return Err(DraftError::NoExercises);
@@ -162,6 +167,9 @@ impl PracticeDraft {
             if !DEFINITIONS.iter().any(|definition| definition.id == id) {
                 return Err(DraftError::UnknownExercise(id.clone()));
             }
+        }
+        if matches!(self.vocabulary, VocabularySource::RecallReview) && !self.supports_recall_review() {
+            return Err(DraftError::UnsupportedRecallReviewExercise);
         }
         match &self.vocabulary {
             VocabularySource::PersonalSet { reference } if reference.trim().is_empty() => {

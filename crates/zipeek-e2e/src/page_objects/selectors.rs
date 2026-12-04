@@ -81,5 +81,5 @@ pub mod shell {
     pub const NAVIGATION_TILES: &str = "[data-navigation-tiles] > a";
     pub const PRACTICE_PROGRESS: &str = "[data-practice-progress]";
     pub const BROWSE_QUERY: &str = "[data-component='browse-page'] [data-browse-query]";
-    pub const RANDOM_PAGE: &str = "[data-component='random-page']";
+    pub const DISCOVER_PAGE: &str = "[data-component='discover-page']";
 }

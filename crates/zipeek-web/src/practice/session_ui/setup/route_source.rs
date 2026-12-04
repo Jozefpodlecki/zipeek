@@ -19,7 +19,7 @@ pub fn preselected_source(query: Option<&HashMap<String, String>>) -> String {
     query
         .and_then(|query| query.get("source"))
         .filter(|source| {
-            source
+            source.as_str() == "recall-review" || source
                 .strip_prefix("saved:")
                 .and_then(|id| id.parse::<WordSetId>().ok())
                 .is_some()

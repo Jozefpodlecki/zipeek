@@ -91,6 +91,14 @@ pub async fn learning_query(
 }
 
 #[command]
+pub async fn save_analysis_checkpoints(
+    checkpoints: Vec<zipeek_db::learning::analysis::AnalysisCheckpoint>,
+    state: State<'_, NativeDatabase>,
+) -> Result<(), CommandError> {
+    Ok(state.save_analysis_checkpoints(checkpoints).await?)
+}
+
+#[command]
 pub async fn read_word_sets(
     state: State<'_, NativeDatabase>,
 ) -> Result<Option<Vec<zipeek_db::word_sets::UserWordSet>>, CommandError> {

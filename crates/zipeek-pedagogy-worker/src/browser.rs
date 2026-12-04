@@ -1,35 +1,27 @@
 use js_sys::global;
 use web_sys::console::error_1;
-
-use js_sys::Reflect;
-
-use std::{cell::RefCell, rc::Rc};
-
-use js_sys::Array;
 use wasm_bindgen::{JsCast, closure::Closure, prelude::*};
 use web_sys::{DedicatedWorkerGlobalScope, MessageEvent};
 
-use super::{
-    error::{WorkerErrorCode, WorkerRuntimeError},
-    runtime::WorkerRuntime,
-    wire::ResponseDto,
-};
+use super::runtime::handle;
+use zipeek_pedagogy::worker_wire::{RequestId, WorkerRequest, WorkerResponse, WorkerFailure, WorkerMessage};
+use serde::{Deserialize, Serialize};
 
-fn respond(scope: &DedicatedWorkerGlobalScope, runtime: &mut WorkerRuntime, data: JsValue) {
-    let correlation_id = Reflect::get(&data, &JsValue::from_str("correlation_id"))
-        .ok()
-        .and_then(|value| value.as_string());
-    let reply = match serde_wasm_bindgen::from_value::<serde_json::Value>(data) {
-        Ok(request) => runtime.handle_json(&request.to_string()),
-        Err(error) => ResponseDto::failure(
-            correlation_id,
-            WorkerRuntimeError::new(
-                WorkerErrorCode::InvalidRequest,
-                format!("invalid worker request: {error}"),
-            ),
-        ),
+fn respond(scope: &DedicatedWorkerGlobalScope, data: JsValue) {
+    #[derive(Deserialize)]
+    struct CorrelationProbe {
+        correlation_id: Option<RequestId>,
+    }
+    let reply = match serde_wasm_bindgen::from_value::<WorkerRequest>(data.clone()) {
+        Ok(request) => handle(request),
+        Err(error) => WorkerResponse {
+            correlation_id: serde_wasm_bindgen::from_value::<CorrelationProbe>(data)
+                .ok()
+                .and_then(|probe| probe.correlation_id),
+            outcome: Err(WorkerFailure::InvalidRequest(format!("Invalid worker request: {error}"))),
+        },
     };
-    match serde_wasm_bindgen::to_value(&reply) {
+    match WorkerMessage::Response(reply).serialize(&serde_wasm_bindgen::Serializer::json_compatible()) {
         Ok(value) => {
             if let Err(error) = scope.post_message(&value) {
                 error_1(&error);
@@ -41,19 +33,16 @@ fn respond(scope: &DedicatedWorkerGlobalScope, runtime: &mut WorkerRuntime, data
     }
 }
 
-#[wasm_bindgen]
-pub fn start_worker(pending: Array) -> Result<(), JsValue> {
+#[wasm_bindgen(start)]
+pub fn start_worker() -> Result<(), JsValue> {
     let scope: DedicatedWorkerGlobalScope = global().dyn_into()?;
-    let runtime = Rc::new(RefCell::new(WorkerRuntime::default()));
     let event_scope = scope.clone();
-    let event_runtime = Rc::clone(&runtime);
     let on_message = Closure::<dyn FnMut(MessageEvent)>::new(move |event: MessageEvent| {
-        respond(&event_scope, &mut event_runtime.borrow_mut(), event.data());
+        respond(&event_scope, event.data());
     });
     scope.set_onmessage(Some(on_message.as_ref().unchecked_ref()));
     on_message.forget();
-    for message in pending.iter() {
-        respond(&scope, &mut runtime.borrow_mut(), message);
-    }
-    Ok(())
+    let ready = serde_wasm_bindgen::to_value(&WorkerMessage::Ready)
+        .map_err(|error| JsValue::from_str(&error.to_string()))?;
+    scope.post_message(&ready)
 }

@@ -1,5 +1,8 @@
 use crate::app::routing::Route;
 use crate::app::shell::navigation::Navigation;
+use crate::app::stage_transition::{StageAnimation, StageAnimator};
+use crate::platform::browser::use_browser_window;
+use crate::platform::performance_clock::use_performance_clock;
 use yew::prelude::*;
 
 use super::header::ShellHeader;
@@ -23,6 +26,26 @@ pub struct WorkspaceProps {
 
 #[function_component(Workspace)]
 pub fn workspace(props: &WorkspaceProps) -> Html {
+    let window = use_browser_window();
+    let clock = use_performance_clock();
+    let animate_route = matches!(
+        props.route.as_ref(),
+        Some(
+            Route::Home | Route::Browse | Route::Sentences | Route::TranslateSentence
+                | Route::Discover | Route::Record | Route::Profile | Route::Stats
+                | Route::Settings | Route::Games | Route::RecognizeHanzi | Route::Debug
+        )
+    );
+    {
+        let content = props.content.clone();
+        use_effect_with((props.route.clone(), animate_route), move |(_, animate)| {
+            let handle = animate.then(|| {
+                StageAnimator::new(clock, content, window)
+                    .play(StageAnimation::Entrance, 0.24, None, None)
+            });
+            move || drop(handle)
+        });
+    }
     let standard_navigation_content = {
         if props.game_workspace {
             Html::default()
@@ -215,6 +238,7 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
             >
                 <main
                     data-component="main-content"
+                    data-stage-motion={animate_route.then_some("")}
                     id="main-content"
                     class={content_classes}
                     tabindex="-1"

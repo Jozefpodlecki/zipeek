@@ -2,11 +2,11 @@ use std::collections::HashMap;
 
 use crate::{EvidenceError, RecognitionEvent, RecognitionProjection, project_recognition};
 
-pub trait EvidenceJournal {
+pub trait EvidenceJournal<I = char> {
     type Error;
 
-    fn read_all(&self) -> Result<Vec<RecognitionEvent>, Self::Error>;
-    fn append_atomic(&mut self, events: &[RecognitionEvent]) -> Result<(), Self::Error>;
+    fn read_all(&self) -> Result<Vec<RecognitionEvent<I>>, Self::Error>;
+    fn append_atomic(&mut self, events: &[RecognitionEvent<I>]) -> Result<(), Self::Error>;
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -17,10 +17,10 @@ pub enum JournalError<E> {
     ConflictingReadback(String),
 }
 
-pub fn project_committed<J: EvidenceJournal>(
+pub fn project_committed<I: crate::RecognitionIdentity, J: EvidenceJournal<I>>(
     journal: &J,
     as_of_utc_ms: i64,
-) -> Result<RecognitionProjection, JournalError<J::Error>> {
+) -> Result<RecognitionProjection<I>, JournalError<J::Error>> {
     let stored = journal.read_all().map_err(JournalError::Storage)?;
     project_recognition(&stored, as_of_utc_ms).map_err(JournalError::InvalidEvidence)
 }

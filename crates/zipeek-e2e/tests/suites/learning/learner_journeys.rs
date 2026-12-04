@@ -204,7 +204,7 @@ pub async fn homepage_tiles_navigate_to_product_areas(ctx: ScenarioContext) -> H
             "/word-sets",
             "[data-component='word-sets-page']",
         ),
-        ("Random", "/random", "[data-component='random-page']"),
+        ("Discover", "/discover", "[data-component='discover-page']"),
     ] {
         driver.goto(ctx.url("/")).await?;
         driver.query_single("[data-home]").await?;

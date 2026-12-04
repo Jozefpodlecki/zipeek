@@ -11,13 +11,10 @@ license.workspace = true
 zipeek-pedagogy = { path = "../zipeek-pedagogy" }
 serde = { workspace = true }
 serde_json = { workspace = true }
-
-[target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = { workspace = true }
 js-sys = { workspace = true }
 serde-wasm-bindgen = { workspace = true }
 web-sys = { workspace = true, features = ["console", "DedicatedWorkerGlobalScope", "MessageEvent"] }
 
-[[bin]]
-name = "pedagogy_worker"
-path = "src/main.rs"
+[lib]
+crate-type = ["cdylib", "rlib"]

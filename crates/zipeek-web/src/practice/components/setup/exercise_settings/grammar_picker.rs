@@ -4,13 +4,15 @@ use crate::platform::browser::use_browser_document;
 use crate::practice::grammar_selection::GrammarSelection;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
-use web_sys::{Element, Node};
+use web_sys::{Element, HtmlElement, HtmlInputElement, Node};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::config::CONFIG_CHOICE_CLASS;
 
 #[derive(Properties, PartialEq)]
 pub struct GrammarPatternPickerProps {
+    #[prop_or_default]
+    pub compact: bool,
     pub selected: GrammarSelection,
     pub on_change: Callback<GrammarSelection>,
 }
@@ -21,6 +23,7 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
     let query = use_state(String::new);
     let open = use_state(|| false);
     let root = use_node_ref();
+    let search_trigger = use_node_ref();
     let cap_document = use_browser_document();
     {
         let document = cap_document.clone();
@@ -47,6 +50,21 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
             move || drop(listener)
         });
     }
+    {
+        let document = cap_document.clone();
+        use_effect_with((props.compact, *open), move |(compact, visible)| {
+            if *compact && *visible {
+                if let Some(input) = document.get_element_by_id("transformation-pattern")
+                    .and_then(|element| element.dyn_into::<HtmlInputElement>().ok())
+                {
+                    if let Err(error) = input.focus() {
+                        log::warn!("Cannot focus grammar search: {error:?}");
+                    }
+                }
+            }
+        });
+    }
+    let page_size = if props.compact { 5 } else { 10 };
     let page = use_state(|| 0_usize);
     let active = use_state(|| 0_usize);
     let on_input = {
@@ -79,7 +97,7 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
             return html! { <div role="alert" class="space-y-2"><p>{"Grammar catalogue unavailable. Rebuild the dictionary if required."}</p><p class="text-xs text-muted">{error}</p><button type="button" class={CONFIG_CHOICE_CLASS} {onclick}>{"Retry"}</button></div> };
         }
         None => {
-            return html! { <p role="status" class="text-sm text-muted">{"Loading grammar patterns…"}</p> };
+            return html! { <span role="status" aria-label="Loading grammar patterns" class="inline-flex text-muted"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" class="animate-spin motion-reduce:animate-none" /></span> };
         }
     };
     let effective = || {
@@ -102,14 +120,15 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
     let total = matches.len();
     let visible = matches
         .into_iter()
-        .skip(*page * 20)
-        .take(20)
+        .skip(*page * page_size)
+        .take(page_size)
         .collect::<Vec<_>>();
     let active_id = visible
         .get((*active).min(visible.len().saturating_sub(1)))
         .map(|entry| format!("grammar-option-{}", entry.id));
     let on_key = {
         let open = open.clone();
+        let search_trigger = search_trigger.clone();
         let active = active.clone();
         let page = page.clone();
         let change = props.on_change.clone();
@@ -117,11 +136,18 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
         let ids = visible.iter().map(|entry| entry.id).collect::<Vec<_>>();
         Callback::from(move |event: KeyboardEvent| {
             let last = ids.len().saturating_sub(1);
+            if event.is_composing() { return; }
             match event.key().as_str() {
                 "Escape" => {
                     event.prevent_default();
                     open.set(false);
+                    if let Some(trigger) = search_trigger.cast::<HtmlElement>() {
+                        if let Err(error) = trigger.focus() {
+                            log::warn!("Cannot restore grammar search focus: {error:?}");
+                        }
+                    }
                 }
+                "Tab" => open.set(false),
                 "ArrowDown" => {
                     event.prevent_default();
                     if !*open {
@@ -129,7 +155,7 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
                         active.set(0);
                     } else if *active < last {
                         active.set(*active + 1);
-                    } else if (*page + 1) * 20 < total {
+                    } else if (*page + 1) * page_size < total {
                         page.set(*page + 1);
                         active.set(0);
                     }
@@ -140,7 +166,7 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
                         active.set(*active - 1);
                     } else if *page > 0 {
                         page.set(*page - 1);
-                        active.set(19);
+                        active.set(page_size - 1);
                     }
                 }
                 "Enter" if *open => {
@@ -169,15 +195,22 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
             active.set(0);
         })
     };
-    html! {
-        <ConfigSection label="Grammar patterns">
-            <div ref={root} class="space-y-2">
+    let content = html! {
+            <div ref={root} class="relative space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-sm text-muted" data-grammar-effective-count="">{format!("{} patterns selected", effective().count())}</span>
-                <button type="button" data-transformation-pattern-all="" aria-pressed={props.selected.all().to_string()} onclick={all} class={CONFIG_CHOICE_CLASS} >{"Use all patterns"}</button>
+                <span class="flex flex-1 items-center gap-2 text-sm text-muted" data-grammar-effective-count="" title={format!("{} patterns available", entries.len())}>
+                    if props.compact { <Icon data={IconData::LUCIDE_BOOK_OPEN} width="17px" /> }
+                    {if props.selected.all() { "All patterns".to_owned() } else { format!("{} selected", effective().count()) }}
+                </span>
+                <button type="button" data-transformation-pattern-all="" aria-label="Use all patterns" title="Use all patterns" aria-pressed={props.selected.all().to_string()} onclick={all} class={classes!(CONFIG_CHOICE_CLASS, "inline-flex", "items-center", "gap-1")}><Icon data={IconData::LUCIDE_CHECK} width="17px" /> if !props.compact { {"Use all patterns"} }</button>
+                if props.compact {
+                    <button ref={search_trigger} type="button" data-grammar-search-toggle="" aria-label="Search grammar patterns" title="Search grammar patterns" aria-expanded={(*open).to_string()} aria-controls="grammar-pattern-results" onclick={on_toggle.clone()} class={CONFIG_CHOICE_CLASS}>
+                        <Icon data={IconData::LUCIDE_SEARCH} width="17px" />
+                    </button>
+                }
             </div>
             if !props.selected.all() {
-                <div class="flex flex-wrap gap-1 max-h-24 overflow-y-auto" aria-label="Selected patterns">
+                <div class="flex flex-wrap gap-1" aria-label="Selected patterns">
                     {for effective().map(|entry| {
                         let on_change = props.on_change.clone(); let selected = props.selected; let id = entry.id;
                         let onclick = Callback::from(move |_: MouseEvent| on_change.emit(selected.toggle(id)));
@@ -185,32 +218,41 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
                     })}
                 </div>
             }
-            <div class="relative">
+            <div class={if props.compact { "" } else { "relative" }}>
+            if !props.compact {
             <ConfigAutocomplete id="transformation-pattern" label="Search grammar patterns" placeholder="Search Hanzi, pinyin or English"
-                controls="grammar-pattern-options" value={(*query).clone()} open={*open} active_id={active_id.map(AttrValue::from)}
-                on_input={on_input} on_key={on_key} on_toggle={on_toggle} grammar_search={true} />
-            if *open {
-                <div id="grammar-pattern-results" class="absolute z-30 top-full mt-1 w-full rounded-lg border border-line bg-surface p-1 shadow-lg" aria-label="Grammar search results">
+                controls="grammar-pattern-options" value={(*query).clone()} open={*open} active_id={active_id.clone().map(AttrValue::from)}
+                on_input={on_input.clone()} on_key={on_key.clone()} on_toggle={on_toggle.clone()} grammar_search={true} />
+            }
+                <div id="grammar-pattern-results" data-open={(*open).to_string()} aria-hidden={(!*open).to_string()} class="suggestion-popup absolute z-30 top-full mt-1 w-full rounded-lg border border-line bg-canvas p-1 shadow-lg" aria-label="Grammar search results">
+                    if props.compact && *open {
+                        <ConfigAutocomplete id="transformation-pattern" label="Search grammar patterns" placeholder="Search Hanzi, pinyin or English"
+                            controls="grammar-pattern-options" value={(*query).clone()} open={*open} active_id={active_id.clone().map(AttrValue::from)}
+                            on_input={on_input} on_key={on_key} on_toggle={on_toggle} grammar_search={true} />
+                    }
                     if total == 0 { <p class="p-3 text-sm text-muted">{"No matching patterns"}</p> }
-                    <div id="grammar-pattern-options" class="max-h-56 overflow-y-auto space-y-0.5" role="listbox" aria-multiselectable="true" aria-label="Matching grammar patterns">
+                    <div id="grammar-pattern-options" class="space-y-0.5 max-h-[min(22rem,50dvh)] overflow-y-auto" role="listbox" aria-multiselectable="true" aria-label="Matching grammar patterns">
                     {for visible.into_iter().enumerate().map(|(index, entry)| {
                         let selected = props.selected; let on_change = props.on_change.clone(); let id = entry.id;
                         let onclick = Callback::from(move |_: MouseEvent| on_change.emit(selected.toggle(id)));
-                        html! { <button type="button" key={entry.id.to_string()} id={format!("grammar-option-{}", entry.id)} role="option" title={entry.explanation.clone()} data-grammar-pattern-id={entry.id.to_string()} aria-selected={selected.contains(entry.id).to_string()} aria-pressed={selected.contains(entry.id).to_string()} {onclick} class={classes!("flex", "w-full", "items-center", "gap-2", "text-left", "rounded-md", "px-2", "py-1.5", "hover:bg-raised", "aria-selected:bg-accent-soft", (index == *active).then_some("ring-1 ring-accent"))}>
+                        html! { <button type="button" key={entry.id.to_string()} id={format!("grammar-option-{}", entry.id)} role="option" title={entry.explanation.clone()} data-grammar-pattern-id={entry.id.to_string()} aria-selected={selected.contains(entry.id).to_string()} aria-pressed={selected.contains(entry.id).to_string()} disabled={!*open} {onclick} class={classes!("flex", "w-full", "items-center", "gap-2", "text-left", "rounded-md", "px-2", "py-1.5", "hover:bg-raised", "aria-selected:bg-accent-soft", (index == *active).then_some("ring-1 ring-accent"))}>
                             <span class="min-w-0 flex-1"><span class="block font-semibold">{&entry.label}</span> if !entry.pinyin.is_empty() { <span class="block text-sm text-muted">{&entry.pinyin}</span> }</span>
                             if selected.contains(entry.id) { <Icon data={IconData::LUCIDE_CHECK} width="18px" height="18px" /> }
                         </button> }
                     })}
                     </div>
                     <div class="flex items-center justify-between gap-2 p-2 text-xs text-muted">
-                        <button type="button" class={CONFIG_CHOICE_CLASS} onclick={previous} disabled={*page==0}>{"Previous"}</button>
+                        <button type="button" class={CONFIG_CHOICE_CLASS} onclick={previous} disabled={!*open || *page==0}>{"Previous"}</button>
                         <span>{format!("{} results", total)}</span>
-                        <button type="button" class={CONFIG_CHOICE_CLASS} onclick={next} disabled={(*page+1)*20>=total}>{"Next"}</button>
+                        <button type="button" class={CONFIG_CHOICE_CLASS} onclick={next} disabled={!*open || (*page+1)*page_size>=total}>{"Next"}</button>
                     </div>
                 </div>
-            }
             </div>
             </div>
-        </ConfigSection>
+    };
+    if props.compact {
+        html! { <section aria-label="Grammar patterns" class="space-y-2">{content}</section> }
+    } else {
+        html! { <ConfigSection label="Grammar patterns">{content}</ConfigSection> }
     }
 }

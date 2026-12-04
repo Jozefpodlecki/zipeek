@@ -7,7 +7,7 @@ use web_sys::{
     SpeechRecognitionEvent, Window,
 };
 
-#[derive(Clone, Debug, thiserror::Error)]
+#[derive(Clone, Debug, PartialEq, thiserror::Error)]
 pub enum RecognitionError {
     #[error("Microphone permission was denied")]
     PermissionDenied,

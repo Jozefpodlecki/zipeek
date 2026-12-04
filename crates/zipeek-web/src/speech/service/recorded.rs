@@ -101,6 +101,7 @@ impl RecordedSpeechService {
         reading: Option<&str>,
         request_id: u64,
         state: &SpeechState,
+        on_started: impl Fn(),
     ) -> Result<bool, String> {
         let index = self.load_index().await?;
         if !state.is_current(request_id) {
@@ -119,7 +120,7 @@ impl RecordedSpeechService {
                 .slice_with_f64_and_f64_and_content_type(start as f64, end as f64, "audio/mpeg")
                 .map_err(|error| format!("Cannot slice audio: {error:?}"))?;
             self.player
-                .play(&clip)
+                .play(&clip, &on_started)
                 .await
                 .map_err(|error| format!("Recorded audio playback: {error:?}"))?;
         }

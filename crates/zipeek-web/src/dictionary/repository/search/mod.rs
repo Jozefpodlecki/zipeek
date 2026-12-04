@@ -3,7 +3,9 @@ mod sql;
 
 use serde::Deserialize;
 use serde_json::json;
-use zipeek_core::{HskLevel, Word};
+use zipeek_core::{Word, WordId};
+
+use crate::dictionary::{LexicalCriteria, PronunciationEligibility};
 
 use crate::platform::database::queries::DbError;
 
@@ -61,11 +63,7 @@ impl BrowseEntryType {
 pub struct BrowseSearch {
     pub text: String,
     pub field: BrowseField,
-    pub entry_type: BrowseEntryType,
-    pub expression_subtype: Option<String>,
-    pub hsk: Option<HskLevel>,
-    pub part_of_speech: Vec<String>,
-    pub categories: Vec<String>,
+    pub lexical: LexicalCriteria,
     pub word_set: Option<String>,
     pub saved_word_ids: Option<Vec<i32>>,
     pub offset: u32,
@@ -105,6 +103,16 @@ impl DictionaryRepository<'_> {
         self.0.query(sql::FILTER_METADATA, Vec::new()).await
     }
 
+    pub async fn random_lexical_word(
+        &self,
+        criteria: &LexicalCriteria,
+        eligibility: Option<PronunciationEligibility>,
+        previous: Option<WordId>,
+    ) -> Result<Option<Word>, DbError> {
+        let statement = BrowseQuery::random(criteria, eligibility, previous)?;
+        Ok(self.0.words(&statement.sql, statement.parameters).await?.into_iter().next())
+    }
+
     pub async fn browse_search(&self, request: &BrowseSearch) -> Result<BrowsePage, DbError> {
         #[derive(Deserialize)]
         struct Count {
@@ -120,6 +128,13 @@ impl DictionaryRepository<'_> {
         let total = count.count;
         let page = query.page();
         let words = self.0.words(&page.sql, page.parameters).await?;
+        Ok(BrowsePage {
+            words: self.entry_summaries(words).await?,
+            total,
+        })
+    }
+
+    pub async fn entry_summaries(&self, words: Vec<Word>) -> Result<Vec<DictionaryEntrySummary>, DbError> {
         #[derive(Deserialize)]
         struct EntryMetadata {
             id: u32,
@@ -127,10 +142,7 @@ impl DictionaryRepository<'_> {
             expression_subtype: Option<String>,
         }
         if words.is_empty() {
-            return Ok(BrowsePage {
-                words: Vec::new(),
-                total,
-            });
+            return Ok(Vec::new());
         }
         let placeholders = vec!["?"; words.len()].join(", ");
         let metadata: Vec<EntryMetadata> = self.0.query(
@@ -142,17 +154,14 @@ impl DictionaryRepository<'_> {
             let entry = metadata
                 .iter()
                 .find(|entry| i64::from(entry.id) == i64::from(word.id.as_i32()))
-                .ok_or_else(|| DbError::Decode("Missing Browse entry metadata".to_owned()))?;
+                .ok_or_else(|| DbError::Decode("Missing lexical entry metadata".to_owned()))?;
             summaries.push(DictionaryEntrySummary {
                 word,
                 kind: entry.kind.clone(),
                 expression_subtype: entry.expression_subtype.clone(),
             });
         }
-        Ok(BrowsePage {
-            words: summaries,
-            total,
-        })
+        Ok(summaries)
     }
 
     pub async fn english_full_text_search(

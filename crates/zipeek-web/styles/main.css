@@ -89,3 +89,26 @@
 @media (prefers-reduced-motion: reduce) {
   .hanzi-stroke-replay-fill { animation-duration: 1ms; animation-delay: 0ms; }
 }
+
+.suggestion-popup {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity 150ms ease, transform 150ms ease, visibility 0s linear 150ms;
+}
+
+.suggestion-popup[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suggestion-popup {
+    transition: none;
+    transform: none;
+  }
+}

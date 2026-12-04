@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use super::recall_review::{RecallReviewError, RecallReviewSource, use_recall_review_source};
 
 use crate::speech::{SpeechError, SpeechService, use_speech_service};
 use thiserror::Error;
@@ -36,6 +37,7 @@ pub struct SessionController {
     ai: AiRuntime,
     speech: SpeechService,
     store: PracticeSessionStore,
+    recall_review: RecallReviewSource,
 }
 
 pub struct SessionLaunchRequest<'a> {
@@ -63,6 +65,8 @@ pub enum SessionLaunchError {
     WordSetsUnavailable(String),
     #[error("{0}")]
     InvalidWordSet(String),
+    #[error(transparent)]
+    RecallReview(#[from] RecallReviewError),
     #[error("Choose a saved Word Set")]
     MissingWordSet,
     #[error("Choose a valid Picture Vocabulary grid and answer count")]
@@ -86,8 +90,8 @@ pub enum SessionLaunchError {
 }
 
 impl SessionController {
-    fn new(ai: AiRuntime, store: PracticeSessionStore, speech: SpeechService) -> Self {
-        Self { ai, store, speech }
+    fn new(ai: AiRuntime, store: PracticeSessionStore, speech: SpeechService, recall_review: RecallReviewSource) -> Self {
+        Self { ai, store, speech, recall_review }
     }
 
     pub async fn launch(
@@ -100,7 +104,11 @@ impl SessionController {
                 .await
                 .map_err(SessionLaunchError::SpeechPreflight)?;
         }
-        let session = self.prepare(request)?;
+        self.validate_request(&request)?;
+        let review_ids = if matches!(request.draft.vocabulary, VocabularySource::RecallReview) {
+            Some(self.recall_review.snapshot().await?)
+        } else { None };
+        let session = self.prepare(request, review_ids.as_deref())?;
         self.store
             .create(&session)
             .map_err(SessionLaunchError::Persistence)?;
@@ -119,6 +127,9 @@ impl SessionController {
             || !exercise_options.narrative_patterns.valid()
         {
             return Err(SessionLaunchError::InvalidExerciseSettings);
+        }
+        if matches!(draft.vocabulary, VocabularySource::RecallReview) && (!draft.supports_recall_review() || (draft.has_exercise("matching") && exercise_options.matching_ai_generated)) {
+            return Err(RecallReviewError::UnsupportedExercise.into());
         }
         if !draft.supports_local_vocabulary_session() {
             return Err(SessionLaunchError::UnsupportedSession);
@@ -143,8 +154,8 @@ impl SessionController {
     fn prepare(
         &self,
         request: SessionLaunchRequest<'_>,
+        review_ids: Option<&[i32]>,
     ) -> Result<PracticeSession, SessionLaunchError> {
-        self.validate_request(&request)?;
         let draft = request.draft;
         let endless = matches!(draft.length, SessionLength::Endless);
         let count = if endless {
@@ -155,7 +166,7 @@ impl SessionController {
                 .resumable_rounds()
                 .ok_or(SessionLaunchError::InvalidLength)?
         };
-        let mut vocabulary = session_vocabulary_query(&draft.vocabulary, request.sets)?;
+        let mut vocabulary = session_vocabulary_query(&draft.vocabulary, request.sets, review_ids)?;
         if draft.has_exercise("character-hunt") {
             vocabulary.insert(
                 "difficulty".to_owned(),
@@ -339,9 +350,14 @@ impl SessionController {
 fn session_vocabulary_query(
     source: &VocabularySource,
     sets: &Result<Vec<UserWordSet>, String>,
+    review_ids: Option<&[i32]>,
 ) -> Result<BTreeMap<String, String>, SessionLaunchError> {
     let mut query = BTreeMap::new();
     match source {
+        VocabularySource::RecallReview => {
+            let ids = review_ids.ok_or_else(|| RecallReviewError::Unavailable)?;
+            query.insert("set_ids".to_owned(), ids.iter().map(ToString::to_string).collect::<Vec<_>>().join(","));
+        }
         VocabularySource::Dictionary(filters) => {
             query.insert("source".to_owned(), encode(filters));
         }
@@ -364,5 +380,6 @@ pub fn use_session_controller() -> SessionController {
     let ai = use_ai_runtime();
     let store = use_practice_session_store();
     let speech = use_speech_service();
-    SessionController::new(ai, store, speech)
+    let recall_review = use_recall_review_source();
+    SessionController::new(ai, store, speech, recall_review)
 }

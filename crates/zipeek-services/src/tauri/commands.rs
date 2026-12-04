@@ -182,6 +182,11 @@ command!(
     LearningQueryArguments,
     Vec<Value>
 );
+#[derive(Serialize)]
+pub struct SaveAnalysisCheckpointsArguments {
+    pub checkpoints: Vec<zipeek_db::learning::analysis::AnalysisCheckpoint>,
+}
+command!(SaveAnalysisCheckpoints, "save_analysis_checkpoints", SaveAnalysisCheckpointsArguments, ());
 command!(HistoryRows, "history_rows", (), Vec<HistoryRow>);
 command!(HistoryErase, "history_erase", (), ());
 command!(LearningProgressErase, "learning_progress_erase", (), ());

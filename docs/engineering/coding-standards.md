@@ -202,6 +202,10 @@ For dependencies with substantial feature lists, use a dedicated dependency tabl
   (including D35 Chart.js and DuckDB-WASM), build scripts, test probes, and
   minimal pre-WASM bootstrap remain supported. Preserve their packaging and
   licenses. Distinguish a permitted vendor module from application logic.
+  Worker bootstrap code should only import and initialize WASM. The pedagogy
+  worker uses a Rust-created Blob module, not a separate bootstrap asset.
+  Readiness, typed request channels, object URL lifetime, message handling,
+  failure mapping and request scheduling belong in Rust.
   See [Rust/WASM browser interoperability](../architecture/modules/rust-wasm-interop.md)
   for ownership, newtype, dynamic-import, lifecycle and verification rules.
 
@@ -232,6 +236,29 @@ unused v3 configuration and bespoke shell/card selectors are removed.
 
 The implemented styling boundary and visual checks are in
 [UI_ARCHITECTURE](../architecture/ui-architecture.md#tailwind-styling-implementation-d31--a35).
+
+### `classes!` macro arguments
+
+Yew rejects a direct string literal containing multiple whitespace-separated classes at compile time. This applies to nested `classes!` calls as well as the outer invocation. Use one literal per utility; use nested `classes!` calls for conditional groups and retain complete class names for Tailwind source detection.
+
+Incorrect:
+
+```rust
+classes!("font-semibold tracking-wide", "text-3xl sm:text-4xl")
+```
+
+Correct:
+
+```rust
+let size_classes = if compact {
+    classes!("text-3xl", "sm:text-4xl")
+} else {
+    classes!("text-5xl", "sm:text-6xl")
+};
+let header_classes = classes!("font-semibold", "tracking-wide", size_classes);
+```
+
+Static HTML `class="font-semibold tracking-wide"` is valid. Existing typed runtime class groups are also valid. Do not use `String`, `AttrValue` or `Classes::from` merely to evade the macro's compile-time validation. Review every changed macro invocation and compile the affected WASM target before acceptance.
 
 ### Components
 

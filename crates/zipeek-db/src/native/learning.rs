@@ -1,9 +1,9 @@
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use thiserror::Error;
-use zipeek_pedagogy::learning::{LearningEvent, RecordingError};
+use zipeek_pedagogy::learning::{LearningEvent, RecordingError, analysis::ANALYSIS_BATCH_ITEMS};
 
-use crate::learning::{projection, queries::LearningQuery, recording_plan, schema};
+use crate::learning::{analysis::{AnalysisCheckpoint, checkpoint_plan, source_revision_plan}, projection, queries::LearningQuery, recording_plan, schema};
 use crate::word_sets::{
     READ_MEMBERS, READ_SETS, READ_STATE, ReplaceWordSets, UserWordSet, assemble,
 };
@@ -84,6 +84,16 @@ impl<'a> NativeLearningRepository<'a> {
         self.read(&plan.sql, &plan.parameters)
     }
 
+    pub fn save_analysis_checkpoints(&self, checkpoints: &[AnalysisCheckpoint]) -> Result<(), LearningStorageError> {
+        let plan = checkpoint_plan(checkpoints).map_err(invalid_data)?;
+        let items = checkpoints.iter().map(|checkpoint| checkpoint.revision.item.clone()).collect::<Vec<_>>();
+        let source = source_revision_plan(&items).map_err(invalid_data)?;
+        self.transaction(|| {
+            self.execute(&source.sql, &source.parameters)?;
+            self.execute(&plan.sql, &plan.parameters)
+        })
+    }
+
     fn transaction(
         &self,
         operation: impl FnOnce() -> Result<(), LearningStorageError>,
@@ -111,7 +121,8 @@ impl<'a> NativeLearningRepository<'a> {
             for statement in plan {
                 self.execute(statement.sql, &statement.parameters)?;
             }
-            for item in projection::affected_items(&event) {
+            let items = projection::affected_items(&event).into_iter().collect::<Vec<_>>();
+            for item in &items {
                 let rows = self.read(
                     schema::ITEM_RECOGNITION_EVIDENCE,
                     &[
@@ -120,9 +131,13 @@ impl<'a> NativeLearningRepository<'a> {
                     ],
                 )?;
                 let values =
-                    projection::project_rows(&item, decode(rows)?, event.completed_at.utc_ms)
+                    projection::project_rows(item, decode(rows)?, event.completed_at.utc_ms)
                         .map_err(LearningStorageError::Projection)?;
                 self.execute(schema::SAVE_RECOGNITION, &values)?;
+            }
+            for batch in items.chunks(ANALYSIS_BATCH_ITEMS) {
+                let source = source_revision_plan(batch).map_err(invalid_data)?;
+                self.execute(&source.sql, &source.parameters)?;
             }
             Ok(())
         })?;

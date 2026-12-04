@@ -1,3 +1,4 @@
+pub mod analysis;
 pub mod projection;
 pub mod queries;
 pub mod schema;

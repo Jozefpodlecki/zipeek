@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
+use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MistakeAllowance {
     Strict,
     One,
@@ -17,20 +18,20 @@ impl MistakeAllowance {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AssessmentFormat {
     IndependentRecall,
     ValidatedChoice { validation_id: String },
     SupportingOnly,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SessionEvidence {
     pub session_id: String,
     pub completed: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RecognitionEvent<I = char> {
     pub attempt_id: String,
     pub character: I,
@@ -47,14 +48,14 @@ pub struct RecognitionEvent<I = char> {
     pub format: AssessmentFormat,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DailyStatus {
     InProgress,
     Qualified,
     Failed,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RecognitionState<I = char> {
     pub character: I,
     pub streak_days: usize,
@@ -85,7 +86,7 @@ pub struct RecognitionProjection<I: Ord = char> {
     pub supporting_attempts: usize,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum EvidenceError {
     InvalidAttempt,
     InvalidCalendar,

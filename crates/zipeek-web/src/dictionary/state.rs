@@ -1,14 +1,14 @@
 use js_sys::decode_uri_component;
 
 use crate::dictionary::DictionaryEntrySummary;
-use std::{collections::BTreeSet, rc::Rc};
+use std::rc::Rc;
 use yew::Reducible;
-use zipeek_core::HskLevel;
 
 use crate::dictionary::BrowsePage;
 use crate::dictionary::BrowseSearch;
 use crate::dictionary::browse_failure::BrowseFailure;
-use crate::dictionary::{BrowseEntryType, BrowseField};
+use crate::dictionary::{BrowseField, LexicalCriteria};
+use super::criteria::BrowseFilter;
 
 pub const PAGE_SIZE: u32 = 5;
 
@@ -35,24 +35,10 @@ pub struct BrowseState {
     pub word_set: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum BrowseFilter {
-    Field(BrowseField),
-    EntryType(BrowseEntryType),
-    ExpressionSubtype(String),
-    Hsk(HskLevel),
-    PartOfSpeech(String),
-    Category(String),
-}
-
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BrowseFilters {
     pub field: BrowseField,
-    pub entry_type: BrowseEntryType,
-    pub expression_subtype: Option<String>,
-    pub hsk: Option<HskLevel>,
-    pub part_of_speech: BTreeSet<String>,
-    pub categories: BTreeSet<String>,
+    pub lexical: LexicalCriteria,
 }
 
 impl BrowseFilters {
@@ -61,58 +47,21 @@ impl BrowseFilters {
         if self.field != BrowseField::All {
             selected.push(BrowseFilter::Field(self.field));
         }
-        if self.entry_type != BrowseEntryType::All {
-            selected.push(BrowseFilter::EntryType(self.entry_type));
-        }
-        if let Some(value) = &self.expression_subtype {
-            selected.push(BrowseFilter::ExpressionSubtype(value.clone()));
-        }
-        if let Some(level) = self.hsk {
-            selected.push(BrowseFilter::Hsk(level));
-        }
-        selected.extend(
-            self.part_of_speech
-                .iter()
-                .cloned()
-                .map(BrowseFilter::PartOfSpeech),
-        );
-        selected.extend(self.categories.iter().cloned().map(BrowseFilter::Category));
+        selected.extend(self.lexical.selected().into_iter().map(BrowseFilter::Lexical));
         selected
     }
 
     fn add(&mut self, filter: BrowseFilter) {
         match filter {
             BrowseFilter::Field(value) => self.field = value,
-            BrowseFilter::EntryType(value) => {
-                self.entry_type = value;
-                self.expression_subtype = None;
-            }
-            BrowseFilter::ExpressionSubtype(value) => {
-                self.entry_type = BrowseEntryType::All;
-                self.expression_subtype = Some(value);
-            }
-            BrowseFilter::Hsk(value) => self.hsk = Some(value),
-            BrowseFilter::PartOfSpeech(value) => {
-                self.part_of_speech.insert(value);
-            }
-            BrowseFilter::Category(value) => {
-                self.categories.insert(value);
-            }
+            BrowseFilter::Lexical(value) => self.lexical.add(value),
         }
     }
 
     fn remove(&mut self, filter: BrowseFilter) {
         match filter {
             BrowseFilter::Field(_) => self.field = BrowseField::All,
-            BrowseFilter::EntryType(_) => self.entry_type = BrowseEntryType::All,
-            BrowseFilter::ExpressionSubtype(_) => self.expression_subtype = None,
-            BrowseFilter::Hsk(_) => self.hsk = None,
-            BrowseFilter::PartOfSpeech(value) => {
-                self.part_of_speech.remove(&value);
-            }
-            BrowseFilter::Category(value) => {
-                self.categories.remove(&value);
-            }
+            BrowseFilter::Lexical(value) => self.lexical.remove(&value),
         }
     }
 }
@@ -177,11 +126,7 @@ impl BrowseState {
         BrowseSearch {
             text: self.query_text.clone(),
             field: self.filters.field,
-            entry_type: self.filters.entry_type,
-            expression_subtype: self.filters.expression_subtype.clone(),
-            hsk: self.filters.hsk,
-            part_of_speech: self.filters.part_of_speech.iter().cloned().collect(),
-            categories: self.filters.categories.iter().cloned().collect(),
+            lexical: self.filters.lexical.clone(),
             word_set: None,
             saved_word_ids: None,
             offset: match mode {
