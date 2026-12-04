@@ -9,6 +9,7 @@ mod listening_choice;
 mod listening_session;
 mod local_quiz_session;
 pub mod local_session;
+mod preparation;
 mod sentence_builder;
 mod sentence_presentation;
 mod sentence_transformation;

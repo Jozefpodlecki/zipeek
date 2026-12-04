@@ -11,6 +11,7 @@ pub enum LoadState {
     Loading,
     Failed(String),
     Ready(Rc<SectionPayload>),
+    Refreshing(Rc<SectionPayload>),
 }
 
 #[hook]
@@ -24,7 +25,7 @@ pub fn use_statistics(query: DashboardState, revision: u64, phase: Option<TaskPh
             (query.clone(), revision, phase),
             move |(query, revision, phase)| {
                 let active = Rc::new(Cell::new(true));
-                snapshot.set(None);
+
                 if !matches!(phase, Some(TaskPhase::Running | TaskPhase::Stopping)) {
                     let (query, revision, phase) = (query.clone(), *revision, *phase);
                     let pending = active.clone();
@@ -49,6 +50,11 @@ pub fn use_statistics(query: DashboardState, revision: u64, phase: Option<TaskPh
         {
             state.clone()
         }
+        Some((loaded_query, _, _, LoadState::Ready(data))) if !matches!(phase, Some(TaskPhase::Running | TaskPhase::Stopping)) && {
+            let mut previous = loaded_query.clone();
+            previous.revision = query.revision;
+            previous == query
+        } => LoadState::Refreshing(data.clone()),
         _ => LoadState::Loading,
     }
 }

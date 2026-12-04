@@ -8,5 +8,7 @@ mod state;
 mod tile;
 mod utils;
 
-pub use session::{LocalQuizSession, LocalQuizSessionProps};
+pub use session::LocalQuizSession;
 pub use state::LocalQuizMode;
+
+pub use round::QuizRequest;

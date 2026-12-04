@@ -8,7 +8,7 @@ The loading shell, database error recovery screen, route content, cards, header 
 
 ## Latin UI typography and text hierarchy
 
-Inter is the preferred font for non-Chinese application text. The frontend requests it through the existing Google Fonts stylesheet and falls back to Segoe UI and system UI when offline. The chosen Hanzi typeface remains controlled by `--hanzi-font` and `[lang^="zh"]`; switching the application font must not override that preference. Local font bundling is not part of this checkpoint.
+Inter is the preferred font for non-Chinese application text. The frontend uses a locally prepared Inter Variable font with Segoe UI and system UI fallbacks. The chosen Hanzi typeface remains controlled by `--hanzi-font` and `[lang^="zh"]`; switching the application font must not override that preference. The welcome headline uses Cormorant Garamond and decorative Hanzi use Ma Shan Zheng independently of the learner’s selected Hanzi typeface. The CLI prepares the pinned font packages under `static/vendor/fonts/`; startup does not request Google Fonts.
 
 Use semantic primary (`--text`), secondary (`--text-secondary`) and tertiary (`--text-tertiary`) text roles, with secondary copy sufficiently prominent on translucent cards in light and dark appearances. Tertiary text is for nonessential metadata, not normal exercise instructions or error content. The active palette continues to own accent and selection colors. Measure contrast against the final composited surfaces for all six presets, including background imagery. Keep selected and disabled states distinguishable by more than color alone.
 

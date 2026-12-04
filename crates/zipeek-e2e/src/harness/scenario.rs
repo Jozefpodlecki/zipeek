@@ -349,6 +349,7 @@ impl ScenarioContext {
             )
             .await?;
         self.enter_application().await?;
+        self.wait_for_database().await?;
         let mode = driver
             .execute(SCENARIO_WAIT_FOR_DATABASE_03, vec![])
             .await?
@@ -356,7 +357,6 @@ impl ScenarioContext {
         if mode.as_deref() != Some("silent") {
             return Err(format!("Firefox E2E speech fixture failed; mode: {mode:?}").into());
         }
-        self.wait_for_database().await?;
         self.configure_ai_fixture("success").await?;
         Ok(())
     }
@@ -401,6 +401,7 @@ impl ScenarioContext {
             .await?;
         first_navigation?;
         self.enter_application().await?;
+        self.wait_for_database().await?;
         let mode = driver
             .execute(SCENARIO_WAIT_FOR_DATABASE_03, vec![])
             .await?
@@ -408,7 +409,6 @@ impl ScenarioContext {
         if mode.as_deref() != Some("silent") {
             return Err(format!("E2E speech activation failed; resolved mode: {mode:?}").into());
         }
-        self.wait_for_database().await?;
         self.configure_ai_fixture("success").await?;
         Ok(())
     }

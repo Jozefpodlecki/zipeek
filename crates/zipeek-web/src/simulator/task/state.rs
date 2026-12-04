@@ -56,6 +56,12 @@ pub struct RunMilestone {
     pub detail: String,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StageTiming {
+    pub stage: SimulatorStage,
+    pub elapsed_ms: u64,
+}
+
 #[derive(Clone, PartialEq)]
 pub struct SimulatorTaskState {
     pub phase: TaskPhase,
@@ -69,6 +75,9 @@ pub struct SimulatorTaskState {
     pub storage_phase: StoragePhase,
     pub stage: SimulatorStage,
     pub milestones: Vec<RunMilestone>,
+    pub timings: Vec<StageTiming>,
+    pub elapsed_ms: u64,
+    last_sample_ms: u64,
 }
 
 impl Default for SimulatorTaskState {
@@ -85,11 +94,25 @@ impl Default for SimulatorTaskState {
             storage_phase: StoragePhase::Untouched,
             stage: SimulatorStage::Ready,
             milestones: Vec::new(),
+            timings: Vec::new(),
+            elapsed_ms: 0,
+            last_sample_ms: 0,
         }
     }
 }
 
 impl SimulatorTaskState {
+    fn sample(&mut self, now_ms: u64) {
+        let delta = now_ms.saturating_sub(self.last_sample_ms);
+        self.last_sample_ms = now_ms;
+        self.elapsed_ms = self.elapsed_ms.saturating_add(delta);
+        if let Some(timing) = self.timings.last_mut().filter(|timing| timing.stage == self.stage) {
+            timing.elapsed_ms = timing.elapsed_ms.saturating_add(delta);
+        } else {
+            self.timings.push(StageTiming { stage: self.stage, elapsed_ms: delta });
+        }
+    }
+
     pub const fn running(&self) -> bool {
         matches!(self.phase, TaskPhase::Running | TaskPhase::Stopping)
     }
@@ -143,11 +166,12 @@ impl SimulatorTaskState {
 }
 
 pub enum TaskAction {
-    Begin(ScenarioConfiguration, DateTime<Utc>),
+    Begin(ScenarioConfiguration, DateTime<Utc>, u64),
     Progress {
         progress: usize,
         stage: SimulatorStage,
         detail: String,
+        now_ms: u64,
     },
     Generated {
         scenario: Rc<Scenario>,
@@ -159,6 +183,7 @@ pub enum TaskAction {
     Finish {
         error: Option<SimulatorFailure>,
         cancelled: bool,
+        now_ms: u64,
     },
 }
 
@@ -167,7 +192,7 @@ impl Reducible for SimulatorTaskState {
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         let mut next = (*self).clone();
         match action {
-            TaskAction::Begin(configuration, end_at) => {
+            TaskAction::Begin(configuration, end_at, now_ms) => {
                 if self.running() {
                     return self;
                 }
@@ -176,6 +201,7 @@ impl Reducible for SimulatorTaskState {
                     stage: SimulatorStage::Preflight,
                     configuration: Some(configuration),
                     end_at: Some(end_at),
+                    last_sample_ms: now_ms,
                     ..Self::default()
                 };
             }
@@ -183,10 +209,12 @@ impl Reducible for SimulatorTaskState {
                 progress,
                 stage,
                 detail,
+                now_ms,
             } => {
                 if !self.running() {
                     return self;
                 }
+                next.sample(now_ms);
                 next.progress = progress.clamp(self.progress, 100);
                 if next.milestones.last().is_none_or(|last| {
                     last.stage != stage || last.progress / 10 != next.progress / 10
@@ -227,10 +255,11 @@ impl Reducible for SimulatorTaskState {
                 }
                 next.phase = TaskPhase::Stopping;
             }
-            TaskAction::Finish { error, cancelled } => {
+            TaskAction::Finish { error, cancelled, now_ms } => {
                 if !self.running() {
                     return self;
                 }
+                next.sample(now_ms);
                 if cancelled || self.phase == TaskPhase::Stopping {
                     next.phase = TaskPhase::Stopped;
                 } else if error.is_some() {

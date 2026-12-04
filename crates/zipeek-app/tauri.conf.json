@@ -21,7 +21,7 @@
       "script": ".\\target\\release\\zipeek-cli.exe desktop-frontend --release",
       "cwd": "../.."
     },
-    "devUrl": "http://localhost:1421/",
+    "devUrl": "https://localhost:1421/",
     "frontendDist": "../zipeek-web/dist-desktop"
   },
   "app": {

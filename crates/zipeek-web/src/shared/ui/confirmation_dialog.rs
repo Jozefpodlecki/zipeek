@@ -13,11 +13,20 @@ enum Decision {
     Confirm,
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum ConfirmationActionPresentation {
+    #[default]
+    Labelled,
+    Icons,
+}
+
 #[derive(Properties, PartialEq)]
 pub struct ConfirmationDialogProps {
     pub title: AttrValue,
     pub description: AttrValue,
     pub confirm_label: AttrValue,
+    #[prop_or_default]
+    pub action_presentation: ConfirmationActionPresentation,
     pub on_cancel: Callback<()>,
     pub on_confirm: Callback<()>,
     #[prop_or_default]
@@ -152,6 +161,17 @@ pub fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
     };
     let on_cancel = request.reform(|_: MouseEvent| Decision::Cancel);
     let on_confirm = request.reform(|_: MouseEvent| Decision::Confirm);
+    let icon_actions = props.action_presentation == ConfirmationActionPresentation::Icons;
+    let cancel_class = if icon_actions {
+        "inline-flex size-10 items-center justify-center rounded-lg border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+    } else {
+        "min-h-9 rounded-lg border border-line px-4 text-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+    };
+    let confirm_class = if icon_actions {
+        "inline-flex size-10 items-center justify-center rounded-lg bg-red-700 text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+    } else {
+        "inline-flex min-h-9 items-center gap-2 rounded-lg bg-brand-action px-4 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+    };
     let surface = html! {
         <div class="fixed inset-0 z-[200] grid place-items-center overflow-y-auto bg-black/65 p-4" role="presentation">
             <div ref={motion} data-stage-motion="" class="w-full max-w-md">
@@ -159,8 +179,13 @@ pub fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
                         <div class="flex items-center gap-3"><Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="22px" height="22px"/><h2 class="text-lg font-semibold">{props.title.clone()}</h2></div>
                         <p id="confirmation-dialog-description" class="text-sm leading-relaxed text-muted">{props.description.clone()}</p>
                         <div class="flex justify-end gap-2 border-t border-line pt-4">
-                            <button ref={cancel} type="button" data-cancel-action={props.cancel_test_id.clone().unwrap_or_else(|| AttrValue::from("confirmation"))} onclick={on_cancel} disabled={props.busy || closing} class="min-h-9 rounded-lg border border-line px-4 text-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">{"Cancel"}</button>
-                            <button ref={confirm} type="button" onclick={on_confirm} disabled={props.busy || closing} data-confirm-action={props.confirm_test_id.clone()} class="inline-flex min-h-9 items-center gap-2 rounded-lg bg-brand-action px-4 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"><Icon data={IconData::LUCIDE_TRASH_2} width="16px" height="16px"/>{if props.busy { AttrValue::from("Working...") } else { props.confirm_label.clone() }}</button>
+                            <button ref={cancel} type="button" data-cancel-action={props.cancel_test_id.clone().unwrap_or_else(|| AttrValue::from("confirmation"))} onclick={on_cancel} disabled={props.busy || closing} class={cancel_class} title="Cancel" aria-label="Cancel">
+                                if icon_actions { <Icon data={IconData::LUCIDE_X} width="19px" height="19px"/> } else { {"Cancel"} }
+                            </button>
+                            <button ref={confirm} type="button" onclick={on_confirm} disabled={props.busy || closing} data-confirm-action={props.confirm_test_id.clone()} class={confirm_class} title={props.confirm_label.clone()} aria-label={props.confirm_label.clone()}>
+                                <Icon data={IconData::LUCIDE_TRASH_2} width="19px" height="19px"/>
+                                if !icon_actions { {if props.busy { AttrValue::from("Working...") } else { props.confirm_label.clone() }} }
+                            </button>
                         </div>
                     </section>
             </div>

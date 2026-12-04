@@ -51,10 +51,12 @@ pub fn app_shell(props: &AppShellProps) -> Html {
                 "{} · Zipeek",
                 route.as_ref().map_or("Page not found", Route::title)
             ));
-            if let Some(element) = content.cast::<HtmlElement>()
-                && let Err(error) = element.focus()
-            {
-                log::warn!("Could not focus route content: {error:?}");
+            if let Some(element) = content.cast::<HtmlElement>() {
+                let options = web_sys::FocusOptions::new();
+                options.set_prevent_scroll(true);
+                if let Err(error) = element.focus_with_options(&options) {
+                    log::warn!("Could not focus route content: {error:?}");
+                }
             }
         });
     }

@@ -44,11 +44,13 @@ impl Asset {
 }
 
 mod fingerprint;
+mod fonts;
 mod inputs;
 mod install;
 mod prepare;
 
 pub use fingerprint::{verify, verify_all};
+pub use fonts::{prepare as prepare_fonts, verify as verify_fonts};
 pub use install::install;
 pub use prepare::{prepare, prepare_all};
 

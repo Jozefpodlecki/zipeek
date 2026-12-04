@@ -17,18 +17,53 @@ pub enum DashboardTab {
 }
 
 impl DashboardTab {
-    pub const ALL: [Self; 10] = [
-        Self::Overview,
-        Self::Activity,
-        Self::Vocabulary,
-        Self::Characters,
-        Self::Grammar,
-        Self::Skills,
-        Self::Games,
-        Self::Review,
-        Self::History,
-        Self::Insights,
-    ];
+    pub const PRIMARY: [Self; 5] = [Self::Overview, Self::Vocabulary, Self::Skills, Self::Review, Self::History];
+
+    pub const fn group(self) -> Self {
+        match self {
+            Self::Overview | Self::Activity | Self::Insights => Self::Overview,
+            Self::Vocabulary | Self::Characters => Self::Vocabulary,
+            Self::Skills | Self::Grammar | Self::Games => Self::Skills,
+            Self::Review => Self::Review,
+            Self::History => Self::History,
+        }
+    }
+
+    pub const fn group_label(self) -> &'static str {
+        match self.group() {
+            Self::Vocabulary => "Recognition",
+            group => group.label(),
+        }
+    }
+
+    pub fn secondary(self) -> &'static [Self] {
+        match self.group() {
+            Self::Overview => &[Self::Overview, Self::Activity, Self::Insights],
+            Self::Vocabulary => &[Self::Vocabulary, Self::Characters],
+            Self::Skills => &[Self::Skills, Self::Grammar, Self::Games],
+            _ => &[],
+        }
+    }
+
+    pub const fn icon(self) -> yew_icons::IconData {
+        use yew_icons::IconData;
+        match self.group() {
+            Self::Overview => IconData::LUCIDE_LAYOUT_GRID,
+            Self::Vocabulary => IconData::LUCIDE_BOOK_OPEN,
+            Self::Skills => IconData::LUCIDE_ACTIVITY,
+            Self::Review => IconData::LUCIDE_REFRESH_CW,
+            Self::History => IconData::LUCIDE_HISTORY,
+            _ => IconData::LUCIDE_LIST,
+        }
+    }
+
+    pub const fn secondary_label(self) -> &'static str {
+        match self {
+            Self::Overview => "Summary",
+            Self::Skills => "Performance",
+            _ => self.label(),
+        }
+    }
 
     pub const fn label(self) -> &'static str {
         match self {

@@ -79,7 +79,11 @@ fn rejected(message: &str) -> JsValue {
 fn valid_origin(origin: &str) -> bool {
     matches!(
         origin,
-        "http://localhost:1420" | "http://localhost.:1420" | "http://127.0.0.1:1420"
+        "http://localhost:1420"
+            | "http://localhost.:1420"
+            | "http://127.0.0.1:1420"
+            | "https://localhost:1420"
+            | "https://127.0.0.1:1420"
     )
 }
 
@@ -902,7 +906,7 @@ mod tests {
         assert!(!valid_origin("http://localhost..:1420"));
         assert!(!valid_origin("http://localhost.:1420.evil.test"));
         assert!(!valid_origin("http://localhost.:1420@evil.test"));
-        assert!(!valid_origin("https://localhost:1420"));
+        assert!(valid_origin("https://localhost:1420"));
         assert!(!valid_origin("http://localhost:1420.evil.test"));
     }
 }

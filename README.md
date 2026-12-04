@@ -20,17 +20,20 @@ The dictionary is read-only. Personal learning data is managed separately.
 
 ## Getting started
 
-Install [Rustup](https://rustup.rs/), [Node.js](https://nodejs.org/), [cargo-make](https://github.com/sagiegurari/cargo-make), [Trunk](https://trunkrs.dev/), Git and a 7-Zip command-line extractor. The repository selects its Rust toolchain and WASM target through `rust-toolchain.toml`. Native database tasks require DuckDB v2.0.0; see the [database guide](docs/dictionary-data/schema/regeneration.md). On Windows, `cargo make prepare-native-duckdb` prepares the pinned libraries under `target/native/duckdb/` and Cargo Make sets `DUCKDB_LIB_DIR`. The general CLI does not need them.
+Install [Rustup](https://rustup.rs/), [Node.js](https://nodejs.org/), [cargo-make](https://github.com/sagiegurari/cargo-make), [Trunk](https://trunkrs.dev/), Git and a 7-Zip command-line extractor. The repository selects its Rust toolchain and WASM target through `rust-toolchain.toml`. Native database tasks require DuckDB v2.0.0; see the [database guide](docs/dictionary-data/schema/regeneration.md). On Windows, `cargo make prepare-native-duckdb` prepares the pinned libraries under `target/native/duckdb/` and native builds use the `DUCKDB_LIB_DIR` supplied by your environment. The general CLI does not need them.
 
 ```powershell
 git clone https://github.com/Jozefpodlecki/zipeek.git
 cd zipeek
 cargo run --release -p zipeek-data-compiler -- compile target/dictionary-wip.pb --wip
 cargo make install
+cargo make trust-certificates
 cargo make web-dev
 ```
 
-Open <http://localhost:1420>. The first installation prepares vendor assets, generates the dictionary, builds the pedagogy worker and prepares local geography and documentation assets. It requires network access and may download substantial source data. WIP dictionary coverage is incomplete; local geography and some lexical sources have unresolved redistribution rights.
+Open <https://localhost:1420>. The first installation prepares vendor assets, generates the dictionary, builds the pedagogy worker and prepares local geography and documentation assets. It requires network access and may download substantial source data. WIP dictionary coverage is incomplete; local geography and some lexical sources have unresolved redistribution rights.
+
+On Windows, `cargo make trust-certificates` explicitly installs the local development CA in the current user’s trusted roots. `web-dev` and `desktop-dev` prepare and renew the localhost certificate without modifying trust. No mkcert installation is needed. See [local HTTPS development](docs/build-deployment/ci.md#local-https-development) for private key storage, renewal, removal and origin isolation. Other platforms can prepare certificates with the CLI and trust the printed CA using their platform certificate store.
 
 For optional recorded Mandarin pronunciation, run `cargo make audio-install` once after setup. This acquires and packs the two upstream MP3 collections, then installs `audio.data`, `audio-lookup.json` and the source notice under the web static assets. The first acquisition records the resolved Git revision in `target/audio-cmn/revision.txt`; subsequent runs reuse the cached revision and blobs. Without these assets, the application retains speech synthesis. See [recorded audio assets](docs/architecture/modules/web-assets.md#recorded-mandarin-audio) for the local-only WIP status and licence constraints.
 
@@ -40,7 +43,10 @@ For desktop development, after the initial setup and installation, run `cargo ma
 
 | Command | Purpose |
 | --- | --- |
-| `cargo make web-dev` | Generate the browser entry and run Trunk. |
+| `cargo make web-dev` | Prepare the localhost TLS certificate, generate the browser entry and run Trunk over HTTPS. |
+| `cargo make prepare-certificates` | Generate or reuse development certificates without changing trust. |
+| `cargo make trust-certificates` | Explicitly trust the local CA for the current Windows user. |
+| `cargo make remove-certificate-trust` | Remove the exact local CA from the current Windows user’s trusted roots. |
 | `cargo make desktop-dev` | Run the Tauri desktop development workflow. |
 | `cargo make web-frontend` | Render `index.web.html` from the template and installed dictionary manifest. |
 | `cargo make db-full` | Generate, compress and install the compiled dictionary. |

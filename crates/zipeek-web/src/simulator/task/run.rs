@@ -15,7 +15,8 @@ use crate::simulator::engine::Scenario;
 use crate::simulator::engine::ScenarioBuilder;
 use crate::simulator::engine::ScenarioConfiguration;
 use crate::simulator::engine::SimulatorCatalogue;
-use crate::simulator::engine::persist_event;
+use crate::simulator::engine::{prepare_event, EventPersistenceError};
+use zipeek_db::learning::simulation::IMPORT_BATCH_EVENTS;
 use crate::statistics::LearningHistoryRepository;
 
 use super::{
@@ -162,41 +163,47 @@ async fn record(
     let mut audit = RecordingAudit::default();
     let sets = encode_study_sets(seed, &scenario.earliest, catalogue)
         .map_err(SimulatorTaskError::EncodeStudySets)?;
-    for set in sets {
+    for batch in sets.chunks(IMPORT_BATCH_EVENTS) {
         cancellation.ensure_not_cancelled()?;
-        LearningHistoryRepository::new(database.clone())
-            .commit(&set.session_id, &set.evidence)
-            .await
-            .map_err(|source| SimulatorTaskError::SaveStudySet {
-                id: set.session_id,
-                source,
-            })?;
-        audit.study_set_records += 1;
+        database.import_simulation_batch(batch.to_vec()).await.map_err(|source| SimulatorTaskError::SaveStudySet {
+            id: batch[0].session_id.clone(),
+            source: source.into(),
+        })?;
+        audit.study_set_records += batch.len();
         controller.recorded(audit);
         yield_to_browser().await;
     }
+    let mut rows = Vec::with_capacity(IMPORT_BATCH_EVENTS);
+    let mut pending_audit = audit;
+    let mut completed = 0;
     for event in scenario.events() {
         cancellation.ensure_not_cancelled()?;
-        let completed = event.sequence.index() + 1;
-        let outcome = match persist_event(database, seed, event, catalogue, cancellation).await {
-            Ok(outcome) => outcome,
-            Err(error) => {
-                controller.recorded(audit);
-                return Err(error.into());
-            }
-        };
-        audit.observe(outcome);
-        let percentage = GENERATION_PROGRESS + completed * RECORDING_PROGRESS / total_events;
-        if percentage != reported {
-            reported = percentage;
+        completed = event.sequence.index() + 1;
+        let (event_rows, outcome) = prepare_event(seed, event, catalogue)?;
+        rows.extend(event_rows);
+        pending_audit.observe(outcome);
+        if rows.len() >= IMPORT_BATCH_EVENTS || completed == total_events {
+            database.import_simulation_batch(std::mem::take(&mut rows)).await.map_err(|source| EventPersistenceError::Storage {
+                sequence: completed,
+                source: source.into(),
+            })?;
+            audit = pending_audit;
             controller.recorded(audit);
-            controller.publish(
-                percentage,
-                SimulatorStage::Recording,
-                format!("{completed} of {total_events} events"),
-            );
+            let percentage = GENERATION_PROGRESS + completed * RECORDING_PROGRESS / total_events;
+            if percentage != reported {
+                reported = percentage;
+                controller.publish(percentage, SimulatorStage::Recording, format!("{completed} of {total_events} events"));
+            }
+            yield_to_browser().await;
         }
-        yield_to_browser().await;
+    }
+    if !rows.is_empty() {
+        cancellation.ensure_not_cancelled()?;
+        database.import_simulation_batch(rows).await.map_err(|source| EventPersistenceError::Storage {
+            sequence: completed,
+            source: source.into(),
+        })?;
+        audit = pending_audit;
     }
     controller.recorded(audit);
     if audit.practice_records == 0 {

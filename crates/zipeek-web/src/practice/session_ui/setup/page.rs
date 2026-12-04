@@ -305,7 +305,7 @@ pub fn practice_setup() -> Html {
         },
     };
 
-    if session_creation_blocked {
+    if session_creation_blocked && !*launching {
         return html! {
             <RecoveryController
                 inventory={session_inventory.result.clone()}

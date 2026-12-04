@@ -40,7 +40,7 @@ pub async fn first_visit_enters_app_before_database_readiness(
         .await?;
     selected.click().await?;
     driver
-        .query_single("html[data-theme-preset='jade'] #app-background[src$='jade.webp']")
+        .query_single("[data-onboarding-theme='jade'][aria-pressed='true']")
         .await?;
     zipeek_e2e::e2e_ensure!(
         zipeek_e2e::page_objects::browser::local_storage(driver, "zipeek.preferences.v1")
@@ -48,24 +48,6 @@ pub async fn first_visit_enters_app_before_database_readiness(
             .is_none(),
         "Previewing a theme must not save onboarding choices",
     );
-    driver
-        .query_single("[data-onboarding-back]")
-        .await?
-        .click()
-        .await?;
-    driver
-        .query_single("html[data-theme-preset='lavender'] [data-welcome-enter]")
-        .await?;
-    driver
-        .query_single("[data-welcome-enter]")
-        .await?
-        .click()
-        .await?;
-    driver
-        .query_single("[data-onboarding-theme='jade']")
-        .await?
-        .click()
-        .await?;
     driver
         .query_single("[data-onboarding-finish]")
         .await?

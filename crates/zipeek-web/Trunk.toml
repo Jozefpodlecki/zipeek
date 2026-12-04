@@ -4,9 +4,19 @@ html_output = "index.html"
 locked = true
 
 [serve]
+addresses = ["127.0.0.1"]
 port = 1420
 open = false
-headers = { "Content-Security-Policy" = "worker-src 'self' blob:;" }
+tls_key_path = "../../target/certificates/localhost-key.pem"
+tls_cert_path = "../../target/certificates/localhost.pem"
+
+[serve.headers]
+"Content-Security-Policy" = "worker-src 'self' blob:;"
+"Cross-Origin-Opener-Policy" = "same-origin"
+"Cross-Origin-Embedder-Policy" = "require-corp"
+"X-Content-Type-Options" = "nosniff"
+"Referrer-Policy" = "no-referrer"
+"X-Frame-Options" = "DENY"
 
 [tools]
 wasm_bindgen = "0.2.130"

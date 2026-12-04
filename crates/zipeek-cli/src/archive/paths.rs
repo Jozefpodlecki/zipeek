@@ -31,6 +31,7 @@ fn excluded_review_directory(root: &Path, path: &Path) -> Result<bool> {
         || relative == Path::new("external/cjk-decomp")
         || relative == Path::new("models")
         || relative == Path::new("crates/zipeek-app/binaries")
+        || relative == Path::new("crates/zipeek-web/certs")
         || protected_generated_asset(relative))
 }
 

@@ -29,3 +29,11 @@ zipeek-docs = { path = "../zipeek-docs" }
 
 reqwest.workspace = true
 tar = "0.4.46"
+
+rcgen = { version = "=0.14.10", features = ["x509-parser"] }
+x509-parser = { version = "=0.18.1", features = ["verify"] }
+time = "0.3.55"
+
+[target.'cfg(windows)'.dependencies.windows-sys]
+version = "0.101.0"
+features = ["Win32_Foundation", "Win32_Security_Cryptography"]

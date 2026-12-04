@@ -1,3 +1,5 @@
+mod target;
+pub use target::{LearningTargetProvider, LearningTargetContext, TargetSelector, TargetState};
 mod analysis;
 mod charts;
 mod dashboard;

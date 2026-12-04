@@ -69,7 +69,10 @@ impl From<Config> for ImageServerOptions {
 }
 
 fn is_loopback_origin(origin: &str) -> bool {
-    let Some(authority) = origin.strip_prefix("http://") else {
+    let Some(authority) = origin
+        .strip_prefix("http://")
+        .or_else(|| origin.strip_prefix("https://"))
+    else {
         return false;
     };
     let Some((host, port)) = authority.rsplit_once(':') else {
@@ -103,7 +106,7 @@ impl ImageServer {
         for origin in &options.allowed_origins {
             if !is_loopback_origin(origin) {
                 return Err(
-                    format!("Image server CORS origin must be loopback HTTP: {origin}").into(),
+                    format!("Image server CORS origin must be loopback HTTP(S): {origin}").into(),
                 );
             }
         }
@@ -192,19 +195,21 @@ mod tests {
             "http://localhost:1420",
             "http://localhost.:1420",
             "http://127.0.0.1:1420",
+            "https://localhost:1420",
+            "https://127.0.0.1:1420",
         ] {
             assert!(is_default_dev_origin(origin));
         }
         for origin in [
             "http://remote:1420",
-            "https://localhost:1420",
+            "https://localhost:1422",
             "http://localhost.:1421",
             "http://localhost:1420@remote",
         ] {
             assert!(!is_default_dev_origin(origin));
         }
         for origin in [
-            "https://localhost:1420",
+            "https://remote:1420",
             "http://remote:1420",
             "http://127.0.0.1:1420/path",
             "http://localhost:0",

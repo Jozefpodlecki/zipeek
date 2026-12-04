@@ -4,7 +4,7 @@ use crate::platform::database::queries::DbError;
 
 use super::HanziRepository;
 
-const AMBIENT_POOL_LIMIT: u32 = 96;
+const AMBIENT_POOL_LIMIT: u32 = 256;
 
 #[derive(Deserialize)]
 struct CharacterRow {

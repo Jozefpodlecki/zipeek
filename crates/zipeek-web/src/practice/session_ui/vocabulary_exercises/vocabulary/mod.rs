@@ -1,9 +1,10 @@
+mod selection;
+pub use selection::{VocabularySelection, VocabularySelectionError};
 use std::collections::{BTreeSet, HashMap};
 
 use zipeek_core::{Word, WordId};
 
 use crate::practice::PracticeRepository;
-use crate::practice::filter_source as practice_filter_source;
 
 pub fn meaning(word: &Word) -> Option<&str> {
     word.english
@@ -67,23 +68,9 @@ pub async fn load_words(
     query: &HashMap<String, String>,
     unique_meanings: bool,
 ) -> Result<Vec<Word>, String> {
-    if query.contains_key("set_ids") && query.contains_key("source") {
-        return Err("Select one vocabulary source".to_owned());
-    }
-    let words = if let Some(raw) = query.get("set_ids") {
-        let ids = parse_word_ids(raw)?;
-        word_queries
-            .practice_eligible_words_by_ids(&ids)
-            .await
-            .map_err(|error| error.to_string())?
-    } else if let Some(source) = query.get("source") {
-        let filters = practice_filter_source::decode(source)?;
-        word_queries
-            .practice_eligible_words_for_filters(&filters, 128)
-            .await
-            .map_err(|error| error.to_string())?
-    } else {
-        return Err("Choose a vocabulary source in Practice setup".to_owned());
-    };
-    Ok(distinct_eligible_words(words, unique_meanings))
+    VocabularySelection::from_query(query)
+        .map_err(|error| error.to_string())?
+        .load(word_queries, unique_meanings)
+        .await
+        .map_err(|error| error.to_string())
 }

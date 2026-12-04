@@ -17,6 +17,7 @@ fn active(current: Option<&Route>, destination: &Route) -> bool {
                 Route::Courses
                     | Route::GrammarCourse
                     | Route::VocabularyCourse
+                    | Route::CharactersCourse
                     | Route::PinyinCourse
                     | Route::CourseLesson { .. }
                     | Route::GrammarLesson { .. }
@@ -33,84 +34,129 @@ fn active(current: Option<&Route>, destination: &Route) -> bool {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum DrawerDestination {
+    Home,
+    Profile,
+    Stats,
+    PracticeSetup,
+    Courses,
+    Browse,
+    WriteHanzi,
+    RecognizeHanzi,
+    Sentences,
+    Games,
+    Record,
+    Discover,
+    Settings,
+    Docs,
+}
+
 pub struct NavigationItemConfig {
+    pub destination: DrawerDestination,
     pub route: Route,
     pub label: &'static str,
     pub icon: IconData,
 }
 
-pub const NAVIGATION_ITEMS: [NavigationItemConfig; 14] = [
+const NAVIGATION_ITEMS: [NavigationItemConfig; 14] = [
     NavigationItemConfig {
+        destination: DrawerDestination::Home,
         route: Route::Home,
         label: "Home",
         icon: IconData::LUCIDE_HOME,
     },
     NavigationItemConfig {
-        route: Route::PracticeSetup,
-        label: "Practice",
-        icon: IconData::LUCIDE_REFRESH_CW,
-    },
-    NavigationItemConfig {
-        route: Route::Courses,
-        label: "Courses",
-        icon: IconData::LUCIDE_GRADUATION_CAP,
-    },
-    NavigationItemConfig {
-        route: Route::Browse,
-        label: "Browse",
-        icon: IconData::LUCIDE_BOOK_OPEN,
-    },
-    NavigationItemConfig {
-        route: Route::Stats,
-        label: "Stats",
-        icon: IconData::LUCIDE_LAYOUT_GRID,
-    },
-    NavigationItemConfig {
+        destination: DrawerDestination::Profile,
         route: Route::Profile,
         label: "Profile",
         icon: IconData::LUCIDE_USER,
     },
     NavigationItemConfig {
+        destination: DrawerDestination::Stats,
+        route: Route::Stats,
+        label: "Stats",
+        icon: IconData::LUCIDE_LAYOUT_GRID,
+    },
+    NavigationItemConfig {
+        destination: DrawerDestination::PracticeSetup,
+        route: Route::PracticeSetup,
+        label: "Practice",
+        icon: IconData::LUCIDE_REFRESH_CW,
+    },
+    NavigationItemConfig {
+        destination: DrawerDestination::Courses,
+        route: Route::Courses,
+        label: "Courses",
+        icon: IconData::LUCIDE_GRADUATION_CAP,
+    },
+    NavigationItemConfig {
+        destination: DrawerDestination::Browse,
+        route: Route::Browse,
+        label: "Browse",
+        icon: IconData::LUCIDE_BOOK_OPEN,
+    },
+    NavigationItemConfig {
+        destination: DrawerDestination::WriteHanzi,
         route: Route::WriteHanzi,
         label: "Write Hanzi",
         icon: IconData::LUCIDE_FILE_TEXT,
     },
     NavigationItemConfig {
+        destination: DrawerDestination::RecognizeHanzi,
         route: Route::RecognizeHanzi,
         label: "Recognize Hanzi",
         icon: IconData::LUCIDE_SCAN_LINE,
     },
     NavigationItemConfig {
+        destination: DrawerDestination::Sentences,
         route: Route::Sentences,
         label: "Sentences",
         icon: IconData::LUCIDE_FILE_TEXT,
     },
     NavigationItemConfig {
+        destination: DrawerDestination::Games,
         route: Route::Games,
         label: "Games",
         icon: IconData::LUCIDE_GAMEPAD,
     },
     NavigationItemConfig {
+        destination: DrawerDestination::Record,
         route: Route::Record,
         label: "Record",
         icon: IconData::LUCIDE_MIC,
     },
     NavigationItemConfig {
+        destination: DrawerDestination::Discover,
         route: Route::Discover,
         label: "Discover",
         icon: IconData::LUCIDE_SHUFFLE,
     },
     NavigationItemConfig {
+        destination: DrawerDestination::Settings,
         route: Route::Settings,
         label: "Settings",
         icon: IconData::LUCIDE_SETTINGS,
     },
     NavigationItemConfig {
+        destination: DrawerDestination::Docs,
         route: Route::Docs,
         label: "Docs",
         icon: IconData::LUCIDE_INFO,
     },
 ];
+
+pub fn ordered_drawer_items(order: &[DrawerDestination]) -> Vec<NavigationItemConfig> {
+    let mut remaining: Vec<_> = NAVIGATION_ITEMS.into_iter().collect();
+    let mut items = Vec::with_capacity(remaining.len());
+    for destination in order {
+        if let Some(index) = remaining.iter().position(|item| item.destination == *destination) {
+            items.push(remaining.remove(index));
+        }
+    }
+    items.extend(remaining);
+    items
+}
 
 #[derive(Properties, PartialEq)]
 pub struct NavigationItemProps {
@@ -139,18 +185,19 @@ fn navigation_item(props: &NavigationItemProps) -> Html {
         "min-h-10",
         "flex-1",
         "items-center",
-        "justify-center",
+        "justify-start",
+        "gap-3",
         "rounded-[.65rem]",
         "px-[.6rem]",
-        "py-[.6rem]",
+        "py-1.5",
         "text-[.8rem]",
         "font-semibold",
         "no-underline",
         "transition-colors",
         "duration-150",
         "motion-reduce:transition-none",
-        "md:min-h-12",
-        "md:py-[.8rem]",
+        "md:min-h-10",
+        "md:py-1.5",
         "md:text-sm",
         if selected {
             "bg-brand-action text-white shadow-sm"
@@ -205,15 +252,15 @@ pub fn navigation(props: &NavigationProps) -> Html {
     let cap_notifications = use_notification_bus();
     let cap_preferences = use_preferences_service();
     let preferences = cap_preferences.clone();
-    let hidden = use_state(move || preferences.read().hidden_drawer_items);
+    let settings = use_state(move || preferences.read());
     {
         let preferences = cap_preferences.clone();
         let notifications = cap_notifications.navigation.clone();
-        let hidden = hidden.clone();
+        let settings = settings.clone();
         use_effect_with((), move |_| {
             let reload = {
-                let hidden = hidden.clone();
-                move || hidden.set(preferences.read().hidden_drawer_items)
+                let settings = settings.clone();
+                move || settings.set(preferences.read())
             };
             let subscription = notifications.subscribe(reload);
             move || drop(subscription)
@@ -233,7 +280,7 @@ pub fn navigation(props: &NavigationProps) -> Html {
             <a
                 data-debug-navigation=""
                 href="#/debug"
-                class="flex min-h-10 items-center gap-3 rounded-lg px-3 py-3 text-sm text-muted hover:bg-raised"
+                class="flex min-h-10 items-center gap-3 rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-raised"
                 title="Development diagnostics"
             >
                 <Icon
@@ -251,10 +298,10 @@ pub fn navigation(props: &NavigationProps) -> Html {
     html! {
         <nav
             data-component="main-navigation"
-            class="flex flex-wrap gap-[.4rem] md:flex-col md:gap-2"
+            class="flex flex-col gap-1"
             aria-label="Main navigation"
         >
-            {for NAVIGATION_ITEMS.iter().filter(|item| drawer_item_visible(&item.route, &hidden)).map(|item| html! {
+            {for ordered_drawer_items(&settings.drawer_order).into_iter().filter(|item| drawer_item_visible(&item.route, &settings.hidden_drawer_items)).map(|item| html! {
                 <NavigationItem
                     key={item.label}
                     route={item.route.clone()}

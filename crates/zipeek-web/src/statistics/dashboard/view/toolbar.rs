@@ -13,6 +13,7 @@ use zipeek_db::learning::queries::PAGE_SIZE;
 #[derive(Properties, PartialEq)]
 pub struct DashboardToolbarProps {
     pub state: UseReducerHandle<DashboardState>,
+    pub refreshing: bool,
 }
 
 #[function_component(DashboardToolbar)]
@@ -25,27 +26,29 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
     html! {
         <header class="space-y-4">
             <div class="flex items-start justify-between gap-4">
-                <div><h1 class="text-2xl font-semibold tracking-tight text-ink">{"Learning statistics"}</h1><p class="mt-1 text-sm text-muted">{"Explore your activity, recognition progress and learning evidence."}</p></div>
-                <button type="button" class={CONTROL} onclick={refresh} aria-label="Refresh statistics" title="Refresh statistics"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18" /></button>
+                <h1 class="text-2xl font-semibold tracking-tight text-ink">{"Statistics"}</h1>
+                <button type="button" class="grid size-9 place-items-center rounded-md text-muted hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-accent" onclick={refresh} disabled={props.refreshing} aria-label={if props.refreshing { "Refreshing statistics" } else { "Refresh statistics" }} title="Refresh statistics"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18" class={if props.refreshing { "motion-safe:animate-spin" } else { "" }} /></button>
             </div>
             <nav aria-label="Statistics sections" class="flex gap-1 overflow-x-auto border-b border-line pb-2">
-                {for DashboardTab::ALL.map(|tab| {
-                    let selected = state.tab == tab;
+                {for DashboardTab::PRIMARY.map(|tab| {
+                    let selected = state.tab.group() == tab;
                     let state = state.clone();
                     let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::Section(tab)));
-                    html! { <button type="button" data-stats-tab={tab.key()} aria-current={selected.then_some("page")} class={classes!(CONTROL, "shrink-0", "whitespace-nowrap", selected.then_some("border-accent bg-accent-soft font-semibold"))} onclick={select}>{tab.label()}</button> }
+                    html! { <button type="button" data-stats-tab={tab.key()} aria-current={selected.then_some("page")} class={classes!("inline-flex", "items-center", "gap-2", "shrink-0", "whitespace-nowrap", "border-b-2", "px-3", "py-2", "text-sm", if selected { classes!("border-accent", "font-semibold", "text-ink") } else { classes!("border-transparent", "text-muted", "hover:text-ink") })} onclick={select}><Icon data={tab.icon()} width="17px" height="17px" />{tab.group_label()}</button> }
                 })}
             </nav>
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-1" aria-label="Reporting period">
-                    {for [(30, "30 days"), (90, "90 days"), (0, "All time")].map(|(days, label)| {
-                        let selected = state.days == days;
+                <div class="flex flex-wrap gap-1" aria-label="Statistics subsections">
+                    {for state.tab.secondary().iter().copied().map(|tab| {
+                        let selected = state.tab == tab;
                         let state = state.clone();
-                        let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::Period(days)));
-                        html! { <button type="button" class={classes!(CONTROL, selected.then_some("border-accent bg-accent-soft"))} aria-pressed={selected.to_string()} onclick={select}>{label}</button> }
+                        let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::Section(tab)));
+                        html! { <button type="button" class={classes!("inline-flex", "items-center", "gap-1.5", "rounded-md", "px-2.5", "py-2", "text-sm", "focus-visible:outline-2", "focus-visible:outline-accent", if selected { classes!("bg-raised", "text-ink", "font-semibold") } else { classes!("text-muted", "hover:text-ink") })} aria-pressed={selected.to_string()} onclick={select}>{tab.secondary_label()}</button> }
                     })}
                 </div>
-                <p class="max-w-md text-xs text-muted">{"Activity follows recorded learner dates. Recognition shows lifetime evidence."}</p>
+                <label class="flex items-center text-sm text-muted"><select aria-label="Reporting period" class="appearance-auto rounded-md border border-line bg-canvas px-2 py-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent" value={state.days.to_string()} onchange={{let state = state.clone(); Callback::from(move |event: Event| { if let Ok(days) = event.target_unchecked_into::<web_sys::HtmlSelectElement>().value().parse::<u16>() { state.dispatch(DashboardAction::Period(days)); } })}}>
+                    <option value="30">{"30 days"}</option><option value="90">{"90 days"}</option><option value="0">{"All time"}</option>
+                </select></label>
             </div>
             if state.tab == DashboardTab::Characters {
                 <div class="flex gap-2" aria-label="Character type">{for [(CharacterKind::Hanzi, "Hanzi"), (CharacterKind::Radical, "Radicals")].map(|(kind, label)| {

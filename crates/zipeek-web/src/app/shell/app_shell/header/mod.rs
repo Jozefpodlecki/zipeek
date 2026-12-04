@@ -45,7 +45,7 @@ pub fn shell_header(props: &ShellHeaderProps) -> Html {
                         type="button"
                         class={element_classes_1}
                         data-drawer-toggle=""
-                        aria-label={if props.expanded {"Show navigation icons only"} else {"Expand navigation"}}
+                        aria-label="Toggle navigation"
                         aria-controls="app-drawer"
                         aria-expanded={props.expanded.to_string()}
                         onclick={props.on_drawer_toggle.clone()}
@@ -76,7 +76,7 @@ pub fn shell_header(props: &ShellHeaderProps) -> Html {
                         </Link<Route>>
                     </span>
                 </div>
-                <div class="min-w-0 flex-1 px-1 sm:px-3 lg:px-7">
+                <div class="hidden min-w-0 flex-1 px-1 sm:block sm:px-3 lg:px-7">
                     <HeaderProgress key={props.recording_enabled.to_string()} recording_enabled={props.recording_enabled} />
                 </div>
                 <div

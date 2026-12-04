@@ -52,6 +52,7 @@ enum Request {
     Query(String, Vec<Value>, mpsc::Sender<Result<Vec<Value>, String>>),
     ExportQuery(QueryFileRequest, File, mpsc::Sender<Result<(), String>>),
     CommitHistory(String, String, mpsc::Sender<Result<(), String>>),
+    ImportSimulationBatch(Vec<HistoryRow>, mpsc::Sender<Result<(), String>>),
     ReadHistory(mpsc::Sender<Result<Vec<HistoryRow>, String>>),
     LearningQuery(LearningQuery, mpsc::Sender<Result<Vec<Value>, String>>),
     SaveAnalysisCheckpoints(Vec<AnalysisCheckpoint>, mpsc::Sender<Result<(), String>>),
@@ -166,6 +167,15 @@ impl NativeDatabase {
             .map_err(|_| DatabaseError::WorkerUnavailable)?;
         tauri::async_runtime::spawn_blocking(move || rx.recv())
             .await
+            .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+            .map_err(|_| DatabaseError::WorkerUnavailable)?
+            .map_err(DatabaseError::Operation)
+    }
+
+    pub async fn import_simulation_batch(&self, rows: Vec<HistoryRow>) -> Result<(), DatabaseError> {
+        let (tx, rx) = mpsc::channel();
+        self.tx.send(Request::ImportSimulationBatch(rows, tx)).map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv()).await
             .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
             .map_err(|_| DatabaseError::WorkerUnavailable)?
             .map_err(DatabaseError::Operation)
@@ -445,6 +455,13 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
                     .and_then(|connections| {
                         export_query_file(&connections.dictionary, request, file)
                     });
+                let _ = reply.send(result);
+            }
+            Request::ImportSimulationBatch(rows, reply) => {
+                let result = personal_connection(connections.as_ref()).and_then(|connection| {
+                    NativeLearningRepository::new(connection).import_simulation_batch(&rows).map_err(|error| error.to_string())?;
+                    checkpoint_personal(connection)
+                });
                 let _ = reply.send(result);
             }
             Request::CommitHistory(id, evidence, reply) => {

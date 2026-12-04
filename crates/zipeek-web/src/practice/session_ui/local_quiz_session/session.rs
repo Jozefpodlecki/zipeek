@@ -3,7 +3,6 @@ use super::{
     audio::use_matching_audio,
     matching::Matching,
     multiple_choice::MultipleChoice,
-    round::use_quiz_round,
     state::{QuizInteractionAction, QuizInteractionState},
 };
 use crate::practice::session_store::ExerciseAssessment;
@@ -11,42 +10,35 @@ use crate::practice::session_ui::instruction::InstructionIcon;
 use crate::practice::session_ui::surface::ExerciseSurface;
 use crate::practice::session_ui::surface::ExerciseSurfaceSize;
 use gloo::timers::callback::Timeout;
-use std::collections::HashMap;
+use std::rc::Rc;
 use yew::prelude::*;
-use zipeek_exercises::local_quiz::{PairAttempt, QuizWord};
+use zipeek_exercises::local_quiz::{PairAttempt, QuizRound};
 
 #[derive(Properties, PartialEq)]
 pub struct LocalQuizSessionProps {
     pub mode: LocalQuizMode,
-    pub vocabulary: HashMap<String, String>,
+    pub round: Rc<QuizRound>,
     pub seed: u64,
     pub quiz_format: String,
     pub reverse_matching: bool,
-    pub pair_count: u8,
     pub matching_mistake_tolerance: u8,
-    pub generated_words: Option<Vec<QuizWord>>,
     pub show_pinyin: bool,
     pub play_hanzi_audio: bool,
-    pub on_completed: Callback<()>,
     #[prop_or_default]
     pub on_ready_change: Option<Callback<bool>>,
-    #[prop_or_default]
-    pub on_assessed: Option<Callback<ExerciseAssessment>>,
+    pub on_assessed: Callback<ExerciseAssessment>,
 }
 
 #[function_component(LocalQuizSession)]
 pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
     let interaction = use_reducer_eq(QuizInteractionState::default);
-    let round = use_quiz_round(props, interaction.clone());
-    let audio = use_matching_audio(props.quiz_format.clone(), (*round).clone());
+    let round = props.round.clone();
+    let audio = use_matching_audio(props.quiz_format.clone(), round.clone());
     {
         let on_ready_change = props.on_ready_change.clone();
-        let ready = match &*round {
-            Some(Ok(question)) => match props.mode {
-                LocalQuizMode::Matching => interaction.matched.len() == question.words.len(),
-                LocalQuizMode::MultipleChoice => interaction.selected.is_some(),
-            },
-            _ => false,
+        let ready = match props.mode {
+            LocalQuizMode::Matching => interaction.matched.len() == round.words.len(),
+            LocalQuizMode::MultipleChoice => interaction.selected.is_some(),
         };
         use_effect_with(ready, move |ready| {
             if let Some(callback) = &on_ready_change {
@@ -78,9 +70,7 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
                 interaction.dispatch(QuizInteractionAction::PickPrompt(left_id));
                 return;
             };
-            let Some(Ok(question)) = &*round else {
-                return;
-            };
+            let question = round.as_ref();
             let action = match question.evaluate_pair(&interaction.matched, left_id, right_id) {
                 Ok(PairAttempt::Correct) => QuizInteractionAction::PairCorrect(right_id),
                 Ok(PairAttempt::AlreadyMatched) => QuizInteractionAction::PairAlreadyMatched,
@@ -102,9 +92,7 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
                 interaction.dispatch(QuizInteractionAction::PickAnswer(right_id));
                 return;
             };
-            let Some(Ok(question)) = &*round else {
-                return;
-            };
+            let question = round.as_ref();
             let action = match question.evaluate_pair(&interaction.matched, left_id, right_id) {
                 Ok(PairAttempt::Correct) => QuizInteractionAction::PairCorrect(right_id),
                 Ok(PairAttempt::AlreadyMatched) => QuizInteractionAction::PairAlreadyMatched,
@@ -119,32 +107,23 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
         })
     };
     let on_continue = {
-        let on_completed = props.on_completed.clone();
         let on_assessed = props.on_assessed.clone();
         let round = round.clone();
         let interaction = interaction.clone();
         let mode = props.mode;
         let matching_mistake_tolerance = props.matching_mistake_tolerance;
         Callback::from(move |_: MouseEvent| {
-            let Some(Ok(question)) = &*round else {
-                return;
-            };
+            let question = round.as_ref();
             let Some(assessment) =
                 assessment::evaluate(question, &interaction, mode, matching_mistake_tolerance)
             else {
                 return;
             };
-            if let Some(on_assessed) = &on_assessed {
-                on_assessed.emit(assessment);
-            } else {
-                on_completed.emit(());
-            }
+            on_assessed.emit(assessment);
         })
     };
-    let body = match &*round {
-        None => html! { <p role="status">{"Loading vocabulary..."}</p> },
-        Some(Err(reason)) => html! { <p role="alert">{reason}</p> },
-        Some(Ok(question)) => match props.mode {
+    let question = round.as_ref();
+    let body = match props.mode {
             LocalQuizMode::MultipleChoice => html! {
                 <MultipleChoice
                     question={question.clone()}
@@ -168,7 +147,6 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
                     on_continue={on_continue.clone()}
                 />
             },
-        },
     };
     html! {
         <div data-local-quiz="" class="w-full">

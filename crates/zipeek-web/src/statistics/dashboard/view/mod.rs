@@ -49,24 +49,24 @@ pub fn recorded_statistics() -> Html {
     } else {
         match &loaded {
             LoadState::Loading => {
-                html! { <div class={classes!(CARD, "min-h-48")} role="status" aria-live="polite"><p class="text-sm text-muted">{"Loading learning evidence..."}</p></div> }
+                html! { <div role="status" aria-live="polite" class="space-y-4"><span class="sr-only">{"Loading statistics"}</span><div class="grid grid-cols-2 gap-3 lg:grid-cols-4">{for (0..4).map(|_| html! { <div class={classes!(CARD, "space-y-3", "motion-safe:animate-pulse")}><div class="h-3 w-2/3 rounded bg-raised"/><div class="h-7 w-1/3 rounded bg-raised"/></div> })}</div><div class={classes!(CARD, "space-y-4", "motion-safe:animate-pulse")}><div class="h-4 w-1/3 rounded bg-raised"/><div class="flex h-36 items-end gap-2">{for (0..20).map(|index| html! {<div class="flex-1 rounded-t bg-raised" style={format!("height:{}%", 25 + (index * 17 % 70))}/>})}</div></div></div> }
             }
             LoadState::Failed(message) => {
                 html! { <div class={CARD} role="alert"><h2 class="font-semibold">{"Statistics could not load"}</h2><p class="my-3 break-words text-sm text-muted">{message}</p><button type="button" class={CONTROL} onclick={retry}>{"Try again"}</button></div> }
             }
-            LoadState::Ready(data) => {
+            LoadState::Ready(data) | LoadState::Refreshing(data) => {
                 html! { <StatisticsSection query={(*state).clone()} data={data.clone()} {on_section} /> }
             }
         }
     };
     let page = match &loaded {
-        LoadState::Ready(data) if !paused => Some(data.clone()),
+        LoadState::Ready(data) | LoadState::Refreshing(data) if !paused => Some(data.clone()),
         _ => None,
     };
     html! {
         <section class="space-y-5" data-stats-recorded-activity="">
-            <DashboardToolbar state={state.clone()} />
-            <section aria-label={state.tab.label()} data-stats-recorded-panel={state.tab.key()} class="space-y-4" aria-busy={matches!(loaded, LoadState::Loading).to_string()}>
+            <DashboardToolbar state={state.clone()} refreshing={matches!(loaded, LoadState::Refreshing(_))} />
+            <section aria-label={state.tab.label()} data-stats-recorded-panel={state.tab.key()} class="space-y-4" aria-busy={matches!(loaded, LoadState::Loading | LoadState::Refreshing(_)).to_string()}>
                 {content}
             </section>
             if state.tab.explorer() {

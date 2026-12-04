@@ -62,6 +62,20 @@ pub fn execution_report(props: &ExecutionReportProps) -> Html {
                     </div>
                 }
             </div>
+            if task.phase != TaskPhase::Idle {
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="rounded-lg border border-line bg-raised p-3"><p class="text-xs text-muted">{"Elapsed (last update)"}</p><p class="text-xl font-semibold tabular-nums">{format!("{:02}:{:02}", task.elapsed_ms / 60_000, task.elapsed_ms / 1000 % 60)}</p></div>
+                    <div class="rounded-lg border border-line bg-raised p-3"><p class="text-xs text-muted">{"Committed events"}</p><p class="text-xl font-semibold tabular-nums">{task.recording_audit.map_or(0, |audit| audit.practice_records + audit.game_records + audit.study_set_records)}</p></div>
+                </div>
+                <section class="rounded-lg border border-line p-3 space-y-2" aria-label="Execution timings">
+                    {for task.timings.iter().filter(|timing| timing.stage != crate::simulator::task::SimulatorStage::Complete).map(|timing| html! {<div class="flex items-center justify-between gap-2 text-sm"><span>{timing.stage.label()}</span><span class="tabular-nums text-muted">{format!("{:.1}s", timing.elapsed_ms as f64 / 1000.0)}</span></div>})}
+                    if let Some(audit) = task.recording_audit {
+                        if let Some(recording) = task.timings.iter().find(|timing| timing.stage == crate::simulator::task::SimulatorStage::Recording && timing.elapsed_ms > 0) {
+                            <p class="border-t border-line pt-2 text-xs text-muted">{format!("{:.1} committed events/s", (audit.practice_records + audit.game_records + audit.study_set_records) as f64 * 1000.0 / recording.elapsed_ms as f64)}</p>
+                        }
+                    }
+                </section>
+            }
             if let Some(error) = &task.error {
                 <section data-simulator-error="" class="space-y-2" role="alert">
                     <p class="break-words text-sm font-medium">{error.to_string()}</p>
@@ -85,7 +99,7 @@ pub fn execution_report(props: &ExecutionReportProps) -> Html {
                         <dt class="text-muted">{"Grammar"}</dt><dd>{props.configuration.grammar_items}</dd>
                     </dl>
                 </details>
-                if task.storage_phase != StoragePhase::Untouched {
+                if task.storage_phase == StoragePhase::Verified {
                     <Link<Route> to={Route::Stats} classes="inline-flex items-center gap-2 text-sm underline focus-visible:outline-2 focus-visible:outline-accent">{"Open statistics"}</Link<Route>>
                 }
             }
@@ -95,7 +109,8 @@ pub fn execution_report(props: &ExecutionReportProps) -> Html {
                         <Icon data={IconData::LUCIDE_ACTIVITY} width="16px" height="16px" />
                         {"Recording audit"}
                     </h4>
-                    <p class="mt-2 text-xs text-muted">{if task.phase == TaskPhase::Complete { "Generated records were compared with saved evidence and recognition projections." } else { "Confirmed write counts are a lower bound while a run is incomplete. Partial writes may also exist in the current event." }}</p>
+                    <p class="mt-2 text-xs text-muted">{if task.phase == TaskPhase::Complete { "Generated records were compared with saved evidence and recognition projections." } else { "Counts reflect completed batches." }}</p>
+                    <div class="mt-3 grid grid-cols-3 gap-2">{for [("Practice", audit.practice_records), ("Games", audit.game_records), ("Study sets", audit.study_set_records)].map(|(label,count)| html! {<div class="rounded-lg border border-line bg-raised p-3"><p class="text-xl font-semibold tabular-nums">{count}</p><p class="text-xs text-muted">{label}</p></div>})}</div>
                     <div class="mt-3 overflow-x-auto"><table class="w-full text-left text-sm"><caption class="sr-only">{"Written and verified simulation records"}</caption><thead class="text-xs text-muted"><tr><th scope="col" class="py-2">{"Record type"}</th><th scope="col">{"Written"}</th><th scope="col">{"Verified"}</th></tr></thead><tbody>{for [
                         ("Practice", audit.practice_records, audit.verified_practice_records),
                         ("Games", audit.game_records, audit.verified_game_records),
@@ -112,7 +127,7 @@ pub fn execution_report(props: &ExecutionReportProps) -> Html {
                             </div>
                         </div>
                     }
-                    <p class="mt-2 text-xs text-muted">{"Practice verification compares saved session IDs and evidence against the generated scenario. The completed audit also checks game events and recognition projections."}</p>
+
                 </section>
             }
             if !task.milestones.is_empty() {

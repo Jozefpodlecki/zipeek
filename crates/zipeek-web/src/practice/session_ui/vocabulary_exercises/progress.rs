@@ -1,19 +1,7 @@
-use std::rc::Rc;
-use yew::Reducible;
 
 use crate::practice::session_store::AssessmentEvidence;
 use crate::practice::session_store::ExerciseAssessment;
 use crate::practice::session_store::ExerciseVerdict;
-
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct SessionProgress {
-    pub round: usize,
-    pub mistakes: u32,
-    pub attempts: u32,
-    pub correct_rounds: usize,
-    pub completed: bool,
-    pub item_evidence: Vec<AssessmentEvidence>,
-}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VocabularyRoundResult {
@@ -49,53 +37,6 @@ impl VocabularyRoundResult {
             hints,
             assisted,
             item_evidence: self.item_evidence,
-        }
-    }
-}
-
-pub enum ProgressAction {
-    Reset,
-    NextRound { result: VocabularyRoundResult },
-    Finish { result: VocabularyRoundResult },
-}
-
-impl Reducible for SessionProgress {
-    type Action = ProgressAction;
-
-    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
-        match action {
-            ProgressAction::Reset => Rc::new(Self::default()),
-            ProgressAction::NextRound { result } if !self.completed => Rc::new(Self {
-                round: self.round.saturating_add(1),
-                mistakes: self.mistakes.saturating_add(result.mistakes),
-                attempts: self.attempts.saturating_add(result.attempts),
-                correct_rounds: self
-                    .correct_rounds
-                    .saturating_add(usize::from(result.correct)),
-                completed: false,
-                item_evidence: self
-                    .item_evidence
-                    .iter()
-                    .cloned()
-                    .chain(result.item_evidence)
-                    .collect(),
-            }),
-            ProgressAction::Finish { result } if !self.completed => Rc::new(Self {
-                round: self.round,
-                mistakes: self.mistakes.saturating_add(result.mistakes),
-                attempts: self.attempts.saturating_add(result.attempts),
-                correct_rounds: self
-                    .correct_rounds
-                    .saturating_add(usize::from(result.correct)),
-                completed: true,
-                item_evidence: self
-                    .item_evidence
-                    .iter()
-                    .cloned()
-                    .chain(result.item_evidence)
-                    .collect(),
-            }),
-            _ => self,
         }
     }
 }

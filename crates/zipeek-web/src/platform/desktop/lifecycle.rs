@@ -6,8 +6,6 @@ use std::{
     rc::Rc,
 };
 
-use js_sys::Reflect;
-use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlElement;
 use yew::prelude::*;
@@ -49,17 +47,11 @@ pub fn desktop_lifecycle(props: &Props) -> Html {
                     let event_phase = phase.clone();
                     let event_cancelled = task_cancelled.clone();
                     let listener = service
-                        .subscribe(move |event| {
+                        .subscribe(move |result| {
                             if event_cancelled.get() {
                                 return;
                             }
-                            let payload = Reflect::get(&event, &JsValue::from_str("payload"));
-                            match payload.map_err(|error| format!("{error:?}")).and_then(
-                                |payload| {
-                                    serde_wasm_bindgen::from_value::<ShutdownPhase>(payload)
-                                        .map_err(|error| error.to_string())
-                                },
-                            ) {
+                            match result {
                                 Ok(next) => event_phase.dispatch(ShutdownState(next)),
                                 Err(error) => log::error!("Invalid shutdown event: {error}"),
                             }
@@ -76,7 +68,7 @@ pub fn desktop_lifecycle(props: &Props) -> Html {
                     Ok(())
                 }
                 .await;
-                if let Err(error) = result {
+                if !task_cancelled.get() && let Err(error) = result {
                     log::error!("Unable to observe desktop shutdown: {error}");
                 }
             });

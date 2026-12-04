@@ -109,6 +109,14 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 
+    pub async fn import_simulation_batch(&self, rows: Vec<HistoryRow>) -> Result<(), ServiceError> {
+        #[cfg(target_arch = "wasm32")]
+        if self.runtime() == RuntimeKind::Browser {
+            return Ok(self.personal_history()?.import_simulation_batch(rows).await?);
+        }
+        self.0.native()?.execute::<commands::ImportSimulationBatchCommand>(&commands::ImportSimulationBatch { rows }).await.map_err(ServiceError::from)
+    }
+
     pub async fn commit_history(
         &self,
         session_id: &str,

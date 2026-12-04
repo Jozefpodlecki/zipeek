@@ -76,6 +76,8 @@ pub fn app_stage_transition(props: &AppStageTransitionProps) -> Html {
 #[derive(Properties, PartialEq)]
 pub struct StageEntranceProps {
     pub children: Children,
+    #[prop_or(StageAnimation::Entrance)]
+    pub animation: StageAnimation,
 }
 
 #[function_component(StageEntrance)]
@@ -86,9 +88,9 @@ pub fn stage_entrance(props: &StageEntranceProps) -> Html {
     {
         let region = region.clone();
         let window = cap_window.clone();
-        use_effect_with((), move |_| {
+        use_effect_with(props.animation, move |animation| {
             let animator = StageAnimator::new(clock, region, window);
-            let handle = animator.play(StageAnimation::Entrance, 0.26, None, None);
+            let handle = animator.play(*animation, 0.26, None, None);
             move || drop(handle)
         });
     }
@@ -96,7 +98,7 @@ pub fn stage_entrance(props: &StageEntranceProps) -> Html {
         <div
             ref={region}
             data-stage-entrance=""
-            data-stage-motion=""
+            data-stage-motion={if props.animation == StageAnimation::FadeEntrance { "fade" } else { "" }}
             class="w-full"
         >
             {for props.children.iter()}

@@ -72,6 +72,10 @@ button:not([disabled]), [role="button"]:not([disabled]) { cursor: pointer; }
     transform: translateY(var(--zipeek-stage-offset, 0px));
 }
 
+[data-stage-motion="fade"] {
+    transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
     [data-stage-motion] {
         transform: none;

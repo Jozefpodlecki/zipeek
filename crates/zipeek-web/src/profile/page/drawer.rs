@@ -1,56 +1,90 @@
-use crate::app::NAVIGATION_ITEMS;
-use crate::app::drawer_item_is_required;
+use crate::app::{drawer_item_is_required, ordered_drawer_items};
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
-use yew_icons::Icon;
+use yew_icons::{Icon, IconData};
 use yew_router::Routable;
+
+#[derive(Clone, Copy)]
+enum Movement { Up, Down }
 
 #[function_component(DrawerPreferences)]
 pub fn drawer_preferences() -> Html {
-    let cap_notifications = use_notification_bus();
-    let cap_preferences = use_preferences_service();
-    let preferences = cap_preferences.clone();
-    let hidden = use_state(move || preferences.read().hidden_drawer_items);
+    let notifications = use_notification_bus();
+    let preferences = use_preferences_service();
+    let settings = { let preferences = preferences.clone(); use_state(move || preferences.read()) };
     let error = use_state(|| None::<String>);
+    let items = ordered_drawer_items(&settings.drawer_order);
+    let count = items.len();
+    let reset = {
+        let preferences = preferences.clone();
+        let settings = settings.clone();
+        let notifications = notifications.navigation.clone();
+        let error = error.clone();
+        Callback::from(move |_: MouseEvent| match preferences.update(|value| value.drawer_order.clear()) {
+            Ok(()) => { settings.set(preferences.read()); error.set(None); notifications.publish(); }
+            Err(message) => error.set(Some(message)),
+        })
+    };
     html! {
-        <section data-component="profile-drawer-settings" class="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <section data-component="profile-drawer-settings" class="mx-auto max-w-3xl rounded-2xl border border-line bg-surface p-4 sm:p-5">
+            <div class="mb-3 flex items-center justify-between gap-3"><h2 class="font-semibold">{"Navigation order"}</h2><button type="button" onclick={reset} title="Reset order" aria-label="Reset order" class="grid size-9 place-items-center rounded-lg text-muted hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" /></button></div>
             {if let Some(message) = &*error { html! { <p role="alert" class="mb-3 text-sm text-red-400">{message}</p> } } else { Html::default() }}
-            <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                {for NAVIGATION_ITEMS.iter().map(|item| {
-                    let route = item.route.clone();
-                    let required = drawer_item_is_required(&route);
-                    let path = route.to_path();
-                    let checked = required || !hidden.contains(&path);
-                    let preferences = cap_preferences.clone();
-                    let notifications = cap_notifications.navigation.clone();
-                    let hidden = hidden.clone();
-                    let error = error.clone();
-                    let onchange = Callback::from(move |event: Event| {
-                        if required { return; }
-                        let visible = event.target_unchecked_into::<HtmlInputElement>().checked();
-                        let update = preferences.update(|preferences| {
-                            preferences.hidden_drawer_items.retain(|value| value != &path);
-                            if !visible { preferences.hidden_drawer_items.push(path.clone()); }
-                        });
-                        match update {
-                            Ok(()) => {
-                                hidden.set(preferences.read().hidden_drawer_items);
-                                error.set(None);
-                                notifications.publish();
+            <ol class="divide-y divide-line">
+                {for items.into_iter().enumerate().map(|(index, item)| {
+                    let required = drawer_item_is_required(&item.route);
+                    let path = item.route.to_path();
+                    let checked = required || !settings.hidden_drawer_items.contains(&path);
+                    let onchange = {
+                        let preferences = preferences.clone();
+                        let notifications = notifications.navigation.clone();
+                        let settings = settings.clone();
+                        let error = error.clone();
+                        Callback::from(move |event: Event| {
+                            if required { return; }
+                            let visible = event.target_unchecked_into::<HtmlInputElement>().checked();
+                            match preferences.update(|value| {
+                                value.hidden_drawer_items.retain(|value| value != &path);
+                                if !visible { value.hidden_drawer_items.push(path.clone()); }
+                            }) {
+                                Ok(()) => { settings.set(preferences.read()); error.set(None); notifications.publish(); }
+                                Err(message) => error.set(Some(message)),
                             }
-                            Err(message) => error.set(Some(message)),
-                        }
-                    });
+                        })
+                    };
+                    let move_button = |movement: Movement| {
+                        let preferences = preferences.clone();
+                        let notifications = notifications.navigation.clone();
+                        let settings = settings.clone();
+                        let error = error.clone();
+                        let destination = item.destination;
+                        let disabled = match movement { Movement::Up => index == 0, Movement::Down => index + 1 == count };
+                        let label = format!("Move {} {}", item.label, match movement { Movement::Up => "up", Movement::Down => "down" });
+                        let onclick = Callback::from(move |_: MouseEvent| {
+                            match preferences.update(|value| {
+                                let mut order: Vec<_> = ordered_drawer_items(&value.drawer_order).into_iter().map(|item| item.destination).collect();
+                                if let Some(position) = order.iter().position(|entry| *entry == destination) {
+                                    let other = match movement { Movement::Up => position.checked_sub(1), Movement::Down => position.checked_add(1).filter(|next| *next < order.len()) };
+                                    if let Some(other) = other { order.swap(position, other); }
+                                }
+                                value.drawer_order = order;
+                            }) {
+                                Ok(()) => { settings.set(preferences.read()); error.set(None); notifications.publish(); }
+                                Err(message) => error.set(Some(message)),
+                            }
+                        });
+                        html! { <button type="button" {onclick} {disabled} title={label.clone()} aria-label={label} class="grid size-9 place-items-center rounded-md text-muted hover:bg-raised hover:text-ink disabled:opacity-25 focus-visible:outline-2 focus-visible:outline-accent"><Icon data={match movement { Movement::Up => IconData::LUCIDE_ARROW_UP, Movement::Down => IconData::LUCIDE_ARROW_DOWN }} width="17px" /></button> }
+                    };
                     html! {
-                        <label key={item.label} class="flex min-h-12 cursor-pointer items-center justify-between gap-4 rounded-xl border border-line px-3 py-2 text-sm hover:bg-raised">
-                            <span class="flex items-center gap-3"><Icon data={item.icon} width="18px" height="18px" />{item.label}</span>
-                            <input type="checkbox" class="size-5 accent-[var(--color-brand-action)]" checked={checked} disabled={required} {onchange} aria-label={format!("Show {} in drawer", item.label)} />
-                        </label>
+                        <li key={item.label} class="flex items-center gap-2 py-1.5 text-sm">
+                            <span class="w-6 text-center text-xs tabular-nums text-muted">{index + 1}</span>
+                            <label class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2"><Icon data={item.icon} width="18px" height="18px" /><span class="flex-1">{item.label}</span><input type="checkbox" class="size-5 accent-[var(--color-brand-action)]" checked={checked} disabled={required} {onchange} aria-label={format!("Show {} in drawer", item.label)} /></label>
+                            {move_button(Movement::Up)}{move_button(Movement::Down)}
+                        </li>
                     }
                 })}
-            </div>
+            </ol>
         </section>
     }
 }

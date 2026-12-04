@@ -5,7 +5,7 @@ use yew::*;
 use yew_router::{Routable, prelude::Redirect};
 
 use crate::app::not_found::NotFound;
-use crate::app::stage_transition::StageEntrance;
+use crate::app::stage_transition::{StageAnimation, StageEntrance};
 use crate::courses::AuthoredGrammarLessonPage;
 use crate::courses::CharactersCoursePage;
 use crate::courses::CourseLessonPage;
@@ -124,7 +124,7 @@ pub fn switch(routes: Route) -> Html {
         Route::Record => html! { <RecordPage /> },
         Route::PracticeSetup => html! { <WordSetsProvider><PracticeSetup /></WordSetsProvider> },
         Route::LocalPracticeSession { id } => {
-            html! { <StageEntrance><LocalPracticeSession key={id.clone()} id={id.clone()} /></StageEntrance> }
+            html! { <StageEntrance animation={StageAnimation::FadeEntrance}><LocalPracticeSession key={id.clone()} id={id.clone()} /></StageEntrance> }
         }
         Route::RecognizeHanzi => {
             html! { <WordSetsProvider><RecognizeHanziPage /></WordSetsProvider> }

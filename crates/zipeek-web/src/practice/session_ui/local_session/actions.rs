@@ -23,11 +23,16 @@ pub fn finish_endless(
     })
 }
 
+pub struct StepCommands {
+    pub on_outcome: Callback<ExerciseOutcome>,
+    pub on_retry: Callback<MouseEvent>,
+}
+
 pub fn step_callbacks(
     session: UseReducerHandle<SessionState>,
     store: PracticeSessionStore,
     step_id: String,
-) -> (Callback<ExerciseOutcome>, Callback<MouseEvent>) {
+) -> StepCommands {
     let on_advance = {
         let session = session.clone();
         let store = store.clone();
@@ -62,5 +67,5 @@ pub fn step_callbacks(
         };
         session.dispatch(SessionAction::Replace(Some(result)));
     });
-    (on_advance, on_retry)
+    StepCommands { on_outcome: on_advance, on_retry }
 }

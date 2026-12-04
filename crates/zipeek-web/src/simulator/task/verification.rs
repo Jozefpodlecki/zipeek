@@ -287,7 +287,7 @@ pub async fn verify(
     }
     let mut hanzi = [0usize; 7];
     let mut vocabulary = [0usize; 7];
-    for (item, rows) in recognition {
+    for (index, (item, rows)) in recognition.into_iter().enumerate() {
         if cancellation.is_cancelled() {
             return Err(RecordingVerificationError::Cancelled);
         }
@@ -304,7 +304,7 @@ pub async fn verify(
                 _ => {}
             }
         }
-        yield_to_browser().await;
+        if index % 128 == 127 { yield_to_browser().await; }
     }
     for (domain, expected, actual) in [
         ("hanzi", scenario.stage_counts, hanzi),

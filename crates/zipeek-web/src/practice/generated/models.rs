@@ -161,7 +161,7 @@ impl GeneratedInstance {
                         || image_url.starts_with("https://")
                         || (image_url.starts_with("blob:")
                             && (image_url.starts_with("blob:http://tauri.localhost/")
-                                || image_url.starts_with("blob:http://localhost:1421/")
+                                || image_url.starts_with("blob:https://localhost:1421/")
                                 || image_url.starts_with("blob:tauri://localhost/"))))
                     || image_url.chars().any(char::is_whitespace)
                     || image_url.contains('@')

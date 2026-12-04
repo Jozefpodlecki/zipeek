@@ -19,7 +19,7 @@ pub struct AudioPreparation {
 #[hook]
 pub fn use_matching_audio(
     quiz_format: String,
-    round: Option<Result<QuizRound, String>>,
+    round: Rc<QuizRound>,
 ) -> AudioPreparation {
     let speech = use_speech_service();
     let prepared_audio = use_state(|| None::<Result<Vec<MatchingAudio>, String>>);
@@ -41,7 +41,8 @@ pub fn use_matching_audio(
                 audio_failed_word.set(None);
                 let is_audio = matches!(token.as_str(), "audio-hanzi" | "audio-meaning");
                 if is_audio {
-                    if let Some(Ok(question)) = round {
+                    {
+                        let question = round;
                         let words = question.words.clone();
                         let pending = alive.clone();
                         let prepared = owned.clone();

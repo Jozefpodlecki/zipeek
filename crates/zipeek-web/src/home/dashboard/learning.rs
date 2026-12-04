@@ -42,23 +42,13 @@ pub fn learning_dashboard() -> Html {
     let content = match state {
         HomeLearningState::Disabled => html! {
             <section class={CARD} data-home-learning-state="disabled">
-                <div class="flex items-start gap-3">
-                    <span class="rounded-lg bg-accent-soft p-2 text-accent">
-                        <Icon data={IconData::LUCIDE_LAYOUT_GRID} width="24px" height="24px" />
-                    </span>
-                    <div class="min-w-0 space-y-2">
-                        <h2 class="text-lg font-semibold">{"Make your learning personal"}</h2>
-                        <p class="text-sm text-muted">{"Enable learning history to see your recorded progress, recognition evidence and practice gaps."}</p>
+                <div class="flex items-center gap-3">
+                    <Icon data={IconData::LUCIDE_ACTIVITY} width="24px" height="24px" class="shrink-0 text-accent"/>
+                    <div class="min-w-0 flex-1 space-y-1">
+                        <h2 class="text-lg font-semibold">{"Your learning"}</h2>
+                        <p class="text-sm text-muted">{"Enable learning history to track progress and review mistakes."}</p>
                     </div>
-                </div>
-                <div class="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-                    {for [(IconData::LUCIDE_BOOK_OPEN, "Track vocabulary and Hanzi"), (IconData::LUCIDE_LAYOUT_GRID, "Explore your learning statistics"), (IconData::LUCIDE_REFRESH_CW, "Review mistakes and practice gaps"), (IconData::LUCIDE_SETTINGS, "Keep learning history on this device")].into_iter().map(|(icon, label)| html! {
-                        <div class="flex items-center gap-2"><span class="text-accent"><Icon data={icon} width="17px" height="17px" /></span>{label}</div>
-                    })}
-                </div>
-                <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                    <p class="text-xs text-muted">{"Optional. You can change this in Settings at any time."}</p>
-                    <button type="button" class={ACTION} onclick={open_settings} data-home-enable-learning="">{"Enable learning"}</button>
+                    <button type="button" class={ACTION} onclick={open_settings} data-home-enable-learning="" aria-label="Enable learning" title="Enable learning"><Icon data={IconData::LUCIDE_ARROW_RIGHT} width="20px" height="20px" /></button>
                 </div>
             </section>
         },

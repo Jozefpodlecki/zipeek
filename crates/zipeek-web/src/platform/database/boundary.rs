@@ -1,4 +1,4 @@
-use crate::app::StageEntrance;
+use crate::app::{StageAnimation, StageEntrance};
 use crate::dictionary::WordQueryService;
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::use_database_commands;
@@ -64,7 +64,7 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
                         data-database-rows={metadata.row_count.to_string()}
                         data-database-engine={metadata.engine}
                     >
-                        <StageEntrance>{for props.children.iter()}</StageEntrance>
+                        <StageEntrance animation={StageAnimation::FadeEntrance}>{for props.children.iter()}</StageEntrance>
                     </div>
                 </ContextProvider<DatabaseDebugService>>
                 </ContextProvider<WordQueryService>>

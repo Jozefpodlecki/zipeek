@@ -10,6 +10,18 @@ to prepare DuckDB/Arrow and the tree-shaken summary bundle with licenses.
 Trunk never regenerates these files on each Yew rebuild. Both root/Pages
 Chrome builds and the standalone Pages gate consume prepared vendor files.
 
+## Local HTTPS development
+
+The Rust CLI owns development certificate generation; there is no mkcert, PowerShell certificate script, or build-time trust-store modification. `cargo make prepare-certificates` calls `zipeek-cli web certificates prepare`. Both `web-dev` and `desktop-dev` depend on it. Trunk binds to IPv4 loopback and serves HTTPS on port 1420 (browser) or 1421 (desktop development); Tauri's development URL uses HTTPS too. The six development security headers apply only to Trunk serve, not production hosting.
+
+On Windows, run `cargo make trust-certificates` once to explicitly install the CA in the current user's Root certificate store. This prints its SHA-256 fingerprint, validates the matching CA key, certificate signature and permitted names, and uses native certificate-store APIs. Normal builds never install or remove trusted roots. `cargo make remove-certificate-trust` removes only the exact local CA certificate. Non-Windows platforms can generate certificates, but trust management is manual using the CA path printed by the CLI.
+
+The development CA certificate and private key are stored in the user's local data directory (`%LOCALAPPDATA%/zipeek/development-ca` on Windows, `$XDG_DATA_HOME/zipeek/development-ca` or `~/.local/share/zipeek/development-ca` on Linux, `~/Library/Application Support/zipeek/development-ca` on macOS). They are intentionally outside the checkout and Cargo target tree so cleaning or unpacking does not silently discard the trusted CA identity. The leaf PEM certificate and private key are generated under `target/certificates/` and excluded from source packaging and deployment. Keep private keys accessible only to the development account; they are not for production. Unix private files are created with mode 0600; Windows relies on the user profile and checkout ACLs.
+
+The CA expires after 365 days and includes DNS/IP name constraints for localhost and the two loopback addresses; the CLI issues only local TLS server certificates. Trust anchors may be treated differently by platform validators, so these constraints are not a substitute for protecting the signing key. Leaf certificates last up to 90 days, with SANs `localhost`, `127.0.0.1`, and `::1`. Preparation verifies the issuer signature, matching key, validity, SANs and server-auth usage before reuse and renews a leaf within seven days of expiry. It does not silently replace an incomplete, invalid or expiring CA. Before replacing an expired or expiring CA, remove its trust, delete the local CA directory printed by the CLI, prepare again and explicitly trust the new CA. If the original certificate is lost, remove the old trusted root manually using its recorded fingerprint.
+
+HTTP and HTTPS are distinct origins. Existing OPFS, IndexedDB and localStorage from HTTP development do not automatically carry over; preserve existing data with the application's export/backup workflow before switching. The existing optional services still run on their own loopback HTTP endpoints. Exact HTTPS development origins are now accepted where relevant; browser mixed-content, local-network access, CORS, COEP and WebSocket behavior still need runtime verification. Production Pages serving and the E2E harness's independently managed HTTP static server are not changed by local certificate preparation.
+
 ## Entry points and validation
 
 .github/workflows/ci.yml handles pushes to master, pull requests and manual runs.

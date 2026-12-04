@@ -16,80 +16,59 @@ struct GlyphPosition {
     phase: u8,
 }
 
-const POSITIONS: [GlyphPosition; 12] = [
+const fn position(x: u8, y: u8, size: u8, duration: u8, phase: u8) -> GlyphPosition {
     GlyphPosition {
-        position: (12, 13),
-        size: 64,
-        duration: 12,
-        phase: 3,
-    },
-    GlyphPosition {
-        position: (31, 19),
-        size: 48,
-        duration: 15,
-        phase: 9,
-    },
-    GlyphPosition {
-        position: (66, 12),
-        size: 70,
-        duration: 14,
-        phase: 2,
-    },
-    GlyphPosition {
-        position: (86, 20),
-        size: 50,
-        duration: 11,
-        phase: 6,
-    },
-    GlyphPosition {
-        position: (9, 44),
-        size: 54,
-        duration: 16,
-        phase: 8,
-    },
-    GlyphPosition {
-        position: (92, 51),
-        size: 60,
-        duration: 13,
-        phase: 4,
-    },
-    GlyphPosition {
-        position: (17, 72),
-        size: 45,
-        duration: 11,
-        phase: 7,
-    },
-    GlyphPosition {
-        position: (84, 75),
-        size: 54,
-        duration: 15,
-        phase: 11,
-    },
-    GlyphPosition {
-        position: (29, 88),
-        size: 60,
-        duration: 14,
-        phase: 5,
-    },
-    GlyphPosition {
-        position: (70, 86),
-        size: 65,
-        duration: 16,
-        phase: 12,
-    },
-    GlyphPosition {
-        position: (48, 8),
-        size: 42,
-        duration: 13,
-        phase: 10,
-    },
-    GlyphPosition {
-        position: (52, 94),
-        size: 48,
-        duration: 12,
-        phase: 1,
-    },
+        position: (x, y),
+        size,
+        duration,
+        phase,
+    }
+}
+
+const MOBILE_POSITIONS: usize = 12;
+const POSITIONS: [GlyphPosition; 28] = [
+    position(12, 13, 36, 7, 3),
+    position(31, 19, 28, 9, 6),
+    position(66, 12, 44, 8, 2),
+    position(86, 20, 30, 6, 4),
+    position(9, 44, 32, 10, 7),
+    position(92, 51, 38, 8, 4),
+    position(17, 72, 26, 7, 5),
+    position(84, 75, 32, 9, 7),
+    position(29, 88, 36, 8, 5),
+    position(70, 86, 40, 10, 8),
+    position(48, 8, 24, 7, 5),
+    position(52, 94, 28, 8, 1),
+    position(4, 25, 25, 8, 2),
+    position(23, 6, 22, 6, 3),
+    position(42, 27, 30, 9, 4),
+    position(56, 22, 32, 10, 6),
+    position(77, 5, 26, 7, 4),
+    position(95, 9, 30, 8, 5),
+    position(4, 61, 28, 9, 1),
+    position(19, 51, 24, 7, 6),
+    position(81, 45, 27, 8, 3),
+    position(96, 68, 22, 6, 2),
+    position(8, 86, 32, 10, 4),
+    position(40, 76, 30, 8, 6),
+    position(61, 72, 24, 6, 1),
+    position(91, 91, 34, 9, 5),
+    position(39, 96, 22, 7, 2),
+    position(75, 97, 24, 8, 7),
 ];
+
+fn shuffled(mut pool: Vec<String>) -> Vec<String> {
+    for index in (1..pool.len()).rev() {
+        match crate::shared::randomness::random_index(index + 1) {
+            Ok(other) => pool.swap(index, other),
+            Err(error) => {
+                log::warn!("Could not shuffle welcome Hanzi: {error}");
+                break;
+            }
+        }
+    }
+    pool
+}
 
 #[hook]
 fn use_ambient_characters() -> UseStateHandle<Vec<String>> {
@@ -116,7 +95,7 @@ fn use_ambient_characters() -> UseStateHandle<Vec<String>> {
                         return;
                     }
                     match result {
-                        Ok(pool) => characters.set(pool),
+                        Ok(pool) => characters.set(shuffled(pool)),
                         Err(error) => log::warn!("Could not load welcome Hanzi: {error}"),
                     }
                 });
@@ -142,6 +121,7 @@ impl Reducible for GlyphCycle {
 struct AmbientGlyphProps {
     position: GlyphPosition,
     characters: Vec<String>,
+    desktop_only: bool,
 }
 
 #[function_component(AmbientGlyph)]
@@ -161,12 +141,22 @@ fn ambient_glyph(props: &AmbientGlyphProps) -> Html {
     }
     let glyph = props.position;
     let text = props.characters[cycle.0 % props.characters.len()].clone();
+    let jitter_x = (cycle.0 % 3) as i16 - 1;
+    let jitter_y = (cycle.0 % 5) as i16 - 2;
+    let glyph_classes = classes!(
+        "absolute", "font-welcome-hanzi", "text-[length:clamp(22px,3vw,var(--glyph-size))]",
+        "text-white", "opacity-0", "[text-shadow:0_2px_14px_#17212b]",
+        "animate-welcome-breathe", "motion-reduce:animate-none", "motion-reduce:opacity-[0.15]",
+        "motion-reduce:-translate-x-1/2", "motion-reduce:-translate-y-1/2",
+        if props.desktop_only { classes!("hidden", "md:block") } else { Classes::new() },
+    );
     html! {
         <span ref={node}
-            class="absolute text-[length:clamp(28px,5vw,var(--glyph-size))] text-white opacity-0 [text-shadow:0_2px_14px_#17212b] animate-welcome-breathe motion-reduce:animate-none motion-reduce:opacity-[0.15] motion-reduce:-translate-x-1/2 motion-reduce:-translate-y-1/2"
+            class={glyph_classes}
             style={format!(
                 "left:{}%;top:{}%;--glyph-size:{}px;--glyph-duration:{}s;--glyph-delay:-{}s",
-                glyph.position.0, glyph.position.1, glyph.size, glyph.duration, glyph.phase,
+                i16::from(glyph.position.0) + jitter_x, i16::from(glyph.position.1) + jitter_y,
+                glyph.size, glyph.duration, glyph.phase,
             )}
         >{text}</span>
     }
@@ -179,7 +169,7 @@ pub fn ambient_hanzi() -> Html {
         <div aria-hidden="true" lang="zh-Hans" class="pointer-events-none absolute inset-0 overflow-hidden">
             {for POSITIONS.iter().copied().enumerate().take(pool.len()).map(|(index, position)| {
                 let characters = pool.iter().skip(index).step_by(POSITIONS.len()).cloned().collect::<Vec<_>>();
-                html! { <AmbientGlyph key={index} {position} {characters} /> }
+                html! { <AmbientGlyph key={index} {position} {characters} desktop_only={index >= MOBILE_POSITIONS} /> }
             })}
         </div>
     }

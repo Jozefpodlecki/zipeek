@@ -46,6 +46,7 @@ pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + 
         database::personal_storage_reveal,
         database::database_query,
         database::history_commit,
+        database::import_simulation_batch,
         database::history_rows,
         database::learning_query,
         database::save_analysis_checkpoints,

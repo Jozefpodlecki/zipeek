@@ -17,6 +17,11 @@
   "scripts": {},
   "dependencies": {
     "@duckdb/duckdb-wasm": "1.33.1-dev114.0",
+    "@fontsource-variable/inter": "5.2.8",
+    "@fontsource-variable/oswald": "5.3.0",
+    "@fontsource-variable/roboto": "5.3.0",
+    "@fontsource/cormorant-garamond": "5.2.11",
+    "@fontsource/ma-shan-zheng": "5.2.9",
     "@tailwindcss/cli": "4.3.4",
     "chart.js": "4.6.1",
     "tailwindcss": "4.3.4"

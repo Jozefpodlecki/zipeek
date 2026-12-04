@@ -18,13 +18,15 @@
     --color-ui-secondary: var(--text-secondary);
     --color-ui-tertiary: var(--text-tertiary);
     --font-sans: var(--font-ui);
+    --font-welcome-serif: "Cormorant Garamond", Georgia, serif;
+    --font-welcome-hanzi: "Ma Shan Zheng", "KaiTi", "Microsoft YaHei", serif;
     --color-accent: var(--accent);
     --color-accent-soft: var(--accent-soft);
     --color-brand-action: var(--brand-action);
     --color-brand-hover: var(--brand-hover);
     --color-card-tint: var(--card-tint);
-    --font-roboto: "Roboto", sans-serif;
-    --font-oswald: "Oswald", sans-serif;
+    --font-roboto: "Roboto Variable", "Roboto", sans-serif;
+    --font-oswald: "Oswald Variable", "Oswald", sans-serif;
 }
 
 :root {
@@ -65,7 +67,7 @@
     --hanzi-board-complete: var(--text);
     --hanzi-board-cue: color-mix(in srgb, var(--accent) 76%, var(--text) 24%);
     --hanzi-board-ghost: var(--muted);
-    --font-ui: "Inter", "Segoe UI", system-ui, sans-serif;
+    --font-ui: "Inter Variable", "Inter", "Segoe UI", system-ui, sans-serif;
     font-family: var(--font-ui);
     font-synthesis: none;
     text-rendering: optimizeLegibility;

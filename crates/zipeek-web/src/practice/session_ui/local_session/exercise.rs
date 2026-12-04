@@ -1,4 +1,6 @@
 use std::collections::HashMap;
+use crate::practice::session_ui::preparation::PreparedExercise;
+use super::content::ExerciseActions;
 
 use super::{
     generation_error::GenerationErrorView, loading_character_hunt::LoadingCharacterHunt, registry,
@@ -6,28 +8,27 @@ use super::{
 use yew::prelude::*;
 
 use crate::practice::session_store::ExerciseConfiguration;
-use crate::practice::session_store::ExerciseOutcome;
 use crate::practice::session_store::ExerciseReadiness;
 use crate::practice::session_store::PracticeSession;
 use crate::practice::session_store::PracticeStep;
 
 pub fn render_exercise(
     saved: &PracticeSession,
+    prepared: &PreparedExercise,
     step: &PracticeStep,
     query: &HashMap<String, String>,
-    on_outcome: Callback<ExerciseOutcome>,
-    on_retry: Callback<MouseEvent>,
-    on_hanzi_ready_change: Callback<bool>,
+    actions: &ExerciseActions,
 ) -> Html {
     let query = query.clone();
     match &step.readiness {
         ExerciseReadiness::Ready => registry::render_registered(&registry::ExerciseRenderContext {
             saved,
+            prepared,
             step,
             query: &query,
-            on_outcome: &on_outcome,
-            on_retry: &on_retry,
-            on_hanzi_ready_change: &on_hanzi_ready_change,
+            on_outcome: &actions.on_outcome,
+            on_retry: &actions.on_retry,
+            on_hanzi_ready_change: &actions.on_ready_change,
         }),
         ExerciseReadiness::Unavailable(reason) => html! {
             <p role="status" data-component="practice-exercise-unavailable" data-state="unavailable">
@@ -40,7 +41,7 @@ pub fn render_exercise(
                 position={if saved.session_mode.is_endless() { (saved.current + 1).to_string() } else { format!("{} / {}", saved.current + 1, saved.steps.len()) }}
                 attempt={step.generation_attempt}
                 settings={saved.exercise_configurations.get(&step.configuration_id).and_then(ExerciseConfiguration::narrative_settings)}
-                on_retry={on_retry} />
+                on_retry={actions.on_retry.clone()} />
         },
         ExerciseReadiness::NeedsGeneration
         | ExerciseReadiness::Queued

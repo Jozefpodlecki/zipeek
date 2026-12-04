@@ -31,7 +31,7 @@ Seven main sections are planned, with icon and text labels on desktop. On narrow
 | Insights | Which evidenced gaps merit attention? | Inspect a traceable reason, then create a practice draft | Deterministic insight rules over qualified projections |
 | Settings | How should I view and organize the dashboard? | Choose tiles, layout presets, display options | Local UI configuration only; no assessment decisions |
 
-Keep Statistics immediately after Browse in the main navigation. Default to Overview. The top of the page contains one clear header, a compact time-range selector when meaningful, the active section tabs and an explicit Demo marker only in preview mode. Do not repeat generic headings such as "Learning statistics" inside panels when context is already clear. Secondary explanations should live in accessible info controls or drilldowns; persistent visible text is reserved for actual uncertainty, consent and error states.
+Default drawer ordering places Statistics after Home and Profile; learners can reorder it. Default to Overview. The top of the page contains one clear header, a compact time-range selector when meaningful, the active section tabs and an explicit Demo marker only in preview mode. Do not repeat generic headings such as "Learning statistics" inside panels when context is already clear. Secondary explanations should live in accessible info controls or drilldowns; persistent visible text is reserved for actual uncertainty, consent and error states.
 
 ## Overview composition
 
@@ -276,3 +276,11 @@ The default preview now samples 240 distinct real lexical spellings from an HSK-
 Grammar's teaching partitions use Collection A through E, with ranges showing their original catalogue order. These groups are *not* verified courses, curated grammar families, difficulty levels or competence labels. Filters and paging share a compact themed ChoiceSelect. The same themed selection vocabulary is used for Vocabulary page sizes. The popover is intended to support keyboard and touch, with browser validation pending.
 
 For long explorers, desktop table/card content can scroll within a bounded region so its header and pager remain reachable. On narrow devices, prefer natural document scrolling and horizontal table navigation. Avoid blanket fixed heights or multiple competing scrolling regions on mobile. Metrics below the Overview primary content are treated as a continuation of the dashboard, not a separate miscellaneous category; use compact labels, values and optional accessible descriptions.
+
+## Current WIP implementation
+
+The current dashboard groups existing sections under Overview, Recognition, Skills, Review and History, with compact period selection and skeleton loading. The explicit HSK vocabulary target shares its recognition count with the header. This is a band-specific dictionary membership measure, not overall proficiency. Compiler and browser verification remain outstanding.
+
+## Current dashboard refinement
+
+The implemented five primary destinations are Overview, Recognition, Skills, Review and History, with icon and text labels. Summary and Performance distinguish their secondary destinations from the parent tabs. Reporting period uses the native select control. Refresh retains existing data and indicates the request in progress. Overview metrics carry contextual icons. Activity defaults to daily, weekly or monthly grouping according to the number of daily points, fits the chart width, labels the endpoints, and retains exact values in an accessible table. Recognition retains all eight stages and omits redundant visible zero counts. The selected HSK vocabulary target reads existing evidence independently of recording consent.

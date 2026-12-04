@@ -28,20 +28,67 @@ pub struct WorkspaceProps {
 pub fn workspace(props: &WorkspaceProps) -> Html {
     let window = use_browser_window();
     let clock = use_performance_clock();
-    let animate_route = matches!(
-        props.route.as_ref(),
-        Some(
-            Route::Home | Route::Browse | Route::Sentences | Route::TranslateSentence
-                | Route::Discover | Route::Record | Route::Profile | Route::Stats
-                | Route::Settings | Route::Games | Route::RecognizeHanzi | Route::Debug
-        )
-    );
+    let animate_route = props.route.is_some() && !props.game_workspace;
+    let mobile_open = use_state_eq(|| false);
+    let desktop = {
+        let window = window.clone();
+        use_state_eq(move || window.match_media("(min-width: 768px)").ok().flatten().is_some_and(|query| query.matches()))
+    };
+    {
+        let desktop = desktop.clone();
+        let window = window.clone();
+        let mobile_open = mobile_open.clone();
+        use_effect_with((), move |_| {
+            let media = window.match_media("(min-width: 768px)").ok().flatten();
+            let listener = media.as_ref().map(|media| {
+                let current = media.clone();
+                gloo::events::EventListener::new(media, "change", move |_| {
+                    desktop.set(current.matches());
+                    if current.matches() { mobile_open.set(false); }
+                })
+            });
+            move || drop(listener)
+        });
+    }
+    {
+        let mobile_open = mobile_open.clone();
+        use_effect_with(props.route.clone(), move |_| mobile_open.set(false));
+    }
+    {
+        let mobile_open = mobile_open.clone();
+        let window = window.clone();
+        use_effect_with(*mobile_open, move |open| {
+            let listener = open.then(|| gloo::events::EventListener::new(&window, "keydown", move |event| {
+                use wasm_bindgen::JsCast;
+                if event.dyn_ref::<web_sys::KeyboardEvent>().is_some_and(|event| event.key() == "Escape") {
+                    mobile_open.set(false);
+                }
+            }));
+            move || drop(listener)
+        });
+    }
+    let close_mobile = {
+        let mobile_open = mobile_open.clone();
+        Callback::from(move |_: MouseEvent| mobile_open.set(false))
+    };
+    let toggle = {
+        let mobile_open = mobile_open.clone();
+        let window = window.clone();
+        let desktop_toggle = props.on_drawer_toggle.clone();
+        Callback::from(move |event: MouseEvent| {
+            if window.match_media("(min-width: 768px)").ok().flatten().is_some_and(|query| query.matches()) {
+                desktop_toggle.emit(event);
+            } else {
+                mobile_open.set(!*mobile_open);
+            }
+        })
+    };
     {
         let content = props.content.clone();
         use_effect_with((props.route.clone(), animate_route), move |(_, animate)| {
             let handle = animate.then(|| {
                 StageAnimator::new(clock, content, window)
-                    .play(StageAnimation::Entrance, 0.24, None, None)
+                    .play(StageAnimation::FadeEntrance, 0.24, None, None)
             });
             move || drop(handle)
         });
@@ -52,11 +99,11 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
         } else {
             html! {
                 <ShellHeader
-                    expanded={props.expanded}
+                    expanded={if *desktop { props.expanded } else { *mobile_open }}
                     recording_enabled={props.recording_enabled}
                     game_workspace={props.game_workspace}
                     write_hanzi_workspace={props.write_hanzi_workspace}
-                    on_drawer_toggle={props.on_drawer_toggle.clone()}
+                    on_drawer_toggle={toggle}
                 />
             }
         }
@@ -107,30 +154,30 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
     );
     let drawer_classes = classes!(
         if props.game_workspace {
-            "hidden"
+            Classes::from("hidden")
         } else {
-            "flex"
+            classes!("md:flex", if *mobile_open { "flex" } else { "hidden" })
         },
-        "w-full",
+        "fixed", "left-0", "top-(--topbar-height)", "bottom-0", "z-40", "w-[min(18rem,85vw)]", "overflow-y-auto", "overscroll-contain", "md:z-auto", "md:w-full", "md:bottom-auto",
         "flex-col",
         "gap-2",
         "border-b",
         "border-line",
         "bg-surface",
         "px-3",
-        "py-3",
+        "py-2",
         "backdrop-blur-[12px]",
         "md:sticky",
         "md:top-(--topbar-height)",
         "md:row-start-2",
         "md:h-[calc(100dvh-var(--topbar-height))]",
-        "md:gap-8",
+        "md:gap-2",
         "md:border-r",
         "md:border-b-0",
         if props.expanded {
-            "md:p-5"
+            "md:px-3 md:py-2"
         } else {
-            "md:px-2 md:py-5"
+            "md:px-2 md:py-2"
         },
     );
     let workspace_classes = classes!(
@@ -223,6 +270,9 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
             {standard_navigation_content}
             <SessionReminder route={props.route.clone()} drawer_expanded={props.expanded} />
             <OtherTabIndicator />
+            if *mobile_open && !props.game_workspace {
+                <button type="button" aria-label="Close navigation" onclick={close_mobile} class="fixed inset-x-0 bottom-0 top-(--topbar-height) z-30 bg-black/50 md:hidden" />
+            }
             <aside
                 data-component="navigation-drawer"
                 id="app-drawer"
@@ -230,7 +280,7 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
                 aria-label="Zipeek"
             >
                 <Navigation
-                    collapsed={!props.expanded}
+                    collapsed={*desktop && !props.expanded}
                 />
             </aside>
             <div
@@ -238,7 +288,7 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
             >
                 <main
                     data-component="main-content"
-                    data-stage-motion={animate_route.then_some("")}
+                    data-stage-motion={animate_route.then_some("fade")}
                     id="main-content"
                     class={content_classes}
                     tabindex="-1"

@@ -1,90 +1,58 @@
-use crate::platform::browser::use_browser_window;
 use web_sys::HtmlElement;
-
 use yew::prelude::*;
 
-use crate::app::StageAnimation;
-use crate::app::StageAnimator;
+use crate::app::{StageAnimation, StageAnimator};
+use crate::platform::browser::use_browser_window;
 use crate::platform::performance_clock::use_performance_clock;
+
+use super::lifecycle::{TransitionState, TransitionTicket};
 
 #[derive(Properties, PartialEq)]
 pub struct ExerciseTransitionProps {
-    pub step_id: String,
-    #[prop_or_default]
-    pub hold: bool,
+    pub state: TransitionState,
+    pub exchange: Option<TransitionTicket>,
+    pub step_id: AttrValue,
+    pub on_exchange: Callback<TransitionTicket>,
+    pub on_complete: Callback<TransitionTicket>,
     pub children: Children,
 }
 
 #[function_component(ExerciseTransition)]
 pub fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
-    let cap_window = use_browser_window();
+    let window = use_browser_window();
     let clock = use_performance_clock();
     let region = use_node_ref();
-    let displayed = use_state(|| (props.step_id.clone(), props.children.clone()));
-    let latest_children = use_mut_ref(|| props.children.clone());
-    *latest_children.borrow_mut() = props.children.clone();
-    let previous_children = use_mut_ref(|| props.children.clone());
-    if displayed.0 == props.step_id && !props.hold {
-        *previous_children.borrow_mut() = props.children.clone();
-    }
-    let animating = use_state(|| false);
-    let requested = props.step_id.clone();
-    let previously_rendered = use_mut_ref(|| props.step_id.clone());
     {
         let region = region.clone();
-        let previously_rendered = previously_rendered.clone();
-        use_effect_with(displayed.0.clone(), move |rendered_step| {
-            let changed = *previously_rendered.borrow() != *rendered_step;
-            *previously_rendered.borrow_mut() = rendered_step.clone();
-            if changed {
+        let on_exchange = props.on_exchange.clone();
+        let on_complete = props.on_complete.clone();
+        use_effect_with(props.exchange, move |exchange| {
+            let handle = exchange.map(|ticket| {
+                StageAnimator::new(clock, region, window).play(
+                    StageAnimation::Exchange,
+                    0.32,
+                    Some(Box::new(move || on_exchange.emit(ticket))),
+                    Some(Box::new(move || on_complete.emit(ticket))),
+                )
+            });
+            move || drop(handle)
+        });
+    }
+    {
+        let region = region.clone();
+        use_effect_with((props.state, props.step_id.clone()), move |(state, _)| {
+            if *state == TransitionState::Ready {
                 if let Some(element) = region.cast::<HtmlElement>() {
-                    let _ = element.focus();
+                    let options = web_sys::FocusOptions::new();
+                    options.set_prevent_scroll(true);
+                    if let Err(error) = element.focus_with_options(&options) {
+                        log::warn!("Could not focus exercise content: {error:?}");
+                    }
                 }
             }
         });
     }
-    {
-        let displayed = displayed.clone();
-        let animating = animating.clone();
-        let region = region.clone();
-        let next_content = latest_children.clone();
-        let window = cap_window.clone();
-        use_effect_with((requested, props.hold), move |(next_step, hold)| {
-            if *hold {
-                animating.set(false);
-                return Box::new(|| {}) as Box<dyn FnOnce()>;
-            }
-            if displayed.0 == *next_step {
-                animating.set(false);
-                return Box::new(|| {}) as Box<dyn FnOnce()>;
-            }
-            let next_step = next_step.clone();
-            let animator = StageAnimator::new(clock, region, window);
-            if animator.prefers_reduced_motion() {
-                displayed.set((next_step, next_content.borrow().clone()));
-                animating.set(false);
-                return Box::new(|| {}) as Box<dyn FnOnce()>;
-            }
-            animating.set(true);
-            let exchange = Box::new(move || {
-                displayed.set((next_step, next_content.borrow().clone()));
-            });
-            let complete = Box::new(move || animating.set(false));
-            let handle = animator.play(
-                StageAnimation::Exchange,
-                0.32,
-                Some(exchange),
-                Some(complete),
-            );
-            Box::new(move || drop(handle)) as Box<dyn FnOnce()>
-        });
-    }
-    let transitioning = props.hold || *animating || displayed.0 != props.step_id;
-    let content = if displayed.0 != props.step_id {
-        previous_children.borrow().clone()
-    } else {
-        props.children.clone()
-    };
+    let busy = props.state != TransitionState::Ready;
     html! {
         <div
             ref={region}
@@ -92,16 +60,14 @@ pub fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
             role="region"
             aria-label="Exercise content"
             data-practice-exercise-transition=""
-            data-stage-motion=""
-            aria-busy={props.hold.to_string()}
-            class={classes!("w-full", transitioning.then_some("pointer-events-none"))}
+            data-state={props.state.as_str()}
+            data-step-id={props.step_id.clone()}
+            data-stage-motion="fade"
+            aria-busy={busy.to_string()}
         >
-            {for content.iter()}
-            {if props.hold && displayed.0 != props.step_id {
-                html! { <span role="status" class="sr-only">{"Preparing the next exercise"}</span> }
-            } else {
-                Html::default()
-            }}
+            <div inert={busy}>
+                {for props.children.iter()}
+            </div>
         </div>
     }
 }

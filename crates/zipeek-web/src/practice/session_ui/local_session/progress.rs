@@ -26,10 +26,17 @@ pub fn completion_percentage(completed: usize, total: usize) -> usize {
     }
 }
 
+#[derive(Clone, PartialEq)]
+pub struct SessionProgress {
+    pub completed: usize,
+    pub total: usize,
+    pub endless: bool,
+}
+
 pub fn session_progress(
     snapshot: &Option<Result<PracticeSession, PracticeSessionError>>,
     preview: Option<&HanziCompletionPreview>,
-) -> Option<(usize, usize, bool)> {
+) -> Option<SessionProgress> {
     let Some(Ok(saved)) = snapshot else {
         return None;
     };
@@ -40,9 +47,9 @@ pub fn session_progress(
         )
         .then_some(step.id.as_str())
     });
-    Some((
-        preview_progress(saved.current, active_hanzi_id, preview),
-        saved.steps.len(),
-        saved.session_mode.is_endless(),
-    ))
+    Some(SessionProgress {
+        completed: preview_progress(saved.current, active_hanzi_id, preview),
+        total: saved.steps.len(),
+        endless: saved.session_mode.is_endless(),
+    })
 }

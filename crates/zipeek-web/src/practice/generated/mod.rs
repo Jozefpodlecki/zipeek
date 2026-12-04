@@ -4,4 +4,4 @@ mod models;
 pub use generation::{
     GenerationError, GenerationFailure, GenerationRequest, GenerationServices, prepare,
 };
-pub use models::{GeneratedImageChoice, GeneratedInstance};
+pub use models::{GeneratedImageChoice, GeneratedInstance, GeneratedInstanceError};

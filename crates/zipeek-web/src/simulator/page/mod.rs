@@ -11,7 +11,8 @@ mod run_log;
 
 use range_field::{RangeField, RangeFieldIcon};
 use recognition_distribution::RecognitionDistribution;
-use results::{ExecutionReport, HistoryReport};
+pub use results::ExecutionReport;
+use results::HistoryReport;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -257,7 +258,7 @@ pub fn learning_simulator() -> Html {
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-lg font-semibold text-ink">{"Learning Simulator"}</h3>
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick={open_history} class="px-2 py-2 text-sm text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">{"Generated history"}</button>
+                    <button type="button" onclick={open_history} title="Generated history" aria-label="Generated history" class="grid size-10 place-items-center rounded-lg text-muted hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"><Icon data={IconData::LUCIDE_HISTORY} width="20px" height="20px" /></button>
                     if running {
                         <button type="button" onclick={on_stop.clone()} disabled={task.state.phase == TaskPhase::Stopping}
                             aria-label="Stop simulation" class="rounded-md border border-line px-3 py-2 text-sm disabled:opacity-50">{"Stop"}</button>

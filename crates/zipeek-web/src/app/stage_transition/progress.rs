@@ -5,9 +5,10 @@ use web_sys::CssStyleDeclaration;
 
 use crate::platform::performance_clock::PerformanceClock;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum StageAnimation {
     Entrance,
+    FadeEntrance,
     Exchange,
     Exit,
 }
@@ -16,6 +17,7 @@ impl StageAnimation {
     fn initial(self) -> (f32, f32) {
         match self {
             Self::Entrance => (0.0, 8.0),
+            Self::FadeEntrance => (0.0, 0.0),
             Self::Exchange | Self::Exit => (1.0, 0.0),
         }
     }
@@ -23,6 +25,7 @@ impl StageAnimation {
     fn position(self, value: f32) -> (f32, f32) {
         match self {
             Self::Entrance => (value, 8.0 * (1.0 - value)),
+            Self::FadeEntrance => (value, 0.0),
             Self::Exit => (1.0 - value, -8.0 * value),
             Self::Exchange if value < 0.5 => (1.0 - value * 2.0, -8.0 * value * 2.0),
             Self::Exchange => ((value - 0.5) * 2.0, 8.0 * (1.0 - value)),

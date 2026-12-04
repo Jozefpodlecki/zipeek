@@ -2,7 +2,6 @@ use crate::{
     AppServices, ServiceError,
     tauri::{EventSubscription, TauriEvents, commands},
 };
-use wasm_bindgen::JsValue;
 
 pub use crate::tauri::commands::ShutdownPhase;
 
@@ -10,13 +9,15 @@ pub use crate::tauri::commands::ShutdownPhase;
 pub struct LifecycleService(pub(crate) AppServices);
 
 impl LifecycleService {
-    pub async fn subscribe<F>(&self, handler: F) -> Result<EventSubscription, ServiceError>
+    pub async fn subscribe<F>(&self, mut handler: F) -> Result<EventSubscription, ServiceError>
     where
-        F: FnMut(JsValue) + 'static,
+        F: FnMut(Result<ShutdownPhase, ServiceError>) + 'static,
     {
         let native = self.0.native()?;
         Ok(TauriEvents::new(&native)?
-            .listen("zipeek-shutdown", handler)
+            .listen::<ShutdownPhase, _>("zipeek-shutdown", move |result| {
+                handler(result.map_err(ServiceError::from));
+            })
             .await?)
     }
     pub async fn status(&self) -> Result<ShutdownPhase, ServiceError> {

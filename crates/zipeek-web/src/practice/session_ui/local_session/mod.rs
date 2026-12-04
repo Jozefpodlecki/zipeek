@@ -9,6 +9,8 @@ mod generation_error;
 mod generation_hook;
 mod history;
 mod layout;
+mod lifecycle;
+mod controls;
 mod loading_character_hunt;
 mod page;
 mod persistence;

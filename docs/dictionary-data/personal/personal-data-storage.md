@@ -69,3 +69,9 @@ This protocol coordinates Zipeek application documents. Browser and native clean
 Shared PrivateStorage owns filename validation, checked directory entry kinds, typed listing results, bounded byte/text reads, writable streams and idempotent removal. A failed write or close attempts abort; an abort failure retains both causes. Snapshot reads enforce the existing import limit before allocation and validate UTF-8 and actual byte length. OPFS capability acquisition happens in composition and failures remain available to the storage UI without making OPFS mandatory for application startup.
 
 Ordinary personal-history operations queue on the exclusive Web Lock rather than failing on transient contention; the separate application reset admission gate retains fail-fast exclusivity. Rapid navigation and concurrent-operation acceptance remain unverified.
+
+## Synthetic learning-history bulk import
+
+The learning simulator (distinct from the isolated persistence diagnostic) imports normalized evidence in bounded batches of up to 128 events, grouping SQL inserts into up to 256 rows. Native and WASM use the same preparation plan. Each batch updates affected recognition projections and analysis revisions in a transaction; WASM retains a checkpoint per batch. Cancellation can leave earlier committed batches intact. The ordinary learner recording path and final simulation audit remain unchanged. Runtime performance and integrity are not yet verified.
+
+The generated-history drawer is opened by a labelled history icon beside Run. Its contents and simulation execution contracts are unchanged by the navigation refinement.

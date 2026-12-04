@@ -75,6 +75,10 @@ impl WordQueryService {
         Ok(hits)
     }
 
+    pub async fn hsk_member_ids(&self, level: HskLevel) -> Result<Vec<WordId>, DbError> {
+        self.repository().hsk_member_ids(level).await
+    }
+
     pub async fn ambient_vocabulary(&self) -> Result<Vec<String>, DbError> {
         self.repository().ambient_vocabulary().await
     }

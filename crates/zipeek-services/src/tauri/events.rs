@@ -1,4 +1,5 @@
 use js_sys::{Function, Promise, Reflect};
+use serde::{Deserialize, de::DeserializeOwned};
 use std::{
     cell::RefCell,
     future::poll_fn,
@@ -9,6 +10,11 @@ use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 
 use super::{TauriClient, TauriError, error::message};
+
+#[derive(Deserialize)]
+struct Event<T> {
+    payload: T,
+}
 
 pub struct TauriEvents {
     object: JsValue,
@@ -56,11 +62,21 @@ impl TauriEvents {
             .map_err(|_| TauriError::ApiUnavailable(name))
     }
 
-    pub async fn listen<F>(&self, name: &str, handler: F) -> Result<EventSubscription, TauriError>
+    pub async fn listen<T, F>(
+        &self,
+        name: &str,
+        mut handler: F,
+    ) -> Result<EventSubscription, TauriError>
     where
-        F: FnMut(JsValue) + 'static,
+        T: DeserializeOwned + 'static,
+        F: FnMut(Result<T, TauriError>) + 'static,
     {
-        let listener = Closure::wrap(Box::new(handler) as Box<dyn FnMut(JsValue)>);
+        let listener = Closure::<dyn FnMut(JsValue)>::new(move |value: JsValue| {
+            let payload = serde_wasm_bindgen::from_value::<Event<T>>(value)
+                .map(|event| event.payload)
+                .map_err(|error| TauriError::Decode(error.to_string()));
+            handler(payload);
+        });
         let pending = self
             .listen
             .call2(&self.object, &JsValue::from_str(name), listener.as_ref())

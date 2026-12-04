@@ -3,6 +3,7 @@ mod run;
 mod verification;
 
 use crate::platform::service_hooks::use_database_service;
+use crate::platform::performance_clock::{PerformanceClock, use_performance_clock};
 use crate::shared::notifications::use_notification_bus;
 use std::rc::Rc;
 
@@ -34,7 +35,7 @@ pub struct SimulatorTaskContext {
 }
 
 #[derive(Clone)]
-struct SimulatorTaskController(UseReducerHandle<SimulatorTaskState>);
+struct SimulatorTaskController(UseReducerHandle<SimulatorTaskState>, PerformanceClock);
 
 impl SimulatorTaskController {
     fn publish(&self, progress: usize, stage: SimulatorStage, detail: String) {
@@ -42,6 +43,7 @@ impl SimulatorTaskController {
             progress,
             stage,
             detail,
+            now_ms: self.1.now_ms() as u64,
         });
     }
     fn recorded(&self, audit: RecordingAudit) {
@@ -66,11 +68,13 @@ impl SimulatorTaskController {
                 self.0.dispatch(TaskAction::Finish {
                     error: None,
                     cancelled,
+                    now_ms: self.1.now_ms() as u64,
                 });
             }
             Err(error) => self.0.dispatch(TaskAction::Finish {
                 error: Some(SimulatorFailure::new(error)),
                 cancelled,
+                now_ms: self.1.now_ms() as u64,
             }),
         }
     }
@@ -88,13 +92,16 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
     let queries = use_simulator_repository();
     let courses = use_course_repository();
     let state = use_reducer_eq(SimulatorTaskState::default);
-    let controller = SimulatorTaskController(state.clone());
+    let controller = SimulatorTaskController(state.clone(), use_performance_clock());
     let cancellation = use_mut_ref(CancellationToken::default);
     let active = use_mut_ref(|| false);
     let simulator_visible = use_state(|| false);
+    let report_open = use_state_eq(|| false);
+    let dismissed = use_state_eq(|| false);
 
     let start = {
         let controller = controller.clone();
+        let dismissed = dismissed.clone();
         let cancellation = cancellation.clone();
         let active = active.clone();
         let queries = queries.clone();
@@ -107,11 +114,12 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                     return;
                 }
                 *active.borrow_mut() = true;
+                dismissed.set(false);
                 let token = CancellationToken::default();
                 *cancellation.borrow_mut() = token.clone();
                 controller
                     .0
-                    .dispatch(TaskAction::Begin(configuration, end_at));
+                    .dispatch(TaskAction::Begin(configuration, end_at, controller.1.now_ms() as u64));
                 let controller = controller.clone();
                 let active = active.clone();
                 let database = database.clone();
@@ -157,8 +165,11 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
         set_simulator_visible,
     };
     let visible =
-        !*simulator_visible && matches!(state.phase, TaskPhase::Running | TaskPhase::Stopping);
+        !*simulator_visible && !*dismissed && !*report_open && state.phase != TaskPhase::Idle;
     let onstop = Callback::from(move |_: MouseEvent| stop.emit(()));
+    let open_report = { let report_open = report_open.clone(); Callback::from(move |_: MouseEvent| report_open.set(true)) };
+    let close_report = { let report_open = report_open.clone(); Callback::from(move |_: ()| report_open.set(false)) };
+    let dismiss = Callback::from(move |_: MouseEvent| dismissed.set(true));
 
     html! {
         <ContextProvider<SimulatorTaskContext> context={context}>
@@ -168,7 +179,7 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                     data-learning-simulator-progress=""
                     role="status"
                     aria-label="Learning simulation progress"
-                    class="fixed bottom-4 right-4 z-[100] w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-4 shadow-xl"
+                    class="fixed bottom-4 right-4 z-[100] w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-line bg-canvas p-3 shadow-xl"
                 >
                     <div class="flex items-center gap-3">
                         <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-ink">
@@ -177,17 +188,22 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between gap-2">
                                 <p class="text-sm font-semibold text-ink">
-                                    {if state.phase == TaskPhase::Stopping { "Stopping" } else { "Simulating" }}
+                                    {match state.phase { TaskPhase::Stopping => "Stopping", TaskPhase::Complete => "Simulation verified", TaskPhase::Stopped => "Simulation stopped", TaskPhase::Failed => "Simulation failed", _ => "Simulating" }}
                                 </p>
                                 <output class="text-sm font-semibold tabular-nums text-ink">{format!("{}%", state.progress)}</output>
                             </div>
                             <p class="mt-0.5 truncate text-xs text-muted">{state.stage.label()}</p>
                         </div>
-                        <button type="button" onclick={onstop} disabled={state.phase == TaskPhase::Stopping}
+                        <button type="button" onclick={open_report} aria-label="View execution report" title="View execution report" class="grid size-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-raised"><Icon data={IconData::LUCIDE_FILE_TEXT} width="17px" height="17px" /></button>
+                        if state.running() {
+                        <button type="button" onclick={onstop.clone()} disabled={state.phase == TaskPhase::Stopping}
                             aria-label="Stop learning simulator" title="Stop"
                             class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-line text-ink hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent">
                             <Icon data={IconData::LUCIDE_SQUARE} width="16px" height="16px" />
                         </button>
+                        } else {
+                            <button type="button" onclick={dismiss} aria-label="Dismiss simulation" title="Dismiss" class="grid size-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-raised"><Icon data={IconData::LUCIDE_X} width="17px" height="17px" /></button>
+                        }
                     </div>
                     <div class="mt-3 h-2 overflow-hidden rounded-full bg-raised" role="progressbar"
                         aria-label="Simulation progress" aria-valuemin="0" aria-valuemax="100"
@@ -196,6 +212,16 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                             style={format!("width: {}%", state.progress)} />
                     </div>
                 </aside>
+            }
+            if *report_open {
+                if let Some(configuration) = state.configuration {
+                    <crate::shared::ui::Drawer title="Execution report" on_close={close_report}>
+                        <super::page::ExecutionReport task={(*state).clone()} {configuration} />
+                        if state.running() {
+                            <button type="button" onclick={onstop} disabled={state.phase == TaskPhase::Stopping} class="mt-3 rounded-lg border border-line px-3 py-2 text-sm">{"Stop simulation"}</button>
+                        }
+                    </crate::shared::ui::Drawer>
+                }
             }
         </ContextProvider<SimulatorTaskContext>>
     }

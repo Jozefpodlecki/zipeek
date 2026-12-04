@@ -176,6 +176,9 @@ command!(ImageGenerate, "image_generate", Value, Value);
 command!(DatabaseOpen, "database_open", (), DatabaseInfo);
 command!(DatabaseQueryCommand, "database_query", DatabaseQuery, Value);
 command!(HistoryCommitCommand, "history_commit", HistoryCommit, ());
+#[derive(Serialize)]
+pub struct ImportSimulationBatch { pub rows: Vec<HistoryRow> }
+command!(ImportSimulationBatchCommand, "import_simulation_batch", ImportSimulationBatch, ());
 command!(
     LearningQueryCommand,
     "learning_query",

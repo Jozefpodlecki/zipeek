@@ -128,12 +128,16 @@ fn error_response(error: SpeechError) -> Response {
         .into_response()
 }
 
-const TRUSTED_BROWSER_ORIGINS: [&str; 7] = [
+const TRUSTED_BROWSER_ORIGINS: [&str; 11] = [
     "http://localhost:1420",
     "http://localhost.:1420",
     "http://127.0.0.1:1420",
     "http://localhost:1421",
     "http://127.0.0.1:1421",
+    "https://localhost:1420",
+    "https://127.0.0.1:1420",
+    "https://localhost:1421",
+    "https://127.0.0.1:1421",
     "http://tauri.localhost",
     "tauri://localhost",
 ];
@@ -429,7 +433,7 @@ mod tests {
         headers.insert(header::ORIGIN, "http://127.0.0.1:1420".parse().unwrap());
         assert!(validate_origin(&headers).is_ok());
         headers.insert(header::ORIGIN, "https://localhost:1420".parse().unwrap());
-        assert!(validate_origin(&headers).is_err());
+        assert!(validate_origin(&headers).is_ok());
         headers.remove(header::ORIGIN);
         assert!(validate_origin(&headers).is_ok());
     }
@@ -555,7 +559,7 @@ mod tests {
     fn hosted_and_other_local_origins_cannot_access_native_audio() {
         for origin in [
             "https://example.com",
-            "https://localhost:1420",
+            "https://localhost:1422",
             "http://localhost.:1421",
             "http://localhost..:1420",
             "http://localhost.:1420.evil.test",

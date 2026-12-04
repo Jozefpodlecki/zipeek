@@ -1,20 +1,10 @@
 use std::{collections::BTreeSet, rc::Rc};
 use yew::prelude::*;
-use zipeek_core::practice::ExerciseVariant;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum LocalQuizMode {
     Matching,
     MultipleChoice,
-}
-
-pub fn selected_quiz_format(token: &str, mode: LocalQuizMode) -> Result<ExerciseVariant, String> {
-    let format =
-        ExerciseVariant::from_seed_token(token).ok_or_else(|| "Unknown quiz format".to_owned())?;
-    if format.is_mcq() != (mode == LocalQuizMode::MultipleChoice) {
-        return Err("The saved format is incompatible with this quiz".to_owned());
-    }
-    Ok(format)
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

@@ -6,7 +6,7 @@ mod input;
 mod loader;
 mod scroller;
 
-pub use confirmation_dialog::ConfirmationDialog;
+pub use confirmation_dialog::{ConfirmationActionPresentation, ConfirmationDialog};
 pub use drawer::Drawer;
 pub use input::{ChineseInputMode, ChineseTextInput};
 pub use loader::Loader;

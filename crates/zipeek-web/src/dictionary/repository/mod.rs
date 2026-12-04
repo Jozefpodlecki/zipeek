@@ -176,6 +176,14 @@ impl<'a> DictionaryRepository<'a> {
         Ok(rows.into_iter().map(|row| row.category).collect())
     }
 
+    pub async fn hsk_member_ids(&self, level: HskLevel) -> Result<Vec<WordId>, DbError> {
+        #[derive(Deserialize)]
+        struct Member { id: i32 }
+        let column = match level.system() { HskSystem::Hsk2 => "hsk2_level", HskSystem::Hsk3 => "hsk3_level" };
+        let rows: Vec<Member> = self.0.query(&format!("SELECT DISTINCT id FROM lexical_entries WHERE {column} = ? ORDER BY id"), vec![json!(level.as_i32())]).await?;
+        rows.into_iter().map(|row| WordId::try_from(i64::from(row.id)).map_err(|error| DbError::Decode(error.to_string()))).collect()
+    }
+
     pub async fn translation_words_for_hsk(&self, level: HskLevel) -> Result<Vec<Word>, DbError> {
         self.0
             .words(

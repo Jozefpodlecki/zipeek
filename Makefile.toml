@@ -7,9 +7,9 @@ description = "List the explicit database and development tasks"
 command = "cargo"
 args = ["make", "--list-all-steps"]
 
-[env]
-DUCKDB_LIB_DIR = { value = "${CARGO_MAKE_WORKING_DIRECTORY}/target/native/duckdb", condition = { platforms = ["windows"] } }
-PATH = { value = "${CARGO_MAKE_WORKING_DIRECTORY}/target/native/duckdb;${PATH}", condition = { platforms = ["windows"] } }
+# [env]
+# DUCKDB_LIB_DIR = { value = "${CARGO_MAKE_WORKING_DIRECTORY}/target/native/duckdb", condition = { platforms = ["windows"] } }
+# PATH = { value = "${CARGO_MAKE_WORKING_DIRECTORY}/target/native/duckdb;${PATH}", condition = { platforms = ["windows"] } }
 
 [tasks.prepare-native-duckdb]
 description = "Prepare pinned native DuckDB libraries through the independent Rust CLI"
@@ -74,7 +74,7 @@ command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "web", "prepare-summary"]
 
 [tasks.prepare-assets]
-description = "Prepare or reuse the DuckDB and summary vendor bundles"
+description = "Prepare or reuse DuckDB, summary and local font assets"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "web", "prepare"]
 
@@ -111,9 +111,25 @@ description = "Generate the browser HTML entry point from the canonical template
 command = "cargo"
 args = ["run", "-p", "zipeek-cli", "--", "build", "web-frontend"]
 
+[tasks.prepare-certificates]
+description = "Prepare local HTTPS development certificates without changing system trust"
+command = "cargo"
+args = ["run", "--quiet", "--release", "--locked", "-p", "zipeek-cli", "--", "web", "certificates", "prepare"]
+
+[tasks.trust-certificates]
+description = "Explicitly trust the Zipeek development CA for the current Windows user"
+dependencies = ["prepare-certificates"]
+command = "cargo"
+args = ["run", "--quiet", "--release", "--locked", "-p", "zipeek-cli", "--", "web", "certificates", "trust"]
+
+[tasks.remove-certificate-trust]
+description = "Remove the exact Zipeek development CA from the current Windows user's trusted roots"
+command = "cargo"
+args = ["run", "--quiet", "--release", "--locked", "-p", "zipeek-cli", "--", "web", "certificates", "remove-trust"]
+
 [tasks.web-dev]
-description = "Prepare assets, serve at http://localhost:1420 and open the browser"
-dependencies = ["prepare-assets", "pedagogy-worker", "docs", "web-frontend"]
+description = "Prepare assets, serve at https://localhost:1420 and open the browser"
+dependencies = ["prepare-certificates", "prepare-assets", "pedagogy-worker", "docs", "web-frontend"]
 cwd = "crates/zipeek-web"
 command = "trunk"
 args = ["serve", "index.web.html", "--html-output", "index.html", "--open"]
@@ -158,7 +174,7 @@ description = "Rebuild release services and CLI, then stage installer sidecars"
 [tasks.desktop-dev]
 description = "Stage already built sidecars and launch Tauri desktop development"
 env = { ZIPEEK_AI_MODEL_PATH = 'C:\Users\jozef\.lmstudio\models\HauhauCS\Qwen3.5-9B-Uncensored-HauhauCS-Aggressive\Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf' }
-dependencies = ["desktop-sidecars", "pedagogy-worker", "docs"]
+dependencies = ["prepare-certificates", "desktop-sidecars", "pedagogy-worker", "docs"]
 cwd = "crates/zipeek-app"
 command = "cargo"
 args = ["tauri", "dev"]

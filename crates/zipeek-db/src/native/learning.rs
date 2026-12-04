@@ -106,6 +106,26 @@ impl<'a> NativeLearningRepository<'a> {
             })
     }
 
+    pub fn import_simulation_batch(&self, rows: &[crate::contracts::HistoryRow]) -> Result<(), LearningStorageError> {
+        let batch = crate::learning::simulation::SimulationBatch::prepare(rows).map_err(invalid_data)?;
+        self.transaction(|| {
+            for insert in batch.inserts {
+                self.execute(&insert.sql, &insert.parameters)?;
+            }
+            let items = batch.affected.keys().cloned().collect::<Vec<_>>();
+            for (item, as_of) in batch.affected {
+                let rows = self.read(schema::ITEM_RECOGNITION_EVIDENCE, &[Value::String(item.domain().into()), Value::String(item.key())])?;
+                let values = projection::project_rows(&item, decode(rows)?, as_of).map_err(LearningStorageError::Projection)?;
+                self.execute(schema::SAVE_RECOGNITION, &values)?;
+            }
+            for items in items.chunks(ANALYSIS_BATCH_ITEMS) {
+                let source = source_revision_plan(items).map_err(invalid_data)?;
+                self.execute(&source.sql, &source.parameters)?;
+            }
+            Ok(())
+        })
+    }
+
     pub fn record(&self, id: &str, evidence: &str) -> Result<(), LearningStorageError> {
         let plan = recording_plan(id, evidence)?;
         let event = LearningEvent::decode(evidence)?;

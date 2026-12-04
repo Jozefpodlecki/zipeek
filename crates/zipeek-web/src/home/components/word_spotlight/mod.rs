@@ -214,7 +214,8 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
             data-state={match result { None => "loading", Some(Err(_)) => "error", Some(Ok(_)) => "ready" }}
             data-daily-word={if props.daily {"available"} else {"random"}}
             class={classes!(
-                "relative", "w-full", "border", "border-line", "bg-surface",
+                "relative", "w-full",
+                if props.daily && props.compact { classes!("flex-1", "flex", "flex-col", "justify-center") } else { classes!("border", "border-line", "bg-surface") },
                 if props.compact {
                     classes!("rounded-xl", "p-4")
                 } else {

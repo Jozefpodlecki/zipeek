@@ -1,6 +1,7 @@
 use std::path::Path;
 use crate::{error::CliError, web};
 use clap::Subcommand;
+use super::certificates::{self, CertificateCommand};
 
 #[derive(Debug, Subcommand)]
 pub enum WebCommand {
@@ -10,11 +11,17 @@ pub enum WebCommand {
     PrepareDuckdb,
     PrepareSummary,
     PrepareBackgrounds,
+    Certificates {
+        #[command(subcommand)]
+        command: CertificateCommand,
+    },
 }
 
 
 pub fn run(root: &Path, command: WebCommand) -> Result<(), CliError> {
     match command {
+        WebCommand::Certificates { command } => certificates::run(root, command)
+            .map_err(|error| CliError::command("web certificates", error)),
         WebCommand::Install => {
             web::install(root).map_err(|error| CliError::command("web install", error))
         }

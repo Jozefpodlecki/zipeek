@@ -38,7 +38,7 @@ The `zipeek-cli` commands are also available as `cargo run -p zipeek-cli
 Preparation checks installed npm package versions against the pinned manifests.
 Rust invokes the installed esbuild executable directly, without project-owned JavaScript build scripts. The DuckDB browser ES module is bundled with its Apache Arrow dependencies; the original Base WASM and worker are copied without modification. The Chart.js ES module is bundled directly from its installed package. Runtime bundles preserve vendor exports and legal comments. Bundled dependency licence and notice files are collected using the esbuild input manifest. The maintained DuckDB licence in `static/notices/` is the fallback for packages without that notice and is also used for the native desktop engine. No npm install is triggered during preparation or verification.
 
-Each vendor directory contains a generated `.zipeek-prepared.json` stamp with a
+Each bundled JavaScript vendor directory contains a generated `.zipeek-prepared.json` stamp with a
 preparation format identifier, source SHA-256 hashes (including the actual bundled module inputs and licence notices) and generated file hashes.
 The stamp is created only after the staged output has been published. A matching
 stamp allows a repeated prepare request to skip copying; verification never
@@ -114,3 +114,7 @@ The web-dev task passes `--open` to Trunk; ordinary Trunk invocations retain `op
 ## First-visit panorama
 
 `crates/zipeek-web/static/landing/panorama.webp` is authored landing/onboarding artwork (not a generated dictionary or vendor asset). Trunk copies it to `landing/panorama.webp` relative to the application base. Preserve it in source handoffs. The foreground and Hanzi are rendered separately by Yew using Tailwind utilities; the breathing animation uses an inline Tailwind theme token and shared keyframes. Deployment preflight validates that the panorama exists and has a valid WebP header.
+
+### Local fonts
+
+The pinned Fontsource npm packages provide Inter Variable, Roboto Variable, Oswald Variable, Cormorant Garamond (600) and Ma Shan Zheng. `web prepare` copies the original selected CSS, referenced WOFF2/WOFF files and package licences to `static/vendor/fonts/`. Preparation checks the installed package version and compares source and destination hashes, replacing the directory only when needed. Both browser and desktop verification check those generated assets. Font files are not included in source archives. The canonical HTML references only same-origin font stylesheets. After changing font package dependencies, regenerate the npm lockfile explicitly before `cargo make setup`.

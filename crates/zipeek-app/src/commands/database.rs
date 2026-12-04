@@ -22,6 +22,11 @@ pub async fn database_query(
 }
 
 #[command]
+pub async fn import_simulation_batch(rows: Vec<HistoryRow>, state: State<'_, NativeDatabase>) -> Result<(), CommandError> {
+    Ok(state.import_simulation_batch(rows).await?)
+}
+
+#[command]
 pub async fn history_commit(
     session_id: String,
     evidence: String,

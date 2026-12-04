@@ -11,7 +11,6 @@ use crate::appearance::use_appearance;
 #[derive(Properties, PartialEq)]
 pub struct Props {
     pub on_enter: Callback<MouseEvent>,
-    pub on_back: Callback<MouseEvent>,
 }
 
 #[function_component(OnboardingForm)]
@@ -19,21 +18,7 @@ pub fn onboarding_form(props: &Props) -> Html {
     let cap_preferences = use_preferences_service();
     let cap_word_sets = use_word_set_repository();
     let appearance = use_appearance();
-    let initial_preset = use_state(|| appearance.preset);
-    let original_preset = *initial_preset;
-    let selected = use_state(|| original_preset);
-    let committed = use_mut_ref(|| false);
-    {
-        let preview_preset = appearance.preview_preset.clone();
-        let committed = committed.clone();
-        use_effect_with((), move |_| {
-            move || {
-                if !*committed.borrow() {
-                    preview_preset.emit(original_preset);
-                }
-            }
-        });
-    }
+    let selected = use_state_eq(|| appearance.preset);
     let existing_consent = cap_preferences.recording_enabled();
     let initially_enabled = matches!(&existing_consent, Ok(true));
     let recording_enabled = use_state(move || initially_enabled);
@@ -54,7 +39,6 @@ pub fn onboarding_form(props: &Props) -> Html {
         let preferences = cap_preferences.clone();
         let selected = selected.clone();
         let preview_preset = appearance.preview_preset.clone();
-        let committed = committed.clone();
         let recording_enabled = recording_enabled.clone();
         let error = error.clone();
         let on_enter = props.on_enter.clone();
@@ -71,7 +55,6 @@ pub fn onboarding_form(props: &Props) -> Html {
             let enabled = *recording_enabled;
             let repository = repository.clone();
             let preferences = preferences.clone();
-            let committed = committed.clone();
             let preview_preset = preview_preset.clone();
             let on_enter = on_enter.clone();
             let error = error.clone();
@@ -85,7 +68,6 @@ pub fn onboarding_form(props: &Props) -> Html {
                 saving.set(false);
                 match result {
                     Ok(()) => {
-                        *committed.borrow_mut() = true;
                         preview_preset.emit(chosen);
                         on_enter.emit(event);
                     }
@@ -94,90 +76,66 @@ pub fn onboarding_form(props: &Props) -> Html {
             });
         })
     };
-    let on_back = {
-        let preview_preset = appearance.preview_preset.clone();
-        let on_back = props.on_back.clone();
-        Callback::from(move |event: MouseEvent| {
-            preview_preset.emit(original_preset);
-            on_back.emit(event);
-        })
-    };
     html! {
-        <main data-onboarding-form="" class="mx-auto flex min-h-dvh w-full max-w-4xl flex-col justify-center gap-6 px-5 py-10 text-ink sm:px-8">
-            <div class="border border-white/20 bg-[#161b22]/85 text-white shadow-[0_18px_64px_#10141c55] backdrop-blur-[14px] rounded-2xl p-5 sm:p-6">
-                <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">{"Set up your learning space"}</h1>
-                <p class="mt-3 max-w-2xl text-base leading-relaxed text-white/85">{"Choose a theme and decide whether to enable learning history. You can change this later in Settings."}</p>
-            </div>
-            <fieldset class="rounded-2xl border border-line bg-surface/95 p-4 shadow-lg sm:p-6">
-                <legend class="rounded-md bg-surface px-2 font-semibold">{"Theme"}</legend>
-                <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <main data-onboarding-form="" class="flex min-h-dvh items-center justify-center px-4 py-6 sm:px-6">
+            <section class="flex w-full max-w-3xl flex-col gap-5 rounded-3xl border border-white/20 bg-[#161b22]/52 p-5 text-white shadow-[0_18px_64px_#10141c55] backdrop-blur-[8px] sm:p-7">
+                <h1 class="text-center font-welcome-serif text-3xl font-semibold leading-tight sm:text-4xl">{"Choose your atmosphere"}</h1>
+                <div role="group" aria-label="Theme" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
                     {for Preset::ALL.into_iter().map(|preset| {
                         let chosen = *selected == preset;
                         let selected = selected.clone();
                         let error = error.clone();
-                        let preview_preset = appearance.preview_preset.clone();
                         let onclick = Callback::from(move |_: MouseEvent| {
                             selected.set(preset);
                             error.set(None);
-                            preview_preset.emit(preset);
                         });
                         let tile_classes = classes!(
-                            "group",
-                            "relative",
-                            "rounded-xl",
-                            "border-2",
-                            "p-2.5",
-                            "text-left",
-                            "shadow-sm",
-                            "transition-[border-color,background-color,box-shadow,transform]",
-                            "duration-200",
-                            "motion-reduce:transition-none",
-                            "hover:-translate-y-0.5",
-                            "motion-reduce:hover:transform-none",
-                            "hover:shadow-md",
-                            "focus-visible:outline-2",
-                            "focus-visible:outline-accent",
+                            "rounded-xl", "border-2", "p-1.5", "text-left",
+                            "transition-colors", "duration-200", "motion-reduce:transition-none",
+                            "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-white",
                             if chosen {
-                                classes!("border-accent", "bg-accent-soft")
+                                classes!("border-white", "bg-white/20")
                             } else {
-                                classes!("border-line", "bg-raised")
+                                classes!("border-white/20", "bg-black/15", "hover:bg-white/10")
                             },
                         );
                         html! {
                             <button key={preset.key()} type="button" data-onboarding-theme={preset.key()}
-                                aria-pressed={chosen.to_string()} {onclick}
-                                class={tile_classes}>
-                                <img src={format!("backgrounds/{}", preset.background())} alt="" loading="lazy" class="mb-2 aspect-[2.6/1] w-full rounded-lg object-cover" />
-                                <span class="flex items-center justify-between gap-2 text-sm font-semibold">
+                                aria-pressed={chosen.to_string()} disabled={*saving} {onclick} class={tile_classes}>
+                                <img src={format!("backgrounds/{}", preset.background())} alt="" loading="lazy" class="aspect-[2.4/1] w-full rounded-lg object-cover" />
+                                <span class="flex min-h-8 items-center justify-between gap-1 px-1 text-xs font-medium sm:text-sm">
                                     {preset.name()}
-                                    if chosen { <Icon data={IconData::LUCIDE_CHECK} width="17px" height="17px" /> }
+                                    if chosen { <Icon data={IconData::LUCIDE_CHECK} width="16px" height="16px" /> }
                                 </span>
                             </button>
                         }
                     })}
                 </div>
-            </fieldset>
-            <fieldset class="rounded-2xl border border-line bg-surface/95 p-4 shadow-lg sm:p-6">
-                <legend class="rounded-md bg-surface px-2 font-semibold">{"Learning history"}</legend>
-                <label class="flex items-start gap-3 rounded-xl p-1">
-                    <input type="checkbox" data-onboarding-recording="" checked={*recording_enabled}
-                        onchange={on_recording_change} class="mt-1 size-5 shrink-0 accent-[var(--accent)]" />
-                    <span class="flex flex-col gap-1">
-                        <span class="font-semibold">{"Enable learning"}</span>
-                        <span class="text-sm leading-relaxed text-muted">{"Save learning outcomes, see your progress and receive recall-review recommendations. You can pause recording in Settings without losing saved data."}</span>
+                <label class="flex cursor-pointer items-center justify-between gap-4 border-t border-white/20 pt-4">
+                    <span class="flex min-w-0 flex-col gap-1">
+                        <span class="font-semibold">{"Track my learning"}</span>
+                        <span class="text-sm leading-relaxed text-white/85">{"Save your progress and get personalised review recommendations. You can pause recording in Settings."}</span>
+                    </span>
+                    <span class="relative block h-6 w-11 shrink-0">
+                        <input type="checkbox" role="switch" data-onboarding-recording="" checked={*recording_enabled}
+                            disabled={*saving} onchange={on_recording_change} class="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0" />
+                        <span aria-hidden="true" class="block h-6 w-11 rounded-full border border-white/35 bg-black/40 transition-colors peer-checked:bg-emerald-700 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-white peer-disabled:opacity-50 motion-reduce:transition-none" />
+                        <span aria-hidden="true" class="pointer-events-none absolute top-1 left-1 size-4 rounded-full bg-white transition-transform peer-checked:translate-x-5 motion-reduce:transition-none" />
                     </span>
                 </label>
-            </fieldset>
-            {if let Err(message) = &existing_consent {
-                html! { <p role="alert" class="rounded-lg bg-surface p-3 text-sm text-red-600">{format!("Existing learning-history preference could not be read: {message}. Recording will remain off until you save a valid choice.")}</p> }
-            } else { Html::default() }}
-            {if let Some(message) = &*error {
-                html! { <p role="alert" class="rounded-lg bg-surface p-3 text-sm text-red-600">{message.clone()}</p> }
-            } else { Html::default() }}
-            <div class="flex flex-wrap gap-3">
-                <button type="button" data-onboarding-back="" disabled={*saving} onclick={on_back} class="min-h-11 rounded-xl border border-line bg-surface px-6 font-semibold transition-[background-color,border-color] duration-200 hover:border-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none">{"Back"}</button>
-                <button type="button" data-onboarding-finish="" disabled={*saving} onclick={on_save} class="min-h-11 rounded-xl bg-brand-action px-7 font-bold text-white shadow-md transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none">{"Start learning"}</button>
-            </div>
+                {if let Err(message) = &existing_consent {
+                    html! { <p role="alert" class="rounded-lg bg-black/40 p-3 text-sm text-red-100">{format!("Existing learning-history preference could not be read: {message}. Recording will remain off until you save a valid choice.")}</p> }
+                } else { Html::default() }}
+                {if let Some(message) = &*error {
+                    html! { <p role="alert" class="rounded-lg bg-black/40 p-3 text-sm text-red-100">{message.clone()}</p> }
+                } else { Html::default() }}
+                <div class="flex justify-center">
+                    <button type="button" data-onboarding-finish="" disabled={*saving} onclick={on_save} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f4f2ed] px-8 font-semibold text-[#242930] transition-colors hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none">
+                        {if *saving { "Saving…" } else { "Start" }}
+                        <span aria-hidden="true"><Icon data={IconData::LUCIDE_PLAY} width="16px" height="16px" /></span>
+                    </button>
+                </div>
+            </section>
         </main>
     }
 }

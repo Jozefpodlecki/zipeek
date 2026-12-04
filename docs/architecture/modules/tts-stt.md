@@ -116,7 +116,7 @@ Synthesis now fails promptly when a child process emits output beyond the config
 ## trusted local development bridge
 
 The browser bridge is intentionally restricted to the local Zipeek development origin
-`http://localhost:1420`, `http://localhost.:1420` or `http://127.0.0.1:1420`. The process still binds to loopback only.
+`https://localhost:1420` or `https://127.0.0.1:1420`, as well as the existing HTTP development origins `http://localhost:1420`, `http://localhost.:1420` and `http://127.0.0.1:1420`. The process still binds to loopback only.
 Remote hosting, other local ports and cross-origin web pages are rejected. An exact-origin
 CORS preflight allows only POST and the Content-Type header for `/v1/tts` and `/v1/stt`.
 The browser never receives credentials; local-provider selection is an explicit, in-memory
@@ -128,7 +128,7 @@ is initiated explicitly, and tracks are stopped after capture, cancellation or e
 The backend validates WAV. Hosted `/zipeek/` cannot use this bridge. This remains a
 **development-only** connection, not a general desktop security boundary.
 
-Run `cargo run -p zipeek-tts-stt`, open `http://localhost:1420`,
+Run `cargo run -p zipeek-tts-stt`, open `https://localhost:1420`,
 choose Local Mandarin speech in Settings, and confirm capabilities before tests.
 This integration requires Windows/browser acceptance and review of browser private
 network access behavior, microphone capture, cancellation, and audio playback.
@@ -141,7 +141,7 @@ pronunciation mastery. Existing recording/playback controls remain unchanged.
 
 ## local browser speech Rust/WASM migration
 
-The browser-side speech bridge is now implemented in `zipeek-browser/src/local_speech/` using `wasm-bindgen`, `js-sys` and browser APIs, with standalone PCM16 WAV encoding and native unit tests in `zipeek-browser/src/speech_wav.rs`. `zipeek-web` Settings, the shared speech service and Speaking Recorder call this Rust API directly instead of the old JavaScript module. Browser speech remains the default, and local service use requires explicit in-memory opt-in from only `http://localhost:1420`, `http://localhost.:1420`, or `http://127.0.0.1:1420`. `zipeek-web` passes the origin from `AppEnvironment.window` during application setup; `zipeek-browser` caches only the trusted/untrusted decision, not an independently retrieved global Window.
+The browser-side speech bridge is now implemented in `zipeek-browser/src/local_speech/` using `wasm-bindgen`, `js-sys` and browser APIs, with standalone PCM16 WAV encoding and native unit tests in `zipeek-browser/src/speech_wav.rs`. `zipeek-web` Settings, the shared speech service and Speaking Recorder call this Rust API directly instead of the old JavaScript module. Browser speech remains the default, and local service use requires explicit in-memory opt-in from only the explicit development origins `https://localhost:1420`, `https://127.0.0.1:1420`, `http://localhost:1420`, `http://localhost.:1420`, or `http://127.0.0.1:1420`. `zipeek-web` passes the origin from `AppEnvironment.window` during application setup; `zipeek-browser` caches only the trusted/untrusted decision, not an independently retrieved global Window.
 
 The new browser capture path uses MediaRecorder followed by AudioContext decoding and Rust channel mixing/resampling. Object URLs, microphone tracks and abort controllers are owned by the Rust state. Hosted origins remain blocked; no credentials, recorded audio or transcript history are persisted. This remains development-only, and needs Chrome/Firefox microphone permission, cancellation and engine integration acceptance before release.
 

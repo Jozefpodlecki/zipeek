@@ -25,7 +25,7 @@ pub use assessment::{
     AssessmentCapability, AssessmentEvidence, ExerciseAssessment, ExerciseOutcome, ExerciseVerdict,
 };
 pub use model::{
-    ExerciseConfiguration, ExerciseReadiness, PracticeSession, PracticeSessionError, PracticeStep,
+    ExerciseConfiguration, ExerciseReadiness, MatchingConfiguration, PracticeSession, PracticeSessionError, PracticeStep,
     SessionMode,
 };
 use model::{resumable_scores_supported, valid_translation_direction};

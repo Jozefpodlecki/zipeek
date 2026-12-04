@@ -32,12 +32,6 @@ hanzi-*.duckdb
 /crates/zipeek-web/static/audio.data
 /crates/zipeek-web/static/audio-lookup.json
 /crates/zipeek-web/static/*.duckdb*
-/crates/zipeek-web/static/notices/HSK-LICENSE.txt
-/crates/zipeek-web/static/notices/HSK-SOURCE-README.txt
-/crates/zipeek-web/static/notices/CC-BY-SA-4.0.txt
-/crates/zipeek-web/static/notices/PROVERBS-NOTICE.md
-/crates/zipeek-web/static/notices/ARPHICPL.TXT
-/crates/zipeek-web/static/notices/CJK-DECOMP-LICENSE.txt
-/crates/zipeek-web/static/notices/CJK-DECOMP-README.md
-/crates/zipeek-web/static/notices/LICENSE.txt
-/crates/zipeek-web/static/notices/audio-cmn.txt
+/crates/zipeek-web/static/notices/
+
+/crates/zipeek-web/certs/

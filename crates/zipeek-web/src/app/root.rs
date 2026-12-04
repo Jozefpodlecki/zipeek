@@ -28,7 +28,7 @@ use crate::practice::PlannedSessionProvider;
 use crate::practice::QuizSessionProvider;
 use crate::shared::notifications::NotificationProvider;
 use crate::simulator::SimulatorTaskProvider;
-use crate::statistics::PedagogyAnalysisProvider;
+use crate::statistics::{LearningTargetProvider, PedagogyAnalysisProvider};
 use crate::word_sets::WordSetRepository;
 
 #[function_component(App)]
@@ -45,19 +45,27 @@ pub fn app(props: &AppEnvironment) -> Html {
         });
     }
 
+    let application = html! {
+        <HashRouter>
+            <DatabaseProvider>
+                <EntryBoundary environment={props.clone()} />
+            </DatabaseProvider>
+        </HashRouter>
+    };
+    let application = match props.services.runtime() {
+        zipeek_services::RuntimeKind::Desktop => html! {
+            <DesktopLifecycle>{application}</DesktopLifecycle>
+        },
+        zipeek_services::RuntimeKind::Browser => application,
+    };
+
     html! {
         <EntryProviders environment={props.clone()}>
             <ThemeProvider
                 manager={props.theme_manager.clone()}
                 appearance_manager={props.appearance_manager.clone()}
             >
-                <DesktopLifecycle>
-                    <HashRouter>
-                        <DatabaseProvider>
-                            <EntryBoundary environment={props.clone()} />
-                        </DatabaseProvider>
-                    </HashRouter>
-                </DesktopLifecycle>
+                {application}
             </ThemeProvider>
         </EntryProviders>
     }
@@ -113,9 +121,11 @@ fn operational_application(props: &EntryProps) -> Html {
                             <SimulatorTaskProvider>
                                 <PedagogyAnalysisProvider>
                                     <MaintenanceProvider>
+                                        <LearningTargetProvider>
                                         <AppShell>
                                             <Switch<Route> render={switch} />
                                         </AppShell>
+                                        </LearningTargetProvider>
                                     </MaintenanceProvider>
                                 </PedagogyAnalysisProvider>
                             </SimulatorTaskProvider>
