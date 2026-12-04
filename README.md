@@ -20,7 +20,7 @@ The dictionary is read-only. Personal learning data is managed separately.
 
 ## Getting started
 
-Install [Rustup](https://rustup.rs/), [Node.js](https://nodejs.org/), [cargo-make](https://github.com/sagiegurari/cargo-make), [Trunk](https://trunkrs.dev/), Git and a 7-Zip command-line extractor. The repository selects its Rust toolchain and WASM target through `rust-toolchain.toml`. Native database tasks require DuckDB v2.0.0; see the [database guide](docs/dictionary-data/schema/regeneration.md). On Windows, `DUCKDB_LIB_DIR` can point to the directory containing `duckdb.lib` and `duckdb.dll`.
+Install [Rustup](https://rustup.rs/), [Node.js](https://nodejs.org/), [cargo-make](https://github.com/sagiegurari/cargo-make), [Trunk](https://trunkrs.dev/), Git and a 7-Zip command-line extractor. The repository selects its Rust toolchain and WASM target through `rust-toolchain.toml`. Native database tasks require DuckDB v2.0.0; see the [database guide](docs/dictionary-data/schema/regeneration.md). On Windows, `cargo make prepare-native-duckdb` prepares the pinned libraries under `target/native/duckdb/` and Cargo Make sets `DUCKDB_LIB_DIR`. The general CLI does not need them.
 
 ```powershell
 git clone https://github.com/Jozefpodlecki/zipeek.git

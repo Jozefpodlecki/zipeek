@@ -11,7 +11,8 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
-use zipeek_db_gen::{GeneratorError, inputs::InputError, prepare};
+use zipeek_assets::inputs::InputError;
+use zipeek_db_gen::{GeneratorError, prepare};
 
 static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
 

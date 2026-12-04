@@ -31,7 +31,7 @@ The generated HSK-union dictionary is a transformed dataset distributed under th
 
 | Resource | Use / attribution | Licence evidence |
 | --- | --- | --- |
-| [DuckDB](https://duckdb.org/) and [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm) | DuckDB Foundation and contributors; native database generator and browser database engine. | MIT; [preserved DuckDB notice](../crates/zipeek-web/scripts/duckdb-LICENSE.txt). |
+| [DuckDB](https://duckdb.org/) and [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm) | DuckDB Foundation and contributors; native database generator and browser database engine. | MIT; [preserved DuckDB notice](../crates/zipeek-web/static/notices/DUCKDB-LICENSE.txt). |
 | [Rust](https://www.rust-lang.org/), [Yew](https://yew.rs/) and Rust ecosystem contributors | Application, WASM, CLI, generator and services. | Individual packages retain their own licences. Exact dependency versions in [Cargo.lock](../Cargo.lock) and workspace manifests. |
 | [Tailwind CSS](https://tailwindcss.com/), [Chart.js](https://www.chartjs.org/) and [esbuild](https://esbuild.github.io/) | Frontend styling, charts and build tooling. | See the [frontend package lock](../crates/zipeek-web/package-lock.json) for resolved package metadata and licence declarations. |
 | [yew-icons](https://github.com/finnbear/yew_icons), [Lucide](https://lucide.dev/) and [Simple Icons](https://simpleicons.org/) | Icon libraries enabled in the web crate. | Review actual included icon notices and trademark conditions; the Rust wrapper and upstream icon sets have separate terms. |

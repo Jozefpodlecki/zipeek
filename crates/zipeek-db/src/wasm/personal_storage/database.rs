@@ -8,7 +8,7 @@ use super::super::duckdb_api::{AccessMode, DuckDbModule};
 use super::super::error::js_error;
 use super::super::private_storage::{PrivateStorage, PrivateStorageError};
 use super::super::session::DbSession;
-use super::super::{Arrow, BaseBundle, DbError};
+use super::super::{BaseBundle, DbError};
 use super::{PERSONAL_DATABASE_FILENAME, PersonalDatabaseError, PersonalDatabaseSession};
 
 #[derive(Clone)]
@@ -23,7 +23,6 @@ pub struct PersonalDatabase {
 struct InitializedDatabase {
     module: DuckDbModule,
     bundle: BaseBundle,
-    _arrow: Arrow,
 }
 
 impl PartialEq for PersonalDatabase {
@@ -97,14 +96,12 @@ impl PersonalDatabase {
 impl InitializedDatabase {
     async fn load(document: &Document) -> Result<Self, DbError> {
         let bundle = BaseBundle::browser_default(document)?;
-        let arrow = Arrow::load(&bundle.module_url("arrow.mjs")?).await?;
         let module = DuckDbModule::load(&bundle.module_url("duckdb-browser.mjs")?)
             .await
             .map_err(|error| js_error("Loading personal DuckDB module", error))?;
         Ok(Self {
             module,
             bundle,
-            _arrow: arrow,
         })
     }
 }

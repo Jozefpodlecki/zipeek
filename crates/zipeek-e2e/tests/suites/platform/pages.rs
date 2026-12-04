@@ -14,7 +14,7 @@ pub async fn pages_dictionary_and_workers_use_the_zipeek_base_path(
         .await?;
     let background = zipeek_e2e::page_objects::shell::background_source(driver).await?;
     zipeek_e2e::e2e_ensure!(
-        background.contains("public/backgrounds/")
+        background.contains("backgrounds/")
             || background.starts_with("data:image/webp;base64,"),
         "Background must use a bundled asset or inline default: {background}"
     );

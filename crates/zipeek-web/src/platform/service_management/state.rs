@@ -17,7 +17,7 @@ impl Default for MonitorState {
     fn default() -> Self {
         Self {
             status: None,
-            availability: ServiceAvailability::Checking,
+            availability: ServiceAvailability::NotChecked,
             error: None,
             busy: false,
             operation: None,
@@ -27,6 +27,7 @@ impl Default for MonitorState {
 }
 
 pub enum MonitorAction {
+    Deactivate,
     Refresh,
     Checking,
     NativeStatus(Result<ServiceStatus, String>),
@@ -41,6 +42,10 @@ impl Reducible for MonitorState {
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         let mut next = (*self).clone();
         match action {
+            MonitorAction::Deactivate => {
+                next = Self::default();
+                next.refresh_epoch = self.refresh_epoch;
+            }
             MonitorAction::Refresh => {
                 next.availability = ServiceAvailability::Checking;
                 next.error = None;

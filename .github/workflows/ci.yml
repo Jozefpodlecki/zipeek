@@ -64,6 +64,12 @@ jobs:
         run: cargo run -p zipeek-cli --locked -- web prepare
       - name: Check formatting
         run: cargo fmt --all -- --check
+      - name: Prepare pinned native DuckDB libraries
+        run: |
+          cargo run --release --locked -p zipeek-cli -- duckdb prepare
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "DUCKDB_LIB_DIR=$env:GITHUB_WORKSPACE/target/native/duckdb" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "$env:GITHUB_WORKSPACE/target/native/duckdb" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Lint workspace
         run: cargo clippy --workspace --exclude zipeek-web --exclude zipeek-pedagogy-worker --exclude zipeek-browser --all-targets --locked -- -D warnings
       - name: Prepare pinned Hanzi Writer Git objects

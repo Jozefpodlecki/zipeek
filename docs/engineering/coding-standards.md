@@ -228,6 +228,7 @@ unused v3 configuration and bespoke shell/card selectors are removed.
 - Allow focused custom CSS for critical pre-WASM bootstrap styling, shared
   tokens, keyframes or a concrete effect that benefits from it. A reason for one
   exception does not justify moving ordinary component styling into stylesheets.
+- Use Tailwind theme animation utilities for ordinary component animation; supply only dynamic positions, sizes and timings as Rust-owned inline values. Do not introduce feature stylesheets for ordinary utility combinations.
 - Do not hide the same bespoke component system behind blanket @apply rules.
   Factor repeated UI into Yew components and small explicit utility variants.
 - Verify Tailwind 4 source detection for Rust/Yew files and remove obsolete
@@ -340,7 +341,7 @@ Static HTML `class="font-semibold tracking-wide"` is valid. Existing typed runti
 
 ## Database generator (`crates/zipeek-db-gen`)
 
-- Native library; generation is invoked explicitly through `zipeek-cli db-gen`, never as part of an app build.
+- Standalone native generator with its own library and executable; invoke through the CLI and `cargo make db-check` or `cargo make db-generate`. Database-independent acquisition and source verification belong in `zipeek-assets`; the general CLI must not link the generator or native DuckDB. Never generate the dictionary as part of an app build.
 - DuckDB native driver ownership, session and transaction lifecycle live in `zipeek-db`; the generator depends on `zipeek-db`, never directly on `duckdb-neo`.
 - Reads pinned inputs only - no network calls. Source fetching is a separate
   shell script (see DB.md).
@@ -437,7 +438,7 @@ in the relevant `docs/` file.
 ### Build workflow ownership
 
 - The repository root has no `scripts/` directory. Do not add Node.js or Python workflow wrappers; implement native orchestration in `zipeek-cli`, use Rust tests for regression coverage, and declare build prerequisites in `Makefile.toml`.
-- The source archive pack/unpack tasks invoke the existing CLI binary and must not silently spawn Cargo. Browser vendor source files within `crates/zipeek-web/scripts/` remain distinct frontend build inputs.
+- The source archive pack/unpack tasks invoke the existing CLI binary and must not silently spawn Cargo. Do not maintain a separate `crates/zipeek-web/scripts/` directory. Use installed npm packages as vendor bundle inputs, invoke the pinned bundler from the CLI, and implement application-specific interoperability in Rust. Retain required third-party notices.
 
 ## Additional implementation contracts
 
@@ -460,3 +461,7 @@ Use column-zero SQL in multiline Rust raw strings, uppercase SQL keywords, lower
 - Raw exceptions, SQL, filesystem details and developer build commands do not belong in ordinary learner-facing messages. Keep useful diagnostic details collapsed by default, accessible and copyable. Recovery actions must reflect actual capabilities and must not imply an operation succeeded before it does.
 - Resolve stable browser capabilities in the composition root. Inject `StorageManager`, `Location`, `Performance`, or an existing capability service where appropriate. Do not recover a window through `Document::default_view()` merely to locate storage or locks.
 - Use consistent numeric SQL projection contracts across native and WASM. `count(*)` returns BIGINT; explicitly cast bounded dictionary counts to UINTEGER when the result DTO is `u32`, or decode a compatible 64-bit value and perform checked conversion. Never truncate or globally coerce BigInt values.
+
+### CLI tooling
+
+Keep public argument parsing and dispatch in `zipeek-cli/src/cli/`; domain-owned operations belong in archive, database, native, web, desktop, resources, pedagogy, geography, evidence and docs modules. Use newtypes for validated domain values (workspace, nonzero release number and candidate directory), named structures for validated bundles and enums for mutually exclusive modes. Preserve meaningful safety, integrity and rollback tests. Do not add tests that merely assert fixed source strings, historical archive naming variants, constant values or standard-library behavior. The native generator uses a narrow subprocess contract without a second Clap hierarchy.

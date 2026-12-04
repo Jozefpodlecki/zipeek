@@ -11,7 +11,7 @@ unrecognized inputs select Neutral. This is deliberately independent of the
 practice round-seed format `zipeek-round-v1`.
 
 `StaticBackgroundProvider::load` is asynchronous and currently returns the
-existing bundled `public/background.webp` for every theme. No image generation,
+existing bundled `backgrounds/lavender.webp` (source: `crates/zipeek-web/static/backgrounds/lavender.webp`) for every theme. No image generation,
 image caching, remote call, privacy transfer, or per-category artwork is claimed.
 `web/components/themed_background.rs` performs the asynchronous request, ignores
 late results after request changes/unmount and renders a fallback asset while

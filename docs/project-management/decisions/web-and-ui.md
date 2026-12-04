@@ -83,9 +83,8 @@ Requirements:
 - The image lives **outside** Yew's `#root` mount point (fixed `.app-backdrop`
   before `#root`). Yew mounting, route changes, and theme toggles cannot remove
   or recreate it.
-- Image bytes unchanged. Current SHA-256 for both the embedded WebP and
-  `web/public/background.webp` is
-  `64fc1cb7d2b34ff89ff03f5cef4bcfe3df64eae9f27c6ca073f72e8d2e201f93`.
+- At D26 the embedded WebP and bundled landscape had identical bytes. The recorded SHA-256 was
+  `64fc1cb7d2b34ff89ff03f5cef4bcfe3df64eae9f27c6ca073f72e8d2e201f93`. Current preset illustrations are owned by `crates/zipeek-web/static/backgrounds/`.
 - `main.css` provides theme-specific shade/surface/card-tint variables; surfaces
   are translucent with backdrop blur. `inline.css` holds critical backdrop/
   loading geometry so initial render does not depend on percentage height or

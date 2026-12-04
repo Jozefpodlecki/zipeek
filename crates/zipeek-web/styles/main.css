@@ -112,3 +112,12 @@
     transform: none;
   }
 }
+
+@theme inline {
+  --animate-welcome-breathe: welcome-breathe var(--glyph-duration) ease-in-out var(--glyph-delay) infinite;
+}
+
+@keyframes welcome-breathe {
+  0%, 100% { opacity: 0; transform: translate(-50%, -45%); }
+  45%, 55% { opacity: .36; transform: translate(-50%, -55%); }
+}

@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/zipeek-db-gen",
+    "crates/zipeek-assets",
     "crates/zipeek-data-protocol",
     "crates/zipeek-data-compiler",
     "crates/zipeek-core",
@@ -31,6 +32,7 @@ members = [
 ]
 default-members = [
     "crates/zipeek-db-gen",
+    "crates/zipeek-assets",
     "crates/zipeek-data-protocol",
     "crates/zipeek-data-compiler",
     "crates/zipeek-core",
@@ -63,6 +65,8 @@ license = "PolyForm-Noncommercial-1.0.0"
 rust-version = "1.100.1"
 
 [workspace.dependencies]
+clap = { version = "4.6.7", features = ["derive"] }
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 uuid = "1.29.2"
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "stream"] }
 yew = { version = "0.23" }

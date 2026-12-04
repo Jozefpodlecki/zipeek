@@ -10,7 +10,7 @@ use super::duckdb_api::{AccessMode, DuckDbModule};
 use super::private_storage::{PrivateStorage, PrivateStorageError};
 use super::rows::table_rows;
 use super::session::DbSession;
-use super::{Arrow, BaseBundle, DbError, error::js_error};
+use super::{BaseBundle, DbError, error::js_error};
 
 const PROBE_PATH: &str = "opfs://zipeek-personal-probe.duckdb";
 const PROBE_LOCK_NAME: &str = "zipeek-personal-db-probe";
@@ -81,8 +81,6 @@ impl PersonalDbProbe {
 
 async fn run_round_trip(document: &Document) -> Result<ProbeReport, ProbeError> {
     let bundle = BaseBundle::browser_default(document).map_err(DbError::from)?;
-    let arrow_url = bundle.module_url("arrow.mjs").map_err(DbError::from)?;
-    let _arrow = Arrow::load(&arrow_url).await?;
     let module_url = bundle
         .module_url("duckdb-browser.mjs")
         .map_err(DbError::from)?;

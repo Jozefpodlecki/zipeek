@@ -1,5 +1,5 @@
 use super::{CompiledDictionary, LexicalImportError, repository::LexicalRepository};
-use crate::inputs::VerifiedInputs;
+use zipeek_assets::inputs::VerifiedInputs;
 use zipeek_data_protocol::Dictionary;
 use zipeek_db::native::{Connection, DatabaseSession};
 

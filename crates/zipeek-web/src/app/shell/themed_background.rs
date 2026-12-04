@@ -17,7 +17,7 @@ pub fn themed_background(props: &ThemedBackgroundProps) -> Html {
         categories: props.categories.clone(),
         seed: props.seed,
     });
-    let image = format!("public/backgrounds/{}", appearance.preset.background());
+    let image = format!("backgrounds/{}", appearance.preset.background());
 
     html! {
         <div

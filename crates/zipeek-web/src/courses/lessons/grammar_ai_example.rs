@@ -37,8 +37,8 @@ pub struct GrammarAiExampleProps {
 #[function_component(GrammarAiExample)]
 pub fn grammar_ai_example(props: &GrammarAiExampleProps) -> Html {
     let ai_client = use_ai_runtime();
-    let service = use_ai_service();
-    let configured = !ai_client.configuration().model.trim().is_empty();
+    let configured = ai_client.enabled() && !ai_client.configuration().model.trim().is_empty();
+    let service = use_ai_service(configured);
     let available = configured && matches!(service.availability, ServiceAvailability::Available);
     let busy = use_state(|| false);
     let result = use_state(|| None::<Result<String, String>>);

@@ -28,7 +28,7 @@ pub fn use_image_readiness(
     endpoint: String,
     image: ImageService,
 ) -> (ServiceAvailability, Callback<MouseEvent>) {
-    let service = use_image_service();
+    let service = use_image_service(needed && image.desktop_mode());
     let revision = use_state_eq(|| 0_u64);
     let snapshot = use_state_eq(|| None::<(ProbeKey, ServiceAvailability)>);
     let key = ProbeKey {

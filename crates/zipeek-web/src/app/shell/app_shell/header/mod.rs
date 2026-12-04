@@ -66,7 +66,7 @@ pub fn shell_header(props: &ShellHeaderProps) -> Html {
                     >
                         <Link<Route> to={Route::Home} classes="flex items-center gap-[.8rem] text-ink no-underline md:px-2">
                             <img
-                                src="public/favicon-32x32.png"
+                                src="brand/favicon-32x32.png"
                                 alt=""
                                 class="size-8 shrink-0"
                             />

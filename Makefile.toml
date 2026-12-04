@@ -7,62 +7,41 @@ description = "List the explicit database and development tasks"
 command = "cargo"
 args = ["make", "--list-all-steps"]
 
-[tasks.duckdb-env]
-description = "Resolve the pinned Windows DuckDB import library and runtime DLL for native generator tasks"
+[env]
+DUCKDB_LIB_DIR = { value = "${CARGO_MAKE_WORKING_DIRECTORY}/target/native/duckdb", condition = { platforms = ["windows"] } }
+PATH = { value = "${CARGO_MAKE_WORKING_DIRECTORY}/target/native/duckdb;${PATH}", condition = { platforms = ["windows"] } }
+
+[tasks.prepare-native-duckdb]
+description = "Prepare pinned native DuckDB libraries through the independent Rust CLI"
 condition = { platforms = ["windows"] }
-script_runner = "@duckscript"
-script = '''
-root = get_env CARGO_MAKE_WORKING_DIRECTORY
-configured = get_env DUCKDB_LIB_DIR
-if is_empty ${configured}
-    directory = set "${root}/target/duckdb-download/x86_64-pc-windows-msvc/v2.0.0"
-else
-    directory = set "${configured}"
-end
-import_library = set "${directory}/duckdb.lib"
-runtime_library = set "${directory}/duckdb.dll"
-import_exists = is_path_exists ${import_library}
-dll_exists = is_path_exists ${runtime_library}
-if not ${import_exists}
-    echo "Missing DuckDB v2.0.0 import library: ${import_library}"
-    exit 1
-end
-if not ${dll_exists}
-    echo "Missing DuckDB v2.0.0 runtime library: ${runtime_library}"
-    exit 1
-end
-set_env DUCKDB_LIB_DIR "${directory}"
-old_path = get_env PATH
-set_env PATH "${directory};${old_path}"
-'''
+command = "cargo"
+args = ["run", "--quiet", "--release", "--locked", "-p", "zipeek-cli", "--", "duckdb", "prepare"]
 
 [tasks.db-check]
-dependencies = ["duckdb-env", "prepare-decompositions"]
+dependencies = ["db-generator-build", "prepare-decompositions"]
 description = "Validate pinned inputs and import in memory; write no database"
 command = "cargo"
-args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-gen", "check"]
+args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-check"]
 
 [tasks.db-browse-check]
-dependencies = ["duckdb-env"]
 description = "Verify the installed dictionary bundle and required Browse tables using the Rust CLI"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-browse-check"]
 
 [tasks.db-generator-build]
-dependencies = ["duckdb-env"]
-description = "Build the CLI that orchestrates native dictionary generation"
+dependencies = ["prepare-native-duckdb"]
+description = "Build the standalone native dictionary generator"
 command = "cargo"
-args = ["build", "--quiet", "--release", "--locked", "-p", "zipeek-cli"]
+args = ["build", "--quiet", "--release", "--locked", "-p", "zipeek-db-gen"]
 
 [tasks.prepare-decompositions]
 description = "Acquire and verify the pinned CJK Decomposition corpus"
-dependencies = ["duckdb-env"]
 command = "cargo"
 args = ["run", "--locked", "-p", "zipeek-cli", "--", "hanzi", "prepare-decompositions"]
 
 [tasks.db-generate]
 description = "Generate and validate a fresh dictionary candidate using native Rust"
-dependencies = ["duckdb-env", "prepare-decompositions", "db-generator-build"]
+dependencies = ["prepare-decompositions", "db-generator-build"]
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-generate"]
 
@@ -75,37 +54,31 @@ description = "Generate and install the curated dictionary, then start Trunk"
 dependencies = ["db-full", "web-dev"]
 
 [tasks.db-install]
-dependencies = ["duckdb-env"]
 description = "Install the latest verified full bundle using native zipeek-cli"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-install"]
 
 [tasks.web-install]
-dependencies = ["duckdb-env"]
 description = "Install locked npm dependencies explicitly, never during a Trunk build"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "web", "install"]
 
 [tasks.prepare-duckdb]
-dependencies = ["duckdb-env"]
 description = "Prepare DuckDB and Arrow vendor assets using Rust"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "web", "prepare-duckdb"]
 
 [tasks.prepare-summary]
-dependencies = ["duckdb-env"]
 description = "Prepare summary vendor bundle only when its inputs change"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "web", "prepare-summary"]
 
 [tasks.prepare-assets]
-dependencies = ["duckdb-env"]
 description = "Prepare or reuse the DuckDB and summary vendor bundles"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "web", "prepare"]
 
 [tasks.prepare-hanzi]
-dependencies = ["duckdb-env"]
 description = "Verify pinned Hanzi Writer Git blobs; fetch only missing objects"
 command = "cargo"
 args = ["run", "--locked", "-p", "zipeek-cli", "--", "hanzi", "prepare"]
@@ -115,7 +88,6 @@ description = "Set up web assets, backgrounds and original Hanzi Writer database
 dependencies = ["setup", "prepare-backgrounds", "prepare-hanzi", "docs"]
 
 [tasks.verify-assets]
-dependencies = ["duckdb-env"]
 description = "Fail fast if web vendor assets are absent or stale"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "web", "verify"]
@@ -125,26 +97,23 @@ description = "Explicit first-time npm install and vendor preparation"
 dependencies = ["web-install", "prepare-assets"]
 
 [tasks.docs]
-dependencies = ["duckdb-env"]
 description = "Generate the Docs catalogue and inverted search index; Trunk copies the source docs tree directly"
 command = "cargo"
 args = ["run", "--locked", "-p", "zipeek-cli", "--", "build", "docs"]
 
 [tasks.docs-validate]
-dependencies = ["duckdb-env"]
  description = "Validate Docs catalogue, search index, linked sources, artwork and worker bootstrap using Rust"
  command = "cargo"
  args = ["run", "--locked", "-p", "zipeek-cli", "--", "build", "verify-assets"]
 
 [tasks.web-frontend]
-dependencies = ["duckdb-env"]
 description = "Generate the browser HTML entry point from the canonical template"
 command = "cargo"
 args = ["run", "-p", "zipeek-cli", "--", "build", "web-frontend"]
 
 [tasks.web-dev]
 description = "Prepare assets, serve at http://localhost:1420 and open the browser"
-dependencies = ["pedagogy-worker", "verify-assets", "docs", "web-frontend"]
+dependencies = ["prepare-assets", "pedagogy-worker", "docs", "web-frontend"]
 cwd = "crates/zipeek-web"
 command = "trunk"
 args = ["serve", "index.web.html", "--html-output", "index.html", "--open"]
@@ -155,13 +124,13 @@ command = "cargo"
 args = ["build", "--locked", "-p", "zipeek-ai-server", "-p", "zipeek-image-server", "-p", "zipeek-tts-stt"]
 
 [tasks.desktop-sidecars]
-dependencies = ["duckdb-env"]
+dependencies = ["prepare-native-duckdb"]
+
  description = "Stage prebuilt debug sidecars via the existing CLI; never build implicitly"
  command = "target/debug/zipeek-cli.exe"
  args = ["desktop-sidecars"]
 
 [tasks.debug-cli-build]
-dependencies = ["duckdb-env"]
 description = "Explicitly build debug CLI before staging sidecars"
 command = "cargo"
 args = ["build", "--locked", "-p", "zipeek-cli"]
@@ -176,28 +145,27 @@ command = "cargo"
 args = ["build", "--release", "--locked", "-p", "zipeek-ai-server", "-p", "zipeek-image-server", "-p", "zipeek-tts-stt"]
 
 [tasks.release-cli-build]
-dependencies = ["duckdb-env"]
 description = "Explicitly rebuild the release CLI before verified packaging"
 command = "cargo"
 args = ["build", "--release", "--locked", "-p", "zipeek-cli"]
 
 [tasks.desktop-sidecars-release]
 description = "Rebuild release services and CLI, then stage installer sidecars"
- dependencies = ["duckdb-env", "desktop-servers-build-release", "release-cli-build"]
+ dependencies = ["prepare-native-duckdb", "desktop-servers-build-release", "release-cli-build"]
  command = "target/release/zipeek-cli.exe"
  args = ["desktop-sidecars", "--release"]
 
 [tasks.desktop-dev]
 description = "Stage already built sidecars and launch Tauri desktop development"
 env = { ZIPEEK_AI_MODEL_PATH = 'C:\Users\jozef\.lmstudio\models\HauhauCS\Qwen3.5-9B-Uncensored-HauhauCS-Aggressive\Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf' }
-dependencies = ["duckdb-env", "desktop-sidecars", "pedagogy-worker", "docs"]
+dependencies = ["desktop-sidecars", "pedagogy-worker", "docs"]
 cwd = "crates/zipeek-app"
 command = "cargo"
 args = ["tauri", "dev"]
 
 [tasks.desktop-build]
 description = "Build release sidecars and package the Tauri desktop installer"
-dependencies = ["duckdb-env", "desktop-sidecars-release", "pedagogy-worker", "docs"]
+dependencies = ["desktop-sidecars-release", "pedagogy-worker", "docs"]
 cwd = "crates/zipeek-app"
 command = "cargo"
 args = ["tauri", "build"]
@@ -219,7 +187,6 @@ command = "cargo"
 args = ["test", "-p", "zipeek-image-server", "-p", "zipeek-tts-stt"]
 
 [tasks.pack]
-dependencies = ["duckdb-env"]
  description = "Pack source using the prebuilt release CLI; no implicit Cargo build"
  command = "target/release/zipeek-cli.exe"
  args = ["pack"]
@@ -234,19 +201,16 @@ description = "Run Rust E2E evidence ownership and integrity regression tests"
  args = ["test", "--locked", "-p", "zipeek-cli", "evidence::tests"]
 
 [tasks.pack-e2e]
-dependencies = ["duckdb-env"]
 description = "Package all E2E suites from the latest clean invocation for upload"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "pack-e2e", "--all"]
 
 [tasks.unpack]
-dependencies = ["duckdb-env"]
  description = "Restore latest source archive using the prebuilt release CLI; no implicit Cargo build"
  command = "target/release/zipeek-cli.exe"
  args = ["unpack"]
 
 [tasks.db-compress]
-dependencies = ["duckdb-env"]
 description = "Gzip the latest verified dictionary candidate and update its manifest using native Rust"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-compress"]
@@ -254,19 +218,16 @@ args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db
 # R235: one local release gate, matching the mandatory CI quality checks.
 # Run before creating or publishing a numbered source archive.
 [tasks.pedagogy-worker]
-dependencies = ["duckdb-env"]
 description = "Build pinned isolated Rust/WASM pedagogy Worker bindings via zipeek-cli"
 command = "cargo"
 args = ["run", "--locked", "-p", "zipeek-cli", "--", "build", "pedagogy-worker"]
 
 [tasks.asset-integrity-source]
-dependencies = ["duckdb-env"]
  description = "Validate Docs and source assets through Rust preflight"
  command = "cargo"
  args = ["run", "--locked", "-p", "zipeek-cli", "--", "build", "verify-assets"]
 
 [tasks.asset-integrity-deploy]
-dependencies = ["duckdb-env"]
  description = "Validate deployment assets and require generated pedagogy worker"
  command = "cargo"
  args = ["run", "--locked", "-p", "zipeek-cli", "--", "build", "verify-assets", "--require-worker"]
@@ -277,13 +238,13 @@ description = "Run native asset preflight regression tests"
  args = ["test", "--locked", "-p", "zipeek-cli", "asset_preflight::tests"]
 
 [tasks.preflight-source]
-dependencies = ["duckdb-env", "asset-integrity-source"]
+dependencies = ["asset-integrity-source"]
 description = "Verify complete Docs publication, Courses artwork, and worker bootstrap (bindings optional)"
 command = "cargo"
 args = ["run", "--locked", "-p", "zipeek-cli", "--", "build", "verify-assets"]
 
 [tasks.preflight-deploy]
-dependencies = ["duckdb-env", "asset-integrity-deploy"]
+dependencies = ["asset-integrity-deploy"]
 description = "Verify Docs, Courses artwork and generated Rust/WASM worker assets before Trunk"
 command = "cargo"
 args = ["run", "--locked", "-p", "zipeek-cli", "--", "build", "verify-assets", "--require-worker"]
@@ -293,6 +254,7 @@ command = "cargo"
 args = ["fmt", "--all", "--", "--check"]
 
 [tasks.release-native]
+dependencies = ["prepare-native-duckdb"]
 command = "cargo"
 args = ["check", "--workspace", "--exclude", "zipeek-web", "--exclude", "zipeek-pedagogy-worker", "--exclude", "zipeek-browser", "--locked"]
 
@@ -305,6 +267,7 @@ command = "cargo"
 args = ["check", "-p", "zipeek-web", "--target", "wasm32-unknown-unknown", "--locked"]
 
 [tasks.release-clippy]
+dependencies = ["prepare-native-duckdb"]
 command = "cargo"
 args = ["clippy", "--workspace", "--exclude", "zipeek-web", "--exclude", "zipeek-pedagogy-worker", "--exclude", "zipeek-browser", "--all-targets", "--locked", "--", "-D", "warnings"]
 
@@ -313,26 +276,24 @@ description = "Required Rust formatting, native/WASM compilation, and Clippy che
 dependencies = ["release-format", "release-native", "release-wasm", "release-worker-wasm", "release-clippy"]
 
 [tasks.prepare-backgrounds]
-dependencies = ["duckdb-env"]
 description = "Validate bundled WebP backgrounds and embed the Lavender first-paint image using the Rust CLI"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "web", "prepare-backgrounds"]
 
 [tasks.geo-fetch]
-dependencies = ["duckdb-env"]
 description = "Fetch or reuse the pinned AreaCity geography source for local Province Quest development"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "geo", "fetch", "--provider", "areacity", "--output", "target/geo-workflow/areacity"]
 
 [tasks.geo-audit]
 description = "Audit the pinned AreaCity hierarchy and geometry before generating game assets"
-dependencies = ["duckdb-env", "geo-fetch"]
+dependencies = ["geo-fetch"]
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "geo", "audit", "--provider", "areacity", "--input", "target/geo-workflow/areacity"]
 
 [tasks.geo-build]
 description = "Build Province Quest geography from validated pinned source data"
-dependencies = ["duckdb-env", "geo-audit"]
+dependencies = ["geo-audit"]
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "geo", "build", "--provider", "areacity", "--input", "target/geo-workflow/areacity", "--output", "crates/zipeek-web/static/province-quest"]
 
@@ -356,7 +317,6 @@ command = "cargo"
 args = ["test", "--release", "--locked", "-p", "zipeek-e2e", "--features", "native-service-contracts", "--tests", "--no-run"]
 
 [tasks.e2e-clean]
-dependencies = ["duckdb-env"]
 description = "Remove old E2E evidence before starting a full managed test invocation"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "e2e-clean"]
@@ -419,7 +379,6 @@ args = ["test", "--locked", "-p", "zipeek-e2e", "--features", "native-service-co
 
 
 [tasks.audio-build]
-dependencies = ["duckdb-env"]
 description = "Acquire Mandarin recordings and build the indexed MP3 archive"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--", "audio", "build"]

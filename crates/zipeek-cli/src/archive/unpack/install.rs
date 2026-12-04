@@ -1,19 +1,14 @@
 use std::{
     error::Error as StdError,
+    io::ErrorKind,
     path::{Path, PathBuf},
 };
 use tokio::fs;
 
-use super::super::{Result, paths::SourceFiles};
-
-pub(super) fn protected_generated_asset(relative: &Path) -> bool {
-    relative == Path::new("crates/zipeek-web/index.web.html")
-        || relative == Path::new("crates/zipeek-web/index.desktop.html")
-        || (relative.starts_with("crates/zipeek-web/static")
-            && !relative.starts_with("crates/zipeek-web/static/courses")
-            && !relative.starts_with("crates/zipeek-web/static/brand")
-            && !relative.starts_with("crates/zipeek-web/static/practice"))
-}
+use super::super::{
+    Result,
+    paths::{SourceFiles, STATIC_ROOT, protected_generated_asset},
+};
 
 pub(super) async fn restore(root: &Path, stage: &Path, archive: &Path) -> Result<()> {
     let rollback_area = root.join("target/zipeek-unpack/rollback");
@@ -29,10 +24,29 @@ pub(super) async fn restore(root: &Path, stage: &Path, archive: &Path) -> Result
         "docs".to_owned(),
         "scripts".to_owned(),
         "crates/zipeek-web/scripts".to_owned(),
-        "crates/zipeek-web/static/courses".to_owned(),
-        "crates/zipeek-web/static/practice".to_owned(),
-        "crates/zipeek-web/static/brand".to_owned(),
     ];
+    if stage.join("crates/zipeek-web/styles").is_dir() {
+        managed.push("crates/zipeek-web/styles".to_owned());
+    }
+    let staged_static = stage.join(STATIC_ROOT);
+    if fs::try_exists(&staged_static).await? {
+        let mut entries = fs::read_dir(&staged_static).await?;
+        while let Some(entry) = entries.next_entry().await? {
+            let name = entry.file_name();
+            let relative = Path::new(STATIC_ROOT).join(&name);
+            if entry.file_type().await?.is_dir()
+                && !contains_generated_asset(root, &relative).await?
+                && !contains_generated_asset(stage, &relative).await?
+            {
+                managed.push(
+                    relative
+                        .to_str()
+                        .ok_or("Invalid UTF-8 asset path")?
+                        .to_owned(),
+                );
+            }
+        }
+    }
     for base in [root.join("crates"), stage.join("crates")] {
         if !fs::try_exists(&base).await? {
             continue;
@@ -100,6 +114,28 @@ pub(super) async fn restore(root: &Path, stage: &Path, archive: &Path) -> Result
     fs::remove_dir_all(backup).await?;
     println!("Unpacked archive: {}", archive.display());
     Ok(())
+}
+
+async fn contains_generated_asset(root: &Path, relative: &Path) -> Result<bool> {
+    let mut pending = vec![relative.to_owned()];
+    while let Some(path) = pending.pop() {
+        if protected_generated_asset(&path) {
+            return Ok(true);
+        }
+        let absolute = root.join(&path);
+        let metadata = match fs::symlink_metadata(&absolute).await {
+            Ok(metadata) => metadata,
+            Err(error) if error.kind() == ErrorKind::NotFound => continue,
+            Err(error) => return Err(error.into()),
+        };
+        if metadata.is_dir() {
+            let mut entries = fs::read_dir(absolute).await?;
+            while let Some(entry) = entries.next_entry().await? {
+                pending.push(path.join(entry.file_name()));
+            }
+        }
+    }
+    Ok(false)
 }
 
 async fn install_source_file(

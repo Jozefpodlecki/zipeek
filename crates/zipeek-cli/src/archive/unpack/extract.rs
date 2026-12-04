@@ -13,7 +13,7 @@ use tokio_util::compat::FuturesAsyncReadCompatExt;
 
 use super::super::{
     error::{ArchiveError, ArchiveResult},
-    paths::{ignored, safe_relative},
+    paths::{ignored, protected_generated_asset, safe_relative},
 };
 
 struct SourceArchive(ZipFileReader<BufReader<File>>);
@@ -42,7 +42,6 @@ impl DerefMut for SourceArchive {
 const MAX_ARCHIVE_ENTRIES: usize = 40_000;
 const MAX_ENTRY_BYTES: u64 = 256 * 1024 * 1024;
 const MAX_ARCHIVE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
-const EXCLUDED_STROKES: &str = "crates/zipeek-web/static/hanzi-strokes";
 
 #[derive(Clone, Copy)]
 pub(super) struct ArchiveLimits {
@@ -121,7 +120,7 @@ impl ExtractionState {
         self.seen_paths.insert(relative.clone());
         self.case_folded_paths.insert(case_folded);
 
-        if relative.starts_with(EXCLUDED_STROKES) {
+        if protected_generated_asset(&relative) {
             return Ok(None);
         }
 

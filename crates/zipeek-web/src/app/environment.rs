@@ -43,15 +43,10 @@ pub struct AppEnvironment {
     pub local_storage: Storage,
     pub(super) preferences: PreferencesService,
     pub(super) word_sets: WordSetRepository,
-    pub(super) practice_profiles: PracticeProfilesStore,
     pub navigator: Navigator,
-    pub(super) opfs_store: OpfsStore,
     pub(super) performance_clock: PerformanceClock,
-    pub(super) speech: SpeechService,
     pub services: AppServices,
-    pub(super) ai: AiRuntime,
     pub(super) notifications: AppNotifications,
-    pub(super) practice_sessions: PracticeSessionStore,
 }
 
 #[derive(Debug, Error)]
@@ -124,12 +119,6 @@ impl AppEnvironment {
             .map_err(|_| DocumentError::MissingBase)?
             .ok_or(DocumentError::MissingBase)?;
         let document_service = DocumentService::new(&base)?;
-        let opfs_store = OpfsStore::new(if window.is_secure_context() {
-            PrivateStorage::new(navigator.storage())
-        } else {
-            Err(PrivateStorageError::Unavailable)
-        });
-
         let local_storage = window
             .local_storage()
             .map_err(|error| AppEnvironmentError::NoStorage(format!("{error:?}")))?
@@ -140,32 +129,8 @@ impl AppEnvironment {
         let preferences = PreferencesService::new(PreferencesStore::new(&local_storage));
         let theme_manager = ThemeManager::new(browser_document.clone(), preferences.clone());
         let appearance_manager = AppearanceManager::new(browser_document.clone());
-        let practice_profiles = PracticeProfilesStore::new(local_storage.clone());
-
-        let speech_settings = window
-            .session_storage()
-            .ok()
-            .flatten()
-            .and_then(|storage| storage.get_item(speech::E2E_SETTINGS_KEY).ok().flatten());
-
-        let mode = speech::speech_mode(
-            speech_settings.as_deref(),
-            option_env!("ZIPEEK_E2E_SPEECH") == Some("1"),
-        );
-
-        if mode == SpeechMode::Silent {
-            let _ = root.set_attribute("data-e2e-speech", "silent");
-        }
 
         let notifications = AppNotifications::default();
-        let speech = SpeechService::new(
-            window.clone(),
-            performance_clock.clone(),
-            mode,
-            notifications.speech.clone(),
-            preferences.clone(),
-        );
-
         let services = ServiceFactory::create(&window)
             .map_err(|error| AppEnvironmentError::CheckFailed(error.to_string()))?;
         let is_desktop = services.runtime() == RuntimeKind::Desktop;
@@ -193,15 +158,6 @@ impl AppEnvironment {
             notifications.clone(),
         );
 
-        let ai = AiRuntime::new(
-            services.ai(),
-            local_storage.clone(),
-            window.session_storage().ok().flatten().as_ref(),
-        );
-
-        let practice_sessions =
-            PracticeSessionStore::new(local_storage.clone(), notifications.sessions.clone());
-
         Ok(Self {
             root,
             window,
@@ -214,15 +170,10 @@ impl AppEnvironment {
             local_storage,
             preferences,
             word_sets,
-            practice_profiles,
             navigator,
-            opfs_store,
             performance_clock,
-            speech,
             services,
-            ai,
             notifications,
-            practice_sessions,
         })
     }
 
@@ -236,5 +187,75 @@ impl AppEnvironment {
         let value = self.local_storage.get_item(key).ok().flatten()?;
 
         Level::from_str(&value).ok()
+    }
+}
+
+#[derive(Clone, PartialEq)]
+pub struct OperationalCapabilities {
+    pub opfs_store: OpfsStore,
+    pub practice_profiles: PracticeProfilesStore,
+    pub practice_sessions: PracticeSessionStore,
+    pub speech: SpeechService,
+    pub ai: AiRuntime,
+}
+
+impl OperationalCapabilities {
+    pub fn new(environment: &AppEnvironment) -> Self {
+        let window = &environment.window;
+        let local_storage = &environment.local_storage;
+        let notifications = &environment.notifications;
+        let practice_profiles = PracticeProfilesStore::new(local_storage.clone());
+        let opfs_store = OpfsStore::new(if window.is_secure_context() {
+            PrivateStorage::new(environment.navigator.storage())
+        } else {
+            Err(PrivateStorageError::Unavailable)
+        });
+
+        match window.location().origin() {
+            Ok(origin) => zipeek_browser::local_speech::configure_origin(window, &origin),
+            Err(error) => {
+                log::warn!("Could not determine local speech origin: {error:?}");
+                zipeek_browser::local_speech::configure_origin(window, "");
+            }
+        }
+        let speech_settings = window
+            .session_storage()
+            .ok()
+            .flatten()
+            .and_then(|storage| storage.get_item(speech::E2E_SETTINGS_KEY).ok().flatten());
+
+        let mode = speech::speech_mode(
+            speech_settings.as_deref(),
+            option_env!("ZIPEEK_E2E_SPEECH") == Some("1"),
+        );
+
+        if mode == SpeechMode::Silent {
+            let _ = environment.root.set_attribute("data-e2e-speech", "silent");
+        }
+
+        let speech = SpeechService::new(
+            window.clone(),
+            environment.performance_clock.clone(),
+            mode,
+            notifications.speech.clone(),
+            environment.preferences.clone(),
+        );
+
+        let ai = AiRuntime::new(
+            environment.services.ai(),
+            local_storage.clone(),
+            window.session_storage().ok().flatten().as_ref(),
+        );
+
+        let practice_sessions =
+            PracticeSessionStore::new(local_storage.clone(), notifications.sessions.clone());
+
+        Self {
+            opfs_store,
+            practice_profiles,
+            practice_sessions,
+            speech,
+            ai,
+        }
     }
 }

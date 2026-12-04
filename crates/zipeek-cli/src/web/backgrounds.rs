@@ -1,4 +1,4 @@
-use crate::archive::Result;
+use crate::error::Result;
 use std::ops::Range;
 use std::{fs, path::Path};
 
@@ -8,13 +8,13 @@ const IMAGE_PREFIX: &str = "data:image/webp;base64,";
 const IMAGE_MARKER: &str = "id=\"app-background\" class=\"background\" src=\"";
 
 fn validated_backgrounds(web: &Path) -> Result<Vec<(String, Vec<u8>)>> {
-    let directory = web.join("public/backgrounds");
+    let directory = web.join("static/backgrounds");
     PRESETS
         .iter()
         .map(|preset| {
             let file = directory.join(format!("{preset}.webp"));
             let data = fs::read(&file).map_err(|error| {
-                format!("Missing bundled background {}: {error}. Restore public/backgrounds from the source release", file.display())
+                format!("Missing bundled background {}: {error}. Restore static/backgrounds from the source release", file.display())
             })?;
             if data.len() < 20
                 || data.len() > MAX_WEBP_BYTES
@@ -68,7 +68,7 @@ fn embedded_image_range(html: &str) -> Result<Range<usize>> {
 }
 
 pub fn prepare(root: &Path) -> Result<()> {
-    let web = root.join("crates/zipeek-web");
+    let web = root.join(crate::cli::WEB_ROOT);
     let backgrounds = validated_backgrounds(&web)?;
     let lavender = &backgrounds[0].1;
     let html_path = web.join("index.html");
@@ -86,7 +86,7 @@ pub fn prepare(root: &Path) -> Result<()> {
 }
 
 pub fn verify(root: &Path) -> Result<()> {
-    let web = root.join("crates/zipeek-web");
+    let web = root.join(crate::cli::WEB_ROOT);
     let backgrounds = validated_backgrounds(&web)?;
     let html = fs::read_to_string(web.join("index.html"))?;
     let range = embedded_image_range(&html)?;
@@ -132,8 +132,8 @@ mod tests {
         use std::time::{SystemTime, UNIX_EPOCH};
         let unique = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
         let root = temp_dir().join(format!("zipeek-backgrounds-{}-{unique}", id()));
-        let web = root.join("crates/zipeek-web");
-        let images = web.join("public/backgrounds");
+        let web = root.join(crate::cli::WEB_ROOT);
+        let images = web.join("static/backgrounds");
         fs::create_dir_all(&images)?;
         let result = (|| -> Result<()> {
             let mut sample = b"RIFF".to_vec();

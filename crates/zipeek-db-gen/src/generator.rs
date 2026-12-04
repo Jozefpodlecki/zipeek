@@ -1,7 +1,7 @@
+use zipeek_assets::inputs::{InputError, VerifiedInputs, verify};
 use crate::{
     database::{DbError, GeneratorDatabase},
     decompositions::{self, DecompositionImportError},
-    inputs::{InputError, VerifiedInputs, verify},
     lexical::{self, CompiledDictionary, LexicalImportError},
     schema::create_schema,
     strokes::{self, StrokeImportError},

@@ -9,7 +9,7 @@ zipeek-R<number>-<description>-YYYYMMDD-HHMMSS.zip
 zipeek-R<number>-WIP-<description>-YYYYMMDD-HHMMSS.zip
 ```
 
-A WIP checkpoint is not an accepted major release. Use a real UTC packaging timestamp, a positive decimal release number and a lowercase hyphen-separated description. Check the latest established release before incrementing the number.
+Only the current canonical forms are recognized; historical lowercase release prefixes and trailing WIP markers are not supported. A WIP checkpoint is not an accepted major release. Use a real UTC packaging timestamp, a positive decimal release number and a lowercase hyphen-separated description. Check the latest established release before incrementing the number.
 
 The filename patterns above are illustrative; obtain the actual sequence and timestamp from the release process.
 
@@ -19,11 +19,15 @@ The filename patterns above are illustrative; obtain the actual sequence and tim
 cargo run -p zipeek-cli -- unpack C:\path\to\archive.zip
 ```
 
-Before delivering an archive, validate that its filename is recognized by the actual parser in `crates/zipeek-cli/src/command.rs`. Check the ZIP structure for `Cargo.toml`, `Cargo.lock`, `AGENTS.md`, the `crates/` and `docs/` trees at the ZIP root, with no wrapper directory. The CLI also validates required source files before modifying the checkout. Preserve local edits and backups before unpacking.
+Before delivering an archive, validate that its filename is recognized by the actual parser in `crates/zipeek-cli/src/archive/discovery.rs`. Check the ZIP structure for `Cargo.toml`, `Cargo.lock`, `AGENTS.md`, the `crates/` and `docs/` trees at the ZIP root, with no wrapper directory. The CLI also validates required source files before modifying the checkout. Preserve local edits and backups before unpacking.
 
 ZIP entries with non-ASCII paths must use UTF-8 filename bytes and set general-purpose bit 11 in both local and central headers. Validate decoded entry names against the source inventory, including `crates/zipeek-db-gen/data/成语及俗语词典.json`; a CRC-only integrity check does not validate filename encoding.
 
 The legacy `unpack.ps1` expects an older date-only naming format. The current time-stamped handoff contract is authoritative for `cargo make unpack`; do not assume legacy PowerShell acceptance. Do not silently rename an old archive to a higher release number.
+
+## Web asset installation
+
+The only web asset root is `crates/zipeek-web/static/`. Source illustrations, including `landing/panorama.webp`, belong in the archive. The CLI uses a single generated-asset classification for packing, extraction and installation. Preserve installed dictionary bundles, generated vendor/worker/Docs assets, geography, stroke and audio outputs. Source-owned asset directories present in the archive are restored; mixed directories are copied file by file. Generated assets must be rebuilt through their owning tasks, not added to source ZIPs. Rebuild the CLI before unpacking a checkpoint that depends on an updated unpacker; when the prebuilt CLI is older, first install its source, rebuild it, then unpack the same archive again.
 
 ## Native source snapshots
 

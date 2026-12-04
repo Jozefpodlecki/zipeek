@@ -151,12 +151,10 @@ pub fn practice_setup() -> Html {
         cap_preferences.image_server_url(),
         cap_native_image.clone(),
     );
-    let ai_handle = use_ai_service();
+    let needs_ai = draft.exercise_ids.iter().any(|id| needs_generated_content(id));
+    let ai_handle = use_ai_service(needs_ai && cap_ai.enabled());
     let ai_readiness = use_ai_readiness(
-        draft
-            .exercise_ids
-            .iter()
-            .any(|id| needs_generated_content(id)),
+        needs_ai,
         ai_handle,
         cap_ai.clone(),
     );

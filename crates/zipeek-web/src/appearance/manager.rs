@@ -82,7 +82,7 @@ pub fn background_source(preset: Preset, current: &str) -> Option<String> {
         return None;
     }
 
-    let source = format!("public/backgrounds/{}", preset.background());
+    let source = format!("backgrounds/{}", preset.background());
     (source != current).then_some(source)
 }
 

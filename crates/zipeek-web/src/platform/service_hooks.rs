@@ -6,26 +6,21 @@ use zipeek_services::{
     maintenance::MaintenanceService, process::ProcessService,
 };
 
-use crate::platform::service_management::{ServiceContext, ServiceHandle};
+use crate::platform::service_management::{ServiceHandle, use_monitored_service};
 
 #[hook]
-fn use_service_context() -> ServiceContext {
-    use_context::<ServiceContext>().expect("ServiceProvider must wrap the application")
+pub fn use_ai_service(active: bool) -> ServiceHandle {
+    use_monitored_service("ai", active)
 }
 
 #[hook]
-pub fn use_ai_service() -> ServiceHandle {
-    use_service_context().ai
+pub fn use_image_service(active: bool) -> ServiceHandle {
+    use_monitored_service("image", active)
 }
 
 #[hook]
-pub fn use_image_service() -> ServiceHandle {
-    use_service_context().image
-}
-
-#[hook]
-pub fn use_local_speech_status() -> ServiceHandle {
-    use_service_context().speech
+pub fn use_local_speech_status(active: bool) -> ServiceHandle {
+    use_monitored_service("speech", active)
 }
 
 #[hook]

@@ -3,7 +3,8 @@ use zipeek_db::native::{
     Connection, DatabaseSession, Error as NativeDbError, Parameters, StatementError,
 };
 
-use crate::inputs::{StagedCsv, VerifiedInputs};
+use crate::staged_csv::StagedCsv;
+use zipeek_assets::inputs::VerifiedInputs;
 
 mod catalogue;
 pub use catalogue::CatalogueError;
@@ -188,7 +189,7 @@ mod tests {
         )
         .unwrap();
         let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/MANIFEST.toml");
-        let source = crate::inputs::verify_source_index(&manifest, SOURCE_NAME)
+        let source = zipeek_assets::inputs::verify_source_index(&manifest, SOURCE_NAME)
             .unwrap()
             .unwrap();
         let summary = import_catalogue(connection, source.bytes()).unwrap();

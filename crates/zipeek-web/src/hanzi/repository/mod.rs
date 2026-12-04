@@ -1,3 +1,4 @@
+mod ambient;
 mod composition;
 mod stroke_model;
 mod strokes;

@@ -34,6 +34,7 @@ tracing = { workspace = true }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies.duckdb-neo]
 git = "https://github.com/duckdb/duckdb-rs.git"
 rev = "4acbea84794582c4cd962ee971a3d7a5dcb72e39"
+default-features = false
 features = ["chrono", "r2d2", "uuid"]
 optional = true
 

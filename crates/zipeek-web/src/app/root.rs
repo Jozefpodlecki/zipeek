@@ -8,9 +8,12 @@ use crate::settings::PreferencesService;
 use crate::shared::notifications::AppNotifications;
 use crate::speech::SpeechService;
 use yew::*;
-use yew_router::{HashRouter, Switch};
+use yew_router::{HashRouter, Switch, prelude::use_route};
+use crate::home::LandingPage;
+use crate::platform::storage::use_local_storage;
+use crate::settings::PREFERENCES_KEY;
 
-use crate::app::environment::AppEnvironment;
+use crate::app::environment::{AppEnvironment, OperationalCapabilities};
 use crate::app::routing::{Route, switch};
 use crate::app::shell::app_shell::AppShell;
 use crate::appearance::ThemeProvider;
@@ -21,7 +24,6 @@ use crate::platform::database::boundary::DatabaseBoundary;
 use crate::platform::database::provider::DatabaseProvider;
 use crate::platform::desktop::lifecycle::DesktopLifecycle;
 use crate::platform::desktop::maintenance::MaintenanceProvider;
-use crate::platform::service_management::ServiceProvider;
 use crate::practice::PlannedSessionProvider;
 use crate::practice::QuizSessionProvider;
 use crate::shared::notifications::NotificationProvider;
@@ -44,38 +46,84 @@ pub fn app(props: &AppEnvironment) -> Html {
     }
 
     html! {
-        <CapabilityProviders environment={props.clone()}>
-        <ThemeProvider
-            manager={props.theme_manager.clone()}
-            appearance_manager={props.appearance_manager.clone()}
-        >
-            <DesktopLifecycle>
-            <NotificationProvider>
-            <ServiceProvider>
-            <DatabaseProvider>
-                <DatabaseBoundary>
-                <QuizSessionProvider>
-                    <PlannedSessionProvider>
-                    <SimulatorTaskProvider>
-                    <PedagogyAnalysisProvider>
+        <EntryProviders environment={props.clone()}>
+            <ThemeProvider
+                manager={props.theme_manager.clone()}
+                appearance_manager={props.appearance_manager.clone()}
+            >
+                <DesktopLifecycle>
                     <HashRouter>
-                    <MaintenanceProvider>
-                    <AppShell>
-                        <Switch<Route> render={switch} />
-                    </AppShell>
-                    </MaintenanceProvider>
+                        <DatabaseProvider>
+                            <EntryBoundary environment={props.clone()} />
+                        </DatabaseProvider>
                     </HashRouter>
-                    </PedagogyAnalysisProvider>
-                    </SimulatorTaskProvider>
-                    </PlannedSessionProvider>
+                </DesktopLifecycle>
+            </ThemeProvider>
+        </EntryProviders>
+    }
+}
+
+#[derive(Properties, PartialEq)]
+struct EntryProps {
+    environment: AppEnvironment,
+}
+
+#[function_component(EntryBoundary)]
+fn entry_boundary(props: &EntryProps) -> Html {
+    let storage = use_local_storage();
+    let route = use_route::<Route>();
+    let entered = use_state_eq(move || {
+        [
+            PREFERENCES_KEY,
+            "zipeek.user_word_sets.v1",
+            "zipeek.excluded_words",
+            "zipeek.courses.progress.v1",
+        ]
+        .iter()
+        .any(|key| storage.get_item(key).ok().flatten().is_some())
+    });
+    let home = matches!(route, Some(Route::Home));
+    {
+        let entered = entered.clone();
+        use_effect_with(home, move |home| {
+            if !home {
+                entered.set(true);
+            }
+        });
+    }
+    let on_enter = {
+        let entered = entered.clone();
+        Callback::from(move |_: MouseEvent| entered.set(true))
+    };
+    if home && !*entered {
+        html! { <LandingPage {on_enter} /> }
+    } else {
+        html! { <OperationalApplication environment={props.environment.clone()} /> }
+    }
+}
+
+#[function_component(OperationalApplication)]
+fn operational_application(props: &EntryProps) -> Html {
+    html! {
+        <DatabaseBoundary>
+            <OperationalProviders environment={props.environment.clone()}>
+                <NotificationProvider>
+                    <QuizSessionProvider>
+                        <PlannedSessionProvider>
+                            <SimulatorTaskProvider>
+                                <PedagogyAnalysisProvider>
+                                    <MaintenanceProvider>
+                                        <AppShell>
+                                            <Switch<Route> render={switch} />
+                                        </AppShell>
+                                    </MaintenanceProvider>
+                                </PedagogyAnalysisProvider>
+                            </SimulatorTaskProvider>
+                        </PlannedSessionProvider>
                     </QuizSessionProvider>
-                </DatabaseBoundary>
-            </DatabaseProvider>
-            </ServiceProvider>
-            </NotificationProvider>
-            </DesktopLifecycle>
-        </ThemeProvider>
-        </CapabilityProviders>
+                </NotificationProvider>
+            </OperationalProviders>
+        </DatabaseBoundary>
     }
 }
 
@@ -85,44 +133,53 @@ struct CapabilityProvidersProps {
     children: Children,
 }
 
-#[function_component(CapabilityProviders)]
-fn capability_providers(props: &CapabilityProvidersProps) -> Html {
+#[function_component(EntryProviders)]
+fn entry_providers(props: &CapabilityProvidersProps) -> Html {
     let environment = &props.environment;
     html! {
         <ContextProvider<Option<AppStorageSession>> context={environment.storage_session.clone()}>
-        <ContextProvider<DocumentService> context={environment.document_service.clone()}>
-        <ContextProvider<web_sys::Window> context={environment.window.clone()}>
-            <ContextProvider<web_sys::Document> context={environment.document.clone()}>
-                <ContextProvider<zipeek_browser::document::BrowserDocument> context={environment.browser_document.clone()}>
-                    <ContextProvider<web_sys::Navigator> context={environment.navigator.clone()}>
-                        <ContextProvider<web_sys::Storage> context={environment.local_storage.clone()}>
-                            <ContextProvider<PreferencesService> context={environment.preferences.clone()}>
-                                <ContextProvider<WordSetRepository> context={environment.word_sets.clone()}>
-                                    <ContextProvider<PracticeProfilesStore> context={environment.practice_profiles.clone()}>
-                                        <ContextProvider<PracticeSessionStore> context={environment.practice_sessions.clone()}>
-                                            <ContextProvider<OpfsStore> context={environment.opfs_store.clone()}>
-                                                <ContextProvider<PerformanceClock> context={environment.performance_clock.clone()}>
-                                                    <ContextProvider<SpeechService> context={environment.speech.clone()}>
-                                                        <ContextProvider<AiRuntime> context={environment.ai.clone()}>
-                                                            <ContextProvider<AppNotifications> context={environment.notifications.clone()}>
-                                                                <ContextProvider<zipeek_services::AppServices> context={environment.services.clone()}>
-                                                                    {props.children.clone()}
-                                                                </ContextProvider<zipeek_services::AppServices>>
-                                                            </ContextProvider<AppNotifications>>
-                                                        </ContextProvider<AiRuntime>>
-                                                    </ContextProvider<SpeechService>>
-                                                </ContextProvider<PerformanceClock>>
-                                            </ContextProvider<OpfsStore>>
-                                        </ContextProvider<PracticeSessionStore>>
-                                    </ContextProvider<PracticeProfilesStore>>
-                                </ContextProvider<WordSetRepository>>
-                            </ContextProvider<PreferencesService>>
-                        </ContextProvider<web_sys::Storage>>
-                    </ContextProvider<web_sys::Navigator>>
-                </ContextProvider<zipeek_browser::document::BrowserDocument>>
-            </ContextProvider<web_sys::Document>>
-        </ContextProvider<web_sys::Window>>
-        </ContextProvider<DocumentService>>
+            <ContextProvider<web_sys::Window> context={environment.window.clone()}>
+                <ContextProvider<web_sys::Document> context={environment.document.clone()}>
+                    <ContextProvider<zipeek_browser::document::BrowserDocument> context={environment.browser_document.clone()}>
+                        <ContextProvider<web_sys::Navigator> context={environment.navigator.clone()}>
+                            <ContextProvider<web_sys::Storage> context={environment.local_storage.clone()}>
+                                <ContextProvider<PreferencesService> context={environment.preferences.clone()}>
+                                    <ContextProvider<WordSetRepository> context={environment.word_sets.clone()}>
+                                        <ContextProvider<PerformanceClock> context={environment.performance_clock.clone()}>
+                                            <ContextProvider<AppNotifications> context={environment.notifications.clone()}>
+                                                <ContextProvider<zipeek_services::AppServices> context={environment.services.clone()}>
+                                                    {props.children.clone()}
+                                                </ContextProvider<zipeek_services::AppServices>>
+                                            </ContextProvider<AppNotifications>>
+                                        </ContextProvider<PerformanceClock>>
+                                    </ContextProvider<WordSetRepository>>
+                                </ContextProvider<PreferencesService>>
+                            </ContextProvider<web_sys::Storage>>
+                        </ContextProvider<web_sys::Navigator>>
+                    </ContextProvider<zipeek_browser::document::BrowserDocument>>
+                </ContextProvider<web_sys::Document>>
+            </ContextProvider<web_sys::Window>>
         </ContextProvider<Option<AppStorageSession>>>
+    }
+}
+
+#[function_component(OperationalProviders)]
+fn operational_providers(props: &CapabilityProvidersProps) -> Html {
+    let environment = &props.environment;
+    let capabilities = use_memo(props.environment.clone(), OperationalCapabilities::new);
+    html! {
+        <ContextProvider<DocumentService> context={environment.document_service.clone()}>
+            <ContextProvider<OpfsStore> context={capabilities.opfs_store.clone()}>
+                <ContextProvider<PracticeProfilesStore> context={capabilities.practice_profiles.clone()}>
+                    <ContextProvider<PracticeSessionStore> context={capabilities.practice_sessions.clone()}>
+                        <ContextProvider<SpeechService> context={capabilities.speech.clone()}>
+                            <ContextProvider<AiRuntime> context={capabilities.ai.clone()}>
+                                {props.children.clone()}
+                            </ContextProvider<AiRuntime>>
+                        </ContextProvider<SpeechService>>
+                    </ContextProvider<PracticeSessionStore>>
+                </ContextProvider<PracticeProfilesStore>>
+            </ContextProvider<OpfsStore>>
+        </ContextProvider<DocumentService>>
     }
 }

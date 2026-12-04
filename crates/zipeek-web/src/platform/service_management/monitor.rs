@@ -53,6 +53,7 @@ impl ProbeSchedule {
 #[hook]
 pub fn use_service_handle(
     name: &'static str,
+    enabled: bool,
     managed: bool,
     endpoint: String,
     config_epoch: u64,
@@ -61,15 +62,23 @@ pub fn use_service_handle(
     let state = use_reducer(MonitorState::default);
     let refresh = {
         let state = state.clone();
-        Callback::from(move |(): ()| state.dispatch(MonitorAction::Refresh))
+        Callback::from(move |(): ()| {
+            if enabled {
+                state.dispatch(MonitorAction::Refresh);
+            }
+        })
     };
 
     {
         let state = state.clone();
         let process = process.clone();
         use_effect_with(
-            (managed, endpoint, config_epoch, state.refresh_epoch),
-            move |(managed, endpoint, _, _)| {
+            (enabled, managed, endpoint, config_epoch, state.refresh_epoch),
+            move |(enabled, managed, endpoint, _, _)| {
+                if !*enabled {
+                    state.dispatch(MonitorAction::Deactivate);
+                    return Box::new(|| {}) as Box<dyn FnOnce()>;
+                }
                 let active = Rc::new(Cell::new(true));
                 let in_flight = Rc::new(Cell::new(false));
                 let pending = Rc::new(RefCell::new(None::<AbortHandle>));
@@ -134,13 +143,13 @@ pub fn use_service_handle(
                     schedule.advance();
                     poll();
                 });
-                move || {
+                Box::new(move || {
                     active.set(false);
                     if let Some(abort) = pending.borrow_mut().take() {
                         abort.abort();
                     }
                     drop(interval);
-                }
+                }) as Box<dyn FnOnce()>
             },
         );
     }
@@ -150,7 +159,7 @@ pub fn use_service_handle(
         let process = process.clone();
         Callback::from(move |(): ()| {
             let process = process.clone();
-            if !managed || state.busy {
+            if !enabled || !managed || state.busy {
                 return;
             }
             state.dispatch(MonitorAction::BeginManagement(if start {

@@ -1,4 +1,3 @@
-mod arrow;
 mod browser_api;
 mod browser_lock;
 mod bundle;
@@ -20,7 +19,6 @@ mod rows;
 mod session;
 mod transport;
 
-pub use arrow::Arrow;
 pub use browser_lock::*;
 pub use bundle::{BaseBundle, BaseBundleError, BaseBundleInner};
 pub use crypto::*;

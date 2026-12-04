@@ -35,5 +35,5 @@ ignore = [
     "index.web.html",
     "target/**",
     "node_modules/**",
-    "vendor/**"
+    "static/vendor/**"
 ]

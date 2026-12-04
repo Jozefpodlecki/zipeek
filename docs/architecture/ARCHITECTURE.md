@@ -18,13 +18,14 @@ The root Cargo workspace contains:
 | `zipeek-db` | Native/WASM database infrastructure, typed queries and personal-storage probe |
 | `zipeek-data-protocol` | Canonical lexical types, validation, Protobuf schema and Prost codec |
 | `zipeek-data-compiler` | Strict JSONL validation, source coverage audit, Protobuf compilation and export |
-| `zipeek-db-gen` | Native generator for the read-only DuckDB dictionary and manifest |
+| `zipeek-assets` | Database-independent acquisition, source verification, stroke/decomposition parsing and recorded audio preparation |
+| `zipeek-db-gen` | Standalone native generator for the read-only DuckDB dictionary and manifest |
 | `zipeek-ui`, `zipeek-browser` | UI and browser-specific reusable functionality |
 | `zipeek-hanzi-writing` | Pure Hanzi stroke/ink geometry |
 | `zipeek-themes` | Theme providers and resolution |
 | `zipeek-e2e` | Managed Chrome E2E harness, scenarios and in-process Rust AI fixture |
 | `zipeek-image-server` | Optional local image service |
-| `zipeek-cli` | Clap command orchestration, asset preparation, source pack/unpack, dictionary publication tooling |
+| `zipeek-cli` | Clap command orchestration, asset and native dependency preparation, source pack/unpack, dictionary publication orchestration; no native DuckDB linkage |
 | `zipeek-static-server` | Tokio/Axum server for already-built static Trunk assets, supporting root and Pages prefixes |
 
 The WASM-only `zipeek-pedagogy-worker` library owns the independently compiled worker runtime and automatic `#[wasm_bindgen(start)]` initialization and typed readiness notification. The typed wire contract and recognition algorithms belong to `zipeek-pedagogy`; `zipeek-browser` owns the persistent request client. The application-scoped analysis provider in Statistics subscribes to committed learning notifications, respects learning-recording consent, coalesces refreshes, pauses during simulation, and terminates obsolete workers. It reads committed recognition observations through the existing personal database service; the worker never opens the database or writes authoritative learning projections.

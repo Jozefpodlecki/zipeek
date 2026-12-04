@@ -13,7 +13,7 @@ pub struct StaticBackgroundProvider;
 impl StaticBackgroundProvider {
     pub async fn load(&self, theme: ThemeId) -> BackgroundAsset {
         BackgroundAsset {
-            path: "public/backgrounds/lavender.webp",
+            path: "backgrounds/lavender.webp",
             attribution: None,
             theme,
         }
@@ -42,7 +42,7 @@ mod tests {
             Poll::Ready(asset) => asset,
             Poll::Pending => panic!("static provider must be ready"),
         };
-        assert_eq!(asset.path, "public/backgrounds/lavender.webp");
+        assert_eq!(asset.path, "backgrounds/lavender.webp");
         assert_eq!(asset.theme, ThemeId::Travel);
     }
 }

@@ -7,7 +7,7 @@ use tokio::{
 };
 use tokio_util::compat::FuturesAsyncWriteCompatExt;
 
-use crate::archive::Result;
+use crate::error::Result;
 
 pub(super) async fn write_archive(
     source: &Path,

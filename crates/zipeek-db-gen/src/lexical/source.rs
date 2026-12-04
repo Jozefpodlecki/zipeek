@@ -1,5 +1,6 @@
 use super::LexicalImportError;
-use crate::{inputs::VerifiedInputs, sha256_hex};
+use crate::sha256_hex;
+use zipeek_assets::inputs::VerifiedInputs;
 use std::{fs, path::Path};
 use zipeek_data_protocol::{Dictionary, decode_dictionary};
 

@@ -1,6 +1,8 @@
 # Dictionary regeneration
 
-Run from the repository root after installing the project prerequisites and native DuckDB library. The first acquisition of missing stroke and decomposition source objects may need Git and network access. Preserve pinned source caches for offline reuse.
+Run from the repository root after installing the project prerequisites; the native preparation task acquires the pinned Windows libraries. The first acquisition of missing stroke and decomposition source objects may need Git and network access. Preserve pinned source caches for offline reuse.
+
+The pinned `duckdb-neo` dependency disables default build-time features; native libraries must be supplied explicitly. Windows preparation is owned by the independent CLI. On other native platforms provide the matching library via `DUCKDB_LIB_DIR` and configure the runtime loader.
 
 ## Compile curated data
 
@@ -15,7 +17,10 @@ Compilation replaces an existing Protobuf artifact only after the new bytes have
 ## Generate and install
 
 ```powershell
-cargo run --release -p zipeek-cli -- db-gen generate --dictionary target/dictionary-wip.pb --output target/dictionary-bundle
+cargo make prepare-native-duckdb
+$env:DUCKDB_LIB_DIR = Join-Path $PWD "target/native/duckdb"
+$env:PATH = "$env:DUCKDB_LIB_DIR;$env:PATH"
+cargo run --release -p zipeek-db-gen -- generate --dictionary target/dictionary-wip.pb --output target/dictionary-bundle
 ```
 
 Choose a new bundle directory. The generator acquires missing Hanzi Writer objects automatically and validates checksums while importing. `cargo make prepare-decompositions` explicitly acquires the pinned decomposition corpus if required. The `db-generate` Makefile task prepares the decomposition source and uses the default compiled dictionary path.

@@ -1,6 +1,6 @@
 # Native dictionary generator
 
-`zipeek-db-gen` owns native artifact construction; `zipeek-cli/src/db_gen.rs` owns command parsing. The generator depends on the shared lexical protocol, not the editorial compiler.
+`zipeek-db-gen` owns native artifact construction and its internal `check` and `generate` subprocess operations. The general CLI owns public `db-check` and `db-generate` argument parsing; the generator accepts only the operation and required path arguments and initializes its own tracing subscriber. It depends on `zipeek-assets` for pinned input verification, stroke acquisition and decomposition parsing, and on `zipeek-db` for native SQL. The separate `zipeek-data-compiler` remains the JSONL-to-Protobuf compiler. `zipeek-cli` invokes the generator as a subprocess for candidate validation and installation workflows; it never links native DuckDB.
 
 1. Verify pinned nonlexical sources and notices.
 2. Create the current schema using the native database boundary in `zipeek-db`.

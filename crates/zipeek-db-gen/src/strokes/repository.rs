@@ -2,7 +2,8 @@ use zipeek_db::native::{Connection, DatabaseSession, Parameters, QueryParameter,
 
 use crate::bulk::{BULK_ROWS, bulk_sql};
 
-use super::{StrokeImportError, domain::StrokeRecord, queries};
+use super::{StrokeImportError, queries};
+use zipeek_assets::strokes::{StrokeRecord, StrokeSourceError};
 
 pub(super) struct StrokeRepository<'a> {
     connection: &'a Connection,
@@ -43,7 +44,7 @@ impl<'a> StrokeRepository<'a> {
         revision: &str,
         digest: &str,
         provenance: &str,
-        records: impl Iterator<Item = Result<StrokeRecord, StrokeImportError>>,
+        records: impl Iterator<Item = Result<StrokeRecord, StrokeSourceError>>,
     ) -> Result<usize, StrokeImportError> {
         const STROKE_BATCH_ROWS: usize = BULK_ROWS;
         let mut transaction = DatabaseSession::new(self.connection).transaction()?;
@@ -65,7 +66,7 @@ impl<'a> StrokeRepository<'a> {
                 count += batch.len();
             }
             if count == 0 {
-                return Err(StrokeImportError::Invalid("No verified characters".into()));
+                return Err(StrokeSourceError::Invalid("No verified characters".into()).into());
             }
             transaction.commit()?;
             Ok(count)

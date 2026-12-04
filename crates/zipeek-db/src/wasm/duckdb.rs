@@ -11,7 +11,7 @@ use super::rows::table_rows;
 use super::session::DbSession;
 use super::transport::download_dictionary;
 use super::{
-    Arrow, BaseBundle, CryptoService, DbError, DuckDbError, HttpService, JsInteropError,
+    BaseBundle, CryptoService, DbError, DuckDbError, HttpService, JsInteropError,
     SubtleCryptoService, error::js_error,
 };
 
@@ -75,8 +75,6 @@ impl DuckDb {
         crypto: &SubtleCryptoService,
         base_uri: &str,
     ) -> Result<Self, DbError> {
-        let arrow_url = bundle.module_url("arrow.mjs")?;
-        let _arrow = Arrow::load(&arrow_url).await?;
         let module_url = bundle.module_url("duckdb-browser.mjs")?;
         let module = DuckDbModule::load(&module_url)
             .await

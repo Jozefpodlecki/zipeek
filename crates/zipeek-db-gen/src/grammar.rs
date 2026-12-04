@@ -1,7 +1,8 @@
 use thiserror::Error;
 use zipeek_db::native::{Connection, DatabaseSession, Parameters};
 
-use crate::inputs::{StagedCsv, VerifiedInputs};
+use crate::staged_csv::StagedCsv;
+use zipeek_assets::inputs::VerifiedInputs;
 
 #[derive(Debug, Error)]
 pub enum GrammarImportError {
@@ -170,7 +171,7 @@ mod tests {
         let files = SOURCES
             .iter()
             .map(|source| {
-                crate::inputs::verify_source_index(&manifest, source.name)
+                zipeek_assets::inputs::verify_source_index(&manifest, source.name)
                     .unwrap()
                     .unwrap()
             })

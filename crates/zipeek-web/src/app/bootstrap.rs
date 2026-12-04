@@ -1,19 +1,10 @@
 use web_sys::console::error_1;
-use zipeek_browser::local_speech::configure_origin;
 
 use web_sys::Document;
 
 use crate::app::environment::AppEnvironment;
 
 pub fn setup(environment: &AppEnvironment) {
-    match environment.window.location().origin() {
-        Ok(origin) => configure_origin(&environment.window, &origin),
-        Err(error) => {
-            log::warn!("Could not determine local speech origin: {error:?}");
-            configure_origin(&environment.window, "");
-        }
-    }
-
     if let Err(error) = environment
         .theme_manager
         .apply(environment.theme_manager.load())

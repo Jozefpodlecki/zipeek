@@ -15,7 +15,6 @@ pub(super) fn ignored(name: &str) -> bool {
             | ".desktop-assets"
             | "index.desktop.html"
             | "index.web.html"
-            | "vendor"
             | ".unpack-backups"
             | "__pycache__"
             | ".venv"
@@ -32,8 +31,37 @@ fn excluded_review_directory(root: &Path, path: &Path) -> Result<bool> {
         || relative == Path::new("external/cjk-decomp")
         || relative == Path::new("models")
         || relative == Path::new("crates/zipeek-app/binaries")
-        || relative == Path::new("crates/zipeek-web/public")
-        || relative == Path::new("crates/zipeek-web/static/hanzi-strokes"))
+        || protected_generated_asset(relative))
+}
+
+pub(super) use crate::cli::STATIC_ROOT;
+
+pub(super) fn protected_generated_asset(relative: &Path) -> bool {
+    if relative == Path::new("crates/zipeek-web/index.web.html")
+        || relative == Path::new("crates/zipeek-web/index.desktop.html")
+    {
+        return true;
+    }
+    let Ok(asset) = relative.strip_prefix(STATIC_ROOT) else {
+        return false;
+    };
+    [
+        "vendor",
+        "pedagogy-worker",
+        "hanzi-strokes",
+        "docs",
+        "province-quest",
+    ]
+        .iter()
+        .any(|directory| asset.starts_with(directory))
+        || ["audio.data", "audio-lookup.json", "notices/audio-cmn.txt"]
+            .iter()
+            .any(|name| asset == Path::new(name))
+        || crate::database::is_dictionary_bundle_path(asset)
+        || asset
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(is_duckdb_file)
 }
 
 fn is_duckdb_file(name: &str) -> bool {
@@ -107,14 +135,7 @@ impl SourceFiles {
                     }
                 } else if metadata.is_file() {
                     let relative = path.strip_prefix(&self.root)?;
-                    if [
-                        "crates/zipeek-web/static/audio.data",
-                        "crates/zipeek-web/static/audio-lookup.json",
-                        "crates/zipeek-web/static/notices/audio-cmn.txt",
-                    ]
-                    .iter()
-                    .any(|name| relative == Path::new(name))
-                    {
+                    if protected_generated_asset(relative) {
                         continue;
                     }
                     if path.strip_prefix(&self.root)?.components().count() == 1
@@ -209,7 +230,7 @@ mod tests {
         for excluded in [
             "repo/assets",
             "repo/crates/zipeek-app/binaries",
-            "repo/crates/zipeek-web/public",
+            "repo/crates/zipeek-web/static/vendor",
             "repo/crates/zipeek-web/static/hanzi-strokes",
             "repo/crates/zipeek-db-gen/data/hanzi-writer-source/cache.git",
             "repo/crates/zipeek-db-gen/data/hanzi-writer",

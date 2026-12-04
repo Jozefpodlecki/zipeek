@@ -79,6 +79,8 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
             "text-muted",
             IconData::LUCIDE_ALERT_TRIANGLE,
         )
+    } else if matches!(service.availability, ServiceAvailability::NotChecked | ServiceAvailability::Checking) {
+        (service.availability.label(), "text-muted", IconData::LUCIDE_REFRESH_CW)
     } else {
         ("Stopped", "text-muted", IconData::LUCIDE_SQUARE)
     };
@@ -95,7 +97,7 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
                 ""
             }
             Some(status) => status.message.as_str(),
-            None => "Waiting for service status",
+            None => service.availability.label(),
         }
     };
     let error = service.error.as_deref();

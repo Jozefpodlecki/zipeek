@@ -7,11 +7,11 @@ use std::{
 };
 use tokio::fs as async_fs;
 
-use crate::archive::pack as pack_archive;
+use crate::archive::{pack as pack_archive, paths::protected_generated_asset};
 
 use super::{
     extract::{ArchiveLimits, extract_with_limits},
-    install::{protected_generated_asset, rollback},
+    install::rollback,
     *,
 };
 
@@ -217,7 +217,7 @@ async fn restoring_source_preserves_regenerated_web_assets() -> Result<()> {
     ));
     let stage = root.join("target/fixture-stage");
     for directory in [&root, &stage] {
-        async_fs::create_dir_all(directory.join("crates/zipeek-web/static")).await?;
+        async_fs::create_dir_all(directory.join(crate::cli::STATIC_ROOT)).await?;
         async_fs::create_dir_all(directory.join("crates/zipeek-web/src")).await?;
     }
     for file in [
@@ -480,21 +480,21 @@ async fn malformed_zip_does_not_modify_checkout() -> Result<()> {
 }
 
 #[tokio::test]
-async fn old_vendor_preparation_script_is_removed() -> Result<()> {
+async fn removed_web_vendor_scripts_are_cleared() -> Result<()> {
     let root = temp_dir().join(format!(
         "zipeek-cli-cleanup-{}-{}",
         id(),
         SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
     ));
-    let web_scripts = root.join("crates/zipeek-web/scripts");
-    async_fs::create_dir_all(&web_scripts).await?;
-    async_fs::write(web_scripts.join("arrow.mjs"), "export const ready = true;").await?;
+    async_fs::create_dir_all(&root).await?;
+    async_fs::write(root.join("README.md"), "source").await?;
     let zip = root.join("target/clean.zip");
     pack_archive(&root, &zip).await?;
-    async_fs::write(web_scripts.join("prepare-duckdb.cjs"), "outdated").await?;
+    let web_scripts = root.join("crates/zipeek-web/scripts");
+    async_fs::create_dir_all(&web_scripts).await?;
+    async_fs::write(web_scripts.join("arrow.mjs"), "outdated").await?;
     unpack(&root, &zip).await?;
-    assert!(!async_fs::try_exists(web_scripts.join("prepare-duckdb.cjs")).await?);
-    assert!(async_fs::try_exists(web_scripts.join("arrow.mjs")).await?);
+    assert!(!async_fs::try_exists(web_scripts).await?);
     async_fs::remove_dir_all(root).await?;
     Ok(())
 }

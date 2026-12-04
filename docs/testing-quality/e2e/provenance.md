@@ -1,6 +1,6 @@
 # Dictionary source, import and provenance verification
 
-Source contract: [`zipeek-db-gen/inputs`](../../../crates/zipeek-db-gen/src/inputs), [`generator.rs`](../../../crates/zipeek-db-gen/src/generator.rs), [`schema.sql`](../../../crates/zipeek-db/src/dictionary/schema.sql), [`artifact/writer.rs`](../../../crates/zipeek-db-gen/src/artifact/writer.rs). The installed [manifest](../../../crates/zipeek-web/static/hanzi.manifest.json) is the authority for current counts, source hashes and output assets.
+Source contract: [`zipeek-assets/inputs`](../../../crates/zipeek-assets/src/inputs), [`generator.rs`](../../../crates/zipeek-db-gen/src/generator.rs), [`schema.sql`](../../../crates/zipeek-db/src/dictionary/schema.sql), [`artifact/writer.rs`](../../../crates/zipeek-db-gen/src/artifact/writer.rs). The installed [manifest](../../../crates/zipeek-web/static/hanzi.manifest.json) is the authority for current counts, source hashes and output assets.
 
 ## Current checks
 

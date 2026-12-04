@@ -12,9 +12,9 @@ use super::native_services::NativeServicePanel;
 #[function_component(DesktopServicesSettings)]
 pub fn desktop_services_settings() -> Html {
     let cap_is_desktop = use_is_desktop();
-    let ai = use_ai_service();
-    let image = use_image_service();
-    let speech = use_local_speech_status();
+    let ai = use_ai_service(cap_is_desktop);
+    let image = use_image_service(cap_is_desktop);
+    let speech = use_local_speech_status(cap_is_desktop);
 
     if !cap_is_desktop {
         return Html::default();

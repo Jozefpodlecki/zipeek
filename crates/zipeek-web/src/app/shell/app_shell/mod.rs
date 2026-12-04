@@ -6,7 +6,6 @@ mod workspace;
 use self::session_background::SessionBackground;
 use self::workspace::Workspace;
 use crate::platform::browser::use_browser_document;
-use crate::platform::storage::use_local_storage;
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
 use web_sys::HtmlElement;
@@ -14,9 +13,6 @@ use yew::prelude::*;
 use yew_router::prelude::*;
 
 use crate::app::routing::Route;
-use crate::app::stage_transition::StageEntrance;
-use crate::home::LandingPage;
-use crate::settings::PREFERENCES_KEY;
 
 #[derive(Properties, PartialEq)]
 pub struct AppShellProps {
@@ -26,7 +22,6 @@ pub struct AppShellProps {
 #[function_component(AppShell)]
 pub fn app_shell(props: &AppShellProps) -> Html {
     let cap_document = use_browser_document();
-    let cap_local_storage = use_local_storage();
     let cap_notifications = use_notification_bus();
     let cap_preferences = use_preferences_service();
     let content = use_node_ref();
@@ -63,30 +58,6 @@ pub fn app_shell(props: &AppShellProps) -> Html {
             }
         });
     }
-    let initial_storage = cap_local_storage.clone();
-    let entered = use_state(move || {
-        [
-            PREFERENCES_KEY,
-            "zipeek.user_word_sets.v1",
-            "zipeek.excluded_words",
-        ]
-        .iter()
-        .any(|key| initial_storage.get_item(key).ok().flatten().is_some())
-    });
-    let show_welcome = matches!(route.as_ref(), Some(Route::Home)) && !*entered;
-    let entered_from_welcome = use_state(|| false);
-    let on_enter = {
-        let entered = entered.clone();
-        let entered_from_welcome = entered_from_welcome.clone();
-        let preferences = cap_preferences.clone();
-        Callback::from(move |_: MouseEvent| {
-            if let Err(error) = preferences.ensure_initialized() {
-                log::warn!("Could not save initial preferences: {error}");
-            }
-            entered_from_welcome.set(true);
-            entered.set(true);
-        })
-    };
     let write_hanzi_workspace = matches!(route.as_ref(), Some(Route::WriteHanzi));
     let game_workspace =
         matches!(route.as_ref(), Some(Route::Game { slug }) if slug == "crosswords");
@@ -160,12 +131,7 @@ pub fn app_shell(props: &AppShellProps) -> Html {
             </div>
         };
     }
-    if show_welcome {
-        return html! { <LandingPage
-            on_enter={on_enter}
-        /> };
-    }
-    let shell = html! {
+    html! {
         <Workspace
             route={route}
             {content}
@@ -180,10 +146,5 @@ pub fn app_shell(props: &AppShellProps) -> Html {
         >
             {props.children.clone()}
         </Workspace>
-    };
-    if *entered_from_welcome {
-        html! { <StageEntrance>{shell}</StageEntrance> }
-    } else {
-        shell
     }
 }

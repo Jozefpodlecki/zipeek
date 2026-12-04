@@ -1,26 +1,23 @@
 use std::env::var_os;
 mod archive;
-mod asset_preflight;
-mod build;
-mod command;
+mod cli;
 mod database;
-mod db_gen;
-mod decomposition_source;
-mod desktop_frontend;
-mod desktop_sidecars;
+mod desktop;
 mod docs;
 mod error;
 mod evidence;
-mod generation;
-mod git_provider;
-mod hanzi;
+mod geo;
+mod integrity;
+mod native;
+mod pedagogy;
+mod resources;
 mod web;
 
 use std::{error::Error, process::ExitCode};
 
 use clap::Parser;
 
-use crate::command::{Cli, run};
+use crate::cli::{Cli, run};
 
 #[tokio::main]
 async fn main() -> ExitCode {

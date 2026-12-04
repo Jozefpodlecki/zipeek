@@ -104,13 +104,12 @@ pub fn onboarding_form(props: &Props) -> Html {
     };
     html! {
         <main data-onboarding-form="" class="mx-auto flex min-h-dvh w-full max-w-4xl flex-col justify-center gap-6 px-5 py-10 text-ink sm:px-8">
-            <div>
-                <p class="text-xs font-bold uppercase tracking-[.18em] text-accent">{"First-time setup"}</p>
-                <h1 class="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">{"Set up your learning space"}</h1>
-                <p class="mt-3 max-w-2xl text-base leading-relaxed text-muted">{"Choose a theme and decide whether to enable learning history. You can change this later in Settings."}</p>
+            <div class="border border-white/20 bg-[#161b22]/85 text-white shadow-[0_18px_64px_#10141c55] backdrop-blur-[14px] rounded-2xl p-5 sm:p-6">
+                <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">{"Set up your learning space"}</h1>
+                <p class="mt-3 max-w-2xl text-base leading-relaxed text-white/85">{"Choose a theme and decide whether to enable learning history. You can change this later in Settings."}</p>
             </div>
             <fieldset class="rounded-2xl border border-line bg-surface/95 p-4 shadow-lg sm:p-6">
-                <legend class="px-2 font-semibold">{"Theme"}</legend>
+                <legend class="rounded-md bg-surface px-2 font-semibold">{"Theme"}</legend>
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
                     {for Preset::ALL.into_iter().map(|preset| {
                         let chosen = *selected == preset;
@@ -139,16 +138,16 @@ pub fn onboarding_form(props: &Props) -> Html {
                             "focus-visible:outline-2",
                             "focus-visible:outline-accent",
                             if chosen {
-                                "border-accent bg-accent-soft"
+                                classes!("border-accent", "bg-accent-soft")
                             } else {
-                                "border-line bg-raised"
+                                classes!("border-line", "bg-raised")
                             },
                         );
                         html! {
                             <button key={preset.key()} type="button" data-onboarding-theme={preset.key()}
                                 aria-pressed={chosen.to_string()} {onclick}
                                 class={tile_classes}>
-                                <img src={format!("public/backgrounds/{}", preset.background())} alt="" loading="lazy" class="mb-2 aspect-[2.6/1] w-full rounded-lg object-cover" />
+                                <img src={format!("backgrounds/{}", preset.background())} alt="" loading="lazy" class="mb-2 aspect-[2.6/1] w-full rounded-lg object-cover" />
                                 <span class="flex items-center justify-between gap-2 text-sm font-semibold">
                                     {preset.name()}
                                     if chosen { <Icon data={IconData::LUCIDE_CHECK} width="17px" height="17px" /> }
@@ -159,21 +158,21 @@ pub fn onboarding_form(props: &Props) -> Html {
                 </div>
             </fieldset>
             <fieldset class="rounded-2xl border border-line bg-surface/95 p-4 shadow-lg sm:p-6">
-                <legend class="px-2 font-semibold">{"Learning history"}</legend>
+                <legend class="rounded-md bg-surface px-2 font-semibold">{"Learning history"}</legend>
                 <label class="flex items-start gap-3 rounded-xl p-1">
                     <input type="checkbox" data-onboarding-recording="" checked={*recording_enabled}
                         onchange={on_recording_change} class="mt-1 size-5 shrink-0 accent-[var(--accent)]" />
                     <span class="flex flex-col gap-1">
                         <span class="font-semibold">{"Enable learning"}</span>
-                        <span class="text-sm leading-relaxed text-muted">{"Save completed Practice and game outcomes locally and show the learning animal in the header. You can pause recording in Settings → Learning without losing saved data."}</span>
+                        <span class="text-sm leading-relaxed text-muted">{"Save learning outcomes, see your progress and receive recall-review recommendations. You can pause recording in Settings without losing saved data."}</span>
                     </span>
                 </label>
             </fieldset>
             {if let Err(message) = &existing_consent {
-                html! { <p role="alert" class="text-sm text-red-600">{format!("Existing learning-history preference could not be read: {message}. Recording will remain off until you save a valid choice.")}</p> }
+                html! { <p role="alert" class="rounded-lg bg-surface p-3 text-sm text-red-600">{format!("Existing learning-history preference could not be read: {message}. Recording will remain off until you save a valid choice.")}</p> }
             } else { Html::default() }}
             {if let Some(message) = &*error {
-                html! { <p role="alert" class="text-sm text-red-600">{message.clone()}</p> }
+                html! { <p role="alert" class="rounded-lg bg-surface p-3 text-sm text-red-600">{message.clone()}</p> }
             } else { Html::default() }}
             <div class="flex flex-wrap gap-3">
                 <button type="button" data-onboarding-back="" disabled={*saving} onclick={on_back} class="min-h-11 rounded-xl border border-line bg-surface px-6 font-semibold transition-[background-color,border-color] duration-200 hover:border-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none">{"Back"}</button>

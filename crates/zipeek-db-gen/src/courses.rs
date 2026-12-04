@@ -1,6 +1,7 @@
+use zipeek_assets::inputs::VerifiedInputs;
 use crate::{
     grammar::GrammarImportError,
-    inputs::{StagedCsv, VerifiedInputs},
+    staged_csv::StagedCsv,
 };
 use zipeek_db::native::{Connection, DatabaseSession};
 

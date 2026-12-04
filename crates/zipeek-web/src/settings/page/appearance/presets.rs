@@ -35,7 +35,7 @@ pub fn theme_presets() -> Html {
                 class={button_classes}
             >
                 <img
-                    src={format!("public/backgrounds/{}", preset.background())}
+                    src={format!("backgrounds/{}", preset.background())}
                     alt={format!("{}: {}", preset.name(), preset.description())}
                     loading="lazy"
                     decoding="async"

@@ -11,17 +11,21 @@ publish = false
 [dependencies]
 async_zip = { version = "=0.0.19", default-features = false, features = ["tokio", "deflate"] }
 tokio-util = { version = "0.7", features = ["compat"] }
-clap = { version = "4.6.7", features = ["derive"] }
-tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+clap.workspace = true
+tracing-subscriber.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "fs", "sync", "io-util"] }
 chrono = { workspace = true }
+serde.workspace = true
 serde_json.workspace = true
 sha2 = { workspace = true }
 flate2 = { workspace = true }
 zipeek-geo-assets = { path = "../zipeek-geo-assets" }
 
-zipeek-db-gen = { path = "../zipeek-db-gen" }
+zipeek-assets = { path = "../zipeek-assets" }
 zipeek-core = { path = "../zipeek-core" }
 tracing = { workspace = true }
 
 zipeek-docs = { path = "../zipeek-docs" }
+
+reqwest.workspace = true
+tar = "0.4.46"

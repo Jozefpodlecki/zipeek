@@ -14,6 +14,7 @@ use zipeek_services::process::ServiceStatus;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ServiceAvailability {
+    NotChecked,
     Checking,
     Available,
     Unavailable,
@@ -23,6 +24,7 @@ pub enum ServiceAvailability {
 impl ServiceAvailability {
     pub fn label(&self) -> &'static str {
         match self {
+            Self::NotChecked => "Not checked",
             Self::Checking => "Checking",
             Self::Available => "Available",
             Self::Unavailable => "Unavailable",
@@ -82,63 +84,25 @@ impl ServiceHandle {
     }
 }
 
-#[derive(Clone, PartialEq)]
-pub struct ServiceContext {
-    pub ai: ServiceHandle,
-    pub image: ServiceHandle,
-    pub speech: ServiceHandle,
-}
-
-#[derive(Clone, PartialEq, Properties)]
-pub struct ServiceProviderProps {
-    pub children: Children,
-}
-
-#[function_component(ServiceProvider)]
-pub fn service_provider(props: &ServiceProviderProps) -> Html {
-    let cap_is_desktop = use_is_desktop();
-    let cap_native_process = use_native_process();
-    let cap_notifications = use_notification_bus();
-    let cap_preferences = use_preferences_service();
+#[hook]
+pub fn use_monitored_service(name: &'static str, active: bool) -> ServiceHandle {
+    let managed = use_is_desktop();
+    let process = use_native_process();
+    let notifications = use_notification_bus();
+    let preferences = use_preferences_service();
     let config_epoch = use_reducer_eq(Revision::default);
     {
         let config_epoch = config_epoch.clone();
-        let notifications = cap_notifications.configuration.clone();
-        use_effect_with(notifications, move |notifications| {
-            let listener = notifications.subscribe(move || {
-                config_epoch.dispatch(());
-            });
+        use_effect_with(notifications.configuration.clone(), move |notification| {
+            let listener = notification.subscribe(move || config_epoch.dispatch(()));
             move || drop(listener)
         });
     }
-    let preferences = cap_preferences.read();
-    let process = cap_native_process.clone();
-    let ai = use_service_handle(
-        "ai",
-        cap_is_desktop,
-        preferences.ai_url,
-        config_epoch.0,
-        process.clone(),
-    );
-    let image = use_service_handle(
-        "image",
-        cap_is_desktop,
-        cap_preferences.image_server_url(),
-        config_epoch.0,
-        process.clone(),
-    );
-    let speech = use_service_handle(
-        "speech",
-        cap_is_desktop,
-        "http://127.0.0.1:8799".to_owned(),
-        config_epoch.0,
-        process,
-    );
-    let context = ServiceContext { ai, image, speech };
-
-    html! {
-        <ContextProvider<ServiceContext> context={context}>
-            {props.children.clone()}
-        </ContextProvider<ServiceContext>>
-    }
+    let endpoint = match name {
+        "ai" => preferences.read().ai_url,
+        "image" => preferences.image_server_url(),
+        "speech" => "http://127.0.0.1:8799".to_owned(),
+        _ => String::new(),
+    };
+    use_service_handle(name, active, managed, endpoint, config_epoch.0, process)
 }

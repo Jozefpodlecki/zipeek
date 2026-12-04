@@ -1,5 +1,7 @@
 use std::{error::Error, fmt, io, path::PathBuf};
 
+pub type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
+
 #[derive(Debug)]
 pub enum CliError {
     Workspace(io::Error),
