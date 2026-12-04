@@ -3,11 +3,11 @@ mod compression;
 mod error;
 
 use js_sys::Uint8Array;
-use web_sys::{Document, RequestCache, Url, Window};
+use web_sys::{RequestCache, Url};
 
-use super::JsInteropError;
 use super::http::{HttpRequest, HttpService};
 use super::manifest::DictionaryManifest;
+use super::{JsInteropError, SubtleCryptoService};
 use asset::DownloadedAsset;
 
 pub use error::{AssetIntegrityError, DecompressionError, DictionaryTransportError};
@@ -20,22 +20,13 @@ pub struct DownloadedDictionary {
 }
 
 pub async fn download_dictionary(
-    document: &Document,
-    window: &Window,
+    http: &HttpService,
+    crypto: &SubtleCryptoService,
+    base_uri: &str,
 ) -> Result<DownloadedDictionary, DictionaryTransportError> {
-    let base_uri = document
-        .base_uri()
-        .map_err(|error| {
-            DictionaryTransportError::BaseUri(JsInteropError::new(
-                "Reading document base URI",
-                error,
-            ))
-        })?
-        .ok_or(DictionaryTransportError::MissingBaseUri)?;
-    let manifest_url = Url::new_with_base("hanzi.manifest.json", &base_uri).map_err(|error| {
+    let manifest_url = Url::new_with_base("hanzi.manifest.json", base_uri).map_err(|error| {
         DictionaryTransportError::AssetUrl(JsInteropError::new("Resolving manifest URL", error))
     })?;
-    let http = HttpService::new(window.clone());
     let manifest_bytes = http
         .get(HttpRequest {
             url: &manifest_url,
@@ -50,7 +41,7 @@ pub async fn download_dictionary(
     let filename = selected.filename.to_owned();
     let artifact = selected.download.clone();
     let original = selected.original.clone();
-    let asset_url = Url::new_with_base(&artifact.path, &base_uri).map_err(|error| {
+    let asset_url = Url::new_with_base(&artifact.path, base_uri).map_err(|error| {
         DictionaryTransportError::AssetUrl(JsInteropError::new(
             "Resolving dictionary asset URL",
             error,
@@ -65,12 +56,12 @@ pub async fn download_dictionary(
         })
         .await?;
     let wire = DownloadedAsset::new(bytes, artifact)
-        .verify_integrity(window, "Dictionary download")
+        .verify_integrity(crypto, "Dictionary download")
         .await?;
     let decoded = if selected.compressed {
         wire.decompress(original)
             .await?
-            .verify_integrity(window, "Decompressed dictionary")
+            .verify_integrity(crypto, "Decompressed dictionary")
             .await?
     } else {
         wire

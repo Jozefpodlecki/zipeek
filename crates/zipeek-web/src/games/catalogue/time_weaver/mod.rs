@@ -1,210 +1,25 @@
 use crate::games::recording::use_game_recording;
 use crate::platform::storage::use_local_storage;
 use crate::speech::use_speech_service;
-use chrono::Utc;
+use yew::prelude::*;
+use yew_icons::{Icon, IconData};
+use zipeek_exercises::time_weaver::DateQuestionKind;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 
+mod completion;
 mod feedback;
 mod options;
 mod pinyin;
+mod round_length;
+mod session;
+mod tiles;
 
+use completion::TimeWeaverCompletion;
 use feedback::TimeWeaverFeedback;
-
-use yew::prelude::*;
-use yew_icons::{Icon, IconData};
-use zipeek_exercises::time_weaver::{DateQuestionKind, TimeWeaver};
-
 use options::{GameOptions, TileSize};
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum DragSource {
-    Bank(usize),
-    Answer(usize),
-}
-
-fn random_session(question_count: usize) -> TimeWeaver {
-    let mut bytes = [0u8; 8];
-    if let Err(error) = getrandom::fill(&mut bytes) {
-        log::warn!("Unable to obtain random seed for Time Weaver: {error}");
-        return TimeWeaver::with_seed_and_count(
-            Utc::now().timestamp_millis() as u64,
-            question_count,
-        );
-    }
-    TimeWeaver::with_seed_and_count(u64::from_le_bytes(bytes), question_count)
-}
-
-fn start_session(
-    game: &UseStateHandle<TimeWeaver>,
-    dragging: &UseStateHandle<Option<DragSource>>,
-    audio_error: &UseStateHandle<bool>,
-    started: &UseStateHandle<bool>,
-    question_count: usize,
-    begin: bool,
-) {
-    game.set(random_session(question_count));
-    dragging.set(None);
-    audio_error.set(false);
-    started.set(begin);
-}
-
-#[derive(Properties, PartialEq)]
-struct TimeWeaverCompletionProps {
-    score: usize,
-    total: usize,
-    on_play_again: Callback<MouseEvent>,
-}
-
-#[function_component(TimeWeaverCompletion)]
-fn time_weaver_completion(props: &TimeWeaverCompletionProps) -> Html {
-    html! {
-        <main
-            data-component="time-weaver-page"
-            data-state="finished"
-            data-time-weaver-finished=""
-            class="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-8"
-        >
-            <section class="w-full space-y-5 rounded-2xl border border-line bg-surface p-7 text-center shadow-lg sm:p-10">
-                <p class="text-xs font-bold uppercase tracking-widest text-accent">{"Time Weaver"}</p>
-                <h1 class="text-2xl font-bold text-ink">{"Round complete"}</h1>
-                <p class="text-5xl font-bold text-ink" data-time-weaver-score="">{format!("{} / {}", props.score, props.total)}</p>
-                <p class="text-sm text-muted">{"Correct answers"}</p>
-                <button
-                    type="button"
-                    data-action="play-time-weaver-again"
-                    onclick={props.on_play_again.clone()}
-                    class="rounded-xl bg-brand-action px-6 py-3 font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
-                >
-                    {"Play again"}
-                </button>
-            </section>
-        </main>
-    }
-}
-
-#[derive(Properties, PartialEq)]
-struct TimeWeaverRoundLengthProps {
-    selected_count: usize,
-    on_select: Callback<usize>,
-}
-
-#[function_component(TimeWeaverRoundLength)]
-fn time_weaver_round_length(props: &TimeWeaverRoundLengthProps) -> Html {
-    html! {
-        <fieldset class="space-y-2" data-component="time-weaver-round-length">
-            <legend class="mb-2 text-sm font-semibold text-ink">{"Round length"}</legend>
-            <div class="grid grid-cols-3 gap-2" data-time-weaver-count-setting="">
-                {for [10_usize, 15, 20].into_iter().map(|count| {
-                    let selected = props.selected_count == count;
-                    let on_select = props.on_select.clone();
-                    let on_click = Callback::from(move |_: MouseEvent| on_select.emit(count));
-                    html! {
-                        <button
-                            type="button"
-                            key={count}
-                            data-action="select-time-weaver-round-length"
-                            data-time-weaver-count={count.to_string()}
-                            aria-pressed={selected.to_string()}
-                            onclick={on_click}
-                            class={format!(
-                                "rounded-xl border px-3 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action {}",
-                                if selected {
-                                    "border-accent bg-brand-action text-white"
-                                } else {
-                                    "border-line bg-raised text-ink hover:border-accent"
-                                }
-                            )}
-                        >
-                            {format!("{count} prompts")}
-                        </button>
-                    }
-                })}
-            </div>
-        </fieldset>
-    }
-}
-
-#[derive(Properties, PartialEq)]
-struct TimeWeaverBankTileProps {
-    tile_index: usize,
-    text: String,
-    reading: String,
-    font_class: String,
-    show_pinyin: bool,
-    disabled: bool,
-    on_select: Callback<MouseEvent>,
-    on_drag_start: Callback<DragEvent>,
-    on_drag_end: Callback<DragEvent>,
-}
-
-#[function_component(TimeWeaverBankTile)]
-fn time_weaver_bank_tile(props: &TimeWeaverBankTileProps) -> Html {
-    html! {
-        <button
-            type="button"
-            lang="zh-Hans"
-            data-time-weaver-tile={props.tile_index.to_string()}
-            data-action="choose-time-weaver-tile"
-            disabled={props.disabled}
-            draggable={(!props.disabled).to_string()}
-            onclick={props.on_select.clone()}
-            ondragstart={props.on_drag_start.clone()}
-            ondragend={props.on_drag_end.clone()}
-            class="flex min-h-16 cursor-grab flex-col items-center justify-center gap-1 rounded-xl border border-line bg-raised px-2 py-2 font-semibold text-ink shadow-sm transition-all hover:border-accent hover:bg-surface active:cursor-grabbing disabled:cursor-default disabled:opacity-25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
-        >
-            <span class={props.font_class.clone()}>{props.text.clone()}</span>
-            {if props.show_pinyin {
-                html! { <span lang="en" class="text-xs font-normal text-muted">{props.reading.clone()}</span> }
-            } else {
-                Html::default()
-            }}
-        </button>
-    }
-}
-
-#[derive(Properties, PartialEq)]
-struct TimeWeaverAnswerTileProps {
-    tile_index: usize,
-    text: String,
-    reading: String,
-    font_class: String,
-    show_pinyin: bool,
-    reviewed: bool,
-    on_remove: Callback<MouseEvent>,
-    on_drag_start: Callback<DragEvent>,
-    on_drag_end: Callback<DragEvent>,
-    on_drag_over: Callback<DragEvent>,
-    on_drop: Callback<DragEvent>,
-}
-
-#[function_component(TimeWeaverAnswerTile)]
-fn time_weaver_answer_tile(props: &TimeWeaverAnswerTileProps) -> Html {
-    html! {
-        <button
-            type="button"
-            lang="zh-Hans"
-            data-time-weaver-answer-tile={props.tile_index.to_string()}
-            data-action="remove-time-weaver-tile"
-            aria-label={format!("Remove {} from answer; drag to rearrange", props.text)}
-            title="Click to remove or drag to rearrange"
-            disabled={props.reviewed}
-            draggable={(!props.reviewed).to_string()}
-            onclick={props.on_remove.clone()}
-            ondragstart={props.on_drag_start.clone()}
-            ondragend={props.on_drag_end.clone()}
-            ondragover={props.on_drag_over.clone()}
-            ondrop={props.on_drop.clone()}
-            class="flex cursor-grab flex-col items-center gap-0.5 rounded-lg border border-accent/40 bg-surface px-2.5 py-1.5 font-semibold text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action active:cursor-grabbing disabled:cursor-default"
-        >
-            <span class={props.font_class.clone()}>{props.text.clone()}</span>
-            {if props.show_pinyin {
-                html! { <span lang="en" class="text-xs font-normal text-muted">{props.reading.clone()}</span> }
-            } else {
-                Html::default()
-            }}
-        </button>
-    }
-}
+use round_length::TimeWeaverRoundLength;
+use session::{DragSource, random_session, start_session};
+use tiles::{TimeWeaverAnswerTile, TimeWeaverBankTile};
 
 #[function_component(TimeWeaverPage)]
 pub fn time_weaver_page() -> Html {

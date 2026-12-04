@@ -10,7 +10,10 @@ use super::duckdb_api::{AccessMode, DuckDbModule};
 use super::rows::table_rows;
 use super::session::DbSession;
 use super::transport::download_dictionary;
-use super::{Arrow, BaseBundle, DbError, DuckDbError, error::js_error};
+use super::{
+    Arrow, BaseBundle, CryptoService, DbError, DuckDbError, HttpService, JsInteropError,
+    SubtleCryptoService, error::js_error,
+};
 
 struct Handle(DbSession);
 
@@ -46,16 +49,32 @@ impl DuckDb {
             operation: "Opening dictionary",
             message: "Document window unavailable".into(),
         })?;
+        let base_uri = document
+            .base_uri()
+            .map_err(|error| JsInteropError::new("Reading document base URI", error))?
+            .ok_or(super::BaseBundleError::MissingBaseUri)?;
+        let crypto = CryptoService::new(
+            window
+                .crypto()
+                .map_err(|error| JsInteropError::new("Accessing browser crypto", error))?,
+        )
+        .subtle();
+        let http = HttpService::new(window.clone());
         with_deadline(
             &window,
             45_000,
             "Opening dictionary",
-            Self::initialize(bundle, document),
+            Self::initialize(bundle, &http, &crypto, &base_uri),
         )
         .await
     }
 
-    async fn initialize(bundle: BaseBundle, document: &Document) -> Result<Self, DbError> {
+    async fn initialize(
+        bundle: BaseBundle,
+        http: &HttpService,
+        crypto: &SubtleCryptoService,
+        base_uri: &str,
+    ) -> Result<Self, DbError> {
         let arrow_url = bundle.module_url("arrow.mjs")?;
         let _arrow = Arrow::load(&arrow_url).await?;
         let module_url = bundle.module_url("duckdb-browser.mjs")?;
@@ -98,11 +117,7 @@ impl DuckDb {
                     "Selected DuckDB worker URL is invalid".into(),
                 ))
             })?;
-        let window = document.default_view().ok_or_else(|| DbError::Operation {
-            operation: "Opening dictionary",
-            message: "Document window unavailable".into(),
-        })?;
-        let dictionary = download_dictionary(document, &window).await?;
+        let dictionary = download_dictionary(http, crypto, base_uri).await?;
         let session = DbSession::open(
             &module,
             &main_module,

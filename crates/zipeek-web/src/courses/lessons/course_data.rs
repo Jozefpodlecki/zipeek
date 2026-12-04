@@ -3,6 +3,7 @@ use crate::courses::{CourseRepository, PinyinLesson};
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::use_database_status;
 use crate::platform::database::hooks::use_dictionary;
+use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -37,7 +38,7 @@ pub fn use_pinyin_lessons() -> Option<Result<Rc<Vec<PinyinLesson>>, String>> {
                         }
                     });
                 }
-                DatabaseStatus::Failed(message) => state.set(Some(Err(message.clone()))),
+                DatabaseStatus::Failed(message) => state.set(Some(Err(message.to_string()))),
                 DatabaseStatus::Loading => {}
             }
             move || active.set(false)
@@ -51,5 +52,16 @@ pub fn pinyin_loading() -> Html {
 }
 
 pub fn pinyin_load_error(message: &str) -> Html {
-    html! { <section role="alert" class="rounded-xl border border-line bg-surface p-4">{format!("Pinyin course unavailable: {message}")}</section> }
+    let error = ErrorPresentation {
+        title: "Pinyin course unavailable".into(),
+        message: "The course could not be loaded. Open diagnostics to check the dictionary.".into(),
+        code: "PINYIN_COURSE_LOAD",
+        details: Some(message.to_owned()),
+        recovery: ErrorRecovery::Diagnostics,
+    };
+    html! {
+        <section class="rounded-xl border border-line bg-surface">
+            <ErrorState {error} />
+        </section>
+    }
 }

@@ -1,4 +1,4 @@
-use super::guided_bank::{GuidedCourse, GuidedKind, GuidedSession, accepts, reference_answer};
+use super::guided_bank::{GuidedCourse, GuidedKind, GuidedSession};
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
@@ -82,8 +82,8 @@ pub fn guided_grammar_bank(props: &GuidedGrammarBankProps) -> Html {
             session.set(next);
         })
     };
-    let correct = accepts(activity, &session.selected);
-    let reference = reference_answer(activity);
+    let correct = activity.accepts(&session.selected);
+    let reference = activity.reference_answer();
     let toggle_reference = {
         let reference_visible = reference_visible.clone();
         Callback::from(move |_: MouseEvent| reference_visible.set(!*reference_visible))

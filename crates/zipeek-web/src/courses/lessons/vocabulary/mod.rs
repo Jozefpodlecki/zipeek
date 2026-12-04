@@ -76,7 +76,7 @@ pub fn vocabulary_course_page() -> Html {
                         state.dispatch(VocabularyAction::DictionaryFailed {
                             selected: index,
                             request: request_id,
-                            message: message.clone(),
+                            message: message.to_string(),
                         });
                     }
                     DatabaseStatus::Ready(_) => {

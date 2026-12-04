@@ -19,8 +19,10 @@ pub enum WordRowError {
     PartOfSpeech(#[from] PartOfSpeechError),
     #[error("Frequency rank exceeds the supported range: {0}")]
     Frequency(#[from] TryFromIntError),
-    #[error("Blank headword or pinyin")]
+    #[error("Blank simplified headword")]
     BlankHeadword,
+    #[error("Blank pinyin for headword {headword:?} (entry kind {kind:?})")]
+    BlankPinyin { headword: String, kind: String },
 }
 
 impl TryFrom<WordRow> for Word {
@@ -45,8 +47,14 @@ impl TryFrom<WordRow> for Word {
             .map(i32::try_from)
             .transpose()
             .map_err(|error| invalid(error.into()))?;
-        if row.simplified.trim().is_empty() || row.pinyin.trim().is_empty() {
+        if row.simplified.trim().is_empty() {
             return Err(invalid(WordRowError::BlankHeadword));
+        }
+        if row.pinyin.trim().is_empty() && row.kind != "symbol" {
+            return Err(invalid(WordRowError::BlankPinyin {
+                headword: row.simplified,
+                kind: row.kind,
+            }));
         }
         let part_of_speech = row
             .part_of_speech

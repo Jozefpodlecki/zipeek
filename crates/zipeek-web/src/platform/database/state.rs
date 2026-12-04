@@ -1,3 +1,4 @@
+use super::failure::DatabaseFailure;
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::queries::DatabaseInfo;
 use std::rc::Rc;
@@ -12,7 +13,7 @@ pub struct DatabaseState {
 pub enum DatabaseAction {
     Retry(u64),
     Opened(u64, DatabaseInfo),
-    Failed(u64, String),
+    Failed(u64, DatabaseFailure),
 }
 
 impl Default for DatabaseState {

@@ -61,7 +61,7 @@ ORDER BY id ASC
 "#;
 
 const HSK_COUNT: &str = r#"
-SELECT CAST(count(*) AS INTEGER) AS count
+SELECT CAST(count(*) AS UINTEGER) AS count
 FROM lexical_entries
 WHERE (hsk2_level IS NOT NULL OR hsk3_level IS NOT NULL)
 "#;

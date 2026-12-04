@@ -1,9 +1,11 @@
 use super::state::{QuizInteractionAction, QuizInteractionState};
+use crate::dictionary::PartOfSpeechBadges;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::FeedbackVerdict;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
+use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::local_quiz::QuizRound;
 
 #[derive(Properties, PartialEq)]
@@ -32,6 +34,9 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
                 <p lang={if hanzi_prompt {"zh"} else {"en"}}
                     class={classes!("font-semibold", "text-ink", if hanzi_prompt { classes!("font-[family-name:var(--hanzi-font)]", typography.prompt()) } else { classes!("text-2xl", "sm:text-3xl") })}
                     data-mcq-prompt="">{prompt}</p>
+                {if matches!(question.format, ExerciseVariant::MultipleChoiceMeaningHanzi | ExerciseVariant::MultipleChoiceMeaningPinyin) {
+                    html! { <PartOfSpeechBadges codes={question.answer().parts_of_speech.clone()} /> }
+                } else { Html::default() }}
             </div>
             <div role="group" aria-label="Choose the correct answer" class="grid gap-3 sm:grid-cols-2">
                 {for question.words.iter().map(|word| {
@@ -55,7 +60,10 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
                             aria-pressed={is_selected.to_string()}
                             disabled={verdict.is_some()}
                             onclick={on_pick}>
-                            <span class={classes!("block", "text-center", if question.format == zipeek_core::practice::ExerciseVariant::MultipleChoiceMeaningHanzi { typography.tile() } else { Classes::new() })}>{question.option_for(word)}</span>
+                            <span class={classes!("block", "text-center", if question.format == ExerciseVariant::MultipleChoiceMeaningHanzi { typography.tile() } else { Classes::new() })}>{question.option_for(word)}</span>
+                            {if question.format == ExerciseVariant::MultipleChoiceHanziMeaning {
+                                html! { <PartOfSpeechBadges codes={word.parts_of_speech.clone()} /> }
+                            } else { Html::default() }}
                         </button>
                     }
                 })}

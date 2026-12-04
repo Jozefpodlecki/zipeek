@@ -1,4 +1,5 @@
 use super::{MatchingProps, waveform::MatchingWaveform};
+use crate::dictionary::PartOfSpeechBadges;
 use crate::practice::session_ui::feedback::ContinueExercise;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::practice::session_ui::local_quiz_session::tile::matching_tile_classes;
@@ -124,6 +125,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                                     let text = if reverse { question.option_for(word) } else { question.prompt_for(word) };
                                     html! {<>
                                         <span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "font-semibold", typography.tile()) } else { classes!("text-base") })}>{text}</span>
+                                        {if matches!((props.quiz_format.as_str(), reverse), ("hanzi-eng", true) | ("eng-pinyin", false)) { html! { <PartOfSpeechBadges codes={word.parts_of_speech.clone()} /> } } else { Html::default() }}
                                         {if is_hanzi && props.show_pinyin { html! {<span class="mt-1 block text-center text-sm text-muted">{&word.pinyin}</span>} } else { Html::default() }}
                                     </>}
                                 }}
@@ -172,6 +174,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                                 disabled={disabled && !play_hanzi_audio}
                                 onclick={on_pick}
                             >{matching_tile_indicator(disabled, is_selected, was_wrong)}<span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "font-semibold", typography.tile()) } else { classes!("text-base") })}>{label}</span>
+                                {if matches!((props.quiz_format.as_str(), reverse), ("hanzi-eng", false) | ("eng-pinyin", true) | ("audio-meaning", false)) { html! { <PartOfSpeechBadges codes={word.parts_of_speech.clone()} /> } } else { Html::default() }}
                                 {if is_hanzi && props.show_pinyin { html! {<span class="mt-1 block text-center text-sm text-muted">{&word.pinyin}</span>} } else { Html::default() }}</button>
                         }
                     })}

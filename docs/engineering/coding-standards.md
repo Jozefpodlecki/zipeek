@@ -42,7 +42,7 @@ For dependencies with substantial feature lists, use a dedicated dependency tabl
 - `cargo fmt --all` - mandatory, no exceptions.
 - Clippy checks deny warnings; use affected packages/targets during routine
   work and workspace/all-targets for full regression under the testing and acceptance contract. Avoid `#[allow(...)]` without an approved technical reason. Do not add code comments. Prefer resolving the lint through code changes.
-- Edition 2024, Rust 1.97.1 (see `rust-toolchain.toml`).
+- Edition 2024; use the Rust version pinned in `rust-toolchain.toml` and the workspace manifest.
 
 ### Readability of expressions and match arms
 
@@ -425,3 +425,11 @@ in the relevant `docs/` file.
 ### SQL layout
 
 Use column-zero SQL in multiline Rust raw strings, uppercase SQL keywords, lowercase identifiers and functions, readable projections, and an indented `ON` beneath each `JOIN`. Indent nested queries and use explicit INSERT column lists. Inline single-use static SQL; extract reused or substantial expressions and use the query builder for genuinely dynamic composition. During development, rebuild incompatible generated databases rather than adding historical migrations solely for WIP revisions.
+
+### User-facing failures
+
+- Keep typed errors through domain operations; map them once at the presentation boundary. Distinguish unavailable capabilities, invalid requests, missing data, transient failures and actual schema incompatibility. Do not infer recovery from error-message substrings.
+- Use shared `ErrorState` for failed page or panel loading, `InlineError` for localized failures, and ordinary empty states for successful empty results. Preserve usable prior data and clearly label it as previous results. Do not display pagination for failed or empty results.
+- Raw exceptions, SQL, filesystem details and developer build commands do not belong in ordinary learner-facing messages. Keep useful diagnostic details collapsed by default, accessible and copyable. Recovery actions must reflect actual capabilities and must not imply an operation succeeded before it does.
+- Resolve stable browser capabilities in the composition root. Inject `StorageManager`, `Location`, `Performance`, or an existing capability service where appropriate. Do not recover a window through `Document::default_view()` merely to locate storage or locks.
+- Use consistent numeric SQL projection contracts across native and WASM. `count(*)` returns BIGINT; explicitly cast bounded dictionary counts to UINTEGER when the result DTO is `u32`, or decode a compatible 64-bit value and perform checked conversion. Never truncate or globally coerce BigInt values.

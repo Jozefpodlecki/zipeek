@@ -1,3 +1,4 @@
+use super::failure::DatabaseFailure;
 use crate::platform::database::queries::Database;
 use crate::platform::database::queries::DatabaseInfo;
 use crate::platform::database::queries::DbError;
@@ -8,7 +9,7 @@ use yew::Callback;
 pub enum DatabaseStatus {
     Loading,
     Ready(DatabaseInfo),
-    Failed(String),
+    Failed(DatabaseFailure),
 }
 
 #[derive(Clone)]

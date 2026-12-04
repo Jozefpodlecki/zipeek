@@ -4,17 +4,15 @@ use thiserror::Error;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{
-    Document, DomException, File, FileSystemDirectoryHandle, FileSystemFileHandle,
-    FileSystemGetFileOptions, FileSystemHandle, FileSystemHandleKind, FileSystemRemoveOptions,
-    FileSystemWritableFileStream, StorageEstimate, StorageManager,
+    DomException, File, FileSystemDirectoryHandle, FileSystemFileHandle, FileSystemGetFileOptions,
+    FileSystemHandle, FileSystemHandleKind, FileSystemRemoveOptions, FileSystemWritableFileStream,
+    StorageEstimate, StorageManager,
 };
 
 use super::{JsInteropError, browser_api::method};
 
-#[derive(Debug, Error)]
+#[derive(Clone, Debug, Error, PartialEq, Eq)]
 pub enum PrivateStorageError {
-    #[error("Browser window is unavailable")]
-    MissingWindow,
     #[error("Origin private storage is unavailable")]
     Unavailable,
     #[error("Unexpected browser response while {0}")]
@@ -68,14 +66,7 @@ fn validate_name(name: &str) -> Result<(), PrivateStorageError> {
 }
 
 impl PrivateStorage {
-    pub fn new(document: &Document) -> Result<Self, PrivateStorageError> {
-        let window = document
-            .default_view()
-            .ok_or(PrivateStorageError::MissingWindow)?;
-        if !window.is_secure_context() {
-            return Err(PrivateStorageError::Unavailable);
-        }
-        let storage = window.navigator().storage();
+    pub fn new(storage: StorageManager) -> Result<Self, PrivateStorageError> {
         let value: &JsValue = storage.as_ref();
         if value.is_null() || value.is_undefined() || method(value, "getDirectory").is_err() {
             return Err(PrivateStorageError::Unavailable);

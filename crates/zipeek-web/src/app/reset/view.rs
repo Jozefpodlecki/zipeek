@@ -1,11 +1,57 @@
-use super::reset;
-
-use super::reload_at;
+use super::{reload_at, reset};
+use crate::platform::storage::AppStorageError;
 
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::Window;
 use yew::prelude::*;
+
+#[derive(Clone, PartialEq)]
+enum ResetFailure {
+    OtherWindows,
+    Reset(String),
+    Navigation(String),
+}
+
+impl From<AppStorageError> for ResetFailure {
+    fn from(error: AppStorageError) -> Self {
+        match error {
+            AppStorageError::OtherWindowsOpen => Self::OtherWindows,
+            other => Self::Reset(other.to_string()),
+        }
+    }
+}
+
+impl ResetFailure {
+    fn title(&self) -> &'static str {
+        match self {
+            Self::OtherWindows => "Reset is blocked by another window",
+            Self::Reset(_) => "Reset could not finish",
+            Self::Navigation(_) => "Could not reload Zipeek",
+        }
+    }
+
+    fn message(&self) -> &'static str {
+        match self {
+            Self::OtherWindows => {
+                "Close other Zipeek tabs or windows, then retry. No reset was performed."
+            }
+            Self::Reset(_) => {
+                "Some data may already have been cleared. Retry to complete the reset."
+            }
+            Self::Navigation(_) => {
+                "Try again or return to Settings. The requested page could not be loaded."
+            }
+        }
+    }
+
+    fn details(&self) -> Option<&str> {
+        match self {
+            Self::OtherWindows => None,
+            Self::Reset(details) | Self::Navigation(details) => Some(details),
+        }
+    }
+}
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
@@ -16,7 +62,7 @@ pub struct Props {
 
 #[function_component(ResetRunner)]
 pub fn reset_runner(props: &Props) -> Html {
-    let error = use_state(|| None::<String>);
+    let error = use_state(|| None::<ResetFailure>);
     let running = use_state(|| false);
     let request = use_state(|| 0u32);
     let pending = use_mut_ref(|| false);
@@ -35,10 +81,11 @@ pub fn reset_runner(props: &Props) -> Html {
                 error.set(None);
                 let active_request = active.clone();
                 spawn_local(async move {
-                    let result = reset(&window, native).await;
+                    let result = reset(&window, native).await.map_err(ResetFailure::from);
                     if active_request.get() {
                         let result = result.and_then(|()| {
-                            reload_at(&window.location(), "#/").map_err(|error| error.to_string())
+                            reload_at(&window.location(), "#/")
+                                .map_err(|error| ResetFailure::Navigation(error.to_string()))
                         });
                         if let Err(message) = result {
                             error.set(Some(message));
@@ -69,7 +116,7 @@ pub fn reset_runner(props: &Props) -> Html {
                 return;
             }
             if let Err(message) = reload_at(&window.location(), "#/settings?section=reset") {
-                error.set(Some(message.to_string()));
+                error.set(Some(ResetFailure::Navigation(message.to_string())));
             }
         })
     };
@@ -82,10 +129,18 @@ pub fn reset_runner(props: &Props) -> Html {
                 } else if !props.confirmed {
                     <p>{"Reset has not been confirmed. Return to Settings to start over."}</p>
                 }
-                if let Some(message) = &*error {
-                    <div role="alert" data-reset-error="" class="space-y-2">
-                        <p>{message}</p>
-                        <p class="text-sm text-muted">{"Reset did not finish. Some data may already have been cleared. Retry to complete it."}</p>
+                if let Some(failure) = &*error {
+                    <div data-reset-error="" class="space-y-3 rounded-lg border border-line bg-raised p-4">
+                        <div role="alert" class="space-y-2">
+                            <p class="font-semibold">{failure.title()}</p>
+                            <p class="text-sm text-muted">{failure.message()}</p>
+                        </div>
+                        if let Some(details) = failure.details() {
+                            <details class="text-sm text-muted">
+                                <summary class="cursor-pointer">{"Technical details"}</summary>
+                                <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface p-3 text-xs">{details}</pre>
+                            </details>
+                        }
                     </div>
                 }
                 if !*running {

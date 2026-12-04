@@ -6,6 +6,7 @@ mod image_readiness;
 mod launch;
 mod page;
 mod profiles;
+mod recovery_controller;
 mod session_recovery;
 mod speech_readiness;
 mod validation;

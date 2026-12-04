@@ -13,3 +13,6 @@ pub const SETTINGS_INTERACTIONS_FONT_CHOICES_ARE_NOT_INERT_01: &str = include_st
 pub const SETTINGS_INTERACTIONS_FONT_CHOICES_ARE_NOT_INERT_02: &str = include_str!(
     "../../fixtures/browser_probes/settings/settings_interactions_font_choices_are_not_inert_02.js"
 );
+
+pub const DIAGNOSTICS_RUNTIME_IDENTITY: &str =
+    include_str!("../../fixtures/browser_probes/settings/diagnostics_runtime_identity.js");

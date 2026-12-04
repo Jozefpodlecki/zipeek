@@ -8,7 +8,6 @@ pub struct SpeechState {
     pub(super) retry_after_ms: Cell<f64>,
     pub(super) recorded_retry_after_ms: Cell<f64>,
     request_id: Cell<u64>,
-    fallback_notified: Cell<bool>,
     unavailable_notified: Cell<bool>,
 }
 
@@ -29,7 +28,6 @@ impl SpeechState {
         notification: SpeechNotification,
     ) {
         let flag = match notification {
-            SpeechNotification::BrowserFallback => &self.fallback_notified,
             SpeechNotification::Unavailable => &self.unavailable_notified,
         };
         if !flag.replace(true) {

@@ -1,10 +1,15 @@
 use crate::settings::HskPreferencesSelector;
-use web_sys::{HtmlInputElement, HtmlSelectElement, KeyboardEvent};
+use web_sys::{HtmlInputElement, KeyboardEvent};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::practice_draft::{DictionaryFilters, HskBand, VocabularySource};
 
+mod category_controls;
+mod personal_set;
 mod tabs;
+
+use category_controls::{CategorySearchInput, CategorySuggestions};
+use personal_set::PersonalWordSetSelector;
 use tabs::{VocabularyTab, VocabularyTabs};
 
 use crate::practice::use_practice_repository;
@@ -21,135 +26,6 @@ pub struct PracticeVocabularySourceProps {
     pub on_change: Callback<VocabularySource>,
     pub on_toggle_hsk_band: Callback<HskBand>,
     pub on_select_hsk_standard: Callback<u8>,
-}
-
-#[derive(Properties, PartialEq)]
-struct PersonalWordSetSelectorProps {
-    selected_reference: String,
-    personal_sets: Vec<UserWordSet>,
-    on_change: Callback<VocabularySource>,
-}
-
-#[function_component(PersonalWordSetSelector)]
-fn personal_word_set_selector(props: &PersonalWordSetSelectorProps) -> Html {
-    let on_saved = {
-        let on_change = props.on_change.clone();
-        Callback::from(move |event: Event| {
-            on_change.emit(VocabularySource::PersonalSet {
-                reference: event.target_unchecked_into::<HtmlSelectElement>().value(),
-            });
-        })
-    };
-
-    html! {
-        <label class="flex flex-col gap-2 text-sm font-semibold" data-component="practice-personal-word-set-selector">
-            {"Selected Word Set"}
-            <select
-                data-vocabulary-set=""
-                data-action="select-personal-word-set"
-                value={props.selected_reference.clone()}
-                onchange={on_saved}
-                class="min-h-11 rounded-lg border border-line bg-raised px-3"
-            >
-                {for props.personal_sets.iter().map(|set| html! {
-                    <option
-                        key={set.id.to_string()}
-                        value={set.id.to_string()}
-                        disabled={set.word_ids.len() < word_sets::MIN_PRACTICE_WORDS}
-                    >
-                        {format!("{} ({} words{})", set.name, set.word_ids.len(),
-                            if set.word_ids.len() < word_sets::MIN_PRACTICE_WORDS { " - needs 10" } else { "" })}
-                    </option>
-                })}
-            </select>
-            <span class="text-xs font-normal text-muted">
-                {format!("This set is the entire vocabulary source. HSK filters do not apply. Practice requires at least {} distinct saved words.", word_sets::MIN_PRACTICE_WORDS)}
-            </span>
-        </label>
-    }
-}
-
-#[derive(Properties, PartialEq)]
-struct CategorySuggestionsProps {
-    suggestions: Vec<String>,
-    selected_categories: Vec<String>,
-    on_choose: Callback<String>,
-}
-
-#[function_component(CategorySuggestions)]
-fn category_suggestions(props: &CategorySuggestionsProps) -> Html {
-    html! {
-        <div
-            data-component="practice-category-suggestions"
-            data-category-suggestions=""
-            class="flex max-h-64 flex-wrap content-start gap-2 overflow-y-auto rounded-lg border border-line/60 bg-surface/60 p-3"
-            aria-label="Available categories"
-        >
-            {for props.suggestions.iter()
-                .filter(|category| !props.selected_categories.contains(*category))
-                .take(64)
-                .map(|category| {
-                    let selected_category = category.clone();
-                    let on_choose = props.on_choose.clone();
-                    let on_click = Callback::from(move |_: MouseEvent| {
-                        on_choose.emit(selected_category.clone());
-                    });
-                    html! {
-                        <button
-                            type="button"
-                            key={category.clone()}
-                            data-action="choose-practice-category"
-                            class="min-h-9 rounded-lg border border-line bg-raised px-3 text-sm hover:border-accent"
-                            onclick={on_click}
-                        >
-                            {category.clone()}
-                        </button>
-                    }
-                })}
-        </div>
-    }
-}
-
-#[derive(Properties, PartialEq)]
-struct CategorySearchInputProps {
-    value: String,
-    exact_match: bool,
-    on_input: Callback<InputEvent>,
-    on_keydown: Callback<KeyboardEvent>,
-    on_add: Callback<MouseEvent>,
-}
-
-#[function_component(CategorySearchInput)]
-fn category_search_input(props: &CategorySearchInputProps) -> Html {
-    html! {
-        <div
-            data-component="practice-category-search-input"
-            data-state={if props.exact_match { "match" } else { "no-match" }}
-            class="flex flex-wrap gap-2"
-        >
-            <input
-                id="practice-category-input"
-                data-category-input=""
-                type="text"
-                value={props.value.clone()}
-                oninput={props.on_input.clone()}
-                onkeydown={props.on_keydown.clone()}
-                placeholder="Filter the category list…"
-                aria-label="Filter available categories"
-                class="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-raised px-3 focus-visible:outline-offset-2 focus-visible:outline-1 focus-visible:outline-brand-action"
-            />
-            <button
-                type="button"
-                data-category-add=""
-                data-action="add-practice-category"
-                disabled={!props.exact_match}
-                onclick={props.on_add.clone()}
-                class="min-h-11 rounded-lg border border-line bg-raised px-4 text-sm font-semibold disabled:opacity-50"
-            >
-                {"Add exact match"}
-            </button>
-        </div>
-    }
 }
 
 #[function_component(PracticeVocabularySource)]

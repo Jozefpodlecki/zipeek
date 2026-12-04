@@ -1,8 +1,7 @@
 use std::collections::BTreeMap;
 
+use crate::speech::{SpeechError, SpeechService, use_speech_service};
 use thiserror::Error;
-use wasm_bindgen::JsValue;
-use zipeek_browser::local_speech;
 use zipeek_exercises::definition::needs_generated_content;
 use zipeek_exercises::practice_draft::{
     MatchingColumnOrder, PracticeDraft, SessionLength, TranslationDirection, VocabularySource,
@@ -35,6 +34,7 @@ fn personal_set_ids<'a>(
 #[derive(Clone)]
 pub struct SessionController {
     ai: AiRuntime,
+    speech: SpeechService,
     store: PracticeSessionStore,
 }
 
@@ -71,10 +71,8 @@ pub enum SessionLaunchError {
     InvalidTransformation,
     #[error("{0}")]
     InvalidNarrative(String),
-    #[error("Local speech server has no available TTS engine")]
-    SpeechUnavailable,
-    #[error("Local speech TTS preflight failed: {0:?}")]
-    SpeechPreflight(JsValue),
+    #[error("Speech preflight failed: {0}")]
+    SpeechPreflight(#[source] SpeechError),
     #[error("Cannot prepare local session: {0:?}")]
     Preparation(#[source] PracticeSessionError),
     #[error("Cannot prepare exercise formats: {0:?}")]
@@ -88,8 +86,8 @@ pub enum SessionLaunchError {
 }
 
 impl SessionController {
-    fn new(ai: AiRuntime, store: PracticeSessionStore) -> Self {
-        Self { ai, store }
+    fn new(ai: AiRuntime, store: PracticeSessionStore, speech: SpeechService) -> Self {
+        Self { ai, store, speech }
     }
 
     pub async fn launch(
@@ -97,12 +95,10 @@ impl SessionController {
         request: SessionLaunchRequest<'_>,
     ) -> Result<String, SessionLaunchError> {
         if request.needs_tts {
-            let capabilities = local_speech::service_capabilities()
+            self.speech
+                .require_waveform()
                 .await
                 .map_err(SessionLaunchError::SpeechPreflight)?;
-            if !capabilities.synthesis {
-                return Err(SessionLaunchError::SpeechUnavailable);
-            }
         }
         let session = self.prepare(request)?;
         self.store
@@ -367,5 +363,6 @@ fn session_vocabulary_query(
 pub fn use_session_controller() -> SessionController {
     let ai = use_ai_runtime();
     let store = use_practice_session_store();
-    SessionController::new(ai, store)
+    let speech = use_speech_service();
+    SessionController::new(ai, store, speech)
 }

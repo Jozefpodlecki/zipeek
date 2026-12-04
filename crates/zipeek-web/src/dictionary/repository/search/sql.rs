@@ -59,26 +59,6 @@ CASE ?
 END = ?
 "#;
 
-pub const POS_PREFIX: &str = r#"
-EXISTS (
-    SELECT 1
-    FROM lexical_senses AS s
-    JOIN lexical_sense_pos AS m ON m.sense_id = s.id
-    WHERE s.entry_id = w.id
-      AND m.code IN "#;
-
-pub const CATEGORY_PREFIX: &str = r#"
-EXISTS (
-    SELECT 1
-    FROM lexical_senses AS s
-    JOIN lexical_sense_categories AS m ON m.sense_id = s.id
-    JOIN categories AS c ON c.id = m.category_id
-    WHERE s.entry_id = w.id
-      AND c.slug IN (
-          SELECT descendant_slug
-          FROM category_ancestry
-          WHERE ancestor_slug IN "#;
-
 pub const ENGLISH_RANK: &str = r#"
 CASE
     WHEN EXISTS (
@@ -109,5 +89,45 @@ CASE
           AND (k.simplified = ? OR k.traditional = ?)
     ) THEN 1
     ELSE 2
+END
+"#;
+
+pub const FILTER_METADATA: &str = r#"
+WITH RECURSIVE paths AS (
+    SELECT id, slug, label, label AS path, status
+    FROM categories
+    WHERE parent_id IS NULL
+    UNION ALL
+    SELECT c.id, c.slug, c.label, p.path || ' / ' || c.label, c.status
+    FROM categories AS c
+    JOIN paths AS p ON p.id = c.parent_id
+)
+SELECT 'part_of_speech' AS kind, code AS value, label
+FROM parts_of_speech
+UNION ALL
+SELECT 'category', slug, path
+FROM paths
+WHERE status = 'active'
+UNION ALL
+SELECT DISTINCT 'expression_subtype', expression_subtype,
+    CASE expression_subtype
+        WHEN 'chengyu' THEN 'Classical idioms (成语)'
+        WHEN 'yanyu' THEN 'Proverbs (谚语)'
+        WHEN 'xiehouyu' THEN 'Two-part allegorical sayings (歇后语)'
+        WHEN 'guanyongyu' THEN 'Colloquial idiomatic expressions (惯用语)'
+        WHEN 'suyu' THEN 'Common sayings (俗语)'
+        ELSE replace(expression_subtype, '_', ' ')
+    END
+FROM lexical_entries
+WHERE expression_subtype IS NOT NULL AND trim(expression_subtype) <> ''
+ORDER BY kind, label, value
+"#;
+
+pub const DEFAULT_HEADWORD_RANK: &str = r#"
+CASE
+    WHEN regexp_full_match(w.simplified, '[0-9]+') THEN 3
+    WHEN regexp_matches(w.simplified, '^[0-9]') THEN 2
+    WHEN regexp_matches(w.simplified, '[A-Za-z0-9]') THEN 1
+    ELSE 0
 END
 "#;

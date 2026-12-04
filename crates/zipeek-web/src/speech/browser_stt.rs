@@ -1,110 +1,151 @@
-use web_sys::Window;
-
+use futures::channel::oneshot;
 use js_sys::{Array, Function, Reflect};
-use std::cell::Cell;
-use std::rc::Rc;
+use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
-use yew::Callback;
+use web_sys::{
+    DomException, Event, SpeechRecognition, SpeechRecognitionError, SpeechRecognitionErrorCode,
+    SpeechRecognitionEvent, Window,
+};
 
-fn property(object: &JsValue, name: &str) -> Result<JsValue, String> {
-    Reflect::get(object, &JsValue::from_str(name))
-        .map_err(|_| format!("Speech recognition property {name} is unavailable"))
+#[derive(Clone, Debug, thiserror::Error)]
+pub enum RecognitionError {
+    #[error("Microphone permission was denied")]
+    PermissionDenied,
+    #[error("Speech recognition was cancelled")]
+    Cancelled,
+    #[error("No speech was recognized; try speaking again")]
+    NoSpeech,
+    #[error("Browser speech recognition is unavailable")]
+    Unavailable,
+    #[error("Browser speech recognition failed: {0}")]
+    Failed(String),
+    #[error("Browser speech recognition failed: {0:?}")]
+    Recognition(SpeechRecognitionErrorCode),
 }
 
-fn transcription(event: &JsValue) -> Result<String, String> {
-    let results = property(event, "results")?;
-    let first = Array::from(&results).get(0);
-    let alternative = Array::from(&first).get(0);
-    let transcript = property(&alternative, "transcript")?
-        .as_string()
-        .ok_or_else(|| "Speech recognition returned no text".to_owned())?;
-    if transcript.trim().is_empty() {
-        Err("No speech was recognized. Please try again.".to_owned())
-    } else {
-        Ok(transcript)
+fn failed(error: JsValue) -> RecognitionError {
+    match error
+        .dyn_ref::<DomException>()
+        .map(DomException::name)
+        .as_deref()
+    {
+        Some("NotAllowedError" | "SecurityError") => RecognitionError::PermissionDenied,
+        Some("AbortError") => RecognitionError::Cancelled,
+        _ => RecognitionError::Failed(format!("{error:?}")),
     }
 }
 
-pub fn test_mandarin(
-    window: &Window,
-    completed: Callback<Result<String, String>>,
-) -> Result<(), String> {
-    let root: JsValue = window.clone().into();
-    let constructor = property(&root, "SpeechRecognition")
-        .ok()
-        .filter(|value| !value.is_undefined() && !value.is_null())
-        .or_else(|| {
-            property(&root, "webkitSpeechRecognition")
-                .ok()
-                .filter(|value| !value.is_undefined() && !value.is_null())
-        })
-        .ok_or_else(|| "This browser does not provide Speech Recognition".to_owned())?;
-    let constructor: Function = constructor
-        .dyn_into()
-        .map_err(|_| "Speech recognition constructor is unavailable".to_owned())?;
-    let recognition = Reflect::construct(&constructor, &Array::new())
-        .map_err(|_| "Could not create speech recognizer".to_owned())?;
-    Reflect::set(
-        &recognition,
-        &JsValue::from_str("lang"),
-        &JsValue::from_str("zh-CN"),
-    )
-    .map_err(|_| "Could not configure recognition language".to_owned())?;
-    let _ = Reflect::set(
-        &recognition,
-        &JsValue::from_str("interimResults"),
-        &JsValue::FALSE,
-    );
-    let _ = Reflect::set(
-        &recognition,
-        &JsValue::from_str("continuous"),
-        &JsValue::FALSE,
-    );
-    let resolved = Rc::new(Cell::new(false));
-    let outcome = completed.clone();
-    let ended = resolved.clone();
-    let on_result = Closure::<dyn FnMut(JsValue)>::once_assert_unwind_safe(move |event| {
-        if !ended.replace(true) {
-            outcome.emit(transcription(&event));
+fn constructor(window: &Window) -> Result<Function, RecognitionError> {
+    for name in ["SpeechRecognition", "webkitSpeechRecognition"] {
+        let candidate = Reflect::get(window.as_ref(), &JsValue::from_str(name)).map_err(failed)?;
+        if candidate.is_function() {
+            return Ok(candidate.unchecked_into());
         }
-    })
-    .into_js_value();
-    let outcome = completed.clone();
-    let ended = resolved.clone();
-    let on_error = Closure::<dyn FnMut(JsValue)>::once_assert_unwind_safe(move |event| {
-        if !ended.replace(true) {
-            let code = property(&event, "error")
-                .ok()
-                .and_then(|value| value.as_string())
-                .unwrap_or_else(|| "unknown error".to_owned());
-            outcome.emit(Err(format!("Speech recognition failed: {code}")));
-        }
-    })
-    .into_js_value();
-    let on_end = Closure::<dyn FnMut(JsValue)>::once_assert_unwind_safe(move |_| {
-        if !resolved.replace(true) {
-            completed.emit(Err(
-                "No speech detected. Try speaking after allowing microphone access.".to_owned(),
-            ));
-        }
-    })
-    .into_js_value();
-    for (name, callback) in [
-        ("onresult", on_result),
-        ("onerror", on_error),
-        ("onend", on_end),
-    ] {
-        Reflect::set(&recognition, &JsValue::from_str(name), &callback)
-            .map_err(|_| format!("Could not install speech event handler {name}"))?;
     }
-    let start: Function = property(&recognition, "start")?
-        .dyn_into()
-        .map_err(|_| "Speech recognition start function is unavailable".to_owned())?;
-    start.call0(&recognition).map_err(|error| {
-        property(&error, "message")
-            .ok()
-            .and_then(|value| value.as_string())
-            .unwrap_or_else(|| "Unable to start microphone recognition".to_owned())
-    })?;
-    Ok(())
+    Err(RecognitionError::Unavailable)
+}
+
+pub fn available(window: &Window) -> bool {
+    match constructor(window) {
+        Ok(_) => true,
+        Err(RecognitionError::Unavailable) => false,
+        Err(error) => {
+            log::warn!("Cannot detect browser speech recognition: {error}");
+            false
+        }
+    }
+}
+
+type Completion = Result<String, RecognitionError>;
+type Outcome = Rc<RefCell<Option<oneshot::Sender<Completion>>>>;
+
+fn complete(outcome: &Outcome, result: Completion) {
+    if let Some(sender) = outcome.borrow_mut().take() {
+        let _ = sender.send(result);
+    }
+}
+
+fn transcription(event: &SpeechRecognitionEvent) -> Completion {
+    event
+        .results()
+        .and_then(|results| results.get(0))
+        .and_then(|result| result.get(0))
+        .map(|alternative| alternative.transcript())
+        .filter(|text| !text.trim().is_empty())
+        .ok_or(RecognitionError::NoSpeech)
+}
+
+pub struct BrowserRecognition {
+    recognition: SpeechRecognition,
+    outcome: Outcome,
+    _on_result: Closure<dyn FnMut(SpeechRecognitionEvent)>,
+    _on_error: Closure<dyn FnMut(SpeechRecognitionError)>,
+    _on_end: Closure<dyn FnMut(Event)>,
+}
+
+impl BrowserRecognition {
+    pub fn start(
+        window: &Window,
+        sender: oneshot::Sender<Completion>,
+    ) -> Result<Self, RecognitionError> {
+        let constructor = constructor(window)?;
+        let recognition: SpeechRecognition = Reflect::construct(&constructor, &Array::new())
+            .map_err(failed)?
+            .unchecked_into();
+        recognition.set_lang("zh-CN");
+        recognition.set_interim_results(false);
+        recognition.set_continuous(false).map_err(failed)?;
+        let outcome = Rc::new(RefCell::new(Some(sender)));
+        let result_outcome = outcome.clone();
+        let on_result = Closure::<dyn FnMut(SpeechRecognitionEvent)>::new(move |event| {
+            complete(&result_outcome, transcription(&event));
+        });
+        let error_outcome = outcome.clone();
+        let on_error = Closure::<dyn FnMut(SpeechRecognitionError)>::new(
+            move |event: SpeechRecognitionError| {
+                let error = match event.error() {
+                    SpeechRecognitionErrorCode::NotAllowed
+                    | SpeechRecognitionErrorCode::ServiceNotAllowed => {
+                        RecognitionError::PermissionDenied
+                    }
+                    SpeechRecognitionErrorCode::Aborted => RecognitionError::Cancelled,
+                    SpeechRecognitionErrorCode::NoSpeech => RecognitionError::NoSpeech,
+                    code => RecognitionError::Recognition(code),
+                };
+                complete(&error_outcome, Err(error));
+            },
+        );
+        let end_outcome = outcome.clone();
+        let on_end = Closure::<dyn FnMut(Event)>::new(move |_| {
+            complete(&end_outcome, Err(RecognitionError::NoSpeech));
+        });
+        let session = Self {
+            recognition,
+            outcome,
+            _on_result: on_result,
+            _on_error: on_error,
+            _on_end: on_end,
+        };
+        session
+            .recognition
+            .set_onresult(Some(session._on_result.as_ref().unchecked_ref()));
+        session
+            .recognition
+            .set_onerror(Some(session._on_error.as_ref().unchecked_ref()));
+        session
+            .recognition
+            .set_onend(Some(session._on_end.as_ref().unchecked_ref()));
+        session.recognition.start().map_err(failed)?;
+        Ok(session)
+    }
+}
+
+impl Drop for BrowserRecognition {
+    fn drop(&mut self) {
+        self.recognition.set_onresult(None);
+        self.recognition.set_onerror(None);
+        self.recognition.set_onend(None);
+        complete(&self.outcome, Err(RecognitionError::Cancelled));
+        self.recognition.abort();
+    }
 }

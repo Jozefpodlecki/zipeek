@@ -1,5 +1,4 @@
-use super::RecordingAudit;
-use super::report::ScenarioReport;
+use super::{RecordingAudit, error::SimulatorFailure, report::ScenarioReport};
 use chrono::{DateTime, Utc};
 use std::rc::Rc;
 use yew::Reducible;
@@ -16,6 +15,32 @@ pub enum TaskPhase {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SimulatorStage {
+    #[default]
+    Ready,
+    Preflight,
+    Generating,
+    Replacing,
+    Recording,
+    Verifying,
+    Complete,
+}
+
+impl SimulatorStage {
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Ready => "Ready",
+            Self::Preflight => "Catalogue preflight",
+            Self::Generating => "Generating",
+            Self::Replacing => "Replacing history",
+            Self::Recording => "Recording",
+            Self::Verifying => "Verifying",
+            Self::Complete => "Complete",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum StoragePhase {
     #[default]
     Untouched,
@@ -27,7 +52,7 @@ pub enum StoragePhase {
 #[derive(Clone, PartialEq)]
 pub struct RunMilestone {
     pub progress: usize,
-    pub stage: &'static str,
+    pub stage: SimulatorStage,
     pub detail: String,
 }
 
@@ -39,10 +64,10 @@ pub struct SimulatorTaskState {
     pub report: Option<Rc<ScenarioReport>>,
     pub configuration: Option<ScenarioConfiguration>,
     pub end_at: Option<DateTime<Utc>>,
-    pub error: Option<String>,
+    pub error: Option<SimulatorFailure>,
     pub recording_audit: Option<RecordingAudit>,
     pub storage_phase: StoragePhase,
-    pub stage: &'static str,
+    pub stage: SimulatorStage,
     pub milestones: Vec<RunMilestone>,
 }
 
@@ -58,7 +83,7 @@ impl Default for SimulatorTaskState {
             error: None,
             recording_audit: None,
             storage_phase: StoragePhase::Untouched,
-            stage: "Ready",
+            stage: SimulatorStage::Ready,
             milestones: Vec::new(),
         }
     }
@@ -68,9 +93,42 @@ impl SimulatorTaskState {
     pub const fn running(&self) -> bool {
         matches!(self.phase, TaskPhase::Running | TaskPhase::Stopping)
     }
+    pub fn failure_report(&self) -> Option<String> {
+        let error = self.error.as_ref()?;
+        let end_at = self
+            .end_at
+            .map(|date| date.format("%Y-%m-%d %H:%M UTC").to_string())
+            .unwrap_or_else(|| "Unavailable".into());
+        let trace = self
+            .milestones
+            .iter()
+            .map(|milestone| {
+                format!(
+                    "{}% {}: {}",
+                    milestone.progress,
+                    milestone.stage.label(),
+                    milestone.detail
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        Some(format!(
+            "{}\nStage: {}\nProgress: {}%\nError: {}\nEnd: {}\nConfiguration: {:#?}\nStorage: {}\nAudit: {:#?}\nCheckpoints:\n{}",
+            error.code(),
+            self.stage.label(),
+            self.progress,
+            error,
+            end_at,
+            self.configuration,
+            self.storage_message(),
+            self.recording_audit,
+            trace,
+        ))
+    }
+
     pub const fn storage_message(&self) -> &'static str {
         match self.storage_phase {
-            StoragePhase::Untouched => "This run has not started replacing learning history.",
+            StoragePhase::Untouched => "Learning history unchanged: replacement has not started.",
             StoragePhase::Replacing => {
                 "History replacement started. The database may be empty or partially replaced."
             }
@@ -88,7 +146,7 @@ pub enum TaskAction {
     Begin(ScenarioConfiguration, DateTime<Utc>),
     Progress {
         progress: usize,
-        stage: &'static str,
+        stage: SimulatorStage,
         detail: String,
     },
     Generated {
@@ -99,7 +157,7 @@ pub enum TaskAction {
     Recorded(RecordingAudit),
     Stop,
     Finish {
-        error: Option<String>,
+        error: Option<SimulatorFailure>,
         cancelled: bool,
     },
 }
@@ -115,7 +173,7 @@ impl Reducible for SimulatorTaskState {
                 }
                 next = Self {
                     phase: TaskPhase::Running,
-                    stage: "Generating",
+                    stage: SimulatorStage::Preflight,
                     configuration: Some(configuration),
                     end_at: Some(end_at),
                     ..Self::default()
@@ -175,17 +233,19 @@ impl Reducible for SimulatorTaskState {
                 }
                 if cancelled || self.phase == TaskPhase::Stopping {
                     next.phase = TaskPhase::Stopped;
-                    next.stage = "Stopped";
                 } else if error.is_some() {
                     next.phase = TaskPhase::Failed;
-                    next.stage = "Failed";
                 } else {
                     next.phase = TaskPhase::Complete;
-                    next.stage = "Complete";
+                    next.stage = SimulatorStage::Complete;
                     next.progress = 100;
                     next.storage_phase = StoragePhase::Verified;
                 }
-                next.error = if cancelled { None } else { error };
+                next.error = if next.phase == TaskPhase::Stopped {
+                    None
+                } else {
+                    error
+                };
             }
         }
         Rc::new(next)

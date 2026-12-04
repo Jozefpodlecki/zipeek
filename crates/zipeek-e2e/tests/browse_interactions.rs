@@ -4,22 +4,22 @@ use zipeek_e2e::page_objects::{WebDriverActions, WebElementQueryActions};
 
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
 
-const ROCK_MUSIC: &str = "摇滚乐";
-const ROCK_MUSIC_ROUTE: &str = "/#/browse?query=%E6%91%87%E6%BB%9A%E4%B9%90";
+const FIXTURE_WORD: &str = "\u{5531}K";
+const FIXTURE_ROUTE: &str = "/#/browse?query=%E5%94%B1K";
 
-async fn open_rock_music(ctx: &ScenarioContext) -> HarnessResult<WebElement> {
+async fn open_fixture_word(ctx: &ScenarioContext) -> HarnessResult<WebElement> {
     let driver = &ctx.driver;
-    ctx.open_route(ROCK_MUSIC_ROUTE.trim_start_matches("/#"))
+    ctx.open_route(FIXTURE_ROUTE.trim_start_matches("/#"))
         .await?;
-    let card = page_objects::browse::word_card(driver, ROCK_MUSIC).await?;
-    zipeek_e2e::e2e_ensure!(card.text().await?.contains("rock music"));
+    let card = page_objects::browse::word_card(driver, FIXTURE_WORD).await?;
+    zipeek_e2e::e2e_ensure!(!card.text().await?.contains("to sing karaoke"));
     Ok(card)
 }
 
 async fn browse_expanded_meanings_keep_sense_metadata_scoped(
     ctx: ScenarioContext,
 ) -> HarnessResult<()> {
-    let card = open_rock_music(&ctx).await?;
+    let card = open_fixture_word(&ctx).await?;
     let id = card
         .attr("data-browse-word-id")
         .await?
@@ -32,20 +32,13 @@ async fn browse_expanded_meanings_keep_sense_metadata_scoped(
             .as_str()
             .contains(&format!("/browse/{id}"))
     );
-    let counter = panel
-        .query_single(page_objects::browse::SENSE_COUNTER)
-        .await?;
-    zipeek_e2e::e2e_ensure!(counter.text().await?.starts_with("1 of "));
-    let first = panel
-        .query_single("[data-spotlight-meaning]")
-        .await?
-        .text()
-        .await?;
-    zipeek_e2e::e2e_ensure!(!first.trim().is_empty());
-    let navigator = panel.query_single("[data-meaning-navigator]").await?;
+    let sense = panel.query_single("[data-dictionary-sense]").await?;
+    zipeek_e2e::e2e_ensure!(!sense.text().await?.trim().is_empty());
     zipeek_e2e::e2e_ensure!(
-        navigator.rect().await?.width <= 400.0,
-        "Meaning navigation must remain content-sized, not stretch across the word card"
+        panel
+            .find_all_css("[data-meaning-navigator]")
+            .await?
+            .is_empty()
     );
     ctx.driver
         .query_single("[data-component='browse-detail']")
@@ -55,13 +48,13 @@ async fn browse_expanded_meanings_keep_sense_metadata_scoped(
         .await?
         .click()
         .await?;
-    page_objects::browse::assert_word_visible(&ctx.driver, ROCK_MUSIC).await?;
+    page_objects::browse::assert_word_visible(&ctx.driver, FIXTURE_WORD).await?;
     ctx.checkpoint("browse-expanded-meanings").await?;
     Ok(())
 }
 
 async fn browse_without_selected_set_links_to_word_sets(ctx: ScenarioContext) -> HarnessResult<()> {
-    let card = open_rock_music(&ctx).await?;
+    let card = open_fixture_word(&ctx).await?;
     zipeek_e2e::e2e_ensure!(
         card.find_all_css(page_objects::browse::SAVE_BUTTON)
             .await?
@@ -89,7 +82,7 @@ async fn browse_without_selected_set_links_to_word_sets(ctx: ScenarioContext) ->
 
 async fn browse_save_remove_persists_across_reload(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.open_route("/word-sets").await?;
+    ctx.open_route("/profile").await?;
     page_objects::word_sets::create(driver, "Browse E2E").await?;
     zipeek_e2e::e2e_ensure!(
         page_objects::word_sets::selected_set_label(driver)
@@ -102,7 +95,7 @@ async fn browse_save_remove_persists_across_reload(ctx: ScenarioContext) -> Harn
             .contains(&"Browse E2E".to_owned())
     );
 
-    let card = open_rock_music(&ctx).await?;
+    let card = open_fixture_word(&ctx).await?;
     let raw_word_id = card
         .attr("data-browse-word-id")
         .await?
@@ -119,7 +112,7 @@ async fn browse_save_remove_persists_across_reload(ctx: ScenarioContext) -> Harn
     card.query_single(page_objects::browse::SAVE_ACTIVE).await?;
 
     driver.refresh().await?;
-    page_objects::browse::assert_word_visible(driver, ROCK_MUSIC).await?;
+    page_objects::browse::assert_word_visible(driver, FIXTURE_WORD).await?;
     let saved = driver
         .query_single(page_objects::browse::SAVE_ACTIVE)
         .await?;
@@ -152,7 +145,7 @@ async fn browse_save_remove_persists_across_reload(ctx: ScenarioContext) -> Harn
         "Removing a word must update persisted Word Set membership"
     );
     driver.refresh().await?;
-    page_objects::browse::assert_word_visible(driver, ROCK_MUSIC).await?;
+    page_objects::browse::assert_word_visible(driver, FIXTURE_WORD).await?;
     driver
         .query_single(page_objects::browse::SAVE_INACTIVE)
         .await?;
@@ -170,7 +163,7 @@ async fn browse_save_remove_persists_across_reload(ctx: ScenarioContext) -> Harn
 }
 
 async fn browse_audio_is_accessible(ctx: ScenarioContext) -> HarnessResult<()> {
-    let card = open_rock_music(&ctx).await?;
+    let card = open_fixture_word(&ctx).await?;
     let listen = card.query_single(page_objects::browse::LISTEN).await?;
     zipeek_e2e::e2e_ensure!(listen.is_displayed().await?);
     zipeek_e2e::e2e_ensure!(listen.is_enabled().await?);
@@ -181,10 +174,17 @@ async fn browse_audio_is_accessible(ctx: ScenarioContext) -> HarnessResult<()> {
 
 async fn browse_empty_results_are_not_errors(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.open_route("/browse?query=zipeek-e2e-no-such-word-9999999")
+    ctx.open_route("/browse?query=zzzipeeknonexistentxx9999999")
         .await?;
     let status = driver.query_single(page_objects::browse::EMPTY).await?;
     zipeek_e2e::e2e_ensure!(status.text().await?.contains("No matches"));
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .find_all_css("[data-component='browse-pagination']")
+            .await?
+            .is_empty(),
+        "Empty results must not display zero-page pagination"
+    );
     page_objects::browse::assert_healthy(driver).await?;
     zipeek_e2e::e2e_ensure!(
         driver
@@ -201,11 +201,20 @@ async fn browse_pagination_returns_to_first_page(ctx: ScenarioContext) -> Harnes
     page_objects::browse::ready(driver).await?;
     page_objects::browse::assert_healthy(driver).await?;
     page_objects::browse::wait_for_page(driver, 1).await?;
+    let manifest: serde_json::Value =
+        serde_json::from_str(include_str!("../../zipeek-web/static/hanzi.manifest.json"))
+            .map_err(|error| format!("Invalid dictionary manifest: {error}"))?;
+    let rows = manifest["rows"]
+        .as_u64()
+        .ok_or("Missing dictionary row count")?;
+    let expected = format!("1 / {}", rows.div_ceil(5));
+    let pagination = driver.query_single(page_objects::browse::PAGE).await?;
+    zipeek_e2e::e2e_ensure_eq!(pagination.text().await?, expected);
     let first_page_ids = page_objects::browse::visible_word_ids(driver).await?;
     zipeek_e2e::e2e_ensure_eq!(
         first_page_ids.len(),
-        10,
-        "The first page must contain ten distinct dictionary entries"
+        5,
+        "The first page must contain five distinct dictionary entries"
     );
     let next = driver.query_single(page_objects::browse::NEXT).await?;
     zipeek_e2e::e2e_ensure!(
@@ -217,8 +226,8 @@ async fn browse_pagination_returns_to_first_page(ctx: ScenarioContext) -> Harnes
     let second_page_ids = page_objects::browse::visible_word_ids(driver).await?;
     zipeek_e2e::e2e_ensure_eq!(
         second_page_ids.len(),
-        10,
-        "The second page must contain ten dictionary entries"
+        5,
+        "The second page must contain five dictionary entries"
     );
     zipeek_e2e::e2e_ensure!(
         first_page_ids
@@ -283,14 +292,14 @@ async fn browse_pagination_returns_to_first_page(ctx: ScenarioContext) -> Harnes
 async fn browse_live_query_round_trip(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/browse").await?;
-    page_objects::browse::wait_for_search_query(driver, "", None, 10).await?;
+    page_objects::browse::wait_for_search_query(driver, "", None, 5).await?;
 
-    page_objects::browse::set_search_query(driver, ROCK_MUSIC).await?;
+    page_objects::browse::set_search_query(driver, FIXTURE_WORD).await?;
     let matching =
-        page_objects::browse::wait_for_search_query(driver, ROCK_MUSIC, Some(ROCK_MUSIC), 1)
+        page_objects::browse::wait_for_search_query(driver, FIXTURE_WORD, Some(FIXTURE_WORD), 1)
             .await?;
     page_objects::browse::set_search_query(driver, "").await?;
-    let restored = page_objects::browse::wait_for_search_query(driver, "", None, 10).await?;
+    let restored = page_objects::browse::wait_for_search_query(driver, "", None, 5).await?;
     zipeek_e2e::e2e_ensure_eq!(restored["query"].as_str(), Some(""));
     zipeek_e2e::e2e_ensure_ne!(
         restored["ids"],
@@ -346,6 +355,32 @@ async fn word_discovery_meaning_navigation(ctx: ScenarioContext) -> HarnessResul
     Ok(())
 }
 
+async fn browse_filter_suggestions_are_bounded(ctx: ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.open_route("/browse").await?;
+    page_objects::browse::ready(driver).await?;
+    driver
+        .query_single("[data-browse-filter-toggle]")
+        .await?
+        .click()
+        .await?;
+    driver.query_single("#browse-filter-option-0").await?;
+    let options = driver
+        .find_all_css("#browse-filter-suggestions [role='option']")
+        .await?;
+    zipeek_e2e::e2e_ensure!(!options.is_empty() && options.len() <= 10);
+    let input = driver
+        .query_single("[data-browse-filter-autocomplete]")
+        .await?;
+    input.send_keys("noun").await?;
+    driver.query_single("#browse-filter-option-0").await?;
+    let options = driver
+        .find_all_css("#browse-filter-suggestions [role='option']")
+        .await?;
+    zipeek_e2e::e2e_ensure!(options.len() <= 10);
+    Ok(())
+}
+
 #[tokio::test]
 async fn browse_interactions() -> HarnessResult<()> {
     let mut harness = Harness::start(SuiteKind::Root).await?;
@@ -386,6 +421,12 @@ async fn browse_interactions() -> HarnessResult<()> {
         .run(
             "word_discovery_meaning_navigation",
             word_discovery_meaning_navigation,
+        )
+        .await?;
+    harness
+        .run(
+            "browse_filter_suggestions_bounded",
+            browse_filter_suggestions_are_bounded,
         )
         .await?;
     harness.finish().await

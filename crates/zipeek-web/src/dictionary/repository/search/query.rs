@@ -5,7 +5,7 @@ use zipeek_db::{SelectQuery, SqlFragment, SqlStatement, dictionary::LexicalEntri
 
 use crate::platform::database::queries::DbError;
 
-use super::{BrowseField, BrowseSearch, sql};
+use super::{BrowseEntryType, BrowseField, BrowseSearch, sql};
 
 pub struct BrowseQuery(SelectQuery);
 
@@ -27,6 +27,13 @@ impl BrowseQuery {
                 [json!(system), json!(level.as_i32())],
             ));
         }
+        Self::entry_type(&mut query, request.entry_type);
+        if let Some(subtype) = &request.expression_subtype {
+            query.filter(SqlFragment::new(
+                "w.expression_subtype = ?",
+                [json!(subtype)],
+            ));
+        }
         Self::collections(&mut query, request)?;
         Self::order(&mut query, request.field, text);
         query.paginate(request.limit, request.offset);
@@ -43,12 +50,12 @@ impl BrowseQuery {
 
     fn validate(request: &BrowseSearch) -> Result<(), DbError> {
         if request.limit == 0 || request.limit > 100 {
-            return Err(DbError::Decode(
+            return Err(DbError::InvalidRequest(
                 "Browse page size must be between 1 and 100".to_owned(),
             ));
         }
         if request.text.trim().chars().count() > 128 {
-            return Err(DbError::Decode(
+            return Err(DbError::InvalidRequest(
                 "Browse search is limited to 128 characters".to_owned(),
             ));
         }
@@ -62,12 +69,16 @@ impl BrowseQuery {
                             .all(|byte| byte.is_ascii_lowercase() || byte == b'_')
                 })
             {
-                return Err(DbError::Decode("Invalid browse filter code".to_owned()));
+                return Err(DbError::InvalidRequest(
+                    "Invalid browse filter code".to_owned(),
+                ));
             }
         }
         if let Some(ids) = &request.saved_word_ids {
             if ids.len() > 1000 || ids.iter().any(|id| *id <= 0) {
-                return Err(DbError::Decode("Invalid saved Word Set IDs".to_owned()));
+                return Err(DbError::InvalidRequest(
+                    "Invalid saved Word Set IDs".to_owned(),
+                ));
             }
         }
         Ok(())
@@ -122,19 +133,47 @@ impl BrowseQuery {
         SqlFragment::new(sql::ENGLISH, [json!(text)])
     }
 
+    fn entry_type(query: &mut SelectQuery, entry_type: BrowseEntryType) {
+        let (column, value) = match entry_type {
+            BrowseEntryType::All => return,
+            BrowseEntryType::Word => ("w.kind = ?", "word"),
+            BrowseEntryType::Idiom => ("w.kind = ?", "idiom"),
+            BrowseEntryType::Proverb => ("w.kind = ?", "proverb"),
+            BrowseEntryType::OtherExpression => {
+                query.filter(SqlFragment::new(
+                    "w.kind IN ('saying', 'fixed_phrase', 'interjection_expression')",
+                    [],
+                ));
+                return;
+            }
+        };
+        query.filter(SqlFragment::new(column, [json!(value)]));
+    }
+
     fn collections(query: &mut SelectQuery, request: &BrowseSearch) -> Result<(), DbError> {
-        if !request.part_of_speech.is_empty() {
-            query.filter(SqlFragment::membership(
-                sql::POS_PREFIX,
-                "\n)",
-                request.part_of_speech.iter().map(|code| json!(code)),
-            ));
-        }
-        if !request.categories.is_empty() {
-            query.filter(SqlFragment::membership(
-                sql::CATEGORY_PREFIX,
-                "\n      )\n)",
-                request.categories.iter().map(|code| json!(code)),
+        if !request.part_of_speech.is_empty() || !request.categories.is_empty() {
+            let mut predicates = Vec::new();
+            let mut parameters = Vec::new();
+            if !request.part_of_speech.is_empty() {
+                let placeholders = vec!["?"; request.part_of_speech.len()].join(", ");
+                predicates.push(format!(
+                    "EXISTS (SELECT 1 FROM lexical_sense_pos AS p WHERE p.sense_id = s.id AND p.code IN ({placeholders}))"
+                ));
+                parameters.extend(request.part_of_speech.iter().map(|code| json!(code)));
+            }
+            if !request.categories.is_empty() {
+                let placeholders = vec!["?"; request.categories.len()].join(", ");
+                predicates.push(format!(
+                    "EXISTS (SELECT 1 FROM lexical_sense_categories AS m JOIN categories AS c ON c.id = m.category_id JOIN category_ancestry AS a ON a.descendant_slug = c.slug WHERE m.sense_id = s.id AND a.ancestor_slug IN ({placeholders}))"
+                ));
+                parameters.extend(request.categories.iter().map(|code| json!(code)));
+            }
+            query.filter(SqlFragment::new(
+                format!(
+                    "EXISTS (SELECT 1 FROM lexical_senses AS s WHERE s.entry_id = w.id AND {})",
+                    predicates.join(" AND ")
+                ),
+                parameters,
             ));
         }
         if let Some(ids) = &request.saved_word_ids {
@@ -142,7 +181,7 @@ impl BrowseQuery {
         }
         if let Some(id) = request.word_set.as_deref() {
             let set = starter_set(id)
-                .ok_or_else(|| DbError::Decode("Unknown predefined Word Set".to_owned()))?;
+                .ok_or_else(|| DbError::InvalidRequest("Unknown predefined Word Set".to_owned()))?;
             query.filter(
                 LexicalEntries::BROWSE_SIMPLIFIED
                     .in_values(set.vocabulary.iter().map(|word| json!(word))),
@@ -176,6 +215,9 @@ impl BrowseQuery {
                 BrowseField::Pinyin => {}
             }
             query.order_by(SqlFragment::new("w.frequency_rank ASC NULLS LAST", []));
+        }
+        if text.is_empty() {
+            query.order_by(SqlFragment::new(sql::DEFAULT_HEADWORD_RANK, []));
         }
         query.order_by(LexicalEntries::BROWSE_ID.asc());
     }

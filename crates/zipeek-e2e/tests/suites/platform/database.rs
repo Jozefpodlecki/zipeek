@@ -2,8 +2,8 @@ use super::bootstrap::capture_database_boundary;
 
 use std::time::Duration;
 use zipeek_e2e::ChromeDevTools;
-use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::page_objects::sql_terminal;
+use zipeek_e2e::page_objects::{WebDriverActions, WebElementQueryActions};
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
 pub async fn dictionary_failure_retry_and_real_read_only_queries(
@@ -44,6 +44,21 @@ pub async fn dictionary_failure_retry_and_real_read_only_queries(
             .await?,
         "Database failure must offer an enabled retry action"
     );
+    zipeek_e2e::e2e_ensure!(
+        !failure_message.contains("JsValue") && !failure_message.contains("cargo make"),
+        "Learner-facing errors must not contain raw browser errors or developer build commands"
+    );
+    let details = driver
+        .find_css("[data-component='technical-details']")
+        .await?;
+    zipeek_e2e::e2e_ensure!(details.attr("open").await?.is_none());
+    zipeek_e2e::e2e_ensure!(
+        !details.find_css("pre").await?.is_displayed().await?,
+        "Technical details must be collapsed initially"
+    );
+    details.find_css("summary").await?.click().await?;
+    zipeek_e2e::e2e_ensure!(details.find_css("pre").await?.is_displayed().await?);
+    details.find_css("summary").await?.click().await?;
     ctx.checkpoint_visible(
         "database-download-failed",
         "[data-database-state=\"failed\"]",

@@ -32,7 +32,7 @@ pub enum HttpError {
     Body(#[source] JsInteropError),
 }
 
-pub(super) struct HttpRequest<'a> {
+pub struct HttpRequest<'a> {
     pub url: &'a Url,
     pub cache: Option<RequestCache>,
     pub timeout_ms: u32,
@@ -56,13 +56,12 @@ impl HttpRequest<'_> {
     }
 }
 
-pub(super) struct HttpService {
-    window: Window,
-}
+#[derive(Clone)]
+pub struct HttpService(Window);
 
 impl HttpService {
     pub fn new(window: Window) -> Self {
-        Self { window }
+        Self(window)
     }
 
     pub async fn get(&self, request: HttpRequest<'_>) -> Result<Vec<u8>, HttpError> {
@@ -76,7 +75,7 @@ impl HttpService {
             .map_err(|error| {
                 HttpError::Request(JsInteropError::new("Creating HTTP request", error))
             })?;
-        let response = JsFuture::from(self.window.fetch_with_request(&browser_request))
+        let response = JsFuture::from(self.0.fetch_with_request(&browser_request))
             .await
             .map_err(|error| request.failed(&deadline, error, false))?
             .dyn_into::<Response>()

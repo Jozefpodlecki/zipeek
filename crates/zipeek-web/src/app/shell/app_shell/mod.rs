@@ -2,10 +2,9 @@ mod header;
 mod other_tab;
 mod session_background;
 mod session_reminder;
-use self::header::ShellHeader;
-use self::other_tab::OtherTabIndicator;
+mod workspace;
 use self::session_background::SessionBackground;
-use self::session_reminder::SessionReminder;
+use self::workspace::Workspace;
 use crate::platform::browser::use_browser_document;
 use crate::platform::storage::use_local_storage;
 use crate::settings::use_preferences_service;
@@ -15,7 +14,6 @@ use yew::prelude::*;
 use yew_router::prelude::*;
 
 use crate::app::routing::Route;
-use crate::app::shell::navigation::Navigation;
 use crate::app::stage_transition::StageEntrance;
 use crate::home::LandingPage;
 use crate::settings::PREFERENCES_KEY;
@@ -167,203 +165,21 @@ pub fn app_shell(props: &AppShellProps) -> Html {
             on_enter={on_enter}
         /> };
     }
-    let standard_navigation_content = {
-        if game_workspace {
-            Html::default()
-        } else {
-            html! {
-                <ShellHeader
-                    expanded={*expanded}
-                    recording_enabled={*recording_enabled}
-                    {game_workspace}
-                    {write_hanzi_workspace}
-                    on_drawer_toggle={on_drawer_toggle}
-                />
-            }
-        }
-    };
-    let element_classes_1 = classes!(
-        "flex",
-        "min-h-dvh",
-        "flex-col",
-        "items-stretch",
-        "md:grid",
-        "md:grid-rows-[var(--topbar-height)_1fr]",
-        "md:items-start",
-        if practice_setup_workspace {
-            "md:h-dvh md:min-h-0 md:overflow-hidden"
-        } else if courses_workspace {
-            "lg:h-dvh lg:min-h-0 lg:overflow-hidden"
-        } else {
-            ""
-        },
-        if write_hanzi_workspace {
-            classes!(
-                "writing-desktop:h-dvh",
-                "writing-desktop:min-h-0",
-                "writing-desktop:overflow-hidden"
-            )
-        } else {
-            Classes::new()
-        },
-        if game_workspace {
-            classes!(
-                "!flex",
-                "!min-h-dvh",
-                "!flex-col",
-                "lg:!h-dvh",
-                "lg:!min-h-0",
-                "lg:overflow-hidden"
-            )
-        } else {
-            Classes::new()
-        },
-        if game_workspace {
-            "md:grid-cols-1"
-        } else if *expanded {
-            "md:grid-cols-[15rem_minmax(0,1fr)]"
-        } else {
-            "md:grid-cols-[4.5rem_minmax(0,1fr)]"
-        },
-    );
-    let element_classes_2 = classes!(
-        if game_workspace { "hidden" } else { "flex" },
-        "w-full",
-        "flex-col",
-        "gap-2",
-        "border-b",
-        "border-line",
-        "bg-surface",
-        "px-3",
-        "py-3",
-        "backdrop-blur-[12px]",
-        "md:sticky",
-        "md:top-(--topbar-height)",
-        "md:row-start-2",
-        "md:h-[calc(100dvh-var(--topbar-height))]",
-        "md:gap-8",
-        "md:border-r",
-        "md:border-b-0",
-        if *expanded {
-            "md:p-5"
-        } else {
-            "md:px-2 md:py-5"
-        },
-    );
-    let element_classes_3 = classes!(
-        "flex",
-        "min-w-0",
-        "flex-1",
-        "flex-col",
-        if game_workspace {
-            "md:row-start-1 md:col-start-1 md:min-h-0"
-        } else {
-            "md:row-start-2 md:col-start-2 md:min-h-[calc(100dvh-var(--topbar-height))]"
-        },
-        if practice_setup_workspace {
-            "md:!h-[calc(100dvh-var(--topbar-height))] md:!min-h-0 md:overflow-hidden"
-        } else if courses_workspace {
-            "lg:!h-[calc(100dvh-var(--topbar-height))] lg:!min-h-0 lg:overflow-hidden"
-        } else {
-            ""
-        },
-        if write_hanzi_workspace {
-            classes!(
-                "writing-desktop:h-[calc(100dvh-var(--topbar-height))]",
-                "writing-desktop:min-h-0",
-                "writing-desktop:overflow-hidden"
-            )
-        } else {
-            Classes::new()
-        },
-        if game_workspace {
-            classes!(
-                "!w-full",
-                "!min-w-0",
-                "!flex-1",
-                "md:!col-span-full",
-                "md:!row-span-full",
-                "lg:!min-h-0"
-            )
-        } else {
-            Classes::new()
-        },
-    );
-    let element_classes_4 = classes!(
-        "w-full",
-        "flex-1",
-        "px-5",
-        "py-6",
-        "md:px-[clamp(1.5rem,4vw,4.5rem)]",
-        if practice_setup_workspace {
-            "md:min-h-0 md:overflow-hidden md:!py-3"
-        } else if courses_workspace {
-            "lg:min-h-0 lg:overflow-hidden lg:!py-3"
-        } else {
-            ""
-        },
-        if write_hanzi_workspace {
-            classes!(
-                "writing-desktop:!h-full",
-                "writing-desktop:!min-h-0",
-                "writing-desktop:!overflow-hidden",
-                "writing-desktop:!px-3",
-                "writing-desktop:!py-2"
-            )
-        } else {
-            Classes::new()
-        },
-        if game_workspace {
-            classes!(
-                "!p-[clamp(.5rem,1.4vw,1rem)]",
-                "lg:!flex",
-                "lg:!min-h-0",
-                "lg:!overflow-hidden"
-            )
-        } else {
-            Classes::new()
-        },
-    );
     let shell = html! {
-        <div
-            data-component="app-shell"
-            class={element_classes_1}
+        <Workspace
+            route={route}
+            {content}
+            expanded={*expanded}
+            recording_enabled={*recording_enabled}
+            {game_workspace}
+            {write_hanzi_workspace}
+            {practice_setup_workspace}
+            {courses_workspace}
+            {on_drawer_toggle}
+            on_skip={onskip}
         >
-            <a
-                data-skip-link=""
-                class="fixed top-4 left-4 z-[100] -translate-y-[200%] rounded-lg border border-accent bg-surface px-4 py-[.8rem] text-accent transition-transform duration-150 focus:translate-y-0 motion-reduce:transition-none"
-                href="#main-content"
-                onclick={onskip}
-            >
-                {"Skip to content"}
-            </a>
-            {standard_navigation_content}
-            <SessionReminder route={route.clone()} drawer_expanded={*expanded} />
-            <OtherTabIndicator />
-            <aside
-                data-component="navigation-drawer"
-                id="app-drawer"
-                class={element_classes_2}
-                aria-label="Zipeek"
-            >
-                <Navigation
-                    collapsed={!*expanded}
-                />
-            </aside>
-            <div
-                class={element_classes_3}
-            >
-                <main
-                    data-component="main-content"
-                    id="main-content"
-                    class={element_classes_4}
-                    tabindex="-1"
-                    ref={content}
-                >
-                    {props.children.clone()}
-                </main>
-            </div>
-        </div>
+            {props.children.clone()}
+        </Workspace>
     };
     if *entered_from_welcome {
         html! { <StageEntrance>{shell}</StageEntrance> }

@@ -5,7 +5,7 @@ use wasm_bindgen::JsValue;
 use web_sys::Document;
 
 use super::browser_api::method;
-use super::browser_lock::{BrowserLockError, BrowserLockService};
+use super::browser_lock::{BrowserLockError, BrowserLockService, LockManager};
 use super::duckdb_api::{AccessMode, DuckDbModule};
 use super::private_storage::{PrivateStorage, PrivateStorageError};
 use super::rows::table_rows;
@@ -61,8 +61,15 @@ pub struct PersonalDbProbe;
 
 impl PersonalDbProbe {
     pub async fn run(document: &Document) -> Result<ProbeReport, ProbeError> {
-        PrivateStorage::new(document)?;
-        let locks = BrowserLockService::new(document)?;
+        let window = document
+            .default_view()
+            .ok_or(PrivateStorageError::Unavailable)?;
+        if !window.is_secure_context() {
+            return Err(PrivateStorageError::Unavailable.into());
+        }
+        PrivateStorage::new(window.navigator().storage())?;
+        let manager = LockManager::from_navigator(&window.navigator())?;
+        let locks = BrowserLockService::new(manager);
         let document = document.clone();
         locks
             .try_exclusive(PROBE_LOCK_NAME, move || async move {

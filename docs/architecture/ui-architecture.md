@@ -27,6 +27,12 @@ A session host owns session identity, persistence, scheduling, navigation and ag
 
 Use the current Tailwind/theme infrastructure and shared accessible control styles. The global header should not repeat page or exercise titles. The long dragon-shaped header visual reflects persisted pedagogical evidence, not completion or a floating percentage. Motion must preserve accessibility and honor reduced motion. Avoid implicit animation ownership shared between unrelated components; stop frame tasks on component unmount or content change.
 
+### Development diagnostics and simulator workspace
+
+Diagnostics uses the application workspace as its primary scrolling owner; it does not impose a fixed-height nested viewport. Configuration tabs select only configuration content. Execution and generated history open in a shared, responsive native modal drawer, with the raw runtime identity available through the same pattern. The drawer owns dismissal, focus and its own content scrolling. Closing it never changes the app-level simulation task. Destructive replacement requires an explicit confirmation using the shared confirmation dialog. Status and failure context are shown once; detailed run configuration and checkpoints use progressive disclosure. This source checkpoint retains generated history for the current run, not a persisted multi-run history catalogue.
+
+Runtime identification distinguishes the native host, browser family and reported architecture. Client hints take precedence where available; user-agent tokens supply a conservative fallback. Legacy platform values and reported platform versions remain raw diagnostic evidence, not inferred Windows product releases. No credentials enter the report.
+
 ### Tailwind styling implementation (D31 / A35)
 
 Configuration controls and stroke progress use component-owned Tailwind utilities, including shared static utility class groups in `zipeek-ui::config`, complete state variants, theme tokens, responsive grid layouts and reduced-motion behavior. Practice adapters preserve their typed callbacks and test markers. `main.css` retains replay keyframes and focused animation effects rather than component layout and control rules. Pass individual literal classes to Yew `classes!`; complete multi-class groups may be supplied as typed runtime class values. Tailwind explicitly scans both Rust source roots. R719 implements this correction at source level; compilation and visual acceptance are outstanding.
@@ -90,3 +96,7 @@ The SQL terminal shares cell selection, copy, context actions and explicit inspe
 ### Required notifications and model maintenance
 
 `use_notification_service()` checks the required root `NotificationProvider` invariant. Consumers use the service directly rather than treating its context as optional. The service is an opaque callback wrapper. Desktop model maintenance composes `ModelSlotView`, `ResolvedModel` and `ModelPack` under `platform/desktop/maintenance/models/`. The parent retains shared busy and pending state; the child components own focused presentation and callbacks.
+
+## Dictionary session catalogue ownership
+
+DatabaseBoundary memoizes WordQueryService by the identity of the opened Database session. Cloned database handles preserve that identity; a fresh open creates a new identity even when its metadata and native service compare equal. The dictionary query service owns the existing FilterCatalogue through a shared local initialization future. Browse owns only loading/ready/failure presentation and a retry action. Navigation therefore reuses pending and completed catalogue work without introducing global state or a second catalogue representation. A response remains associated with its original query service and cannot update a replacement session.

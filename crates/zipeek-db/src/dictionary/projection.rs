@@ -61,6 +61,7 @@ SELECT
     w.traditional,
     w.pinyin,
     w.pinyin_numeric,
+    w.kind,
     w.hsk2_level,
     w.hsk3_level,
     w.frequency_rank AS frequency,

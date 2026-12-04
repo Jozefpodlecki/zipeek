@@ -4,7 +4,7 @@ use super::assessment::{items_for_region, validate_assessments};
 use super::construction_assessment::{item_for_region, validate_item};
 use super::curriculum::{GrammarCourse, GuidedQuestion, authored_grammar_region};
 use super::curriculum_registry::{GRAMMAR_REGISTRY, validate_registry};
-use super::guided_bank::{GuidedActivity, GuidedCourse, assembled};
+use super::guided_bank::{GuidedActivity, GuidedCourse};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum AuthoringError {
@@ -103,7 +103,7 @@ pub fn validate_course_content(
             || activity.accepted_orders.iter().any(|accepted| {
                 accepted.is_empty()
                     || accepted.len() >= activity.bank.len()
-                    || assembled(activity, accepted).is_none()
+                    || activity.assembled(accepted).is_none()
             })
         {
             return Err(AuthoringError::InvalidGuidedActivity(activity.id));

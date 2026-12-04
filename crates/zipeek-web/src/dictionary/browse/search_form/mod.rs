@@ -1,9 +1,12 @@
-mod filters;
 mod suggestions;
-use self::filters::{FilterChoice, apply_choice, filter_choices, selected_hsk};
 use self::suggestions::BrowseFilterSuggestions;
+use crate::dictionary::filter_catalogue::{FilterCatalogue, FilterChoice, apply_choice};
 use crate::dictionary::hooks::use_browse;
+use crate::dictionary::state::BrowseFilter;
+use crate::dictionary::use_word_query_service;
 use gloo::timers::callback::Timeout;
+use std::{cell::Cell, rc::Rc};
+use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -39,15 +42,46 @@ pub fn browse_search_form() -> Html {
             }
         });
     }
-    let normalized_filter = filter_text.trim().to_lowercase();
-    let filter_options: Vec<_> = filter_choices()
-        .into_iter()
-        .filter(|choice| {
-            normalized_filter.is_empty()
-                || choice.label.to_lowercase().contains(&normalized_filter)
-                || choice.value.to_lowercase().contains(&normalized_filter)
-        })
-        .collect();
+    let service = use_word_query_service();
+    let metadata = use_state(|| None::<Result<Rc<FilterCatalogue>, String>>);
+    let metadata_revision = use_state(|| 0_u64);
+    {
+        let metadata = metadata.clone();
+        use_effect_with((service, *metadata_revision), move |(service, revision)| {
+            let alive = Rc::new(Cell::new(true));
+            let pending = alive.clone();
+            let service = service.clone();
+            metadata.set(None);
+            let retry = *revision > 0;
+            spawn_local(async move {
+                let result = service
+                    .filter_catalogue(retry)
+                    .await
+                    .map_err(|error| error.to_string());
+                if pending.get() {
+                    metadata.set(Some(result));
+                }
+            });
+            move || alive.set(false)
+        });
+    }
+    let retry_metadata = {
+        let revision = metadata_revision.clone();
+        Callback::from(move |_| revision.set((*revision).wrapping_add(1)))
+    };
+    let catalogue = match &*metadata {
+        Some(Ok(catalogue)) => Some(catalogue.clone()),
+        _ => None,
+    };
+    let selected = state.snapshot().filters.selected();
+    let filter_options = use_memo(
+        (catalogue.clone(), (*filter_text).clone(), selected.clone()),
+        |(catalogue, query, selected)| match catalogue {
+            Some(catalogue) => catalogue.search(query, selected),
+            None => Default::default(),
+        },
+    );
+    let active_highlight = (*highlighted).min(filter_options.len().saturating_sub(1));
     let on_query = {
         let state = state.clone();
         let focused = focused.clone();
@@ -76,13 +110,17 @@ pub fn browse_search_form() -> Html {
             "ArrowDown" => {
                 event.prevent_default();
                 if !filter_options.is_empty() {
-                    highlighted.set(next_highlight(*highlighted, filter_options.len(), true));
+                    highlighted.set(next_highlight(active_highlight, filter_options.len(), true));
                 }
             }
             "ArrowUp" => {
                 event.prevent_default();
                 if !filter_options.is_empty() {
-                    highlighted.set(next_highlight(*highlighted, filter_options.len(), false));
+                    highlighted.set(next_highlight(
+                        active_highlight,
+                        filter_options.len(),
+                        false,
+                    ));
                 }
             }
             "Enter" => {
@@ -113,12 +151,9 @@ pub fn browse_search_form() -> Html {
         let last_query = last_query.clone();
         let dependencies = (
             state.snapshot().query_text.clone(),
-            state.snapshot().field.clone(),
-            state.snapshot().hsk.clone(),
-            state.snapshot().pos.clone(),
-            state.snapshot().category.clone(),
+            state.snapshot().filters.clone(),
         );
-        use_effect_with(dependencies, move |(query, _, _, _, _)| {
+        use_effect_with(dependencies, move |(query, _)| {
             let delay = if *last_query.borrow() != *query {
                 180
             } else {
@@ -132,10 +167,7 @@ pub fn browse_search_form() -> Html {
             move || drop(timeout)
         });
     }
-    let has_filters = state.snapshot().field != "all"
-        || !state.snapshot().hsk.is_empty()
-        || !state.snapshot().pos.is_empty()
-        || !state.snapshot().category.is_empty();
+    let has_filters = !selected.is_empty();
     let clear = {
         let state = state.clone();
         let filter_text = filter_text.clone();
@@ -144,41 +176,24 @@ pub fn browse_search_form() -> Html {
             filter_text.set(String::new());
         })
     };
-    let chips: Vec<(String, &'static str)> = [
-        (
-            if state.snapshot().field != "all" {
-                format!("Search: {}", state.snapshot().field)
-            } else {
-                String::new()
-            },
-            "field",
-        ),
-        (
-            selected_hsk(&state.snapshot().hsk)
-                .map(|_| format!("HSK {}", state.snapshot().hsk.replace(':', " · ")))
-                .unwrap_or_default(),
-            "hsk",
-        ),
-        (
-            if state.snapshot().pos.is_empty() {
-                String::new()
-            } else {
-                state.snapshot().pos.clone()
-            },
-            "pos",
-        ),
-        (
-            if state.snapshot().category.is_empty() {
-                String::new()
-            } else {
-                state.snapshot().category.clone()
-            },
-            "category",
-        ),
-    ]
-    .into_iter()
-    .filter(|(label, _)| !label.is_empty())
-    .collect();
+    let chips: Vec<_> = selected
+        .into_iter()
+        .map(|filter| {
+            let label = catalogue
+                .as_ref()
+                .and_then(|catalogue| catalogue.label(&filter))
+                .map(str::to_owned)
+                .unwrap_or_else(|| match &filter {
+                    BrowseFilter::Field(value) => format!("{value:?}"),
+                    BrowseFilter::EntryType(value) => value.label().to_owned(),
+                    BrowseFilter::Hsk(value) => value.badge_label(),
+                    BrowseFilter::PartOfSpeech(value)
+                    | BrowseFilter::Category(value)
+                    | BrowseFilter::ExpressionSubtype(value) => value.clone(),
+                });
+            (label, filter)
+        })
+        .collect();
     let on_choose_suggestion = {
         let state = state.clone();
         let filter_text = filter_text.clone();
@@ -226,6 +241,7 @@ pub fn browse_search_form() -> Html {
     html! {
         <section
             data-component="browse-search-form"
+            data-filter-catalogue-state={match &*metadata { None => "loading", Some(Ok(_)) => "ready", Some(Err(_)) => "failed" }}
             data-state={if *focused { "suggesting" } else { "idle" }}
             class="relative flex flex-col gap-2 rounded-xl border border-line bg-surface p-3"
         >
@@ -244,11 +260,11 @@ pub fn browse_search_form() -> Html {
                     maxlength="128"
                 />
             </label>
-            <button type="button" class="grid size-12 place-items-center rounded-lg border border-line" aria-label="Filters" title="Filters" data-browse-filter-toggle="" aria-expanded={(*focused).to_string()} onclick={toggle_filters}>
+            <button type="button" class={classes!("grid", "size-12", "place-items-center", "rounded-lg", "border", if has_filters { "border-accent bg-accent-soft text-accent" } else { "border-line" })} aria-label="Filters" title={format!("Filters · {} entries", state.snapshot().total)} data-browse-filter-toggle="" aria-expanded={(*focused).to_string()} onclick={toggle_filters}>
                 <Icon data={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="20px" height="20px" />
             </button>
             </div>
-            <div class="absolute inset-x-3 top-[3.75rem] z-30 rounded-lg border border-line bg-canvas p-2 shadow-xl" hidden={!*focused}>
+            <div class="relative rounded-lg border border-line bg-canvas p-2" hidden={!*focused}>
                 <label
                     class="flex flex-col gap-1 text-xs text-muted"
                 >
@@ -263,40 +279,42 @@ pub fn browse_search_form() -> Html {
                         aria-autocomplete="list"
                         aria-expanded={(*focused).to_string()}
                         aria-controls="browse-filter-suggestions"
-                        aria-activedescendant={if *focused && !filter_options.is_empty() { format!("browse-filter-option-{}", *highlighted) } else { String::new() }}
+                        aria-activedescendant={if *focused && !filter_options.is_empty() { format!("browse-filter-option-{active_highlight}") } else { String::new() }}
                         class="min-h-11 w-full rounded-lg border border-line bg-canvas px-4 pr-12 text-sm"
                         value={(*filter_text).clone()}
                         oninput={on_filter_input}
                         onkeydown={on_filter_key}
                         onfocus={on_filter_focus}
-                        placeholder="Try HSK 3, noun, animals or English…"
+                        placeholder="Try idioms, proverbs, HSK 3 or noun…"
                     />
                 </label>
+                if metadata.is_none() {
+                    <p role="status" class="text-xs text-muted">{"Loading dictionary categories and grammatical filters…"}</p>
+                } else if let Some(Err(error)) = &*metadata {
+                    <p role="alert" class="text-xs text-muted">{error}</p>
+                    <button type="button" data-filter-catalogue-retry="" class="text-sm text-accent" onclick={retry_metadata}>{"Retry dictionary filter catalogue"}</button>
+                }
                 <BrowseFilterSuggestions
                     choices={filter_options.clone()}
-                    highlighted={*highlighted}
+                    highlighted={active_highlight}
                     visible={*focused}
                     on_choose={on_choose_suggestion}
                 />
             </div>
             <div
-                class="relative flex h-9 items-center gap-2 overflow-x-auto pr-10"
+                hidden={!has_filters}
+                class={classes!("relative", "flex", "items-center", "gap-2", "overflow-x-auto", has_filters.then_some("min-h-9 pr-10"))}
             >
                 {clear_filters_action}
-                {for chips.into_iter().map(|(label,kind)| {
+                {for chips.into_iter().map(|(label,filter)| {
+                    let key = format!("{filter:?}");
                     let state = state.clone();
                     let on_remove_filter = Callback::from(move |_| {
-                        let action = match kind {
-                            "field" => BrowseInput::Field("all".to_owned()),
-                            "hsk" => BrowseInput::Hsk(String::new()),
-                            "pos" => BrowseInput::PartOfSpeech(String::new()),
-                            _ => BrowseInput::Category(String::new()),
-                        };
-                        state.set_input(action);
+                        state.set_input(BrowseInput::RemoveFilter(filter.clone()));
                     });
                     html! {
                         <button
-                            key={kind}
+                            key={key}
                             type="button"
                             data-action="remove-browse-filter"
                             class="shrink-0 rounded-full border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"

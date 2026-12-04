@@ -1,4 +1,5 @@
 use serde::{Deserialize, de::DeserializeOwned};
+use std::rc::Rc;
 use web_sys::Document;
 use zipeek_db::{
     dictionary::{DictionarySchema, DictionarySchemaError},
@@ -10,8 +11,9 @@ use super::DbError;
 
 pub use zipeek_db::contracts::DatabaseInfo;
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
 pub struct Database {
+    session: Rc<()>,
     handle: DatabaseHandle,
     pub info: DatabaseInfo,
 }
@@ -28,6 +30,7 @@ impl Database {
             let native = native.clone();
             let info = native.open().await?;
             let database = Self {
+                session: Rc::new(()),
                 handle: DatabaseHandle::Native(native),
                 info: DatabaseInfo {
                     engine: info.engine,
@@ -43,6 +46,7 @@ impl Database {
         let handle = DuckDb::from_bundle(bundle, document).await?;
         let db_info = handle.info()?;
         let database = Self {
+            session: Rc::new(()),
             handle: DatabaseHandle::Browser(handle),
             info: DatabaseInfo {
                 engine: db_info.engine,
@@ -97,5 +101,11 @@ impl Database {
                 native.query(sql, parameters).await.map_err(DbError::from)
             }
         }
+    }
+}
+
+impl PartialEq for Database {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.session, &other.session)
     }
 }

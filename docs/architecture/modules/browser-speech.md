@@ -2,7 +2,7 @@
 The internal speech transport now returns a typed `web_sys::Response` for both the browser HTTP request and the Tauri IPC response adapter. Speech consumers use typed `Response::text`, `Response::blob`, and `Response::array_buffer` instead of reflective property/method dispatch. Fetching local object URLs uses typed `Window::fetch_with_str`. Dynamic JavaScript invocation remains where the Tauri bridge, high-resolution clock, and custom AudioWorklet boundary need it. The change addresses four user-reported compiler errors but requires a fresh wasm32 build and live speech-path verification before acceptance.
 
 # Browser speech integration
-The `zipeek-browser::local_speech` API is the browser speech boundary used by Yew. Local speech remains opt-in, limited to trusted origins, and uses the existing local HTTP endpoint or Tauri IPC bridge. No personal recording data is sent to another origin by this refactor.
+The `zipeek-browser::local_speech` API is the browser speech boundary used by Yew. Local speech is limited to trusted origins and uses the existing local HTTP endpoint or Tauri IPC bridge. Independent typed TTS and STT preferences are persisted in the consolidated application preferences; neither is a runtime enable flag. Both default to Browser. Automatic provider fallback never changes either saved preference. No personal recording data is sent to another origin by this refactor.
 
 ## Typed state and ownership
 
@@ -14,7 +14,21 @@ The `zipeek-browser::local_speech` API is the browser speech boundary used by Ye
 
 ## Browser API policy
 
-Use typed pinned `web-sys` APIs for `Blob`, `MediaRecorder`, `AudioContext`, `AudioBuffer`, microphone streams, `RequestInit`, `Response`, `WebSocket`, playback elements, `Url` and abort signals. Keep reflective JavaScript interop confined to the Tauri-injected command bridge and dynamically registered `AudioWorkletNode`/port lifecycle, where the custom processor boundary benefits from explicit isolation. Do not add generic constructor reflection for an API that has enabled `web-sys` bindings.
+Use typed pinned `web-sys` APIs for `Blob`, `MediaRecorder`, `AudioContext`, `AudioBuffer`, microphone streams, `RequestInit`, `Response`, `WebSocket`, playback elements, `Url` and abort signals. Keep reflective JavaScript interop confined to the Tauri-injected command bridge and dynamically registered `AudioWorkletNode`/port lifecycle, where the custom processor boundary benefits from explicit isolation. BrowserRecognition uses the pinned SpeechRecognition, SpeechRecognitionEvent, result/alternative, SpeechRecognitionError and SpeechRecognitionErrorCode bindings for configuration, event handlers, results, start and abort. Reflection is restricted to runtime lookup and construction of SpeechRecognition or webkitSpeechRecognition. A constructed instance is converted directly to the typed object, without requiring the unprefixed global for an instanceof check. API absence is distinct from constructor/start/recognition failure.
+
+## Provider preference and operational capability
+
+Settings exposes independent pronunciation and speech-recognition choices through the existing button and feedback primitives. The application reads preferences through PreferencesService. Trust/origin admission, service capability results and the provider selected for an operation are separate from persistence. A trusted local provider can be used as a silent fallback when the preferred provider is unavailable or lacks the required capability. Successful fallback never publishes a notification. No suitable provider returns a typed NoSpeechProvider identifying the operation; transport and recognition errors retain their own categories.
+
+| Operation | Browser | Local |
+| --- | --- | --- |
+| Pronunciation playback | Speech synthesis | Local synthesis |
+| Prepared waveform/audio prompts | Unavailable | Generated audio buffer |
+| Microphone recognition | Web Speech recognition | Local microphone transcription |
+| Recorded-audio transcription | Unavailable | Local recorded-audio endpoint |
+| Live waveform transcription | Unavailable in the current adapter | Local live protocol |
+
+Record references and Practice audio prompts select for waveform capability. Record capture, pronunciation recordings and live transcription select for their own audio capability. These consumers never change preferences. Playback of already prepared audio is independent of provider preference. Permission refusal and cancellation do not cause a second microphone attempt. Browser recognition owns separate typed result, error and end closures, resolves its oneshot at most once and detaches handlers before abort on drop. Service generation tickets keep an obsolete completion from clearing a replacement recognizer or starting fallback capture.
 
 ## Acceptance pending
 
@@ -28,4 +42,4 @@ Do not combine old one-byte tagged frames with the new Postcard frames. The brow
 
 ## Recorded audio precedence
 
-`SpeechService` first attempts the optional local static recording archive for Mandarin pronunciation, then retains its existing trusted local synthesis and browser synthesis fallback. The dictionary Listen controls pass the canonical Pinyin where available; the Pinyin course examples and Tone Detective pass their authored reading. `zipeek-browser::recorded_audio` owns the media element, cancellation and object-URL lifetime. Index and full-archive fetches are shared within the application speech service and failed fetches retry after a cooldown. Silent E2E speech mode continues to record the same events without contacting audio assets. See [recorded audio assets](web-assets.md#recorded-mandarin-audio) for the acquisition and playback format. The recorded-audio implementation is a WIP source candidate until native and browser checks pass.
+`SpeechService` respects the selected pronunciation provider. When Local is preferred, or browser synthesis is unavailable, it retains the optional local static recording archive before synthesis fallback. A usable preferred browser synthesizer runs first. The dictionary Listen controls pass the canonical Pinyin where available; the Pinyin course examples and Tone Detective pass their authored reading. `zipeek-browser::recorded_audio` owns the media element, cancellation and object-URL lifetime. Index and full-archive fetches are shared within the application speech service and failed fetches retry after a cooldown. Silent E2E speech mode continues to record the same events without contacting audio assets. See [recorded audio assets](web-assets.md#recorded-mandarin-audio) for the acquisition and playback format. The recorded-audio implementation is a WIP source candidate until native and browser checks pass.

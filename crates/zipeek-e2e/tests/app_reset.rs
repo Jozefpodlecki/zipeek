@@ -1,5 +1,6 @@
 use zipeek_e2e::{
-    Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions,
+    Harness, HarnessResult, ScenarioContext, SuiteKind,
+    page_objects::{WebDriverActions, WebElementQueryActions},
 };
 
 async fn seed_personal_data(ctx: &ScenarioContext) -> HarnessResult<()> {
@@ -225,7 +226,18 @@ async fn native_failure_requires_successful_retry(ctx: ScenarioContext) -> Harne
         .click()
         .await?;
     let error = ctx.driver.query_single("[data-reset-error]").await?;
-    zipeek_e2e::e2e_ensure!(error.text().await?.contains("Native reset fixture failure"));
+    zipeek_e2e::e2e_ensure!(error.text().await?.contains("Reset could not finish"));
+    zipeek_e2e::e2e_ensure!(!error.text().await?.contains("Native reset fixture failure"));
+    error.find_css("summary").await?.click().await?;
+    zipeek_e2e::e2e_ensure!(
+        error
+            .find_css("pre")
+            .await?
+            .text()
+            .await?
+            .contains("Native reset fixture failure")
+    );
+    error.find_css("summary").await?.click().await?;
     let retained = ctx
         .driver
         .execute(

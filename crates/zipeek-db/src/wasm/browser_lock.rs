@@ -5,7 +5,7 @@ use js_sys::{Array, Function, Object, Promise};
 use thiserror::Error;
 use wasm_bindgen::{JsCast, JsValue, prelude::*};
 use wasm_bindgen_futures::{JsFuture, future_to_promise, spawn_local};
-use web_sys::{Document, EventTarget, Navigator};
+use web_sys::{EventTarget, Navigator};
 
 use super::{JsInteropError, private_storage::PrivateStorageError};
 
@@ -18,7 +18,7 @@ extern "C" {
     fn locks(this: &LockNavigator) -> Result<LockManager, JsValue>;
 
     #[wasm_bindgen(js_name = LockManager)]
-    type LockManager;
+    pub type LockManager;
 
     #[wasm_bindgen(method, catch, js_name = query)]
     fn query(this: &LockManager) -> Result<Promise, JsValue>;
@@ -89,13 +89,13 @@ extern "C" {
     ) -> Result<Promise, JsValue>;
 }
 
-#[derive(Debug, Error)]
+#[derive(Clone, Debug, Error, PartialEq, Eq)]
 pub enum BrowserLockError {
     #[error("Web Locks are unavailable; a secure browser context is required")]
     Unavailable,
     #[error(transparent)]
     Storage(#[from] PrivateStorageError),
-    #[error("Storage is busy in another tab; close it and retry")]
+    #[error("Storage is busy with another operation; retry after it finishes")]
     Busy,
     #[error("Locked operation completed without a Rust result")]
     MissingResult,
@@ -122,17 +122,7 @@ impl PartialEq for BrowserLockService {
     }
 }
 
-impl BrowserLockService {
-    pub fn new(document: &Document) -> Result<Self, BrowserLockError> {
-        let window = document
-            .default_view()
-            .ok_or(BrowserLockError::Unavailable)?;
-        if !window.is_secure_context() {
-            return Err(BrowserLockError::Unavailable);
-        }
-        Self::from_navigator(&window.navigator())
-    }
-
+impl LockManager {
     pub fn from_navigator(navigator: &Navigator) -> Result<Self, BrowserLockError> {
         let locks = navigator
             .unchecked_ref::<LockNavigator>()
@@ -142,7 +132,13 @@ impl BrowserLockService {
         if value.is_null() || value.is_undefined() {
             return Err(BrowserLockError::Unavailable);
         }
-        Ok(Self(Rc::new(locks)))
+        Ok(locks)
+    }
+}
+
+impl BrowserLockService {
+    pub fn new(manager: LockManager) -> Self {
+        Self(Rc::new(manager))
     }
 
     pub async fn hold_shared_until_pagehide(

@@ -60,7 +60,6 @@ struct CaptureState {
 #[derive(Default)]
 struct LocalState {
     environment: Option<SpeechEnvironment>,
-    enabled: bool,
     trusted_origin: bool,
     generation: SpeechGeneration,
     operation: OperationKind,
@@ -110,9 +109,6 @@ pub fn configure_origin(window: &Window, origin: &str) {
             http: browser_api::SpeechHttp::new(window.clone()),
         });
         state.trusted_origin = trusted;
-        if !trusted {
-            state.enabled = false;
-        }
     });
 }
 
@@ -120,16 +116,12 @@ pub fn allowed() -> bool {
     LOCAL.with(|state| state.borrow().trusted_origin)
 }
 
-pub fn enabled() -> bool {
-    allowed() && LOCAL.with(|state| state.borrow().enabled)
-}
-
-fn require_enabled() -> Result<(), JsValue> {
-    if enabled() {
+fn require_available() -> Result<(), JsValue> {
+    if allowed() {
         Ok(())
     } else {
         Err(rejected(
-            "Enable local speech explicitly in Speech settings first",
+            "Local speech requires a trusted application origin",
         ))
     }
 }
@@ -329,23 +321,10 @@ fn release_audio_meter(generation: SpeechGeneration) {
     }
 }
 
-pub fn select(local: bool) -> Result<(), JsValue> {
-    if local && !allowed() {
-        return Err(rejected(
-            "Local speech requires the trusted localhost:1420 development app",
-        ));
-    }
-    cancel();
-    LOCAL.with(|state| state.borrow_mut().enabled = local);
-    Ok(())
-}
-
 fn active(generation: SpeechGeneration) -> bool {
     LOCAL.with(|state| {
         let state = state.borrow();
-        state.trusted_origin
-            && (state.enabled || state.operation == OperationKind::Playback)
-            && state.generation == generation
+        state.trusted_origin && state.generation == generation
     })
 }
 
@@ -355,7 +334,7 @@ fn begin(operation: OperationKind) -> Result<(SpeechGeneration, AbortController)
             return Err(rejected("Local speech synthesis requires a trusted origin"));
         }
     } else {
-        require_enabled()?;
+        require_available()?;
     }
     if operation == OperationKind::Recording
         && LOCAL.with(|state| state.borrow().operation == OperationKind::Recording)
@@ -385,7 +364,7 @@ pub struct LocalSpeechCapabilities {
 }
 
 pub async fn service_capabilities() -> Result<LocalSpeechCapabilities, JsValue> {
-    require_enabled()?;
+    require_available()?;
     let response = speech_environment()?
         .http
         .fetch("/v1/capabilities", "GET", None, None, None)
@@ -508,7 +487,7 @@ pub async fn play_with_waveform(
     text: &str,
     on_waveform: impl FnOnce(Vec<f32>),
 ) -> Result<String, JsValue> {
-    require_enabled()?;
+    require_available()?;
     play_impl(text, on_waveform).await
 }
 
@@ -614,7 +593,7 @@ pub fn download_recorded_wav(wav: &[u8]) -> Result<(), JsValue> {
 }
 
 pub async fn play_recorded_wav(wav: &[u8]) -> Result<(), JsValue> {
-    require_enabled()?;
+    require_available()?;
     if wav.len() < 44 || wav.len() > 8_000_000 {
         return Err(rejected("Invalid recorded WAV size"));
     }
@@ -702,7 +681,7 @@ async fn send_audio(
 }
 
 pub async fn transcribe_recording(url: &str) -> Result<String, JsValue> {
-    require_enabled()?;
+    require_available()?;
     if !url.starts_with("blob:") {
         return Err(rejected(
             "Only an in-memory browser recording may be transcribed",
@@ -989,7 +968,7 @@ async fn prepare_audio_with_limit(
     limit: usize,
     max_duration: f64,
 ) -> Result<MatchingAudio, JsValue> {
-    require_enabled()?;
+    require_available()?;
     if text.trim().is_empty() || text.len() > limit || text.chars().any(char::is_control) {
         return Err(rejected("Invalid matching audio text"));
     }
@@ -1040,7 +1019,7 @@ async fn prepare_audio_with_limit(
 }
 
 pub async fn play_prepared_reference(audio: &MatchingAudio) -> Result<(), JsValue> {
-    require_enabled()?;
+    require_available()?;
     cancel();
     let (generation, abort) = begin(OperationKind::Playback)?;
     let result = async {
@@ -1063,7 +1042,7 @@ pub fn dispose_matching_audio(audio: &MatchingAudio) {
 }
 
 pub async fn play_matching_audio(audio: &MatchingAudio) -> Result<(), JsValue> {
-    require_enabled()?;
+    require_available()?;
     cancel();
     let element = HtmlAudioElement::new_with_src(&audio.url)?;
     LOCAL.with(|cell| cell.borrow_mut().playback.audio = Some(element.clone()));

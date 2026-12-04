@@ -137,7 +137,7 @@ impl PracticeRepository {
             count: u32,
         }
         let statement =
-            eligible_query(filtered_query(filters)?).select("CAST(count(*) AS INTEGER) AS count");
+            eligible_query(filtered_query(filters)?).select("CAST(count(*) AS UINTEGER) AS count");
         let rows: Vec<CountRow> = self.0.query(&statement.sql, statement.parameters).await?;
         match rows.as_slice() {
             [row] => Ok(row.count),

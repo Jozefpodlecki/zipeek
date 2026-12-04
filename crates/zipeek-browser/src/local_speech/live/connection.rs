@@ -10,7 +10,7 @@ use web_sys::{BinaryType, Event, MediaStream, MediaStreamConstraints, MessageEve
 
 use zipeek_tts_stt_client::live_protocol::LiveClientFrame;
 
-use super::super::{allowed, enabled, error::SpeechError, media::stop_tracks, speech_environment};
+use super::super::{allowed, error::SpeechError, media::stop_tracks, speech_environment};
 use super::{
     LiveEvent,
     capture::CaptureAudioGraph,
@@ -32,8 +32,10 @@ pub struct LiveConnection {
 
 impl LiveConnection {
     pub async fn connect(on_event: Rc<dyn Fn(LiveEvent)>) -> Result<Self, JsValue> {
-        if !allowed() || !enabled() {
-            return Err(JsValue::from_str("Local speech is not enabled"));
+        if !allowed() {
+            return Err(JsValue::from_str(
+                "Local speech requires a trusted application origin",
+            ));
         }
         let connecting = ConnectingSocket {
             socket: WebSocket::new(SERVICE_URL)?,

@@ -2,12 +2,13 @@ use super::{
     LocalQuizSessionProps,
     state::{QuizInteractionAction, QuizInteractionState, selected_quiz_format},
 };
+use crate::practice::decode_vocabulary_filter;
 use crate::practice::session_ui::vocabulary_exercises::load_words;
 use crate::practice::use_practice_repository;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_exercises::local_quiz::{QuizRound, QuizWord, prepare_for_format_with_count};
+use zipeek_exercises::local_quiz::{QuizRound, prepare_for_format_with_count};
 
 #[hook]
 pub fn use_quiz_round(
@@ -48,24 +49,20 @@ pub fn use_quiz_round(
                                 })
                         })
                     } else {
-                        let loaded = load_words(&word_queries, &vocabulary, true).await;
-                        loaded.and_then(|words| {
+                        let loaded = async {
+                            let words = load_words(&word_queries, &vocabulary, false).await?;
+                            let filters = vocabulary
+                                .get("source")
+                                .map(|source| decode_vocabulary_filter(source))
+                                .transpose()?;
+                            word_queries
+                                .quiz_vocabulary(&words, filters.as_ref(), seed)
+                                .await
+                                .map_err(|error| error.to_string())
+                        }
+                        .await;
+                        loaded.and_then(|candidates| {
                             let format = format?;
-                            let candidates = words
-                                .iter()
-                                .filter_map(|word| {
-                                    let meaning = word.english.as_deref()?.split('|').next()?.trim();
-                                    if meaning.is_empty() {
-                                        return None;
-                                    }
-                                    Some(QuizWord {
-                                        id: word.id.as_i32(),
-                                        hanzi: word.simplified.clone(),
-                                        meaning: meaning.to_owned(),
-                                        pinyin: word.pinyin.clone(),
-                                    })
-                                })
-                                .collect::<Vec<_>>();
                             let prepared = prepare_for_format_with_count(
                                 &candidates, seed, format, pair_count,
                             );

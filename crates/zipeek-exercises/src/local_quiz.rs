@@ -9,6 +9,10 @@ pub struct QuizWord {
     pub hanzi: String,
     pub meaning: String,
     pub pinyin: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sense_id: Option<u32>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parts_of_speech: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,6 +34,18 @@ pub struct QuizRound {
     pub words: Vec<QuizWord>,
     pub answer_id: i32,
     pub format: ExerciseVariant,
+}
+
+/// Select a stable, independently mixed gloss index for a word and exercise seed.
+pub fn gloss_index(seed: u64, word_id: i32, count: usize) -> Option<usize> {
+    if count == 0 {
+        return None;
+    }
+    let mut random = seed.wrapping_add((word_id as u64).wrapping_mul(0x9e3779b97f4a7c15));
+    random = (random ^ (random >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+    random = (random ^ (random >> 27)).wrapping_mul(0x94d049bb133111eb);
+    random ^= random >> 31;
+    Some((random % count as u64) as usize)
 }
 
 pub fn prepare(words: &[QuizWord], seed: u64) -> Result<QuizRound, QuizError> {
@@ -78,8 +94,14 @@ pub fn prepare_for_format_with_count(
     let mut prompts = BTreeSet::new();
     let mut choices = BTreeSet::new();
     eligible.retain(|word| {
-        prompts.insert(prompt_text(word, format).to_lowercase())
-            && choices.insert(option_text(word, format).to_lowercase())
+        let prompt = prompt_text(word, format).to_lowercase();
+        let choice = option_text(word, format).to_lowercase();
+        if prompts.contains(&prompt) || choices.contains(&choice) {
+            return false;
+        }
+        prompts.insert(prompt);
+        choices.insert(choice);
+        true
     });
     if eligible.len() < pair_count {
         return Err(QuizError::InsufficientDistinctWords);

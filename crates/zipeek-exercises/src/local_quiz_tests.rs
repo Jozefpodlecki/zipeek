@@ -9,6 +9,8 @@ fn words() -> Vec<QuizWord> {
             hanzi: format!("字{id}"),
             meaning: format!("meaning {id}"),
             pinyin: format!("pin{id}"),
+            sense_id: None,
+            parts_of_speech: Vec::new(),
         })
         .collect()
 }
@@ -220,4 +222,16 @@ fn audio_matching_preserves_pair_identity_across_both_answer_modes() {
             );
         }
     }
+}
+
+#[test]
+fn gloss_selection_is_stable_and_varies_with_seed() {
+    assert_eq!(gloss_index(42, 12, 0), None);
+    assert_eq!(gloss_index(42, 12, 1), Some(0));
+    let first = gloss_index(42, 12, 3);
+    assert_eq!(first, gloss_index(42, 12, 3));
+    let observed = (1..=64)
+        .filter_map(|seed| gloss_index(seed, 12, 3))
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(observed.len(), 3);
 }

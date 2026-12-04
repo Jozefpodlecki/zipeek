@@ -56,7 +56,7 @@ pub fn use_character_study_sets() -> UseStateHandle<Option<Result<Vec<CharacterS
                             }
                         });
                     }
-                    DatabaseStatus::Failed(error) => state.set(Some(Err(error.clone()))),
+                    DatabaseStatus::Failed(error) => state.set(Some(Err(error.to_string()))),
                     DatabaseStatus::Loading => state.set(None),
                 }
                 move || alive.set(false)

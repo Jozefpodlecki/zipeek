@@ -84,8 +84,10 @@ async fn reset_data(window: &Window, native: bool) -> Result<(), String> {
         .map_err(message)?
         .ok_or("Local storage unavailable")?;
     let session = browser::session_storage(window)?;
-    let directory =
-        browser::private_directory(&window.document().ok_or("Document unavailable")?).await?;
+    if !window.is_secure_context() {
+        return Err("Private storage requires a secure context".into());
+    }
+    let directory = browser::private_directory(window.navigator().storage()).await?;
     browser::clear_private_data(&directory).await?;
     if native {
         ServiceFactory::create(window)
@@ -100,8 +102,8 @@ async fn reset_data(window: &Window, native: bool) -> Result<(), String> {
     Ok(())
 }
 
-pub async fn reset(window: &Window, native: bool) -> Result<(), String> {
-    let session = AppStorageSession::new(&window.navigator()).map_err(|error| error.to_string())?;
+pub async fn reset(window: &Window, native: bool) -> Result<(), AppStorageError> {
+    let session = AppStorageSession::new(&window.navigator())?;
     let window = window.clone();
     session
         .try_exclusive(move || async move {
@@ -110,5 +112,4 @@ pub async fn reset(window: &Window, native: bool) -> Result<(), String> {
                 .map_err(AppStorageError::Reset)
         })
         .await
-        .map_err(|error| error.to_string())
 }

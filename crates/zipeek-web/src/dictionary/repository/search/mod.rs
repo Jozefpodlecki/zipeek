@@ -20,10 +20,49 @@ pub enum BrowseField {
     EnglishFts,
 }
 
+impl BrowseField {
+    pub const OPTIONS: [(Self, &'static str); 5] = [
+        (Self::All, "All fields"),
+        (Self::Hanzi, "Search Hanzi"),
+        (Self::Pinyin, "Search Pinyin"),
+        (Self::English, "English meanings"),
+        (Self::EnglishFts, "English relevance"),
+    ];
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum BrowseEntryType {
+    #[default]
+    All,
+    Word,
+    Idiom,
+    Proverb,
+    OtherExpression,
+}
+
+impl BrowseEntryType {
+    pub const OPTIONS: [(Self, &'static str); 5] = [
+        (Self::All, "All entry types"),
+        (Self::Word, "Words"),
+        (Self::Idiom, "Idioms"),
+        (Self::Proverb, "Proverbs"),
+        (Self::OtherExpression, "Other expressions"),
+    ];
+
+    pub fn label(self) -> &'static str {
+        Self::OPTIONS
+            .iter()
+            .find(|(value, _)| *value == self)
+            .map_or("All entry types", |(_, label)| *label)
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct BrowseSearch {
     pub text: String,
     pub field: BrowseField,
+    pub entry_type: BrowseEntryType,
+    pub expression_subtype: Option<String>,
     pub hsk: Option<HskLevel>,
     pub part_of_speech: Vec<String>,
     pub categories: Vec<String>,
@@ -34,12 +73,38 @@ pub struct BrowseSearch {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct DictionaryEntrySummary {
+    pub word: Word,
+    pub kind: String,
+    pub expression_subtype: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct BrowsePage {
-    pub words: Vec<Word>,
+    pub words: Vec<DictionaryEntrySummary>,
     pub total: u32,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum BrowseFilterKind {
+    PartOfSpeech,
+    Category,
+    ExpressionSubtype,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct BrowseFilterMetadata {
+    pub kind: BrowseFilterKind,
+    pub value: String,
+    pub label: String,
+}
+
 impl DictionaryRepository<'_> {
+    pub async fn browse_filter_metadata(&self) -> Result<Vec<BrowseFilterMetadata>, DbError> {
+        self.0.query(sql::FILTER_METADATA, Vec::new()).await
+    }
+
     pub async fn browse_search(&self, request: &BrowseSearch) -> Result<BrowsePage, DbError> {
         #[derive(Deserialize)]
         struct Count {
@@ -49,10 +114,45 @@ impl DictionaryRepository<'_> {
         let query = BrowseQuery::new(request)?;
         let count = query.count();
         let counts: Vec<Count> = self.0.query(&count.sql, count.parameters).await?;
-        let total = counts.first().map_or(0, |row| row.count);
+        let [count] = counts.as_slice() else {
+            return Err(DbError::Decode("Expected one Browse count row".to_owned()));
+        };
+        let total = count.count;
         let page = query.page();
         let words = self.0.words(&page.sql, page.parameters).await?;
-        Ok(BrowsePage { words, total })
+        #[derive(Deserialize)]
+        struct EntryMetadata {
+            id: u32,
+            kind: String,
+            expression_subtype: Option<String>,
+        }
+        if words.is_empty() {
+            return Ok(BrowsePage {
+                words: Vec::new(),
+                total,
+            });
+        }
+        let placeholders = vec!["?"; words.len()].join(", ");
+        let metadata: Vec<EntryMetadata> = self.0.query(
+            &format!("SELECT id, kind, expression_subtype FROM lexical_entries WHERE id IN ({placeholders})"),
+            words.iter().map(|word| json!(word.id.as_i32())).collect(),
+        ).await?;
+        let mut summaries = Vec::with_capacity(words.len());
+        for word in words {
+            let entry = metadata
+                .iter()
+                .find(|entry| i64::from(entry.id) == i64::from(word.id.as_i32()))
+                .ok_or_else(|| DbError::Decode("Missing Browse entry metadata".to_owned()))?;
+            summaries.push(DictionaryEntrySummary {
+                word,
+                kind: entry.kind.clone(),
+                expression_subtype: entry.expression_subtype.clone(),
+            });
+        }
+        Ok(BrowsePage {
+            words: summaries,
+            total,
+        })
     }
 
     pub async fn english_full_text_search(

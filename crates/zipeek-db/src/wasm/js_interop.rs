@@ -2,7 +2,7 @@ use js_sys::Reflect;
 use thiserror::Error;
 use wasm_bindgen::JsValue;
 
-#[derive(Debug, Error)]
+#[derive(Clone, Debug, Error, PartialEq, Eq)]
 #[error("{operation}: {message}")]
 pub struct JsInteropError {
     operation: &'static str,

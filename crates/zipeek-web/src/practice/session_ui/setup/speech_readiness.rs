@@ -1,3 +1,4 @@
+use crate::speech::use_speech_service;
 use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
@@ -6,41 +7,32 @@ use zipeek_browser::local_speech;
 
 pub struct SpeechReadiness {
     pub status: UseStateHandle<Option<Result<(), String>>>,
-    pub local_enabled: bool,
+    pub local_available: bool,
     pub on_retry: Callback<MouseEvent>,
 }
 
 #[hook]
 pub fn use_speech_readiness(required: bool) -> SpeechReadiness {
+    let speech = use_speech_service();
     let status = use_state(|| None::<Result<(), String>>);
     let revision = use_state(|| 0_u64);
-    let local_enabled = local_speech::enabled();
+    let local_available = local_speech::allowed();
     {
         let status = status.clone();
         use_effect_with(
-            (required, local_enabled, *revision),
-            move |(required, enabled, _)| {
+            (required, local_available, *revision),
+            move |(required, _, _)| {
                 let live = Rc::new(Cell::new(true));
                 if !required {
                     status.set(Some(Ok(())));
-                } else if !enabled {
-                    status.set(Some(Err(
-                        "Enable Local Mandarin speech in Settings to use audio matching."
-                            .to_owned(),
-                    )));
                 } else {
                     status.set(None);
                     let live_task = live.clone();
                     spawn_local(async move {
-                        let result = match local_speech::service_capabilities().await {
-                            Ok(capabilities) if capabilities.synthesis => Ok(()),
-                            Ok(_) => Err("Local speech is running, but neural TTS is unavailable."
-                                .to_owned()),
-                            Err(_) => {
-                                Err("Cannot reach the local speech server at 127.0.0.1:8799."
-                                    .to_owned())
-                            }
-                        };
+                        let result = speech
+                            .require_waveform()
+                            .await
+                            .map_err(|error| error.to_string());
                         if live_task.get() {
                             status.set(Some(result));
                         }
@@ -56,7 +48,7 @@ pub fn use_speech_readiness(required: bool) -> SpeechReadiness {
     });
     SpeechReadiness {
         status,
-        local_enabled,
+        local_available,
         on_retry,
     }
 }

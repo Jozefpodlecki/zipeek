@@ -18,8 +18,10 @@ pub fn matching_tile_classes(matched: bool, incorrect: bool, selected: bool) -> 
         "text-center",
         "font-medium",
         "break-words",
-        "transition-colors",
-        "duration-150",
+        "transition-[background-color,border-color,box-shadow,transform]",
+        "duration-200",
+        "ease-out",
+        "motion-safe:enabled:active:scale-[0.97]",
         "motion-reduce:transition-none",
         "focus-visible:outline",
         "focus-visible:outline-2",
@@ -34,6 +36,7 @@ pub fn matching_tile_classes(matched: bool, incorrect: bool, selected: bool) -> 
             )
         } else if selected {
             classes!(
+                "matching-tile--selected",
                 "border-brand-action",
                 "bg-accent-soft",
                 "text-ink",

@@ -18,7 +18,9 @@ use crate::simulator::engine::SimulatorCatalogue;
 use crate::simulator::engine::persist_event;
 use crate::statistics::LearningHistoryRepository;
 
-use super::{SimulatorTaskController, StoragePhase, error::SimulatorTaskError, verification};
+use super::{
+    SimulatorStage, SimulatorTaskController, StoragePhase, error::SimulatorTaskError, verification,
+};
 
 const GENERATION_PROGRESS: usize = 35;
 const RECORDING_PROGRESS: usize = 60;
@@ -32,27 +34,29 @@ pub async fn execute(
     queries: &SimulatorRepository,
     courses: &CourseRepository,
 ) -> Result<(Rc<Scenario>, RecordingAudit), SimulatorTaskError> {
+    cancellation.ensure_not_cancelled()?;
+    controller.publish(
+        0,
+        SimulatorStage::Preflight,
+        "Loading catalogue identities".to_owned(),
+    );
+    yield_to_browser().await;
+    cancellation.ensure_not_cancelled()?;
+    let catalogue = SimulatorCatalogue::load(queries, courses, &configuration).await?;
+    cancellation.ensure_not_cancelled()?;
     let scenario = generate(configuration, end_at, cancellation, controller).await?;
     controller.generated(scenario.clone());
     cancellation.ensure_not_cancelled()?;
     controller.publish(
         GENERATION_PROGRESS,
-        "Resolving",
-        "Loading catalogue identities".to_owned(),
-    );
-    yield_to_browser().await;
-    let catalogue = SimulatorCatalogue::load(queries, courses, &configuration).await?;
-    cancellation.ensure_not_cancelled()?;
-    controller.publish(
-        GENERATION_PROGRESS,
-        "Replacing",
+        SimulatorStage::Replacing,
         "Clearing previous learning history".to_owned(),
     );
     controller.storage(StoragePhase::Replacing);
     LearningHistoryRepository::new(database.clone())
         .erase()
         .await
-        .map_err(|error| SimulatorTaskError::LearningHistory(error.to_string()))?;
+        .map_err(SimulatorTaskError::ReplaceHistory)?;
     controller.storage(StoragePhase::Recording);
     cancellation.ensure_not_cancelled()?;
     let mut audit = record(
@@ -67,7 +71,7 @@ pub async fn execute(
     cancellation.ensure_not_cancelled()?;
     controller.publish(
         95,
-        "Verifying",
+        SimulatorStage::Verifying,
         "Reading saved Practice evidence".to_owned(),
     );
     let verified = verification::verify(
@@ -96,7 +100,7 @@ pub async fn execute(
     cancellation.ensure_not_cancelled()?;
     controller.publish(
         100,
-        "Complete",
+        SimulatorStage::Complete,
         "Stored Practice evidence verified".to_owned(),
     );
     Ok((scenario, audit))
@@ -108,6 +112,11 @@ async fn generate(
     cancellation: &CancellationToken,
     controller: &SimulatorTaskController,
 ) -> Result<Rc<Scenario>, SimulatorTaskError> {
+    controller.publish(
+        0,
+        SimulatorStage::Generating,
+        "Generating scenario".to_owned(),
+    );
     let mut builder = ScenarioBuilder::new(configuration, end_at)?;
     let mut reported = 0;
     loop {
@@ -120,7 +129,7 @@ async fn generate(
             reported = percentage;
             controller.publish(
                 percentage,
-                "Generating",
+                SimulatorStage::Generating,
                 format!("{} of {} batches", report.completed_work, report.total_work),
             );
         }
@@ -145,20 +154,23 @@ async fn record(
 ) -> Result<RecordingAudit, SimulatorTaskError> {
     controller.publish(
         GENERATION_PROGRESS,
-        "Recording",
+        SimulatorStage::Recording,
         "Writing simulated events".to_owned(),
     );
     let total_events = scenario.sessions.len().max(1);
     let mut reported = GENERATION_PROGRESS;
     let mut audit = RecordingAudit::default();
     let sets = encode_study_sets(seed, &scenario.earliest, catalogue)
-        .map_err(|error| SimulatorTaskError::LearningHistory(error.to_string()))?;
+        .map_err(SimulatorTaskError::EncodeStudySets)?;
     for set in sets {
         cancellation.ensure_not_cancelled()?;
         LearningHistoryRepository::new(database.clone())
             .commit(&set.session_id, &set.evidence)
             .await
-            .map_err(|error| SimulatorTaskError::LearningHistory(error.to_string()))?;
+            .map_err(|source| SimulatorTaskError::SaveStudySet {
+                id: set.session_id,
+                source,
+            })?;
         audit.study_set_records += 1;
         controller.recorded(audit);
         yield_to_browser().await;
@@ -180,7 +192,7 @@ async fn record(
             controller.recorded(audit);
             controller.publish(
                 percentage,
-                "Recording",
+                SimulatorStage::Recording,
                 format!("{completed} of {total_events} events"),
             );
         }

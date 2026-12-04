@@ -9,6 +9,7 @@ pub struct WordProjectionRow {
     pub traditional: String,
     pub pinyin: String,
     pub pinyin_numeric: String,
+    pub kind: String,
     pub english: Option<String>,
     pub part_of_speech: Option<String>,
     pub hsk2_level: Option<u8>,

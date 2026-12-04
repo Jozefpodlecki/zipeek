@@ -1,3 +1,4 @@
+use crate::speech::use_speech_service;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -20,6 +21,7 @@ pub fn use_matching_audio(
     quiz_format: String,
     round: Option<Result<QuizRound, String>>,
 ) -> AudioPreparation {
+    let speech = use_speech_service();
     let prepared_audio = use_state(|| None::<Result<Vec<MatchingAudio>, String>>);
     let audio_progress = use_state(|| 0usize);
     let audio_failed_word = use_state(|| None::<(usize, String)>);
@@ -48,8 +50,8 @@ pub fn use_matching_audio(
                         let failed_word = audio_failed_word.clone();
                         spawn_local(async move {
                             let mut result = Ok(());
-                            if !local_speech::enabled() {
-                                result = Err("Enable Local Speech in Settings before starting an audio matching exercise.".to_owned());
+                            if let Err(error) = speech.require_waveform().await {
+                                result = Err(error.to_string());
                             } else {
                                 for (index, word) in words.iter().enumerate() {
                                     if !pending.get() {

@@ -4,11 +4,23 @@ mod local;
 mod recorded;
 mod state;
 
+use crate::settings::PreferencesService;
+use crate::speech::browser_stt::{self, BrowserRecognition, RecognitionError};
+use crate::speech::{
+    NoSpeechProvider, SpeechAvailability, SpeechOperation, SpeechProvider, TtsProvider,
+};
+use futures::channel::oneshot;
 use serde::{Deserialize, Serialize};
-use std::{fmt, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    error::Error,
+    fmt,
+    rc::Rc,
+};
 use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::Window;
+use zipeek_browser::local_speech;
 
 use crate::platform::performance_clock::PerformanceClock;
 use crate::shared::notifications::SpeechNotification;
@@ -21,6 +33,10 @@ use state::SpeechState;
 #[derive(Clone, Debug)]
 pub enum SpeechError {
     InvalidText,
+    NoProvider(NoSpeechProvider),
+    Preferences(String),
+    Local(JsValue),
+    Recognition(RecognitionError),
     BrowserUnavailable,
     Browser(JsValue),
 }
@@ -28,6 +44,12 @@ pub enum SpeechError {
 impl fmt::Display for SpeechError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::NoProvider(error) => error.fmt(formatter),
+            Self::Preferences(error) => {
+                write!(formatter, "Speech preferences unavailable: {error}")
+            }
+            Self::Recognition(error) => error.fmt(formatter),
+            Self::Local(error) => write!(formatter, "Local speech failed: {error:?}"),
             Self::InvalidText => formatter.write_str("No valid Mandarin text to pronounce"),
             Self::BrowserUnavailable => {
                 formatter.write_str("Browser speech synthesis is unavailable")
@@ -80,6 +102,9 @@ enum SpeechEvent {
 #[derive(Clone)]
 pub struct SpeechService {
     window: Window,
+    preferences: PreferencesService,
+    recognition: Rc<RefCell<Option<BrowserRecognition>>>,
+    recognition_generation: Rc<Cell<u64>>,
     browser: BrowserSpeechService,
     local: LocalSpeechService,
     recorded: RecordedSpeechService,
@@ -104,11 +129,15 @@ impl SpeechService {
         clock: PerformanceClock,
         mode: SpeechMode,
         notifications: SpeechNotifications,
+        preferences: PreferencesService,
     ) -> Self {
         let browser = BrowserSpeechService::new(&window);
         let recorded = RecordedSpeechService::new(&window);
         Self {
             window,
+            preferences,
+            recognition: Rc::default(),
+            recognition_generation: Rc::default(),
             browser,
             local: LocalSpeechService,
             recorded,
@@ -171,7 +200,16 @@ impl SpeechService {
         self.recorded.cancel();
         self.local.cancel();
         self.browser.cancel();
-        if language == "zh-CN" && self.clock.now_ms() >= self.state.recorded_retry_after_ms.get() {
+        if language == "zh-CN"
+            && (self
+                .preferences
+                .read_checked()
+                .map_err(SpeechError::Preferences)?
+                .tts_provider
+                == TtsProvider::Local
+                || !self.browser.available(language))
+            && self.clock.now_ms() >= self.state.recorded_retry_after_ms.get()
+        {
             let service = self.clone();
             let text = text.to_owned();
             let reading = reading.map(str::to_owned);
@@ -210,39 +248,37 @@ impl SpeechService {
         language: &str,
         request_id: u64,
     ) -> Result<(), SpeechError> {
+        let preferred = self
+            .preferences
+            .read_checked()
+            .map_err(SpeechError::Preferences)?
+            .tts_provider;
         let local_candidate = language == "zh-CN" && self.local.available();
+        if preferred == TtsProvider::Browser && self.browser.available(language) {
+            let fallback = self.clone();
+            let fallback_text = text.to_owned();
+            let failed = Rc::new(move || fallback.play_local(&fallback_text, request_id, false));
+            let result = self.browser.speak(
+                text,
+                language,
+                request_id,
+                Some(failed),
+                &self.notifications,
+                &self.state,
+            );
+            if result.is_err() && local_candidate {
+                self.play_local(text, request_id, false);
+                return Ok(());
+            }
+            return result;
+        }
         if should_try_local(
             language,
             local_candidate,
             self.clock.now_ms(),
             self.state.retry_after_ms.get(),
         ) {
-            self.browser.cancel();
-            let text = text.to_owned();
-            let browser = self.browser.clone();
-            let local = self.local.clone();
-            let notifications = self.notifications.clone();
-            let state = self.state.clone();
-            let clock = self.clock.clone();
-            spawn_local(async move {
-                let result = local.play(&text).await;
-                if !state.is_current(request_id) {
-                    return;
-                }
-                match result {
-                    Ok(()) => state.retry_after_ms.set(0.0),
-                    Err(error) => {
-                        log::warn!("Local Mandarin playback failed: {error:?}");
-                        state.retry_after_ms.set(clock.now_ms() + 60_000.0);
-                        if let Err(error) =
-                            browser.speak(&text, "zh-CN", request_id, true, &notifications, &state)
-                        {
-                            log::warn!("Browser Mandarin fallback unavailable: {error}");
-                            state.announce_once(&notifications, SpeechNotification::Unavailable);
-                        }
-                    }
-                }
-            });
+            self.play_local(text, request_id, true);
             return Ok(());
         }
         self.local.cancel();
@@ -250,7 +286,7 @@ impl SpeechService {
             text,
             language,
             request_id,
-            local_candidate,
+            None,
             &self.notifications,
             &self.state,
         );
@@ -261,7 +297,161 @@ impl SpeechService {
         result
     }
 
+    fn play_local(&self, text: &str, request_id: u64, browser_fallback: bool) {
+        if !self.state.is_current(request_id) {
+            return;
+        }
+        self.browser.cancel();
+        let service = self.clone();
+        let text = text.to_owned();
+        spawn_local(async move {
+            let result = service.local.play(&text).await;
+            if !service.state.is_current(request_id) {
+                return;
+            }
+            match result {
+                Ok(()) => service.state.retry_after_ms.set(0.0),
+                Err(error) => {
+                    log::warn!("Local Mandarin playback failed: {error:?}");
+                    service
+                        .state
+                        .retry_after_ms
+                        .set(service.clock.now_ms() + 60_000.0);
+                    let result = if browser_fallback {
+                        service.browser.speak(
+                            &text,
+                            "zh-CN",
+                            request_id,
+                            None,
+                            &service.notifications,
+                            &service.state,
+                        )
+                    } else {
+                        Err(SpeechError::Local(error))
+                    };
+                    if let Err(error) = result {
+                        log::warn!("Speech unavailable: {error}");
+                        service
+                            .state
+                            .announce_once(&service.notifications, SpeechNotification::Unavailable);
+                    }
+                }
+            }
+        });
+    }
+
+    pub async fn require_waveform(&self) -> Result<(), SpeechError> {
+        let preferences = self
+            .preferences
+            .read_checked()
+            .map_err(SpeechError::Preferences)?;
+        let local = if local_speech::allowed() {
+            match local_speech::service_capabilities().await {
+                Ok(capabilities) => capabilities.synthesis,
+                Err(error) => {
+                    log::debug!("Local TTS availability check failed: {error:?}");
+                    false
+                }
+            }
+        } else {
+            false
+        };
+        SpeechOperation::Waveform
+            .select(
+                preferences.tts_provider.into(),
+                SpeechAvailability {
+                    browser: self.browser.available("zh-CN"),
+                    local,
+                },
+            )
+            .map(|_| ())
+            .map_err(SpeechError::NoProvider)
+    }
+
+    pub async fn stt_provider(
+        &self,
+        operation: SpeechOperation,
+    ) -> Result<SpeechProvider, SpeechError> {
+        let preferences = self
+            .preferences
+            .read_checked()
+            .map_err(SpeechError::Preferences)?;
+        let browser = browser_stt::available(&self.window);
+        let preferred = preferences.stt_provider.into();
+        if preferred == SpeechProvider::Browser && browser && operation.browser_supported() {
+            return Ok(SpeechProvider::Browser);
+        }
+        let local = if local_speech::allowed() {
+            match local_speech::service_capabilities().await {
+                Ok(capabilities) => capabilities.recognition,
+                Err(error) => {
+                    log::debug!("Local STT availability check failed: {error:?}");
+                    false
+                }
+            }
+        } else {
+            false
+        };
+        operation
+            .select(preferred, SpeechAvailability { browser, local })
+            .map_err(SpeechError::NoProvider)
+    }
+
+    async fn browser_recognition(&self, request: u64) -> Result<String, SpeechError> {
+        let (sender, receiver) = oneshot::channel();
+        let recognition =
+            BrowserRecognition::start(&self.window, sender).map_err(SpeechError::Recognition)?;
+        *self.recognition.borrow_mut() = Some(recognition);
+        let result = receiver.await.unwrap_or(Err(RecognitionError::Cancelled));
+        if self.recognition_generation.get() != request {
+            return Err(SpeechError::Recognition(RecognitionError::Cancelled));
+        }
+        self.recognition.borrow_mut().take();
+        result.map_err(SpeechError::Recognition)
+    }
+
+    pub async fn recognize_microphone(
+        &self,
+        provider: SpeechProvider,
+    ) -> Result<String, SpeechError> {
+        let request = self.recognition_generation.get().wrapping_add(1);
+        self.recognition_generation.set(request);
+        self.recognition.borrow_mut().take();
+        let result = match provider {
+            SpeechProvider::Local => local_speech::transcribe_microphone()
+                .await
+                .map_err(SpeechError::Local),
+            SpeechProvider::Browser => self.browser_recognition(request).await,
+        };
+        if self.recognition_generation.get() != request {
+            return Err(SpeechError::Recognition(RecognitionError::Cancelled));
+        }
+        match result {
+            Err(SpeechError::Recognition(
+                RecognitionError::Unavailable
+                | RecognitionError::Failed(_)
+                | RecognitionError::Recognition(_),
+            )) if local_speech::allowed() => {
+                log::debug!("Browser recognition unavailable; trying local recognition");
+                local_speech::transcribe_microphone()
+                    .await
+                    .map_err(SpeechError::Local)
+            }
+            Err(SpeechError::Local(error))
+                if browser_stt::available(&self.window)
+                    && local_recognition_can_fallback(&error) =>
+            {
+                log::debug!("Local recognition unavailable; trying browser recognition: {error:?}");
+                self.browser_recognition(request).await
+            }
+            result => result,
+        }
+    }
+
     pub fn cancel(&self) -> Result<(), SpeechError> {
+        self.recognition_generation
+            .set(self.recognition_generation.get().wrapping_add(1));
+        self.recognition.borrow_mut().take();
         if self.mode == SpeechMode::Silent {
             self.record(SpeechEvent::Cancel);
             return Ok(());
@@ -282,4 +472,25 @@ impl PartialEq for SpeechService {
     fn eq(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.state, &other.state)
     }
+}
+
+impl Error for SpeechError {}
+
+fn local_recognition_can_fallback(error: &JsValue) -> bool {
+    let detail = error
+        .as_string()
+        .unwrap_or_else(|| format!("{error:?}"))
+        .to_ascii_lowercase();
+    ![
+        "permission",
+        "notallowed",
+        "cancel",
+        "abort",
+        "no speech",
+        "no transcript",
+        "device unavailable",
+        "invalid speech audio",
+    ]
+    .iter()
+    .any(|value| detail.contains(value))
 }

@@ -1,6 +1,8 @@
 mod browse;
 mod browse_controller;
+mod browse_failure;
 mod browse_page;
+mod filter_catalogue;
 mod hooks;
 mod provider;
 mod random_page;
@@ -18,10 +20,15 @@ pub use provider::BrowseProvider;
 pub use random_page::Random;
 
 pub use repository::{
-    BrowseField, BrowsePage, BrowseRelation, BrowseSearch, DictionaryMeaning, DictionaryRepository,
+    BrowseEntryType, BrowseField, BrowseFilterKind, BrowseFilterMetadata, BrowsePage,
+    BrowseRelation, BrowseSearch, DictionaryEntryDetail, DictionaryEntrySummary, DictionaryMeaning,
+    DictionaryRelation, DictionaryRepository, RelationDirection, SenseItemKind,
     TextReadingCandidates, VerifiedVocabulary,
 };
 
 mod spotlight;
 
 pub use spotlight::*;
+
+mod part_of_speech_badge;
+pub use part_of_speech_badge::*;

@@ -1,14 +1,11 @@
-use crate::platform::browser::use_browser_window;
-use crate::speech::use_speech_service;
+use crate::speech::{SpeechOperation, SpeechProvider, use_speech_service};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::console::error_1;
-use web_sys::console::error_2;
 
 use gloo::timers::callback::Interval;
 use wasm_bindgen::prelude::*;
 use yew::prelude::*;
 
-use crate::speech::test_mandarin;
 use zipeek_browser::local_speech;
 
 pub const VOICE_SAMPLE: &str = "今天天气晴朗。";
@@ -20,35 +17,14 @@ pub enum RecordingPhase {
     Processing,
 }
 
-fn speech_error(error: JsValue, operation: &str) -> String {
-    error_2(&JsValue::from_str(operation), &error);
-    let detail = error.as_string().unwrap_or_default().to_ascii_lowercase();
-    if detail.contains("failed to fetch") || detail.contains("networkerror") {
-        "Cannot reach the speech service. Check that it is running and try again.".into()
-    } else if detail.contains("no transcript") || detail.contains("empty transcription") {
-        "I didn’t catch that. Try again.".into()
-    } else if detail.contains("permission") || detail.contains("notallowederror") {
-        "Microphone permission was denied. Allow access in your browser and retry.".into()
-    } else if detail.contains("500") || detail.contains("token") || detail.contains("input") {
-        "Couldn’t play the sample. Try again.".into()
-    } else if detail.contains("503") || detail.contains("unavailable") {
-        "Local speech is unavailable. Check the service and retry.".into()
-    } else {
-        format!("{operation} failed. Try again.")
-    }
-}
-
 pub struct SpeechSettingsController {
     pub local: UseStateHandle<bool>,
     pub tts_feedback: UseStateHandle<Option<Result<String, String>>>,
     pub stt_feedback: UseStateHandle<Option<Result<String, String>>>,
-    pub capabilities: UseStateHandle<Option<Result<(), String>>>,
     pub listening: UseStateHandle<bool>,
     pub recording_phase: UseStateHandle<RecordingPhase>,
     pub microphone_level: UseStateHandle<f32>,
     pub playing: UseStateHandle<bool>,
-    pub on_select_browser: Callback<MouseEvent>,
-    pub on_select_local: Callback<MouseEvent>,
     pub on_tts_test: Callback<MouseEvent>,
     pub on_stop_recording: Callback<MouseEvent>,
     pub on_stt_test: Callback<MouseEvent>,
@@ -58,11 +34,9 @@ pub struct SpeechSettingsController {
 #[hook]
 pub fn use_speech_settings_controller() -> SpeechSettingsController {
     let cap_speech = use_speech_service();
-    let cap_window = use_browser_window();
-    let local = use_state(local_speech::enabled);
+    let local = use_state(|| false);
     let tts_feedback = use_state(|| None::<Result<String, String>>);
     let stt_feedback = use_state(|| None::<Result<String, String>>);
-    let capabilities = use_state(|| None::<Result<(), String>>);
     let listening = use_state(|| false);
     let recording_phase = use_state(|| RecordingPhase::Idle);
     let microphone_level = use_state(|| 0.0_f32);
@@ -88,61 +62,17 @@ pub fn use_speech_settings_controller() -> SpeechSettingsController {
     }
 
     {
+        let speech = cap_speech.clone();
+        let epoch = epoch.clone();
         use_effect_with((), move |_| {
             move || {
-                local_speech::cancel();
+                *epoch.borrow_mut() += 1;
+                if let Err(error) = speech.cancel() {
+                    log::warn!("Speech cancellation failed: {error}");
+                }
             }
         });
     }
-    let on_select = {
-        let local = local.clone();
-        let tts = tts_feedback.clone();
-        let stt = stt_feedback.clone();
-        let capabilities = capabilities.clone();
-        let epoch = epoch.clone();
-        let speech = cap_speech.clone();
-        let playing = playing.clone();
-        let listening = listening.clone();
-        let recording_phase = recording_phase.clone();
-        Callback::from(move |next: bool| {
-            *epoch.borrow_mut() += 1;
-            let _ = speech.cancel();
-            tts.set(None);
-            stt.set(None);
-            capabilities.set(None);
-            playing.set(false);
-            listening.set(false);
-            recording_phase.set(RecordingPhase::Idle);
-            match local_speech::select(next) {
-                Ok(()) => {
-                    local.set(next);
-                    if next {
-                        let capabilities = capabilities.clone();
-                        let epoch = epoch.clone();
-                        let revision = *epoch.borrow();
-                        spawn_local(async move {
-                            let result = local_speech::capabilities()
-                                .await
-                                .map(|_| ())
-                                .map_err(|error| speech_error(error, "Speech connection"));
-                            if *epoch.borrow() == revision {
-                                capabilities.set(Some(result));
-                            }
-                        });
-                    }
-                }
-                Err(error) => tts.set(Some(Err(speech_error(error, "Speech selection")))),
-            }
-        })
-    };
-    let on_select_browser = {
-        let on_select = on_select.clone();
-        Callback::from(move |_: MouseEvent| on_select.emit(false))
-    };
-    let on_select_local = {
-        let on_select = on_select.clone();
-        Callback::from(move |_: MouseEvent| on_select.emit(true))
-    };
     let on_tts_test = {
         let feedback = tts_feedback.clone();
         let listening = listening.clone();
@@ -183,79 +113,58 @@ pub fn use_speech_settings_controller() -> SpeechSettingsController {
         })
     };
     let on_stt_test = {
+        let speech = cap_speech.clone();
         let feedback = stt_feedback.clone();
         let listening = listening.clone();
         let recording_phase = recording_phase.clone();
-        let microphone_level = microphone_level.clone();
         let local = local.clone();
-        let playing = playing.clone();
-        let window = cap_window.clone();
         let epoch = epoch.clone();
         Callback::from(move |_: MouseEvent| {
-            if *listening || *playing {
+            if *listening {
                 return;
             }
             *epoch.borrow_mut() += 1;
+            let revision = *epoch.borrow();
             listening.set(true);
-            microphone_level.set(0.0);
-            recording_phase.set(RecordingPhase::Recording);
             feedback.set(None);
-            if *local {
-                let feedback = feedback.clone();
-                let listening = listening.clone();
-                let recording_phase = recording_phase.clone();
-                let epoch = epoch.clone();
-                let revision = *epoch.borrow();
-                spawn_local(async move {
-                    let result = local_speech::transcribe_microphone()
-                        .await
-                        .and_then(|value| {
-                            if value.trim().is_empty() {
-                                Err(JsValue::from_str("no transcript"))
-                            } else {
-                                Ok(value)
-                            }
-                        })
-                        .map_err(|error| speech_error(error, "Microphone test"));
-                    if *epoch.borrow() == revision {
-                        feedback.set(Some(result));
-                        listening.set(false);
-                        recording_phase.set(RecordingPhase::Idle);
+            let speech = speech.clone();
+            let feedback = feedback.clone();
+            let listening = listening.clone();
+            let recording_phase = recording_phase.clone();
+            let local = local.clone();
+            let epoch = epoch.clone();
+            spawn_local(async move {
+                let result = match speech.stt_provider(SpeechOperation::Microphone).await {
+                    Ok(provider) if *epoch.borrow() == revision => {
+                        local.set(provider == SpeechProvider::Local);
+                        recording_phase.set(RecordingPhase::Recording);
+                        speech
+                            .recognize_microphone(provider)
+                            .await
+                            .map_err(|error| error.to_string())
                     }
-                });
-            } else {
-                let feedback_out = feedback.clone();
-                let listening_out = listening.clone();
-                let recording_phase_out = recording_phase.clone();
-                let epoch_out = epoch.clone();
-                let revision = *epoch.borrow();
-                let finished = Callback::from(move |result: Result<String, String>| {
-                    if *epoch_out.borrow() != revision {
-                        return;
-                    }
-                    feedback_out.set(Some(result));
-                    listening_out.set(false);
-                    recording_phase_out.set(RecordingPhase::Idle);
-                });
-                if let Err(error) = test_mandarin(&window, finished) {
-                    error_1(&JsValue::from_str(&error));
-                    feedback.set(Some(Err(
-                        "Microphone could not start. Check browser permissions.".into(),
-                    )));
+                    Ok(_) => return,
+                    Err(error) => Err(error.to_string()),
+                };
+                if *epoch.borrow() == revision {
+                    feedback.set(Some(result));
                     listening.set(false);
                     recording_phase.set(RecordingPhase::Idle);
                 }
-            }
+            });
         })
     };
     let on_cancel = {
+        let speech = cap_speech.clone();
         let playing = playing.clone();
         let listening = listening.clone();
         let recording_phase = recording_phase.clone();
         let epoch = epoch.clone();
         Callback::from(move |_: MouseEvent| {
             *epoch.borrow_mut() += 1;
-            local_speech::cancel();
+            if let Err(error) = speech.cancel() {
+                log::warn!("Speech cancellation failed: {error}");
+            }
             playing.set(false);
             listening.set(false);
             recording_phase.set(RecordingPhase::Idle);
@@ -265,13 +174,10 @@ pub fn use_speech_settings_controller() -> SpeechSettingsController {
         local,
         tts_feedback,
         stt_feedback,
-        capabilities,
         listening,
         recording_phase,
         microphone_level,
         playing,
-        on_select_browser,
-        on_select_local,
         on_tts_test,
         on_stop_recording,
         on_stt_test,

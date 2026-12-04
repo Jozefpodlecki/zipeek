@@ -6,13 +6,13 @@ async fn browser_speech_configuration(ctx: ScenarioContext) -> HarnessResult<()>
     let panel = driver.query_single("[data-settings-speech]").await?;
     let text = panel.text().await?;
     zipeek_e2e::e2e_ensure!(text.contains("Speech"));
-    zipeek_e2e::e2e_ensure!(text.contains("Browser microphone"));
-    zipeek_e2e::e2e_ensure!(text.contains("Local Mandarin microphone"));
+    zipeek_e2e::e2e_ensure!(text.contains("Pronunciation"));
+    zipeek_e2e::e2e_ensure!(text.contains("Speech recognition"));
     driver
-        .query_single("[data-speech-provider='browser']")
+        .query_single("[data-speech-preference='tts'][data-speech-provider='browser']")
         .await?;
     driver
-        .query_single("[data-speech-provider='local']")
+        .query_single("[data-speech-preference='stt'][data-speech-provider='local']")
         .await?;
     driver
         .query_single("[data-speech-subtab=playback]")
@@ -53,11 +53,239 @@ async fn browser_speech_configuration(ctx: ScenarioContext) -> HarnessResult<()>
     Ok(())
 }
 
+async fn independent_preferences_persist(ctx: ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.open_route("/settings?section=speech").await?;
+    driver
+        .query_single("[data-speech-preference=tts][data-speech-provider=local]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single(
+            "[data-speech-preference=stt][data-speech-provider=browser][aria-pressed=true]",
+        )
+        .await?;
+    driver.refresh().await?;
+    driver
+        .query_single("[data-speech-preference=tts][data-speech-provider=local][aria-pressed=true]")
+        .await?;
+    driver
+        .query_single(
+            "[data-speech-preference=stt][data-speech-provider=browser][aria-pressed=true]",
+        )
+        .await?;
+    driver
+        .query_single("[data-speech-preference=stt][data-speech-provider=local]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-speech-preference=tts][data-speech-provider=browser]")
+        .await?
+        .click()
+        .await?;
+    driver.refresh().await?;
+    driver
+        .query_single(
+            "[data-speech-preference=tts][data-speech-provider=browser][aria-pressed=true]",
+        )
+        .await?;
+    driver
+        .query_single("[data-speech-preference=stt][data-speech-provider=local][aria-pressed=true]")
+        .await?;
+    let checked = driver.execute("const p = JSON.parse(localStorage.getItem('zipeek.preferences.v1')); return p.tts_provider === 'browser' && p.stt_provider === 'local';", vec![]).await?.convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(checked);
+    ctx.checkpoint("independent-speech-preferences-persisted")
+        .await?;
+    Ok(())
+}
+
+async fn automatic_fallback_preserves_preferences_and_cancels_on_navigation(
+    ctx: ScenarioContext,
+) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.add_init_script(include_str!("../fixtures/browser_probes/r816/speech.js"))
+        .await?;
+    driver.refresh().await?;
+    ctx.open_route("/settings?section=speech").await?;
+    driver
+        .query_single("[data-speech-preference=tts][data-speech-provider=local]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-speech-preference=stt][data-speech-provider=local]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-speech-subtab=playback]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-speech-test-tts]")
+        .await?
+        .click()
+        .await?;
+    let spoken = driver
+        .execute("return speechFixture.spoken.length;", vec![])
+        .await?
+        .convert::<u32>()?;
+    zipeek_e2e::e2e_ensure_eq!(spoken, 1);
+    driver
+        .query_single("[data-speech-subtab=diagnostics]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-speech-test-stt]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_with_text("[data-speech-stt-status]", "\u{4f60}\u{597d}")
+        .await?;
+    let preserved = driver.execute("const p = JSON.parse(localStorage.getItem('zipeek.preferences.v1')); return p.tts_provider === 'local' && p.stt_provider === 'local' && !document.body.innerText.includes('Speech fallback');", vec![]).await?.convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(preserved);
+    driver
+        .execute("speechFixture.finish = false;", vec![])
+        .await?;
+    driver
+        .query_single("[data-speech-test-stt]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-speech-test-stt][disabled]")
+        .await?;
+    ctx.open_route("/browse").await?;
+    let cleaned = driver.execute("return speechFixture.active.onresult === null && speechFixture.active.onerror === null && speechFixture.active.onend === null && speechFixture.cancelled >= 2;", vec![]).await?.convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(
+        cleaned,
+        "Navigation must abort recognition and detach its handlers"
+    );
+    ctx.open_route("/settings?section=speech").await?;
+    driver
+        .execute("window.SpeechRecognition = undefined;", vec![])
+        .await?;
+    driver
+        .query_single("[data-speech-subtab=diagnostics]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-speech-test-stt]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_with_text(
+            "[data-speech-stt-status]",
+            "No speech provider is available for microphone recognition",
+        )
+        .await?;
+    ctx.checkpoint("speech-fallback-and-cancellation").await?;
+    Ok(())
+}
+
+async fn prefixed_recognition_uses_typed_configuration_results_and_errors(
+    ctx: ScenarioContext,
+) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.add_init_script(include_str!("../fixtures/browser_probes/r816/speech.js"))
+        .await?;
+    ctx.add_init_script(include_str!(
+        "../fixtures/browser_probes/r816/prefixed_recognition.js"
+    ))
+    .await?;
+    driver.refresh().await?;
+    ctx.open_route("/settings?section=speech").await?;
+    driver
+        .query_single("[data-speech-subtab=diagnostics]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-speech-test-stt]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_with_text("[data-speech-stt-status]", "\u{4f60}\u{597d}")
+        .await?;
+    let configured = driver.execute("return window.SpeechRecognition === undefined && typeof window.webkitSpeechRecognition === 'function' && speechFixture.active.lang === 'zh-CN' && speechFixture.active.interimResults === false && speechFixture.active.continuous === false && speechFixture.recognitions === 1 && speechFixture.active.onresult === null;", vec![]).await?.convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(
+        configured,
+        "The prefixed-only recognizer must use typed configuration and settle once before handler cleanup"
+    );
+    driver
+        .execute(
+            "speechFixture.duplicateEvents = false; speechFixture.error = 'not-allowed';",
+            vec![],
+        )
+        .await?;
+    driver
+        .query_single("[data-speech-test-stt]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_with_text(
+            "[data-speech-stt-status]",
+            "Microphone permission was denied",
+        )
+        .await?;
+    driver
+        .execute("speechFixture.error = 'network';", vec![])
+        .await?;
+    driver
+        .query_single("[data-speech-test-stt]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_with_text(
+            "[data-speech-stt-status]",
+            "Browser speech recognition failed: Network",
+        )
+        .await?;
+    driver
+        .execute("speechFixture.throwOnStart = true;", vec![])
+        .await?;
+    driver
+        .query_single("[data-speech-test-stt]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_with_text(
+            "[data-speech-stt-status]",
+            "Microphone permission was denied",
+        )
+        .await?;
+    ctx.checkpoint("prefixed-typed-recognition-and-permission-errors")
+        .await?;
+    Ok(())
+}
+
 fn scenarios() -> Vec<zipeek_e2e::ScenarioCase> {
-    vec![zipeek_e2e::ScenarioCase::new(
-        "speech_settings",
-        browser_speech_configuration,
-    )]
+    vec![
+        zipeek_e2e::ScenarioCase::new(
+            "prefixed_typed_recognition",
+            prefixed_recognition_uses_typed_configuration_results_and_errors,
+        ),
+        zipeek_e2e::ScenarioCase::new("speech_settings", browser_speech_configuration),
+        zipeek_e2e::ScenarioCase::new(
+            "independent_speech_preferences",
+            independent_preferences_persist,
+        ),
+        zipeek_e2e::ScenarioCase::new(
+            "speech_fallback_cancellation",
+            automatic_fallback_preserves_preferences_and_cancels_on_navigation,
+        ),
+    ]
 }
 
 #[tokio::test]

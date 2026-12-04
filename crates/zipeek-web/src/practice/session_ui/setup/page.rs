@@ -19,7 +19,7 @@ use zipeek_exercises::definition::needs_generated_content;
 
 use zipeek_exercises::practice_draft::HskBand;
 
-use super::{route_source, session_recovery::PracticeSessionRecovery};
+use super::{recovery_controller::RecoveryController, route_source};
 use crate::app::AnimationHandle;
 use crate::app::Route;
 use crate::app::StageAnimation;
@@ -57,7 +57,6 @@ use crate::profile::use_saved_exclusions;
 #[function_component(PracticeSetup)]
 pub fn practice_setup() -> Html {
     let state = use_reducer_eq(SetupState::default);
-    let blocked_feedback = use_state(|| None::<String>);
     let launching = use_state(|| false);
     let launch_region = use_node_ref();
     let launch_animation = use_mut_ref(|| None::<AnimationHandle>);
@@ -156,7 +155,7 @@ pub fn practice_setup() -> Html {
     let needs_tts = needs_local_tts(&selected_variants);
     let speech_readiness = use_speech_readiness(needs_tts);
     let speech_status = &speech_readiness.status;
-    let local_enabled = speech_readiness.local_enabled;
+    let local_available = speech_readiness.local_available;
     let personal_reference = match &draft.vocabulary {
         VocabularySource::PersonalSet { reference } => reference.as_str(),
         VocabularySource::Dictionary(_) => "",
@@ -298,76 +297,11 @@ pub fn practice_setup() -> Html {
     };
 
     if session_creation_blocked {
-        let existing = session_inventory_result
-            .as_ref()
-            .ok()
-            .and_then(|inventory| inventory.sessions.first());
-        let has_invalid_records = session_inventory_result
-            .as_ref()
-            .is_ok_and(|inventory| inventory.invalid_records > 0);
-        let warning = if let Some(message) = &*blocked_feedback {
-            Some(message.clone())
-        } else {
-            match session_inventory_result {
-                Ok(inventory) if inventory.invalid_records > 0 => Some(format!(
-                    "{} saved session(s) are no longer compatible.",
-                    inventory.invalid_records,
-                )),
-                Err(error) => Some(format!(
-                    "Could not check saved Practice sessions: {error:?}"
-                )),
-                _ => None,
-            }
-        };
-        let on_retry_session_inventory = {
-            let refresh = session_inventory.refresh.clone();
-            let blocked_feedback = blocked_feedback.clone();
-            Callback::from(move |_: MouseEvent| {
-                blocked_feedback.set(None);
-                refresh.emit(());
-            })
-        };
-        let on_discard_session = {
-            let store = store.clone();
-            let refresh = session_inventory.refresh.clone();
-            let blocked_feedback = blocked_feedback.clone();
-            let session_id = existing.map(|session| session.id.clone());
-            Callback::from(move |_: MouseEvent| {
-                let Some(id) = &session_id else {
-                    return;
-                };
-                match store.discard(id) {
-                    Ok(()) => {
-                        blocked_feedback.set(None);
-                        refresh.emit(());
-                    }
-                    Err(error) => blocked_feedback.set(Some(format!(
-                        "Could not remove the saved session: {error:?}"
-                    ))),
-                }
-            })
-        };
-        let on_clear_invalid_records = {
-            let store = store.clone();
-            let refresh = session_inventory.refresh.clone();
-            let blocked_feedback = blocked_feedback.clone();
-            Callback::from(move |_: MouseEvent| match store.clear_invalid_sessions() {
-                Ok(_) => {
-                    blocked_feedback.set(None);
-                    refresh.emit(());
-                }
-                Err(error) => blocked_feedback
-                    .set(Some(format!("Could not discard saved sessions: {error:?}"))),
-            })
-        };
         return html! {
-            <PracticeSessionRecovery
-                session={existing.cloned()}
-                warning={warning}
-                has_invalid_records={has_invalid_records}
-                on_retry={on_retry_session_inventory}
-                on_discard_session={on_discard_session}
-                on_clear_invalid_records={on_clear_invalid_records}
+            <RecoveryController
+                inventory={session_inventory.result.clone()}
+                store={store}
+                on_refresh={session_inventory.refresh.clone()}
             />
         };
     }
@@ -411,7 +345,7 @@ pub fn practice_setup() -> Html {
             } else {
                 <div class="min-h-0">
                     {active_panel}
-                    if flow.step == PracticeStep::Summary && needs_tts && local_enabled && matches!(&**speech_status, Some(Err(_))) {
+                    if flow.step == PracticeStep::Summary && needs_tts && local_available && matches!(&**speech_status, Some(Err(_))) {
                         <button type="button" data-speech-setup-retry=""
                             class="mt-3 min-h-11 rounded-lg border border-line bg-surface px-4 font-semibold text-ink hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                             onclick={on_retry_speech}>

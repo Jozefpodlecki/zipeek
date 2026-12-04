@@ -1,3 +1,4 @@
+use crate::shared::ui::InlineError;
 use std::{cell::Cell, rc::Rc};
 
 use serde::Deserialize;
@@ -26,10 +27,11 @@ pub struct CourseLearningProgressProps {
 pub fn course_learning_progress(props: &CourseLearningProgressProps) -> Html {
     let database = use_database_service();
     let progress = use_state(|| None::<Result<CourseProgress, String>>);
+    let revision = use_state(|| 0_u64);
 
     {
         let progress = progress.clone();
-        use_effect_with(props.members.clone(), move |members| {
+        use_effect_with((props.members.clone(), *revision), move |(members, _)| {
             let alive = Rc::new(Cell::new(true));
             let active = alive.clone();
             let members = members.clone();
@@ -55,9 +57,20 @@ pub fn course_learning_progress(props: &CourseLearningProgressProps) -> Html {
         });
     }
 
+    let on_retry = {
+        let revision = revision.clone();
+        Callback::from(move |_: MouseEvent| revision.set((*revision).wrapping_add(1)))
+    };
     let content = match &*progress {
         None => html! { <span role="status">{"Loading course evidence..."}</span> },
-        Some(Err(error)) => html! { <span role="alert">{error}</span> },
+        Some(Err(error)) => html! {
+            <InlineError
+                message="Course progress is unavailable."
+                code="COURSE_PROGRESS"
+                details={error.clone()}
+                on_retry={Some(on_retry)}
+            />
+        },
         Some(Ok(progress)) => html! { <ProgressSummary progress={progress.clone()} /> },
     };
 

@@ -1,13 +1,11 @@
+use crate::speech::{SpeechOperation, use_speech_service};
 use std::{cell::Cell, rc::Rc};
 use web_sys::console::error_1;
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_browser::local_speech::{
-    self,
-    live::{LiveConnection, LiveEvent},
-};
+use zipeek_browser::local_speech::live::{LiveConnection, LiveEvent};
 
 #[derive(Clone, PartialEq, Eq)]
 enum LivePhase {
@@ -21,6 +19,7 @@ enum LivePhase {
 
 #[function_component(LivePanel)]
 pub fn live_panel() -> Html {
+    let speech = use_speech_service();
     let phase = use_state(|| LivePhase::Idle);
     let transcript = use_state(String::new);
     let waveform = use_state(Vec::<f32>::new);
@@ -41,6 +40,7 @@ pub fn live_panel() -> Html {
         });
     }
     let on_start = {
+        let speech = speech.clone();
         let phase = phase.clone();
         let transcript = transcript.clone();
         let waveform = waveform.clone();
@@ -55,14 +55,6 @@ pub fn live_panel() -> Html {
                 return;
             }
             session.borrow_mut().take();
-            if !local_speech::allowed()
-                || (!local_speech::enabled() && local_speech::select(true).is_err())
-            {
-                phase.set(LivePhase::Failed(
-                    "Live speech requires the trusted localhost development app".into(),
-                ));
-                return;
-            }
             transcript.set(String::new());
             waveform.set(Vec::new());
             phase.set(LivePhase::Connecting);
@@ -74,7 +66,20 @@ pub fn live_panel() -> Html {
             let transcript = transcript.clone();
             let waveform = waveform.clone();
             let session = session.clone();
+            let speech = speech.clone();
             spawn_local(async move {
+                if let Err(error) = speech
+                    .stt_provider(SpeechOperation::LiveTranscription)
+                    .await
+                {
+                    if *mounted.borrow() && *generation.borrow() == request {
+                        phase.set(LivePhase::Failed(error.to_string()));
+                    }
+                    return;
+                }
+                if !*mounted.borrow() || *generation.borrow() != request {
+                    return;
+                }
                 let event_generation = generation.clone();
                 let event_mounted = mounted.clone();
                 let event_phase = phase.clone();

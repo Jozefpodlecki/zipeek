@@ -38,6 +38,10 @@ impl BrowseController {
         }
     }
 
+    pub fn retry(&self) {
+        self.0.dispatch(BrowseAction::Retry);
+    }
+
     pub fn submit_search(&self, mode: SearchMode) {
         self.0.dispatch(BrowseAction::SubmitSearch(mode));
     }
@@ -48,10 +52,6 @@ impl BrowseController {
 
     pub fn clear_filters(&self) {
         self.0.dispatch(BrowseAction::ClearFilters);
-    }
-
-    pub fn set_scroll_top(&self, value: i32) {
-        self.0.dispatch(BrowseAction::Scroll(value));
     }
 
     pub fn first_page(&self) {

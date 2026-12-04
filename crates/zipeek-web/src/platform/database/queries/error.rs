@@ -25,6 +25,8 @@ pub enum DbError {
         #[source]
         source: WordRowError,
     },
+    #[error("Invalid dictionary request: {0}")]
+    InvalidRequest(String),
     #[error("Cannot decode dictionary response: {0}")]
     Decode(String),
 }

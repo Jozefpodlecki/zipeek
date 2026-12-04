@@ -1,51 +1,45 @@
-pub mod meaning_panel;
-pub mod relations;
+mod relations;
+pub use relations::BrowseWordRelations;
 
 use crate::app::Route;
+use crate::dictionary::{DictionaryEntrySummary, PartOfSpeechBadges};
 use crate::speech::ListenButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
-use zipeek_core::Word;
 
 #[derive(Properties, PartialEq)]
 pub struct BrowseWordCardProps {
-    pub word: Word,
+    pub word: DictionaryEntrySummary,
     pub included: Option<bool>,
     pub on_toggle: Callback<i32>,
 }
 
 #[function_component(BrowseWordCard)]
 pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
-    let id = props.word.id.as_i32();
-    let definitions = props
+    let word = &props.word.word;
+    let id = word.id.as_i32();
+    let kind = props.word.kind.replace('_', " ");
+    let subtype = props
         .word
-        .english
+        .expression_subtype
         .as_deref()
-        .unwrap_or("Meaning unavailable")
-        .split('|')
-        .map(str::trim)
-        .filter(|definition| !definition.is_empty())
-        .collect::<Vec<_>>();
-    let displayed_meanings = if definitions.is_empty() {
-        "Meaning unavailable".to_owned()
-    } else {
-        definitions
-            .iter()
-            .take(2)
-            .copied()
-            .collect::<Vec<_>>()
-            .join(" · ")
-    };
-    let traditional = props
-        .word
+        .map(|value| match value {
+            "chengyu" => "成语",
+            "yanyu" => "谚语",
+            "xiehouyu" => "歇后语",
+            "guanyongyu" => "惯用语",
+            "suyu" => "俗语",
+            other => other,
+        });
+    let traditional = word
         .traditional
         .as_ref()
-        .filter(|traditional| *traditional != &props.word.simplified)
+        .filter(|traditional| *traditional != &word.simplified)
         .map(|traditional| {
             html! {
                 <span
-                    class="truncate text-[0.7rem] leading-tight text-muted"
+                    class="text-xs leading-tight text-muted" title="Traditional Chinese"
                     lang="zh-Hant"
                 >
                     {traditional}
@@ -68,7 +62,7 @@ pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
                 aria-label={label}
                 title={label}
                 aria-pressed={included.to_string()}
-                class="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-accent hover:border-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                class="grid size-10 shrink-0 place-items-center rounded-lg text-accent hover:text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
                 onclick={on_toggle_saved_word}
             >
                 <Icon
@@ -83,7 +77,7 @@ pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
             <span data-choose-word-set="" title="Choose a Word Set to save this word">
             <Link<Route>
                 to={Route::Profile}
-                classes="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-muted hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+                classes="grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
             >
                 <span class="sr-only">{"Choose a Word Set to save this word"}</span>
                 <Icon data={IconData::LUCIDE_BOOKMARK_PLUS} width="18px" height="18px" />
@@ -95,40 +89,45 @@ pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
     html! {
         <li
             data-component="browse-result"
-            class="flex h-16 min-w-0 items-center gap-2 border-b border-line px-3 py-1 transition-colors duration-150 last:border-b-0 hover:bg-raised/60 motion-reduce:transition-none"
+            class="flex min-h-16 min-w-0 items-center gap-2 border-b border-line px-3 py-2 transition-colors duration-150 last:border-b-0 hover:bg-raised/60 motion-reduce:transition-none"
             data-browse-word-id={id.to_string()}
+            data-entry-kind={props.word.kind.clone()}
+            data-expression-subtype={props.word.expression_subtype.clone().unwrap_or_default()}
         >
-            <Link<Route> to={Route::BrowseEntry { id }} classes="browse-entry-link grid h-full min-w-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]" >
+            <Link<Route> to={Route::BrowseEntry { id }} classes="browse-entry-link flex min-w-0 flex-1 flex-col gap-1" >
                 <div
-                    class="flex min-w-0 flex-col justify-center gap-0"
+                    class="flex min-w-0 flex-col justify-center gap-1"
                 >
+                    <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <span
-                        class="truncate text-xl font-semibold leading-none"
+                        class="break-words text-lg font-semibold leading-snug"
                         data-browse-headword=""
                         lang="zh-Hans"
                     >
-                        {&props.word.simplified}
-                    </span>
-                    <span
-                        class="truncate text-xs text-muted"
-                    >
-                        {&props.word.pinyin}
+                        {&word.simplified}
                     </span>
                     {traditional}
+                    </div>
+                    <span
+                        class="break-words text-xs text-muted"
+                    >
+                        {&word.pinyin}
+                    </span>
                 </div>
                 <div
                     class="min-w-0"
                 >
-                    <p
-                        id={format!("browse-meanings-{id}")}
-                        class="line-clamp-2 text-sm leading-snug"
-                    >
-                        {displayed_meanings}
-                    </p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs capitalize text-muted">{kind}</span>
+                        if let Some(subtype) = subtype {
+                            <span class="text-xs text-muted">{subtype}</span>
+                        }
+                        <PartOfSpeechBadges codes={word.part_of_speech.iter().map(ToString::to_string).collect::<Vec<_>>()} />
+                    </div>
                 </div>
             </Link<Route>>
             <div class="flex shrink-0 items-center gap-1">
-                <ListenButton hanzi={props.word.simplified.clone()} pinyin={Some(AttrValue::from(props.word.pinyin_numeric.clone().unwrap_or_else(|| props.word.pinyin.clone())))} compact={true} />
+                <ListenButton hanzi={word.simplified.clone()} pinyin={Some(AttrValue::from(word.pinyin_numeric.clone().unwrap_or_else(|| word.pinyin.clone())))} compact={true} />
                 {toggle_button}
                 <Link<Route> to={Route::BrowseEntry { id }} classes="grid size-8 place-items-center text-muted" >
                     <span data-browse-open-entry="" class="sr-only">{"Open entry"}</span><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />

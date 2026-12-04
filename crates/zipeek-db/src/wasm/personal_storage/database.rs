@@ -1,4 +1,4 @@
-use std::{cell::OnceCell, rc::Rc};
+use std::rc::Rc;
 
 use futures::lock::Mutex;
 use web_sys::Document;
@@ -14,9 +14,9 @@ use super::{PERSONAL_DATABASE_FILENAME, PersonalDatabaseError, PersonalDatabaseS
 #[derive(Clone)]
 pub struct PersonalDatabase {
     document: Document,
-    storage: Rc<OnceCell<PrivateStorage>>,
+    storage: Rc<Result<PrivateStorage, PrivateStorageError>>,
     path: Rc<str>,
-    locks: Rc<OnceCell<BrowserLockService>>,
+    locks: Rc<Result<BrowserLockService, BrowserLockError>>,
     initialized: Rc<Mutex<Option<InitializedDatabase>>>,
 }
 
@@ -33,12 +33,16 @@ impl PartialEq for PersonalDatabase {
 }
 
 impl PersonalDatabase {
-    pub fn new(document: Document) -> Self {
+    pub fn new(
+        document: Document,
+        storage: Result<PrivateStorage, PrivateStorageError>,
+        locks: Result<BrowserLockService, BrowserLockError>,
+    ) -> Self {
         Self {
             document,
-            storage: Rc::new(OnceCell::new()),
+            storage: Rc::new(storage),
             path: Rc::from(format!("opfs://{PERSONAL_DATABASE_FILENAME}")),
-            locks: Rc::new(OnceCell::new()),
+            locks: Rc::new(locks),
             initialized: Rc::new(Mutex::new(None)),
         }
     }
@@ -48,20 +52,12 @@ impl PersonalDatabase {
     }
 
     pub(crate) fn storage(&self) -> Result<&PrivateStorage, PrivateStorageError> {
-        if self.storage.get().is_none() {
-            let storage = PrivateStorage::new(&self.document)?;
-            let _ = self.storage.set(storage);
-        }
-        self.storage.get().ok_or(PrivateStorageError::Unavailable)
+        self.storage.as_ref().as_ref().map_err(Clone::clone)
     }
 
     pub(crate) fn locks(&self) -> Result<&BrowserLockService, BrowserLockError> {
-        if self.locks.get().is_none() {
-            self.storage()?;
-            let locks = BrowserLockService::new(&self.document)?;
-            let _ = self.locks.set(locks);
-        }
-        self.locks.get().ok_or(BrowserLockError::Unavailable)
+        self.storage()?;
+        self.locks.as_ref().as_ref().map_err(Clone::clone)
     }
 
     pub async fn initialize(&self) -> Result<(), PersonalDatabaseError> {

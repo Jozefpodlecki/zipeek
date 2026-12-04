@@ -16,4 +16,14 @@ wasm-bindgen = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 thiserror = { workspace = true }
 zipeek-db = { path = "../zipeek-db", features = ["wasm"] }
-web-sys = { workspace = true, features = ["Window", "Document", "Element", "Url"] }
+
+[dependencies.web-sys]
+workspace = true
+features = [
+    "Window",
+    "Document",
+    "Element",
+    "Url",
+    "Navigator",
+    "StorageManager",
+]

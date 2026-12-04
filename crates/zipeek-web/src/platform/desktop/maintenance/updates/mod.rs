@@ -1,170 +1,21 @@
 use crate::platform::browser::use_browser_navigator;
 use crate::platform::service_hooks::use_is_desktop;
-use std::collections::HashMap;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use yew_router::prelude::{use_navigator, use_route};
-use zipeek_services::maintenance::{
-    MaintenanceAction, UpdateFailureKind, UpdateFailureStage, UpdatePhase,
-};
+use zipeek_services::maintenance::{MaintenanceAction, UpdateFailureStage, UpdatePhase};
 use zipeek_ui::status::{StatusKind, StatusNotice};
 
-use crate::app::Route;
 use crate::shared::notifications::use_notification_service;
 use wasm_bindgen_futures::spawn_local;
 
-use super::{BUTTON, bytes, progress::TransferProgress, use_maintenance};
+use super::{BUTTON, progress::TransferProgress, use_maintenance};
 
-#[function_component(UpdateNotice)]
-pub fn update_notice() -> Html {
-    let maintenance = use_maintenance();
-    let navigator = use_navigator();
-    let route = use_route::<Route>();
-    let on_review = Callback::from(move |_| {
-        if let Some(navigator) = &navigator
-            && let Err(error) = navigator
-                .push_with_query(&Route::Settings, &HashMap::from([("section", "updates")]))
-        {
-            log::warn!("Could not open update settings: {error}");
-        }
-    });
-    let Some(update) = &maintenance.state.update else {
-        return Html::default();
-    };
-    if route == Some(Route::Settings)
-        || update.version.is_none()
-        || !matches!(
-            update.phase,
-            UpdatePhase::Available
-                | UpdatePhase::Downloading
-                | UpdatePhase::Verifying
-                | UpdatePhase::Ready
-                | UpdatePhase::Failed
-        )
-        || maintenance.state.hidden_version == update.version
-    {
-        return Html::default();
-    }
-    html! {
-        <aside class="fixed bottom-4 right-4 z-[90] max-w-[calc(100vw-2rem)] rounded-2xl border border-accent/50 bg-canvas p-4 text-ink shadow-lg sm:w-96" aria-label="App update available" data-app-update-notice="">
-            <div class="flex items-start gap-3">
-                <Icon data={IconData::LUCIDE_DOWNLOAD} width="20px" height="20px" />
-                <div class="min-w-0 flex-1 space-y-2">
-                    <p class="font-semibold">{format!("Zipeek {} is available", update.version.as_deref().unwrap_or_default())}</p>
-                    <p class="text-sm text-muted">{format!("Installed version: {}", update.current)}</p>
-                    if let Some(notes) = &update.notes {
-                        <p class="line-clamp-2 text-sm text-muted">{notes.chars().take(240).collect::<String>()}</p>
-                    }
-                    <p class="text-sm text-muted" role="status">{
-                        match update.phase {
-                            UpdatePhase::Downloading => format!("Downloaded {}", bytes(update.received)),
-                            UpdatePhase::Verifying => "Verifying the download".to_owned(),
-                            UpdatePhase::Ready => "Verified and ready to install".to_owned(),
-                            UpdatePhase::Failed => "Update needs attention. Open Settings to retry.".to_owned(),
-                            _ => "Download and install when you are ready.".to_owned(),
-                        }
-                    }</p>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" class={BUTTON} onclick={on_review}>{"Download & install"}</button>
-                        <button type="button" class={BUTTON} onclick={maintenance.later}>{"Later"}</button>
-                    </div>
-                </div>
-            </div>
-        </aside>
-    }
-}
+mod failure;
+mod notice;
 
-fn failure_summary(
-    stage: Option<UpdateFailureStage>,
-    kind: Option<UpdateFailureKind>,
-    http_status: Option<u16>,
-) -> (&'static str, &'static str) {
-    use UpdateFailureKind as Kind;
-    match kind {
-        Some(Kind::Configuration) => {
-            return (
-                "Update configuration invalid",
-                "The configured release endpoint is not usable.",
-            );
-        }
-        Some(Kind::Connection) => {
-            return (
-                "Update server unreachable",
-                "The connection could not be established. Check connectivity and retry.",
-            );
-        }
-        Some(Kind::Timeout) => {
-            return (
-                "Update server timed out",
-                "The server did not respond before the deadline.",
-            );
-        }
-        Some(Kind::HttpResponse) if http_status == Some(404) => {
-            return (
-                "Release information not found",
-                "The server returned HTTP 404.",
-            );
-        }
-        Some(Kind::HttpResponse) => {
-            return (
-                "Update server returned an error",
-                "The request failed with an HTTP error. See the status in diagnostics.",
-            );
-        }
-        Some(Kind::Authentication) => {
-            return (
-                "Update access denied",
-                "The server rejected authentication or access.",
-            );
-        }
-        Some(Kind::InvalidMetadata) => {
-            return (
-                "Invalid release metadata",
-                "The release information is malformed or unsupported.",
-            );
-        }
-        Some(Kind::UnsupportedPlatform) => {
-            return (
-                "No compatible update",
-                "The release does not support this platform or architecture.",
-            );
-        }
-        Some(Kind::Signature) => {
-            return (
-                "Update verification failed",
-                "The installer signature or signed version could not be verified. Installation is blocked.",
-            );
-        }
-        _ => {}
-    }
-    match stage {
-        Some(UpdateFailureStage::Manifest) => (
-            "Unable to check for updates",
-            "The update server did not provide usable release information. The connection, HTTP response or release manifest may be at fault.",
-        ),
-        Some(UpdateFailureStage::Download) => (
-            "Update download interrupted",
-            "Retry the download. The installed application has not changed.",
-        ),
-        Some(UpdateFailureStage::Verification) => (
-            "Update verification failed",
-            "The downloaded installer could not be verified. Installation is blocked.",
-        ),
-        Some(UpdateFailureStage::Preparation) => (
-            "Unable to prepare installation",
-            "The application could not complete the required shutdown or data-saving steps.",
-        ),
-        Some(UpdateFailureStage::Installation) => (
-            "Unable to install update",
-            "The installer did not complete successfully.",
-        ),
-        _ => (
-            "Update operation failed",
-            "Review the diagnostic details and retry the operation.",
-        ),
-    }
-}
+use failure::failure_summary;
+pub use notice::UpdateNotice;
 
 #[function_component(AppUpdateSettings)]
 pub fn app_update_settings() -> Html {

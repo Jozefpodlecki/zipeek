@@ -18,6 +18,6 @@ impl HistoryLock {
         F: FnOnce() -> Fut + 'static,
         Fut: Future<Output = Result<T, DbError>> + 'static,
     {
-        self.0.locks()?.try_exclusive(HISTORY_LOCK, operation).await
+        self.0.locks()?.exclusive(HISTORY_LOCK, operation).await
     }
 }

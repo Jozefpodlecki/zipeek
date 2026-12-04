@@ -2,6 +2,7 @@ mod arrow;
 mod browser_api;
 mod browser_lock;
 mod bundle;
+mod crypto;
 mod deadline;
 mod duckdb;
 pub mod duckdb_api;
@@ -20,11 +21,12 @@ mod session;
 mod transport;
 
 pub use arrow::Arrow;
-pub use browser_lock::{BrowserLockError, BrowserLockService};
+pub use browser_lock::*;
 pub use bundle::{BaseBundle, BaseBundleError, BaseBundleInner};
+pub use crypto::*;
 pub use duckdb::{DuckDb, DuckDbInfo};
 pub use error::{DbError, DuckDbError};
-pub use http::HttpError;
+pub use http::*;
 pub use js_interop::JsInteropError;
 pub use persistence_simulator::{PersonalPersistenceSimulator, SimulationCheckpoint};
 pub use personal_history::{

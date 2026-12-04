@@ -9,10 +9,15 @@ fn fixture() -> Result<Dictionary, Box<dyn std::error::Error>> {
     let mut dictionary: Dictionary = serde_json::from_str(include_str!(
         "../../../zipeek-data-compiler/data/metadata.json"
     ))?;
-    dictionary.entries = include_str!("../../../zipeek-data-compiler/data/001.jsonl")
-        .lines()
-        .map(serde_json::from_str)
-        .collect::<Result<_, _>>()?;
+    dictionary.entries = [
+        include_str!("../../../zipeek-data-compiler/data/001.jsonl"),
+        include_str!("../../../zipeek-data-compiler/data/002.jsonl"),
+        include_str!("../../../zipeek-data-compiler/data/003.jsonl"),
+    ]
+    .into_iter()
+    .flat_map(str::lines)
+    .map(serde_json::from_str)
+    .collect::<Result<_, _>>()?;
     Ok(decode_dictionary(&encode_dictionary(dictionary)?)?)
 }
 

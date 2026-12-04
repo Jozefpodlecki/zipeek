@@ -36,10 +36,7 @@ pub fn browse_provider(props: &BrowseProviderProps) -> Html {
                     let generation = *generation;
                     spawn_local(async move {
                         let future = async {
-                            let result = words
-                                .browse_search(&request)
-                                .await
-                                .map_err(|error| error.to_string());
+                            let result = words.browse_search(&request).await.map_err(Into::into);
                             dispatch.dispatch(BrowseAction::Completed(generation, result));
                         };
                         let _ = Abortable::new(future, registration).await;

@@ -142,8 +142,10 @@ impl SelectQuery {
         self.page = Some((limit, None));
     }
 
+    /// Count rows using the unsigned 32-bit projection shared by browser and native consumers.
+    /// DuckDB rejects counts outside this range instead of truncating them.
     pub fn count(&self) -> SqlStatement {
-        self.render("count(*) AS count", false)
+        self.render("CAST(count(*) AS UINTEGER) AS count", false)
     }
 
     pub fn select(&self, projection: &'static str) -> SqlStatement {

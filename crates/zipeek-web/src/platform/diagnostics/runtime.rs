@@ -1,5 +1,8 @@
+use super::runtime_identity::RuntimeIdentity;
 use crate::platform::browser::use_browser_navigator;
+use crate::platform::service_hooks::use_is_desktop;
 use crate::platform::storage::use_local_storage;
+use crate::shared::ui::Drawer;
 use js_sys::{Function, Promise, Reflect};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
@@ -8,10 +11,11 @@ use yew_icons::{Icon, IconData};
 
 #[derive(Clone, PartialEq)]
 struct RuntimeSnapshot {
+    identity: RuntimeIdentity,
     user_agent: String,
     language: String,
     platform: String,
-    online: bool,
+    online: Option<bool>,
     local_storage_bytes: Option<usize>,
     origin_used: Option<f64>,
     origin_quota: Option<f64>,
@@ -39,7 +43,13 @@ fn local_storage_bytes(storage: &web_sys::Storage) -> Option<usize> {
     Some(total)
 }
 
-async fn collect(navigator: web_sys::Navigator, storage: web_sys::Storage) -> RuntimeSnapshot {
+async fn collect(
+    navigator: web_sys::Navigator,
+    storage: web_sys::Storage,
+    desktop: bool,
+) -> RuntimeSnapshot {
+    let user_agent = navigator.user_agent().unwrap_or_default();
+    let identity = RuntimeIdentity::collect(&navigator, &user_agent, desktop).await;
     let manager = property(navigator.as_ref(), "storage");
     let estimate = if let Some(ref manager) = manager {
         call_storage(manager, "estimate").await
@@ -54,18 +64,15 @@ async fn collect(navigator: web_sys::Navigator, storage: web_sys::Storage) -> Ru
         None
     };
     RuntimeSnapshot {
-        user_agent: navigator
-            .user_agent()
-            .unwrap_or_else(|_| "Unavailable".into()),
+        identity,
+        user_agent,
         platform: property(navigator.as_ref(), "platform")
             .and_then(|value| value.as_string())
             .unwrap_or_else(|| "Unavailable".into()),
         language: property(navigator.as_ref(), "language")
             .and_then(|value| value.as_string())
             .unwrap_or_default(),
-        online: property(navigator.as_ref(), "onLine")
-            .and_then(|value| value.as_bool())
-            .unwrap_or(false),
+        online: property(navigator.as_ref(), "onLine").and_then(|value| value.as_bool()),
         local_storage_bytes: local_storage_bytes(&storage),
         origin_used: estimate
             .as_ref()
@@ -96,6 +103,8 @@ pub struct RuntimeDiagnosticsProps {
 #[function_component(RuntimeDiagnostics)]
 pub fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
     let cap_local_storage = use_local_storage();
+    let desktop = use_is_desktop();
+    let raw_open = use_state(|| false);
     let cap_navigator = use_browser_navigator();
     let snapshot = use_state(|| None::<RuntimeSnapshot>);
     let refresh = use_state(|| 0u64);
@@ -108,7 +117,7 @@ pub fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
             let active = std::rc::Rc::new(std::cell::Cell::new(true));
             let pending = active.clone();
             spawn_local(async move {
-                let result = collect(navigator, storage).await;
+                let result = collect(navigator, storage, desktop).await;
                 if pending.get() {
                     snapshot.set(Some(result));
                 }
@@ -121,11 +130,19 @@ pub fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
         Callback::from(move |_: MouseEvent| refresh.set(refresh.saturating_add(1)))
     };
     let loading = snapshot.is_none();
+    let open_raw = {
+        let raw_open = raw_open.clone();
+        Callback::from(move |_: MouseEvent| raw_open.set(true))
+    };
+    let close_raw = {
+        let raw_open = raw_open.clone();
+        Callback::from(move |_: ()| raw_open.set(false))
+    };
     html! {
-        <section class="space-y-3 rounded-xl border border-line bg-raised/50 p-4" aria-label={if props.storage { "Storage diagnostics" } else { "Runtime diagnostics" }}>
+        <section class="space-y-2 border-t border-line pt-3" aria-label={if props.storage { "Storage diagnostics" } else { "Runtime diagnostics" }} data-runtime-diagnostics="">
             <div class="flex items-center justify-between gap-3">
-                <h3 class="flex items-center gap-2 font-semibold"><Icon data={if props.storage { IconData::LUCIDE_DATABASE } else { IconData::LUCIDE_MONITOR }} width="18" height="18" />{if props.storage { "WebView storage" } else { "Runtime environment" }}</h3>
-                <button type="button" onclick={on_refresh} disabled={loading} title="Refresh diagnostics" aria-label="Refresh diagnostics" class="inline-flex size-10 items-center justify-center rounded-lg border border-line hover:bg-raised disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18" height="18" class={if loading { "animate-spin motion-reduce:animate-none" } else { "" }} /></button>
+                <h3 class="font-semibold">{if props.storage { "WebView storage" } else { "Runtime environment" }}</h3>
+                <button type="button" onclick={on_refresh} disabled={loading} title="Refresh diagnostics" aria-label="Refresh diagnostics" data-runtime-refresh="" class="inline-flex size-10 items-center justify-center rounded-md hover:bg-raised disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18" height="18" class={if loading { "animate-spin motion-reduce:animate-none" } else { "" }} /></button>
             </div>
             if let Some(data) = &*snapshot {
                 if props.storage {
@@ -137,7 +154,7 @@ pub fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
                             </div>
                         }
                     }
-                    <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 text-sm">
+                    <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
                         <dt class="text-muted">{"Origin storage used (estimate)"}</dt><dd>{data.origin_used.map(format_size).unwrap_or_else(|| "Unavailable".into())}</dd>
                         <dt class="text-muted">{"Origin quota (estimate)"}</dt><dd>{data.origin_quota.map(format_size).unwrap_or_else(|| "Unavailable".into())}</dd>
                         <dt class="text-muted">{"Origin quota remaining (estimate)"}</dt><dd>{match (data.origin_quota, data.origin_used) { (Some(quota), Some(used)) => format_size((quota - used).max(0.0)), _ => "Unavailable".into() }}</dd>
@@ -147,12 +164,24 @@ pub fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
                     </dl>
                     <p class="text-xs text-muted">{"Origin quota and usage are browser estimates, not physical disk free space. localStorage is an approximate UTF-16 payload size and may be included in origin usage."}</p>
                 } else {
-                    <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 text-sm">
-                        <dt class="text-muted">{"Platform"}</dt><dd>{&data.platform}</dd>
-                        <dt class="text-muted">{"Browser language"}</dt><dd>{&data.language}</dd>
-                        <dt class="text-muted">{"Connectivity"}</dt><dd>{if data.online { "Online" } else { "Offline" }}</dd>
+                    <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+                        <dt class="text-muted">{"Host"}</dt><dd>{data.identity.host()}</dd>
+                        <dt class="text-muted">{"Operating system"}</dt><dd data-runtime-os="">{data.identity.operating_system()}</dd>
+                        <dt class="text-muted">{"Reported architecture"}</dt><dd data-runtime-architecture="">{data.identity.architecture()}</dd>
+                        <dt class="text-muted">{"Browser identity"}</dt><dd data-runtime-browser="">{data.identity.browser()}</dd>
+                        <dt class="text-muted">{"Locale"}</dt><dd>{if data.language.is_empty() { "Unavailable" } else { &data.language }}</dd>
+                        <dt class="text-muted">{"Connectivity (browser report)"}</dt><dd>{match data.online { Some(true) => "Online", Some(false) => "Offline", None => "Unavailable" }}</dd>
                     </dl>
-                    <details class="rounded-lg border border-line p-3 text-sm"><summary class="cursor-pointer font-medium">{"WebView / full user agent"}</summary><p class="mt-2 break-all text-muted">{&data.user_agent}</p></details>
+                    <button type="button" onclick={open_raw} data-runtime-raw="" class="text-sm text-muted underline focus-visible:outline-2 focus-visible:outline-accent">{"Raw runtime information"}</button>
+                    if *raw_open {
+                        <Drawer title="Raw runtime information" on_close={close_raw}>
+                            <dl class="space-y-2 text-sm">
+                                <dt class="font-medium">{"User agent"}</dt><dd class="break-all text-muted">{if data.user_agent.is_empty() { "Unavailable" } else { &data.user_agent }}</dd>
+                                <dt class="font-medium">{"Legacy platform"}</dt><dd class="text-muted">{&data.platform}</dd>
+                                <dt class="font-medium">{"Identity evidence"}</dt><dd class="whitespace-pre-wrap break-words text-muted">{data.identity.raw_details()}</dd>
+                            </dl>
+                        </Drawer>
+                    }
                 }
             } else {
                 <p role="status" class="text-sm text-muted">{"Loading diagnostics"}</p>

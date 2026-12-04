@@ -1,3 +1,4 @@
+use crate::shared::ui::{ConfirmationDialog, Drawer};
 use web_sys::HtmlInputElement;
 
 mod range_field;
@@ -10,7 +11,7 @@ mod run_log;
 
 use range_field::{RangeField, RangeFieldIcon};
 use recognition_distribution::RecognitionDistribution;
-use results::ResultsPanel;
+use results::{ExecutionReport, HistoryReport};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -59,16 +60,14 @@ enum SimulatorTab {
     Recognition,
     Exercises,
     Games,
-    Results,
 }
 
 impl SimulatorTab {
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 4] = [
         Self::Targets,
         Self::Recognition,
         Self::Exercises,
         Self::Games,
-        Self::Results,
     ];
 
     const fn title(self) -> &'static str {
@@ -77,25 +76,24 @@ impl SimulatorTab {
             Self::Recognition => "Recognition",
             Self::Exercises => "Exercises",
             Self::Games => "Games",
-            Self::Results => "Results",
         }
     }
+}
 
-    const fn icon(self) -> IconData {
-        match self {
-            Self::Targets => IconData::LUCIDE_SLIDERS_HORIZONTAL,
-            Self::Recognition => IconData::LUCIDE_GRADUATION_CAP,
-            Self::Exercises => IconData::LUCIDE_PUZZLE,
-            Self::Games => IconData::LUCIDE_GAMEPAD_2,
-            Self::Results => IconData::LUCIDE_ACTIVITY,
-        }
-    }
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum SimulatorDrawer {
+    #[default]
+    Closed,
+    Execution,
+    History,
+    ConfirmRun,
 }
 
 #[function_component(LearningSimulator)]
 pub fn learning_simulator() -> Html {
     let configuration = use_state(ScenarioConfiguration::default);
     let active_tab = use_state(|| SimulatorTab::Targets);
+    let drawer = use_state(SimulatorDrawer::default);
     let seed_text = use_state(|| ScenarioConfiguration::default().seed.to_string());
     let end_date = use_state(|| {
         (Utc::now() - Duration::days(1))
@@ -219,57 +217,62 @@ pub fn learning_simulator() -> Html {
     let on_generate = {
         let specification = specification.clone();
         let start = task.start.clone();
-        let active_tab = active_tab.clone();
-        Callback::from(move |_: MouseEvent| {
+        let drawer = drawer.clone();
+        Callback::from(move |_: ()| {
             if let Ok(specification) = &specification {
                 start.emit((specification.configuration, specification.end_at));
-                active_tab.set(SimulatorTab::Results);
+                drawer.set(SimulatorDrawer::Execution);
             }
         })
     };
+    let on_close = {
+        let drawer = drawer.clone();
+        Callback::from(move |_: ()| drawer.set(SimulatorDrawer::Closed))
+    };
+    let open_execution = {
+        let drawer = drawer.clone();
+        Callback::from(move |_: MouseEvent| drawer.set(SimulatorDrawer::Execution))
+    };
+    let open_history = {
+        let drawer = drawer.clone();
+        Callback::from(move |_: MouseEvent| drawer.set(SimulatorDrawer::History))
+    };
+    let confirm_run = {
+        let drawer = drawer.clone();
+        Callback::from(move |_: MouseEvent| drawer.set(SimulatorDrawer::ConfirmRun))
+    };
+    let run_configuration = task.state.configuration.unwrap_or_else(|| {
+        specification
+            .as_ref()
+            .map(|spec| spec.configuration)
+            .unwrap_or(*configuration)
+    });
     let on_stop = {
         let stop = task.stop.clone();
         Callback::from(move |_: MouseEvent| stop.emit(()))
     };
 
     html! {
-        <section data-learning-simulator="" class="min-h-0 flex-1 space-y-5 pb-6">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-2">
-                    <Icon data={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="20px" height="20px" />
-                    <h3 class="text-lg font-semibold text-ink">{"Learning Simulator"}</h3>
-                </div>
-                if running {
-                    <div class="flex items-center gap-2">
-                        <div class="flex items-center gap-2" data-simulator-header-progress="">
-                            <span class="text-xs font-medium text-muted">{"Simulating"}</span>
-                            <div class="h-1.5 w-20 overflow-hidden rounded-full bg-raised" role="progressbar"
-                                aria-label="Simulation progress" aria-valuemin="0" aria-valuemax="100"
-                                aria-valuenow={task.state.progress.to_string()}>
-                                <div class="h-full rounded-full bg-accent transition-[width] duration-200"
-                                    style={format!("width: {}%", task.state.progress)} />
-                            </div>
-                            <output class="w-10 text-right text-xs tabular-nums text-muted">{format!("{}%", task.state.progress)}</output>
-                        </div>
+        <section data-learning-simulator="" class="min-w-0 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-lg font-semibold text-ink">{"Learning Simulator"}</h3>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick={open_history} class="px-2 py-2 text-sm text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">{"Generated history"}</button>
+                    if running {
                         <button type="button" onclick={on_stop.clone()} disabled={task.state.phase == TaskPhase::Stopping}
-                            aria-label="Stop simulation" title="Stop simulation"
-                            class="inline-flex size-10 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent">
-                            <Icon data={IconData::LUCIDE_SQUARE} width="19px" height="19px" />
+                            aria-label="Stop simulation" class="rounded-md border border-line px-3 py-2 text-sm disabled:opacity-50">{"Stop"}</button>
+                    } else {
+                        <button type="button" onclick={confirm_run} disabled={validation_error.is_some()} aria-label="Run learning simulator"
+                            class="inline-flex items-center gap-2 rounded-md bg-brand-action px-3 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40">
+                            <Icon data={IconData::LUCIDE_PLAY} width="16px" height="16px" />{"Run"}
                         </button>
-                    </div>
-                } else {
-                    <button type="button" onclick={on_generate.clone()} disabled={validation_error.is_some()} aria-label="Run learning simulator" title="Run learning simulator"
-                        class="inline-flex size-10 items-center justify-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent">
-                        <Icon data={IconData::LUCIDE_PLAY} width="19px" height="19px" />
-                    </button>
-                }
+                    }
+                </div>
             </div>
-            <div class="rounded-xl border border-line bg-raised p-4 text-sm" data-simulator-configuration-summary="">
-                <p class="font-medium">{format!("{} months ? {} vocabulary ? {} Hanzi ? {} radicals ? {} grammar", configuration.months, configuration.vocabulary_items, configuration.hanzi_items, configuration.radical_items, configuration.grammar_items)}</p>
-                <p class="mt-1 text-xs text-muted">{"Each run clears existing learning history, then records its replacement. Stopping keeps any partial replacement data."}</p>
-                <p id="simulator-validation" class="mt-2 text-xs text-muted" role="status">{validation_error.clone().unwrap_or_else(|| "Configuration is ready to run.".into())}</p>
-            </div>
-            <nav aria-label="Simulation workflow" class="flex flex-wrap gap-2 border-b border-line pb-3">
+            if let Some(error) = &validation_error {
+                <p id="simulator-validation" role="alert" class="text-sm text-muted">{error}</p>
+            }
+            <nav aria-label="Simulation workflow" class="flex flex-wrap gap-2 border-b border-line">
                 {for SimulatorTab::ALL.into_iter().map(|tab| {
                     let selected = *active_tab == tab;
                     let active_tab = active_tab.clone();
@@ -281,13 +284,12 @@ pub fn learning_simulator() -> Html {
                             aria-current={if selected { Some("page") } else { None }}
                             {onclick}
                             class={classes!(
-                                "inline-flex", "items-center", "gap-2", "rounded-lg", "border", "border-line",
+                                "inline-flex", "items-center", "border-b-2",
                                 "px-3", "py-2", "text-sm", "font-semibold",
                                 "focus-visible:outline-2", "focus-visible:outline-accent",
-                                if selected { "border-accent bg-raised text-ink" } else { "bg-surface text-muted hover:bg-raised hover:text-ink" },
+                                if selected { "border-accent text-ink" } else { "border-transparent text-muted hover:text-ink" },
                             )}
                         >
-                            <Icon data={tab.icon()} width="16px" height="16px" />
                             {tab.title()}
                         </button>
                     }
@@ -295,18 +297,18 @@ pub fn learning_simulator() -> Html {
             </nav>
             <fieldset disabled={running} class="space-y-3 disabled:opacity-50">
             if *active_tab == SimulatorTab::Targets {
-            <div class="grid gap-3 sm:grid-cols-2">
+            <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 <RangeField label="Months of history" icon={RangeFieldIcon::History} field_id="months" min={3} max={6} step={1} value={usize::from(configuration.months)} on_change={on_months} />
                 <RangeField label="Vocabulary identities" icon={RangeFieldIcon::Vocabulary} field_id="vocabulary" min={0} max={4000} step={25} value={configuration.vocabulary_items} on_change={on_vocabulary} />
                 <RangeField label="Hanzi identities" icon={RangeFieldIcon::Hanzi} field_id="hanzi" min={0} max={4000} step={25} value={configuration.hanzi_items} on_change={on_hanzi} />
                 <RangeField label="Radical identities" icon={RangeFieldIcon::Radical} field_id="radicals" min={0} max={214} step={1} value={configuration.radical_items} on_change={on_radicals} />
                 <RangeField label="Grammar identities" icon={RangeFieldIcon::Grammar} field_id="grammar" min={0} max={1000} step={5} value={configuration.grammar_items} on_change={on_grammar} />
-                <label class="block space-y-2 rounded-xl border border-line bg-raised p-3">
+                <label class="block space-y-1 p-2">
                     <span class="inline-flex items-center gap-2 text-sm font-medium text-ink"><Icon data={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="16px" height="16px" />{"Reproducibility seed"}</span>
-                    <input type="text" inputmode="numeric" value={(*seed_text).clone()} oninput={on_seed} aria-describedby="simulator-validation"
+                    <input type="text" inputmode="numeric" value={(*seed_text).clone()} oninput={on_seed} aria-describedby={validation_error.as_ref().map(|_| "simulator-validation")}
                         class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm tabular-nums text-ink" />
                 </label>
-                <label class="block space-y-2 rounded-xl border border-line bg-raised p-3"><span class="text-sm font-medium">{"History end date (UTC)"}</span><input type="date" aria-label="Simulation history end date" value={(*end_date).clone()} onchange={on_end_date} class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink" /><span class="block text-xs text-muted">{"The seed, end date and all settings reproduce the same generated scenario."}</span></label>
+                <label class="block space-y-1 p-2"><span class="text-sm font-medium">{"History end date (UTC)"}</span><input type="date" aria-label="Simulation history end date" value={(*end_date).clone()} onchange={on_end_date} class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink" /><span class="block text-xs text-muted">{"The seed, end date and all settings reproduce the same generated scenario."}</span></label>
             </div>
             }
             if *active_tab == SimulatorTab::Recognition {
@@ -349,17 +351,43 @@ pub fn learning_simulator() -> Html {
                     </section>
             }
             </fieldset>
-            if *active_tab == SimulatorTab::Results {
-                <ResultsPanel configuration={task.state.configuration.unwrap_or(specification.as_ref().map(|spec| spec.configuration).unwrap_or(*configuration))} task={task.state.clone()} />
-            } else if let Some(error) = &task.state.error {
-                <div role="alert" data-simulator-error="" class="flex items-start gap-3 rounded-xl border border-line bg-raised p-3 text-sm text-ink">
-                    <Icon data={IconData::LUCIDE_INFO} width="18px" height="18px" />
-                    <div class="min-w-0 space-y-1">
-                        <p class="font-semibold">{"Simulation failed"}</p>
-                        <p class="break-words text-muted">{error}</p>
-                    </div>
-                </div>
+            if task.state.phase != TaskPhase::Idle {
+                <button type="button" onclick={open_execution} data-simulator-status=""
+                    class="flex w-full items-center justify-between gap-3 border-t border-line py-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-accent">
+                    <span>
+                        {match task.state.phase {
+                            TaskPhase::Running => format!("{} · {}%", task.state.stage.label(), task.state.progress),
+                            TaskPhase::Stopping => "Stopping simulation".into(),
+                            TaskPhase::Failed => format!("Run failed · {}", task.state.stage.label()),
+                            TaskPhase::Stopped => "Run stopped".into(),
+                            TaskPhase::Complete => "Last run verified".into(),
+                            TaskPhase::Idle => String::new(),
+                        }}
+                    </span>
+                    <span class="shrink-0 text-muted">{"View execution →"}</span>
+                </button>
             }
+            {match *drawer {
+                SimulatorDrawer::Closed => Html::default(),
+                SimulatorDrawer::Execution => html! {
+                    <Drawer key="execution" title="Execution report" on_close={on_close.clone()}>
+                        <ExecutionReport configuration={run_configuration} task={task.state.clone()} />
+                        if running {
+                            <button type="button" onclick={on_stop} disabled={task.state.phase == TaskPhase::Stopping} class="mt-3 rounded-md border border-line px-3 py-2 text-sm">{"Stop simulation"}</button>
+                        }
+                    </Drawer>
+                },
+                SimulatorDrawer::History => html! {
+                    <Drawer key="history" title="Generated history" on_close={on_close.clone()}>
+                        <HistoryReport scenario={task.state.scenario.clone()} />
+                    </Drawer>
+                },
+                SimulatorDrawer::ConfirmRun => html! {
+                    <ConfirmationDialog title="Replace learning history?"
+                        description={format!("Generate {} months of history for {} vocabulary, {} Hanzi, {} radicals and {} grammar identities. Existing learning history will be erased after preflight and generation succeed. Stopping after replacement begins may leave partial data.", configuration.months, configuration.vocabulary_items, configuration.hanzi_items, configuration.radical_items, configuration.grammar_items)}
+                        confirm_label="Start simulation" on_confirm={on_generate} on_cancel={on_close} confirm_test_id={Some(AttrValue::from("simulator-run"))} />
+                },
+            }}
         </section>
     }
 }

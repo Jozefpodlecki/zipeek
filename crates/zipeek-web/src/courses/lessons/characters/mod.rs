@@ -81,7 +81,7 @@ pub fn characters_course_page() -> Html {
                     DatabaseStatus::Failed(message) => {
                         dispatch.dispatch(Action::LoadFailed {
                             key,
-                            message: message.clone(),
+                            message: message.to_string(),
                         });
                     }
                 }

@@ -20,6 +20,9 @@ use thiserror::Error;
 use wasm_bindgen::JsCast;
 use web_sys::{Document, HtmlElement, Navigator, Storage, Window};
 use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
+use zipeek_db::wasm::{
+    BrowserLockError, BrowserLockService, LockManager, PrivateStorage, PrivateStorageError,
+};
 
 use crate::appearance::ThemeManager;
 use crate::speech;
@@ -121,7 +124,11 @@ impl AppEnvironment {
             .map_err(|_| DocumentError::MissingBase)?
             .ok_or(DocumentError::MissingBase)?;
         let document_service = DocumentService::new(&base)?;
-        let opfs_store = OpfsStore::new(zipeek_db::wasm::PrivateStorage::new(&document));
+        let opfs_store = OpfsStore::new(if window.is_secure_context() {
+            PrivateStorage::new(navigator.storage())
+        } else {
+            Err(PrivateStorageError::Unavailable)
+        });
 
         let local_storage = window
             .local_storage()
@@ -156,6 +163,7 @@ impl AppEnvironment {
             performance_clock.clone(),
             mode,
             notifications.speech.clone(),
+            preferences.clone(),
         );
 
         let services = ServiceFactory::create(&window)
@@ -172,9 +180,14 @@ impl AppEnvironment {
             ));
         }
 
+        let word_set_locks = if window.is_secure_context() {
+            LockManager::from_navigator(&navigator).map(BrowserLockService::new)
+        } else {
+            Err(BrowserLockError::Unavailable)
+        };
         let word_sets = WordSetRepository::new(
             local_storage.clone(),
-            document.clone(),
+            word_set_locks,
             services.database(),
             preferences.clone(),
             notifications.clone(),

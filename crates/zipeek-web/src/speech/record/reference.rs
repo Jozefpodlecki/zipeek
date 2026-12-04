@@ -1,3 +1,4 @@
+use crate::speech::use_speech_service;
 use gloo::timers::callback::Timeout;
 use std::cell::Cell;
 use std::{cell::RefCell, rc::Rc};
@@ -7,7 +8,7 @@ use yew::prelude::*;
 use zipeek_browser::local_speech;
 
 use super::audio::AudioResources;
-use super::controller::{ReferenceStatus, ensure_local_speech};
+use super::controller::ReferenceStatus;
 use super::readings::{self, ReadingGlyph};
 use super::state::{RecordState, TargetMode};
 use crate::dictionary::use_word_query_service;
@@ -25,6 +26,7 @@ pub fn use_record_reference(
     audio: Rc<RefCell<AudioResources>>,
 ) -> RecordReference {
     let words = use_word_query_service();
+    let speech = use_speech_service();
     let reference_waveform = use_state(Vec::<f32>::new);
     let reference_status = use_state(|| ReferenceStatus::Idle);
     let reading_glyphs = use_state(Vec::<ReadingGlyph>::new);
@@ -93,10 +95,14 @@ pub fn use_record_reference(
                             }
                         });
                         spawn_local(async move {
-                            if ensure_local_speech().is_err() {
+                            if let Err(error) = speech.require_waveform().await {
+                                log::warn!("Reference speech unavailable: {error}");
                                 if pending.get() {
                                     reference_status.set(ReferenceStatus::Failed);
                                 }
+                                return;
+                            }
+                            if !pending.get() {
                                 return;
                             }
                             let result = local_speech::prepare_record_reference_audio(&text).await;

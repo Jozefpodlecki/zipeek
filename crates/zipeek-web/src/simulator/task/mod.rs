@@ -6,7 +6,7 @@ use crate::platform::service_hooks::use_database_service;
 use crate::shared::notifications::use_notification_bus;
 use std::rc::Rc;
 
-use error::SimulatorTaskError;
+use error::{SimulatorFailure, SimulatorTaskError};
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -23,7 +23,7 @@ mod report;
 mod state;
 use chrono::{DateTime, Utc};
 use state::TaskAction;
-pub use state::{RunMilestone, SimulatorTaskState, StoragePhase, TaskPhase};
+pub use state::{RunMilestone, SimulatorStage, SimulatorTaskState, StoragePhase, TaskPhase};
 
 #[derive(Clone, PartialEq)]
 pub struct SimulatorTaskContext {
@@ -37,7 +37,7 @@ pub struct SimulatorTaskContext {
 struct SimulatorTaskController(UseReducerHandle<SimulatorTaskState>);
 
 impl SimulatorTaskController {
-    fn publish(&self, progress: usize, stage: &'static str, detail: String) {
+    fn publish(&self, progress: usize, stage: SimulatorStage, detail: String) {
         self.0.dispatch(TaskAction::Progress {
             progress,
             stage,
@@ -69,7 +69,7 @@ impl SimulatorTaskController {
                 });
             }
             Err(error) => self.0.dispatch(TaskAction::Finish {
-                error: Some(error.to_string()),
+                error: Some(SimulatorFailure::new(error)),
                 cancelled,
             }),
         }
@@ -181,7 +181,7 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                                 </p>
                                 <output class="text-sm font-semibold tabular-nums text-ink">{format!("{}%", state.progress)}</output>
                             </div>
-                            <p class="mt-0.5 truncate text-xs text-muted">{state.stage}</p>
+                            <p class="mt-0.5 truncate text-xs text-muted">{state.stage.label()}</p>
                         </div>
                         <button type="button" onclick={onstop} disabled={state.phase == TaskPhase::Stopping}
                             aria-label="Stop learning simulator" title="Stop"

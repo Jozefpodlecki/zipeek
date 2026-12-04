@@ -10,11 +10,6 @@ pub fn use_speech_events(publish: Callback<Notification>) {
         let publish = publish.clone();
         let subscription = notifications.subscribe(move |notification| {
             let message = match notification {
-                SpeechNotification::BrowserFallback => Notification::new(
-                    NotificationKind::Warning,
-                    "Speech fallback",
-                    Some("Local pronunciation unavailable. Trying browser speech instead.".into()),
-                ),
                 SpeechNotification::Unavailable => Notification::new(
                     NotificationKind::Error,
                     "Pronunciation unavailable",

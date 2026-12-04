@@ -6,7 +6,7 @@ use crate::platform::database::hooks::use_database_status;
 use crate::platform::database::hooks::use_dictionary;
 use crate::platform::diagnostics::DatabaseDebugService;
 use crate::settings::use_preferences_service;
-use crate::shared::ui::Loader;
+use crate::shared::ui::{Loader, TechnicalDetails};
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -36,6 +36,9 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
         });
     }
     let dictionary = use_dictionary();
+    let word_queries = use_memo(dictionary.database().ok(), |database| {
+        database.clone().map(WordQueryService::new)
+    });
     let commands = use_database_commands();
     let on_retry = Callback::from(move |_| commands.retry());
     match status {
@@ -48,7 +51,10 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
             let database = dictionary
                 .database()
                 .expect("DatabaseStatus::Ready requires a populated database slot");
-            let word_queries = WordQueryService::new(database.clone());
+            let word_queries = word_queries
+                .as_ref()
+                .clone()
+                .expect("Ready dictionary has query service");
             let debug_queries = DatabaseDebugService::new(database);
             html! {
                 <ContextProvider<WordQueryService> context={word_queries}>
@@ -64,7 +70,7 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
                 </ContextProvider<WordQueryService>>
             }
         }
-        DatabaseStatus::Failed(message) => {
+        DatabaseStatus::Failed(failure) => {
             html! {
                 <section
                     data-database-state="failed"
@@ -93,19 +99,13 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
                             id="dictionary-error-title"
                             class="mt-3 text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl"
                         >
-                            {"We couldn't load your dictionary"}
+                            {failure.title()}
                         </h1>
                         <p
                             role="alert"
                             class="mx-auto mt-4 max-w-md text-base leading-relaxed text-muted"
                         >
-                            {"Zipeek couldn't initialize the vocabulary database. You can try connecting again."}
-                        </p>
-                        <p
-                            data-database-error-message=""
-                            class="mx-auto mt-3 max-w-md break-words text-sm text-muted"
-                        >
-                            {message}
+                            <span data-database-error-message="">{failure.message()}</span>
                         </p>
                         <button
                             type="button"
@@ -120,24 +120,8 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
                             />
                             {"Try again"}
                         </button>
-                        <div
-                            class="mt-8 rounded-xl border border-line bg-raised/50 px-5 py-4 text-left"
-                        >
-                            <div
-                                class="flex items-center gap-2 text-sm font-semibold text-ink"
-                            >
-                                <Icon
-                                    data={IconData::LUCIDE_INFO}
-                                    width="17px"
-                                    height="17px"
-                                />
-                                {"If the issue continues"}
-                            </div>
-                            <p
-                                class="mt-2 text-sm leading-relaxed text-muted"
-                            >
-                                {"Reload the page. If the dictionary still fails to open, check the browser console for technical details."}
-                            </p>
+                        <div class="mt-6">
+                            <TechnicalDetails code={failure.code()} details={failure.to_string()} />
                         </div>
                     </div>
                 </section>

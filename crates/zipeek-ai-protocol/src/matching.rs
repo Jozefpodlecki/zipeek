@@ -65,6 +65,8 @@ pub fn parse_generated_matching(raw: &str, count: usize) -> Result<Vec<QuizWord>
             hanzi: candidate.hanzi,
             pinyin: candidate.pinyin,
             meaning: candidate.meaning,
+            sense_id: None,
+            parts_of_speech: Vec::new(),
         })
         .collect::<Vec<_>>();
     validate_matching_words(&words)?;

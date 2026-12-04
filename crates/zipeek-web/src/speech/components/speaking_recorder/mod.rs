@@ -1,4 +1,5 @@
 use crate::platform::browser::use_browser_window;
+use crate::speech::{SpeechOperation, use_speech_service};
 use wasm_bindgen_futures::spawn_local;
 
 mod bindings;
@@ -204,15 +205,14 @@ pub fn speaking_recorder() -> Html {
             recorder.dispatch(RecorderAction::Discarded);
         })
     };
+    let speech = use_speech_service();
     let on_transcribe = {
+        let speech = speech.clone();
         let url = recorder.audio_url.clone();
         let transcription = transcription.clone();
         let transcription_epoch = transcription_epoch.clone();
         Callback::from(move |_: MouseEvent| {
-            if matches!(&*transcription, TranscriptionState::Running)
-                || url.is_empty()
-                || !local_speech::enabled()
-            {
+            if matches!(&*transcription, TranscriptionState::Running) || url.is_empty() {
                 return;
             }
             *transcription_epoch.borrow_mut() += 1;
@@ -221,7 +221,17 @@ pub fn speaking_recorder() -> Html {
             let transcription = transcription.clone();
             let url = url.clone();
             transcription.set(TranscriptionState::Running);
+            let speech = speech.clone();
             spawn_local(async move {
+                if let Err(error) = speech.stt_provider(SpeechOperation::RecordedAudio).await {
+                    if *transcription_epoch.borrow() == revision {
+                        transcription.set(TranscriptionState::Finished(Err(error.to_string())));
+                    }
+                    return;
+                }
+                if *transcription_epoch.borrow() != revision {
+                    return;
+                }
                 let result = local_speech::transcribe_recording(&url)
                     .await
                     .map(|value| JsValue::from_str(&value))
@@ -272,7 +282,7 @@ pub fn speaking_recorder() -> Html {
                 />
                 if ready {
                     <RecorderPlayback audio_url={recorder.audio_url.clone()} />
-                    if local_speech::enabled() {
+                    if local_speech::allowed() {
                         <button type="button" onclick={on_transcribe} disabled={matches!(&*transcription, TranscriptionState::Running)}
                             title="Transcribe locally" aria-label="Transcribe locally" class="inline-flex size-11 items-center justify-center rounded-lg border border-line disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent">
                             <Icon data={if matches!(&*transcription, TranscriptionState::Running) { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_FILE_TEXT }} width="20" height="20" class={if matches!(&*transcription, TranscriptionState::Running) {"animate-spin motion-reduce:animate-none"} else {""}} />

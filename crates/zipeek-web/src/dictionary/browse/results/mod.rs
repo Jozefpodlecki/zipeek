@@ -1,14 +1,12 @@
+pub use word_card::BrowseWordRelations;
 mod fade;
 mod pagination;
 mod status;
 use fade::BrowseFade;
 mod word_card;
-pub(super) use word_card::meaning_panel::BrowseMeaningPanel;
-pub(super) use word_card::relations::BrowseWordRelations;
 
 use crate::dictionary::hooks::use_browse;
 use crate::word_sets::use_word_sets;
-use web_sys::HtmlElement;
 use yew::prelude::*;
 
 use crate::dictionary::state::PAGE_SIZE;
@@ -26,24 +24,6 @@ use self::{
 pub fn browse_results() -> Html {
     let state = use_browse();
     let sets = use_word_sets();
-    let viewport = use_node_ref();
-    {
-        let viewport = viewport.clone();
-        let scroll_top = state.snapshot().scroll_top;
-        use_effect_with(state.snapshot().visible_generation, move |_| {
-            if let Some(element) = viewport.cast::<HtmlElement>() {
-                element.set_scroll_top(scroll_top);
-            }
-        });
-    }
-    let on_scroll = {
-        let state = state.clone();
-        Callback::from(move |event: Event| {
-            let element = event.target_unchecked_into::<HtmlElement>();
-            state.set_scroll_top(element.scroll_top());
-        })
-    };
-
     let previous = {
         let state = state.clone();
         Callback::from(move |_| state.previous_page())
@@ -54,7 +34,7 @@ pub fn browse_results() -> Html {
     };
     let retry = {
         let state = state.clone();
-        Callback::from(move |_| state.submit_search(SearchMode::CurrentPage))
+        Callback::from(move |_| state.retry())
     };
     let on_toggle = {
         let sets = sets.clone();
@@ -71,21 +51,19 @@ pub fn browse_results() -> Html {
         Callback::from(move |_| state.last_page())
     };
     let pending = matches!(&state.snapshot().status, SearchState::Loading)
-        || (state.snapshot().blocked.is_none()
+        || (matches!(&state.snapshot().status, SearchState::Ready)
+            && state.snapshot().blocked.is_none()
             && state.snapshot().request.saved_word_ids.is_none()
             && state.snapshot().request.word_set.is_none()
             && state.snapshot().search_request(SearchMode::CurrentPage)
                 != state.snapshot().request);
     let status_component = match &state.snapshot().status {
-        SearchState::Loading if state.snapshot().visible_generation.is_none() => Html::default(),
-        SearchState::Failed(message) => html! {
-            <BrowseError
-                message={message.clone()}
-                on_retry={retry}
-                can_retry={state.snapshot().blocked.is_none()}
-                show_regeneration_tip={state.snapshot().blocked.is_none()}
-            />
+        SearchState::Loading if state.snapshot().visible_words.is_empty() => html! {
+            <p class="flex min-h-40 items-center justify-center text-sm text-muted" role="status">
+                {"Loading dictionary results…"}
+            </p>
         },
+        SearchState::Failed(_) if state.snapshot().visible_words.is_empty() => Html::default(),
         _ if state.snapshot().visible_words.is_empty() => html! { <BrowseEmpty /> },
         _ => {
             let words = &state.snapshot().visible_words;
@@ -101,11 +79,11 @@ pub fn browse_results() -> Html {
                     >
                         {for words.iter().take(PAGE_SIZE as usize).map(|word| {
                             let included = selected_set.map(|set| {
-                                set.word_ids.binary_search(&word.id.as_i32()).is_ok()
+                                set.word_ids.binary_search(&word.word.id.as_i32()).is_ok()
                             });
                             html! {
                                 <BrowseWordCard
-                                    key={word.id.as_i32().to_string()}
+                                    key={word.word.id.as_i32().to_string()}
                                     word={word.clone()}
                                     included={included}
                                     on_toggle={on_toggle.clone()}
@@ -119,6 +97,13 @@ pub fn browse_results() -> Html {
         }
     };
 
+    let failure = match &state.snapshot().status {
+        SearchState::Failed(failure) => Some(failure.clone()),
+        _ => None,
+    };
+    let show_viewport = failure.is_none() || !state.snapshot().visible_words.is_empty();
+    let show_pagination = failure.is_none() && state.snapshot().total > 0;
+
     html! {
         <section
             data-component="browse-results"
@@ -126,15 +111,39 @@ pub fn browse_results() -> Html {
             aria-busy={pending.to_string()}
             data-browse-loading={pending.then_some("")}
         >
-            <div class="relative h-[min(40rem,62dvh)] rounded-xl border border-line bg-surface">
-                <div ref={viewport} onscroll={on_scroll} class="h-full overflow-y-auto">
-                <BrowseFade generation={state.snapshot().visible_generation.map_or(0, |value| value.wrapping_add(1))}>
-                    {status_component}
-                </BrowseFade>
+            if let Some(failure) = failure {
+                <div class="rounded-xl border border-line bg-surface">
+                    <BrowseError {failure} on_retry={retry} />
                 </div>
-                if pending { <BrowseLoading /> }
-            </div>
-            <BrowsePagination offset={state.snapshot().visible_offset} total={state.snapshot().total} disabled={pending || !matches!(&state.snapshot().status, SearchState::Ready)} on_first={first} on_last={last} on_previous={previous} on_next={next} />
+                if show_viewport {
+                    <p class="text-sm text-muted" role="status">
+                        {"Showing previous results. The latest search failed."}
+                    </p>
+                }
+            }
+            if show_viewport {
+                <div class="relative rounded-xl border border-line bg-surface">
+                    <div>
+                        <BrowseFade generation={state.snapshot().visible_generation.map_or(0, |value| value.wrapping_add(1))}>
+                            {status_component}
+                        </BrowseFade>
+                    </div>
+                    if pending {
+                        <BrowseLoading />
+                    }
+                </div>
+            }
+            if show_pagination {
+                <BrowsePagination
+                    offset={state.snapshot().visible_offset}
+                    total={state.snapshot().total}
+                    disabled={pending}
+                    on_first={first}
+                    on_last={last}
+                    on_previous={previous}
+                    on_next={next}
+                />
+            }
         </section>
     }
 }

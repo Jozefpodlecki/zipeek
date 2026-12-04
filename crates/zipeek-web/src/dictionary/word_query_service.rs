@@ -1,8 +1,13 @@
+use super::filter_catalogue::FilterCatalogue;
 use crate::dictionary::{
-    BrowsePage, BrowseRelation, BrowseSearch, DictionaryMeaning, DictionaryRepository,
-    TextReadingCandidates, VerifiedVocabulary,
+    BrowsePage, BrowseRelation, BrowseSearch, DictionaryEntryDetail, DictionaryMeaning,
+    DictionaryRepository, TextReadingCandidates, VerifiedVocabulary,
 };
-use std::{collections::BTreeSet, rc::Rc};
+use futures::{
+    FutureExt,
+    future::{LocalBoxFuture, Shared},
+};
+use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
 
 use zipeek_ai_protocol::sentence_analysis::VocabularyObservation;
 use zipeek_core::{HskLevel, Word, WordId, WordIdError};
@@ -18,7 +23,12 @@ pub enum WordLookupError {
 }
 
 #[derive(Clone)]
-pub struct WordQueryService(Rc<Database>);
+pub struct WordQueryService {
+    database: Rc<Database>,
+    catalogue: Rc<RefCell<Option<CatalogueRequest>>>,
+}
+
+type CatalogueRequest = Shared<LocalBoxFuture<'static, Result<Rc<FilterCatalogue>, Rc<DbError>>>>;
 
 #[derive(Clone, PartialEq)]
 pub struct RecognitionHit {
@@ -35,7 +45,7 @@ pub struct DictionaryMatch {
 
 impl WordQueryService {
     fn repository(&self) -> DictionaryRepository<'_> {
-        DictionaryRepository::new(&self.0)
+        DictionaryRepository::new(&self.database)
     }
 
     pub async fn resolve_recognition_hits(
@@ -69,7 +79,39 @@ impl WordQueryService {
     }
 
     pub fn new(database: Database) -> Self {
-        Self(Rc::new(database))
+        Self {
+            database: Rc::new(database),
+            catalogue: Rc::default(),
+        }
+    }
+
+    pub async fn filter_catalogue(&self, retry: bool) -> Result<Rc<FilterCatalogue>, Rc<DbError>> {
+        let request = {
+            let mut cached = self.catalogue.borrow_mut();
+            if retry
+                && cached
+                    .as_ref()
+                    .and_then(|request| request.peek())
+                    .is_some_and(Result::is_err)
+            {
+                *cached = None;
+            }
+            cached
+                .get_or_insert_with(|| {
+                    let database = self.database.clone();
+                    async move {
+                        DictionaryRepository::new(&database)
+                            .browse_filter_metadata()
+                            .await
+                            .map(|items| Rc::new(FilterCatalogue::from_metadata(&items)))
+                            .map_err(Rc::new)
+                    }
+                    .boxed_local()
+                    .shared()
+                })
+                .clone()
+        };
+        request.await
     }
 
     pub async fn browse_search(&self, query: &BrowseSearch) -> Result<BrowsePage, DbError> {
@@ -89,6 +131,10 @@ impl WordQueryService {
 
     pub async fn by_simplified(&self, spellings: &[&str]) -> Result<Vec<Word>, DbError> {
         self.repository().words_by_simplified(spellings).await
+    }
+
+    pub async fn entry_detail(&self, id: WordId) -> Result<Option<DictionaryEntryDetail>, DbError> {
+        self.repository().entry_detail(id).await
     }
 
     pub async fn meanings(&self, id: WordId) -> Result<Vec<DictionaryMeaning>, DbError> {
@@ -161,6 +207,6 @@ impl WordQueryService {
 
 impl PartialEq for WordQueryService {
     fn eq(&self, other: &Self) -> bool {
-        self.0 == other.0
+        self.database == other.database
     }
 }

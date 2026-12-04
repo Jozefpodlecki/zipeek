@@ -257,7 +257,11 @@ pub async fn verify(
                 }
                 *counts.entry(entity).or_default() += 1;
             }
-            controller.publish(96, "Verifying", format!("Checking {entity:?}"));
+            controller.publish(
+                96,
+                super::SimulatorStage::Verifying,
+                format!("Checking {entity:?}"),
+            );
             yield_to_browser().await;
         }
         let expected = if entity == AuditEntity::Events {

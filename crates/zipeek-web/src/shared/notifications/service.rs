@@ -54,7 +54,6 @@ impl fmt::Debug for Notifications {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SpeechNotification {
-    BrowserFallback,
     Unavailable,
 }
 

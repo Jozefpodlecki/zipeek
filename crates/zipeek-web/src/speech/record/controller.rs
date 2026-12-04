@@ -1,4 +1,5 @@
 use super::reference::use_record_reference;
+use crate::speech::{SpeechOperation, use_speech_service};
 use web_sys::console::error_1;
 
 use gloo::timers::callback::Interval;
@@ -32,16 +33,6 @@ fn public_error(error: JsValue) -> String {
     }
 }
 
-pub fn ensure_local_speech() -> Result<(), String> {
-    if !local_speech::allowed() {
-        return Err("Local speech requires the localhost:1420 development app.".into());
-    }
-    if !local_speech::enabled() && local_speech::select(true).is_err() {
-        return Err("Could not enable local speech.".into());
-    }
-    Ok(())
-}
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ReferenceStatus {
     Idle,
@@ -73,6 +64,7 @@ pub struct RecordController {
 
 #[hook]
 pub fn use_record_controller() -> RecordController {
+    let speech = use_speech_service();
     let words = use_word_query_service();
     let state = use_reducer(RecordState::default);
     let microphone_waveform = use_state(Vec::<f32>::new);
@@ -243,6 +235,7 @@ pub fn use_record_controller() -> RecordController {
         Callback::from(move |_: MouseEvent| retry_epoch.set((*retry_epoch).wrapping_add(1)))
     };
     let on_record = {
+        let speech = speech.clone();
         let state = state.clone();
         let generation = generation.clone();
         let audio = audio.clone();
@@ -254,10 +247,6 @@ pub fn use_record_controller() -> RecordController {
                 return;
             }
             if state.stage != RecordingStage::Idle {
-                return;
-            }
-            if let Err(message) = ensure_local_speech() {
-                state.dispatch(RecordAction::Error(message));
                 return;
             }
             *generation.borrow_mut() += 1;
@@ -272,7 +261,17 @@ pub fn use_record_controller() -> RecordController {
                 TargetMode::Hsk => AutoStopMode::HskWord,
                 TargetMode::Sentence | TargetMode::Live => AutoStopMode::CustomSentence,
             };
+            let speech = speech.clone();
             spawn_local(async move {
+                if let Err(error) = speech.stt_provider(SpeechOperation::RecordedAudio).await {
+                    if *generation.borrow() == request {
+                        state.dispatch(RecordAction::Error(error.to_string()));
+                    }
+                    return;
+                }
+                if *generation.borrow() != request {
+                    return;
+                }
                 let result = local_speech::transcribe_microphone_with_auto_stop(auto_mode).await;
                 if *generation.borrow() != request {
                     return;
@@ -311,10 +310,6 @@ pub fn use_record_controller() -> RecordController {
             let Some(wav) = wav else {
                 return;
             };
-            if let Err(message) = ensure_local_speech() {
-                state.dispatch(RecordAction::Error(message));
-                return;
-            }
             state.dispatch(RecordAction::BeginPlayback(Playback::Recording));
             *generation.borrow_mut() += 1;
             let request = *generation.borrow();

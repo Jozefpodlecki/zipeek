@@ -1,7 +1,7 @@
 use std::future::Future;
 
 use thiserror::Error;
-use web_sys::{Document, Storage};
+use web_sys::Storage;
 use zipeek_db::word_sets::{ReplaceWordSets, validate};
 use zipeek_services::database::DatabaseService;
 
@@ -29,7 +29,7 @@ pub enum WordSetError {
 #[derive(Clone, Debug, PartialEq)]
 pub struct WordSetRepository {
     storage: Storage,
-    document: Document,
+    locks: Result<BrowserLockService, BrowserLockError>,
     database: DatabaseService,
     preferences: PreferencesService,
     notifications: AppNotifications,
@@ -38,14 +38,14 @@ pub struct WordSetRepository {
 impl WordSetRepository {
     pub fn new(
         storage: Storage,
-        document: Document,
+        locks: Result<BrowserLockService, BrowserLockError>,
         database: DatabaseService,
         preferences: PreferencesService,
         notifications: AppNotifications,
     ) -> Self {
         Self {
             storage,
-            document,
+            locks,
             database,
             preferences,
             notifications,
@@ -158,7 +158,7 @@ impl WordSetRepository {
         F: FnOnce() -> Fut + 'static,
         Fut: Future<Output = Result<T, String>> + 'static,
     {
-        let locks = BrowserLockService::new(&self.document).map_err(|error| error.to_string())?;
+        let locks = self.locks.as_ref().map_err(|error| error.to_string())?;
         locks
             .exclusive(LOCK_NAME, move || async move {
                 task().await.map_err(WordSetError::Storage)

@@ -117,6 +117,12 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
         Some("true")
     );
     driver.query_single("[data-matching-selection]").await?;
+    zipeek_e2e::e2e_ensure!(
+        first_column[0]
+            .attr("class")
+            .await?
+            .is_some_and(|classes| classes.contains("matching-tile--selected"))
+    );
     ctx.checkpoint("matching-selected-tile").await?;
     let mut expected_mistakes = 0_u32;
     let mut successful_pair = false;

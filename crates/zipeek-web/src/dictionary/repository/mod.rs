@@ -1,5 +1,8 @@
 use zipeek_db::dictionary::SENSE_TEXT;
+mod detail;
+mod detail_sql;
 mod meanings;
+pub use detail::{DictionaryEntryDetail, DictionaryRelation, RelationDirection, SenseItemKind};
 mod search;
 mod sentence_enrichment;
 use serde::Deserialize;
@@ -293,7 +296,10 @@ impl<'a> DictionaryRepository<'a> {
     }
 }
 
-pub use search::{BrowseField, BrowsePage, BrowseSearch};
+pub use search::{
+    BrowseEntryType, BrowseField, BrowseFilterKind, BrowseFilterMetadata, BrowsePage, BrowseSearch,
+    DictionaryEntrySummary,
+};
 
 pub use meanings::DictionaryMeaning;
 

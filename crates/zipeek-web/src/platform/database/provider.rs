@@ -102,7 +102,7 @@ pub fn database_provider(props: &DatabaseProviderProps) -> Html {
                     }
                     Err(error) => {
                         log::error!("{error}");
-                        dispatch.dispatch(DatabaseAction::Failed(request, error.to_string()));
+                        dispatch.dispatch(DatabaseAction::Failed(request, error.into()));
                     }
                 }
             });

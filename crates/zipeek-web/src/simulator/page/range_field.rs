@@ -74,8 +74,8 @@ pub fn range_field(props: &RangeFieldProps) -> Html {
 
     html! {
         <div data-simulator-range={props.field_id.clone()} class={classes!(
-            "rounded-xl", "border", "border-line", "bg-raised", "transition-colors",
-            if props.compact { "px-3 py-3" } else { "px-4 py-3.5" },
+            "border-b", "border-line",
+            if props.compact { "p-1.5" } else { "p-2" },
         )}>
             <div class="flex items-center justify-between gap-3">
                 <label for={slider_id.clone()} class="inline-flex min-w-0 items-center gap-2 text-sm font-medium text-ink">
@@ -87,7 +87,7 @@ pub fn range_field(props: &RangeFieldProps) -> Html {
                     onchange={on_number_change} aria-label={format!("{} exact value", props.label)}
                     class="w-20 shrink-0 rounded-lg border border-line bg-surface px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-accent" />
             </div>
-            <div class="relative mt-3 flex h-5 items-center">
+            <div class="relative mt-1 flex h-5 items-center">
                 <div class="pointer-events-none absolute inset-x-0 h-1.5 overflow-hidden rounded-full bg-surface">
                     <div class="h-full rounded-full bg-accent transition-[width] duration-100"
                         style={format!("width: {fill:.2}%")} />

@@ -1,89 +1,34 @@
-use js_sys::encode_uri_component;
-use std::cell::Cell;
-use std::rc::Rc;
-use wasm_bindgen_futures::spawn_local;
-
-use crate::dictionary::BrowseRelation;
-use crate::dictionary::hooks::use_browse;
-use crate::dictionary::use_word_query_service;
+use crate::app::Route;
+use crate::dictionary::{DictionaryRelation, RelationDirection};
 use yew::prelude::*;
-use zipeek_core::WordId;
-
-#[function_component(BrowseWordRelations)]
-pub fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
-    let word_queries = use_word_query_service();
-    let browse = use_browse();
-    let result = use_state(|| None::<(WordId, Result<Vec<BrowseRelation>, String>)>);
-    {
-        let word_queries = word_queries.clone();
-        let result = result.clone();
-        let word_id = props.word_id;
-        use_effect_with(word_id, move |word_id| {
-            let word_id = *word_id;
-            let active = Rc::new(Cell::new(true));
-            let pending = active.clone();
-            result.set(None);
-            spawn_local(async move {
-                let fetched = word_queries
-                    .relations(word_id)
-                    .await
-                    .map_err(|error| error.to_string());
-                if pending.get() {
-                    result.set(Some((word_id, fetched)));
-                }
-            });
-            move || active.set(false)
-        });
-    }
-    let current = result
-        .as_ref()
-        .filter(|(id, _)| *id == props.word_id)
-        .map(|(_, value)| value);
-    match current {
-        Some(Ok(relations)) if !relations.is_empty() => html! {
-            <div
-                data-browse-relations=""
-                class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted"
-            >
-                {for relations.iter().map(|relation| {
-                    let link = format!("#/browse?query={}", encode_uri_component(&relation.target_simplified));
-                    let browse = browse.clone();
-                    let target = relation.target_simplified.clone();
-                    let on_reference = Callback::from(move |_| {
-                        browse.open_reference(target.clone());
-                    });
-                    html! {
-                        <span
-                            class="inline-flex items-center gap-1"
-                            title={relation.source_annotation.clone()}
-                        >
-                            {relation.relation_type.label()}
-                            <a
-                                class="font-medium text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
-                                lang="zh-Hans"
-                                href={link}
-                                onclick={on_reference}
-                            >
-                                {&relation.target_simplified}
-                            </a>
-                        </span>
-                    }
-                })}
-            </div>
-        },
-        Some(Err(_)) => {
-            html! { <span
-                role="status"
-                class="text-xs text-muted"
-            >
-                {"References unavailable"}
-            </span> }
-        }
-        _ => Html::default(),
-    }
-}
+use yew_router::prelude::Link;
 
 #[derive(Properties, PartialEq)]
 pub struct BrowseWordRelationsProps {
-    pub word_id: WordId,
+    pub relations: Vec<DictionaryRelation>,
+}
+
+#[function_component(BrowseWordRelations)]
+pub fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
+    if props.relations.is_empty() {
+        return Html::default();
+    }
+    html! {
+        <section data-dictionary-relations="" class="space-y-1 text-sm">
+            <h3 class="font-semibold">{"Related entries"}</h3>
+            {for props.relations.iter().map(|relation| {
+                let direction = match relation.direction {
+                    RelationDirection::Outgoing => "\u{2192}",
+                    RelationDirection::Incoming => "\u{2190}",
+                };
+                html! {
+                    <p data-relation-direction={match relation.direction { RelationDirection::Outgoing => "outgoing", RelationDirection::Incoming => "incoming" }}>
+                        <span class="text-muted">{format!("{} {direction} ", relation.relation_type.label())}</span>
+                        <Link<Route> to={Route::BrowseEntry { id: relation.target_entry_id }} classes="text-accent underline">{&relation.target_simplified}</Link<Route>>
+                        if let Some(order) = relation.target_sense_order { <span class="text-muted">{format!(" (sense {order})")}</span> }
+                    </p>
+                }
+            })}
+        </section>
+    }
 }

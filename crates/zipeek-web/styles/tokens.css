@@ -278,3 +278,16 @@
         animation: none;
     }
 }
+
+
+@media (prefers-reduced-motion: no-preference) {
+    .matching-tile--selected {
+        animation: matching-select 280ms cubic-bezier(.2, .8, .3, 1);
+    }
+
+    @keyframes matching-select {
+        0% { transform: scale(.97); }
+        55% { transform: scale(1.025); }
+        100% { transform: scale(1); }
+    }
+}

@@ -1,6 +1,6 @@
 use serde::Deserialize;
 use serde_json::json;
-use zipeek_core::Word;
+use zipeek_core::WordId;
 
 use crate::courses::CourseRadical;
 use zipeek_db::dictionary::MeaningSelection;
@@ -12,6 +12,40 @@ use super::SimulatorRepository;
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct SimulatorCharacter {
     pub character: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SimulatorVocabulary {
+    pub id: WordId,
+    pub headword: String,
+}
+
+#[derive(Deserialize)]
+struct VocabularyRow {
+    id: u32,
+    simplified: String,
+}
+
+impl TryFrom<VocabularyRow> for SimulatorVocabulary {
+    type Error = DbError;
+
+    fn try_from(row: VocabularyRow) -> Result<Self, DbError> {
+        use crate::platform::database::queries::WordRowError;
+        let id = WordId::try_from(i64::from(row.id)).map_err(|source| DbError::InvalidRow {
+            id: row.id,
+            source: source.into(),
+        })?;
+        if row.simplified.trim().is_empty() {
+            return Err(DbError::InvalidRow {
+                id: row.id,
+                source: WordRowError::BlankHeadword,
+            });
+        }
+        Ok(Self {
+            id,
+            headword: row.simplified,
+        })
+    }
 }
 
 impl SimulatorRepository {
@@ -28,12 +62,29 @@ LIMIT ?
             )
             .await
     }
-    pub async fn simulator_vocabulary(&self, limit: usize) -> Result<Vec<Word>, DbError> {
+    pub async fn simulator_vocabulary(
+        &self,
+        limit: usize,
+    ) -> Result<Vec<SimulatorVocabulary>, DbError> {
         let meaning = MeaningSelection::First.expression();
-        self.0.words_with_meaning(
-            &format!("SELECT w.* FROM lexical_entries AS w WHERE {meaning} IS NOT NULL ORDER BY w.id LIMIT ?"),
-            vec![json!(limit)], MeaningSelection::First,
-        ).await
+        let rows: Vec<VocabularyRow> = self
+            .0
+            .query(
+                &format!(
+                    r#"
+                SELECT w.id, w.simplified
+                FROM lexical_entries AS w
+                WHERE {meaning} IS NOT NULL
+                ORDER BY w.id
+                LIMIT ?
+            "#
+                ),
+                vec![json!(limit)],
+            )
+            .await?;
+        rows.into_iter()
+            .map(SimulatorVocabulary::try_from)
+            .collect()
     }
 
     pub async fn simulator_characters(

@@ -1,20 +1,22 @@
 use js_sys::decode_uri_component;
 
-use std::rc::Rc;
+use crate::dictionary::DictionaryEntrySummary;
+use std::{collections::BTreeSet, rc::Rc};
 use yew::Reducible;
-use zipeek_core::{HskLevel, HskSystem, Word};
+use zipeek_core::HskLevel;
 
-use crate::dictionary::BrowseField;
 use crate::dictionary::BrowsePage;
 use crate::dictionary::BrowseSearch;
+use crate::dictionary::browse_failure::BrowseFailure;
+use crate::dictionary::{BrowseEntryType, BrowseField};
 
-pub const PAGE_SIZE: u32 = 10;
+pub const PAGE_SIZE: u32 = 5;
 
 #[derive(Clone, PartialEq)]
 pub enum SearchState {
     Loading,
     Ready,
-    Failed(String),
+    Failed(BrowseFailure),
 }
 
 #[derive(Clone, PartialEq)]
@@ -23,26 +25,102 @@ pub struct BrowseState {
     pub offset: u32,
     pub visible_offset: u32,
     pub visible_generation: Option<u64>,
-    pub scroll_top: i32,
-    pub visible_words: Vec<Word>,
+    pub visible_words: Vec<DictionaryEntrySummary>,
     pub total: u32,
     pub status: SearchState,
     pub blocked: Option<String>,
     pub generation: u64,
     pub query_text: String,
-    pub field: String,
-    pub hsk: String,
-    pub pos: String,
-    pub category: String,
+    pub filters: BrowseFilters,
     pub word_set: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BrowseFilter {
+    Field(BrowseField),
+    EntryType(BrowseEntryType),
+    ExpressionSubtype(String),
+    Hsk(HskLevel),
+    PartOfSpeech(String),
+    Category(String),
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BrowseFilters {
+    pub field: BrowseField,
+    pub entry_type: BrowseEntryType,
+    pub expression_subtype: Option<String>,
+    pub hsk: Option<HskLevel>,
+    pub part_of_speech: BTreeSet<String>,
+    pub categories: BTreeSet<String>,
+}
+
+impl BrowseFilters {
+    pub fn selected(&self) -> Vec<BrowseFilter> {
+        let mut selected = Vec::new();
+        if self.field != BrowseField::All {
+            selected.push(BrowseFilter::Field(self.field));
+        }
+        if self.entry_type != BrowseEntryType::All {
+            selected.push(BrowseFilter::EntryType(self.entry_type));
+        }
+        if let Some(value) = &self.expression_subtype {
+            selected.push(BrowseFilter::ExpressionSubtype(value.clone()));
+        }
+        if let Some(level) = self.hsk {
+            selected.push(BrowseFilter::Hsk(level));
+        }
+        selected.extend(
+            self.part_of_speech
+                .iter()
+                .cloned()
+                .map(BrowseFilter::PartOfSpeech),
+        );
+        selected.extend(self.categories.iter().cloned().map(BrowseFilter::Category));
+        selected
+    }
+
+    fn add(&mut self, filter: BrowseFilter) {
+        match filter {
+            BrowseFilter::Field(value) => self.field = value,
+            BrowseFilter::EntryType(value) => {
+                self.entry_type = value;
+                self.expression_subtype = None;
+            }
+            BrowseFilter::ExpressionSubtype(value) => {
+                self.entry_type = BrowseEntryType::All;
+                self.expression_subtype = Some(value);
+            }
+            BrowseFilter::Hsk(value) => self.hsk = Some(value),
+            BrowseFilter::PartOfSpeech(value) => {
+                self.part_of_speech.insert(value);
+            }
+            BrowseFilter::Category(value) => {
+                self.categories.insert(value);
+            }
+        }
+    }
+
+    fn remove(&mut self, filter: BrowseFilter) {
+        match filter {
+            BrowseFilter::Field(_) => self.field = BrowseField::All,
+            BrowseFilter::EntryType(_) => self.entry_type = BrowseEntryType::All,
+            BrowseFilter::ExpressionSubtype(_) => self.expression_subtype = None,
+            BrowseFilter::Hsk(_) => self.hsk = None,
+            BrowseFilter::PartOfSpeech(value) => {
+                self.part_of_speech.remove(&value);
+            }
+            BrowseFilter::Category(value) => {
+                self.categories.remove(&value);
+            }
+        }
+    }
 }
 
 pub enum BrowseInput {
     QueryText(String),
-    Field(String),
-    Hsk(String),
-    PartOfSpeech(String),
-    Category(String),
+    AddFilter(BrowseFilter),
+    RemoveFilter(BrowseFilter),
     WordSet(String),
 }
 
@@ -58,14 +136,14 @@ pub enum BrowseAction {
     Input(BrowseInput),
     Search(BrowseSearch),
     ClearFilters,
-    Scroll(i32),
     First,
     Last,
     Previous,
     Next,
     SetChanged(Vec<i32>),
     Invalidate(String),
-    Completed(u64, Result<BrowsePage, String>),
+    Completed(u64, Result<BrowsePage, BrowseFailure>),
+    Retry,
 }
 
 pub fn initial_dictionary_query(hash: &str) -> String {
@@ -98,18 +176,12 @@ impl BrowseState {
     pub fn search_request(&self, mode: SearchMode) -> BrowseSearch {
         BrowseSearch {
             text: self.query_text.clone(),
-            field: selected_field(&self.field),
-            hsk: selected_hsk(&self.hsk),
-            part_of_speech: if self.pos.is_empty() {
-                vec![]
-            } else {
-                vec![self.pos.clone()]
-            },
-            categories: if self.category.is_empty() {
-                vec![]
-            } else {
-                vec![self.category.clone()]
-            },
+            field: self.filters.field,
+            entry_type: self.filters.entry_type,
+            expression_subtype: self.filters.expression_subtype.clone(),
+            hsk: self.filters.hsk,
+            part_of_speech: self.filters.part_of_speech.iter().cloned().collect(),
+            categories: self.filters.categories.iter().cloned().collect(),
             word_set: None,
             saved_word_ids: None,
             offset: match mode {
@@ -118,23 +190,6 @@ impl BrowseState {
             },
             limit: PAGE_SIZE,
         }
-    }
-}
-
-pub fn selected_hsk(value: &str) -> Option<HskLevel> {
-    let (system, number) = value.split_once(':')?;
-    let system = HskSystem::from_code(system)?;
-    let number = number.parse::<i32>().ok()?;
-    HskLevel::try_from((system, number)).ok()
-}
-
-fn selected_field(value: &str) -> BrowseField {
-    match value {
-        "hanzi" => BrowseField::Hanzi,
-        "pinyin" => BrowseField::Pinyin,
-        "english" => BrowseField::English,
-        "english_fts" => BrowseField::EnglishFts,
-        _ => BrowseField::All,
     }
 }
 
@@ -148,17 +203,13 @@ impl Default for BrowseState {
             offset: 0,
             visible_offset: 0,
             visible_generation: None,
-            scroll_top: 0,
             visible_words: Vec::new(),
             total: 0,
             status: SearchState::Loading,
             blocked: None,
             generation: 0,
             query_text: String::new(),
-            field: "all".to_owned(),
-            hsk: String::new(),
-            pos: String::new(),
-            category: String::new(),
+            filters: BrowseFilters::default(),
             word_set: String::new(),
         }
     }
@@ -172,10 +223,8 @@ impl Reducible for BrowseState {
         match action {
             BrowseAction::Input(input) => match input {
                 BrowseInput::QueryText(value) => next.query_text = value,
-                BrowseInput::Field(value) => next.field = value,
-                BrowseInput::Hsk(value) => next.hsk = value,
-                BrowseInput::PartOfSpeech(value) => next.pos = value,
-                BrowseInput::Category(value) => next.category = value,
+                BrowseInput::AddFilter(value) => next.filters.add(value),
+                BrowseInput::RemoveFilter(value) => next.filters.remove(value),
                 BrowseInput::WordSet(value) => next.word_set = value,
             },
             BrowseAction::SubmitSearch(mode) => {
@@ -188,10 +237,10 @@ impl Reducible for BrowseState {
             }
             BrowseAction::OpenReference(target) => {
                 next.query_text = target.clone();
-                next.field = "hanzi".to_owned();
-                next.hsk.clear();
-                next.pos.clear();
-                next.category.clear();
+                next.filters = BrowseFilters {
+                    field: BrowseField::Hanzi,
+                    ..Default::default()
+                };
                 next.word_set.clear();
                 next.offset = 0;
                 next.request = BrowseSearch {
@@ -213,18 +262,8 @@ impl Reducible for BrowseState {
             }
             BrowseAction::ClearFilters => {
                 next.query_text.clear();
-                next.field = "all".to_owned();
-                next.hsk.clear();
-                next.pos.clear();
-                next.category.clear();
+                next.filters = BrowseFilters::default();
                 next.word_set.clear();
-            }
-            BrowseAction::Scroll(value) => {
-                let value = value.max(0);
-                if value == self.scroll_top {
-                    return self;
-                }
-                next.scroll_top = value;
             }
             action @ (BrowseAction::First | BrowseAction::Last) => {
                 if self.blocked.is_some() || !matches!(&self.status, SearchState::Ready) {
@@ -285,9 +324,15 @@ impl Reducible for BrowseState {
                 next.visible_generation = None;
                 next.visible_offset = 0;
                 next.total = 0;
-                next.scroll_top = 0;
-                next.status = SearchState::Failed(message.clone());
+                next.status = SearchState::Failed(BrowseFailure::Blocked(message.clone()));
                 next.blocked = Some(message);
+                next.generation = next.generation.wrapping_add(1);
+            }
+            BrowseAction::Retry => {
+                if self.blocked.is_some() || !matches!(&self.status, SearchState::Failed(_)) {
+                    return self;
+                }
+                next.status = SearchState::Loading;
                 next.generation = next.generation.wrapping_add(1);
             }
             BrowseAction::Completed(generation, result) => {
@@ -298,7 +343,6 @@ impl Reducible for BrowseState {
                     Ok(BrowsePage { words, total }) => {
                         next.visible_offset = next.offset;
                         next.visible_generation = Some(generation);
-                        next.scroll_top = 0;
                         next.visible_words = words;
                         next.total = total;
                         SearchState::Ready

@@ -1,4 +1,5 @@
 mod filters;
+mod quiz_vocabulary;
 mod sql;
 
 use std::collections::BTreeSet;

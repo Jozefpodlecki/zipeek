@@ -1,5 +1,6 @@
 use crate::platform::image_generation::DEFAULT_URL;
 use crate::platform::image_generation::validate_api_url;
+use crate::speech::{SttProvider, TtsProvider};
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -257,6 +258,8 @@ impl ReviewFocus {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Preferences {
+    pub tts_provider: TtsProvider,
+    pub stt_provider: SttProvider,
     pub preset: String,
     pub density: String,
     pub dark: bool,
@@ -282,6 +285,8 @@ pub struct Preferences {
 impl Default for Preferences {
     fn default() -> Self {
         Self {
+            tts_provider: Default::default(),
+            stt_provider: Default::default(),
             preset: "lavender".to_owned(),
             density: "grid".to_owned(),
             dark: true,

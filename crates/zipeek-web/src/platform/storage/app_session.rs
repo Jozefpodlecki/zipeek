@@ -1,6 +1,6 @@
 use thiserror::Error;
 use web_sys::{EventTarget, Navigator};
-use zipeek_db::wasm::{BrowserLockError, BrowserLockService};
+use zipeek_db::wasm::{BrowserLockError, BrowserLockService, LockManager};
 
 pub const APP_STORAGE_SESSION: &str = "zipeek-app-storage-session";
 const APP_STORAGE_GATE: &str = "zipeek-app-storage-gate";
@@ -20,7 +20,8 @@ pub struct AppStorageSession(BrowserLockService);
 
 impl AppStorageSession {
     pub fn new(navigator: &Navigator) -> Result<Self, AppStorageError> {
-        Ok(Self(BrowserLockService::from_navigator(navigator)?))
+        let manager = LockManager::from_navigator(navigator)?;
+        Ok(Self(BrowserLockService::new(manager)))
     }
 
     pub async fn acquire(&self, target: &EventTarget) -> Result<(), AppStorageError> {

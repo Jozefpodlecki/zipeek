@@ -30,5 +30,5 @@ pub fn browse_fade(props: &BrowseFadeProps) -> Html {
             move || drop(handle)
         });
     }
-    html! { <div ref={region} class="browse-fade min-h-full h-full">{for props.children.iter()}</div> }
+    html! { <div ref={region} class="browse-fade">{for props.children.iter()}</div> }
 }

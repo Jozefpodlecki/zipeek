@@ -7,8 +7,7 @@ use thirtyfour::prelude::*;
 
 const NAME: &str = "[data-new-word-set]";
 const CREATE: &str = "[data-create-word-set]";
-const SELECTED: &str =
-    "[data-target-word-set][data-selected-word-set-id]:not([data-selected-word-set-id=''])";
+const SELECTED: &str = "[data-word-set-option][data-selected=true]";
 
 pub async fn create(driver: &WebDriver, name: &str) -> HarnessResult<()> {
     let input = driver.query_named(NAME, "Word Sets - create").await?;
@@ -30,7 +29,7 @@ pub async fn create(driver: &WebDriver, name: &str) -> HarnessResult<()> {
 
 pub async fn selected_set_label(driver: &WebDriver) -> WebDriverResult<String> {
     driver
-        .query_named("[data-target-word-set]", "Word Sets - selected set label")
+        .query_named(SELECTED, "Word Sets - selected set label")
         .await?
         .text()
         .await

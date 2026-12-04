@@ -6,6 +6,7 @@ use super::progress::CourseProgressStore;
 use crate::app::Route;
 use crate::platform::browser::use_browser_document;
 use crate::platform::storage::use_local_storage;
+use crate::shared::ui::InlineError;
 use yew::prelude::*;
 use yew_router::prelude::*;
 
@@ -100,7 +101,11 @@ pub fn grammar_assessment_page(props: &GrammarAssessmentProps) -> Html {
                     <p data-grammar-best-score="" class="text-sm font-semibold text-accent">{format!("Previous best: {} of {}", best.correct, best.total)}</p>
                 }
                 if let Some(message) = &*storage_error {
-                    <p role="alert" class="text-sm text-muted">{format!("Could not save assessment: {message}")}</p>
+                    <InlineError
+                        message="Your answers are still available, but the assessment could not be saved."
+                        code="ASSESSMENT_SAVE"
+                        details={message.clone()}
+                    />
                 }
             </header>
             <form onsubmit={onsubmit} class="space-y-5" aria-label="Independent grammar questions">

@@ -64,7 +64,7 @@ fn empty_membership_is_false() {
     let statement = query.count();
     assert_eq!(
         statement.sql,
-        "SELECT count(*) AS count\nFROM entries\nWHERE FALSE"
+        "SELECT CAST(count(*) AS UINTEGER) AS count\nFROM entries\nWHERE FALSE"
     );
     assert!(statement.parameters.is_empty());
 }

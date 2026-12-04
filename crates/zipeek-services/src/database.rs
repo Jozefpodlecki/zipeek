@@ -4,7 +4,10 @@ use thiserror::Error;
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
 use zipeek_db::learning::queries::LearningQuery;
 #[cfg(target_arch = "wasm32")]
-use zipeek_db::wasm::{PersonalDatabase, PersonalLearningHistory};
+use zipeek_db::wasm::{
+    BrowserLockError, BrowserLockService, LockManager, PersonalDatabase, PersonalLearningHistory,
+    PrivateStorage, PrivateStorageError,
+};
 use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
 
 use crate::{
@@ -35,10 +38,22 @@ impl PersonalDatabaseAvailability {
         if native {
             return Self::Disabled(PersonalDatabaseUnavailable::NativeManaged);
         }
-        match window.document() {
-            Some(document) => Self::Enabled(PersonalDatabase::new(document)),
-            None => Self::Disabled(PersonalDatabaseUnavailable::MissingDocument),
-        }
+        let Some(document) = window.document() else {
+            return Self::Disabled(PersonalDatabaseUnavailable::MissingDocument);
+        };
+        let navigator = window.navigator();
+        let (storage, locks) = if window.is_secure_context() {
+            (
+                PrivateStorage::new(navigator.storage()),
+                LockManager::from_navigator(&navigator).map(BrowserLockService::new),
+            )
+        } else {
+            (
+                Err(PrivateStorageError::Unavailable),
+                Err(BrowserLockError::Unavailable),
+            )
+        };
+        Self::Enabled(PersonalDatabase::new(document, storage, locks))
     }
 
     pub fn database(&self) -> Result<PersonalDatabase, PersonalDatabaseUnavailable> {

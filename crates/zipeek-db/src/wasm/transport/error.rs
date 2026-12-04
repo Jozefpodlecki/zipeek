@@ -1,6 +1,8 @@
 use thiserror::Error;
 
-use super::super::{JsInteropError, http::HttpError, manifest::DictionaryManifestError};
+use super::super::{
+    CryptoError, JsInteropError, http::HttpError, manifest::DictionaryManifestError,
+};
 
 #[derive(Debug, Error)]
 pub enum AssetIntegrityError {
@@ -17,7 +19,7 @@ pub enum AssetIntegrityError {
         path: String,
     },
     #[error(transparent)]
-    Browser(#[from] JsInteropError),
+    Crypto(#[from] CryptoError),
 }
 
 #[derive(Debug, Error)]
@@ -34,10 +36,6 @@ pub enum DecompressionError {
 
 #[derive(Debug, Error)]
 pub enum DictionaryTransportError {
-    #[error("Document base URI unavailable")]
-    MissingBaseUri,
-    #[error("{0}")]
-    BaseUri(#[source] JsInteropError),
     #[error("{0}")]
     AssetUrl(#[source] JsInteropError),
     #[error("Invalid dictionary manifest: {0}")]
