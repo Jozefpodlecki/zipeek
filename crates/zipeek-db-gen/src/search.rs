@@ -48,7 +48,7 @@ pub(crate) fn populate(connection: &Connection) -> Result<(), ArtifactError> {
     verify(connection)
 }
 
-pub(crate) fn count(connection: &Connection, query: &'static str) -> Result<i64, ArtifactError> {
+pub(crate) fn count(connection: &Connection, query: &str) -> Result<i64, ArtifactError> {
     let failure = |source| ArtifactError::Query {
         query: query.to_owned(),
         source,
@@ -95,8 +95,8 @@ mod tests {
     use crate::{database::GeneratorDatabase, schema::create_schema};
 
     #[test]
-    fn populated_keys_normalize_pinyin_and_keep_original_word_ids()
-    -> Result<(), Box<dyn StdError>> {
+    fn populated_keys_normalize_pinyin_and_keep_original_word_ids() -> Result<(), Box<dyn StdError>>
+    {
         let database = GeneratorDatabase::open()?;
         let connection = database.connection();
         create_schema(connection)?;
@@ -105,7 +105,10 @@ mod tests {
             Parameters::None,
         )?;
         connection.execute("INSERT INTO lexical_entries (id, simplified, traditional, pinyin, pinyin_numeric, kind, review_status, hanzi_count, character_count) VALUES (6, '女', '女', 'nǚ', 'nü3', 'word', 'reviewed', 1, 1)", Parameters::None)?;
-        connection.execute("INSERT INTO lexical_senses (id,entry_id,sense_order,definition) VALUES (1,5,1,'shop')", Parameters::None)?;
+        connection.execute(
+            "INSERT INTO lexical_senses (id,entry_id,sense_order,definition) VALUES (1,5,1,'shop')",
+            Parameters::None,
+        )?;
         populate(connection)?;
         assert_eq!(
             count(

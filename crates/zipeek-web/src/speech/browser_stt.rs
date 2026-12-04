@@ -1,8 +1,8 @@
 use web_sys::Window;
 
+use js_sys::{Array, Function, Reflect};
 use std::cell::Cell;
 use std::rc::Rc;
-use js_sys::{Array, Function, Reflect};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use yew::Callback;
 

@@ -1,7 +1,7 @@
-use crate::speech::ListenButton;
-use crate::platform::database::hooks::use_word_query_service;
-use crate::app::Route;
 use super::results::{BrowseMeaningPanel, BrowseWordRelations};
+use crate::app::Route;
+use crate::dictionary::use_word_query_service;
+use crate::speech::ListenButton;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -10,7 +10,9 @@ use yew_router::prelude::Link;
 use zipeek_core::{Word, WordId};
 
 #[derive(Properties, PartialEq)]
-pub struct BrowseDetailProps { pub id: i32 }
+pub struct BrowseDetailProps {
+    pub id: i32,
+}
 
 #[function_component(BrowseDetail)]
 pub fn browse_detail(props: &BrowseDetailProps) -> Html {
@@ -28,7 +30,9 @@ pub fn browse_detail(props: &BrowseDetailProps) -> Html {
                     Ok(id) => service.by_id(id).await.map_err(|error| error.to_string()),
                     Err(error) => Err(error.to_string()),
                 };
-                if pending.get() { result.set(Some(response)); }
+                if pending.get() {
+                    result.set(Some(response));
+                }
             });
             move || active.set(false)
         });

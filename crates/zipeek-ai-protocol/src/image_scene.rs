@@ -1,8 +1,8 @@
+use serde::{Deserialize, Serialize};
 use std::error::Error as StdError;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
-use serde::{Deserialize, Serialize};
 use zipeek_exercises::image_questions::ImageQuestion;
 
 use crate::structured_schema::JsonShape;

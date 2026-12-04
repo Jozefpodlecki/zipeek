@@ -13,11 +13,7 @@ pub(super) struct RecordingDeadline {
 }
 
 impl RecordingDeadline {
-    pub fn new(
-        window: &Window,
-        resolve: &Function,
-        maximum_ms: i32,
-    ) -> Result<Self, JsValue> {
+    pub fn new(window: &Window, resolve: &Function, maximum_ms: i32) -> Result<Self, JsValue> {
         let timer =
             window.set_timeout_with_callback_and_timeout_and_arguments_0(resolve, maximum_ms)?;
         Ok(Self {

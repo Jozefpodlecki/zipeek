@@ -254,4 +254,3 @@ pub fn validate_assessments() -> Result<(), &'static str> {
     }
     Ok(())
 }
-

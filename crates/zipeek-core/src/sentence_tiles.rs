@@ -49,7 +49,7 @@ pub fn is_complete(selected: &[usize], bank_size: usize) -> bool {
     }
 }
 
-pub fn assembled_answer<'a>(bank: &'a [String], selected: &[usize]) -> Option<String> {
+pub fn assembled_answer(bank: &[String], selected: &[usize]) -> Option<String> {
     if !is_complete(selected, bank.len()) {
         return None;
     }
@@ -119,9 +119,25 @@ mod tests {
 
     #[test]
     fn placement_supports_bank_insertion_and_moving_to_end() {
-        assert_eq!(apply_tile_move(&[0, 2], 3, TileMove::Before { tile: 1, target: 2 }), vec![0, 1, 2]);
-        assert_eq!(apply_tile_move(&[0, 1, 2], 3, TileMove::End(0)), vec![1, 2, 0]);
-        assert_eq!(apply_tile_move(&[0, 2], 3, TileMove::Before { tile: 1, target: 99 }), vec![0, 2]);
+        assert_eq!(
+            apply_tile_move(&[0, 2], 3, TileMove::Before { tile: 1, target: 2 }),
+            vec![0, 1, 2]
+        );
+        assert_eq!(
+            apply_tile_move(&[0, 1, 2], 3, TileMove::End(0)),
+            vec![1, 2, 0]
+        );
+        assert_eq!(
+            apply_tile_move(
+                &[0, 2],
+                3,
+                TileMove::Before {
+                    tile: 1,
+                    target: 99
+                }
+            ),
+            vec![0, 2]
+        );
     }
 
     #[test]

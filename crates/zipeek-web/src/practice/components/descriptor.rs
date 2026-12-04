@@ -1,6 +1,6 @@
 use yew_icons::IconData;
-use zipeek_exercises::definition::{self, ExerciseDefinition, ExerciseIcon};
 pub use zipeek_exercises::definition::ExerciseCategory;
+use zipeek_exercises::definition::{self, ExerciseDefinition, ExerciseIcon};
 
 pub struct ExerciseDescriptor {
     pub id: &'static str,
@@ -13,25 +13,32 @@ pub struct ExerciseDescriptor {
 
 const fn from_definition(entry: ExerciseDefinition) -> ExerciseDescriptor {
     let p = entry.presentation;
-    ExerciseDescriptor { id: entry.id, title: p.title, description: p.description, tab: p.tab, category: p.category, icon: match p.icon {
-        ExerciseIcon::BookOpen => IconData::LUCIDE_BOOK_OPEN,
-        ExerciseIcon::FileText => IconData::LUCIDE_FILE_TEXT,
-        ExerciseIcon::GraduationCap => IconData::LUCIDE_GRADUATION_CAP,
-        ExerciseIcon::Grid => IconData::LUCIDE_GRID,
-        ExerciseIcon::Headphones => IconData::LUCIDE_HEADPHONES,
-        ExerciseIcon::Image => IconData::LUCIDE_IMAGE,
-        ExerciseIcon::Keyboard => IconData::LUCIDE_KEYBOARD,
-        ExerciseIcon::Languages => IconData::LUCIDE_LANGUAGES,
-        ExerciseIcon::Layers => IconData::LUCIDE_LAYERS,
-        ExerciseIcon::LayoutGrid => IconData::LUCIDE_LAYOUT_GRID,
-        ExerciseIcon::MessageCircle => IconData::LUCIDE_MESSAGE_CIRCLE,
-        ExerciseIcon::Mic => IconData::LUCIDE_MIC,
-        ExerciseIcon::Pencil => IconData::LUCIDE_PENCIL,
-        ExerciseIcon::Puzzle => IconData::LUCIDE_PUZZLE,
-        ExerciseIcon::Search => IconData::LUCIDE_SEARCH,
-        ExerciseIcon::Shuffle => IconData::LUCIDE_SHUFFLE,
-        ExerciseIcon::Volume2 => IconData::LUCIDE_VOLUME_2,
-    } }
+    ExerciseDescriptor {
+        id: entry.id,
+        title: p.title,
+        description: p.description,
+        tab: p.tab,
+        category: p.category,
+        icon: match p.icon {
+            ExerciseIcon::BookOpen => IconData::LUCIDE_BOOK_OPEN,
+            ExerciseIcon::FileText => IconData::LUCIDE_FILE_TEXT,
+            ExerciseIcon::GraduationCap => IconData::LUCIDE_GRADUATION_CAP,
+            ExerciseIcon::Grid => IconData::LUCIDE_GRID,
+            ExerciseIcon::Headphones => IconData::LUCIDE_HEADPHONES,
+            ExerciseIcon::Image => IconData::LUCIDE_IMAGE,
+            ExerciseIcon::Keyboard => IconData::LUCIDE_KEYBOARD,
+            ExerciseIcon::Languages => IconData::LUCIDE_LANGUAGES,
+            ExerciseIcon::Layers => IconData::LUCIDE_LAYERS,
+            ExerciseIcon::LayoutGrid => IconData::LUCIDE_LAYOUT_GRID,
+            ExerciseIcon::MessageCircle => IconData::LUCIDE_MESSAGE_CIRCLE,
+            ExerciseIcon::Mic => IconData::LUCIDE_MIC,
+            ExerciseIcon::Pencil => IconData::LUCIDE_PENCIL,
+            ExerciseIcon::Puzzle => IconData::LUCIDE_PUZZLE,
+            ExerciseIcon::Search => IconData::LUCIDE_SEARCH,
+            ExerciseIcon::Shuffle => IconData::LUCIDE_SHUFFLE,
+            ExerciseIcon::Volume2 => IconData::LUCIDE_VOLUME_2,
+        },
+    }
 }
 pub(super) static EXERCISES: [ExerciseDescriptor; 20] = [
     from_definition(definition::BUILD_HANZI),
@@ -59,6 +66,8 @@ pub(super) static EXERCISES: [ExerciseDescriptor; 20] = [
 static TEST_EXERCISE: ExerciseDescriptor = from_definition(definition::TEST_EXERCISE);
 pub fn descriptor(id: &str) -> Option<&'static ExerciseDescriptor> {
     #[cfg(debug_assertions)]
-    if id == TEST_EXERCISE.id { return Some(&TEST_EXERCISE); }
+    if id == TEST_EXERCISE.id {
+        return Some(&TEST_EXERCISE);
+    }
     EXERCISES.iter().find(|entry| entry.id == id)
 }

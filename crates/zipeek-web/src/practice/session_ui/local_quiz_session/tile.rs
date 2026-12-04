@@ -28,11 +28,26 @@ pub fn matching_tile_classes(matched: bool, incorrect: bool, selected: bool) -> 
         if matched {
             classes!("matching-tile--matched")
         } else if incorrect {
-            classes!("matching-tile--incorrect", "motion-safe:animate-match-shake")
+            classes!(
+                "matching-tile--incorrect",
+                "motion-safe:animate-match-shake"
+            )
         } else if selected {
-            classes!("border-brand-action", "bg-accent-soft", "text-ink", "ring-1", "ring-brand-action")
+            classes!(
+                "border-brand-action",
+                "bg-accent-soft",
+                "text-ink",
+                "ring-1",
+                "ring-brand-action"
+            )
         } else {
-            classes!("border-line", "bg-raised", "text-ink", "hover:border-brand-action", "hover:bg-accent-soft")
+            classes!(
+                "border-line",
+                "bg-raised",
+                "text-ink",
+                "hover:border-brand-action",
+                "hover:bg-accent-soft"
+            )
         }
     )
 }
@@ -41,7 +56,11 @@ pub fn matching_tile_indicator(matched: bool, selected: bool, incorrect: bool) -
     let (icon, label, color) = if matched {
         return html! { <span class="sr-only">{"Matched"}</span> };
     } else if incorrect {
-        (IconData::LUCIDE_X, "Incorrect match", "matching-tile__incorrect-icon")
+        (
+            IconData::LUCIDE_X,
+            "Incorrect match",
+            "matching-tile__incorrect-icon",
+        )
     } else if selected {
         (IconData::LUCIDE_CIRCLE_DOT, "Selected", "text-brand-action")
     } else {
@@ -54,4 +73,3 @@ pub fn matching_tile_indicator(matched: bool, selected: bool, incorrect: bool) -
         </span>
     }
 }
-

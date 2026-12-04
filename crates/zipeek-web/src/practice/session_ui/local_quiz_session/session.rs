@@ -6,10 +6,10 @@ use super::{
     round::use_quiz_round,
     state::{QuizInteractionAction, QuizInteractionState},
 };
+use crate::practice::session_store::ExerciseAssessment;
 use crate::practice::session_ui::instruction::InstructionIcon;
 use crate::practice::session_ui::surface::ExerciseSurface;
 use crate::practice::session_ui::surface::ExerciseSurfaceSize;
-use crate::practice::session_store::ExerciseAssessment;
 use gloo::timers::callback::Timeout;
 use std::collections::HashMap;
 use yew::prelude::*;
@@ -84,7 +84,9 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
             let action = match question.evaluate_pair(&interaction.matched, left_id, right_id) {
                 Ok(PairAttempt::Correct) => QuizInteractionAction::PairCorrect(right_id),
                 Ok(PairAttempt::AlreadyMatched) => QuizInteractionAction::PairAlreadyMatched,
-                Ok(PairAttempt::Incorrect) => QuizInteractionAction::PairIncorrect(left_id, right_id),
+                Ok(PairAttempt::Incorrect) => {
+                    QuizInteractionAction::PairIncorrect(left_id, right_id)
+                }
                 Err(error) => QuizInteractionAction::PairError(format!(
                     "Cannot validate this pair: {error:?}"
                 )),
@@ -127,7 +129,9 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
             let Some(Ok(question)) = &*round else {
                 return;
             };
-            let Some(assessment) = assessment::evaluate(question, &interaction, mode, matching_mistake_tolerance) else {
+            let Some(assessment) =
+                assessment::evaluate(question, &interaction, mode, matching_mistake_tolerance)
+            else {
                 return;
             };
             if let Some(on_assessed) = &on_assessed {

@@ -1,5 +1,5 @@
-use std::io::Error as IoError;
 use super::assertions::AssertionFailure;
+use std::io::Error as IoError;
 use std::time::SystemTimeError;
 
 use std::{error::Error, fmt};

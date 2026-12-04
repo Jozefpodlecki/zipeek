@@ -1,6 +1,6 @@
-﻿use zipeek_pedagogy::learning::LearningItem;
-use crate::platform::browser::use_browser_document;
 use super::drag::use_pointer_drag;
+use crate::platform::browser::use_browser_document;
+use zipeek_pedagogy::learning::LearningItem;
 
 use super::super::{character::builder_bank, progress::VocabularyRoundResult};
 use super::{
@@ -194,7 +194,9 @@ pub fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
                     attempts: state.attempts,
                     mistakes: state.mistakes,
                     item_evidence: vec![AssessmentEvidence {
-                        item: Some(learning_item.clone()), recognition_validated: false, capability: AssessmentCapability::CharacterSequenceConstruction,
+                        item: Some(learning_item.clone()),
+                        recognition_validated: false,
+                        capability: AssessmentCapability::CharacterSequenceConstruction,
                         target: target.clone(),
                         verdict: if !correct {
                             ExerciseVerdict::Incorrect
@@ -269,5 +271,3 @@ pub fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
         on_start_character_pointer,
     }
 }
-
-

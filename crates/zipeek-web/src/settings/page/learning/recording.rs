@@ -1,10 +1,9 @@
-use crate::shared::notifications::use_notification_bus;
 use crate::settings::use_preferences_service;
+use crate::shared::notifications::use_notification_bus;
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
-
 
 #[function_component(RecordingControl)]
 pub fn recording_control() -> Html {
@@ -34,7 +33,9 @@ pub fn recording_control() -> Html {
         let busy = busy.clone();
         let in_flight = in_flight.clone();
         Callback::from(move |event: Event| {
-            if *in_flight.borrow() { return; }
+            if *in_flight.borrow() {
+                return;
+            }
             let enabled = event.target_unchecked_into::<HtmlInputElement>().checked();
             *in_flight.borrow_mut() = true;
             busy.set(true);

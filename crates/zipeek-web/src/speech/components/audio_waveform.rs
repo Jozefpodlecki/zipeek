@@ -54,4 +54,3 @@ pub fn audio_waveform(props: &AudioWaveformProps) -> Html {
         </svg>
     }
 }
-

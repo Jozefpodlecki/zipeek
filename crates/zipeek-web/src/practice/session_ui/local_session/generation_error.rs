@@ -23,7 +23,12 @@ pub struct GenerationErrorProps {
     pub on_retry: Callback<MouseEvent>,
 }
 
-fn copy_action(clipboard: Clipboard, text: String, status: UseStateHandle<Option<&'static str>>, mounted: Rc<RefCell<bool>>) -> Callback<MouseEvent> {
+fn copy_action(
+    clipboard: Clipboard,
+    text: String,
+    status: UseStateHandle<Option<&'static str>>,
+    mounted: Rc<RefCell<bool>>,
+) -> Callback<MouseEvent> {
     Callback::from(move |_: MouseEvent| {
         let clipboard = clipboard.clone();
         let text = text.clone();
@@ -32,7 +37,11 @@ fn copy_action(clipboard: Clipboard, text: String, status: UseStateHandle<Option
         spawn_local(async move {
             let result = copy_hanzi(&clipboard, &text).await;
             if *mounted.borrow() {
-                status.set(Some(if result.is_ok() { "Copied to clipboard" } else { "Could not copy to clipboard" }));
+                status.set(Some(if result.is_ok() {
+                    "Copied to clipboard"
+                } else {
+                    "Could not copy to clipboard"
+                }));
             }
         });
     })
@@ -53,9 +62,14 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
         });
     }
     let failure = &props.failure;
-    let parsed = failure.response.as_deref().filter(|_| !failure.response_truncated)
+    let parsed = failure
+        .response
+        .as_deref()
+        .filter(|_| !failure.response_truncated)
         .and_then(|response| serde_json::from_str::<serde_json::Value>(response).ok());
-    let pretty = parsed.as_ref().and_then(|value| serde_json::to_string_pretty(value).ok());
+    let pretty = parsed
+        .as_ref()
+        .and_then(|value| serde_json::to_string_pretty(value).ok());
     let mut rows = vec![
         ("Exercise", props.exercise_id.clone()),
         ("Session step", props.position.clone()),
@@ -63,24 +77,57 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
         ("Failure stage", failure.stage.label().to_owned()),
         ("Session ID", props.session_id.clone()),
     ];
-    if let Some(model) = &failure.model { rows.push(("Model", model.clone())); }
-    if let Some(elapsed) = failure.elapsed_ms { rows.push(("Elapsed", format!("{:.2} s", elapsed as f64 / 1000.0))); }
+    if let Some(model) = &failure.model {
+        rows.push(("Model", model.clone()));
+    }
+    if let Some(elapsed) = failure.elapsed_ms {
+        rows.push(("Elapsed", format!("{:.2} s", elapsed as f64 / 1000.0)));
+    }
     if let Some(settings) = props.settings {
         if props.exercise_id == "conversation-practice" {
-            let actual = parsed.as_ref().and_then(|value| value.get("turns")).and_then(serde_json::Value::as_array).map(|turns| turns.len());
+            let actual = parsed
+                .as_ref()
+                .and_then(|value| value.get("turns"))
+                .and_then(serde_json::Value::as_array)
+                .map(|turns| turns.len());
             rows.push(("Requested turns", settings.dialogue_turns.to_string()));
-            if let Some(actual) = actual { rows.push(("Generated turns", actual.to_string())); }
+            if let Some(actual) = actual {
+                rows.push(("Generated turns", actual.to_string()));
+            }
         } else {
-            rows.push(("Requested sentences", settings.passage_sentences.to_string()));
-            let actual = parsed.as_ref().and_then(|value| value.get("sentences")).and_then(serde_json::Value::as_array).map(|sentences| sentences.len());
-            if let Some(actual) = actual { rows.push(("Generated sentences", actual.to_string())); }
-            if props.exercise_id == "story-builder" { rows.push(("Requested gaps", settings.story_gaps.to_string())); }
+            rows.push((
+                "Requested sentences",
+                settings.passage_sentences.to_string(),
+            ));
+            let actual = parsed
+                .as_ref()
+                .and_then(|value| value.get("sentences"))
+                .and_then(serde_json::Value::as_array)
+                .map(|sentences| sentences.len());
+            if let Some(actual) = actual {
+                rows.push(("Generated sentences", actual.to_string()));
+            }
+            if props.exercise_id == "story-builder" {
+                rows.push(("Requested gaps", settings.story_gaps.to_string()));
+            }
         }
     }
     let mut diagnostics = format!("Exercise generation failed\n{}\n", failure.message);
-    for (label, value) in &rows { diagnostics.push_str(&format!("{label}: {value}\n")); }
-    let on_copy_diagnostics = copy_action(clipboard.clone(), diagnostics, status.clone(), mounted.clone());
-    let on_copy_response = copy_action(clipboard, failure.response.clone().unwrap_or_default(), status.clone(), mounted);
+    for (label, value) in &rows {
+        diagnostics.push_str(&format!("{label}: {value}\n"));
+    }
+    let on_copy_diagnostics = copy_action(
+        clipboard.clone(),
+        diagnostics,
+        status.clone(),
+        mounted.clone(),
+    );
+    let on_copy_response = copy_action(
+        clipboard,
+        failure.response.clone().unwrap_or_default(),
+        status.clone(),
+        mounted,
+    );
     let toggle_inspector = {
         let inspector_open = inspector_open.clone();
         Callback::from(move |_: MouseEvent| inspector_open.set(!*inspector_open))
@@ -89,7 +136,11 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
         let formatted = formatted.clone();
         Callback::from(move |_: MouseEvent| formatted.set(!*formatted))
     };
-    let shown_response = if *formatted { pretty.as_deref().or(failure.response.as_deref()) } else { failure.response.as_deref() };
+    let shown_response = if *formatted {
+        pretty.as_deref().or(failure.response.as_deref())
+    } else {
+        failure.response.as_deref()
+    };
     html! {
         <section class="w-full space-y-4" data-component="practice-generation-error" data-state="failed" data-practice-generation-error="">
             <div class="flex items-center gap-3">

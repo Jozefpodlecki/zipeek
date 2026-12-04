@@ -1,4 +1,4 @@
-﻿use std::collections::BTreeMap;
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MistakeAllowance {
@@ -95,7 +95,16 @@ pub enum EvidenceError {
     InconsistentDayPolicy,
 }
 
-
-pub trait RecognitionIdentity: Clone + Ord { fn valid_identity(&self) -> bool; }
-impl RecognitionIdentity for char { fn valid_identity(&self) -> bool { matches!(*self as u32, 0x3400..=0x9fff | 0x20000..=0x323af) } }
-impl RecognitionIdentity for crate::learning::LearningItem { fn valid_identity(&self) -> bool { self.valid() && matches!(self, Self::Hanzi(_) | Self::Vocabulary(_)) } }
+pub trait RecognitionIdentity: Clone + Ord {
+    fn valid_identity(&self) -> bool;
+}
+impl RecognitionIdentity for char {
+    fn valid_identity(&self) -> bool {
+        matches!(*self as u32, 0x3400..=0x9fff | 0x20000..=0x323af)
+    }
+}
+impl RecognitionIdentity for crate::learning::LearningItem {
+    fn valid_identity(&self) -> bool {
+        self.valid() && matches!(self, Self::Hanzi(_) | Self::Vocabulary(_))
+    }
+}

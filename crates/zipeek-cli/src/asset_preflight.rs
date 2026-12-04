@@ -48,9 +48,13 @@ pub fn verify(root: &Path, require_worker: bool) -> io::Result<Summary> {
     }
     let (expected_entries, expected_search) = crate::docs::catalogue(root)?;
     let expected = serde_json::to_value(&expected_entries).map_err(io::Error::other)?;
-    let actual_search: zipeek_docs::SearchIndex = serde_json::from_slice(&fs::read(published.join("search.json"))?).map_err(io::Error::other)?;
+    let actual_search: zipeek_docs::SearchIndex =
+        serde_json::from_slice(&fs::read(published.join("search.json"))?)
+            .map_err(io::Error::other)?;
     if index != expected || actual_search != expected_search {
-        return Err(invalid("stale Docs catalogue or search index; rebuild Docs"));
+        return Err(invalid(
+            "stale Docs catalogue or search index; rebuild Docs",
+        ));
     }
     let mut published_paths = BTreeSet::new();
     collect_files(&published, &published, &mut published_paths)?;
@@ -158,8 +162,10 @@ fn practice_webp_dimensions(webp: &[u8]) -> Option<(u32, u32)> {
     }
     match &webp[12..16] {
         b"VP8X" if webp.len() >= 30 => {
-            let width = u32::from(webp[24]) | (u32::from(webp[25]) << 8) | (u32::from(webp[26]) << 16);
-            let height = u32::from(webp[27]) | (u32::from(webp[28]) << 8) | (u32::from(webp[29]) << 16);
+            let width =
+                u32::from(webp[24]) | (u32::from(webp[25]) << 8) | (u32::from(webp[26]) << 16);
+            let height =
+                u32::from(webp[27]) | (u32::from(webp[28]) << 8) | (u32::from(webp[29]) << 16);
             Some((width + 1, height + 1))
         }
         b"VP8L" if webp.len() >= 25 && webp[20] == 0x2f => {
@@ -233,11 +239,11 @@ fn invalid(message: impl Into<String>) -> io::Error {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use crate::docs::build as build_docs;
     use std::env::temp_dir;
     use std::process::id;
     use std::thread::current;
-    use super::*;
     fn mock_creature_webp(width: u32, height: u32) -> Vec<u8> {
         let mut bytes = b"RIFF".to_vec();
         bytes.extend_from_slice(&22_u32.to_le_bytes());
@@ -252,11 +258,7 @@ mod tests {
     }
 
     fn fixture() -> PathBuf {
-        let root = temp_dir().join(format!(
-            "zipeek-assets-{}-{:?}",
-            id(),
-            current().id()
-        ));
+        let root = temp_dir().join(format!("zipeek-assets-{}-{:?}", id(), current().id()));
         if root.exists() {
             fs::remove_dir_all(&root).unwrap();
         }

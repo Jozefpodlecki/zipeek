@@ -8,4 +8,3 @@ pub fn selection_is_correct(bank: &[char], selection: &[usize], expected: &str) 
             .all(|(index, tile)| !selection[..index].contains(tile))
         && assembled_answer(bank, selection).is_some_and(|answer| answer == expected)
 }
-

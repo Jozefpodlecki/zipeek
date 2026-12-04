@@ -38,16 +38,21 @@ pub fn use_replay_completion(state: UseReducerHandle<WritingState>, speed: Hanzi
         Some(Ok(study)) => study.session.total(),
         _ => 0,
     };
-    use_effect_with((replay_epoch, stroke_count, speed), move |(epoch, count, speed)| {
-        let timeout = epoch.map(|epoch| {
-            let state = state.clone();
-            let duration = count.saturating_mul(speed.stroke_interval_ms()).saturating_add(100);
-            Timeout::new(duration.min(u32::MAX as usize) as u32, move || {
-                state.dispatch(WritingAction::ReplayFinished { epoch })
-            })
-        });
-        move || drop(timeout)
-    });
+    use_effect_with(
+        (replay_epoch, stroke_count, speed),
+        move |(epoch, count, speed)| {
+            let timeout = epoch.map(|epoch| {
+                let state = state.clone();
+                let duration = count
+                    .saturating_mul(speed.stroke_interval_ms())
+                    .saturating_add(100);
+                Timeout::new(duration.min(u32::MAX as usize) as u32, move || {
+                    state.dispatch(WritingAction::ReplayFinished { epoch })
+                })
+            });
+            move || drop(timeout)
+        },
+    );
 }
 
 #[hook]

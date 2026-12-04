@@ -1,12 +1,19 @@
 use std::time::Duration;
 use zipeek_e2e::{
     Harness, HarnessResult, ScenarioContext, SuiteKind,
-    page_objects::{WebDriverActions, audio_probes, practice_setup::{ExerciseId, PracticeSetup}, selectors::speaking as recording, speaking},
+    page_objects::{
+        WebDriverActions, audio_probes,
+        practice_setup::{ExerciseId, PracticeSetup},
+        selectors::speaking as recording,
+        speaking,
+    },
 };
 
 async fn speaking_targets_change_the_exercise(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    PracticeSetup::new(&ctx).launch(ExerciseId::Speaking, speaking::TARGET).await?;
+    PracticeSetup::new(&ctx)
+        .launch(ExerciseId::Speaking, speaking::TARGET)
+        .await?;
     let first_id = speaking::instance_id(driver).await?;
     let choices = driver.find_all_css(speaking::CHOICE).await?;
     zipeek_e2e::e2e_ensure!(
@@ -15,7 +22,9 @@ async fn speaking_targets_change_the_exercise(ctx: ScenarioContext) -> HarnessRe
     );
     let mut initial_index = None;
     for (index, choice) in choices.iter().enumerate() {
-        if choice.attr("aria-pressed").await?.as_deref() == Some("true") { initial_index = Some(index); }
+        if choice.attr("aria-pressed").await?.as_deref() == Some("true") {
+            initial_index = Some(index);
+        }
     }
     let initial_index = initial_index.ok_or("Speaking session has no selected target")?;
     speaking::choose(driver, (initial_index + 1) % choices.len()).await?;
@@ -52,7 +61,9 @@ async fn speaking_targets_change_the_exercise(ctx: ScenarioContext) -> HarnessRe
 
 async fn speaking_selection_is_accessible(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    PracticeSetup::new(&ctx).launch(ExerciseId::Speaking, speaking::TARGET).await?;
+    PracticeSetup::new(&ctx)
+        .launch(ExerciseId::Speaking, speaking::TARGET)
+        .await?;
     let selector = driver.element(speaking::SELECTOR).await?;
     zipeek_e2e::e2e_ensure_eq!(
         selector.attr("aria-label").await?.as_deref(),
@@ -80,7 +91,9 @@ async fn speaking_selection_is_accessible(ctx: ScenarioContext) -> HarnessResult
 
 async fn denied_microphone_can_retry_and_change_target(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    PracticeSetup::new(&ctx).launch(ExerciseId::Speaking, speaking::TARGET).await?;
+    PracticeSetup::new(&ctx)
+        .launch(ExerciseId::Speaking, speaking::TARGET)
+        .await?;
     driver
         .query_wait_first(
             recording::INITIALIZED,
@@ -120,7 +133,9 @@ async fn denied_microphone_can_retry_and_change_target(ctx: ScenarioContext) -> 
 
 async fn recording_capture_stop_playback_discard(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    PracticeSetup::new(&ctx).launch(ExerciseId::Speaking, speaking::TARGET).await?;
+    PracticeSetup::new(&ctx)
+        .launch(ExerciseId::Speaking, speaking::TARGET)
+        .await?;
     driver
         .query_wait_first(
             recording::INITIALIZED,

@@ -5,10 +5,10 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_docs::DocumentEntry;
 
-use super::document_tree::DocumentTree;
-use super::search_results::SearchResults;
 use super::super::explorer_state::{ExplorerAction, ExplorerState};
 use super::super::hooks::{LoadState, use_search_index};
+use super::document_tree::DocumentTree;
+use super::search_results::SearchResults;
 
 #[derive(Properties, PartialEq)]
 pub struct ExplorerProps {
@@ -77,9 +77,18 @@ pub fn docs_explorer(props: &ExplorerProps) -> Html {
         },
     };
     let aside_classes = classes!(
-        "border-r", "border-line", "bg-surface", "md:sticky",
-        "md:top-[4.5rem]", "md:h-[calc(100dvh-4.5rem)]", "md:overflow-y-auto",
-        if state.mobile_open { "block" } else { "hidden md:block" },
+        "border-r",
+        "border-line",
+        "bg-surface",
+        "md:sticky",
+        "md:top-[4.5rem]",
+        "md:h-[calc(100dvh-4.5rem)]",
+        "md:overflow-y-auto",
+        if state.mobile_open {
+            "block"
+        } else {
+            "hidden md:block"
+        },
     );
     html! {
         <aside

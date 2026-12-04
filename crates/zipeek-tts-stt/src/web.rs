@@ -337,9 +337,7 @@ async fn synthesize(
     match speech.synthesize(text).await {
         Ok(wav) => match requested_format {
             "opus" => {
-                let encoded =
-                    tokio::task::spawn_blocking(move || wav_to_ogg_opus(&wav))
-                        .await;
+                let encoded = tokio::task::spawn_blocking(move || wav_to_ogg_opus(&wav)).await;
                 match encoded {
                     Ok(Ok(opus)) => (
                         [
@@ -356,8 +354,7 @@ async fn synthesize(
                 }
             }
             "mp3" => {
-                let encoded =
-                    tokio::task::spawn_blocking(move || wav_to_mp3(&wav)).await;
+                let encoded = tokio::task::spawn_blocking(move || wav_to_mp3(&wav)).await;
                 match encoded {
                     Ok(Ok(mp3)) => (
                         [

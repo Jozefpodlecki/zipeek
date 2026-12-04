@@ -1,11 +1,11 @@
-use std::rc::Rc;
-use serde_json::{Map, Value};
 use super::cell_interactions::{CellInteractionState, CellOverlay, GridCell, use_cell_copy};
+use serde_json::{Map, Value};
+use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::platform::diagnostics::sql::MAX_ROWS;
 use super::export::ExportButtons;
+use crate::platform::diagnostics::sql::MAX_ROWS;
 use zipeek_services::file_export::ExportSource;
 
 use super::state::QueryResult;
@@ -48,7 +48,9 @@ fn query_result_grid(props: &QueryResultGridProps) -> Html {
     let copy = use_cell_copy();
     {
         let dispatcher = state.dispatcher();
-        use_effect_with(props.rows.clone(), move |_| dispatcher.dispatch(super::cell_interactions::CellAction::Clear));
+        use_effect_with(props.rows.clone(), move |_| {
+            dispatcher.dispatch(super::cell_interactions::CellAction::Clear)
+        });
     }
     html! {
         <>

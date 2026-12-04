@@ -1,19 +1,15 @@
 use wasm_bindgen_futures::spawn_local;
 
 use crate::app::use_query_params;
-use std::{
-    cell::Cell,
-    collections::HashMap,
-    rc::Rc,
-};
+use std::{cell::Cell, collections::HashMap, rc::Rc};
 
 use yew::prelude::*;
 use zipeek_core::Word;
 
-use crate::platform::database::hooks::use_word_query_service;
-use crate::word_sets::use_word_sets;
-use crate::platform::database::queries::WordQueryService;
+use crate::dictionary::WordQueryService;
+use crate::dictionary::use_word_query_service;
 use crate::word_sets::UserWordSet;
+use crate::word_sets::use_word_sets;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameSource {
@@ -137,19 +133,20 @@ pub fn use_game_vocabulary() -> (GameVocabulary, Vec<UserWordSet>) {
     (state, available_sets)
 }
 
-async fn load_words(word_queries: &WordQueryService, source: &GameSource) -> Result<Vec<Word>, String> {
+async fn load_words(
+    word_queries: &WordQueryService,
+    source: &GameSource,
+) -> Result<Vec<Word>, String> {
     match source {
         GameSource::Starter => Ok(Vec::new()),
         GameSource::Hsk { standard, level } => word_queries
             .game_words_for_hsk(*standard, *level)
             .await
             .map_err(|error| error.to_string()),
-        GameSource::WordSet { word_ids, .. } => {
-            word_queries
-                .by_ids(word_ids.iter().copied())
-                .await
-                .map_err(|error| error.to_string())
-        }
+        GameSource::WordSet { word_ids, .. } => word_queries
+            .by_ids(word_ids.iter().copied())
+            .await
+            .map_err(|error| error.to_string()),
     }
 }
 
@@ -174,4 +171,3 @@ pub fn vocabulary_fallback(props: &VocabularyFallbackProps) -> Html {
         _ => Html::default(),
     }
 }
-

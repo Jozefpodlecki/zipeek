@@ -5,9 +5,9 @@ use std::path::Path;
 
 #[cfg(windows)]
 mod windows {
-    use std::process::id as process_id;
     use super::super::registry::ServiceKey;
     use serde::{Deserialize, Serialize};
+    use std::process::id as process_id;
     use std::{
         env,
         ffi::OsString,
@@ -172,11 +172,7 @@ mod windows {
             .eq_ignore_ascii_case(&expected.to_string_lossy())
     }
 
-    pub fn remember(
-        kind: ServiceKey,
-        pid: u32,
-        executable: &Path,
-    ) -> io::Result<()> {
+    pub fn remember(kind: ServiceKey, pid: u32, executable: &Path) -> io::Result<()> {
         let process = RecoveredProcess::open(pid)?;
         let actual = process.executable()?;
         if !same_executable(&actual, executable) {
@@ -217,10 +213,7 @@ mod windows {
         }
     }
 
-    pub fn recover(
-        kind: ServiceKey,
-        executable: &Path,
-    ) -> Option<RecoveredProcess> {
+    pub fn recover(kind: ServiceKey, executable: &Path) -> Option<RecoveredProcess> {
         let path = record_path(kind)?;
         let bytes = fs::read(&path).ok()?;
         let record: OwnershipRecord = match serde_json::from_slice(&bytes) {
@@ -280,20 +273,13 @@ mod windows {
 pub(super) use windows::{RecoveredProcess, forget, recover, remember};
 
 #[cfg(not(windows))]
-pub fn remember(
-    _: ServiceKey,
-    _: u32,
-    _: &Path,
-) -> IoResult<()> {
+pub fn remember(_: ServiceKey, _: u32, _: &Path) -> IoResult<()> {
     Ok(())
 }
 #[cfg(not(windows))]
 pub fn forget(_: ServiceKey) {}
 
 #[cfg(not(windows))]
-pub fn recover(
-    _: ServiceKey,
-    _: &Path,
-) -> Option<()> {
+pub fn recover(_: ServiceKey, _: &Path) -> Option<()> {
     None
 }

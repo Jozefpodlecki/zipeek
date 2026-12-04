@@ -24,7 +24,8 @@ impl ImageBackend for PlaceholderBackend {
         prompt: &'a str,
         width: u32,
         height: u32,
-    ) -> Pin<Box<dyn Future<Output = Result<GeneratedImage, ImageGenerationError>> + Send + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<GeneratedImage, ImageGenerationError>> + Send + 'a>>
+    {
         Box::pin(async move {
             let title = escape_svg(prompt);
             let svg = format!(

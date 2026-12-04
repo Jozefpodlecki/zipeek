@@ -116,10 +116,16 @@ async fn abandoned_evaluation_does_not_score(context: ScenarioContext) -> Harnes
         .await?;
     context.driver.goto(saved_url.as_str()).await?;
     page.generate().await?;
-    let unscored = context.driver.execute(
-        include_str!("../fixtures/browser_probes/translation/translation_fixture_unscored_01.js"),
-        vec![],
-    ).await?.convert::<bool>()?;
+    let unscored = context
+        .driver
+        .execute(
+            include_str!(
+                "../fixtures/browser_probes/translation/translation_fixture_unscored_01.js"
+            ),
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
     e2e_ensure!(
         unscored,
         "Abandoned evaluation must preserve the unfinished session without a scored outcome"

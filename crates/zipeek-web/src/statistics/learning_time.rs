@@ -28,12 +28,15 @@ impl LearningClock {
             return Err(LearningTimeError::InvalidOffset);
         }
         let formatter = Intl::DateTimeFormat::new(&Array::new(), &Object::new());
-        let timezone = Reflect::get(&formatter.resolved_options(), &JsValue::from_str("timeZone"))
-            .map_err(|_| LearningTimeError::TimezoneResolution)?
-            .as_string()
-            .ok_or(LearningTimeError::TimezoneUnavailable)?;
-        let fixed = FixedOffset::east_opt(offset as i32 * 60)
-            .ok_or(LearningTimeError::InvalidOffset)?;
+        let timezone = Reflect::get(
+            &formatter.resolved_options(),
+            &JsValue::from_str("timeZone"),
+        )
+        .map_err(|_| LearningTimeError::TimezoneResolution)?
+        .as_string()
+        .ok_or(LearningTimeError::TimezoneUnavailable)?;
+        let fixed =
+            FixedOffset::east_opt(offset as i32 * 60).ok_or(LearningTimeError::InvalidOffset)?;
         let local_date = DateTime::<Utc>::from_timestamp_millis(utc_ms)
             .ok_or(LearningTimeError::InvalidTimestamp)?
             .with_timezone(&fixed)

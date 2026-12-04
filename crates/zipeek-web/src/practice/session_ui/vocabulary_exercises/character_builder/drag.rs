@@ -5,11 +5,11 @@ use super::{
     state::{BuilderPhase, BuilderState},
     timing::ClickSuppression,
 };
+use crate::platform::performance_clock::PerformanceClock;
 use gloo::events::EventListener;
 use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen::JsCast;
 use web_sys::{Document, PointerEvent};
-use crate::platform::performance_clock::PerformanceClock;
 use yew::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

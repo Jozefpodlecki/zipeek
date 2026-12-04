@@ -101,8 +101,8 @@ pub fn stage(root: &Path, release: bool) -> io::Result<()> {
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
     let triple = host_triple(&output)?;
     let paths = stage_paths(root, release, triple);
-    let dictionary = installed_native_dictionary(root)
-        .map_err(|error| io::Error::other(error.to_string()))?;
+    let dictionary =
+        installed_native_dictionary(root).map_err(|error| io::Error::other(error.to_string()))?;
     for (source, _) in &paths {
         let metadata = fs::metadata(source).map_err(|error| {
             io::Error::new(
@@ -127,8 +127,8 @@ pub fn stage(root: &Path, release: bool) -> io::Result<()> {
     if !files_match(&dictionary.path, &installed_dictionary)? {
         let staged = dictionary_dir.join("hanzi.duckdb.staging");
         fs::copy(&dictionary.path, &staged)?;
-        let staged_hash = hash_dictionary_file(&staged)
-            .map_err(|error| io::Error::other(error.to_string()))?;
+        let staged_hash =
+            hash_dictionary_file(&staged).map_err(|error| io::Error::other(error.to_string()))?;
         if staged_hash.0 != dictionary.size_bytes || staged_hash.1 != dictionary.sha256 {
             return Err(io::Error::other(
                 "Staged native dictionary checksum mismatch",
@@ -169,11 +169,11 @@ pub fn stage(root: &Path, release: bool) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use std::time::SystemTime;
+    use super::*;
     use std::env::temp_dir;
     use std::process::id;
+    use std::time::SystemTime;
     use std::time::UNIX_EPOCH;
-    use super::*;
 
     #[test]
     fn unchanged_sidecar_is_not_rewritten() {

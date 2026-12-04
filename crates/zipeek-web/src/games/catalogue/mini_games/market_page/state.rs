@@ -1,6 +1,8 @@
 use std::rc::Rc;
 use yew::Reducible;
-use zipeek_exercises::mini_games::market::{MarketAction, MarketDifficulty, MarketState, MarketSupport};
+use zipeek_exercises::mini_games::market::{
+    MarketAction, MarketDifficulty, MarketState, MarketSupport,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct MarketController {
@@ -50,7 +52,8 @@ impl Reducible for MarketController {
                 next.setup_error = None;
             }
             PageAction::Start(seed) => {
-                next.game.apply(MarketAction::NewGame(next.difficulty, next.support, seed));
+                next.game
+                    .apply(MarketAction::NewGame(next.difficulty, next.support, seed));
                 next.audio_error = None;
                 next.setup_error = None;
                 next.playing = true;
@@ -69,4 +72,3 @@ impl Reducible for MarketController {
         Rc::new(next)
     }
 }
-

@@ -124,7 +124,9 @@ pub fn creature_progress(props: &CreatureProgressProps) -> Html {
         let endless = props.endless;
         let reduced_motion = cap_window
             .match_media("(prefers-reduced-motion: reduce)")
-            .ok().flatten().is_some_and(|query| query.matches());
+            .ok()
+            .flatten()
+            .is_some_and(|query| query.matches());
         use_effect_with((completed, endless, reduced_motion), move |_| {
             let previous = *previous_completion.borrow();
             *previous_completion.borrow_mut() = completed;
@@ -156,7 +158,9 @@ pub fn creature_progress(props: &CreatureProgressProps) -> Html {
                         };
                         let _ = element.set_attribute(
                             "style",
-                            &format!("--creature-aura: {glow:.3}; --creature-sparkle: {sparkles:.3};"),
+                            &format!(
+                                "--creature-aura: {glow:.3}; --creature-sparkle: {sparkles:.3};"
+                            ),
                         );
                     })
                 })
@@ -174,8 +178,10 @@ pub fn creature_progress(props: &CreatureProgressProps) -> Html {
     };
     let target_style = format!("--creature-target: {:.3}%;", illumination_position(target));
     let combo_tier = endless_combo_tier(props.completed);
-    let rail_classes = "relative flex h-24 w-full shrink-0 items-center justify-center px-3 sm:h-28";
-    let frame_classes = "practice-creature-frame relative aspect-[3/1] w-[min(100%,28rem)] sm:w-[36rem]";
+    let rail_classes =
+        "relative flex h-24 w-full shrink-0 items-center justify-center px-3 sm:h-28";
+    let frame_classes =
+        "practice-creature-frame relative aspect-[3/1] w-[min(100%,28rem)] sm:w-[36rem]";
     html! {
         <aside data-practice-step-progress="" data-creature-progress="" data-progress-creature={creature} data-creature-orientation="horizontal" data-animation-engine="animato"
             class={rail_classes}
@@ -214,4 +220,3 @@ pub fn creature_progress(props: &CreatureProgressProps) -> Html {
         </aside>
     }
 }
-

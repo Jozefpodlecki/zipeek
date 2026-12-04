@@ -89,4 +89,3 @@ pub const EXAMPLES: [SqlExample; 21] = [
         sql: "SELECT database_size, block_size, total_blocks, used_blocks, wal_size FROM pragma_database_size()",
     },
 ];
-

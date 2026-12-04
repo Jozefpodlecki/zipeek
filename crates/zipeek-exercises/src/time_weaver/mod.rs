@@ -369,8 +369,8 @@ impl TimeWeaver {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
     use super::*;
+    use std::collections::BTreeSet;
 
     fn answer_current(game: &mut TimeWeaver) {
         if game.question_kind().is_build() {

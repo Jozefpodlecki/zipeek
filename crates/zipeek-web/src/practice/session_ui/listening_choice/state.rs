@@ -75,4 +75,3 @@ impl Reducible for ListeningState {
         Rc::new(next)
     }
 }
-

@@ -1,4 +1,4 @@
-﻿use std::{collections::BTreeSet, rc::Rc};
+use std::{collections::BTreeSet, rc::Rc};
 use yew::prelude::*;
 use zipeek_core::practice::ExerciseVariant;
 
@@ -8,10 +8,7 @@ pub enum LocalQuizMode {
     MultipleChoice,
 }
 
-pub fn selected_quiz_format(
-    token: &str,
-    mode: LocalQuizMode,
-) -> Result<ExerciseVariant, String> {
+pub fn selected_quiz_format(token: &str, mode: LocalQuizMode) -> Result<ExerciseVariant, String> {
     let format =
         ExerciseVariant::from_seed_token(token).ok_or_else(|| "Unknown quiz format".to_owned())?;
     if format.is_mcq() != (mode == LocalQuizMode::MultipleChoice) {
@@ -26,7 +23,7 @@ pub struct QuizInteractionState {
     pub(super) selected_right: Option<i32>,
     pub(super) matched: BTreeSet<i32>,
     pub(super) wrong_attempts: u32,
-    pub(super) item_mistakes: std::collections::BTreeMap<i32,u16>,
+    pub(super) item_mistakes: std::collections::BTreeMap<i32, u16>,
     pub(super) pairing_error: Option<String>,
     pub(super) last_incorrect: Option<(i32, i32)>,
 }
@@ -80,7 +77,10 @@ impl Reducible for QuizInteractionState {
                 next.pairing_error = Some("This pair has already been matched.".to_owned());
             }
             QuizInteractionAction::PairIncorrect(left, right) => {
-                for id in [left,right] { let count = next.item_mistakes.entry(id).or_default(); *count = count.saturating_add(1); }
+                for id in [left, right] {
+                    let count = next.item_mistakes.entry(id).or_default();
+                    *count = count.saturating_add(1);
+                }
                 next.selected = None;
                 next.selected_right = None;
                 next.wrong_attempts = next.wrong_attempts.saturating_add(1);
@@ -97,5 +97,3 @@ impl Reducible for QuizInteractionState {
         Rc::new(next)
     }
 }
-
-

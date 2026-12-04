@@ -79,13 +79,16 @@ pub fn chinese_text_input(props: &ChineseTextInputProps) -> Html {
     {
         let state = state.clone();
         let composing_now = composing_now.clone();
-        use_effect_with((props.value.clone(), props.disabled), move |(value, disabled)| {
-            if *disabled {
-                *composing_now.borrow_mut() = false;
-                state.dispatch(ChineseInputAction::CancelComposition);
-            }
-            state.dispatch(ChineseInputAction::External(value.clone()));
-        });
+        use_effect_with(
+            (props.value.clone(), props.disabled),
+            move |(value, disabled)| {
+                if *disabled {
+                    *composing_now.borrow_mut() = false;
+                    state.dispatch(ChineseInputAction::CancelComposition);
+                }
+                state.dispatch(ChineseInputAction::External(value.clone()));
+            },
+        );
     }
 
     let on_input = {
@@ -140,16 +143,18 @@ pub fn chinese_text_input(props: &ChineseTextInputProps) -> Html {
         let on_composition_end = on_composition_end.clone();
         use_effect_with(props.multiline, move |_| {
             let listeners = input_ref.cast::<web_sys::Element>().map(|element| {
-                let start = gloo::events::EventListener::new(&element, "compositionstart", move |event| {
-                    if let Some(event) = event.dyn_ref::<CompositionEvent>() {
-                        on_composition_start.emit(event.clone());
-                    }
-                });
-                let end = gloo::events::EventListener::new(&element, "compositionend", move |event| {
-                    if let Some(event) = event.dyn_ref::<CompositionEvent>() {
-                        on_composition_end.emit(event.clone());
-                    }
-                });
+                let start =
+                    gloo::events::EventListener::new(&element, "compositionstart", move |event| {
+                        if let Some(event) = event.dyn_ref::<CompositionEvent>() {
+                            on_composition_start.emit(event.clone());
+                        }
+                    });
+                let end =
+                    gloo::events::EventListener::new(&element, "compositionend", move |event| {
+                        if let Some(event) = event.dyn_ref::<CompositionEvent>() {
+                            on_composition_end.emit(event.clone());
+                        }
+                    });
                 (start, end)
             });
             move || drop(listeners)
@@ -179,7 +184,11 @@ pub fn chinese_text_input(props: &ChineseTextInputProps) -> Html {
         })
     };
     let max_length = props.max_length.map(|length| length.to_string());
-    let state_name = if state.composing { "composing" } else { "ready" };
+    let state_name = if state.composing {
+        "composing"
+    } else {
+        "ready"
+    };
     let classes = classes!(
         "w-full",
         "rounded-xl",

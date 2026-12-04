@@ -236,10 +236,7 @@ fn configured_grids_reject_invalid_dimensions_and_counts() {
         correct_count: 1,
     });
     let current = BTreeSet::from([1]);
-    assert_eq!(
-        toggle_selection(&current, mode, 2),
-        BTreeSet::from([2])
-    );
+    assert_eq!(toggle_selection(&current, mode, 2), BTreeSet::from([2]));
     let mode = ImageQuestionMode::Grid(ImageVocabularyOptions {
         grid_size: 3,
         correct_count: 2,

@@ -5,7 +5,7 @@ use std::{collections::BTreeSet, fs, path::Path};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 
-use crate::{PreparedGeneration, GenerationSummary};
+use crate::{GenerationSummary, PreparedGeneration};
 
 use super::{ArtifactError, LogicalSnapshot, files};
 
@@ -87,7 +87,8 @@ impl ArtifactReport {
             "hanzi.duckdb".to_owned(),
             &directory.join("hanzi.duckdb"),
         )?);
-        let diagnostics = serde_json::to_vec_pretty(&serde_json::json!({"pending_entries": imported.pending}))?;
+        let diagnostics =
+            serde_json::to_vec_pretty(&serde_json::json!({"pending_entries": imported.pending}))?;
         for (name, bytes) in [
             ("hanzi.diagnostics.json", diagnostics.as_slice()),
             ("INPUTS.toml", prepared.inputs().manifest_bytes()),
@@ -152,7 +153,11 @@ impl ArtifactReport {
                 .sources()
                 .iter()
                 .map(|source| FileChecksum::new(source.name().to_owned(), source.file().bytes()))
-                .chain(std::iter::once(FileChecksum { path: "compiled-dictionary".into(), size_bytes: imported.dictionary_size_bytes, sha256: imported.dictionary_sha256.clone() }))
+                .chain(std::iter::once(FileChecksum {
+                    path: "compiled-dictionary".into(),
+                    size_bytes: imported.dictionary_size_bytes,
+                    sha256: imported.dictionary_sha256.clone(),
+                }))
                 .collect(),
             files: checksums,
         };

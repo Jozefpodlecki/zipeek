@@ -43,7 +43,11 @@ impl AiService {
     }
 
     pub async fn probe(&self, endpoint: &str, key: &str) -> Result<AiHealthReport, ServiceError> {
-        self.0.native()?.execute::<commands::AiProbe>(&json!({"endpoint": endpoint, "key": key})).await.map_err(ServiceError::from)
+        self.0
+            .native()?
+            .execute::<commands::AiProbe>(&json!({"endpoint": endpoint, "key": key}))
+            .await
+            .map_err(ServiceError::from)
     }
 
     pub async fn models(&self, endpoint: &str, key: &str) -> Result<Vec<String>, ServiceError> {

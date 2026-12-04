@@ -1,17 +1,14 @@
 mod components;
 mod state;
-use state::{MarketController, PageAction};
-use components::{MarketSetup, MarketPricePrompt};
 use crate::games::recording::use_game_recording;
 use crate::speech::use_speech_service;
+use components::{MarketPricePrompt, MarketSetup};
+use state::{MarketController, PageAction};
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_exercises::mini_games::market::{
-    MarketAction,
-};
-
+use zipeek_exercises::mini_games::market::MarketAction;
 
 fn random_seed() -> Result<u64, String> {
     let mut bytes = [0u8; 8];
@@ -27,18 +24,23 @@ fn market_progress(completed: usize, total: usize) -> usize {
     }
 }
 
-
 #[function_component(MarketBargainPage)]
 pub fn market_page() -> Html {
     let state = use_reducer_eq(MarketController::default);
     let speech = use_speech_service();
-    let recording = use_game_recording(state.playing, state.game.complete().then(|| RecordedGameDetails::MarketBargain {
-        questions: state.game.questions.len(),
-        correct: state.game.step,
-        mistakes: state.game.mistakes,
-        difficulty: state.game.difficulty.label().into(),
-        support: state.game.support.label().into(),
-    }));
+    let recording = use_game_recording(
+        state.playing,
+        state
+            .game
+            .complete()
+            .then(|| RecordedGameDetails::MarketBargain {
+                questions: state.game.questions.len(),
+                correct: state.game.step,
+                mistakes: state.game.mistakes,
+                difficulty: state.game.difficulty.label().into(),
+                support: state.game.support.label().into(),
+            }),
+    );
     let on_difficulty = {
         let state = state.clone();
         Callback::from(move |value| state.dispatch(PageAction::Difficulty(value)))
@@ -55,7 +57,9 @@ pub fn market_page() -> Html {
                 let _ = speech.cancel();
                 state.dispatch(PageAction::Start(seed));
             }
-            Err(error) => state.dispatch(PageAction::SetupError(format!("Could not generate prices: {error}"))),
+            Err(error) => state.dispatch(PageAction::SetupError(format!(
+                "Could not generate prices: {error}"
+            ))),
         })
     };
     let on_restart = on_start.clone();
@@ -71,22 +75,31 @@ pub fn market_page() -> Html {
         let state = state.clone();
         Callback::from(move |_: MouseEvent| {
             if let Some(question) = state.game.current() {
-                let error = speech.speak_mandarin(&question.prompt).err().map(|_| "Audio playback unavailable".to_owned());
+                let error = speech
+                    .speak_mandarin(&question.prompt)
+                    .err()
+                    .map(|_| "Audio playback unavailable".to_owned());
                 state.dispatch(PageAction::AudioError(error));
             }
         })
     };
     let on_reveal = {
         let state = state.clone();
-        Callback::from(move |_: MouseEvent| state.dispatch(PageAction::Game(MarketAction::RevealHelp)))
+        Callback::from(move |_: MouseEvent| {
+            state.dispatch(PageAction::Game(MarketAction::RevealHelp))
+        })
     };
     let on_continue = {
         let state = state.clone();
-        Callback::from(move |_: MouseEvent| state.dispatch(PageAction::Game(MarketAction::Continue)))
+        Callback::from(move |_: MouseEvent| {
+            state.dispatch(PageAction::Game(MarketAction::Continue))
+        })
     };
     let on_answer = {
         let state = state.clone();
-        Callback::from(move |index: usize| state.dispatch(PageAction::Game(MarketAction::Answer(index))))
+        Callback::from(move |index: usize| {
+            state.dispatch(PageAction::Game(MarketAction::Answer(index)))
+        })
     };
     let completed = state.game.step.min(state.game.questions.len());
     let total = state.game.questions.len();
@@ -212,4 +225,3 @@ pub fn market_page() -> Html {
         </main>
     }
 }
-

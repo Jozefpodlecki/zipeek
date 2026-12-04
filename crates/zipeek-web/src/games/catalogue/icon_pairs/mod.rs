@@ -1,4 +1,4 @@
-﻿use crate::games::recording::use_game_recording;
+use crate::games::recording::use_game_recording;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 mod catalogue;
 mod round;
@@ -10,7 +10,7 @@ use yew_icons::Icon;
 
 use self::catalogue::{IconWord, all_words, catalogue, icon_count};
 use self::round::{PAIRS_PER_ROUND, Round, Tile};
-use crate::platform::database::hooks::use_word_query_service;
+use crate::dictionary::use_word_query_service;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Source {
@@ -89,7 +89,23 @@ pub fn icon_pairs_page() -> Html {
         });
     }
 
-    let recording = use_game_recording(matches!(&*board,Some(BoardStatus::Ready(_))),match &*board {Some(BoardStatus::Ready(round)) if round.complete()=>Some(RecordedGameDetails::IconPairs {words:round.words.iter().map(|word|word.hanzi.to_owned()).collect(),matched_pairs:round.matched.len(),pair_attempts:round.attempts}),_=>None});
+    let recording = use_game_recording(
+        matches!(&*board, Some(BoardStatus::Ready(_))),
+        match &*board {
+            Some(BoardStatus::Ready(round)) if round.complete() => {
+                Some(RecordedGameDetails::IconPairs {
+                    words: round
+                        .words
+                        .iter()
+                        .map(|word| word.hanzi.to_owned())
+                        .collect(),
+                    matched_pairs: round.matched.len(),
+                    pair_attempts: round.attempts,
+                })
+            }
+            _ => None,
+        },
+    );
     let start = {
         let word_queries = word_queries.clone();
         let settings = settings.clone();
@@ -279,5 +295,3 @@ pub fn icon_pairs_page() -> Html {
         </main>
     }
 }
-
-

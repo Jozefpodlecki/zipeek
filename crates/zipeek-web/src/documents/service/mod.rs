@@ -23,15 +23,22 @@ impl DocumentService {
 
     pub async fn load_index(&self) -> Result<Vec<DocumentEntry>, DocumentError> {
         let entries: Vec<DocumentEntry> = self.load_json("index.json").await?;
-        Ok(entries.into_iter().filter(|entry| is_safe_path(&entry.path)).collect())
+        Ok(entries
+            .into_iter()
+            .filter(|entry| is_safe_path(&entry.path))
+            .collect())
     }
 
     pub async fn load_document(&self, path: &str) -> Result<String, DocumentError> {
         validate_markdown_path(path)?;
-        self.get(path).await?.text().await.map_err(|error| DocumentError::Decode {
-            path: path.to_owned(),
-            details: error.to_string(),
-        })
+        self.get(path)
+            .await?
+            .text()
+            .await
+            .map_err(|error| DocumentError::Decode {
+                path: path.to_owned(),
+                details: error.to_string(),
+            })
     }
 
     pub async fn load_search_index(&self) -> Result<SearchIndex, DocumentError> {
@@ -39,23 +46,35 @@ impl DocumentService {
     }
 
     async fn load_json<T: DeserializeOwned>(&self, path: &str) -> Result<T, DocumentError> {
-        self.get(path).await?.json().await.map_err(|error| DocumentError::Decode {
-            path: path.to_owned(),
-            details: error.to_string(),
-        })
+        self.get(path)
+            .await?
+            .json()
+            .await
+            .map_err(|error| DocumentError::Decode {
+                path: path.to_owned(),
+                details: error.to_string(),
+            })
     }
 
     async fn get(&self, path: &str) -> Result<Response, DocumentError> {
         let relative = format!("./{path}");
         let url = Url::new_with_base(&relative, &self.0)
             .map_err(|_| DocumentError::InvalidUrl(path.to_owned()))?;
-        let response = Request::get(&url.href()).send().await.map_err(|error| {
-            DocumentError::Request { path: path.to_owned(), details: error.to_string() }
-        })?;
+        let response =
+            Request::get(&url.href())
+                .send()
+                .await
+                .map_err(|error| DocumentError::Request {
+                    path: path.to_owned(),
+                    details: error.to_string(),
+                })?;
         match response.status() {
             200..=299 => Ok(response),
             404 => Err(DocumentError::NotFound(path.to_owned())),
-            status => Err(DocumentError::Http { status, path: path.to_owned() }),
+            status => Err(DocumentError::Http {
+                status,
+                path: path.to_owned(),
+            }),
         }
     }
 }
@@ -66,4 +85,3 @@ fn validate_markdown_path(path: &str) -> Result<(), DocumentError> {
     }
     Ok(())
 }
-

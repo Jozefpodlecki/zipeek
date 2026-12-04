@@ -40,11 +40,6 @@ impl Reducible for ChineseInputState {
             ChineseInputAction::CancelComposition => next.composing = false,
             _ => {}
         }
-        if *self == next {
-            self
-        } else {
-            Rc::new(next)
-        }
+        if *self == next { self } else { Rc::new(next) }
     }
 }
-

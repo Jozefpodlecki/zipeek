@@ -39,7 +39,11 @@ pub fn course_learning_progress(props: &CourseLearningProgressProps) -> Html {
                 let result = LearningHistoryRepository::new(database)
                     .query_rows::<CourseProgress>(LearningQuery::Membership { items: members })
                     .await
-                    .and_then(|rows| rows.into_iter().next().ok_or(LearningHistoryError::EmptyPage))
+                    .and_then(|rows| {
+                        rows.into_iter()
+                            .next()
+                            .ok_or(LearningHistoryError::EmptyPage)
+                    })
                     .map_err(|error| error.to_string());
 
                 if active.get() {

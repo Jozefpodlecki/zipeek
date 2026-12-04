@@ -4,7 +4,10 @@ use super::{
     StrokeImportError,
     domain::{HanziCharacter, SourceIndex, StrokeRecord},
 };
-use crate::{git_objects::{GitBlobReader, GitObjectCache, GitObjectId}, inputs::SourceFile};
+use crate::{
+    git_objects::{GitBlobReader, GitObjectCache, GitObjectId},
+    inputs::SourceFile,
+};
 
 struct StrokeInventory<'a> {
     characters: BTreeMap<HanziCharacter, (&'a SourceFile, GitObjectId)>,
@@ -21,50 +24,82 @@ impl StrokeSource {
         let identity: SourceIndex = serde_json::from_slice(bytes)?;
         identity.validate()?;
         let notice = path.with_file_name(&identity.license.path);
-        let license = fs::read(&notice).map_err(|source| StrokeImportError::NoticeRead { path: notice, source })?;
+        let license = fs::read(&notice).map_err(|source| StrokeImportError::NoticeRead {
+            path: notice,
+            source,
+        })?;
         if !identity.license.matches(&license) {
-            return Err(StrokeImportError::Checksum { path: identity.license.path.clone() });
+            return Err(StrokeImportError::Checksum {
+                path: identity.license.path.clone(),
+            });
         }
         let cache = GitObjectCache::new(path);
         Ok(Self { identity, cache })
     }
 
     fn inventory(&self) -> Result<StrokeInventory<'_>, StrokeImportError> {
-        let mut objects = self.cache.inventory(&self.identity.revision, &["data", "ARPHICPL.TXT"])?;
+        let mut objects = self
+            .cache
+            .inventory(&self.identity.revision, &["data", "ARPHICPL.TXT"])?;
         let mut characters = BTreeMap::new();
         for file in &self.identity.files {
             let character = HanziCharacter::from_path(Path::new(&file.path))?;
-            let id = objects.remove(&file.path).ok_or_else(|| StrokeImportError::Invalid(format!("Missing pinned path {}", file.path)))?;
+            let id = objects.remove(&file.path).ok_or_else(|| {
+                StrokeImportError::Invalid(format!("Missing pinned path {}", file.path))
+            })?;
             if characters.insert(character, (file, id)).is_some() {
-                return Err(StrokeImportError::Invalid(format!("Duplicate character {}", character.as_char())));
+                return Err(StrokeImportError::Invalid(format!(
+                    "Duplicate character {}",
+                    character.as_char()
+                )));
             }
         }
-        let license = objects.remove(&self.identity.license.path)
+        let license = objects
+            .remove(&self.identity.license.path)
             .ok_or_else(|| StrokeImportError::Invalid("Missing pinned Arphic licence".into()))?;
-        Ok(StrokeInventory { characters, license })
+        Ok(StrokeInventory {
+            characters,
+            license,
+        })
     }
 
-    fn verify_blob(reader: &mut GitBlobReader, file: &SourceFile, id: &GitObjectId) -> Result<Vec<u8>, StrokeImportError> {
-        let bytes = reader
-            .read(id, file.size_bytes)
-            .map_err(|source| StrokeImportError::BlobRead {
-                path: file.path.clone(),
-                source,
-            })?;
+    fn verify_blob(
+        reader: &mut GitBlobReader,
+        file: &SourceFile,
+        id: &GitObjectId,
+    ) -> Result<Vec<u8>, StrokeImportError> {
+        let bytes =
+            reader
+                .read(id, file.size_bytes)
+                .map_err(|source| StrokeImportError::BlobRead {
+                    path: file.path.clone(),
+                    source,
+                })?;
         if !file.matches(&bytes) {
-            return Err(StrokeImportError::Checksum { path: file.path.clone() });
+            return Err(StrokeImportError::Checksum {
+                path: file.path.clone(),
+            });
         }
         Ok(bytes)
     }
 
     fn acquire_inventory(&self) -> Result<StrokeInventory<'_>, StrokeImportError> {
         tracing::info!(revision = %self.identity.revision, "Acquiring pinned Hanzi Writer objects");
-        self.cache.initialize(&self.identity.repository, &self.identity.revision)?;
+        self.cache
+            .initialize(&self.identity.repository, &self.identity.revision)?;
         let inventory = self.inventory()?;
-        let mut ids: Vec<_> = inventory.characters.values().map(|(_, id)| id.clone()).collect();
+        let mut ids: Vec<_> = inventory
+            .characters
+            .values()
+            .map(|(_, id)| id.clone())
+            .collect();
         ids.push(inventory.license.clone());
         let fetched = self.cache.acquire(&ids)?;
-        let fetched_characters = inventory.characters.values().filter(|(_, id)| fetched.contains(id)).count();
+        let fetched_characters = inventory
+            .characters
+            .values()
+            .filter(|(_, id)| fetched.contains(id))
+            .count();
         tracing::info!(
             cached = inventory.characters.len() - fetched_characters,
             fetched = fetched_characters,
@@ -81,11 +116,17 @@ impl StrokeSource {
             Self::verify_blob(&mut reader, file, id)?;
         }
         reader.finish()?;
-        tracing::info!(verified = inventory.characters.len(), "Hanzi Writer checksums verified");
+        tracing::info!(
+            verified = inventory.characters.len(),
+            "Hanzi Writer checksums verified"
+        );
         Ok(inventory.characters.len())
     }
 
-    pub(super) fn records(&self) -> Result<impl Iterator<Item = Result<StrokeRecord, StrokeImportError>> + '_, StrokeImportError> {
+    pub(super) fn records(
+        &self,
+    ) -> Result<impl Iterator<Item = Result<StrokeRecord, StrokeImportError>> + '_, StrokeImportError>
+    {
         let inventory = self.acquire_inventory()?;
         let mut reader = self.cache.reader()?;
         Self::verify_blob(&mut reader, &self.identity.license, &inventory.license)?;
@@ -93,12 +134,17 @@ impl StrokeSource {
         let mut entries = inventory.characters.into_iter();
         Ok(std::iter::from_fn(move || {
             if let Some((character, (file, id))) = entries.next() {
-                let result = reader.as_mut().ok_or_else(|| StrokeImportError::Invalid("Closed stroke reader".into()))
+                let result = reader
+                    .as_mut()
+                    .ok_or_else(|| StrokeImportError::Invalid("Closed stroke reader".into()))
                     .and_then(|reader| Self::verify_blob(reader, file, &id))
                     .and_then(|bytes| StrokeRecord::parse(character, &bytes));
                 Some(result)
             } else {
-                reader.take().and_then(|reader| reader.finish().err()).map(|error| Err(error.into()))
+                reader
+                    .take()
+                    .and_then(|reader| reader.finish().err())
+                    .map(|error| Err(error.into()))
             }
         }))
     }
@@ -117,7 +163,8 @@ mod tests {
     static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
 
     #[test]
-    fn records_acquire_cold_cache_and_reuse_it_without_origin() -> Result<(), Box<dyn std::error::Error>> {
+    fn records_acquire_cold_cache_and_reuse_it_without_origin()
+    -> Result<(), Box<dyn std::error::Error>> {
         let root = std::env::temp_dir().join(format!(
             "zipeek-stroke-source-{}-{}",
             std::process::id(),
@@ -126,15 +173,23 @@ mod tests {
         fs::create_dir(&root)?;
         let result = (|| -> Result<(), Box<dyn std::error::Error>> {
             let origin = root.join("origin.git");
-            assert!(Command::new("git")
-                .current_dir(&root)
-                .args(["init", "--bare", "origin.git"])
-                .output()?.status.success());
-            for key in ["uploadpack.allowFilter", "uploadpack.allowAnySHA1InWant"] {
-                assert!(Command::new("git")
+            assert!(
+                Command::new("git")
                     .current_dir(&root)
-                    .args(["--git-dir=origin.git", "config", key, "true"])
-                    .output()?.status.success());
+                    .args(["init", "--bare", "origin.git"])
+                    .output()?
+                    .status
+                    .success()
+            );
+            for key in ["uploadpack.allowFilter", "uploadpack.allowAnySHA1InWant"] {
+                assert!(
+                    Command::new("git")
+                        .current_dir(&root)
+                        .args(["--git-dir=origin.git", "config", key, "true"])
+                        .output()?
+                        .status
+                        .success()
+                );
             }
             let license = b"fixture license\nsecond line\n";
             let geometry = br#"{"strokes":["M 0 0 L 1 1"],"medians":[[[0,0],[1,1]]]}"#;
@@ -147,7 +202,10 @@ mod tests {
             {
                 let mut input = child.stdin.take().ok_or("Missing test stdin")?;
                 input.write_all(b"commit refs/heads/main\ncommitter Test <test@example.invalid> 946684800 +0000\ndata 4\ntest\n")?;
-                for (path, bytes) in [("ARPHICPL.TXT", license.as_slice()), ("data/人.json", geometry.as_slice())] {
+                for (path, bytes) in [
+                    ("ARPHICPL.TXT", license.as_slice()),
+                    ("data/人.json", geometry.as_slice()),
+                ] {
                     writeln!(input, "M 100644 inline {path}\ndata {}", bytes.len())?;
                     input.write_all(bytes)?;
                     writeln!(input)?;
@@ -163,7 +221,10 @@ mod tests {
             let revision = String::from_utf8(output.stdout)?.trim().to_owned();
             let mut source = StrokeSource {
                 identity: SourceIndex {
-                    repository: origin.to_str().ok_or("Non-UTF-8 fixture directory")?.to_owned(),
+                    repository: origin
+                        .to_str()
+                        .ok_or("Non-UTF-8 fixture directory")?
+                        .to_owned(),
                     revision,
                     files: vec![SourceFile::from_bytes("data/人.json", geometry)],
                     license: SourceFile::from_bytes("ARPHICPL.TXT", license),

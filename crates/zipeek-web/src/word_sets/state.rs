@@ -45,7 +45,6 @@ impl WordSetsState {
             course_feedback: None,
         }
     }
-
 }
 
 impl Reducible for WordSetsState {
@@ -109,4 +108,3 @@ impl Reducible for WordSetsState {
         next.into()
     }
 }
-

@@ -9,7 +9,9 @@ mod state;
 mod theme;
 mod theme_hooks;
 
-pub use fonts::{CHARACTER_SIZES, CharacterSize, HANZI_FONTS, HanziFont, character_size, font_name};
+pub use fonts::{
+    CHARACTER_SIZES, CharacterSize, HANZI_FONTS, HanziFont, character_size, font_name,
+};
 pub use hooks::use_appearance;
 pub use manager::{AppearanceManager, AppearanceSettings, Density, Preset};
 pub use palette_preview::PalettePreview;

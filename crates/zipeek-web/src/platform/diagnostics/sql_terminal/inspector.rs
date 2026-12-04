@@ -3,7 +3,7 @@ use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::platform::database::hooks::use_database_debug_service;
+use crate::platform::diagnostics::use_database_debug_service;
 
 use super::catalog::{InspectorMode, InspectorResult};
 use super::inspector_state::{InspectorAction, InspectorState};
@@ -28,7 +28,10 @@ pub fn inspector_panel(props: &InspectorProps) -> Html {
             let active = Rc::new(Cell::new(true));
             let pending = active.clone();
             spawn_local(async move {
-                let result = queries.list_tables().await.map_err(|error| error.to_string());
+                let result = queries
+                    .list_tables()
+                    .await
+                    .map_err(|error| error.to_string());
                 if pending.get() {
                     inspector.dispatch(InspectorAction::CatalogLoaded(result));
                 }
@@ -69,9 +72,9 @@ pub fn inspector_panel(props: &InspectorProps) -> Html {
                             InspectorMode::Sql => return,
                         };
                         if pending.get() {
-                            inspector.dispatch(InspectorAction::Loaded(result.unwrap_or_else(|error| {
-                                InspectorResult::Failed(error.to_string())
-                            })));
+                            inspector.dispatch(InspectorAction::Loaded(result.unwrap_or_else(
+                                |error| InspectorResult::Failed(error.to_string()),
+                            )));
                         }
                     });
                 }

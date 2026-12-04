@@ -1,4 +1,4 @@
- 
+use async_zip::Compression;
 use std::{
     env::temp_dir,
     fs::{self},
@@ -6,9 +6,11 @@ use std::{
     process::id,
     time::{SystemTime, UNIX_EPOCH},
 };
-use async_zip::Compression;
 
-use super::{writer::{compression_method, write_zip}, *};
+use super::{
+    writer::{compression_method, write_zip},
+    *,
+};
 
 fn fixture_root() -> Result<PathBuf> {
     let root = temp_dir().join(format!(
@@ -35,16 +37,10 @@ fn already_compressed_assets_are_stored_without_recompression() {
         "picture.avif",
         "code.wasm",
     ] {
-        assert_eq!(
-            compression_method(Path::new(name)),
-            Compression::Stored
-        );
+        assert_eq!(compression_method(Path::new(name)), Compression::Stored);
     }
     for name in ["source.rs", "characters.json", "README.md"] {
-        assert_eq!(
-            compression_method(Path::new(name)),
-            Compression::Deflate
-        );
+        assert_eq!(compression_method(Path::new(name)), Compression::Deflate);
     }
 }
 
@@ -88,7 +84,15 @@ async fn failed_archive_write_keeps_existing_output_and_cleans_staging() -> Resu
     let archive = root.join("source.zip");
     fs::write(&archive, "original")?;
     let missing = root.join("missing");
-    assert!(write_zip(&missing, &archive, crate::archive::paths::SourceFiles::new(&missing)).await.is_err());
+    assert!(
+        write_zip(
+            &missing,
+            &archive,
+            crate::archive::paths::SourceFiles::new(&missing)
+        )
+        .await
+        .is_err()
+    );
     assert_eq!(fs::read(&archive)?, b"original");
     let temporary_files = fs::read_dir(&root)?
         .filter_map(|entry| entry.ok())

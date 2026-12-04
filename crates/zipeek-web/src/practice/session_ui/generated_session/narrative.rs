@@ -1,14 +1,16 @@
-use crate::settings::use_preferences_service;
 use crate::practice::session_ui::feedback::ExercisePrimaryAction;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::FeedbackVerdict;
 use crate::practice::session_ui::instruction::InstructionIcon;
 use crate::practice::session_ui::surface::ExerciseSurface;
+use crate::settings::ExerciseTypography;
+use crate::settings::use_preferences_service;
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_exercises::ai_narrative::{ConversationPractice, ReadingComprehension, StoryBuilder, StoryPinyinVisibility};
-use crate::settings::ExerciseTypography;
+use zipeek_exercises::ai_narrative::{
+    ConversationPractice, ReadingComprehension, StoryBuilder, StoryPinyinVisibility,
+};
 
 #[derive(Properties, PartialEq)]
 struct NarrativeLineProps {
@@ -49,7 +51,9 @@ pub fn story_practice(props: &StoryProps) -> Html {
         let content = props.content.clone();
         let reviewed = reviewed.clone();
         Callback::from(move |_: MouseEvent| {
-            if reviewed.is_some() || !selected.iter().all(Option::is_some) { return; }
+            if reviewed.is_some() || !selected.iter().all(Option::is_some) {
+                return;
+            }
             let all_correct = content.gaps.iter().enumerate().all(|(i, gap)| {
                 selected
                     .get(i)
@@ -63,7 +67,11 @@ pub fn story_practice(props: &StoryProps) -> Html {
     let on_continue = {
         let reviewed = reviewed.clone();
         let on_scored = props.on_scored.clone();
-        Callback::from(move |_: MouseEvent| { if let Some(correct) = *reviewed { on_scored.emit(correct); } })
+        Callback::from(move |_: MouseEvent| {
+            if let Some(correct) = *reviewed {
+                on_scored.emit(correct);
+            }
+        })
     };
     html! {
         <div class="w-full" data-story-builder="">
@@ -269,4 +277,3 @@ pub fn conversation_practice(props: &ConversationProps) -> Html {
         </div>
     }
 }
-

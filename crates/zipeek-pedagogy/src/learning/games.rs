@@ -1,5 +1,5 @@
-﻿use super::recorded_games::RecordedGameResult;
-use serde::{Serialize, Deserialize};
+use super::recorded_games::RecordedGameResult;
+use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Game {
     IconPairs,
@@ -70,7 +70,6 @@ pub const GAMES: [Game; 12] = [
     Game::RadicalForge,
     Game::DialogueQuest,
 ];
-
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum GameStyle {
@@ -356,90 +355,276 @@ impl GameResult {
     pub fn correct_rounds(&self) -> usize {
         match self {
             Self::Recorded(result) => result.details.correct_rounds(),
-            Self::IconPairs(result) => result.rounds.iter().filter(|round| round.outcome.correct).count(),
-            Self::ProvinceQuest(result) => result.rounds.iter().filter(|round| round.outcome.correct).count(),
-            Self::TimeWeaver(result) => result.rounds.iter().filter(|round| round.outcome.correct).count(),
-            Self::ToneDetective(result) => result.rounds.iter().filter(|round| round.outcome.correct).count(),
-            Self::CloudMatch(result) => result.rounds.iter().filter(|round| round.outcome.correct).count(),
-            Self::Crosswords(result) => result.rounds.iter().filter(|round| round.outcome.correct).count(),
-            Self::ClassifierMarket(result) => result.rounds.iter().filter(|round| round.outcome.correct).count(),
-            Self::ListeningNavigator(result) => result.rounds.iter().filter(|round| round.outcome.correct).count(),
-            Self::SentenceRelay(result) => result.rounds.iter().filter(|round| round.outcome.correct).count(),
-            Self::MarketBargain(result) => result.rounds.iter().filter(|round| round.outcome.correct).count(),
-            Self::RadicalForge(result) => result.rounds.iter().filter(|round| round.outcome.correct).count(),
-            Self::DialogueQuest(result) => result.rounds.iter().filter(|round| round.outcome.correct).count(),
+            Self::IconPairs(result) => result
+                .rounds
+                .iter()
+                .filter(|round| round.outcome.correct)
+                .count(),
+            Self::ProvinceQuest(result) => result
+                .rounds
+                .iter()
+                .filter(|round| round.outcome.correct)
+                .count(),
+            Self::TimeWeaver(result) => result
+                .rounds
+                .iter()
+                .filter(|round| round.outcome.correct)
+                .count(),
+            Self::ToneDetective(result) => result
+                .rounds
+                .iter()
+                .filter(|round| round.outcome.correct)
+                .count(),
+            Self::CloudMatch(result) => result
+                .rounds
+                .iter()
+                .filter(|round| round.outcome.correct)
+                .count(),
+            Self::Crosswords(result) => result
+                .rounds
+                .iter()
+                .filter(|round| round.outcome.correct)
+                .count(),
+            Self::ClassifierMarket(result) => result
+                .rounds
+                .iter()
+                .filter(|round| round.outcome.correct)
+                .count(),
+            Self::ListeningNavigator(result) => result
+                .rounds
+                .iter()
+                .filter(|round| round.outcome.correct)
+                .count(),
+            Self::SentenceRelay(result) => result
+                .rounds
+                .iter()
+                .filter(|round| round.outcome.correct)
+                .count(),
+            Self::MarketBargain(result) => result
+                .rounds
+                .iter()
+                .filter(|round| round.outcome.correct)
+                .count(),
+            Self::RadicalForge(result) => result
+                .rounds
+                .iter()
+                .filter(|round| round.outcome.correct)
+                .count(),
+            Self::DialogueQuest(result) => result
+                .rounds
+                .iter()
+                .filter(|round| round.outcome.correct)
+                .count(),
         }
     }
 
     pub fn accuracy_percent(&self) -> u8 {
         let count = self.round_count();
-        if count == 0 { 0 } else { (self.correct_rounds() * 100 / count) as u8 }
+        if count == 0 {
+            0
+        } else {
+            (self.correct_rounds() * 100 / count) as u8
+        }
     }
 
     pub fn is_valid(&self) -> bool {
-        if let Self::Recorded(result) = self { return result.summary.elapsed_seconds != Some(0) && result.details.valid(); }
+        if let Self::Recorded(result) = self {
+            return result.summary.elapsed_seconds != Some(0) && result.details.valid();
+        }
         let rounds = self.round_count();
         let summary = self.summary();
-        if rounds == 0 || rounds > 64 || summary.elapsed_seconds.is_none_or(|value|value==0)
+        if rounds == 0
+            || rounds > 64
+            || summary.elapsed_seconds.is_none_or(|value| value == 0)
             || (summary.completed && self.correct_rounds() == 0)
         {
             return false;
         }
         let (elapsed, valid) = match self {
-            Self::Recorded(result) => (result.summary.elapsed_seconds.unwrap_or(0),result.details.valid()),
+            Self::Recorded(result) => (
+                result.summary.elapsed_seconds.unwrap_or(0),
+                result.details.valid(),
+            ),
             Self::IconPairs(result) => (
-                result.rounds.iter().map(|round| u32::from(round.outcome.elapsed_seconds)).sum::<u32>(),
-                result.rounds.iter().all(|round| (round.outcome.correct == (round.matched_icon_index == round.icon_index)) && round.outcome.elapsed_seconds > 0 && round.outcome.failed_attempts <= 3 && round.outcome.hints_used <= 1),
+                result
+                    .rounds
+                    .iter()
+                    .map(|round| u32::from(round.outcome.elapsed_seconds))
+                    .sum::<u32>(),
+                result.rounds.iter().all(|round| {
+                    (round.outcome.correct == (round.matched_icon_index == round.icon_index))
+                        && round.outcome.elapsed_seconds > 0
+                        && round.outcome.failed_attempts <= 3
+                        && round.outcome.hints_used <= 1
+                }),
             ),
             Self::ProvinceQuest(result) => (
-                result.rounds.iter().map(|round| u32::from(round.outcome.elapsed_seconds)).sum::<u32>(),
-                result.rounds.iter().all(|round| (round.outcome.correct == (round.province_index == round.selected_province_index)) && round.outcome.elapsed_seconds > 0 && round.outcome.failed_attempts <= 3 && round.outcome.hints_used <= 1),
+                result
+                    .rounds
+                    .iter()
+                    .map(|round| u32::from(round.outcome.elapsed_seconds))
+                    .sum::<u32>(),
+                result.rounds.iter().all(|round| {
+                    (round.outcome.correct
+                        == (round.province_index == round.selected_province_index))
+                        && round.outcome.elapsed_seconds > 0
+                        && round.outcome.failed_attempts <= 3
+                        && round.outcome.hints_used <= 1
+                }),
             ),
             Self::TimeWeaver(result) => (
-                result.rounds.iter().map(|round| u32::from(round.outcome.elapsed_seconds)).sum::<u32>(),
-                result.rounds.iter().all(|round| (round.outcome.correct == (round.target_hour == round.submitted_hour && round.target_minute == round.submitted_minute)) && round.outcome.elapsed_seconds > 0 && round.outcome.failed_attempts <= 3 && round.outcome.hints_used <= 1),
+                result
+                    .rounds
+                    .iter()
+                    .map(|round| u32::from(round.outcome.elapsed_seconds))
+                    .sum::<u32>(),
+                result.rounds.iter().all(|round| {
+                    (round.outcome.correct
+                        == (round.target_hour == round.submitted_hour
+                            && round.target_minute == round.submitted_minute))
+                        && round.outcome.elapsed_seconds > 0
+                        && round.outcome.failed_attempts <= 3
+                        && round.outcome.hints_used <= 1
+                }),
             ),
             Self::ToneDetective(result) => (
-                result.rounds.iter().map(|round| u32::from(round.outcome.elapsed_seconds)).sum::<u32>(),
-                result.rounds.iter().all(|round| (round.outcome.correct == (round.target_tone == round.selected_tone && (1..=5).contains(&round.target_tone) && round.replays <= 3)) && round.outcome.elapsed_seconds > 0 && round.outcome.failed_attempts <= 3 && round.outcome.hints_used <= 1),
+                result
+                    .rounds
+                    .iter()
+                    .map(|round| u32::from(round.outcome.elapsed_seconds))
+                    .sum::<u32>(),
+                result.rounds.iter().all(|round| {
+                    (round.outcome.correct
+                        == (round.target_tone == round.selected_tone
+                            && (1..=5).contains(&round.target_tone)
+                            && round.replays <= 3))
+                        && round.outcome.elapsed_seconds > 0
+                        && round.outcome.failed_attempts <= 3
+                        && round.outcome.hints_used <= 1
+                }),
             ),
             Self::CloudMatch(result) => (
-                result.rounds.iter().map(|round| u32::from(round.outcome.elapsed_seconds)).sum::<u32>(),
-                result.rounds.iter().all(|round| (round.outcome.correct == (round.vocabulary_index == round.selected_match_index)) && round.outcome.elapsed_seconds > 0 && round.outcome.failed_attempts <= 3 && round.outcome.hints_used <= 1),
+                result
+                    .rounds
+                    .iter()
+                    .map(|round| u32::from(round.outcome.elapsed_seconds))
+                    .sum::<u32>(),
+                result.rounds.iter().all(|round| {
+                    (round.outcome.correct
+                        == (round.vocabulary_index == round.selected_match_index))
+                        && round.outcome.elapsed_seconds > 0
+                        && round.outcome.failed_attempts <= 3
+                        && round.outcome.hints_used <= 1
+                }),
             ),
             Self::Crosswords(result) => (
-                result.rounds.iter().map(|round| u32::from(round.outcome.elapsed_seconds)).sum::<u32>(),
-                result.rounds.iter().all(|round| (round.outcome.correct == (round.filled_cells == round.target_length && (2..=6).contains(&round.target_length))) && round.outcome.elapsed_seconds > 0 && round.outcome.failed_attempts <= 3 && round.outcome.hints_used <= 1),
+                result
+                    .rounds
+                    .iter()
+                    .map(|round| u32::from(round.outcome.elapsed_seconds))
+                    .sum::<u32>(),
+                result.rounds.iter().all(|round| {
+                    (round.outcome.correct
+                        == (round.filled_cells == round.target_length
+                            && (2..=6).contains(&round.target_length)))
+                        && round.outcome.elapsed_seconds > 0
+                        && round.outcome.failed_attempts <= 3
+                        && round.outcome.hints_used <= 1
+                }),
             ),
             Self::ClassifierMarket(result) => (
-                result.rounds.iter().map(|round| u32::from(round.outcome.elapsed_seconds)).sum::<u32>(),
-                result.rounds.iter().all(|round| (round.outcome.correct == (round.expected_classifier_index == round.selected_classifier_index)) && round.outcome.elapsed_seconds > 0 && round.outcome.failed_attempts <= 3 && round.outcome.hints_used <= 1),
+                result
+                    .rounds
+                    .iter()
+                    .map(|round| u32::from(round.outcome.elapsed_seconds))
+                    .sum::<u32>(),
+                result.rounds.iter().all(|round| {
+                    (round.outcome.correct
+                        == (round.expected_classifier_index == round.selected_classifier_index))
+                        && round.outcome.elapsed_seconds > 0
+                        && round.outcome.failed_attempts <= 3
+                        && round.outcome.hints_used <= 1
+                }),
             ),
             Self::ListeningNavigator(result) => (
-                result.rounds.iter().map(|round| u32::from(round.outcome.elapsed_seconds)).sum::<u32>(),
-                result.rounds.iter().all(|round| (round.outcome.correct == (round.target_option == round.selected_option && round.target_option < 4 && round.replays <= 3)) && round.outcome.elapsed_seconds > 0 && round.outcome.failed_attempts <= 3 && round.outcome.hints_used <= 1),
+                result
+                    .rounds
+                    .iter()
+                    .map(|round| u32::from(round.outcome.elapsed_seconds))
+                    .sum::<u32>(),
+                result.rounds.iter().all(|round| {
+                    (round.outcome.correct
+                        == (round.target_option == round.selected_option
+                            && round.target_option < 4
+                            && round.replays <= 3))
+                        && round.outcome.elapsed_seconds > 0
+                        && round.outcome.failed_attempts <= 3
+                        && round.outcome.hints_used <= 1
+                }),
             ),
             Self::SentenceRelay(result) => (
-                result.rounds.iter().map(|round| u32::from(round.outcome.elapsed_seconds)).sum::<u32>(),
-                result.rounds.iter().all(|round| (round.outcome.correct == (round.required_tokens == round.correctly_placed_tokens && (3..=9).contains(&round.required_tokens))) && round.outcome.elapsed_seconds > 0 && round.outcome.failed_attempts <= 3 && round.outcome.hints_used <= 1),
+                result
+                    .rounds
+                    .iter()
+                    .map(|round| u32::from(round.outcome.elapsed_seconds))
+                    .sum::<u32>(),
+                result.rounds.iter().all(|round| {
+                    (round.outcome.correct
+                        == (round.required_tokens == round.correctly_placed_tokens
+                            && (3..=9).contains(&round.required_tokens)))
+                        && round.outcome.elapsed_seconds > 0
+                        && round.outcome.failed_attempts <= 3
+                        && round.outcome.hints_used <= 1
+                }),
             ),
             Self::MarketBargain(result) => (
-                result.rounds.iter().map(|round| u32::from(round.outcome.elapsed_seconds)).sum::<u32>(),
-                result.rounds.iter().all(|round| (round.outcome.correct == (round.accepted && round.offered_price == round.asking_price && round.asking_price >= 10)) && round.outcome.elapsed_seconds > 0 && round.outcome.failed_attempts <= 3 && round.outcome.hints_used <= 1),
+                result
+                    .rounds
+                    .iter()
+                    .map(|round| u32::from(round.outcome.elapsed_seconds))
+                    .sum::<u32>(),
+                result.rounds.iter().all(|round| {
+                    (round.outcome.correct
+                        == (round.accepted
+                            && round.offered_price == round.asking_price
+                            && round.asking_price >= 10))
+                        && round.outcome.elapsed_seconds > 0
+                        && round.outcome.failed_attempts <= 3
+                        && round.outcome.hints_used <= 1
+                }),
             ),
             Self::RadicalForge(result) => (
-                result.rounds.iter().map(|round| u32::from(round.outcome.elapsed_seconds)).sum::<u32>(),
-                result.rounds.iter().all(|round| (round.outcome.correct == (round.expected_radical_index == round.selected_radical_index && (1..=214).contains(&round.expected_radical_index) && (1..=3).contains(&round.construction_attempts))) && round.outcome.elapsed_seconds > 0 && round.outcome.failed_attempts <= 3 && round.outcome.hints_used <= 1),
+                result
+                    .rounds
+                    .iter()
+                    .map(|round| u32::from(round.outcome.elapsed_seconds))
+                    .sum::<u32>(),
+                result.rounds.iter().all(|round| {
+                    (round.outcome.correct
+                        == (round.expected_radical_index == round.selected_radical_index
+                            && (1..=214).contains(&round.expected_radical_index)
+                            && (1..=3).contains(&round.construction_attempts)))
+                        && round.outcome.elapsed_seconds > 0
+                        && round.outcome.failed_attempts <= 3
+                        && round.outcome.hints_used <= 1
+                }),
             ),
             Self::DialogueQuest(result) => (
-                result.rounds.iter().map(|round| u32::from(round.outcome.elapsed_seconds)).sum::<u32>(),
-                result.rounds.iter().all(|round| (round.outcome.correct == (round.expected_response_index == round.selected_response_index && round.expected_response_index < 4)) && round.outcome.elapsed_seconds > 0 && round.outcome.failed_attempts <= 3 && round.outcome.hints_used <= 1),
+                result
+                    .rounds
+                    .iter()
+                    .map(|round| u32::from(round.outcome.elapsed_seconds))
+                    .sum::<u32>(),
+                result.rounds.iter().all(|round| {
+                    (round.outcome.correct
+                        == (round.expected_response_index == round.selected_response_index
+                            && round.expected_response_index < 4))
+                        && round.outcome.elapsed_seconds > 0
+                        && round.outcome.failed_attempts <= 3
+                        && round.outcome.hints_used <= 1
+                }),
             ),
         };
         valid && Some(elapsed) == summary.elapsed_seconds
     }
 }
-
-
-
-

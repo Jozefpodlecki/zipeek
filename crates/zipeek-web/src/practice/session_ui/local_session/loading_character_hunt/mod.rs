@@ -1,5 +1,6 @@
-use web_sys::console::warn_1;
+use crate::dictionary::use_word_query_service;
 use web_sys::console::debug_1;
+use web_sys::console::warn_1;
 mod board;
 mod state;
 
@@ -8,8 +9,8 @@ use std::{cell::Cell, collections::HashMap, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::platform::database::hooks::use_word_query_service;
 use crate::practice::session_ui::vocabulary_exercises::load_words;
+use crate::practice::use_practice_repository;
 
 use self::{
     board::HuntBoard,
@@ -23,7 +24,8 @@ pub struct LoadingCharacterHuntProps {
 
 #[function_component(LoadingCharacterHunt)]
 pub fn loading_character_hunt(props: &LoadingCharacterHuntProps) -> Html {
-    let word_queries = use_word_query_service();
+    let word_queries = use_practice_repository();
+    let dictionary = use_word_query_service();
     let state = use_reducer_eq(HuntState::default);
 
     {
@@ -54,7 +56,7 @@ pub fn loading_character_hunt(props: &LoadingCharacterHuntProps) -> Html {
                     debug_1(
                         &format!("[practice.waiting_hunt] selected_pool_insufficient candidates={} fallback=hsk2_level1", selected.len()).into(),
                     );
-                    let fallback = word_queries
+                    let fallback = dictionary
                         .game_words_for_hsk(2, 1)
                         .await
                         .map_err(|error| error.to_string())?;

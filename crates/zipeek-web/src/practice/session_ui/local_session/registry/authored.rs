@@ -1,7 +1,7 @@
+use super::{ExerciseDefinition, ExerciseRenderContext};
 use crate::practice::session_store::ExerciseConfiguration;
 use crate::practice::session_ui::authored_exercises::AuthoredExercise;
 use crate::practice::session_ui::authored_exercises::AuthoredExerciseMode;
-use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 
 pub struct AuthoredDefinition;
@@ -13,7 +13,11 @@ impl ExerciseDefinition for AuthoredDefinition {
 
     fn render(&self, context: &ExerciseRenderContext<'_>) -> Html {
         let step = context.step;
-        let options = match context.saved.exercise_configurations.get(&step.configuration_id) {
+        let options = match context
+            .saved
+            .exercise_configurations
+            .get(&step.configuration_id)
+        {
             Some(ExerciseConfiguration::FillBlank(options)) => options.0,
             Some(ExerciseConfiguration::AudioDictation(options)) => options.0,
             _ => return html! { <p role="alert">{"Exercise configuration missing"}</p> },

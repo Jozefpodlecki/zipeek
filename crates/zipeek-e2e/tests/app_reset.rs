@@ -7,7 +7,14 @@ async fn seed_personal_data(ctx: &ScenarioContext) -> HarnessResult<()> {
     ctx.driver
         .query_single("[data-component='reset-settings']")
         .await?;
-    let seeded = ctx.driver.execute_async(include_str!("../fixtures/browser_probes/app_reset/app_reset_seeded_01.js"), vec![]).await?.convert::<bool>()?;
+    let seeded = ctx
+        .driver
+        .execute_async(
+            include_str!("../fixtures/browser_probes/app_reset/app_reset_seeded_01.js"),
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(seeded);
     Ok(())
 }
@@ -16,7 +23,14 @@ async fn assert_reset_finished(ctx: &ScenarioContext) -> HarnessResult<()> {
     ctx.driver
         .query_single("[data-component='welcome-landing']")
         .await?;
-    let checked = ctx.driver.execute_async(include_str!("../fixtures/browser_probes/app_reset/app_reset_checked_02.js"), vec![]).await?.convert::<bool>()?;
+    let checked = ctx
+        .driver
+        .execute_async(
+            include_str!("../fixtures/browser_probes/app_reset/app_reset_checked_02.js"),
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(
         checked,
         "Reset must clear app data, retain unrelated storage and return to fresh landing"
@@ -38,7 +52,14 @@ async fn confirmation_and_cleanup(ctx: ScenarioContext) -> HarnessResult<()> {
         .click()
         .await?;
     zipeek_e2e::page_objects::browser::wait_for_confirmation_closed(&ctx.driver).await?;
-    let retained = ctx.driver.execute(include_str!("../fixtures/browser_probes/app_reset/app_reset_retained_03.js"), vec![]).await?.convert::<bool>()?;
+    let retained = ctx
+        .driver
+        .execute(
+            include_str!("../fixtures/browser_probes/app_reset/app_reset_retained_03.js"),
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(
         retained,
         "Cancel must preserve personal data and must not authorize reset"
@@ -50,7 +71,14 @@ async fn confirmation_and_cleanup(ctx: ScenarioContext) -> HarnessResult<()> {
         .send_keys(thirtyfour::prelude::Key::Enter)
         .await?;
     ctx.driver.query_single("[role=alertdialog]").await?;
-    let focused: bool = ctx.driver.execute(include_str!("../fixtures/browser_probes/app_reset/app_reset_probe_04.js"), vec![]).await?.convert()?;
+    let focused: bool = ctx
+        .driver
+        .execute(
+            include_str!("../fixtures/browser_probes/app_reset/app_reset_probe_04.js"),
+            vec![],
+        )
+        .await?
+        .convert()?;
     zipeek_e2e::e2e_ensure!(focused);
     ctx.driver
         .active_element()
@@ -77,7 +105,14 @@ async fn confirmation_and_cleanup(ctx: ScenarioContext) -> HarnessResult<()> {
         .send_keys(thirtyfour::prelude::Key::Escape)
         .await?;
     zipeek_e2e::page_objects::browser::wait_for_confirmation_closed(&ctx.driver).await?;
-    let restored: bool = ctx.driver.execute(include_str!("../fixtures/browser_probes/app_reset/app_reset_probe_05.js"), vec![]).await?.convert()?;
+    let restored: bool = ctx
+        .driver
+        .execute(
+            include_str!("../fixtures/browser_probes/app_reset/app_reset_probe_05.js"),
+            vec![],
+        )
+        .await?
+        .convert()?;
     zipeek_e2e::e2e_ensure!(restored);
     ctx.driver
         .query_single("[data-reset-app]")
@@ -175,7 +210,10 @@ async fn native_failure_requires_successful_retry(ctx: ScenarioContext) -> Harne
             vec![],
         )
         .await?;
-    ctx.add_init_script(include_str!("../fixtures/browser_probes/app_reset/app_reset_probe_06.js")).await?;
+    ctx.add_init_script(include_str!(
+        "../fixtures/browser_probes/app_reset/app_reset_probe_06.js"
+    ))
+    .await?;
     ctx.driver
         .query_single("[data-reset-app]")
         .await?
@@ -222,6 +260,50 @@ async fn native_failure_requires_successful_retry(ctx: ScenarioContext) -> Harne
     Ok(())
 }
 
+async fn startup_waits_for_destructive_operation(ctx: ScenarioContext) -> HarnessResult<()> {
+    seed_personal_data(&ctx).await?;
+    let original = ctx.driver.window().await?;
+    let held = ctx
+        .driver
+        .execute_async(
+            include_str!("../fixtures/browser_probes/app_reset/hold_storage_gate.js"),
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(held);
+    let other = ctx.driver.new_tab().await?;
+    ctx.driver.switch_to_window(other.clone()).await?;
+    ctx.driver
+        .goto(format!(
+            "{}/#/settings?section=reset",
+            ctx.base_url.trim_end_matches('/')
+        ))
+        .await?;
+    let waiting = ctx
+        .driver
+        .execute_async(
+            include_str!("../fixtures/browser_probes/app_reset/startup_waits_for_gate.js"),
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
+    ctx.driver.switch_to_window(original).await?;
+    ctx.driver
+        .execute("window.releaseStorageGate();", vec![])
+        .await?;
+    zipeek_e2e::e2e_ensure!(
+        waiting,
+        "New app documents must wait for the destructive-operation gate"
+    );
+    ctx.driver.switch_to_window(other).await?;
+    ctx.driver
+        .query_single("[data-component='reset-settings']")
+        .await?;
+    ctx.checkpoint("startup-resumes-after-storage-gate").await?;
+    Ok(())
+}
+
 async fn run_suite(kind: SuiteKind) -> HarnessResult<()> {
     let mut harness = Harness::start(kind).await?;
     harness
@@ -232,6 +314,12 @@ async fn run_suite(kind: SuiteKind) -> HarnessResult<()> {
         .await?;
     harness
         .run("reset_other_tab", another_tab_blocks_reset)
+        .await?;
+    harness
+        .run(
+            "reset_startup_gate",
+            startup_waits_for_destructive_operation,
+        )
         .await?;
     harness
         .run(

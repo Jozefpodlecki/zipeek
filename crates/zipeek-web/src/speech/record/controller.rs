@@ -1,8 +1,8 @@
-use web_sys::console::error_1;
 use super::reference::use_record_reference;
+use web_sys::console::error_1;
 
-use std::cell::Cell;
 use gloo::timers::callback::Interval;
+use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::spawn_local;
@@ -13,7 +13,7 @@ use zipeek_browser::local_speech::{self, AutoStopMode};
 use super::audio::AudioResources;
 use super::readings::ReadingGlyph;
 use super::state::{Playback, RecordAction, RecordState, RecordingId, RecordingStage, TargetMode};
-use crate::platform::database::hooks::use_word_query_service;
+use crate::dictionary::use_word_query_service;
 
 fn public_error(error: JsValue) -> String {
     error_1(&error);
@@ -76,10 +76,7 @@ pub fn use_record_controller() -> RecordController {
     let words = use_word_query_service();
     let state = use_reducer(RecordState::default);
     let microphone_waveform = use_state(Vec::<f32>::new);
-    let reference_waveform = use_state(Vec::<f32>::new);
-    let reference_status = use_state(|| ReferenceStatus::Idle);
     let retry_epoch = use_state(|| 0_u32);
-    let reading_glyphs = use_state(Vec::<ReadingGlyph>::new);
     let generation = use_mut_ref(|| 0_u64);
     let audio = use_mut_ref(AudioResources::default);
 
@@ -98,10 +95,12 @@ pub fn use_record_controller() -> RecordController {
             let pending = active.clone();
             spawn_local(async move {
                 let result = words
-                .game_words_for_hsk(system, level)
-                .await
-                .map_err(|error| error.to_string())
-                .map_err(|_| "Could not load the HSK vocabulary. Try another level.".to_owned());
+                    .game_words_for_hsk(system, level)
+                    .await
+                    .map_err(|error| error.to_string())
+                    .map_err(|_| {
+                        "Could not load the HSK vocabulary. Try another level.".to_owned()
+                    });
                 if pending.get() && *generation.borrow() == request {
                     state.dispatch(RecordAction::LoadWords(result));
                 }
@@ -141,8 +140,7 @@ pub fn use_record_controller() -> RecordController {
             }
         });
     }
-    let reference =
-        use_record_reference(state.clone(), *retry_epoch, audio.clone());
+    let reference = use_record_reference(state.clone(), *retry_epoch, audio.clone());
     let reference_waveform = reference.waveform;
     let reference_status = reference.status;
     let reading_glyphs = reference.glyphs;

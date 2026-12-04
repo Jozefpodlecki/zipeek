@@ -8,9 +8,7 @@ use gloo::timers::callback::Interval;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::platform::image_generation;
-
-use zipeek_services::process::{ProcessService, ServiceStatus};
+use zipeek_services::process::ProcessService;
 
 use super::{
     ServiceHandle, ServiceOperation, probe,
@@ -186,4 +184,3 @@ pub fn use_service_handle(
         refresh,
     }
 }
-

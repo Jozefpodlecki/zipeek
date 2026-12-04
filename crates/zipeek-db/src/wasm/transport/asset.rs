@@ -30,14 +30,20 @@ impl DownloadedAsset {
                 actual: self.bytes.len() as u64,
             });
         }
-        let crypto = window.crypto()
+        let crypto = window
+            .crypto()
             .map_err(|error| JsInteropError::new("Accessing browser crypto", error))?;
-        let digest = JsFuture::from(crypto.subtle()
-            .digest_with_str_and_u8_array("SHA-256", &self.bytes)
-            .map_err(|error| JsInteropError::new("Hashing dictionary asset", error))?)
-            .await
-            .map_err(|error| JsInteropError::new("Hashing dictionary asset", error))?;
-        let actual = Uint8Array::new(&digest).to_vec().iter()
+        let digest = JsFuture::from(
+            crypto
+                .subtle()
+                .digest_with_str_and_u8_array("SHA-256", &self.bytes)
+                .map_err(|error| JsInteropError::new("Hashing dictionary asset", error))?,
+        )
+        .await
+        .map_err(|error| JsInteropError::new("Hashing dictionary asset", error))?;
+        let actual = Uint8Array::new(&digest)
+            .to_vec()
+            .iter()
             .map(|byte| format!("{byte:02x}"))
             .collect::<String>();
         if !actual.eq_ignore_ascii_case(&self.expected.sha256) {
@@ -51,7 +57,10 @@ impl DownloadedAsset {
 }
 
 impl VerifiedAsset {
-    pub async fn decompress(self, expected: DictionaryAsset) -> Result<DownloadedAsset, DecompressionError> {
+    pub async fn decompress(
+        self,
+        expected: DictionaryAsset,
+    ) -> Result<DownloadedAsset, DecompressionError> {
         let bytes = GzipDecoder::decode(&self.0.bytes).await?;
         Ok(DownloadedAsset::new(bytes, expected))
     }

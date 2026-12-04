@@ -43,7 +43,6 @@ const BROWSE: &[&str] = &[
     "grammar_pattern_categories",
     "grammar_pattern_relations",
     "lexical_metadata",
-
     "lexical_senses",
     "lexical_glosses",
     "lexical_sense_pos",
@@ -354,7 +353,10 @@ pub(crate) fn update_html(html: &str, dictionary_asset: &str) -> Result<String> 
     }
     let manifest_marker = "id=\"dictionary-manifest-preload\"";
     let marker = "id=\"dictionary-preload\"";
-    for (id, href) in [(manifest_marker, "href=\"hanzi.manifest.json\""), (marker, "href=\"\"")] {
+    for (id, href) in [
+        (manifest_marker, "href=\"hanzi.manifest.json\""),
+        (marker, "href=\"\""),
+    ] {
         if html.matches(id).count() != 1 {
             return Err(format!("Expected one {id} link in index.html").into());
         }
@@ -362,8 +364,11 @@ pub(crate) fn update_html(html: &str, dictionary_asset: &str) -> Result<String> 
         let tag_start = html[..start].rfind('<').ok_or("Missing preload link")?;
         let end = start + html[start..].find('>').ok_or("Unterminated preload link")?;
         let link = &html[tag_start..end];
-        if !link.starts_with("<link") || !link.contains("rel=\"preload\"")
-            || !link.contains("as=\"fetch\"") || !link.contains(href) {
+        if !link.starts_with("<link")
+            || !link.contains("rel=\"preload\"")
+            || !link.contains("as=\"fetch\"")
+            || !link.contains(href)
+        {
             return Err(format!("Invalid {id} link in index.html").into());
         }
     }
@@ -372,7 +377,10 @@ pub(crate) fn update_html(html: &str, dictionary_asset: &str) -> Result<String> 
     let end = start + html[start..].find('>').unwrap();
     let href = tag_start + html[tag_start..end].find("href=\"\"").unwrap();
     let mut updated = html.to_owned();
-    updated.replace_range(href..href + "href=\"\"".len(), &format!("href=\"{dictionary_asset}\""));
+    updated.replace_range(
+        href..href + "href=\"\"".len(),
+        &format!("href=\"{dictionary_asset}\""),
+    );
     Ok(updated)
 }
 

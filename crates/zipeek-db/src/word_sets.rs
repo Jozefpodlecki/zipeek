@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 use std::{fmt, str::FromStr};
 use zipeek_pedagogy::curriculum::VOCABULARY_REGIONS;
 
+use crate::learning::RecordingStatement;
+
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct WordSetId(String);
@@ -127,10 +129,10 @@ pub fn decode(raw: &str) -> Result<Vec<UserWordSet>, String> {
     Ok(sets)
 }
 
-
 pub const READ_STATE: &str = "SELECT active FROM word_set_repository";
 pub const READ_SETS: &str = "SELECT id, name, position, coalesce(region_id, 0) AS region_id, coalesce(set_index, 0) AS set_index FROM word_sets ORDER BY position LIMIT 251";
-pub const READ_MEMBERS: &str = "SELECT set_id, word_id FROM word_set_members ORDER BY set_id, word_id LIMIT 250001";
+pub const READ_MEMBERS: &str =
+    "SELECT set_id, word_id FROM word_set_members ORDER BY set_id, word_id LIMIT 250001";
 
 #[derive(Debug, Deserialize)]
 pub struct RepositoryState {
@@ -153,14 +155,22 @@ pub struct MemberRow {
 }
 
 pub fn assemble(
-    states: Vec<RepositoryState>, rows: Vec<SetRow>, members: Vec<MemberRow>,
+    states: Vec<RepositoryState>,
+    rows: Vec<SetRow>,
+    members: Vec<MemberRow>,
 ) -> Result<Option<Vec<UserWordSet>>, String> {
     if states.is_empty() {
-        return if rows.is_empty() && members.is_empty() { Ok(None) } else {
+        return if rows.is_empty() && members.is_empty() {
+            Ok(None)
+        } else {
             Err("Word Set database has records without an active repository".into())
         };
     }
-    if states.len() != 1 || !states[0].active || rows.len() > MAX_SETS || members.len() > MAX_SETS * MAX_WORDS {
+    if states.len() != 1
+        || !states[0].active
+        || rows.len() > MAX_SETS
+        || members.len() > MAX_SETS * MAX_WORDS
+    {
         return Err("Invalid Word Set database repository".into());
     }
     let mut by_id = std::collections::HashMap::new();
@@ -171,10 +181,18 @@ pub fn assemble(
         }
         let source = match (row.region_id, row.set_index) {
             (0, 0) => None,
-            (region_id, set_index) if region_id > 0 && set_index > 0 => Some(CourseWordSetSource { region_id, set_index }),
+            (region_id, set_index) if region_id > 0 && set_index > 0 => Some(CourseWordSetSource {
+                region_id,
+                set_index,
+            }),
             _ => return Err("Incomplete Word Set course source".into()),
         };
-        sets.push(UserWordSet { id: row.id, name: row.name, word_ids: Vec::new(), source });
+        sets.push(UserWordSet {
+            id: row.id,
+            name: row.name,
+            word_ids: Vec::new(),
+            source,
+        });
     }
     for member in members {
         let index = by_id.get(&member.set_id).ok_or("Orphan Word Set member")?;
@@ -193,23 +211,43 @@ pub struct ReplaceWordSets {
 
 impl ReplaceWordSets {
     pub fn validate(&self) -> Result<(), String> {
-        if let Some(sets) = &self.expected { validate(sets)?; }
-        if let Some(sets) = &self.replacement { validate(sets)?; }
+        if let Some(sets) = &self.expected {
+            validate(sets)?;
+        }
+        if let Some(sets) = &self.replacement {
+            validate(sets)?;
+        }
         Ok(())
     }
 
     pub fn check_current(&self, current: &Option<Vec<UserWordSet>>) -> Result<(), String> {
-        if &self.expected == current { Ok(()) } else { Err("Word Sets changed in another operation; reload before retrying".into()) }
+        if &self.expected == current {
+            Ok(())
+        } else {
+            Err("Word Sets changed in another operation; reload before retrying".into())
+        }
     }
 
     pub fn statements(&self) -> Result<Vec<RecordingStatement>, String> {
         use crate::learning::RecordingStatement;
         use serde_json::json;
         self.validate()?;
-        let mut plan = ["DELETE FROM word_set_members", "DELETE FROM word_sets", "DELETE FROM word_set_repository"]
-            .into_iter().map(|sql| RecordingStatement { sql, parameters: vec![] }).collect::<Vec<_>>();
+        let mut plan = [
+            "DELETE FROM word_set_members",
+            "DELETE FROM word_sets",
+            "DELETE FROM word_set_repository",
+        ]
+        .into_iter()
+        .map(|sql| RecordingStatement {
+            sql,
+            parameters: vec![],
+        })
+        .collect::<Vec<_>>();
         if let Some(sets) = &self.replacement {
-            plan.push(RecordingStatement { sql: "INSERT INTO word_set_repository VALUES (true)", parameters: vec![] });
+            plan.push(RecordingStatement {
+                sql: "INSERT INTO word_set_repository VALUES (true)",
+                parameters: vec![],
+            });
             for (position, set) in sets.iter().enumerate() {
                 plan.push(RecordingStatement {
                     sql: "INSERT INTO word_sets (id, name, position, region_id, set_index) VALUES (?, ?, ?, ?, ?)",
@@ -232,29 +270,66 @@ mod repository_tests {
     use super::*;
 
     fn sample() -> UserWordSet {
-        UserWordSet { id: "0123456789abcdef0123456789abcdef".parse().unwrap(), name: "Review".into(), word_ids: vec![1, 12], source: None }
+        UserWordSet {
+            id: "0123456789abcdef0123456789abcdef".parse().unwrap(),
+            name: "Review".into(),
+            word_ids: vec![1, 12],
+            source: None,
+        }
     }
 
     #[test]
     fn empty_active_repository_is_distinct_from_inactive() {
         assert_eq!(assemble(vec![], vec![], vec![]).unwrap(), None);
-        assert_eq!(assemble(vec![RepositoryState { active: true }], vec![], vec![]).unwrap(), Some(vec![]));
+        assert_eq!(
+            assemble(vec![RepositoryState { active: true }], vec![], vec![]).unwrap(),
+            Some(vec![])
+        );
     }
 
     #[test]
     fn normalized_rows_preserve_set_and_membership() {
         let expected = sample();
-        let row = SetRow { id: expected.id.clone(), name: expected.name.clone(), position: 0, region_id: 0, set_index: 0 };
-        let members = expected.word_ids.iter().map(|id| MemberRow { set_id: expected.id.clone(), word_id: *id }).collect();
-        assert_eq!(assemble(vec![RepositoryState { active: true }], vec![row], members).unwrap(), Some(vec![expected]));
+        let row = SetRow {
+            id: expected.id.clone(),
+            name: expected.name.clone(),
+            position: 0,
+            region_id: 0,
+            set_index: 0,
+        };
+        let members = expected
+            .word_ids
+            .iter()
+            .map(|id| MemberRow {
+                set_id: expected.id.clone(),
+                word_id: *id,
+            })
+            .collect();
+        assert_eq!(
+            assemble(vec![RepositoryState { active: true }], vec![row], members).unwrap(),
+            Some(vec![expected])
+        );
     }
 
     #[test]
     fn rejects_conflicting_snapshots_and_orphans() {
         let set = sample();
-        let command = ReplaceWordSets { expected: None, replacement: Some(vec![set.clone()]) };
+        let command = ReplaceWordSets {
+            expected: None,
+            replacement: Some(vec![set.clone()]),
+        };
         assert!(command.check_current(&Some(vec![])).is_err());
         assert!(command.check_current(&None).is_ok());
-        assert!(assemble(vec![RepositoryState { active: true }], vec![], vec![MemberRow { set_id: set.id, word_id: 1 }]).is_err());
+        assert!(
+            assemble(
+                vec![RepositoryState { active: true }],
+                vec![],
+                vec![MemberRow {
+                    set_id: set.id,
+                    word_id: 1
+                }]
+            )
+            .is_err()
+        );
     }
 }

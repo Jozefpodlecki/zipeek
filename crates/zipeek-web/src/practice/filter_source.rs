@@ -83,5 +83,3 @@ pub fn decode(source: &str) -> Result<DictionaryFilters, String> {
     }
     Ok(filters)
 }
-
-

@@ -366,7 +366,13 @@ pub(super) fn start(kind: SuiteKind, output: &Path) -> HarnessResult<BuiltWeb> {
     let mut command = Command::new("trunk");
     command
         .current_dir(root.join("zipeek-web"))
-        .args(["build", "index.web.html", "--html-output", "index.html", "--dist"])
+        .args([
+            "build",
+            "index.web.html",
+            "--html-output",
+            "index.html",
+            "--dist",
+        ])
         .arg(&dist);
     if matches!(kind, SuiteKind::Pages) {
         command.args(["--public-url", "/zipeek/"]);
@@ -394,21 +400,19 @@ pub(super) fn start(kind: SuiteKind, output: &Path) -> HarnessResult<BuiltWeb> {
 
 #[cfg(test)]
 mod tests {
-    use std::panic::{catch_unwind, AssertUnwindSafe};
-    use std::time::SystemTime;
-    use std::env::temp_dir;
-    use std::process::id;
-    use std::time::UNIX_EPOCH;
     use super::*;
+    use std::env::temp_dir;
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+    use std::process::id;
+    use std::time::SystemTime;
+    use std::time::UNIX_EPOCH;
 
     #[test]
     fn dictionary_preflight_rejects_missing_and_incorrect_assets() -> HarnessResult<()> {
         let root = temp_dir().join(format!(
             "zipeek-e2e-db-preflight-{}-{}",
             id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)?
-                .as_nanos()
+            SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
         let static_dir = root.join("zipeek-web/static");
         fs::create_dir_all(&static_dir)?;
@@ -442,8 +446,7 @@ mod tests {
 
     #[test]
     fn dictionary_preflight_rejects_unsafe_manifest_paths() -> HarnessResult<()> {
-        let root =
-            temp_dir().join(format!("zipeek-e2e-db-unsafe-{}", id()));
+        let root = temp_dir().join(format!("zipeek-e2e-db-unsafe-{}", id()));
         let static_dir = root.join("zipeek-web/static");
         fs::create_dir_all(&static_dir)?;
         fs::write(

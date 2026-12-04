@@ -5,7 +5,6 @@ use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use yew::prelude::*;
 
-
 #[function_component(HeaderDragon)]
 pub fn header_dragon() -> Html {
     let open = use_state(|| false);

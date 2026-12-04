@@ -2,9 +2,9 @@ use zipeek_exercises::crossword::normalize_pinyin;
 
 use web_sys::Document;
 
+use gloo::events::EventListener;
 use gloo::timers::callback::Timeout;
 use std::collections::BTreeSet;
-use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
@@ -71,7 +71,8 @@ pub fn use_crossword_pinyin(
                     let Some(shortcut) = KeyboardShortcut::new(event) else {
                         return;
                     };
-                    let Some(PinyinShortcut::Letter(letter)) = PinyinShortcut::parse(&shortcut) else {
+                    let Some(PinyinShortcut::Letter(letter)) = PinyinShortcut::parse(&shortcut)
+                    else {
                         return;
                     };
                     shortcut.prevent_default();
@@ -260,4 +261,3 @@ pub fn pinyin_popover(props: &PinyinPopoverProps) -> Html {
         </aside>
     }
 }
-

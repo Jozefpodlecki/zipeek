@@ -132,8 +132,18 @@ pub fn verify_source_index(
             path: manifest_path.to_owned(),
             source,
         })?;
-    manifest.inputs.iter().find(|source| source.name == name)
-        .map(|source| verify_file(&root, &source.file, Some(source.size_bytes), &mut BTreeSet::new()))
+    manifest
+        .inputs
+        .iter()
+        .find(|source| source.name == name)
+        .map(|source| {
+            verify_file(
+                &root,
+                &source.file,
+                Some(source.size_bytes),
+                &mut BTreeSet::new(),
+            )
+        })
         .transpose()
 }
 

@@ -22,7 +22,6 @@ fn next_highlight(current: usize, count: usize, down: bool) -> usize {
     }
 }
 
-
 #[function_component(BrowseSearchForm)]
 pub fn browse_search_form() -> Html {
     let state = use_browse();
@@ -34,7 +33,9 @@ pub fn browse_search_form() -> Html {
         let filter_input = filter_input.clone();
         use_effect_with(*focused, move |open| {
             if *open {
-                if let Some(input) = filter_input.cast::<HtmlInputElement>() { let _ = input.focus(); }
+                if let Some(input) = filter_input.cast::<HtmlInputElement>() {
+                    let _ = input.focus();
+                }
             }
         });
     }
@@ -124,7 +125,10 @@ pub fn browse_search_form() -> Html {
                 0
             };
             *last_query.borrow_mut() = query.clone();
-            let timeout = (state.snapshot().blocked.is_none() && state.snapshot().search_request(SearchMode::CurrentPage) != state.snapshot().request).then(|| Timeout::new(delay, move || state.submit_search(SearchMode::FirstPage)));
+            let timeout = (state.snapshot().blocked.is_none()
+                && state.snapshot().search_request(SearchMode::CurrentPage)
+                    != state.snapshot().request)
+                .then(|| Timeout::new(delay, move || state.submit_search(SearchMode::FirstPage)));
             move || drop(timeout)
         });
     }
@@ -215,7 +219,10 @@ pub fn browse_search_form() -> Html {
         let focused = focused.clone();
         Callback::from(move |_| focused.set(!*focused))
     };
-    let close_filters = { let focused = focused.clone(); Callback::from(move |_| focused.set(false)) };
+    let close_filters = {
+        let focused = focused.clone();
+        Callback::from(move |_| focused.set(false))
+    };
     html! {
         <section
             data-component="browse-search-form"
@@ -304,4 +311,3 @@ pub fn browse_search_form() -> Html {
         </section>
     }
 }
-

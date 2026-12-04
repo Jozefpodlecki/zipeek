@@ -1,12 +1,11 @@
-﻿use crate::games::recording::use_game_recording;
+use crate::games::recording::use_game_recording;
 use crate::speech::use_speech_service;
-use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use chrono::Utc;
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::tone_detective::ToneGame;
-
 
 #[derive(Properties, PartialEq)]
 struct ToneDetectiveWelcomeProps {
@@ -44,16 +43,26 @@ pub fn tone_detective_page() -> Html {
     let game = use_state(|| None::<ToneGame>);
     let audio_error = use_state(|| None::<String>);
 
-    let recording = use_game_recording(game.is_some(),game.as_ref().filter(|round|round.finished()).map(|round|RecordedGameDetails::ToneDetective {questions:round.total(),correct:round.correct(),missed_tones:round.misses().map(|(prompt,selected)|(prompt.hanzi.to_owned(),selected)).collect()}));
+    let recording = use_game_recording(
+        game.is_some(),
+        game.as_ref().filter(|round| round.finished()).map(|round| {
+            RecordedGameDetails::ToneDetective {
+                questions: round.total(),
+                correct: round.correct(),
+                missed_tones: round
+                    .misses()
+                    .map(|(prompt, selected)| (prompt.hanzi.to_owned(), selected))
+                    .collect(),
+            }
+        }),
+    );
     let on_new_game = {
         let game = game.clone();
         let audio_error = audio_error.clone();
         let speech = cap_speech.clone();
         Callback::from(move |_: MouseEvent| {
             let _ = speech.cancel();
-            game.set(Some(ToneGame::new(
-                Utc::now().timestamp_millis() as u64
-            )));
+            game.set(Some(ToneGame::new(Utc::now().timestamp_millis() as u64)));
             audio_error.set(None);
         })
     };
@@ -342,4 +351,3 @@ pub fn tone_detective_page() -> Html {
         </main>
     }
 }
-

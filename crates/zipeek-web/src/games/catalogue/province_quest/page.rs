@@ -1,7 +1,7 @@
-﻿use crate::games::recording::use_game_recording;
-use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
-use web_sys::HtmlSelectElement;
+use crate::games::recording::use_game_recording;
 use std::rc::Rc;
+use web_sys::HtmlSelectElement;
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -10,7 +10,7 @@ use yew_router::prelude::Link;
 
 use crate::app::Route;
 use zipeek_exercises::province_quest::{
-    Action, AnswerMode, Difficulty, LearningSupport, Phase, ROUND_LIMIT, Session, build_deck,
+    Action, AnswerMode, Difficulty, Phase, ROUND_LIMIT, Session, build_deck,
 };
 
 use super::{
@@ -138,7 +138,18 @@ pub fn province_quest_page() -> Html {
         _ => (None, &empty_session),
     };
     let playing = matches!(&state.phase, GamePhase::Playing { .. });
-    let recording = use_game_recording(playing,matches!(game.phase,Phase::Complete).then(||RecordedGameDetails::ProvinceQuest {region_ids:game.questions.iter().map(|question|question.region_id.clone()).collect(),correct:game.round.saturating_sub(game.mistakes),answered:game.round}));
+    let recording = use_game_recording(
+        playing,
+        matches!(game.phase, Phase::Complete).then(|| RecordedGameDetails::ProvinceQuest {
+            region_ids: game
+                .questions
+                .iter()
+                .map(|question| question.region_id.clone())
+                .collect(),
+            correct: game.round.saturating_sub(game.mistakes),
+            answered: game.round,
+        }),
+    );
     let loading = matches!(&state.phase, GamePhase::Loading { .. });
     let error = match &state.phase {
         GamePhase::Failed(error) => Some(error.to_string()),
@@ -239,4 +250,3 @@ pub fn province_quest_page() -> Html {
         </main>
     }
 }
-

@@ -1,10 +1,10 @@
-﻿use crate::games::recording::use_game_recording;
-use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
+use crate::games::recording::use_game_recording;
 use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::{
     CLASSIFIER_QUESTIONS, ClassifierAction, ClassifierState, classifier_rounds,
 };
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 
 use super::{
     classifier::ClassifierRound,
@@ -90,7 +90,16 @@ fn game_session(props: &GameSessionProps) -> Html {
     let initial_rounds = props.rounds.clone();
     let state =
         use_reducer(move || ClassifierController(ClassifierState::from_rounds(initial_rounds)));
-    let recording = use_game_recording(true,state.0.complete().then(||RecordedGameDetails::ClassifierMarket {question_indices:state.0.rounds.clone(),mistakes:state.0.mistakes}));
+    let recording = use_game_recording(
+        true,
+        state
+            .0
+            .complete()
+            .then(|| RecordedGameDetails::ClassifierMarket {
+                question_indices: state.0.rounds.clone(),
+                mistakes: state.0.mistakes,
+            }),
+    );
     let on_answer = {
         let state = state.clone();
         Callback::from(move |choice| state.dispatch(ClassifierAction::Answer(choice)))
@@ -111,5 +120,3 @@ fn game_session(props: &GameSessionProps) -> Html {
         </GameShell>
     }
 }
-
-

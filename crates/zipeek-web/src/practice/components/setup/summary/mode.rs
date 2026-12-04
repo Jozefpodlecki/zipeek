@@ -47,9 +47,21 @@ fn session_length_button(
     on_select: Callback<MouseEvent>,
 ) -> Html {
     let button_classes = classes!(
-        "flex", "h-12", "w-20", "items-center", "justify-center", "rounded-xl", "border",
-        "font-semibold", "transition-colors", "motion-reduce:transition-none",
-        if selected { "border-accent" } else { "border-line" },
+        "flex",
+        "h-12",
+        "w-20",
+        "items-center",
+        "justify-center",
+        "rounded-xl",
+        "border",
+        "font-semibold",
+        "transition-colors",
+        "motion-reduce:transition-none",
+        if selected {
+            "border-accent"
+        } else {
+            "border-line"
+        },
         if selected { "bg-raised" } else { "bg-surface" },
         if selected { "text-accent" } else { "text-ink" },
         (!selected).then_some("hover:bg-raised"),

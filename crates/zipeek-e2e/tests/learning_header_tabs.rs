@@ -27,7 +27,9 @@ async fn dragon_follows_recording_preference(ctx: ScenarioContext) -> HarnessRes
         "Activity counts and summaries belong to Statistics rather than Settings"
     );
     let checkbox = driver.find_css(RECORDING_TOGGLE).await?;
-    if checkbox.is_selected().await? { checkbox.click().await?; }
+    if checkbox.is_selected().await? {
+        checkbox.click().await?;
+    }
     zipeek_e2e::e2e_ensure!(driver.find_all_css(DRAGON).await?.is_empty());
     let checkbox = driver.find_css(RECORDING_TOGGLE).await?;
     checkbox.click().await?;
@@ -48,8 +50,7 @@ async fn dragon_follows_recording_preference(ctx: ScenarioContext) -> HarnessRes
     ctx.open_route("/settings?section=learning").await?;
     driver.click(RECORDING_TOGGLE).await?;
     zipeek_e2e::e2e_ensure!(driver.find_all_css(DRAGON).await?.is_empty());
-    ctx.checkpoint("dragon-follows-learning-activation")
-        .await?;
+    ctx.checkpoint("dragon-follows-learning-activation").await?;
     Ok(())
 }
 

@@ -14,11 +14,11 @@ use results::ResultsPanel;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::simulator::task::SimulatorTaskContext;
-use crate::simulator::task::TaskPhase;
 use crate::simulator::engine::EXERCISES;
 use crate::simulator::engine::GAMES;
 use crate::simulator::engine::ScenarioConfiguration;
+use crate::simulator::task::SimulatorTaskContext;
+use crate::simulator::task::TaskPhase;
 
 fn rebalance(weights: [u8; 7], selected: usize, value: u8) -> [u8; 7] {
     let available = 100_usize - usize::from(value);
@@ -363,4 +363,3 @@ pub fn learning_simulator() -> Html {
         </section>
     }
 }
-

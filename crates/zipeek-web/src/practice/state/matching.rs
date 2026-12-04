@@ -277,4 +277,3 @@ impl Reducible for MatchState {
         }
     }
 }
-

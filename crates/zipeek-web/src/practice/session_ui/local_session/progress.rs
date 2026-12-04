@@ -30,10 +30,15 @@ pub fn session_progress(
     snapshot: &Option<Result<PracticeSession, PracticeSessionError>>,
     preview: Option<&HanziCompletionPreview>,
 ) -> Option<(usize, usize, bool)> {
-    let Some(Ok(saved)) = snapshot else { return None; };
+    let Some(Ok(saved)) = snapshot else {
+        return None;
+    };
     let active_hanzi_id = saved.current_step().and_then(|step| {
-        matches!(step.exercise_id.as_str(), "write-hanzi" | "character-builder" | "matching" | "multiple-choice")
-            .then_some(step.id.as_str())
+        matches!(
+            step.exercise_id.as_str(),
+            "write-hanzi" | "character-builder" | "matching" | "multiple-choice"
+        )
+        .then_some(step.id.as_str())
     });
     Some((
         preview_progress(saved.current, active_hanzi_id, preview),

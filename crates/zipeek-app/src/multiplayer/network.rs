@@ -1,11 +1,20 @@
-use std::{collections::BTreeMap, net::{IpAddr, SocketAddr}, str::FromStr, sync::Arc, time::{Duration, Instant}};
+use std::{
+    collections::BTreeMap,
+    net::{IpAddr, SocketAddr},
+    str::FromStr,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use iroh::{Endpoint, EndpointAddr, PublicKey, endpoint::presets};
 use mdns_sd::{ResolvedService, ServiceDaemon, ServiceEvent, ServiceInfo};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
 
-use super::{lobby::{RoomNetwork, RoomState}, protocol::{self, LobbyMessage}};
+use super::{
+    lobby::{RoomNetwork, RoomState},
+    protocol::{self, LobbyMessage},
+};
 
 const SERVICE_TYPE: &str = "_zipeek-game._udp.local.";
 const ALPN: &[u8] = b"zipeek-lobby/1";
@@ -22,7 +31,10 @@ pub struct DiscoveredRoom {
 }
 
 fn service_addresses(info: &ResolvedService) -> Vec<String> {
-    info.get_addresses_v4().into_iter().map(|ip| SocketAddr::new(IpAddr::V4(ip), info.get_port()).to_string()).collect()
+    info.get_addresses_v4()
+        .into_iter()
+        .map(|ip| SocketAddr::new(IpAddr::V4(ip), info.get_port()).to_string())
+        .collect()
 }
 
 fn room_from_service(info: &ResolvedService) -> Option<DiscoveredRoom> {
@@ -31,12 +43,22 @@ fn room_from_service(info: &ResolvedService) -> Option<DiscoveredRoom> {
     let title = info.get_property_val_str("title")?.to_owned();
     let max_players = info.get_property_val_str("max")?.parse().ok()?;
     let addresses = service_addresses(info);
-    if !valid_room_id(&room_id) || endpoint_id.parse::<PublicKey>().is_err()
-        || title.is_empty() || title.chars().count() > 64
-        || !(2..=8).contains(&max_players) || addresses.is_empty() {
+    if !valid_room_id(&room_id)
+        || endpoint_id.parse::<PublicKey>().is_err()
+        || title.is_empty()
+        || title.chars().count() > 64
+        || !(2..=8).contains(&max_players)
+        || addresses.is_empty()
+    {
         return None;
     }
-    Some(DiscoveredRoom { room_id, title, max_players, endpoint_id, addresses })
+    Some(DiscoveredRoom {
+        room_id,
+        title,
+        max_players,
+        endpoint_id,
+        addresses,
+    })
 }
 
 fn permitted_lan_address(socket: SocketAddr) -> bool {
@@ -50,14 +72,20 @@ fn permitted_lan_address(socket: SocketAddr) -> bool {
 }
 
 fn valid_room_id(room: &str) -> bool {
-    room.starts_with("room-") && room.len() == 37
-        && room.as_bytes()[5..].iter().copied().all(|byte| byte.is_ascii_hexdigit())
+    room.starts_with("room-")
+        && room.len() == 37
+        && room.as_bytes()[5..]
+            .iter()
+            .copied()
+            .all(|byte| byte.is_ascii_hexdigit())
 }
 
 pub async fn discover() -> Result<Vec<DiscoveredRoom>, String> {
     tokio::task::spawn_blocking(|| {
         let daemon = ServiceDaemon::new().map_err(|error| error.to_string())?;
-        let events = daemon.browse(SERVICE_TYPE).map_err(|error| error.to_string())?;
+        let events = daemon
+            .browse(SERVICE_TYPE)
+            .map_err(|error| error.to_string())?;
         let mut rooms = BTreeMap::new();
         let deadline = Instant::now() + Duration::from_millis(1500);
         while let Some(remaining) = deadline.checked_duration_since(Instant::now()) {
@@ -78,22 +106,48 @@ pub async fn discover() -> Result<Vec<DiscoveredRoom>, String> {
         }
         let _ = daemon.shutdown();
         Ok::<_, String>(rooms.into_values().collect())
-    }).await.map_err(|error| error.to_string())?
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
-pub async fn host(state: Arc<Mutex<RoomState>>, room_id: &str, title: &str, max_players: u8) -> Result<RoomNetwork, String> {
+pub async fn host(
+    state: Arc<Mutex<RoomState>>,
+    room_id: &str,
+    title: &str,
+    max_players: u8,
+) -> Result<RoomNetwork, String> {
     let endpoint = Endpoint::builder(presets::Minimal)
         .relay_mode(iroh::RelayMode::Disabled)
         .alpns(vec![ALPN.to_vec()])
-        .bind().await.map_err(|error| error.to_string())?;
-    let port = endpoint.bound_sockets().iter().find(|address| address.is_ipv4())
-        .map(SocketAddr::port).ok_or("No IPv4 listener available")?;
+        .bind()
+        .await
+        .map_err(|error| error.to_string())?;
+    let port = endpoint
+        .bound_sockets()
+        .iter()
+        .find(|address| address.is_ipv4())
+        .map(SocketAddr::port)
+        .ok_or("No IPv4 listener available")?;
     let mdns = ServiceDaemon::new().map_err(|error| error.to_string())?;
     let endpoint_id = endpoint.id().to_string();
     let capacity = max_players.to_string();
-    let properties = [("room", room_id), ("title", title), ("endpoint", endpoint_id.as_str()), ("max", capacity.as_str())];
-    let info = ServiceInfo::new(SERVICE_TYPE, room_id, &format!("{}.local.", room_id), "", port, &properties[..])
-        .map_err(|error| error.to_string())?.enable_addr_auto();
+    let properties = [
+        ("room", room_id),
+        ("title", title),
+        ("endpoint", endpoint_id.as_str()),
+        ("max", capacity.as_str()),
+    ];
+    let info = ServiceInfo::new(
+        SERVICE_TYPE,
+        room_id,
+        &format!("{}.local.", room_id),
+        "",
+        port,
+        &properties[..],
+    )
+    .map_err(|error| error.to_string())?
+    .enable_addr_auto();
     let fullname = info.get_fullname().to_owned();
     mdns.register(info).map_err(|error| error.to_string())?;
     let listener_endpoint = endpoint.clone();
@@ -101,38 +155,76 @@ pub async fn host(state: Arc<Mutex<RoomState>>, room_id: &str, title: &str, max_
         while let Some(incoming) = listener_endpoint.accept().await {
             let state = state.clone();
             tokio::spawn(async move {
-                if let Ok(Ok(connection)) = tokio::time::timeout(Duration::from_secs(10), incoming).await {
-                    let _ = tokio::time::timeout(Duration::from_secs(10), handle_guest(state, connection)).await;
+                if let Ok(Ok(connection)) =
+                    tokio::time::timeout(Duration::from_secs(10), incoming).await
+                {
+                    let _ = tokio::time::timeout(
+                        Duration::from_secs(10),
+                        handle_guest(state, connection),
+                    )
+                    .await;
                 }
             });
         }
     });
-    Ok(RoomNetwork { endpoint, daemon: mdns, fullname, listener })
+    Ok(RoomNetwork {
+        endpoint,
+        daemon: mdns,
+        fullname,
+        listener,
+    })
 }
 
-async fn handle_guest(state: Arc<Mutex<RoomState>>, connection: iroh::endpoint::Connection) -> Result<(), String> {
+async fn handle_guest(
+    state: Arc<Mutex<RoomState>>,
+    connection: iroh::endpoint::Connection,
+) -> Result<(), String> {
     let peer_id = connection.remote_id().to_string();
-    let (mut tx, mut rx) = connection.accept_bi().await.map_err(|error| error.to_string())?;
-    let raw = rx.read_to_end(4096).await.map_err(|error| error.to_string())?;
+    let (mut tx, mut rx) = connection
+        .accept_bi()
+        .await
+        .map_err(|error| error.to_string())?;
+    let raw = rx
+        .read_to_end(4096)
+        .await
+        .map_err(|error| error.to_string())?;
     let response = match protocol::decode(&raw)? {
-        LobbyMessage::Join { room_id, display_name: _ } => {
+        LobbyMessage::Join {
+            room_id,
+            display_name: _,
+        } => {
             let mut lobby = state.lock().await;
             if lobby.status.room_id.as_deref() != Some(&room_id) {
-                LobbyMessage::Reject { reason: "Unknown room".into() }
-            } else if lobby.players.len() + 1 >= usize::from(lobby.status.max_players.unwrap_or(2)).min(MAX_PEERS) {
-                LobbyMessage::Reject { reason: "Room full".into() }
+                LobbyMessage::Reject {
+                    reason: "Unknown room".into(),
+                }
+            } else if lobby.players.len() + 1
+                >= usize::from(lobby.status.max_players.unwrap_or(2)).min(MAX_PEERS)
+            {
+                LobbyMessage::Reject {
+                    reason: "Room full".into(),
+                }
             } else if lobby.players.contains(&peer_id) {
-                LobbyMessage::Reject { reason: "Already joined".into() }
+                LobbyMessage::Reject {
+                    reason: "Already joined".into(),
+                }
             } else {
                 lobby.players.push(peer_id.clone());
                 lobby.status.connected_players = lobby.players.len() + 1;
-                LobbyMessage::Welcome { room_id, player_id: peer_id.clone() }
+                LobbyMessage::Welcome {
+                    room_id,
+                    player_id: peer_id.clone(),
+                }
             }
         }
-        _ => LobbyMessage::Reject { reason: "Expected join message".into() },
+        _ => LobbyMessage::Reject {
+            reason: "Expected join message".into(),
+        },
     };
     let accepted = matches!(response, LobbyMessage::Welcome { .. });
-    tx.write_all(&protocol::encode(&response)?).await.map_err(|error| error.to_string())?;
+    tx.write_all(&protocol::encode(&response)?)
+        .await
+        .map_err(|error| error.to_string())?;
     tx.finish().map_err(|error| error.to_string())?;
     if accepted {
         let joined_room_id = match &response {
@@ -151,7 +243,11 @@ async fn handle_guest(state: Arc<Mutex<RoomState>>, connection: iroh::endpoint::
     Ok(())
 }
 
-pub async fn join(state: Arc<Mutex<RoomState>>, room: &DiscoveredRoom, name: &str) -> Result<(Endpoint, String), String> {
+pub async fn join(
+    state: Arc<Mutex<RoomState>>,
+    room: &DiscoveredRoom,
+    name: &str,
+) -> Result<(Endpoint, String), String> {
     if !valid_room_id(&room.room_id) || !(2..=8).contains(&room.max_players) {
         return Err("Invalid room descriptor".into());
     }
@@ -171,21 +267,41 @@ pub async fn join(state: Arc<Mutex<RoomState>>, room: &DiscoveredRoom, name: &st
         return Err("Room has no LAN addresses".into());
     }
     let endpoint = Endpoint::builder(presets::Minimal)
-        .relay_mode(iroh::RelayMode::Disabled).bind().await.map_err(|error| error.to_string())?;
+        .relay_mode(iroh::RelayMode::Disabled)
+        .bind()
+        .await
+        .map_err(|error| error.to_string())?;
     let result = tokio::time::timeout(Duration::from_secs(10), async {
-        let connection = endpoint.connect(address, ALPN).await.map_err(|error| error.to_string())?;
-        let (mut tx, mut rx) = connection.open_bi().await.map_err(|error| error.to_string())?;
+        let connection = endpoint
+            .connect(address, ALPN)
+            .await
+            .map_err(|error| error.to_string())?;
+        let (mut tx, mut rx) = connection
+            .open_bi()
+            .await
+            .map_err(|error| error.to_string())?;
         tx.write_all(&protocol::encode(&LobbyMessage::Join {
-            room_id: room.room_id.clone(), display_name: name.to_owned(),
-        })?).await.map_err(|error| error.to_string())?;
+            room_id: room.room_id.clone(),
+            display_name: name.to_owned(),
+        })?)
+        .await
+        .map_err(|error| error.to_string())?;
         tx.finish().map_err(|error| error.to_string())?;
-        let response = protocol::decode(&rx.read_to_end(4096).await.map_err(|error| error.to_string())?)?;
+        let response = protocol::decode(
+            &rx.read_to_end(4096)
+                .await
+                .map_err(|error| error.to_string())?,
+        )?;
         match response {
-            LobbyMessage::Welcome { room_id, player_id } if room_id == room.room_id => Ok((connection, player_id)),
+            LobbyMessage::Welcome { room_id, player_id } if room_id == room.room_id => {
+                Ok((connection, player_id))
+            }
             LobbyMessage::Reject { reason } => Err(reason),
             _ => Err("Unexpected lobby response".into()),
         }
-    }).await.map_err(|_| "LAN connection timed out")?;
+    })
+    .await
+    .map_err(|_| "LAN connection timed out")?;
     match result {
         Ok((connection, player_id)) => {
             let room_id = room.room_id.clone();
@@ -203,7 +319,10 @@ pub async fn join(state: Arc<Mutex<RoomState>>, room: &DiscoveredRoom, name: &st
             });
             Ok((endpoint, player_id))
         }
-        Err(error) => { endpoint.close().await; Err(error) }
+        Err(error) => {
+            endpoint.close().await;
+            Err(error)
+        }
     }
 }
 

@@ -1,5 +1,5 @@
-use gloo::timers::callback::Timeout;
 use chrono::Utc;
+use gloo::timers::callback::Timeout;
 
 use yew::prelude::*;
 use zipeek_exercises::character_hunt::{Candidate, Difficulty};

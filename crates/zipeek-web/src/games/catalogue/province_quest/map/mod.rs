@@ -285,4 +285,3 @@ pub fn region_map(props: &RegionMapProps) -> Html {
         </section>
     }
 }
-

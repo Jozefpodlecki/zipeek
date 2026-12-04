@@ -3,9 +3,9 @@ use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_docs::{DocumentEntry, SearchIndex};
 
-use super::document_link::DocumentLink;
 use super::super::hooks::LoadState;
 use super::super::model::rank_search_entries;
+use super::document_link::DocumentLink;
 
 #[derive(Properties, PartialEq)]
 pub struct SearchResultsProps {
@@ -19,7 +19,11 @@ pub struct SearchResultsProps {
 #[function_component(SearchResults)]
 pub fn search_results(props: &SearchResultsProps) -> Html {
     let results = use_memo(
-        (props.entries.clone(), props.query.clone(), props.index.clone()),
+        (
+            props.entries.clone(),
+            props.query.clone(),
+            props.index.clone(),
+        ),
         |(entries, query, index)| {
             let scores = match index {
                 LoadState::Ready(index) => index.search(query),

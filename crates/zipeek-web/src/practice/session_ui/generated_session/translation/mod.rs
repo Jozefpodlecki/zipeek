@@ -4,23 +4,23 @@ mod prompt;
 mod state;
 
 use crate::speech::use_speech_service;
-use state::{TranslationAction, TranslationState};
 use actions::use_translation_evaluation;
 use answer_actions::AnswerActions;
 use prompt::SentencePrompt;
+use state::{TranslationAction, TranslationState};
 
 use super::super::{
     feedback::{ExerciseReview, FeedbackVerdict},
     instruction::InstructionIcon,
     surface::ExerciseSurface,
 };
-use crate::translation::SentenceWordBank;
 use crate::translation::BoundaryWordHints;
+use crate::translation::SentenceWordBank;
 use crate::translation::WordBankPresentation;
 use crate::translation::canonical_tile_positions;
-use zipeek_core::sentence_tiles::{TileMove, is_complete};
 use yew::prelude::*;
 use zipeek_ai_protocol::Sentence;
+use zipeek_core::sentence_tiles::{TileMove, is_complete};
 
 #[derive(Properties, PartialEq)]
 pub struct TranslationPracticeProps {
@@ -42,7 +42,12 @@ pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
         let chinese = props.sentence.chinese.clone();
         let audio_error = audio_error.clone();
         Callback::from(move |_: MouseEvent| {
-            audio_error.set(speech.speak_mandarin(&chinese).err().map(|error| error.to_string()));
+            audio_error.set(
+                speech
+                    .speak_mandarin(&chinese)
+                    .err()
+                    .map(|error| error.to_string()),
+            );
         })
     };
     let actions = use_translation_evaluation(props.sentence.clone(), props.seed, state.clone());

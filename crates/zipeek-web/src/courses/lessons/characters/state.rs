@@ -3,8 +3,8 @@ use std::rc::Rc;
 use yew::Reducible;
 
 use crate::character_sets::CharacterStudySet;
-use crate::platform::database::queries::CharacterRegionPage;
-use crate::platform::database::queries::REGION_COUNT;
+use crate::courses::CharacterRegionPage;
+use crate::courses::REGION_COUNT;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RequestKey {
@@ -15,8 +15,14 @@ pub struct RequestKey {
 #[derive(Clone, PartialEq, Eq)]
 pub enum RegionLoad {
     Loading,
-    Failed { key: RequestKey, message: String },
-    Ready { key: RequestKey, data: CharacterRegionPage },
+    Failed {
+        key: RequestKey,
+        message: String,
+    },
+    Ready {
+        key: RequestKey,
+        data: CharacterRegionPage,
+    },
 }
 
 #[derive(Clone, PartialEq)]
@@ -32,8 +38,14 @@ pub enum Action {
     SelectRegion(usize),
     SelectPage(usize),
     BeginLoad(RequestKey),
-    LoadSucceeded { key: RequestKey, data: CharacterRegionPage },
-    LoadFailed { key: RequestKey, message: String },
+    LoadSucceeded {
+        key: RequestKey,
+        data: CharacterRegionPage,
+    },
+    LoadFailed {
+        key: RequestKey,
+        message: String,
+    },
     Acquired(Vec<CharacterStudySet>),
     AcquisitionFailed(String),
 }
@@ -50,7 +62,10 @@ impl CharactersState {
     }
 
     pub fn key(&self) -> RequestKey {
-        RequestKey { region: self.region, page: self.page }
+        RequestKey {
+            region: self.region,
+            page: self.page,
+        }
     }
 
     pub fn current_page(&self) -> Option<&CharacterRegionPage> {
@@ -105,4 +120,3 @@ impl Reducible for CharactersState {
         Rc::new(next)
     }
 }
-

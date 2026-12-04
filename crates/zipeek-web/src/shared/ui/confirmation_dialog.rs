@@ -1,14 +1,17 @@
+use crate::app::StageAnimation;
+use crate::app::StageAnimator;
 use crate::platform::browser::{use_browser_document, use_browser_window};
+use crate::platform::performance_clock::use_performance_clock;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use crate::app::StageAnimation;
-use crate::app::StageAnimator;
-use crate::platform::performance_clock::use_performance_clock;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Decision { Cancel, Confirm }
+enum Decision {
+    Cancel,
+    Confirm,
+}
 
 #[derive(Properties, PartialEq)]
 pub struct ConfirmationDialogProps {
@@ -46,8 +49,18 @@ pub fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
             let animator = StageAnimator::new(clock, motion, window);
             let handle = match decision {
                 None => animator.play(StageAnimation::Entrance, 0.18, None, None),
-                Some(Decision::Cancel) => animator.play(StageAnimation::Exit, 0.14, None, Some(Box::new(move || on_cancel.emit(())))),
-                Some(Decision::Confirm) => animator.play(StageAnimation::Exit, 0.14, None, Some(Box::new(move || on_confirm.emit(())))),
+                Some(Decision::Cancel) => animator.play(
+                    StageAnimation::Exit,
+                    0.14,
+                    None,
+                    Some(Box::new(move || on_cancel.emit(()))),
+                ),
+                Some(Decision::Confirm) => animator.play(
+                    StageAnimation::Exit,
+                    0.14,
+                    None,
+                    Some(Box::new(move || on_confirm.emit(()))),
+                ),
             };
             move || drop(handle)
         });
@@ -57,7 +70,9 @@ pub fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
         let busy = props.busy;
         let requested = requested.clone();
         Callback::from(move |value: Decision| {
-            if busy || *requested.borrow() { return; }
+            if busy || *requested.borrow() {
+                return;
+            }
             *requested.borrow_mut() = true;
             decision.set(Some(value));
         })
@@ -66,21 +81,39 @@ pub fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
         let document = cap_document.clone();
         let cancel = cancel.clone();
         use_effect_with((), move |_| {
-            let previous = document.active_element().and_then(|element| element.dyn_into::<HtmlElement>().ok());
+            let previous = document
+                .active_element()
+                .and_then(|element| element.dyn_into::<HtmlElement>().ok());
             let root = document.get_element_by_id("root");
-            let already_inert = root.as_ref().is_some_and(|element| element.has_attribute("inert"));
-            if let Some(element) = &root { let _ = element.set_attribute("inert", ""); }
-            if let Some(button) = cancel.cast::<HtmlElement>() { let _ = button.focus(); }
+            let already_inert = root
+                .as_ref()
+                .is_some_and(|element| element.has_attribute("inert"));
+            if let Some(element) = &root {
+                let _ = element.set_attribute("inert", "");
+            }
+            if let Some(button) = cancel.cast::<HtmlElement>() {
+                let _ = button.focus();
+            }
             move || {
-                if !already_inert { if let Some(element) = root { let _ = element.remove_attribute("inert"); } }
-                if let Some(element) = previous { let _ = element.focus(); }
+                if !already_inert {
+                    if let Some(element) = root {
+                        let _ = element.remove_attribute("inert");
+                    }
+                }
+                if let Some(element) = previous {
+                    let _ = element.focus();
+                }
             }
         });
     }
     {
         let panel = panel.clone();
         use_effect_with(props.busy || closing, move |busy| {
-            if *busy { if let Some(element) = panel.cast::<HtmlElement>() { let _ = element.focus(); } }
+            if *busy {
+                if let Some(element) = panel.cast::<HtmlElement>() {
+                    let _ = element.focus();
+                }
+            }
         });
     }
     let onkeydown = {
@@ -90,15 +123,30 @@ pub fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
         let request = request.clone();
         let busy = props.busy || closing;
         Callback::from(move |event: KeyboardEvent| {
-            if event.key() == "Escape" && !busy { event.prevent_default(); event.stop_propagation(); request.emit(Decision::Cancel); }
-            if event.key() != "Tab" { return; }
-            if busy { event.prevent_default(); return; }
-            let (Some(first), Some(last)) = (cancel.cast::<HtmlElement>(), confirm.cast::<HtmlElement>()) else { return; };
+            if event.key() == "Escape" && !busy {
+                event.prevent_default();
+                event.stop_propagation();
+                request.emit(Decision::Cancel);
+            }
+            if event.key() != "Tab" {
+                return;
+            }
+            if busy {
+                event.prevent_default();
+                return;
+            }
+            let (Some(first), Some(last)) =
+                (cancel.cast::<HtmlElement>(), confirm.cast::<HtmlElement>())
+            else {
+                return;
+            };
             let current = document.active_element().map(JsValue::from);
             if event.shift_key() && current.as_ref() == Some(&JsValue::from(first.clone())) {
-                event.prevent_default(); let _ = last.focus();
+                event.prevent_default();
+                let _ = last.focus();
             } else if !event.shift_key() && current.as_ref() == Some(&JsValue::from(last.clone())) {
-                event.prevent_default(); let _ = first.focus();
+                event.prevent_default();
+                let _ = first.focus();
             }
         })
     };
@@ -118,5 +166,8 @@ pub fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
             </div>
         </div>
     };
-    match cap_document.body() { Some(body) => yew::create_portal(surface, body.into()), None => surface }
+    match cap_document.body() {
+        Some(body) => yew::create_portal(surface, body.into()),
+        None => surface,
+    }
 }

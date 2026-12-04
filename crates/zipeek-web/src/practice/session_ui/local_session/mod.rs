@@ -1,7 +1,6 @@
-mod ambient;
 mod actions;
+mod ambient;
 mod content;
-mod layout;
 mod exercise;
 mod exercise_surface;
 mod frame;
@@ -9,6 +8,7 @@ mod generation;
 mod generation_error;
 mod generation_hook;
 mod history;
+mod layout;
 mod loading_character_hunt;
 mod page;
 mod persistence;

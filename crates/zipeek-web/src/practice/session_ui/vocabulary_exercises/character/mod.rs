@@ -33,11 +33,7 @@ pub fn builder_bank(word: &Word, words: &[Word], seed: u64) -> Vec<char> {
     bank
 }
 
-pub fn reading_for_character(
-    character: char,
-    preferred: &Word,
-    vocabulary: &[Word],
-) -> String {
+pub fn reading_for_character(character: char, preferred: &Word, vocabulary: &[Word]) -> String {
     once(preferred)
         .chain(vocabulary.iter())
         .find_map(|word| {
@@ -66,12 +62,7 @@ pub fn assembled_answer(bank: &[char], selected: &[usize]) -> Option<String> {
     Some(answer)
 }
 
-pub fn add_tile(
-    selected: &[usize],
-    tile: usize,
-    available: usize,
-    capacity: usize,
-) -> Vec<usize> {
+pub fn add_tile(selected: &[usize], tile: usize, available: usize, capacity: usize) -> Vec<usize> {
     if tile >= available || selected.len() >= capacity || selected.contains(&tile) {
         return selected.to_vec();
     }
@@ -107,4 +98,3 @@ pub fn remove_tile(selected: &[usize], slot: usize) -> Vec<usize> {
     }
     next
 }
-

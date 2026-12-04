@@ -8,7 +8,6 @@ use zipeek_ai_protocol::{
 use zipeek_core::sentence_tiles::{TileMove, assembled_answer_with_separator};
 use zipeek_exercises::{session::ExerciseResult, translation::TranslationDirection};
 
-use crate::platform::ai;
 use crate::shared::randomness::random_index;
 use crate::shared::randomness::random_seed;
 use crate::translation::instance as translation_instance;
@@ -94,7 +93,9 @@ fn generate(controller: TranslationController) -> Callback<MouseEvent> {
                 return;
             }
         };
-        let direction = session.direction.choose(first_direction, session.exercise_index);
+        let direction = session
+            .direction
+            .choose(first_direction, session.exercise_index);
         let endpoint = configured.url;
         let model = configured.model;
         let source = session.source.clone();
@@ -106,10 +107,14 @@ fn generate(controller: TranslationController) -> Callback<MouseEvent> {
         let ai_client = controller.ai.clone();
         spawn_local(async move {
             let result = async {
-                let vocabulary =
-                    translation_vocabulary::load(&source, &task.word_queries, &task.storage)
-                        .await?
-                        .sampled(random_seed()? ^ request_id);
+                let vocabulary = translation_vocabulary::load(
+                    &source,
+                    &task.word_queries,
+                    &task.practice,
+                    &task.storage,
+                )
+                .await?
+                .sampled(random_seed()? ^ request_id);
                 if !task.request_is_current(request_id) {
                     return Err("Generation cancelled".to_owned());
                 }
@@ -152,16 +157,14 @@ fn generate(controller: TranslationController) -> Callback<MouseEvent> {
             }
             match result {
                 Ok(sentence) => {
-                    let order = match translation_instance::shuffled_bank_order(
-                        &sentence,
-                        random_index,
-                    ) {
-                        Ok(order) => order,
-                        Err(error) => {
-                            fail(&task, error);
-                            return;
-                        }
-                    };
+                    let order =
+                        match translation_instance::shuffled_bank_order(&sentence, random_index) {
+                            Ok(order) => order,
+                            Err(error) => {
+                                fail(&task, error);
+                                return;
+                            }
+                        };
                     let instance_id = {
                         let mut runtime = task.runtime.borrow_mut();
                         let id =

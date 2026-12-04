@@ -60,7 +60,11 @@ impl NativeServices {
             .lock()
             .map_err(|_| ServiceError::RegistryUnavailable)?;
         command.envs(models.iter());
-        let model_path = if kind.name() == "ai" { models.get("ZIPEEK_AI_MODEL_PATH").cloned() } else { None };
+        let model_path = if kind.name() == "ai" {
+            models.get("ZIPEEK_AI_MODEL_PATH").cloned()
+        } else {
+            None
+        };
         if kind.name() == "image" && models.contains_key("ZIPEEK_IMAGE_MODEL_DIR") {
             command.env("ZIPEEK_IMAGE_BACKEND", "sdxl");
         }

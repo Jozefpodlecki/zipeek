@@ -220,4 +220,3 @@ impl RecordState {
         self.recording_id = None;
     }
 }
-

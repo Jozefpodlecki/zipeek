@@ -80,7 +80,6 @@ pub fn game_setup(props: &GameSetupProps) -> Html {
     }
 }
 
-
 #[derive(Properties, PartialEq)]
 pub struct SimpleGameSetupProps {
     pub title: &'static str,

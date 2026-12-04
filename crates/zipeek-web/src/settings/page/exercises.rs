@@ -1,7 +1,7 @@
-use crate::settings::use_preferences_service;
 use crate::settings::preferences::ExerciseHanziSize;
 use crate::settings::preferences::ExerciseHanziSpacing;
 use crate::settings::preferences::ExerciseTypography;
+use crate::settings::use_preferences_service;
 use yew::prelude::*;
 
 #[function_component(ExerciseSettings)]
@@ -17,7 +17,10 @@ pub fn exercise_settings() -> Html {
         let error = error.clone();
         Callback::from(move |value: ExerciseHanziSize| {
             match preferences.update(|settings| settings.exercise_hanzi_size = value) {
-                Ok(()) => { size.set(value); error.set(None); }
+                Ok(()) => {
+                    size.set(value);
+                    error.set(None);
+                }
                 Err(message) => error.set(Some(message)),
             }
         })
@@ -28,7 +31,10 @@ pub fn exercise_settings() -> Html {
         let error = error.clone();
         Callback::from(move |value: ExerciseHanziSpacing| {
             match preferences.update(|settings| settings.exercise_hanzi_spacing = value) {
-                Ok(()) => { spacing.set(value); error.set(None); }
+                Ok(()) => {
+                    spacing.set(value);
+                    error.set(None);
+                }
                 Err(message) => error.set(Some(message)),
             }
         })
@@ -41,12 +47,21 @@ pub fn exercise_settings() -> Html {
             let input = event.target_unchecked_into::<web_sys::HtmlInputElement>();
             let value = input.checked();
             match preferences.update(|settings| settings.ambient_practice_vocabulary = value) {
-                Ok(()) => { ambient.set(value); error.set(None); }
-                Err(message) => { input.set_checked(*ambient); error.set(Some(message)); }
+                Ok(()) => {
+                    ambient.set(value);
+                    error.set(None);
+                }
+                Err(message) => {
+                    input.set_checked(*ambient);
+                    error.set(Some(message));
+                }
             }
         })
     };
-    let typography = ExerciseTypography { size: *size, spacing: *spacing };
+    let typography = ExerciseTypography {
+        size: *size,
+        spacing: *spacing,
+    };
     html! {
         <section class="space-y-5 rounded-2xl border border-line bg-surface p-6" data-settings-exercises="">
             <h2 class="text-xl font-semibold">{"Exercises"}</h2>

@@ -148,9 +148,9 @@ pub fn transcribe_pcm(
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use crate::speech::decode_pcm16_wav;
     use std::env::var_os;
-    use super::*;
     #[test]
     fn generation_has_bounded_token_budget() {
         assert!((64..=512).contains(&MAX_GENERATED_TOKENS));

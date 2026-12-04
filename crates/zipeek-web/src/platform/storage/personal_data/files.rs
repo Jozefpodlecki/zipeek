@@ -19,7 +19,10 @@ pub fn download(document: &Document, raw: &str) -> Result<(), PersonalDataError>
     download_blob(document, &blob, "zipeek-learning.json")
 }
 
-pub fn download_learning_database(document: &Document, bytes: &[u8]) -> Result<(), PersonalDataError> {
+pub fn download_learning_database(
+    document: &Document,
+    bytes: &[u8],
+) -> Result<(), PersonalDataError> {
     zipeek_db::contracts::validate_learning_snapshot_size(bytes.len() as u64)
         .map_err(PersonalDataError::File)?;
     let data = Array::new();
@@ -28,7 +31,11 @@ pub fn download_learning_database(document: &Document, bytes: &[u8]) -> Result<(
     download_blob(document, &blob, "zipeek-learning.duckdb")
 }
 
-fn download_blob(document: &Document, blob: &Blob, filename: &str) -> Result<(), PersonalDataError> {
+fn download_blob(
+    document: &Document,
+    blob: &Blob,
+    filename: &str,
+) -> Result<(), PersonalDataError> {
     let url = Url::create_object_url_with_blob(blob).map_err(|error| {
         PersonalDataError::File(format!("Cannot create download URL: {error:?}"))
     })?;

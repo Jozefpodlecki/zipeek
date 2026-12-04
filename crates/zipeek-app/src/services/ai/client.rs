@@ -90,8 +90,16 @@ pub(super) async fn models(endpoint: String, key: String) -> Result<Vec<String>,
             MAX_AI_BODY,
             Duration::from_secs(20),
         )
-        .map_err(|message| if message == "Native service response timed out" { AiError::Timeout } else { AiError::Transport(message) })?;
-        if matches!(status, 401 | 403) { return Err(AiError::AuthenticationRequired); }
+        .map_err(|message| {
+            if message == "Native service response timed out" {
+                AiError::Timeout
+            } else {
+                AiError::Transport(message)
+            }
+        })?;
+        if matches!(status, 401 | 403) {
+            return Err(AiError::AuthenticationRequired);
+        }
         if status != 200 {
             return Err(AiError::Rejected(format!(
                 "AI model discovery returned HTTP {status}"
@@ -103,14 +111,24 @@ pub(super) async fn models(endpoint: String, key: String) -> Result<Vec<String>,
     .map_err(|_| AiError::TaskFailed("discovery"))??;
     let response: Value = serde_json::from_slice(&bytes)
         .map_err(|_| AiError::InvalidResponse("Invalid AI model list".into()))?;
-    let entries = response.get("data").and_then(Value::as_array)
+    let entries = response
+        .get("data")
+        .and_then(Value::as_array)
         .ok_or_else(|| AiError::InvalidResponse("AI model list is missing data".into()))?;
     let mut models = Vec::new();
     for entry in entries.iter().take(100) {
-        let id = entry.get("id").and_then(Value::as_str)
+        let id = entry
+            .get("id")
+            .and_then(Value::as_str)
             .filter(|id| !id.trim().is_empty() && id.len() <= 256)
-            .ok_or_else(|| AiError::InvalidResponse("AI model list contains an invalid model identifier".into()))?;
-        if !models.iter().any(|model: &String| model == id) { models.push(id.to_owned()); }
+            .ok_or_else(|| {
+                AiError::InvalidResponse(
+                    "AI model list contains an invalid model identifier".into(),
+                )
+            })?;
+        if !models.iter().any(|model: &String| model == id) {
+            models.push(id.to_owned());
+        }
     }
     Ok(models)
 }

@@ -1,3 +1,4 @@
+use crate::courses::use_course_repository;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::browser::use_browser_navigator;
 use crate::settings::use_preferences_service;
@@ -9,16 +10,16 @@ mod results;
 mod state;
 
 use crate::app::use_query_params;
-use crate::platform::database::hooks::use_word_query_service;
+use crate::dictionary::use_word_query_service;
 use crate::practice::GrammarSelection;
 use generation::{GenerationControls, TargetWord};
-use yew_icons::{Icon, IconData};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::{HtmlTextAreaElement, KeyboardEvent};
 use yew::prelude::*;
+use yew_icons::{Icon, IconData};
 
-use crate::platform::ai_stream_progress::AiStreamProgress;
 use crate::platform::ai;
+use crate::platform::ai_stream_progress::AiStreamProgress;
 use controls::TranslatorControls;
 use insights::TranslatorInsights;
 use results::TranslationResults;
@@ -41,20 +42,43 @@ fn actionable_translation_error(error: &str) -> String {
     }
 }
 
-
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum SentenceMode { Translate, Generate, Analyse }
+enum SentenceMode {
+    Translate,
+    Generate,
+    Analyse,
+}
 
 #[function_component(SentencesPage)]
 pub fn sentences_page() -> Html {
     let params = use_query_params();
     let target = TargetWord {
-        hanzi: params.get("word").filter(|value| value.chars().count() <= 32).cloned().unwrap_or_default(),
-        pinyin: params.get("pinyin").filter(|value| value.chars().count() <= 128).cloned().unwrap_or_default(),
-        meaning: params.get("meaning").filter(|value| value.chars().count() <= 1000).cloned().unwrap_or_default(),
+        hanzi: params
+            .get("word")
+            .filter(|value| value.chars().count() <= 32)
+            .cloned()
+            .unwrap_or_default(),
+        pinyin: params
+            .get("pinyin")
+            .filter(|value| value.chars().count() <= 128)
+            .cloned()
+            .unwrap_or_default(),
+        meaning: params
+            .get("meaning")
+            .filter(|value| value.chars().count() <= 1000)
+            .cloned()
+            .unwrap_or_default(),
     };
-    let grammar = params.get("grammar").and_then(|value| value.parse::<u16>().ok()).map(|id| GrammarSelection::default().toggle(id)).unwrap_or_default();
-    let source = params.get("source").filter(|value| value.chars().count() <= 4000).cloned().unwrap_or_default();
+    let grammar = params
+        .get("grammar")
+        .and_then(|value| value.parse::<u16>().ok())
+        .map(|id| GrammarSelection::default().toggle(id))
+        .unwrap_or_default();
+    let source = params
+        .get("source")
+        .filter(|value| value.chars().count() <= 4000)
+        .cloned()
+        .unwrap_or_default();
     let mode = match params.get("mode").map(String::as_str) {
         Some("analyse") => SentenceMode::Analyse,
         Some("generate") => SentenceMode::Generate,
@@ -62,7 +86,18 @@ pub fn sentences_page() -> Html {
         _ if !target.hanzi.is_empty() || !grammar.all() => SentenceMode::Generate,
         _ => SentenceMode::Translate,
     };
-    let key = format!("{:?}|{}|{}|{}|{}|{}", params.get("mode"), target.hanzi, target.pinyin, target.meaning, params.get("grammar").map(String::as_str).unwrap_or_default(), source);
+    let key = format!(
+        "{:?}|{}|{}|{}|{}|{}",
+        params.get("mode"),
+        target.hanzi,
+        target.pinyin,
+        target.meaning,
+        params
+            .get("grammar")
+            .map(String::as_str)
+            .unwrap_or_default(),
+        source
+    );
     html! { <main data-component="sentences-page" class="w-full min-w-0"><SentenceWorkspace key={key} initial_mode={mode} initial_target={target} initial_grammar={grammar} initial_source={source} /></main> }
 }
 
@@ -80,6 +115,7 @@ fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
     let cap_navigator = use_browser_navigator();
     let cap_preferences = use_preferences_service();
     let word_queries = use_word_query_service();
+    let courses = use_course_repository();
     let mode = use_state(|| props.initial_mode);
     let target = use_state(|| props.initial_target.clone());
     let grammar = use_state(|| props.initial_grammar);
@@ -126,7 +162,6 @@ fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
         })
     };
 
-
     let on_source = {
         let state = state.clone();
         let generation = generation.clone();
@@ -150,6 +185,7 @@ fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
     let on_translate = {
         let ai_client = ai_client.clone();
         let word_queries = word_queries.clone();
+        let courses = courses.clone();
         let state = state.clone();
         let generation = generation.clone();
         let mode = *mode;
@@ -158,12 +194,20 @@ fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
         let complexity = *complexity;
         let model_ready = !configured.model.trim().is_empty();
         Callback::from(move |_: ()| {
-            if state.busy || !model_ready || (mode != SentenceMode::Generate && state.source.trim().is_empty())
-                || (mode == SentenceMode::Generate && target.hanzi.is_empty() && grammar.all()) {
+            if state.busy
+                || !model_ready
+                || (mode != SentenceMode::Generate && state.source.trim().is_empty())
+                || (mode == SentenceMode::Generate && target.hanzi.is_empty() && grammar.all())
+            {
                 return;
             }
             let input = state.source.clone();
-            let direction = if mode == SentenceMode::Translate { state.direction.code() } else { "zh-en" }.to_owned();
+            let direction = if mode == SentenceMode::Translate {
+                state.direction.code()
+            } else {
+                "zh-en"
+            }
+            .to_owned();
             let ticket = {
                 let mut current = generation.borrow_mut();
                 *current += 1;
@@ -174,33 +218,57 @@ fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
             let state = state.clone();
             let generation = generation.clone();
             let word_queries = word_queries.clone();
+            let courses = courses.clone();
             let ai_client = ai_client.clone();
             let target = target.clone();
             spawn_local(async move {
                 let input = if mode == SentenceMode::Generate {
-                    state.dispatch(TranslatorAction::Progress { phase: "Generating example sentence".to_owned(), received_chars: 0 });
+                    state.dispatch(TranslatorAction::Progress {
+                        phase: "Generating example sentence".to_owned(),
+                        received_chars: 0,
+                    });
                     let chosen = if grammar.all() {
                         None
                     } else {
-                        match word_queries.grammar_catalogue().await {
+                        match courses.grammar_catalogue().await {
                             Ok(rows) => {
-                                if *generation.borrow() != ticket { return; }
-                                let effective = rows.into_iter().filter(|row| grammar.contains(row.id)).collect::<Vec<_>>();
+                                if *generation.borrow() != ticket {
+                                    return;
+                                }
+                                let effective = rows
+                                    .into_iter()
+                                    .filter(|row| grammar.contains(row.id))
+                                    .collect::<Vec<_>>();
                                 if effective.is_empty() {
-                                    state.dispatch(TranslatorAction::Fail("No selected grammar patterns are available.".to_owned()));
+                                    state.dispatch(TranslatorAction::Fail(
+                                        "No selected grammar patterns are available.".to_owned(),
+                                    ));
                                     return;
                                 }
                                 effective.get((ticket as usize) % effective.len()).cloned()
                             }
                             Err(error) => {
-                                if *generation.borrow() == ticket { state.dispatch(TranslatorAction::Fail(error.to_string())); }
+                                if *generation.borrow() == ticket {
+                                    state.dispatch(TranslatorAction::Fail(error.to_string()));
+                                }
                                 return;
                             }
                         }
                     };
-                    let result = ai_client.generate_sentence(&target.hanzi, &target.pinyin, &target.meaning, complexity,
-                        chosen.as_ref().map(|row| (row.label.as_str(), row.explanation.as_str()))).await;
-                    if *generation.borrow() != ticket { return; }
+                    let result = ai_client
+                        .generate_sentence(
+                            &target.hanzi,
+                            &target.pinyin,
+                            &target.meaning,
+                            complexity,
+                            chosen
+                                .as_ref()
+                                .map(|row| (row.label.as_str(), row.explanation.as_str())),
+                        )
+                        .await;
+                    if *generation.borrow() != ticket {
+                        return;
+                    }
                     match result {
                         Ok(sentence) => {
                             state.dispatch(TranslatorAction::GeneratedSource(sentence.clone()));

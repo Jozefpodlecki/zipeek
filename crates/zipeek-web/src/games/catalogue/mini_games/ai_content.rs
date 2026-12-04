@@ -118,4 +118,3 @@ pub async fn generate_dialogues(
     let raw = generate(ai_client, "short conversational roleplays", "Return an object with a rounds array. Each round has context (short English situation), speaker (speaker name), prompt (Chinese utterance), choices (exactly three distinct Chinese responses), answer (zero-based index of the only contextually correct choice), and explanation (short English explanation). Generate four coherent learner-level questions. Use vocabulary when natural.", source, words).await?;
     parse_dialogues(&raw)
 }
-

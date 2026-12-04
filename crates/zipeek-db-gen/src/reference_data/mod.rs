@@ -1,14 +1,17 @@
 use thiserror::Error;
-use zipeek_db::native::{Connection, DatabaseSession, Error as NativeDbError, Parameters, StatementError};
+use zipeek_db::native::{
+    Connection, DatabaseSession, Error as NativeDbError, Parameters, StatementError,
+};
 
 use crate::inputs::{StagedCsv, VerifiedInputs};
 
 mod catalogue;
 pub use catalogue::CatalogueError;
-pub(crate) use catalogue::{categories, category_definitions, category_levels, TAXONOMY_VERSION};
+pub(crate) use catalogue::{TAXONOMY_VERSION, categories, category_definitions, category_levels};
 
 const SOURCE_NAME: &str = "vocabulary-categories";
-const CATEGORY_SOURCE: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/data/categories.csv"));
+const CATEGORY_SOURCE: &[u8] =
+    include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/data/categories.csv"));
 const POS_SQL: &str = include_str!("parts_of_speech.sql");
 const CSV_COLUMNS: &str = "{'id':'UINTEGER','slug':'VARCHAR','label':'VARCHAR','parent_id':'UINTEGER','taxonomy_version':'INTEGER','status':'VARCHAR','description':'VARCHAR'}";
 
@@ -16,7 +19,9 @@ const CSV_COLUMNS: &str = "{'id':'UINTEGER','slug':'VARCHAR','label':'VARCHAR','
 pub enum ReferenceDataError {
     #[error("required verified source {0} is missing")]
     MissingSource(&'static str),
-    #[error("verified categories.csv differs from the compiled classification catalogue; rebuild db-gen using the same pinned source")]
+    #[error(
+        "verified categories.csv differs from the compiled classification catalogue; rebuild db-gen using the same pinned source"
+    )]
     CatalogueMismatch,
     #[error("invalid embedded category catalogue: {0}")]
     InvalidCatalogue(&'static CatalogueError),
@@ -47,7 +52,9 @@ pub(crate) fn import_reference_data(
     connection: &Connection,
     inputs: &VerifiedInputs,
 ) -> Result<ReferenceDataSummary, ReferenceDataError> {
-    let source = inputs.source(SOURCE_NAME).ok_or(ReferenceDataError::MissingSource(SOURCE_NAME))?;
+    let source = inputs
+        .source(SOURCE_NAME)
+        .ok_or(ReferenceDataError::MissingSource(SOURCE_NAME))?;
     import_catalogue(connection, source.file().bytes())
 }
 
@@ -64,24 +71,43 @@ pub(crate) fn import_catalogue(
     let mut transaction = DatabaseSession::new(connection).transaction()?;
     transaction.execute(POS_SQL)?;
     for ids in category_levels() {
-        let query = format!(r#"
+        let query = format!(
+            r#"
             INSERT INTO categories (id, slug, label, parent_id, taxonomy_version, status, description)
             SELECT id, slug, label, parent_id, taxonomy_version, status, description
             FROM read_csv('{path}', header = false, skip = 1, auto_detect = false,
                 delim = ',', quote = '"', escape = '"', strict_mode = true,
                 null_padding = false, ignore_errors = false, columns = {CSV_COLUMNS})
             WHERE id IN ({ids})
-            "#);
+            "#
+        );
         transaction.execute(&query)?;
     }
     let summary = ReferenceDataSummary {
         categories: category_levels().map(|ids| ids.split(',').count()).sum(),
-        root_categories: category_levels().next().map_or(0, |ids| ids.split(',').count()),
+        root_categories: category_levels()
+            .next()
+            .map_or(0, |ids| ids.split(',').count()),
         parts_of_speech: 16,
     };
-    verify_count(connection, "categories", "SELECT count(*) FROM categories", summary.categories)?;
-    verify_count(connection, "root categories", "SELECT count(*) FROM categories WHERE parent_id IS NULL", summary.root_categories)?;
-    verify_count(connection, "parts_of_speech", "SELECT count(*) FROM parts_of_speech", summary.parts_of_speech)?;
+    verify_count(
+        connection,
+        "categories",
+        "SELECT count(*) FROM categories",
+        summary.categories,
+    )?;
+    verify_count(
+        connection,
+        "root categories",
+        "SELECT count(*) FROM categories WHERE parent_id IS NULL",
+        summary.root_categories,
+    )?;
+    verify_count(
+        connection,
+        "parts_of_speech",
+        "SELECT count(*) FROM parts_of_speech",
+        summary.parts_of_speech,
+    )?;
     transaction.commit()?;
     Ok(summary)
 }
@@ -93,11 +119,22 @@ fn verify_count(
     expected: usize,
 ) -> Result<(), ReferenceDataError> {
     let mut result = connection.query(query, Parameters::None)?;
-    let chunk = result.next_chunk()?.ok_or(ReferenceDataError::MissingCount(table))?;
+    let chunk = result
+        .next_chunk()?
+        .ok_or(ReferenceDataError::MissingCount(table))?;
     let reader = chunk.get_vector_at::<i64>(0)?.reader()?;
-    let actual = reader.iter().next().flatten().copied().ok_or(ReferenceDataError::MissingCount(table))?;
+    let actual = reader
+        .iter()
+        .next()
+        .flatten()
+        .copied()
+        .ok_or(ReferenceDataError::MissingCount(table))?;
     if usize::try_from(actual).ok() != Some(expected) {
-        return Err(ReferenceDataError::CountMismatch { table, expected, actual });
+        return Err(ReferenceDataError::CountMismatch {
+            table,
+            expected,
+            actual,
+        });
     }
     Ok(())
 }
@@ -112,8 +149,17 @@ mod tests {
     #[test]
     fn catalogue_codes_and_prompt_match_the_source() {
         assert_eq!(category_definitions().len(), 573);
-        assert_eq!(category_definitions().iter().filter(|category| category.parent_slug.is_none()).count(), 64);
-        assert_eq!(categories().len(), categories().iter().collect::<BTreeSet<_>>().len());
+        assert_eq!(
+            category_definitions()
+                .iter()
+                .filter(|category| category.parent_slug.is_none())
+                .count(),
+            64
+        );
+        assert_eq!(
+            categories().len(),
+            categories().iter().collect::<BTreeSet<_>>().len()
+        );
         let prompt = classification::single_system(category_definitions());
         for (slug, category) in categories().iter().zip(category_definitions()) {
             assert_eq!(*slug, category.slug);
@@ -127,14 +173,41 @@ mod tests {
         let database = GeneratorDatabase::open().unwrap();
         let connection = database.connection();
         create_schema(connection).unwrap();
-        verify_count(connection, "categories", "SELECT count(*) FROM categories", 0).unwrap();
-        verify_count(connection, "parts_of_speech", "SELECT count(*) FROM parts_of_speech", 0).unwrap();
+        verify_count(
+            connection,
+            "categories",
+            "SELECT count(*) FROM categories",
+            0,
+        )
+        .unwrap();
+        verify_count(
+            connection,
+            "parts_of_speech",
+            "SELECT count(*) FROM parts_of_speech",
+            0,
+        )
+        .unwrap();
         let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/MANIFEST.toml");
-        let source = crate::inputs::verify_source_index(&manifest, SOURCE_NAME).unwrap().unwrap();
+        let source = crate::inputs::verify_source_index(&manifest, SOURCE_NAME)
+            .unwrap()
+            .unwrap();
         let summary = import_catalogue(connection, source.bytes()).unwrap();
-        assert_eq!(summary, ReferenceDataSummary { categories: 573, root_categories: 64, parts_of_speech: 16 });
+        assert_eq!(
+            summary,
+            ReferenceDataSummary {
+                categories: 573,
+                root_categories: 64,
+                parts_of_speech: 16
+            }
+        );
         verify_count(connection, "fruit", "SELECT count(*) FROM categories WHERE slug = 'fruit' AND parent_id = 3 AND description LIKE 'Include:%Exclude:%'", 1).unwrap();
-        verify_count(connection, "parent", "SELECT count(*) FROM categories WHERE slug = 'food' AND parent_id IS NULL", 1).unwrap();
+        verify_count(
+            connection,
+            "parent",
+            "SELECT count(*) FROM categories WHERE slug = 'food' AND parent_id IS NULL",
+            1,
+        )
+        .unwrap();
         verify_count(connection, "nested ancestors", "SELECT count(*) FROM category_ancestry WHERE descendant_slug = 'scientists' AND ancestor_slug = 'named_entities'", 1).unwrap();
         let snapshot = crate::artifact::read_snapshot(connection).unwrap();
         assert_eq!(snapshot.categories.len(), categories().len());
@@ -146,8 +219,23 @@ mod tests {
         let database = GeneratorDatabase::open().unwrap();
         let connection = database.connection();
         create_schema(connection).unwrap();
-        assert!(matches!(import_catalogue(connection, b"incorrect"), Err(ReferenceDataError::CatalogueMismatch)));
-        verify_count(connection, "categories", "SELECT count(*) FROM categories", 0).unwrap();
-        verify_count(connection, "parts_of_speech", "SELECT count(*) FROM parts_of_speech", 0).unwrap();
+        assert!(matches!(
+            import_catalogue(connection, b"incorrect"),
+            Err(ReferenceDataError::CatalogueMismatch)
+        ));
+        verify_count(
+            connection,
+            "categories",
+            "SELECT count(*) FROM categories",
+            0,
+        )
+        .unwrap();
+        verify_count(
+            connection,
+            "parts_of_speech",
+            "SELECT count(*) FROM parts_of_speech",
+            0,
+        )
+        .unwrap();
     }
 }

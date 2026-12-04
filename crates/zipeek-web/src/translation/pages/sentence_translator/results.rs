@@ -1,6 +1,6 @@
 use crate::settings::use_preferences_service;
-use std::iter::once;
 use crate::speech::ListenButton;
+use std::iter::once;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -26,8 +26,15 @@ pub fn translation_results(props: &TranslationResultsProps) -> Html {
         return Html::default();
     }
 
-    let chinese = if props.direction == TranslationDirection::ChineseToEnglish { &props.source } else { &props.result };
-    let pinyin = props.analysis.as_ref().and_then(|analysis| aligned_pinyin(chinese, analysis));
+    let chinese = if props.direction == TranslationDirection::ChineseToEnglish {
+        &props.source
+    } else {
+        &props.result
+    };
+    let pinyin = props
+        .analysis
+        .as_ref()
+        .and_then(|analysis| aligned_pinyin(chinese, analysis));
     let copy_sentence = {
         let on_copy = props.on_copy.clone();
         let chinese = chinese.to_owned();
@@ -166,12 +173,20 @@ fn aligned_pinyin(chinese: &str, analysis: &SentenceAnalysis) -> Option<String> 
     let mut rest = chinese.trim();
     let mut readings = Vec::new();
     for word in &analysis.vocabulary {
-        rest = rest.trim_start_matches(|ch: char| ch.is_whitespace() || "，。！？；：、,.!?;:（）()《》“”‘’".contains(ch));
-        if word.hanzi.is_empty() || word.pinyin.trim().is_empty() { return None; }
+        rest = rest.trim_start_matches(|ch: char| {
+            ch.is_whitespace() || "，。！？；：、,.!?;:（）()《》“”‘’".contains(ch)
+        });
+        if word.hanzi.is_empty() || word.pinyin.trim().is_empty() {
+            return None;
+        }
         rest = rest.strip_prefix(word.hanzi.as_str())?;
         readings.push(word.pinyin.as_str());
     }
-    if readings.is_empty() || !rest.chars().all(|ch| ch.is_whitespace() || "，。！？；：、,.!?;:（）()《》“”‘’".contains(ch)) {
+    if readings.is_empty()
+        || !rest
+            .chars()
+            .all(|ch| ch.is_whitespace() || "，。！？；：、,.!?;:（）()《》“”‘’".contains(ch))
+    {
         return None;
     }
     Some(readings.join(" "))

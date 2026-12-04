@@ -215,4 +215,3 @@ impl Reducible for WriteHanziState {
         Rc::new(next)
     }
 }
-

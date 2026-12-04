@@ -1,14 +1,14 @@
-use crate::settings::use_preferences_service;
-use crate::word_sets::use_word_set_repository;
-use wasm_bindgen_futures::spawn_local;
-use crate::shared::ui::Loader;
 use crate::app::StageEntrance;
+use crate::dictionary::WordQueryService;
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::use_database_commands;
 use crate::platform::database::hooks::use_database_status;
 use crate::platform::database::hooks::use_dictionary;
-use crate::platform::database::queries::DatabaseDebugService;
-use crate::platform::database::queries::WordQueryService;
+use crate::platform::diagnostics::DatabaseDebugService;
+use crate::settings::use_preferences_service;
+use crate::shared::ui::Loader;
+use crate::word_sets::use_word_set_repository;
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -28,7 +28,9 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
         use_effect_with(matches!(&status, DatabaseStatus::Ready(_)), move |ready| {
             if *ready && preferences.recording_enabled().unwrap_or(false) {
                 spawn_local(async move {
-                    if let Err(error) = repository.read().await { log::warn!("Preparing Word Set storage failed: {error}"); }
+                    if let Err(error) = repository.read().await {
+                        log::warn!("Preparing Word Set storage failed: {error}");
+                    }
                 });
             }
         });

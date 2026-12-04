@@ -4,9 +4,14 @@ use thiserror::Error;
 use zipeek_pedagogy::learning::{LearningEvent, RecordingError};
 
 use crate::learning::{projection, queries::LearningQuery, recording_plan, schema};
-use crate::word_sets::{assemble, ReplaceWordSets, UserWordSet, READ_MEMBERS, READ_SETS, READ_STATE};
+use crate::word_sets::{
+    READ_MEMBERS, READ_SETS, READ_STATE, ReplaceWordSets, UserWordSet, assemble,
+};
 
-use super::{Connection, DatabaseSession, Error as DuckDbError, Parameters, QueryParameter, TransactionFailure};
+use super::{
+    Connection, DatabaseSession, Error as DuckDbError, Parameters, QueryParameter,
+    TransactionFailure,
+};
 
 #[derive(Debug, Error)]
 pub enum LearningStorageError {
@@ -38,7 +43,10 @@ impl<'a> NativeLearningRepository<'a> {
     }
 
     pub fn initialize(&self) -> Result<(), LearningStorageError> {
-        for sql in schema::INITIALIZE.split(';').filter(|sql| !sql.trim().is_empty()) {
+        for sql in schema::INITIALIZE
+            .split(';')
+            .filter(|sql| !sql.trim().is_empty())
+        {
             self.execute(sql, &[])?;
         }
         Ok(())
@@ -57,10 +65,10 @@ impl<'a> NativeLearningRepository<'a> {
         let owned = owned_parameters(values)?;
         let borrowed = owned.iter().map(|value| value.as_ref()).collect::<Vec<_>>();
         let json_sql = format!("SELECT to_json(row_value)::VARCHAR FROM ({sql}) row_value");
-        let mut result = self.0.connection().query(
-            json_sql.as_str(),
-            Parameters::Positional(&borrowed),
-        )?;
+        let mut result = self
+            .0
+            .connection()
+            .query(json_sql.as_str(), Parameters::Positional(&borrowed))?;
         let mut rows = Vec::new();
         while let Some(chunk) = result.next_chunk()? {
             for value in chunk.get_vector_at::<String>(0)?.reader()?.iter() {
@@ -104,11 +112,16 @@ impl<'a> NativeLearningRepository<'a> {
                 self.execute(statement.sql, &statement.parameters)?;
             }
             for item in projection::affected_items(&event) {
-                let rows = self.read(schema::ITEM_RECOGNITION_EVIDENCE, &[
-                    Value::String(item.domain().into()), Value::String(item.key()),
-                ])?;
-                let values = projection::project_rows(&item, decode(rows)?, event.completed_at.utc_ms)
-                    .map_err(LearningStorageError::Projection)?;
+                let rows = self.read(
+                    schema::ITEM_RECOGNITION_EVIDENCE,
+                    &[
+                        Value::String(item.domain().into()),
+                        Value::String(item.key()),
+                    ],
+                )?;
+                let values =
+                    projection::project_rows(&item, decode(rows)?, event.completed_at.utc_ms)
+                        .map_err(LearningStorageError::Projection)?;
                 self.execute(schema::SAVE_RECOGNITION, &values)?;
             }
             Ok(())
@@ -125,13 +138,16 @@ impl<'a> NativeLearningRepository<'a> {
             decode(self.read(READ_STATE, &[])?)?,
             decode(self.read(READ_SETS, &[])?)?,
             decode(self.read(READ_MEMBERS, &[])?)?,
-        ).map_err(invalid_data)
+        )
+        .map_err(invalid_data)
     }
 
     pub fn replace_word_sets(&self, change: ReplaceWordSets) -> Result<(), LearningStorageError> {
         let statements = change.statements().map_err(invalid_data)?;
         self.transaction(|| {
-            change.check_current(&self.word_sets()?).map_err(invalid_data)?;
+            change
+                .check_current(&self.word_sets()?)
+                .map_err(invalid_data)?;
             for statement in statements {
                 self.execute(statement.sql, &statement.parameters)?;
             }
@@ -169,21 +185,32 @@ fn invalid_data(error: impl std::fmt::Display) -> LearningStorageError {
 }
 
 fn decode<T: DeserializeOwned>(rows: Vec<Value>) -> Result<Vec<T>, LearningStorageError> {
-    rows.into_iter().map(|row| serde_json::from_value(row).map_err(Into::into)).collect()
+    rows.into_iter()
+        .map(|row| serde_json::from_value(row).map_err(Into::into))
+        .collect()
 }
 
-fn owned_parameters(values: &[Value]) -> Result<Vec<Box<dyn QueryParameter>>, LearningStorageError> {
-    values.iter().map(|value| {
-        let parameter: Box<dyn QueryParameter> = match value {
-            Value::Null => Box::new(None::<String>),
-            Value::Bool(value) => Box::new(*value),
-            Value::String(value) => Box::new(value.clone()),
-            Value::Number(value) => match value.as_i64() {
-                Some(integer) => Box::new(integer),
-                None => Box::new(value.as_f64().ok_or(LearningStorageError::InvalidParameter)?),
-            },
-            _ => return Err(LearningStorageError::InvalidParameter),
-        };
-        Ok(parameter)
-    }).collect()
+fn owned_parameters(
+    values: &[Value],
+) -> Result<Vec<Box<dyn QueryParameter>>, LearningStorageError> {
+    values
+        .iter()
+        .map(|value| {
+            let parameter: Box<dyn QueryParameter> = match value {
+                Value::Null => Box::new(None::<String>),
+                Value::Bool(value) => Box::new(*value),
+                Value::String(value) => Box::new(value.clone()),
+                Value::Number(value) => match value.as_i64() {
+                    Some(integer) => Box::new(integer),
+                    None => Box::new(
+                        value
+                            .as_f64()
+                            .ok_or(LearningStorageError::InvalidParameter)?,
+                    ),
+                },
+                _ => return Err(LearningStorageError::InvalidParameter),
+            };
+            Ok(parameter)
+        })
+        .collect()
 }

@@ -193,4 +193,3 @@ impl ConstructionSession {
             .then_some(self.selected.as_slice() == item.expected_order)
     }
 }
-

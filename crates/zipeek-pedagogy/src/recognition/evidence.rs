@@ -1,8 +1,10 @@
-﻿use std::collections::HashMap;
+use std::collections::HashMap;
 
 use crate::local_day_number;
 
-use super::model::{AssessmentFormat, DailyStatus, EvidenceError, MistakeAllowance, RecognitionEvent};
+use super::model::{
+    AssessmentFormat, DailyStatus, EvidenceError, MistakeAllowance, RecognitionEvent,
+};
 
 pub(super) const DAY_MS: i64 = 86_400_000;
 const SESSION_LIMIT: usize = 4;
@@ -65,7 +67,9 @@ pub(super) fn eligible<I>(event: &RecognitionEvent<I>) -> bool {
         }
 }
 
-pub(super) fn validate<I: super::model::RecognitionIdentity>(event: &RecognitionEvent<I>) -> Result<i64, EvidenceError> {
+pub(super) fn validate<I: super::model::RecognitionIdentity>(
+    event: &RecognitionEvent<I>,
+) -> Result<i64, EvidenceError> {
     if event.attempt_id.trim().is_empty()
         || event.session.session_id.trim().is_empty()
         || event.timezone_iana.trim().is_empty()
@@ -87,5 +91,3 @@ pub(super) fn validate<I: super::model::RecognitionIdentity>(event: &Recognition
     }
     Ok(day)
 }
-
-

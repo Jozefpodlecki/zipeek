@@ -81,14 +81,22 @@ pub(super) struct SourceFiles {
 
 impl SourceFiles {
     pub(super) fn new(root: &Path) -> Self {
-        Self { root: root.to_owned(), pending: vec![root.to_owned()] }
+        Self {
+            root: root.to_owned(),
+            pending: vec![root.to_owned()],
+        }
     }
 
     pub(super) async fn next_file(&mut self) -> Result<Option<PathBuf>> {
         loop {
             if let Some(path) = self.pending.pop() {
-                let name = path.file_name().ok_or("invalid source path")?.to_string_lossy();
-                if path != self.root && (ignored(&name) || is_duckdb_file(&name)) { continue; }
+                let name = path
+                    .file_name()
+                    .ok_or("invalid source path")?
+                    .to_string_lossy();
+                if path != self.root && (ignored(&name) || is_duckdb_file(&name)) {
+                    continue;
+                }
                 let metadata = fs::symlink_metadata(&path).await?;
                 if metadata.file_type().is_symlink() {
                     return Err(format!("symlinks are not supported: {}", path.display()).into());
@@ -99,10 +107,19 @@ impl SourceFiles {
                     }
                 } else if metadata.is_file() {
                     let relative = path.strip_prefix(&self.root)?;
-                    if ["crates/zipeek-web/static/audio.data", "crates/zipeek-web/static/audio-lookup.json", "crates/zipeek-web/static/notices/audio-cmn.txt"]
-                        .iter().any(|name| relative == Path::new(name)) { continue; }
+                    if [
+                        "crates/zipeek-web/static/audio.data",
+                        "crates/zipeek-web/static/audio-lookup.json",
+                        "crates/zipeek-web/static/notices/audio-cmn.txt",
+                    ]
+                    .iter()
+                    .any(|name| relative == Path::new(name))
+                    {
+                        continue;
+                    }
                     if path.strip_prefix(&self.root)?.components().count() == 1
-                        && path.extension().is_some_and(|ext| ext == "zip") {
+                        && path.extension().is_some_and(|ext| ext == "zip")
+                    {
                         continue;
                     }
                     return Ok(Some(path));
@@ -128,7 +145,9 @@ async fn read_children(directory: &Path) -> Result<Vec<PathBuf>> {
 pub(super) async fn collect(root: &Path, _directory: &Path) -> Result<Vec<PathBuf>> {
     let mut walker = SourceFiles::new(root);
     let mut files = Vec::new();
-    while let Some(file) = walker.next_file().await? { files.push(file); }
+    while let Some(file) = walker.next_file().await? {
+        files.push(file);
+    }
     Ok(files)
 }
 
@@ -262,12 +281,21 @@ mod tests {
 #[cfg(test)]
 mod stream_tests {
     use super::SourceFiles;
+    use std::{
+        env::temp_dir,
+        path::PathBuf,
+        process::id,
+        time::{SystemTime, UNIX_EPOCH},
+    };
     use tokio::fs;
-    use std::{env::temp_dir, path::PathBuf, process::id, time::{SystemTime, UNIX_EPOCH}};
 
     #[tokio::test]
     async fn iterator_yields_sorted_paths_without_collecting_whole_tree() -> super::Result<()> {
-        let root = temp_dir().join(format!("zipeek-walk-{}-{}", id(), SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()));
+        let root = temp_dir().join(format!(
+            "zipeek-walk-{}-{}",
+            id(),
+            SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
+        ));
         fs::create_dir_all(root.join("a/sub")).await?;
         for name in ["z.txt", "a/sub/last.rs", "a/first.rs", "a/second.rs"] {
             fs::write(root.join(name), b"source").await?;
@@ -277,7 +305,10 @@ mod stream_tests {
         while let Some(file) = files.next_file().await? {
             actual.push(file.strip_prefix(&root)?.to_owned());
         }
-        assert_eq!(actual, ["a/first.rs", "a/second.rs", "a/sub/last.rs", "z.txt"].map(PathBuf::from));
+        assert_eq!(
+            actual,
+            ["a/first.rs", "a/second.rs", "a/sub/last.rs", "z.txt"].map(PathBuf::from)
+        );
         fs::remove_dir_all(root).await?;
         Ok(())
     }

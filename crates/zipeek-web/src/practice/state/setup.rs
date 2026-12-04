@@ -74,4 +74,3 @@ impl Reducible for SetupState {
         next.into()
     }
 }
-

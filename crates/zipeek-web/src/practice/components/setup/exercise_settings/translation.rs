@@ -1,4 +1,7 @@
-use super::widgets::{ButtonMarker, ConfigButton, ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigSwitch, PanelMarker};
+use super::widgets::{
+    ButtonMarker, ConfigButton, ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigSwitch,
+    PanelMarker,
+};
 use yew::prelude::*;
 use zipeek_exercises::practice_draft::TranslationDirection;
 
@@ -15,9 +18,15 @@ pub struct TranslationSettingsProps {
 
 #[function_component(TranslationSettings)]
 pub fn translation_settings(props: &TranslationSettingsProps) -> Html {
-    let on_pinyin = props.on_action.reform(PracticeSetupAction::SetTranslationShowPinyin);
-    let on_boundary = props.on_action.reform(PracticeSetupAction::SetTranslationHighlightBoundaryWords);
-    let on_audio = props.on_action.reform(PracticeSetupAction::SetTranslationPlaySourceAudio);
+    let on_pinyin = props
+        .on_action
+        .reform(PracticeSetupAction::SetTranslationShowPinyin);
+    let on_boundary = props
+        .on_action
+        .reform(PracticeSetupAction::SetTranslationHighlightBoundaryWords);
+    let on_audio = props
+        .on_action
+        .reform(PracticeSetupAction::SetTranslationPlaySourceAudio);
     html! {
         <ConfigPanel marker={PanelMarker::Translation}>
             <fieldset data-translation-direction-setup="" class="space-y-2">

@@ -3,7 +3,11 @@ use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 use zipeek_ai_protocol::sentence_analysis::VocabularyObservation;
 
-use super::{Database, DbError, lexical_query::{meaning_expression, MeaningSelection}};
+use zipeek_db::dictionary::MeaningSelection;
+
+use crate::platform::database::queries::DbError;
+
+use super::DictionaryRepository;
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct SentenceDictionaryEntry {
@@ -70,7 +74,7 @@ pub fn reconcile_vocabulary(
         .collect()
 }
 
-impl Database {
+impl DictionaryRepository<'_> {
     pub async fn verify_sentence_vocabulary(
         &self,
         observations: &[VocabularyObservation],
@@ -83,7 +87,7 @@ impl Database {
             return Ok(reconcile_vocabulary(observations, vec![]));
         }
         let placeholders = vec!["?"; distinct.len()].join(",");
-        let meaning = meaning_expression(MeaningSelection::All);
+        let meaning = MeaningSelection::All.expression();
         let sql = format!(
             r#"SELECT
     id,
@@ -102,8 +106,7 @@ ORDER BY id ASC"#
         let values: Vec<_> = distinct.iter().map(|value| json!(value)).collect();
         let mut parameters = values.clone();
         parameters.extend(values);
-        let rows: Vec<SentenceDictionaryEntry> = self.query(&sql, parameters).await?;
+        let rows: Vec<SentenceDictionaryEntry> = self.0.query(&sql, parameters).await?;
         Ok(reconcile_vocabulary(observations, rows))
     }
 }
-

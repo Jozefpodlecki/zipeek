@@ -1,5 +1,5 @@
-use std::{future::Future, pin::Pin};
 use super::{Harness, HarnessResult, ScenarioContext, SuiteKind};
+use std::{future::Future, pin::Pin};
 
 type CaseFuture = Pin<Box<dyn Future<Output = HarnessResult<()>> + Send>>;
 
@@ -10,10 +10,14 @@ pub struct ScenarioCase {
 
 impl ScenarioCase {
     pub fn new<F, Fut>(name: &'static str, run: F) -> Self
-    where F: FnOnce(ScenarioContext) -> Fut + Send + 'static,
+    where
+        F: FnOnce(ScenarioContext) -> Fut + Send + 'static,
         Fut: Future<Output = HarnessResult<()>> + Send + 'static,
     {
-        Self { name, run: Box::new(move |context| Box::pin(run(context))) }
+        Self {
+            name,
+            run: Box::new(move |context| Box::pin(run(context))),
+        }
     }
 }
 

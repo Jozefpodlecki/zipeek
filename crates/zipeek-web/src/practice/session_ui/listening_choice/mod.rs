@@ -11,16 +11,16 @@ use yew_icons::{Icon, IconData};
 use zipeek_core::WordId;
 use zipeek_exercises::listening_choice::{ListeningWord, prepare};
 
-use crate::platform::database::hooks::use_word_query_service;
-use crate::word_sets::use_word_sets;
+use crate::practice::use_practice_repository;
 use crate::shared::randomness::random_seed;
 use crate::word_sets::WordSetId;
+use crate::word_sets::use_word_sets;
 use question::QuestionView;
 use state::{Action, ListeningState, VocabularyState};
 
 #[function_component(ListeningChoicePage)]
 pub fn listening_choice_page() -> Html {
-    let word_queries = use_word_query_service();
+    let word_queries = use_practice_repository();
     let sets = use_word_sets();
     let cap_speech = use_speech_service();
     let selected_set = use_state(|| None::<WordSetId>);
@@ -43,10 +43,12 @@ pub fn listening_choice_page() -> Html {
                 let result = async {
                     let ids = ids
                         .iter()
-                        .map(|id| WordId::try_from(i64::from(*id)).map_err(|error| error.to_string()))
+                        .map(|id| {
+                            WordId::try_from(i64::from(*id)).map_err(|error| error.to_string())
+                        })
                         .collect::<Result<BTreeSet<_>, _>>()?;
                     word_queries
-                        .practice_eligible_by_ids(&ids)
+                        .practice_eligible_words_by_ids(&ids)
                         .await
                         .map_err(|error| error.to_string())
                 }
@@ -77,13 +79,18 @@ pub fn listening_choice_page() -> Html {
         Callback::from(move |_| {
             let _ = speech.cancel();
             let VocabularyState::Ready(words) = &state.vocabulary else {
-                state.dispatch(Action::Fail("Select a saved Word Set with available vocabulary".into()));
+                state.dispatch(Action::Fail(
+                    "Select a saved Word Set with available vocabulary".into(),
+                ));
                 return;
             };
-            let candidates = words.iter().map(|word| ListeningWord {
-                id: word.id.as_i32(),
-                hanzi: word.simplified.clone(),
-            }).collect::<Vec<_>>();
+            let candidates = words
+                .iter()
+                .map(|word| ListeningWord {
+                    id: word.id.as_i32(),
+                    hanzi: word.simplified.clone(),
+                })
+                .collect::<Vec<_>>();
             let question = random_seed()
                 .and_then(|seed| prepare(&candidates, seed).map_err(|error| format!(
                     "Cannot create listening question: {error:?}. A Word Set needs at least three distinct Chinese words."

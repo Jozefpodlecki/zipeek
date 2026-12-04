@@ -2,13 +2,13 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use thiserror::Error;
 use zipeek_db::{
-    EvidenceError, PracticeOutcomeSummary,
-    contracts::HistoryRow,
-    learning::queries::LearningQuery,
+    EvidenceError, PracticeOutcomeSummary, contracts::HistoryRow, learning::queries::LearningQuery,
+    wasm::BrowserLockError,
 };
 use zipeek_pedagogy::learning::{LearningEvent, RecordingError};
 use zipeek_services::{ServiceError, database::DatabaseService};
 
+use crate::platform::storage::AppStorageError;
 use crate::practice::PracticeSessionError;
 
 #[derive(Debug, Error)]
@@ -33,10 +33,21 @@ pub enum LearningHistoryError {
     Session(#[source] PracticeSessionError),
     #[error("Finish or discard saved Practice sessions before wiping learning progress")]
     SavedSessions,
-    #[error("{0}")]
-    WindowCheck(String),
-    #[error("Database progress was cleared, but local cleanup was incomplete. Retry the wipe. {observations} {courses}")]
-    LocalCleanup { observations: String, courses: String },
+    #[error(transparent)]
+    WindowCheck(#[from] AppStorageError),
+    #[error(
+        "Database progress was cleared, but local cleanup was incomplete. Retry the wipe. {observations} {courses}"
+    )]
+    LocalCleanup {
+        observations: String,
+        courses: String,
+    },
+}
+
+impl From<BrowserLockError> for LearningHistoryError {
+    fn from(error: BrowserLockError) -> Self {
+        Self::WindowCheck(AppStorageError::from(error))
+    }
 }
 
 #[derive(Clone)]
@@ -100,7 +111,8 @@ impl LearningHistoryRepository {
     pub async fn summary(&self) -> Result<PracticeOutcomeSummary, LearningHistoryError> {
         let rows = self.recorded_rows().await?;
         Ok(PracticeOutcomeSummary::from_evidence_rows(
-            rows.iter().map(|row| (row.session_id.as_str(), row.evidence.as_str())),
+            rows.iter()
+                .map(|row| (row.session_id.as_str(), row.evidence.as_str())),
         )?)
     }
 

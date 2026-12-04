@@ -1,4 +1,4 @@
-﻿#![allow(dead_code)]
+#![allow(dead_code)]
 #![allow(unused)]
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
@@ -18,7 +18,8 @@ mod worker_protocol;
 pub use calendar::{CalendarError, local_day_number};
 pub use recognition::{
     AssessmentFormat, DailyStatus, DaySummary, EvidenceError, MistakeAllowance, RecognitionEvent,
-    RecognitionProjection, RecognitionState, RecognitionIdentity, SessionEvidence, project_recognition,
+    RecognitionIdentity, RecognitionProjection, RecognitionState, SessionEvidence,
+    project_recognition,
 };
 
 pub use journal::{EvidenceJournal, JournalError, append_and_verify, project_committed};
@@ -39,4 +40,3 @@ pub use monitor::{
 
 pub use clock::{RecognitionClock, SystemRecognitionClock, project_at_clock};
 pub mod learning;
-

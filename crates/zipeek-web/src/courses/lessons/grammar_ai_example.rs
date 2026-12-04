@@ -1,7 +1,6 @@
 use crate::platform::ai::use_ai_runtime;
-use crate::platform::service_management::ServiceAvailability;
 use crate::platform::service_hooks::use_ai_service;
-use crate::platform::ai;
+use crate::platform::service_management::ServiceAvailability;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
@@ -149,4 +148,3 @@ pub fn grammar_ai_example(props: &GrammarAiExampleProps) -> Html {
         </section>
     }
 }
-

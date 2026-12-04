@@ -1,6 +1,6 @@
+use super::png::encode_rgb8;
 use std::error::Error as StdError;
 use std::fs::metadata;
-use super::png::encode_rgb8;
 
 use std::{
     future::Future,
@@ -30,11 +30,10 @@ impl SdxlBackend {
         }
         for path in REQUIRED_FILES {
             let full = model_root.join(path);
-            let metadata =
-                metadata(&full).map_err(|source| SdxlSetupError::MissingFile {
-                    path: full.clone(),
-                    source,
-                })?;
+            let metadata = metadata(&full).map_err(|source| SdxlSetupError::MissingFile {
+                path: full.clone(),
+                source,
+            })?;
             if !metadata.is_file() {
                 return Err(SdxlSetupError::NotAFile(full));
             }
@@ -277,7 +276,8 @@ impl ImageBackend for SdxlBackend {
         prompt: &'a str,
         width: u32,
         height: u32,
-    ) -> Pin<Box<dyn Future<Output = Result<GeneratedImage, ImageGenerationError>> + Send + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<GeneratedImage, ImageGenerationError>> + Send + 'a>>
+    {
         let backend = self.clone();
         let prompt = prompt.to_owned();
         Box::pin(async move {
@@ -292,9 +292,9 @@ impl ImageBackend for SdxlBackend {
 mod tests {
     use std::env::temp_dir;
 
+    use super::*;
     use std::env::var_os;
     use std::iter::once;
-    use super::*;
     #[test]
     fn missing_model_files_are_reported_without_cuda_initialization() {
         let missing = temp_dir().join("zipeek-sdxl-missing-model");

@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 
-use crate::platform::database::hooks::use_word_query_service;
+use crate::dictionary::use_word_query_service;
 use crate::word_sets::use_word_sets;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;

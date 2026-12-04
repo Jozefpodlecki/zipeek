@@ -1,9 +1,9 @@
 use crate::practice::generated::GeneratedInstance;
 use crate::practice::session_store::ExerciseConfiguration;
 
+use super::{ExerciseDefinition, ExerciseRenderContext};
 use crate::practice::session_ui::local_quiz_session::LocalQuizMode;
 use crate::practice::session_ui::local_quiz_session::LocalQuizSession;
-use super::{ExerciseDefinition, ExerciseRenderContext};
 use yew::prelude::*;
 
 pub struct QuizDefinition;

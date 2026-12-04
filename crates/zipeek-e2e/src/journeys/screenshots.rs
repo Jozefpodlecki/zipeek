@@ -1,7 +1,7 @@
-use std::fs::OpenOptions;
-use std::fs::create_dir_all;
 use crate::{HarnessResult, ScenarioContext};
 use serde_json::json;
+use std::fs::OpenOptions;
+use std::fs::create_dir_all;
 use std::io::Write;
 
 pub async fn capture_journey_step(

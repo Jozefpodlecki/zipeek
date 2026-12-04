@@ -266,7 +266,8 @@ pub fn parse_sentence_for_vocabulary(
     let chinese = pair.chinese.trim();
     let english = pair.english.trim();
     let pinyin = pair.pinyin.trim();
-    if pinyin != pair.pinyin || pinyin.chars().count() > 240 || pinyin.chars().any(char::is_control) {
+    if pinyin != pair.pinyin || pinyin.chars().count() > 240 || pinyin.chars().any(char::is_control)
+    {
         return Err("AI returned invalid pinyin".to_owned());
     }
     if chinese != pair.chinese

@@ -2,7 +2,6 @@ use crate::EvidenceError;
 
 use super::bundle::BaseBundleError;
 
-
 use thiserror::Error;
 
 #[derive(Debug, Error)]

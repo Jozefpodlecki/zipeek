@@ -18,9 +18,9 @@ mod storage;
 use std::{net::SocketAddr, sync::Arc};
 
 use config::{BackendKind, Config};
-use inference::{ImageBackend, PlaceholderBackend};
 #[cfg(feature = "local-inference")]
 use inference::SdxlBackend;
+use inference::{ImageBackend, PlaceholderBackend};
 use jobs::JobCoordinator;
 use storage::ImageStore;
 use tokio::{net::TcpListener, sync::oneshot, task::JoinHandle};
@@ -35,10 +35,7 @@ pub struct ImageServerOptions {
 
 pub enum ImageBackendOptions {
     Placeholder,
-    Sdxl {
-        model_dir: PathBuf,
-        steps: usize,
-    },
+    Sdxl { model_dir: PathBuf, steps: usize },
 }
 
 impl ImageServerOptions {
@@ -115,7 +112,9 @@ impl ImageServer {
             ImageBackendOptions::Placeholder => (Arc::new(PlaceholderBackend), "placeholder"),
             ImageBackendOptions::Sdxl { model_dir, steps } => {
                 #[cfg(feature = "local-inference")]
-                { (Arc::new(SdxlBackend::new(model_dir, steps)?), "sdxl") }
+                {
+                    (Arc::new(SdxlBackend::new(model_dir, steps)?), "sdxl")
+                }
                 #[cfg(not(feature = "local-inference"))]
                 {
                     let _ = (model_dir, steps);

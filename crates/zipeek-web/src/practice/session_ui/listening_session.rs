@@ -1,6 +1,6 @@
+use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::settings::use_preferences_service;
 use crate::speech::use_speech_service;
-use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use std::{cell::Cell, collections::HashMap, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
@@ -9,10 +9,10 @@ use yew_icons::{Icon, IconData};
 use zipeek_core::Word;
 use zipeek_exercises::listening_choice::{ListeningQuestion, ListeningWord, prepare};
 
-use crate::platform::database::hooks::use_word_query_service;
 use crate::practice::options::ListeningChoiceOptions;
 use crate::practice::session_store::ExerciseAssessment;
 use crate::practice::session_store::ExerciseVerdict;
+use crate::practice::use_practice_repository;
 
 use super::{
     feedback::{ExerciseReview, FeedbackVerdict},
@@ -45,7 +45,7 @@ pub struct ResumableListeningChoiceProps {
 
 #[function_component(ResumableListeningChoice)]
 pub fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html {
-    let word_queries = use_word_query_service();
+    let word_queries = use_practice_repository();
     let cap_preferences = use_preferences_service();
     let cap_speech = use_speech_service();
     let typography = cap_preferences.read().exercise_typography();
@@ -108,9 +108,7 @@ pub fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html
                 if !*autoplay {
                     let _ = speech.cancel();
                 } else if let Some(Ok(prompt)) = prompt {
-                    if let Err(error) =
-                        speech.speak_mandarin(&prompt.question.spoken_hanzi)
-                    {
+                    if let Err(error) = speech.speak_mandarin(&prompt.question.spoken_hanzi) {
                         audio_error.set(format!("Automatic Mandarin playback unavailable: {error:?}. Use the speaker to try again."));
                     }
                 }

@@ -59,7 +59,10 @@ impl NativeMultiplayer {
             connected_players: 1,
         };
         let network = network::host(self.state.clone(), &room_id, &title, max_players).await?;
-        state.status = RoomStatus { discoverable: true, ..status };
+        state.status = RoomStatus {
+            discoverable: true,
+            ..status
+        };
         state.network = Some(network);
         Ok(state.status.clone())
     }
@@ -92,8 +95,13 @@ impl NativeMultiplayer {
         network::discover().await
     }
 
-    pub async fn join_room(&self, room: network::DiscoveredRoom, name: String) -> Result<RoomStatus, String> {
-        if name.trim().is_empty() || name.chars().count() > 32 || name.chars().any(char::is_control) {
+    pub async fn join_room(
+        &self,
+        room: network::DiscoveredRoom,
+        name: String,
+    ) -> Result<RoomStatus, String> {
+        if name.trim().is_empty() || name.chars().count() > 32 || name.chars().any(char::is_control)
+        {
             return Err("Invalid player name".into());
         }
         let mut state = self.state.lock().await;

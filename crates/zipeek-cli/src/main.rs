@@ -5,6 +5,7 @@ mod build;
 mod command;
 mod database;
 mod db_gen;
+mod decomposition_source;
 mod desktop_frontend;
 mod desktop_sidecars;
 mod docs;
@@ -12,7 +13,6 @@ mod error;
 mod evidence;
 mod generation;
 mod git_provider;
-mod decomposition_source;
 mod hanzi;
 mod web;
 

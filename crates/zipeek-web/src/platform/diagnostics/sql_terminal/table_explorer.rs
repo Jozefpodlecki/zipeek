@@ -1,7 +1,7 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::platform::database::queries::CatalogTable;
+use crate::platform::diagnostics::CatalogTable;
 
 use super::catalog::matching_tables;
 

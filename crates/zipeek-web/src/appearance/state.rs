@@ -40,4 +40,3 @@ impl Reducible for ThemeState {
         }
     }
 }
-

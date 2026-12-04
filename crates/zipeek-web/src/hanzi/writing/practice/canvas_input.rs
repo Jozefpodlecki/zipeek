@@ -1,11 +1,11 @@
-use crate::appearance::Preset;
-use crate::appearance::Theme;
+use super::super::canvas::paint;
 use super::{
     super::canvas::normalized_pointer,
     controller::{WritingAction, WritingState},
 };
+use crate::appearance::Preset;
+use crate::appearance::Theme;
 use web_sys::{HtmlCanvasElement, PointerEvent};
-use super::super::canvas::paint;
 use yew::prelude::*;
 
 pub struct CanvasPointerHandlers {
@@ -116,16 +116,19 @@ pub fn use_writing_canvas(
     theme: Theme,
     preset: Preset,
 ) {
-    use_effect_with((ink, resize_epoch, device_pixel_ratio, theme, preset), move |(ink, _, dpr, _, _)| {
-        if let Some(canvas) = canvas.cast::<HtmlCanvasElement>() {
-            let bounds = canvas.get_bounding_client_rect();
-            let side = (bounds.width().max(1.0) * *dpr).round() as u32;
-            let side = side.clamp(1, 2048);
-            if canvas.width() != side || canvas.height() != side {
-                canvas.set_width(side);
-                canvas.set_height(side);
+    use_effect_with(
+        (ink, resize_epoch, device_pixel_ratio, theme, preset),
+        move |(ink, _, dpr, _, _)| {
+            if let Some(canvas) = canvas.cast::<HtmlCanvasElement>() {
+                let bounds = canvas.get_bounding_client_rect();
+                let side = (bounds.width().max(1.0) * *dpr).round() as u32;
+                let side = side.clamp(1, 2048);
+                if canvas.width() != side || canvas.height() != side {
+                    canvas.set_width(side);
+                    canvas.set_height(side);
+                }
+                paint(&canvas, ink);
             }
-            paint(&canvas, ink);
-        }
-    });
+        },
+    );
 }

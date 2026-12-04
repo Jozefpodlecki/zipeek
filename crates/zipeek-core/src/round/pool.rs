@@ -81,14 +81,14 @@ impl CandidatePool {
                     });
                 }
             }
-            if words != self.strict.as_slice() {
-                if let Some(word) = words.first().or_else(|| self.strict.first()) {
-                    return Err(BuildError::InvalidPool {
-                        view,
-                        id: word.id,
-                        reason: "Word Set practice must not widen the candidate pool",
-                    });
-                }
+            if words != self.strict.as_slice()
+                && let Some(word) = words.first().or_else(|| self.strict.first())
+            {
+                return Err(BuildError::InvalidPool {
+                    view,
+                    id: word.id,
+                    reason: "Word Set practice must not widen the candidate pool",
+                });
             }
         }
         Ok(())

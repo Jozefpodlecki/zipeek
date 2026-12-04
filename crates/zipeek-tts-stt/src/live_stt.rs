@@ -21,7 +21,9 @@ use crate::{
     speech::{MAX_AUDIO_SAMPLES, Speech},
 };
 
-use zipeek_tts_stt_client::live_protocol::{LiveClientFrame, LiveServerFrame, MAX_PACKET_BYTES, MAX_PCM_BYTES};
+use zipeek_tts_stt_client::live_protocol::{
+    LiveClientFrame, LiveServerFrame, MAX_PACKET_BYTES, MAX_PCM_BYTES,
+};
 
 const SNAPSHOT_INTERVAL_SAMPLES: usize = 16_000;
 const MIN_SPEECH_SAMPLES: usize = 3_200;
@@ -103,7 +105,13 @@ async fn report(socket: &mut WebSocket, frame: LiveServerFrame) -> Result<(), ()
 }
 
 async fn failure(socket: &mut WebSocket, code: &str) {
-    let _ = report(socket, LiveServerFrame::Error { code: error_code(code) }).await;
+    let _ = report(
+        socket,
+        LiveServerFrame::Error {
+            code: error_code(code),
+        },
+    )
+    .await;
     let _ = socket
         .send(Message::Close(Some(CloseFrame {
             code: 1008,
@@ -154,11 +162,14 @@ async fn serve(mut socket: WebSocket, speech: Arc<Speech>, _permit: OwnedSemapho
         let mut last_requested = 0usize;
         let mut last_completed = 0usize;
         let mut last_text = String::new();
-        if report(&mut socket, LiveServerFrame::Connected {
-            sample_rate: 16_000,
-            max_seconds: 30,
-            channels: 1,
-        })
+        if report(
+            &mut socket,
+            LiveServerFrame::Connected {
+                sample_rate: 16_000,
+                max_seconds: 30,
+                channels: 1,
+            },
+        )
         .await
         .is_err()
         {
@@ -257,8 +268,16 @@ mod tests {
     }
     #[test]
     fn postcard_live_frames_reject_malformed_input() {
-        let start = postcard::to_allocvec(&LiveClientFrame::Start { sample_rate: 16_000 }).unwrap();
-        assert_eq!(postcard::from_bytes::<LiveClientFrame>(&start), Ok(LiveClientFrame::Start { sample_rate: 16_000 }));
+        let start = postcard::to_allocvec(&LiveClientFrame::Start {
+            sample_rate: 16_000,
+        })
+        .unwrap();
+        assert_eq!(
+            postcard::from_bytes::<LiveClientFrame>(&start),
+            Ok(LiveClientFrame::Start {
+                sample_rate: 16_000
+            })
+        );
         assert!(postcard::from_bytes::<LiveClientFrame>(&[0xff]).is_err());
         assert!(postcard::from_bytes::<LiveClientFrame>(&[0, 0]).is_err());
     }

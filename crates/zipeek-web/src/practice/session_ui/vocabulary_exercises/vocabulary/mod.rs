@@ -2,7 +2,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use zipeek_core::{Word, WordId};
 
-use crate::platform::database::queries::WordQueryService;
+use crate::practice::PracticeRepository;
 use crate::practice::filter_source as practice_filter_source;
 
 pub fn meaning(word: &Word) -> Option<&str> {
@@ -63,7 +63,7 @@ pub fn parse_word_ids(raw: &str) -> Result<BTreeSet<WordId>, String> {
 }
 
 pub async fn load_words(
-    word_queries: &WordQueryService,
+    word_queries: &PracticeRepository,
     query: &HashMap<String, String>,
     unique_meanings: bool,
 ) -> Result<Vec<Word>, String> {
@@ -73,13 +73,13 @@ pub async fn load_words(
     let words = if let Some(raw) = query.get("set_ids") {
         let ids = parse_word_ids(raw)?;
         word_queries
-            .practice_eligible_by_ids(&ids)
+            .practice_eligible_words_by_ids(&ids)
             .await
             .map_err(|error| error.to_string())?
     } else if let Some(source) = query.get("source") {
         let filters = practice_filter_source::decode(source)?;
         word_queries
-            .practice_eligible_for_filters(&filters, 128)
+            .practice_eligible_words_for_filters(&filters, 128)
             .await
             .map_err(|error| error.to_string())?
     } else {
@@ -87,4 +87,3 @@ pub async fn load_words(
     };
     Ok(distinct_eligible_words(words, unique_meanings))
 }
-

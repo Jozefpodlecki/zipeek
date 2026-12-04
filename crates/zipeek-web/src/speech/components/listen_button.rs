@@ -2,7 +2,6 @@ use crate::speech::use_speech_service;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-
 #[derive(Properties, PartialEq)]
 pub struct ListenButtonProps {
     pub hanzi: AttrValue,

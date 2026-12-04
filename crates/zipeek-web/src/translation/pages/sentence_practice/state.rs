@@ -10,8 +10,8 @@ use zipeek_ai_protocol::{Evaluation, Sentence};
 use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
 use zipeek_exercises::{session::ExerciseInstance, translation::DirectionSelection};
 
+use crate::dictionary::WordQueryService;
 use crate::practice::QuizSessionContext;
-use crate::platform::database::queries::WordQueryService;
 
 #[derive(Clone, PartialEq)]
 pub enum Stage {
@@ -165,6 +165,7 @@ pub struct TranslationController {
     pub session: UseReducerHandle<TranslationSession>,
     pub runtime: Rc<RefCell<TranslationRuntime>>,
     pub word_queries: WordQueryService,
+    pub practice: crate::practice::PracticeRepository,
     pub storage: WordSetRepository,
     pub round_limit: Option<u32>,
     pub quiz_session: QuizSessionContext,

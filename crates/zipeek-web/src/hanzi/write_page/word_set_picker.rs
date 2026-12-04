@@ -22,7 +22,10 @@ pub fn word_set_picker(props: &WordSetPickerProps) -> Html {
     let query = use_state(String::new);
     let open = use_state(|| false);
     let highlighted = use_state(|| 0usize);
-    let chosen = props.selected.as_ref().and_then(|id| props.sets.iter().find(|set| &set.id == id));
+    let chosen = props
+        .selected
+        .as_ref()
+        .and_then(|id| props.sets.iter().find(|set| &set.id == id));
     let filtered = matching_word_sets(&props.sets, &query);
     let on_input = {
         let query = query.clone();
@@ -44,7 +47,10 @@ pub fn word_set_picker(props: &WordSetPickerProps) -> Html {
         let open = open.clone();
         let query = query.clone();
         let on_select = props.on_select.clone();
-        let options: Vec<(WordSetId, String)> = filtered.iter().map(|set| (set.id.clone(), set.name.clone())).collect();
+        let options: Vec<(WordSetId, String)> = filtered
+            .iter()
+            .map(|set| (set.id.clone(), set.name.clone()))
+            .collect();
         Callback::from(move |event: KeyboardEvent| match event.key().as_str() {
             "ArrowDown" if !options.is_empty() => {
                 event.prevent_default();
@@ -123,4 +129,3 @@ pub fn word_set_picker(props: &WordSetPickerProps) -> Html {
         </div>
     }
 }
-

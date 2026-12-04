@@ -1,8 +1,8 @@
 use crate::platform::browser::use_browser_window;
 use crate::speech::use_speech_service;
+use wasm_bindgen_futures::spawn_local;
 use web_sys::console::error_1;
 use web_sys::console::error_2;
-use wasm_bindgen_futures::spawn_local;
 
 use gloo::timers::callback::Interval;
 use wasm_bindgen::prelude::*;

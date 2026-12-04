@@ -189,9 +189,24 @@ command!(LearningProgressErase, "learning_progress_erase", (), ());
 pub struct ReplaceWordSetsArguments {
     pub change: zipeek_db::word_sets::ReplaceWordSets,
 }
-command!(ReadWordSets, "read_word_sets", (), Option<Vec<zipeek_db::word_sets::UserWordSet>>);
-command!(ReplaceWordSetsCommand, "replace_word_sets", ReplaceWordSetsArguments, ());
-command!(LearningDatabaseExport, "learning_database_export", (), Vec<u8>);
+command!(
+    ReadWordSets,
+    "read_word_sets",
+    (),
+    Option<Vec<zipeek_db::word_sets::UserWordSet>>
+);
+command!(
+    ReplaceWordSetsCommand,
+    "replace_word_sets",
+    ReplaceWordSetsArguments,
+    ()
+);
+command!(
+    LearningDatabaseExport,
+    "learning_database_export",
+    (),
+    Vec<u8>
+);
 command!(
     ResetPersonalData,
     "personal_data_reset",
@@ -288,11 +303,21 @@ pub struct RevealExportArgs {
     pub path: String,
 }
 
-command!(ExportFile, "export_file", ExportFileArgs, crate::file_export::ExportReceipt);
+command!(
+    ExportFile,
+    "export_file",
+    ExportFileArgs,
+    crate::file_export::ExportReceipt
+);
 command!(RevealExport, "reveal_export", RevealExportArgs, ());
 
 #[derive(Serialize)]
 pub struct ExportDictionaryQueryArgs {
     pub request: crate::file_export::QueryFileRequest,
 }
-command!(ExportDictionaryQuery, "export_dictionary_query", ExportDictionaryQueryArgs, crate::file_export::ExportReceipt);
+command!(
+    ExportDictionaryQuery,
+    "export_dictionary_query",
+    ExportDictionaryQueryArgs,
+    crate::file_export::ExportReceipt
+);

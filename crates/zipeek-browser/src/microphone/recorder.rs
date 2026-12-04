@@ -1,7 +1,7 @@
-use web_sys::RecordingState;
 use js_sys::{Array, Function};
 use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
+use web_sys::RecordingState;
 use web_sys::Window;
 
 use super::{BAR_COUNT, RecordingPhase, State, describe_capture_error, start_capture};

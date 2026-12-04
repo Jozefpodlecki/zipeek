@@ -1,9 +1,9 @@
-use crate::platform::browser::use_document_root;
-use crate::settings::use_preferences_service;
 use crate::appearance::CHARACTER_SIZES;
 use crate::appearance::HANZI_FONTS;
 use crate::appearance::character_size;
 use crate::appearance::font_name;
+use crate::platform::browser::use_document_root;
+use crate::settings::use_preferences_service;
 use yew::prelude::*;
 
 #[function_component(CharacterSettings)]

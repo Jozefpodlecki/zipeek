@@ -1,12 +1,12 @@
-﻿use crate::games::recording::use_game_recording;
+use crate::games::recording::use_game_recording;
 use crate::platform::ai::use_ai_runtime;
-use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::generated_sentence::{
     GeneratedSentence, GeneratedSentenceAction, GeneratedSentenceState,
 };
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 
 use super::{
     ai_content,
@@ -44,7 +44,27 @@ struct SentencePlayProps {
 fn sentence_play(props: &SentencePlayProps) -> Html {
     let initial = props.initial.clone();
     let state = use_reducer(move || GameController(initial));
-    let recording = use_game_recording(true,state.0.complete().then(||RecordedGameDetails::SentenceRelay {sentences:state.0.rounds.iter().map(|round|round.order.iter().map(|index|round.tokens[*index].as_str()).collect::<String>()).collect(),mistakes:state.0.mistakes}));
+    let recording = use_game_recording(
+        true,
+        state
+            .0
+            .complete()
+            .then(|| RecordedGameDetails::SentenceRelay {
+                sentences: state
+                    .0
+                    .rounds
+                    .iter()
+                    .map(|round| {
+                        round
+                            .order
+                            .iter()
+                            .map(|index| round.tokens[*index].as_str())
+                            .collect::<String>()
+                    })
+                    .collect(),
+                mistakes: state.0.mistakes,
+            }),
+    );
     let on_action = {
         let state = state.clone();
         Callback::from(move |action: GeneratedSentenceAction| state.dispatch(action))
@@ -179,4 +199,3 @@ pub fn sentence_page() -> Html {
         </div>
     }
 }
-

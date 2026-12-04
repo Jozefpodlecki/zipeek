@@ -5,7 +5,11 @@ use zipeek_db::native::Error as DbError;
 #[derive(Debug, Error)]
 pub enum LexicalImportError {
     #[error("cannot read compiled dictionary {path}: {source}")]
-    Read { path: std::path::PathBuf, #[source] source: std::io::Error },
+    Read {
+        path: std::path::PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
     #[error(transparent)]
     Codec(#[from] CodecError),
     #[error("compiled dictionary does not match verified {0} catalogue")]
@@ -13,7 +17,11 @@ pub enum LexicalImportError {
     #[error("lexical entry ID {0} exceeds the current application INTEGER domain")]
     EntryId(u32),
     #[error("lexical insert into {table} failed: {source}")]
-    Insert { table: &'static str, #[source] source: DbError },
+    Insert {
+        table: &'static str,
+        #[source]
+        source: DbError,
+    },
     #[error(transparent)]
     Database(#[from] DbError),
     #[error("integer exceeds supported database parameter range")]
@@ -23,5 +31,8 @@ pub enum LexicalImportError {
     #[error(transparent)]
     Json(#[from] serde_json::Error),
     #[error("lexical import failed ({original}); rollback failed: {rollback}")]
-    Rollback { original: Box<LexicalImportError>, rollback: DbError },
+    Rollback {
+        original: Box<LexicalImportError>,
+        rollback: DbError,
+    },
 }

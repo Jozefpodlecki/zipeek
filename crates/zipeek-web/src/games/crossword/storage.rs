@@ -1,6 +1,6 @@
 use super::rotation::{CrosswordRotation, HISTORY_KEY};
-use web_sys::{Storage, Window};
 use serde::{Deserialize, Serialize};
+use web_sys::{Storage, Window};
 use zipeek_exercises::crossword::{Crossword, CrosswordWord, Placement};
 use zipeek_exercises::practice_draft::HskBand;
 
@@ -80,13 +80,7 @@ fn key(session_id: &str) -> String {
     format!("{KEY_PREFIX}{session_id}")
 }
 
-pub fn save(
-    storage: &Storage,
-    session_id: &str,
-    game: &Crossword,
-    bands: &[HskBand],
-) {
-    
+pub fn save(storage: &Storage, session_id: &str, game: &Crossword, bands: &[HskBand]) {
     let snapshot = SavedGame {
         version: STORAGE_VERSION,
         seed: game.seed(),
@@ -125,13 +119,8 @@ pub fn save(
     }
 }
 
-pub fn load(
-    storage: &Storage,
-    session_id: &str,
-) -> Option<(Crossword, Vec<HskBand>)> {
-    let raw = storage
-        .get_item(&key(session_id))
-        .ok()??;
+pub fn load(storage: &Storage, session_id: &str) -> Option<(Crossword, Vec<HskBand>)> {
+    let raw = storage.get_item(&key(session_id)).ok()??;
     let saved: SavedGame = serde_json::from_str(&raw).ok()?;
     if saved.version != STORAGE_VERSION
         || saved.vocabulary.len() > 128
@@ -238,4 +227,3 @@ pub fn update_url(window: &Window, session_id: &str) {
         log::warn!("Could not update crossword session URL: {error:?}");
     }
 }
-

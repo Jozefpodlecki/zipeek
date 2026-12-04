@@ -1,6 +1,6 @@
+use super::round::mcq_correct_index;
 use crate::e2e_ensure;
 use crate::e2e_ensure_eq;
-use super::round::mcq_correct_index;
 
 use crate::HarnessResult;
 use crate::page_objects::WebDriverActions;

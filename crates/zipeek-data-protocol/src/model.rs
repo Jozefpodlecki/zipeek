@@ -1,4 +1,6 @@
-use crate::{CategoryId, GrammarPatternId, LexicalEntryId, SenseId, SourceSnapshotId, SourceRecordId};
+use crate::{
+    CategoryId, GrammarPatternId, LexicalEntryId, SenseId, SourceRecordId, SourceSnapshotId,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -364,8 +366,10 @@ impl Dictionary {
         self.retired_entry_ids.sort_unstable();
         self.retired_sense_ids.sort_unstable();
         self.grammar_pattern_ids.sort_unstable();
-        self.source_snapshots.sort_unstable_by_key(|snapshot| snapshot.id);
-        self.omissions.sort_unstable_by_key(|omission| (omission.snapshot_id, omission.record_id));
+        self.source_snapshots
+            .sort_unstable_by_key(|snapshot| snapshot.id);
+        self.omissions
+            .sort_unstable_by_key(|omission| (omission.snapshot_id, omission.record_id));
     }
 
     pub(crate) fn is_canonical_order(&self) -> bool {
@@ -374,7 +378,11 @@ impl Dictionary {
             && self.retired_entry_ids.is_sorted()
             && self.retired_sense_ids.is_sorted()
             && self.grammar_pattern_ids.is_sorted()
-            && self.source_snapshots.is_sorted_by_key(|snapshot| snapshot.id)
-            && self.omissions.is_sorted_by_key(|omission| (omission.snapshot_id, omission.record_id))
+            && self
+                .source_snapshots
+                .is_sorted_by_key(|snapshot| snapshot.id)
+            && self
+                .omissions
+                .is_sorted_by_key(|omission| (omission.snapshot_id, omission.record_id))
     }
 }

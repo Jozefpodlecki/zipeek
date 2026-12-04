@@ -2,7 +2,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use super::state::CharactersState;
-use crate::platform::database::queries::CHARACTER_PAGE_SIZE;
+use crate::courses::CHARACTER_PAGE_SIZE;
 
 #[derive(Properties, PartialEq)]
 pub struct ExplorerProps {

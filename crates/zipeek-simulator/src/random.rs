@@ -57,11 +57,17 @@ mod tests {
 
     #[test]
     fn seeded_streams_repeat_independently() {
-        for domain in [RandomDomain::Timeline, RandomDomain::Recognition, RandomDomain::Games] {
+        for domain in [
+            RandomDomain::Timeline,
+            RandomDomain::Recognition,
+            RandomDomain::Games,
+        ] {
             let mut first = SimulationRng::seeded(42, domain);
             let mut second = SimulationRng::seeded(42, domain);
-            assert_eq!((0..32).map(|_| first.next()).collect::<Vec<_>>(),
-                (0..32).map(|_| second.next()).collect::<Vec<_>>());
+            assert_eq!(
+                (0..32).map(|_| first.next()).collect::<Vec<_>>(),
+                (0..32).map(|_| second.next()).collect::<Vec<_>>()
+            );
         }
     }
 

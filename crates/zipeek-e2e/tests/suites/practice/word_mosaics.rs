@@ -1,9 +1,16 @@
-use zipeek_e2e::page_objects::{WebDriverActions, practice_setup::{ExerciseId, PracticeSetup}, session, selectors::word_mosaics as mosaic};
+use zipeek_e2e::page_objects::{
+    WebDriverActions,
+    practice_setup::{ExerciseId, PracticeSetup},
+    selectors::word_mosaics as mosaic,
+    session,
+};
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
 pub async fn complete_word_mosaics_round(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    PracticeSetup::new(&ctx).launch(ExerciseId::WordMosaics, mosaic::ROOT).await?;
+    PracticeSetup::new(&ctx)
+        .launch(ExerciseId::WordMosaics, mosaic::ROOT)
+        .await?;
     let before = session::current_position(driver).await?;
     driver.element(mosaic::ROOT).await?;
     let tiles = driver.elements(mosaic::TILE).await?;
@@ -11,7 +18,9 @@ pub async fn complete_word_mosaics_round(ctx: ScenarioContext) -> HarnessResult<
 
     ctx.checkpoint("word-mosaics-initial").await?;
     driver.click(&mosaic::tile(0, false)).await?;
-    driver.query_single(format!("{}[aria-pressed='true']", mosaic::tile(0, false))).await?;
+    driver
+        .query_single(format!("{}[aria-pressed='true']", mosaic::tile(0, false)))
+        .await?;
     ctx.checkpoint("word-mosaics-first-selection").await?;
     driver.click(&mosaic::tile(1, true)).await?;
     ctx.checkpoint("word-mosaics-incorrect-pair").await?;
@@ -25,8 +34,19 @@ pub async fn complete_word_mosaics_round(ctx: ScenarioContext) -> HarnessResult<
         "Continue must remain hidden before completing all pairs"
     );
 
-    zipeek_e2e::e2e_ensure_eq!(driver.elements("[data-mosaic-tile][aria-pressed='true']").await?.len(), 0, "An incorrect pair must clear selection");
-    zipeek_e2e::e2e_ensure_eq!(driver.elements("[data-mosaic-tile]:disabled").await?.len(), 0, "An incorrect pair must not remove choices");
+    zipeek_e2e::e2e_ensure_eq!(
+        driver
+            .elements("[data-mosaic-tile][aria-pressed='true']")
+            .await?
+            .len(),
+        0,
+        "An incorrect pair must clear selection"
+    );
+    zipeek_e2e::e2e_ensure_eq!(
+        driver.elements("[data-mosaic-tile]:disabled").await?.len(),
+        0,
+        "An incorrect pair must not remove choices"
+    );
     for pair in 0..8 {
         for meaning in [false, true] {
             driver.click(&mosaic::tile(pair, meaning)).await?;
@@ -47,8 +67,14 @@ pub async fn complete_word_mosaics_round(ctx: ScenarioContext) -> HarnessResult<
             .contains("8 of 8 pairs matched")
     );
     driver.click(mosaic::CONTINUE).await?;
-    driver.query_with_text(mosaic::PROGRESS, "0 of 8 pairs matched").await?;
-    zipeek_e2e::e2e_ensure_eq!(session::current_position(driver).await?, before + 1, "Completion must advance the saved session exactly once");
+    driver
+        .query_with_text(mosaic::PROGRESS, "0 of 8 pairs matched")
+        .await?;
+    zipeek_e2e::e2e_ensure_eq!(
+        session::current_position(driver).await?,
+        before + 1,
+        "Completion must advance the saved session exactly once"
+    );
     ctx.checkpoint("word-mosaics-round-complete").await?;
     Ok(())
 }

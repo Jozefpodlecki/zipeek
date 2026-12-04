@@ -133,4 +133,3 @@ impl Reducible for HuntState {
         }
     }
 }
-

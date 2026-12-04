@@ -10,8 +10,8 @@ pub fn planned_title(region: usize) -> Option<&'static str> {
 mod tests {
     use super::super::curriculum::authored_grammar_region;
     use super::super::expansion::expanded_course;
-    use std::collections::BTreeSet;
     use super::*;
+    use std::collections::BTreeSet;
     #[test]
     fn exactly_one_hundred_named_regions() {
         assert_eq!(GRAMMAR_REGION_PLAN.len(), 100);

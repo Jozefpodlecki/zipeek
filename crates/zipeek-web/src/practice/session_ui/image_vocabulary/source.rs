@@ -1,10 +1,11 @@
+use crate::practice::PracticeRepository;
 use zipeek_exercises::practice_draft::HskBand;
 
 use std::collections::{BTreeSet, HashMap};
 
 use zipeek_core::{Word, WordId};
 
-use crate::platform::database::queries::WordQueryService;
+use crate::dictionary::WordQueryService;
 use crate::practice::filter_source as practice_filter_source;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -60,7 +61,11 @@ impl ImageSource {
         Self::Hsk { standard, level }
     }
 
-    pub async fn load(&self, words: &WordQueryService) -> Result<Vec<Word>, String> {
+    pub async fn load(
+        &self,
+        words: &WordQueryService,
+        practice: &PracticeRepository,
+    ) -> Result<Vec<Word>, String> {
         if let Self::Invalid(message) = self {
             return Err(message.clone());
         }
@@ -72,7 +77,8 @@ impl ImageSource {
                 .map_err(|error| error.to_string()),
             Self::Filters(encoded) => {
                 let filters = practice_filter_source::decode(encoded)?;
-                words.practice_eligible_for_filters(&filters, 128)
+                practice
+                    .practice_eligible_words_for_filters(&filters, 128)
                     .await
                     .map_err(|error| error.to_string())
             }
@@ -84,11 +90,11 @@ impl ImageSource {
                     .iter()
                     .map(|id| WordId::try_from(i64::from(*id)).map_err(|error| error.to_string()))
                     .collect::<Result<BTreeSet<_>, _>>()?;
-                words.practice_eligible_by_ids(&ids)
+                practice
+                    .practice_eligible_words_by_ids(&ids)
                     .await
                     .map_err(|error| error.to_string())
             }
         }
     }
 }
-

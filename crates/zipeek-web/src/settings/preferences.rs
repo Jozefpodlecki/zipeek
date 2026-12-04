@@ -1,16 +1,16 @@
 use crate::platform::image_generation::DEFAULT_URL;
 use crate::platform::image_generation::validate_api_url;
 
-use std::collections::BTreeSet;
-use zipeek_exercises::practice_draft::HskBand;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use web_sys::Storage;
+use zipeek_exercises::practice_draft::HskBand;
 
 use crate::appearance::AppearanceSettings;
-use crate::appearance::Density;
-use crate::appearance::Preset;
 use crate::appearance::CharacterSize;
+use crate::appearance::Density;
 use crate::appearance::HanziFont;
+use crate::appearance::Preset;
 
 pub const KEY: &str = "zipeek.preferences.v1";
 
@@ -33,9 +33,7 @@ impl Default for HskPreferences {
 }
 
 impl HskPreferences {
-    pub fn selected_bands(
-        &self,
-    ) -> BTreeSet<HskBand> {
+    pub fn selected_bands(&self) -> BTreeSet<HskBand> {
         self.bands
             .iter()
             .filter_map(|&(system, level)| HskBand::new(system, level).ok())
@@ -112,7 +110,10 @@ impl HanziAnimationSpeed {
     }
 
     pub fn from_key(key: &str) -> Option<Self> {
-        Self::ALL.iter().find(|(speed, _)| speed.key() == key).map(|(speed, _)| *speed)
+        Self::ALL
+            .iter()
+            .find(|(speed, _)| speed.key() == key)
+            .map(|(speed, _)| *speed)
     }
 
     /// One stroke's full replay interval, including the short pause between strokes.
@@ -154,12 +155,27 @@ pub enum ExerciseHanziSize {
 }
 
 impl ExerciseHanziSize {
-    pub const ALL: [(Self, &'static str); 4] = [(Self::Small, "Small"), (Self::Normal, "Normal"), (Self::Large, "Large"), (Self::ExtraLarge, "Extra large")];
+    pub const ALL: [(Self, &'static str); 4] = [
+        (Self::Small, "Small"),
+        (Self::Normal, "Normal"),
+        (Self::Large, "Large"),
+        (Self::ExtraLarge, "Extra large"),
+    ];
     pub const fn tile_class(self) -> &'static str {
-        match self { Self::Small => "text-lg", Self::Normal => "text-2xl", Self::Large => "text-3xl", Self::ExtraLarge => "text-4xl" }
+        match self {
+            Self::Small => "text-lg",
+            Self::Normal => "text-2xl",
+            Self::Large => "text-3xl",
+            Self::ExtraLarge => "text-4xl",
+        }
     }
     pub const fn prompt_class(self) -> &'static str {
-        match self { Self::Small => "text-xl", Self::Normal => "text-3xl", Self::Large => "text-4xl", Self::ExtraLarge => "text-5xl" }
+        match self {
+            Self::Small => "text-xl",
+            Self::Normal => "text-3xl",
+            Self::Large => "text-4xl",
+            Self::ExtraLarge => "text-5xl",
+        }
     }
 }
 
@@ -174,9 +190,19 @@ pub enum ExerciseHanziSpacing {
 }
 
 impl ExerciseHanziSpacing {
-    pub const ALL: [(Self, &'static str); 4] = [(Self::Normal, "Normal"), (Self::Relaxed, "Relaxed"), (Self::Wide, "Wide"), (Self::ExtraWide, "Extra wide")];
+    pub const ALL: [(Self, &'static str); 4] = [
+        (Self::Normal, "Normal"),
+        (Self::Relaxed, "Relaxed"),
+        (Self::Wide, "Wide"),
+        (Self::ExtraWide, "Extra wide"),
+    ];
     pub const fn class(self) -> &'static str {
-        match self { Self::Normal => "tracking-normal", Self::Relaxed => "tracking-[0.05em]", Self::Wide => "tracking-[0.10em]", Self::ExtraWide => "tracking-[0.18em]" }
+        match self {
+            Self::Normal => "tracking-normal",
+            Self::Relaxed => "tracking-[0.05em]",
+            Self::Wide => "tracking-[0.10em]",
+            Self::ExtraWide => "tracking-[0.18em]",
+        }
     }
 }
 
@@ -188,10 +214,18 @@ pub struct ExerciseTypography {
 
 impl ExerciseTypography {
     pub fn prompt(self) -> yew::prelude::Classes {
-        yew::classes!(self.size.prompt_class(), self.spacing.class(), "leading-relaxed")
+        yew::classes!(
+            self.size.prompt_class(),
+            self.spacing.class(),
+            "leading-relaxed"
+        )
     }
     pub fn tile(self) -> yew::prelude::Classes {
-        yew::classes!(self.size.tile_class(), self.spacing.class(), "leading-relaxed")
+        yew::classes!(
+            self.size.tile_class(),
+            self.spacing.class(),
+            "leading-relaxed"
+        )
     }
 }
 
@@ -274,7 +308,10 @@ impl Default for Preferences {
 
 impl Preferences {
     pub fn exercise_typography(&self) -> ExerciseTypography {
-        ExerciseTypography { size: self.exercise_hanzi_size, spacing: self.exercise_hanzi_spacing }
+        ExerciseTypography {
+            size: self.exercise_hanzi_size,
+            spacing: self.exercise_hanzi_spacing,
+        }
     }
 
     pub fn parse(json: &str) -> Result<Self, serde_json::Error> {
@@ -289,7 +326,9 @@ pub struct PreferencesStore {
 
 impl PreferencesStore {
     pub fn new(storage: &Storage) -> Self {
-        Self { storage: storage.clone() }
+        Self {
+            storage: storage.clone(),
+        }
     }
 
     pub fn read(&self) -> Preferences {
@@ -342,8 +381,6 @@ impl PreferencesStore {
     }
 }
 
-
-
 #[derive(Clone, Debug, PartialEq)]
 pub struct PreferencesService(PreferencesStore);
 
@@ -378,7 +415,6 @@ impl PreferencesService {
         }
     }
 
-
     pub fn recording_enabled(&self) -> Result<bool, String> {
         Ok(self.read_checked()?.learning_history_enabled)
     }
@@ -402,10 +438,7 @@ impl PreferencesService {
         self.read().hanzi_animation_speed
     }
 
-    pub fn set_hanzi_animation_speed(
-        &self,
-        speed: HanziAnimationSpeed,
-    ) -> Result<(), String> {
+    pub fn set_hanzi_animation_speed(&self, speed: HanziAnimationSpeed) -> Result<(), String> {
         self.update(|settings| settings.hanzi_animation_speed = speed)
     }
 
@@ -424,8 +457,7 @@ impl PreferencesService {
     }
 
     pub fn set_image_server_url(&self, url: &str) -> Result<(), String> {
-        let url = validate_api_url(url)
-            .map_err(str::to_owned)?;
+        let url = validate_api_url(url).map_err(str::to_owned)?;
         self.update(|settings| {
             settings.image_server_url = Some(url.to_owned());
         })
@@ -435,5 +467,3 @@ impl PreferencesService {
         self.update(|settings| settings.image_server_url = None)
     }
 }
-
-

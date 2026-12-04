@@ -1,5 +1,5 @@
-use yew::prelude::*;
 use web_sys::Performance;
+use yew::prelude::*;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PerformanceClock(Performance);

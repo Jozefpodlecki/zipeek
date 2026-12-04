@@ -1,9 +1,6 @@
 use super::{MAX_STORED_SESSION_BYTES, PracticeSession, PracticeSessionError};
 
-pub fn decode_stored_session(
-    id: &str,
-    raw: &str,
-) -> Result<PracticeSession, PracticeSessionError> {
+pub fn decode_stored_session(id: &str, raw: &str) -> Result<PracticeSession, PracticeSessionError> {
     if raw.len() > MAX_STORED_SESSION_BYTES {
         return Err(PracticeSessionError::InvalidStoredSession);
     }

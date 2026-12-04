@@ -4,7 +4,11 @@ use zipeek_core::Word;
 pub fn sentence_vocabulary(words: &[Word], seed: u64) -> Result<SentenceVocabulary, String> {
     let mut usable = words
         .iter()
-        .filter(|word| word.english.as_ref().is_some_and(|meaning| !meaning.trim().is_empty()))
+        .filter(|word| {
+            word.english
+                .as_ref()
+                .is_some_and(|meaning| !meaning.trim().is_empty())
+        })
         .map(|word| (word.id.as_i32(), word.simplified.clone()))
         .collect::<Vec<_>>();
     usable.sort_by_key(|(id, _)| *id);

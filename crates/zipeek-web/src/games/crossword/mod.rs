@@ -1,6 +1,7 @@
-﻿use crate::games::recording::use_game_recording;
+use crate::games::recording::use_game_recording;
 use crate::platform::browser::{use_browser_document, use_browser_window};
 use crate::platform::storage::use_local_storage;
+use crate::practice::use_practice_repository;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 mod gameplay;
 mod pinyin;
@@ -12,7 +13,6 @@ mod state;
 mod storage;
 mod workflow;
 
-use crate::platform::database::hooks::use_word_query_service;
 use gloo::timers::callback::Timeout;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -28,7 +28,7 @@ pub fn crossword_page() -> Html {
     let cap_document = use_browser_document();
     let cap_local_storage = use_local_storage();
     let cap_window = use_browser_window();
-    let word_queries = use_word_query_service();
+    let practice = use_practice_repository();
     let params = use_query_params();
     let initial_session_id = params.get("session_id").cloned();
     let initial_storage = cap_local_storage.clone();
@@ -36,7 +36,23 @@ pub fn crossword_page() -> Html {
         CrosswordState::restore(&initial_storage, initial_session_id.as_deref())
     });
     let workflow = use_reducer(CrosswordWorkflow::default);
-    let recording = use_game_recording(session.game.is_some(),session.game.as_ref().filter(|game|game.finished()).map(|game|RecordedGameDetails::Crosswords {words:game.clues().iter().map(|clue|clue.answer.clone()).collect(),filled_cells:game.completed(),total_cells:game.total(),mistakes:game.mistakes}));
+    let recording = use_game_recording(
+        session.game.is_some(),
+        session
+            .game
+            .as_ref()
+            .filter(|game| game.finished())
+            .map(|game| RecordedGameDetails::Crosswords {
+                words: game
+                    .clues()
+                    .iter()
+                    .map(|clue| clue.answer.clone())
+                    .collect(),
+                filled_cells: game.completed(),
+                total_cells: game.total(),
+                mistakes: game.mistakes,
+            }),
+    );
     let mounted = use_mut_ref(|| true);
     {
         let mounted = mounted.clone();
@@ -89,7 +105,7 @@ pub fn crossword_page() -> Html {
         Callback::from(move |band| workflow.dispatch(WorkflowAction::ToggleBand(band)))
     };
     let on_start = {
-        let word_queries = word_queries.clone();
+        let practice = practice.clone();
         let session = session.clone();
         let workflow = workflow.clone();
         let local_storage = cap_local_storage.clone();
@@ -104,7 +120,7 @@ pub fn crossword_page() -> Html {
             }
             let mut filters = DictionaryFilters::default();
             filters.hsk = workflow.bands.clone();
-            let word_queries = word_queries.clone();
+            let practice = practice.clone();
             let session = session.clone();
             let workflow = workflow.clone();
             let history = storage::load_rotation(&local_storage);
@@ -112,7 +128,7 @@ pub fn crossword_page() -> Html {
             let mounted = mounted.clone();
             spawn_local(async move {
                 let result = async {
-                    let words = word_queries.crossword_for_filters(&filters).await.map_err(|e| e.to_string())?;
+                    let words = practice.crossword_words_for_filters(&filters).await.map_err(|e| e.to_string())?;
                     let vocabulary: Vec<CrosswordWord> = words.into_iter().filter_map(|word| {
                         Some(CrosswordWord {
                             answer: word.simplified,
@@ -341,5 +357,3 @@ pub fn crossword_page() -> Html {
         </section>
     }
 }
-
-

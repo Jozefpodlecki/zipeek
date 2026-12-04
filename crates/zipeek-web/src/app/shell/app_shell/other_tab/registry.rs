@@ -34,4 +34,3 @@ impl PeerRegistry {
         !self.peers.is_empty()
     }
 }
-

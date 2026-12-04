@@ -5,7 +5,9 @@ use zipeek_ai_core::{
     ChatMessage, ChatRole, GenerationBackend, GenerationCancellation, GenerationError,
     GenerationEvent, GenerationFormat, GenerationOptions, GenerationRequest, ReasoningMode,
 };
-use zipeek_ai_protocol::realtime::{RealtimeFormat, RealtimeGenerationRequest, RealtimeReasoningMode, RealtimeRole};
+use zipeek_ai_protocol::realtime::{
+    RealtimeFormat, RealtimeGenerationRequest, RealtimeReasoningMode, RealtimeRole,
+};
 
 pub(super) const MAX_DELTA_BYTES: usize = 2 * 1024;
 pub(super) const MAX_OUTPUT_BYTES: usize = 4 * 1024 * 1024;
@@ -169,7 +171,8 @@ mod tests {
     use crate::contract_schema::schema_for;
     use zipeek_ai_core::{GenerationFormat, ReasoningMode};
     use zipeek_ai_protocol::realtime::{
-        RealtimeFormat, RealtimeGenerationRequest, RealtimeMessage, RealtimeReasoningMode, RealtimeRole,
+        RealtimeFormat, RealtimeGenerationRequest, RealtimeMessage, RealtimeReasoningMode,
+        RealtimeRole,
     };
 
     #[test]
@@ -179,16 +182,19 @@ mod tests {
             (RealtimeReasoningMode::Disabled, ReasoningMode::Disabled),
             (RealtimeReasoningMode::Enabled, ReasoningMode::Enabled),
         ] {
-            let request = generation_request("local-gguf".into(), RealtimeGenerationRequest {
-                messages: vec![RealtimeMessage {
-                    role: RealtimeRole::User,
-                    content: "你好".into(),
-                }],
-                format: RealtimeFormat::Text,
-                max_output_tokens: None,
-                temperature: None,
-                reasoning: mode,
-            });
+            let request = generation_request(
+                "local-gguf".into(),
+                RealtimeGenerationRequest {
+                    messages: vec![RealtimeMessage {
+                        role: RealtimeRole::User,
+                        content: "你好".into(),
+                    }],
+                    format: RealtimeFormat::Text,
+                    max_output_tokens: None,
+                    temperature: None,
+                    reasoning: mode,
+                },
+            );
             assert_eq!(request.options.reasoning, expected);
         }
     }

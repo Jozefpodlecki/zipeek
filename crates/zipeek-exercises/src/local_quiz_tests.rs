@@ -191,12 +191,7 @@ fn matching_round_size_is_configurable_but_multiple_choice_is_four() {
         );
     }
     assert_eq!(
-        prepare_for_format_with_count(
-            &words(),
-            41,
-            ExerciseVariant::MultipleChoiceHanziMeaning,
-            5
-        ),
+        prepare_for_format_with_count(&words(), 41, ExerciseVariant::MultipleChoiceHanziMeaning, 5),
         Err(QuizError::InvalidSelection)
     );
 }

@@ -60,7 +60,6 @@ pub enum UpdateFailureKind {
     Other,
 }
 
-
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct UpdateStatus {
     pub phase: UpdatePhase,
@@ -141,7 +140,12 @@ pub struct ModelView {
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-pub enum ModelOrigin { Managed, External, EnvironmentVariable, DefaultDirectory }
+pub enum ModelOrigin {
+    Managed,
+    External,
+    EnvironmentVariable,
+    DefaultDirectory,
+}
 
 impl ModelOrigin {
     pub fn label(self) -> &'static str {
@@ -211,7 +215,11 @@ impl MaintenanceService {
     }
 
     pub async fn reveal_ai_model(&self) -> Result<(), ServiceError> {
-        self.0.native()?.execute::<commands::RevealAiModel>(&()).await.map_err(ServiceError::from)
+        self.0
+            .native()?
+            .execute::<commands::RevealAiModel>(&())
+            .await
+            .map_err(ServiceError::from)
     }
 
     pub async fn act(&self, action: MaintenanceAction) -> Result<(), ServiceError> {

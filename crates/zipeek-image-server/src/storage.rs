@@ -1,7 +1,7 @@
-use std::io::Result as IoResult;
+use serde::{Deserialize, Serialize};
 use std::io::Error as IoError;
 use std::io::ErrorKind;
-use serde::{Deserialize, Serialize};
+use std::io::Result as IoResult;
 use std::{path::PathBuf, sync::Arc};
 use uuid::Uuid;
 
@@ -62,8 +62,7 @@ impl ImageStore {
             Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(e),
         };
-        let image: StoredImage =
-            serde_json::from_slice(&metadata).map_err(IoError::other)?;
+        let image: StoredImage = serde_json::from_slice(&metadata).map_err(IoError::other)?;
         let data = tokio::fs::read(self.path(id, Self::extension(&image.media_type)?)).await?;
         Ok(Some((image, data)))
     }
@@ -71,8 +70,8 @@ impl ImageStore {
 
 #[cfg(test)]
 mod tests {
-    use std::env::temp_dir;
     use super::*;
+    use std::env::temp_dir;
     #[tokio::test]
     async fn roundtrip_image_bytes() {
         let dir = temp_dir().join(format!("zipeek-image-test-{}", Uuid::new_v4()));

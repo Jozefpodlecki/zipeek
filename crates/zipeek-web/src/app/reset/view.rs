@@ -37,7 +37,9 @@ pub fn reset_runner(props: &Props) -> Html {
                 spawn_local(async move {
                     let result = reset(&window, native).await;
                     if active_request.get() {
-                        let result = result.and_then(|()| reload_at(&window, "#/"));
+                        let result = result.and_then(|()| {
+                            reload_at(&window.location(), "#/").map_err(|error| error.to_string())
+                        });
                         if let Err(message) = result {
                             error.set(Some(message));
                             running.set(false);
@@ -66,8 +68,8 @@ pub fn reset_runner(props: &Props) -> Html {
             if *pending.borrow() {
                 return;
             }
-            if let Err(message) = reload_at(&window, "#/settings?section=reset") {
-                error.set(Some(message));
+            if let Err(message) = reload_at(&window.location(), "#/settings?section=reset") {
+                error.set(Some(message.to_string()));
             }
         })
     };

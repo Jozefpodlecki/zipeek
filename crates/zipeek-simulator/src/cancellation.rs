@@ -31,6 +31,9 @@ mod tests {
         let other = token.clone();
         assert!(token.ensure_not_cancelled().is_ok());
         other.cancel();
-        assert_eq!(token.ensure_not_cancelled(), Err(crate::ScenarioBuildError::Cancelled));
+        assert_eq!(
+            token.ensure_not_cancelled(),
+            Err(crate::ScenarioBuildError::Cancelled)
+        );
     }
 }

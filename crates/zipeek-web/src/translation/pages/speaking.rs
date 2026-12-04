@@ -1,13 +1,13 @@
 use crate::practice::AuthoredOptions;
-use crate::settings::use_preferences_service;
 use crate::practice::ContinueExerciseKind;
+use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use zipeek_exercises::speaking::PREVIEW_TARGETS;
 
-use crate::speech::SpeakingRecorder;
 use crate::practice::ContinueExercise;
-use crate::practice::InstructionIcon;
 use crate::practice::ExerciseSurface;
+use crate::practice::InstructionIcon;
+use crate::speech::SpeakingRecorder;
 
 #[derive(Properties, PartialEq)]
 pub struct SpeakingPracticeProps {

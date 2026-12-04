@@ -6,10 +6,10 @@ use super::{
     state::{BuilderPhase, BuilderState},
     timing::ClickSuppression,
 };
+use crate::platform::performance_clock::use_performance_clock;
 use std::{cell::RefCell, rc::Rc};
 use yew::prelude::*;
 use zipeek_core::Word;
-use crate::platform::performance_clock::use_performance_clock;
 
 #[derive(Properties, PartialEq)]
 pub struct SelectedCharactersProps {

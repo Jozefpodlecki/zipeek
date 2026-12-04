@@ -1,4 +1,3 @@
-
 use std::rc::Rc;
 
 use js_sys::{Array, Object, Reflect};
@@ -170,12 +169,12 @@ impl DuckDb {
                 .map_err(|error| DbError::Decode(error.to_string()))?;
             arguments.push(&value);
         }
-        let rows = self.session.0.connection.execute_prepared(
-            sql,
-            &arguments,
-            "Executing dictionary query",
-        )
-        .await?;
+        let rows = self
+            .session
+            .0
+            .connection
+            .execute_prepared(sql, &arguments, "Executing dictionary query")
+            .await?;
         serde_wasm_bindgen::from_value(rows).map_err(|e| DbError::Decode(e.to_string()))
     }
 }

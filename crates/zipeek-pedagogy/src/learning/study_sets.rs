@@ -1,7 +1,7 @@
-﻿use serde::{Serialize,Deserialize};
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
-const MAX_SETS:usize=4000;
-const MAX_ITEMS:usize=100;
+const MAX_SETS: usize = 4000;
+const MAX_ITEMS: usize = 100;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StudyKind {
@@ -50,13 +50,17 @@ pub fn validate(sets: &[CharacterStudySet]) -> Result<(), String> {
                 return Err("Invalid or repeated study item".to_owned());
             }
             match set.kind {
-                StudyKind::Character if item.identity.chars().count() != 1
-                    || item.glyph != item.identity =>
+                StudyKind::Character
+                    if item.identity.chars().count() != 1 || item.glyph != item.identity =>
                 {
                     return Err("Invalid character identity".to_owned());
                 }
                 StudyKind::Radical
-                    if item.identity.parse::<u16>().ok().is_none_or(|number| !(1..=214).contains(&number)) =>
+                    if item
+                        .identity
+                        .parse::<u16>()
+                        .ok()
+                        .is_none_or(|number| !(1..=214).contains(&number)) =>
                 {
                     return Err("Invalid radical identity".to_owned());
                 }
@@ -66,5 +70,3 @@ pub fn validate(sets: &[CharacterStudySet]) -> Result<(), String> {
     }
     Ok(())
 }
-
-

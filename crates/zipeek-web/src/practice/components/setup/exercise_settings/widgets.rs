@@ -1,8 +1,8 @@
-pub use zipeek_ui::config::{ConfigField, ConfigLayout, ConfigOptionGroup, ConfigSection};
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use web_sys::HtmlInputElement;
 use zipeek_ui::config::{CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, CONFIG_INPUT_CLASS};
+pub use zipeek_ui::config::{ConfigField, ConfigLayout, ConfigOptionGroup, ConfigSection};
 
 #[derive(Properties, PartialEq)]
 pub struct ConfigSwitchProps {
@@ -17,7 +17,9 @@ pub struct ConfigSwitchProps {
 
 #[function_component(ConfigSwitch)]
 pub fn config_switch(props: &ConfigSwitchProps) -> Html {
-    let onchange = props.on_change.reform(|event: Event| event.target_unchecked_into::<HtmlInputElement>().checked());
+    let onchange = props
+        .on_change
+        .reform(|event: Event| event.target_unchecked_into::<HtmlInputElement>().checked());
     html! { <label class="flex min-h-9 cursor-pointer items-center justify-between gap-4 rounded-lg border border-line px-2.5 py-1.5">
         <span class="min-w-0"><span class="block font-medium">{&props.label}</span>
         if !props.description.is_empty() { <span class="block text-xs text-muted">{&props.description}</span> }</span>
@@ -336,7 +338,13 @@ pub struct ConfigSelectProps {
 
 #[function_component(ConfigSelect)]
 pub fn config_select(props: &ConfigSelectProps) -> Html {
-    let onchange = props.on_change.reform(|event: Event| AttrValue::from(event.target_unchecked_into::<web_sys::HtmlSelectElement>().value()));
+    let onchange = props.on_change.reform(|event: Event| {
+        AttrValue::from(
+            event
+                .target_unchecked_into::<web_sys::HtmlSelectElement>()
+                .value(),
+        )
+    });
     html! {
         <ConfigField label={props.label.clone()}>
             <select class={CONFIG_INPUT_CLASS} value={props.selected.clone()} {onchange} data-image-grid-size={props.image_grid.then_some("")}>
@@ -367,7 +375,9 @@ pub struct ConfigAutocompleteProps {
 
 #[function_component(ConfigAutocomplete)]
 pub fn config_autocomplete(props: &ConfigAutocompleteProps) -> Html {
-    let oninput = props.on_input.reform(|event: InputEvent| event.target_unchecked_into::<HtmlInputElement>().value());
+    let oninput = props
+        .on_input
+        .reform(|event: InputEvent| event.target_unchecked_into::<HtmlInputElement>().value());
     html! {
         <div class="flex items-center gap-2 rounded-lg border border-line bg-raised px-3 focus-within:border-accent [&>svg]:shrink-0">
             <Icon data={IconData::LUCIDE_SEARCH} width="18px" height="18px" />

@@ -21,7 +21,8 @@ impl Default for LearnerMemory {
 
 impl LearnerMemory {
     pub fn confidence_on(&self, day: usize) -> u8 {
-        let elapsed_days = self.last_exposure_day
+        let elapsed_days = self
+            .last_exposure_day
             .map(|last| day.saturating_sub(last))
             .unwrap_or(0);
         let decay = elapsed_days.saturating_mul(4).min(100) as u8;
@@ -85,7 +86,9 @@ mod tests {
         let simulate = || {
             let mut memory = LearnerMemory::default();
             let mut rng = SimulationRng::seeded(42, RandomDomain::Recognition);
-            (0..8).map(|day| memory.practice(day, &mut rng)).collect::<Vec<_>>()
+            (0..8)
+                .map(|day| memory.practice(day, &mut rng))
+                .collect::<Vec<_>>()
         };
         assert_eq!(simulate(), simulate());
     }

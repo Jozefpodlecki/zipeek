@@ -1,8 +1,8 @@
 use super::error::PracticeObservationError;
 use crate::practice::session_store::valid_session_id;
 
-use zipeek_exercises::definition::supports_resumable_session_host;
 use serde::{Deserialize, Serialize};
+use zipeek_exercises::definition::supports_resumable_session_host;
 
 use crate::practice::session_store::AssessmentCapability;
 use crate::practice::session_store::ExerciseOutcome;
@@ -21,7 +21,10 @@ pub struct PracticeObservation {
 }
 
 impl PracticeObservation {
-    pub fn from_step(session_id: &str, step: &PracticeStep) -> Result<Self, PracticeObservationError> {
+    pub fn from_step(
+        session_id: &str,
+        step: &PracticeStep,
+    ) -> Result<Self, PracticeObservationError> {
         let outcome = step
             .outcome
             .clone()
@@ -73,23 +76,28 @@ impl PracticeObservation {
     }
 
     pub fn decoded(raw: &str) -> Result<Self, PracticeObservationError> {
-        let observation: Self = serde_json::from_str(raw).map_err(PracticeObservationError::Json)?;
+        let observation: Self =
+            serde_json::from_str(raw).map_err(PracticeObservationError::Json)?;
         observation.validate()?;
         Ok(observation)
     }
 
     pub fn is_observational_only(&self) -> bool {
         match &self.outcome {
-            ExerciseOutcome::Assessed(assessment) => !assessment.item_evidence.is_empty()
-                && assessment.item_evidence.iter().all(|item| matches!(
-                    item.capability,
-                    AssessmentCapability::CharacterSequenceConstruction
-                        | AssessmentCapability::PinyinReading
-                        | AssessmentCapability::HanziTyping
-                        | AssessmentCapability::EnglishGlossRecall
-                        | AssessmentCapability::ChineseMeaningRecall
-                        | AssessmentCapability::VocabularyMeaningMatching
-                )),
+            ExerciseOutcome::Assessed(assessment) => {
+                !assessment.item_evidence.is_empty()
+                    && assessment.item_evidence.iter().all(|item| {
+                        matches!(
+                            item.capability,
+                            AssessmentCapability::CharacterSequenceConstruction
+                                | AssessmentCapability::PinyinReading
+                                | AssessmentCapability::HanziTyping
+                                | AssessmentCapability::EnglishGlossRecall
+                                | AssessmentCapability::ChineseMeaningRecall
+                                | AssessmentCapability::VocabularyMeaningMatching
+                        )
+                    })
+            }
             _ => false,
         }
     }

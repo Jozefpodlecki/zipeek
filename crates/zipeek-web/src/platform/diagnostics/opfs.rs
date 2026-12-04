@@ -3,7 +3,7 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::platform::storage::personal_data::OpfsEntry;
+use crate::platform::storage::personal_data::{OpfsEntry, OpfsEntryKind};
 
 #[derive(Clone, PartialEq)]
 enum Listing {
@@ -35,7 +35,7 @@ pub fn opfs_inspector() -> Html {
                 let result = opfs.list_root().await.map_err(|error| error.to_string());
                 if *pending.borrow() == id {
                     state.set(match result {
-                        Ok((entries, truncated)) => Listing::Ready(entries, truncated),
+                        Ok(listing) => Listing::Ready(listing.entries, listing.truncated),
                         Err(message) => Listing::Failed(message),
                     });
                 }
@@ -67,7 +67,7 @@ pub fn opfs_inspector() -> Html {
                 let result = opfs.list_root().await.map_err(|error| error.to_string());
                 if *pending.borrow() == id {
                     state.set(match result {
-                        Ok((entries, truncated)) => Listing::Ready(entries, truncated),
+                        Ok(listing) => Listing::Ready(listing.entries, listing.truncated),
                         Err(message) => Listing::Failed(message),
                     });
                 }
@@ -103,7 +103,7 @@ pub fn opfs_inspector() -> Html {
                                 <tbody>{for entries.iter().map(|entry| html! {
                                     <tr key={entry.name.clone()} class="border-t border-line">
                                         <td class="break-all p-3 font-mono">{&entry.name}</td>
-                                        <td class="p-3 text-muted">{if entry.kind == "directory" {"Folder"} else {"File"}}</td>
+                                        <td class="p-3 text-muted">{if entry.kind == OpfsEntryKind::Directory {"Folder"} else {"File"}}</td>
                                     </tr>
                                 })}</tbody>
                             </table>

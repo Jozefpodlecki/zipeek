@@ -126,18 +126,12 @@ FROM word_characters
 ORDER BY word_id, character_position
 "#;
 
-
-
-
-
-
 pub(super) const CATEGORIES: &str = r#"
 SELECT
     to_json(categories)::VARCHAR
 FROM categories
 ORDER BY slug
 "#;
-
 
 pub(super) const COLUMNS: &str = r#"
 SELECT
@@ -169,26 +163,61 @@ WHERE database_name = current_database()
 ORDER BY index_name
 "#;
 
-pub(super) const GRAMMAR_CATEGORIES: &str = "SELECT to_json(grammar_categories)::VARCHAR FROM grammar_categories ORDER BY id";
+pub(super) const GRAMMAR_CATEGORIES: &str =
+    "SELECT to_json(grammar_categories)::VARCHAR FROM grammar_categories ORDER BY id";
 
-pub(super) const GRAMMAR_PATTERNS: &str = "SELECT to_json(grammar_patterns)::VARCHAR FROM grammar_patterns ORDER BY id";
+pub(super) const GRAMMAR_PATTERNS: &str =
+    "SELECT to_json(grammar_patterns)::VARCHAR FROM grammar_patterns ORDER BY id";
 
 pub(super) const GRAMMAR_PATTERN_CATEGORIES: &str = "SELECT to_json(grammar_pattern_categories)::VARCHAR FROM grammar_pattern_categories ORDER BY pattern_id, category_id";
 
-
 pub(super) const GRAMMAR_PATTERN_RELATIONS: &str = "SELECT to_json(grammar_pattern_relations)::VARCHAR FROM grammar_pattern_relations ORDER BY pattern_id, related_pattern_id, relation";
 
-pub(super) const PARTS_OF_SPEECH: &str = "SELECT to_json(parts_of_speech)::VARCHAR FROM parts_of_speech ORDER BY code";
+pub(super) const PARTS_OF_SPEECH: &str =
+    "SELECT to_json(parts_of_speech)::VARCHAR FROM parts_of_speech ORDER BY code";
 
 macro_rules! lexical_queries {
     ($($table:literal),+ $(,)?) => { &[$(($table, concat!("SELECT to_json(t)::VARCHAR FROM ", $table, " AS t ORDER BY 1"))),+] };
 }
-pub(super) const LEXICAL_TABLES: &[(&str, &str)] = lexical_queries!("lexical_metadata","lexical_source_snapshots","lexical_retired_ids","lexical_source_omissions","lexical_senses","lexical_glosses","lexical_sense_pos","lexical_sense_categories","lexical_sense_qualifiers","lexical_sense_regions","lexical_forms","lexical_form_senses","lexical_classifiers","lexical_grammar_links","lexical_relations","lexical_examples","lexical_source_references");
+pub(super) const LEXICAL_TABLES: &[(&str, &str)] = lexical_queries!(
+    "lexical_metadata",
+    "lexical_source_snapshots",
+    "lexical_retired_ids",
+    "lexical_source_omissions",
+    "lexical_senses",
+    "lexical_glosses",
+    "lexical_sense_pos",
+    "lexical_sense_categories",
+    "lexical_sense_qualifiers",
+    "lexical_sense_regions",
+    "lexical_forms",
+    "lexical_form_senses",
+    "lexical_classifiers",
+    "lexical_grammar_links",
+    "lexical_relations",
+    "lexical_examples",
+    "lexical_source_references"
+);
 
 pub(super) const COURSE_TABLES: &[(&str, &str)] = &[
-    ("courses", "SELECT to_json(courses)::VARCHAR FROM courses ORDER BY display_order"),
-    ("course_modules", "SELECT to_json(course_modules)::VARCHAR FROM course_modules ORDER BY course_id, display_order"),
-    ("course_lessons", "SELECT to_json(course_lessons)::VARCHAR FROM course_lessons ORDER BY course_id, display_order"),
-    ("course_lesson_examples", "SELECT to_json(course_lesson_examples)::VARCHAR FROM course_lesson_examples ORDER BY course_id, lesson_id, example_order"),
-    ("course_lesson_grammar", "SELECT to_json(course_lesson_grammar)::VARCHAR FROM course_lesson_grammar ORDER BY course_id, lesson_id, pattern_id"),
+    (
+        "courses",
+        "SELECT to_json(courses)::VARCHAR FROM courses ORDER BY display_order",
+    ),
+    (
+        "course_modules",
+        "SELECT to_json(course_modules)::VARCHAR FROM course_modules ORDER BY course_id, display_order",
+    ),
+    (
+        "course_lessons",
+        "SELECT to_json(course_lessons)::VARCHAR FROM course_lessons ORDER BY course_id, display_order",
+    ),
+    (
+        "course_lesson_examples",
+        "SELECT to_json(course_lesson_examples)::VARCHAR FROM course_lesson_examples ORDER BY course_id, lesson_id, example_order",
+    ),
+    (
+        "course_lesson_grammar",
+        "SELECT to_json(course_lesson_grammar)::VARCHAR FROM course_lesson_grammar ORDER BY course_id, lesson_id, pattern_id",
+    ),
 ];

@@ -35,4 +35,3 @@ impl yew::Reducible for PracticeState {
         }
     }
 }
-

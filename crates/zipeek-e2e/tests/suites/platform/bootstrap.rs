@@ -5,9 +5,7 @@ use zipeek_e2e::{HarnessResult, ScenarioContext};
 
 pub async fn mounted_app_waits_for_dictionary_download(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = ctx.driver.clone();
-    driver
-        .set_script_timeout(Duration::from_secs(60))
-        .await?;
+    driver.set_script_timeout(Duration::from_secs(60)).await?;
     ctx.checkpoint("bootstrap-initial-state").await?;
     ctx.add_init_script(include_str!(
         "../../../fixtures/browser_probes/provider_lifetime.js"

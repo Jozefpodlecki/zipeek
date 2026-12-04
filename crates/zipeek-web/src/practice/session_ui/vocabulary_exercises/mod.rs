@@ -6,19 +6,19 @@ use yew::prelude::*;
 use yew_router::prelude::Link;
 use zipeek_core::Word;
 
-use crate::platform::database::hooks::use_word_query_service;
-use crate::practice::options::VocabularyExerciseOptions;
 use crate::app::Route;
+use crate::practice::options::VocabularyExerciseOptions;
 use crate::practice::session_store::ExerciseAssessment;
 use crate::practice::session_store::ExerciseVerdict;
+use crate::practice::use_practice_repository;
 
 mod answer;
 mod character;
 mod character_builder;
 mod mosaic;
 mod progress;
-mod type_exercise;
 mod type_assessment;
+mod type_exercise;
 mod vocabulary;
 mod word_mosaics;
 
@@ -69,7 +69,7 @@ pub struct VocabularyExercisePageProps {
 
 #[function_component(VocabularyExercisePage)]
 pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
-    let word_queries = use_word_query_service();
+    let word_queries = use_practice_repository();
     let in_session = props.on_completed.is_some() || props.on_assessed.is_some();
     let query = props.session_query.clone().unwrap_or_default();
     let exercise_options = props.exercise_options;
@@ -159,14 +159,27 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
     };
 
     let words = match exercise_options {
-        VocabularyExerciseOptions::TypeExercise(options) => words.iter()
+        VocabularyExerciseOptions::TypeExercise(options) => words
+            .iter()
             .filter(|word| type_assessment::valid_word(word, options))
             .cloned()
             .collect::<Vec<_>>(),
-        VocabularyExerciseOptions::WordMosaics(options) => words.iter().filter(|word| { let length = word.simplified.chars().count(); options.length == 0 || (options.length == 4 && length >= 4) || length == usize::from(options.length) }).cloned().collect(),
+        VocabularyExerciseOptions::WordMosaics(options) => words
+            .iter()
+            .filter(|word| {
+                let length = word.simplified.chars().count();
+                options.length == 0
+                    || (options.length == 4 && length >= 4)
+                    || length == usize::from(options.length)
+            })
+            .cloned()
+            .collect(),
         _ => words.clone(),
     };
-    let width = match exercise_options { VocabularyExerciseOptions::WordMosaics(options) => usize::from(options.pairs), _ => mode.words_per_round() };
+    let width = match exercise_options {
+        VocabularyExerciseOptions::WordMosaics(options) => usize::from(options.pairs),
+        _ => mode.words_per_round(),
+    };
 
     if words.len() < width {
         return html! {

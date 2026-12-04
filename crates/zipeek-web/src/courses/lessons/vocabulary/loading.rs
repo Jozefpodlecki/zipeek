@@ -64,4 +64,3 @@ pub fn explorer_loading(props: &LoadingProps) -> Html {
         </div>
     }
 }
-

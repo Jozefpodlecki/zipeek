@@ -92,4 +92,3 @@ pub fn settings_navigation(props: &SettingsNavigationProps) -> Html {
         </nav>
     }
 }
-

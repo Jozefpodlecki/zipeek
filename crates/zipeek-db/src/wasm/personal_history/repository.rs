@@ -13,12 +13,11 @@ use crate::learning::{
 use crate::word_sets::{self, READ_MEMBERS, READ_SETS, READ_STATE, ReplaceWordSets, UserWordSet};
 
 use super::super::{
-    DbError,
-    duckdb_api::DbConnection,
-    error::js_error,
-    personal_storage::PersonalDatabase,
+    DbError, duckdb_api::DbConnection, error::js_error, personal_storage::PersonalDatabase,
 };
-use super::{HistoryLock, HistoryRows, PersonalHistoryError, SnapshotError, snapshot::read_snapshot_bytes};
+use super::{
+    HistoryLock, HistoryRows, PersonalHistoryError, SnapshotError, snapshot::read_snapshot_bytes,
+};
 
 #[derive(Deserialize)]
 struct StoredEvidence {
@@ -106,7 +105,9 @@ impl PersonalLearningHistory {
     }
 
     pub async fn replace_word_sets(&self, change: ReplaceWordSets) -> Result<(), DbError> {
-        let statements = change.statements().map_err(PersonalHistoryError::Validation)?;
+        let statements = change
+            .statements()
+            .map_err(PersonalHistoryError::Validation)?;
         let database = self.database.clone();
         self.lock
             .run(move || async move {
@@ -123,7 +124,11 @@ impl PersonalLearningHistory {
                             let params = parameters(&statement.parameters)?;
                             transaction
                                 .connection()
-                                .execute_prepared(statement.sql, &params, "Writing Word Set records")
+                                .execute_prepared(
+                                    statement.sql,
+                                    &params,
+                                    "Writing Word Set records",
+                                )
                                 .await?;
                         }
                         if read_word_sets(transaction.connection()).await? != change.replacement {
@@ -222,7 +227,11 @@ impl PersonalLearningHistory {
                             let params = parameters(&statement.parameters)?;
                             transaction
                                 .connection()
-                                .execute_prepared(statement.sql, &params, "Recording learning evidence")
+                                .execute_prepared(
+                                    statement.sql,
+                                    &params,
+                                    "Recording learning evidence",
+                                )
                                 .await?;
                         }
                         let event = LearningEvent::decode(&evidence)
@@ -295,7 +304,10 @@ async fn read_event(connection: &DbConnection, id: &str) -> Result<Option<String
 }
 
 async fn read_word_sets(connection: &DbConnection) -> Result<Option<Vec<UserWordSet>>, DbError> {
-    async fn rows<T: DeserializeOwned>(connection: &DbConnection, sql: &str) -> Result<Vec<T>, DbError> {
+    async fn rows<T: DeserializeOwned>(
+        connection: &DbConnection,
+        sql: &str,
+    ) -> Result<Vec<T>, DbError> {
         let raw = connection
             .execute_prepared(sql, &Array::new(), "Reading Word Set records")
             .await?;
@@ -309,21 +321,32 @@ async fn read_word_sets(connection: &DbConnection) -> Result<Option<Vec<UserWord
         .map_err(|error| PersonalHistoryError::Validation(error).into())
 }
 
-async fn update_recognition(connection: &DbConnection, event: &LearningEvent) -> Result<(), DbError> {
+async fn update_recognition(
+    connection: &DbConnection,
+    event: &LearningEvent,
+) -> Result<(), DbError> {
     for item in affected_items(event) {
         let params = parameters(&[
             Value::String(item.domain().into()),
             Value::String(item.key()),
         ])?;
         let raw = connection
-            .execute_prepared(schema::ITEM_RECOGNITION_EVIDENCE, &params, "Reading recognition evidence")
+            .execute_prepared(
+                schema::ITEM_RECOGNITION_EVIDENCE,
+                &params,
+                "Reading recognition evidence",
+            )
             .await?;
         let rows = decode_rows(raw)?;
         let values = project_rows(&item, rows, event.completed_at.utc_ms)
             .map_err(PersonalHistoryError::Validation)?;
         let params = parameters(&values)?;
         connection
-            .execute_prepared(schema::SAVE_RECOGNITION, &params, "Saving recognition projection")
+            .execute_prepared(
+                schema::SAVE_RECOGNITION,
+                &params,
+                "Saving recognition projection",
+            )
             .await?;
     }
     Ok(())

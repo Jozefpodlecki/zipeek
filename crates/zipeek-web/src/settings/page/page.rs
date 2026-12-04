@@ -1,8 +1,8 @@
-use crate::platform::service_hooks::use_is_desktop;
-use crate::platform::desktop::maintenance::AppUpdateSettings;
-use crate::platform::desktop::maintenance::ModelDownloads;
 use crate::app::Route;
 use crate::app::StageEntrance;
+use crate::platform::desktop::maintenance::AppUpdateSettings;
+use crate::platform::desktop::maintenance::ModelDownloads;
+use crate::platform::service_hooks::use_is_desktop;
 use zipeek_services::maintenance::ModelSlot;
 
 use super::{

@@ -1,8 +1,13 @@
-use yew::prelude::*;
 use wasm_bindgen::JsCast;
+use yew::prelude::*;
 use zipeek_core::Word;
 
-use super::{pagination::PaginationControls, ranking, result_row::ResultRow, state::{VocabularyMode, PAGE_SIZE}};
+use super::{
+    pagination::PaginationControls,
+    ranking,
+    result_row::ResultRow,
+    state::{PAGE_SIZE, VocabularyMode},
+};
 
 #[derive(Properties, PartialEq)]
 pub struct VocabularyResultsProps {
@@ -58,11 +63,7 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
         };
     }
 
-    let matches = visible_words(
-        &props.results,
-        props.mode,
-        &props.query,
-    );
+    let matches = visible_words(&props.results, props.mode, &props.query);
 
     let page_size = PAGE_SIZE;
     let total_matches = props
@@ -89,13 +90,19 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
         let on_select = props.on_select.clone();
         let visible_page: Vec<Word> = page_words.iter().map(|word| (**word).clone()).collect();
         Callback::from(move |event: MouseEvent| {
-            let Some(target) = event.target().and_then(|target| target.dyn_into::<web_sys::Element>().ok()) else {
+            let Some(target) = event
+                .target()
+                .and_then(|target| target.dyn_into::<web_sys::Element>().ok())
+            else {
                 return;
             };
             let Ok(Some(button)) = target.closest("button[data-word-id]") else {
                 return;
             };
-            let Some(id) = button.get_attribute("data-word-id").and_then(|id| id.parse::<i32>().ok()) else {
+            let Some(id) = button
+                .get_attribute("data-word-id")
+                .and_then(|id| id.parse::<i32>().ok())
+            else {
                 return;
             };
             if let Some(word) = visible_page.iter().find(|word| word.id.as_i32() == id) {
@@ -117,7 +124,13 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
             </p>
         },
 
-        Some(Ok(_)) if matches.is_empty() && props.mode == VocabularyMode::Search && props.query.trim().is_empty() => Html::default(),
+        Some(Ok(_))
+            if matches.is_empty()
+                && props.mode == VocabularyMode::Search
+                && props.query.trim().is_empty() =>
+        {
+            Html::default()
+        }
         Some(Ok(_)) if matches.is_empty() => {
             let message = if props.mode == VocabularyMode::Sets {
                 "No matching words in this set."

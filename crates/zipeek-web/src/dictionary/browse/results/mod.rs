@@ -1,6 +1,6 @@
+mod fade;
 mod pagination;
 mod status;
-mod fade;
 use fade::BrowseFade;
 mod word_card;
 pub(super) use word_card::meaning_panel::BrowseMeaningPanel;
@@ -8,13 +8,13 @@ pub(super) use word_card::relations::BrowseWordRelations;
 
 use crate::dictionary::hooks::use_browse;
 use crate::word_sets::use_word_sets;
-use yew::prelude::*;
 use web_sys::HtmlElement;
+use yew::prelude::*;
 
-use crate::word_sets::WordSetsCommand;
 use crate::dictionary::state::PAGE_SIZE;
 use crate::dictionary::state::SearchMode;
 use crate::dictionary::state::SearchState;
+use crate::word_sets::WordSetsCommand;
 
 use self::{
     pagination::BrowsePagination,
@@ -62,13 +62,20 @@ pub fn browse_results() -> Html {
     };
     let selected_set = sets.selected_set();
 
-    let first = { let state = state.clone(); Callback::from(move |_| state.first_page()) };
-    let last = { let state = state.clone(); Callback::from(move |_| state.last_page()) };
+    let first = {
+        let state = state.clone();
+        Callback::from(move |_| state.first_page())
+    };
+    let last = {
+        let state = state.clone();
+        Callback::from(move |_| state.last_page())
+    };
     let pending = matches!(&state.snapshot().status, SearchState::Loading)
         || (state.snapshot().blocked.is_none()
             && state.snapshot().request.saved_word_ids.is_none()
             && state.snapshot().request.word_set.is_none()
-            && state.snapshot().search_request(SearchMode::CurrentPage) != state.snapshot().request);
+            && state.snapshot().search_request(SearchMode::CurrentPage)
+                != state.snapshot().request);
     let status_component = match &state.snapshot().status {
         SearchState::Loading if state.snapshot().visible_generation.is_none() => Html::default(),
         SearchState::Failed(message) => html! {

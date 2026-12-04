@@ -2,7 +2,6 @@ use crate::platform::browser::{use_browser_document, use_browser_window};
 use web_sys::{Document, Window};
 use yew::prelude::*;
 
-
 #[derive(Clone)]
 pub struct Scroller {
     document: Document,

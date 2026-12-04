@@ -12,10 +12,7 @@ impl HistoryLock {
         Self(database)
     }
 
-    pub async fn run<T, F, Fut>(
-        &self,
-        operation: F,
-    ) -> Result<T, DbError>
+    pub async fn run<T, F, Fut>(&self, operation: F) -> Result<T, DbError>
     where
         T: 'static,
         F: FnOnce() -> Fut + 'static,

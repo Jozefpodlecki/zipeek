@@ -1,14 +1,24 @@
 use crate::settings::use_preferences_service;
-use std::{cell::Cell, collections::{HashMap, BTreeSet}, rc::Rc};
-use zipeek_core::hanzi_composition::SlotBounds;
+use std::{
+    cell::Cell,
+    collections::{BTreeSet, HashMap},
+    rc::Rc,
+};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_exercises::build_hanzi::{Assembly, Puzzle, BuildHanziOptions, generate_configured};
+use zipeek_core::hanzi_composition::SlotBounds;
+use zipeek_exercises::build_hanzi::{Assembly, BuildHanziOptions, Puzzle, generate_configured};
 
+use super::{
+    feedback::{ExerciseReview, FeedbackVerdict},
+    instruction::InstructionIcon,
+    surface::ExerciseSurface,
+    vocabulary_exercises::load_words,
+};
+use crate::hanzi::{HanziCatalogue, use_hanzi_repository};
+use crate::practice::use_practice_repository;
 use crate::speech::ListenButton;
-use crate::platform::database::hooks::use_word_query_service;
-use super::{feedback::{ExerciseReview, FeedbackVerdict}, instruction::InstructionIcon, surface::ExerciseSurface, vocabulary_exercises::load_words};
 
 #[derive(Properties, PartialEq)]
 pub struct BuildHanziExerciseProps {
@@ -20,31 +30,48 @@ pub struct BuildHanziExerciseProps {
 
 #[function_component(BuildHanziExercise)]
 pub fn build_hanzi_exercise(props: &BuildHanziExerciseProps) -> Html {
-    let queries = use_word_query_service();
+    let queries = use_practice_repository();
+    let hanzi = use_hanzi_repository();
     let loaded = use_state(|| None::<Result<Option<Puzzle>, String>>);
     let retry = use_state(|| 0u64);
     {
         let loaded = loaded.clone();
-        use_effect_with((props.vocabulary.clone(), props.seed, *retry, props.options), move |(query, seed, _, options)| {
-            let active = Rc::new(Cell::new(true));
-            let live = active.clone();
-            let query = query.clone();
-            let seed = *seed;
-            let options = *options;
-            loaded.set(None);
-            spawn_local(async move {
-                let result = async {
-                    let words = load_words(&queries, &query, false).await?;
-                    let characters: BTreeSet<_> = words.iter().flat_map(|word| word.simplified.chars()).collect();
-                    let (layouts, distractors) = queries.build_hanzi_catalogue(&characters).await.map_err(|error| error.to_string())?;
-                    Ok(generate_configured(&words, &layouts, &distractors, seed, options))
-                }.await;
-                if live.get() {
-                    loaded.set(Some(result));
-                }
-            });
-            move || active.set(false)
-        });
+        use_effect_with(
+            (props.vocabulary.clone(), props.seed, *retry, props.options),
+            move |(query, seed, _, options)| {
+                let active = Rc::new(Cell::new(true));
+                let live = active.clone();
+                let query = query.clone();
+                let seed = *seed;
+                let options = *options;
+                loaded.set(None);
+                spawn_local(async move {
+                    let result = async {
+                        let words = load_words(&queries, &query, false).await?;
+                        let characters: BTreeSet<_> = words
+                            .iter()
+                            .flat_map(|word| word.simplified.chars())
+                            .collect();
+                        let catalogue: HanziCatalogue = hanzi
+                            .build_hanzi_catalogue(&characters)
+                            .await
+                            .map_err(|error| error.to_string())?;
+                        Ok(generate_configured(
+                            &words,
+                            &catalogue.layouts,
+                            &catalogue.distractors,
+                            seed,
+                            options,
+                        ))
+                    }
+                    .await;
+                    if live.get() {
+                        loaded.set(Some(result));
+                    }
+                });
+                move || active.set(false)
+            },
+        );
     }
     let on_retry = Callback::from(move |_: MouseEvent| retry.set((*retry).wrapping_add(1)));
     match &*loaded {
@@ -54,7 +81,9 @@ pub fn build_hanzi_exercise(props: &BuildHanziExerciseProps) -> Html {
                 <button type="button" onclick={on_retry} class="min-h-11 rounded-lg border border-line px-4">{"Retry loading vocabulary"}</button>
             </div>
         },
-        Some(Ok(None)) => html! { <p role="status">{"No words with supported Hanzi decompositions in this vocabulary source. Skip this exercise or choose another source."}</p> },
+        Some(Ok(None)) => {
+            html! { <p role="status">{"No words with supported Hanzi decompositions in this vocabulary source. Skip this exercise or choose another source."}</p> }
+        }
         Some(Ok(Some(puzzle))) => html! {
             <AssemblyBoard options={props.options} puzzle={puzzle.clone()} on_assessed={props.on_assessed.clone()} />
         },
@@ -70,7 +99,10 @@ struct AssemblyBoardProps {
 
 fn slot_style(bounds: SlotBounds) -> String {
     let [x, y, width, height] = bounds.values().map(|value| f32::from(value) / 10.0);
-    format!("left:{x}%;top:{y}%;width:{width}%;height:{height}%;font-size:{}cqw", width.min(height) * 0.72)
+    format!(
+        "left:{x}%;top:{y}%;width:{width}%;height:{height}%;font-size:{}cqw",
+        width.min(height) * 0.72
+    )
 }
 
 #[function_component(AssemblyBoard)]
@@ -110,7 +142,22 @@ fn assembly_board(props: &AssemblyBoardProps) -> Html {
             }
         })
     };
-    let instruction = if !props.options.show_meaning { "Build the missing Hanzi".to_owned() } else { format!("Build the Hanzi in \"{}\"", puzzle.word.english.as_deref().unwrap_or_default().split(['|', ';']).next().unwrap_or_default().trim()) };
+    let instruction = if !props.options.show_meaning {
+        "Build the missing Hanzi".to_owned()
+    } else {
+        format!(
+            "Build the Hanzi in \"{}\"",
+            puzzle
+                .word
+                .english
+                .as_deref()
+                .unwrap_or_default()
+                .split(['|', ';'])
+                .next()
+                .unwrap_or_default()
+                .trim()
+        )
+    };
     html! {
         <div data-exercise="build-hanzi" class="w-full">
             <ExerciseSurface icon={InstructionIcon::Exercise("build-hanzi")} {instruction}>

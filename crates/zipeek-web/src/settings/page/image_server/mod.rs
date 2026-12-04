@@ -1,8 +1,8 @@
 mod state;
 
 use crate::platform::service_hooks::{use_is_desktop, use_native_image};
-use crate::shared::notifications::use_notification_bus;
 use crate::settings::use_preferences_service;
+use crate::shared::notifications::use_notification_bus;
 use state::{Feedback, ImageServerAction, ImageServerState, ImageTask};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
@@ -77,15 +77,15 @@ pub fn image_server_settings() -> Html {
         let notifications = cap_notifications.configuration.clone();
         let preferences = cap_preferences.clone();
         let state = state.clone();
-        Callback::from(move |_: MouseEvent| {
-            match preferences.set_image_server_url(&state.url) {
+        Callback::from(
+            move |_: MouseEvent| match preferences.set_image_server_url(&state.url) {
                 Ok(()) => {
                     notifications.publish();
                     state.dispatch(ImageServerAction::Saved);
                 }
                 Err(error) => state.dispatch(ImageServerAction::Failed(error)),
-            }
-        })
+            },
+        )
     };
     let on_reset = {
         let notifications = cap_notifications.configuration.clone();

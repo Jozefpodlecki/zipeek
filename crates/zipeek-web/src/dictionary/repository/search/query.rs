@@ -1,0 +1,182 @@
+use serde_json::json;
+use zipeek_ai_protocol::starter_set;
+use zipeek_core::{HskSystem, normalize_for_comparison};
+use zipeek_db::{SelectQuery, SqlFragment, SqlStatement, dictionary::LexicalEntries};
+
+use crate::platform::database::queries::DbError;
+
+use super::{BrowseField, BrowseSearch, sql};
+
+pub struct BrowseQuery(SelectQuery);
+
+impl BrowseQuery {
+    pub fn new(request: &BrowseSearch) -> Result<Self, DbError> {
+        Self::validate(request)?;
+        let text = request.text.trim();
+        let mut query = SelectQuery::from_table(LexicalEntries::BROWSE);
+        if !text.is_empty() {
+            Self::search(&mut query, request.field, text);
+        }
+        if let Some(level) = request.hsk {
+            let system = match level.system() {
+                HskSystem::Hsk2 => "hsk2",
+                HskSystem::Hsk3 => "hsk3",
+            };
+            query.filter(SqlFragment::new(
+                sql::HSK,
+                [json!(system), json!(level.as_i32())],
+            ));
+        }
+        Self::collections(&mut query, request)?;
+        Self::order(&mut query, request.field, text);
+        query.paginate(request.limit, request.offset);
+        Ok(Self(query))
+    }
+
+    pub fn count(&self) -> SqlStatement {
+        self.0.count()
+    }
+
+    pub fn page(&self) -> SqlStatement {
+        self.0.select("w.*")
+    }
+
+    fn validate(request: &BrowseSearch) -> Result<(), DbError> {
+        if request.limit == 0 || request.limit > 100 {
+            return Err(DbError::Decode(
+                "Browse page size must be between 1 and 100".to_owned(),
+            ));
+        }
+        if request.text.trim().chars().count() > 128 {
+            return Err(DbError::Decode(
+                "Browse search is limited to 128 characters".to_owned(),
+            ));
+        }
+        for codes in [&request.part_of_speech, &request.categories] {
+            if codes.len() > 64
+                || codes.iter().any(|code| {
+                    code.is_empty()
+                        || code.len() > 64
+                        || !code
+                            .bytes()
+                            .all(|byte| byte.is_ascii_lowercase() || byte == b'_')
+                })
+            {
+                return Err(DbError::Decode("Invalid browse filter code".to_owned()));
+            }
+        }
+        if let Some(ids) = &request.saved_word_ids {
+            if ids.len() > 1000 || ids.iter().any(|id| *id <= 0) {
+                return Err(DbError::Decode("Invalid saved Word Set IDs".to_owned()));
+            }
+        }
+        Ok(())
+    }
+
+    fn search(query: &mut SelectQuery, field: BrowseField, text: &str) {
+        if matches!(
+            field,
+            BrowseField::All | BrowseField::English | BrowseField::EnglishFts
+        ) {
+            query.join(SqlFragment::new(sql::RELEVANCE, [json!(text)]));
+        }
+        match field {
+            BrowseField::All => query.filter(SqlFragment::any([
+                Self::hanzi(text),
+                Self::pinyin(text),
+                Self::english(text),
+            ])),
+            BrowseField::Hanzi => query.filter(Self::hanzi(text)),
+            BrowseField::Pinyin => query.filter(Self::pinyin(text)),
+            BrowseField::English => query.filter(Self::english(text)),
+            BrowseField::EnglishFts => {
+                query.filter(SqlFragment::new("relevance.score IS NOT NULL", []))
+            }
+        }
+    }
+
+    fn hanzi(text: &str) -> SqlFragment {
+        SqlFragment::new(sql::HANZI, [json!(text), json!(text)])
+    }
+
+    fn pinyin(text: &str) -> SqlFragment {
+        let numeric: String = if text.chars().any(|c| ('\u{3400}'..='\u{9fff}').contains(&c)) {
+            String::new()
+        } else {
+            normalize_for_comparison(text)
+                .chars()
+                .filter(|c| c.is_ascii_alphanumeric())
+                .collect()
+        };
+        let plain: String = numeric
+            .chars()
+            .filter(|c| c.is_ascii_alphabetic())
+            .collect();
+        SqlFragment::new(
+            sql::PINYIN,
+            [json!(plain), json!(plain), json!(numeric), json!(numeric)],
+        )
+    }
+
+    fn english(text: &str) -> SqlFragment {
+        SqlFragment::new(sql::ENGLISH, [json!(text)])
+    }
+
+    fn collections(query: &mut SelectQuery, request: &BrowseSearch) -> Result<(), DbError> {
+        if !request.part_of_speech.is_empty() {
+            query.filter(SqlFragment::membership(
+                sql::POS_PREFIX,
+                "\n)",
+                request.part_of_speech.iter().map(|code| json!(code)),
+            ));
+        }
+        if !request.categories.is_empty() {
+            query.filter(SqlFragment::membership(
+                sql::CATEGORY_PREFIX,
+                "\n      )\n)",
+                request.categories.iter().map(|code| json!(code)),
+            ));
+        }
+        if let Some(ids) = &request.saved_word_ids {
+            query.filter(LexicalEntries::BROWSE_ID.in_values(ids.iter().map(|id| json!(id))));
+        }
+        if let Some(id) = request.word_set.as_deref() {
+            let set = starter_set(id)
+                .ok_or_else(|| DbError::Decode("Unknown predefined Word Set".to_owned()))?;
+            query.filter(
+                LexicalEntries::BROWSE_SIMPLIFIED
+                    .in_values(set.vocabulary.iter().map(|word| json!(word))),
+            );
+        }
+        Ok(())
+    }
+
+    fn order(query: &mut SelectQuery, field: BrowseField, text: &str) {
+        if !text.is_empty() {
+            match field {
+                BrowseField::EnglishFts => {
+                    query.order_by(SqlFragment::new("relevance.score DESC", []))
+                }
+                BrowseField::English => {
+                    query.order_by(SqlFragment::new(
+                        sql::ENGLISH_RANK,
+                        [json!(text), json!(text)],
+                    ));
+                    query.order_by(SqlFragment::new("relevance.score DESC NULLS LAST", []));
+                }
+                BrowseField::All | BrowseField::Hanzi => {
+                    query.order_by(SqlFragment::new(
+                        sql::HANZI_RANK,
+                        (0..4).map(|_| json!(text)),
+                    ));
+                    if field == BrowseField::All {
+                        query.order_by(SqlFragment::new("relevance.score DESC NULLS LAST", []));
+                    }
+                }
+                BrowseField::Pinyin => {}
+            }
+            query.order_by(SqlFragment::new("w.frequency_rank ASC NULLS LAST", []));
+        }
+        query.order_by(LexicalEntries::BROWSE_ID.asc());
+    }
+}

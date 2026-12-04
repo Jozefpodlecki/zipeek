@@ -1,8 +1,8 @@
-use std::fmt::Debug;
 use crate::{
     AnalysisRequest, EvidenceJournal, RecognitionProjection, RunOutcome, WorkerCoordinator,
     WorkerError, WorkerHealth,
 };
+use std::fmt::Debug;
 
 pub const WORKER_PROTOCOL_VERSION: u16 = 1;
 const MAX_CORRELATION_ID_BYTES: usize = 128;

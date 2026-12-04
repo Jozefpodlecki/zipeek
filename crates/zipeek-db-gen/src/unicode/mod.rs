@@ -36,8 +36,14 @@ pub enum UnicodeImportError {
     Archive(#[from] async_zip::error::ZipError),
     #[error("Unihan ZIP archive does not contain {0}")]
     ArchiveMemberMissing(&'static str),
-    #[error("Unihan ZIP member {name} has incorrect CRC32: expected {expected:08x}, found {actual:08x}")]
-    ArchiveMemberCrc { name: &'static str, expected: u32, actual: u32 },
+    #[error(
+        "Unihan ZIP member {name} has incorrect CRC32: expected {expected:08x}, found {actual:08x}"
+    )]
+    ArchiveMemberCrc {
+        name: &'static str,
+        expected: u32,
+        actual: u32,
+    },
     #[error("cannot read Unihan archive member: {0}")]
     ArchiveRead(#[from] std::io::Error),
     #[error("Unihan archive member {name} has incorrect size: expected {expected}, found {actual}")]

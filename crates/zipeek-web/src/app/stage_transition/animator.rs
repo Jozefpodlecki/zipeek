@@ -3,7 +3,7 @@ use std::{
     rc::Rc,
 };
 
-use gloo::render::{request_animation_frame, AnimationFrame};
+use gloo::render::{AnimationFrame, request_animation_frame};
 use web_sys::{HtmlElement, Window};
 use yew::NodeRef;
 
@@ -73,7 +73,10 @@ impl StageAnimator {
         );
         let run = AnimationRun::new(progress);
         run.request_next_frame();
-        AnimationHandle { run, style: Some(style) }
+        AnimationHandle {
+            run,
+            style: Some(style),
+        }
     }
 }
 

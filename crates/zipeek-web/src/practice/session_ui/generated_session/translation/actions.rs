@@ -61,11 +61,9 @@ pub fn use_translation_evaluation(
             } else {
                 (sentence.english.clone(), sentence.chinese.clone(), "")
             };
-            let Some(answer) = assembled_answer_with_separator(
-                &sentence.word_bank,
-                &state.selected,
-                separator,
-            ) else {
+            let Some(answer) =
+                assembled_answer_with_separator(&sentence.word_bank, &state.selected, separator)
+            else {
                 return;
             };
             let config = ai_client.configuration();

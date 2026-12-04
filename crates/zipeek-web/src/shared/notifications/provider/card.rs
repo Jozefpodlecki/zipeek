@@ -47,7 +47,11 @@ pub fn notification_card(props: &CardProps) -> Html {
             let inside = event
                 .current_target()
                 .and_then(|target| target.dyn_into::<Node>().ok())
-                .zip(event.related_target().and_then(|target| target.dyn_into::<Node>().ok()))
+                .zip(
+                    event
+                        .related_target()
+                        .and_then(|target| target.dyn_into::<Node>().ok()),
+                )
                 .is_some_and(|(parent, child)| parent.contains(Some(&child)));
             if !inside {
                 focused.set(false);

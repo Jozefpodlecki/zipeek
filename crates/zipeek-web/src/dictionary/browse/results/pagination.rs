@@ -16,7 +16,11 @@ pub struct BrowsePaginationProps {
 #[function_component(BrowsePagination)]
 pub fn browse_pagination(props: &BrowsePaginationProps) -> Html {
     let page_count = props.total.div_ceil(PAGE_SIZE);
-    let current = if page_count == 0 { 0 } else { props.offset / PAGE_SIZE + 1 };
+    let current = if page_count == 0 {
+        0
+    } else {
+        props.offset / PAGE_SIZE + 1
+    };
     let start = props.disabled || current <= 1;
     let end = props.disabled || current >= page_count;
     let style = "grid size-10 place-items-center rounded-lg border border-line bg-surface disabled:opacity-40 hover:border-accent";

@@ -1,4 +1,4 @@
-use super::super::super::tessellation::{Point, voronoi, WIDTH, HEIGHT};
+use super::super::super::tessellation::{HEIGHT, Point, WIDTH, voronoi};
 
 const COLUMNS: usize = 10;
 const ROWS: usize = 10;
@@ -171,4 +171,3 @@ pub fn regions() -> Vec<Region> {
         })
         .collect()
 }
-

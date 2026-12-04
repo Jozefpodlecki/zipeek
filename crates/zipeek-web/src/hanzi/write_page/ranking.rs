@@ -84,4 +84,3 @@ pub fn rank(words: &mut [Word], query: &str) {
             .then_with(|| left.id.as_i32().cmp(&right.id.as_i32()))
     });
 }
-

@@ -20,4 +20,3 @@ impl ClickSuppression {
         self.until_ms = 0.0;
     }
 }
-

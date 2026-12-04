@@ -5,9 +5,9 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_docs::DocumentEntry;
 
-use super::document_link::DocumentLink;
 use super::super::explorer_state::TopicKey;
 use super::super::model::{group_entries, ordered_categories};
+use super::document_link::DocumentLink;
 
 #[derive(Properties, PartialEq)]
 pub struct DocumentTreeProps {

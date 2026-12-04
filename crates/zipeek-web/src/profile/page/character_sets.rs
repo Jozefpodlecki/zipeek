@@ -1,12 +1,12 @@
-﻿use yew::prelude::*;
+use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 
-use crate::hanzi::CharacterReview;
 use crate::app::Route;
 use crate::character_sets;
 use crate::character_sets::CharacterStudySet;
 use crate::character_sets::StudyKind;
+use crate::hanzi::CharacterReview;
 
 #[function_component(ProfileCharacterSets)]
 pub fn profile_character_sets() -> Html {
@@ -84,8 +84,14 @@ struct SetGroupProps {
 #[function_component(SetGroup)]
 fn set_group(props: &SetGroupProps) -> Html {
     let is_character = props.kind == StudyKind::Character;
-    let title = if is_character { "Characters" } else { "Radicals" };
-    let sets: Vec<&CharacterStudySet> = props.sets.iter()
+    let title = if is_character {
+        "Characters"
+    } else {
+        "Radicals"
+    };
+    let sets: Vec<&CharacterStudySet> = props
+        .sets
+        .iter()
         .filter(|set| set.kind == props.kind)
         .collect();
     html! {
@@ -122,5 +128,3 @@ fn set_group(props: &SetGroupProps) -> Html {
         </section>
     }
 }
-
-

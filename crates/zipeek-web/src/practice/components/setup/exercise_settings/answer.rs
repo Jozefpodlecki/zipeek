@@ -15,7 +15,9 @@ pub struct AnswerSettingsProps {
 pub fn answer_settings(props: &AnswerSettingsProps) -> Html {
     let on_retry = {
         let on_action = props.on_action.clone();
-        Callback::from(move |value| on_action.emit(PracticeSetupAction::SetCharacterBuilderRetry(value)))
+        Callback::from(move |value| {
+            on_action.emit(PracticeSetupAction::SetCharacterBuilderRetry(value))
+        })
     };
     let on_audio = {
         let on_action = props.on_action.clone();

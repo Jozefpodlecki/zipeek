@@ -4,11 +4,11 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
-use crate::practice::use_practice_session_inventory;
-use crate::practice::use_practice_session_store;
 use crate::app::routing::Route;
 use crate::practice::PracticeSession;
 use crate::practice::PracticeSessionError;
+use crate::practice::use_practice_session_inventory;
+use crate::practice::use_practice_session_store;
 
 #[derive(Properties, PartialEq)]
 pub struct SessionReminderProps {
@@ -35,10 +35,12 @@ fn reminder_inventory(
     match result {
         Ok(inventory) => ReminderInventory {
             stored: inventory.sessions.first().cloned(),
-            warning: (inventory.invalid_records > 0).then(|| format!(
-                "{} saved session(s) expired. Discard to start again.",
-                inventory.invalid_records,
-            )),
+            warning: (inventory.invalid_records > 0).then(|| {
+                format!(
+                    "{} saved session(s) expired. Discard to start again.",
+                    inventory.invalid_records,
+                )
+            }),
             invalid_records: inventory.invalid_records,
         },
         Err(error) => ReminderInventory {
@@ -98,7 +100,11 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
             return None;
         }
         let current = session.current.min(session.steps.len());
-        Some((current, session.steps.len(), progress_percent(current, session.steps.len())))
+        Some((
+            current,
+            session.steps.len(),
+            progress_percent(current, session.steps.len()),
+        ))
     });
 
     let on_remove_session = {
@@ -265,4 +271,3 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
         </aside>
     }
 }
-

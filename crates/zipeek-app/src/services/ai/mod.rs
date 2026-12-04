@@ -17,7 +17,6 @@ pub enum AiHealthReport {
     InvalidConfiguration { message: String },
 }
 
-
 #[derive(Default)]
 pub struct NativeAi;
 
@@ -38,8 +37,12 @@ impl NativeAi {
             Err(AiError::Timeout) => AiHealthReport::Timeout,
             Err(AiError::Transport(message)) => AiHealthReport::Unreachable { message },
             Err(AiError::InvalidResponse(message)) => AiHealthReport::Incompatible { message },
-            Err(AiError::InvalidEndpoint(message) | AiError::InvalidRequest(message)) => AiHealthReport::InvalidConfiguration { message },
-            Err(error) => AiHealthReport::Rejected { message: error.to_string() },
+            Err(AiError::InvalidEndpoint(message) | AiError::InvalidRequest(message)) => {
+                AiHealthReport::InvalidConfiguration { message }
+            }
+            Err(error) => AiHealthReport::Rejected {
+                message: error.to_string(),
+            },
         }
     }
 

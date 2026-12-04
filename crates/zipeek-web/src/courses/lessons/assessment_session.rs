@@ -121,4 +121,3 @@ impl AssessmentSession {
         self.review(items).map(|review| review.correct)
     }
 }
-

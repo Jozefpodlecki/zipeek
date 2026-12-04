@@ -229,10 +229,7 @@ pub async fn secondary_product_routes_render(ctx: ScenarioContext) -> HarnessRes
     let driver = &ctx.driver;
     for (route, selector) in [
         ("/write-hanzi", "[data-component='write-hanzi-page']"),
-        (
-            "/sentences",
-            "[data-component='translate-sentence-page']",
-        ),
+        ("/sentences", "[data-component='translate-sentence-page']"),
         ("/games", "[data-component='games-gallery']"),
         ("/settings", "[data-component='settings-page']"),
         ("/docs", "[data-component='docs-page']"),
@@ -334,7 +331,11 @@ pub async fn browse_filter_listen_and_save_word(ctx: ScenarioContext) -> Harness
         .await?;
     ctx.open_route("/browse").await?;
 
-    driver.query_single("[data-browse-filter-toggle]").await?.click().await?;
+    driver
+        .query_single("[data-browse-filter-toggle]")
+        .await?
+        .click()
+        .await?;
     let category = driver.find_css("[data-browse-filter-autocomplete]").await?;
     category.send_keys("noun").await?;
     driver

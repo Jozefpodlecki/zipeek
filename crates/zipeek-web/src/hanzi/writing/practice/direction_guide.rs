@@ -1,5 +1,5 @@
-use zipeek_hanzi_writing::Point;
 use crate::practice::WritingGuidance;
+use zipeek_hanzi_writing::Point;
 
 use yew::prelude::*;
 use zipeek_hanzi_writing::Stroke;
@@ -157,4 +157,3 @@ pub fn direction_guide(props: &DirectionGuideProps) -> Html {
         </g>
     }
 }
-

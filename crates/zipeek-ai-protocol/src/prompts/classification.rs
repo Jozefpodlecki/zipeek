@@ -104,12 +104,17 @@ Allowed category codes, hierarchy and inclusion/exclusion definitions:
 VALIDATION BEFORE OUTPUT: Every code must be on its allowlist, each array contains unique permitted codes, pos contains at least one code, categories may be empty, no nulls or confidence fields. Output only the JSON object for the requested mode."#;
 
 fn category_guide(categories: &[CategoryDefinition]) -> String {
-    categories.iter().map(|category| {
-        match category.parent_slug {
-            Some(parent) => format!("- {}: [child of {}] {}", category.slug, parent, category.description),
+    categories
+        .iter()
+        .map(|category| match category.parent_slug {
+            Some(parent) => format!(
+                "- {}: [child of {}] {}",
+                category.slug, parent, category.description
+            ),
             None => format!("- {}: {}", category.slug, category.description),
-        }
-    }).collect::<Vec<_>>().join("\n")
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn instructions(categories: &[CategoryDefinition]) -> String {

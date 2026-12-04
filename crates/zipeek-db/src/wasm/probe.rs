@@ -6,8 +6,8 @@ use web_sys::Document;
 
 use super::browser_api::method;
 use super::browser_lock::{BrowserLockError, BrowserLockService};
-use super::private_storage::{PrivateStorage, PrivateStorageError};
 use super::duckdb_api::{AccessMode, DuckDbModule};
+use super::private_storage::{PrivateStorage, PrivateStorageError};
 use super::rows::table_rows;
 use super::session::DbSession;
 use super::{Arrow, BaseBundle, DbError, error::js_error};
@@ -76,11 +76,15 @@ async fn run_round_trip(document: &Document) -> Result<ProbeReport, ProbeError> 
     let bundle = BaseBundle::browser_default(document).map_err(DbError::from)?;
     let arrow_url = bundle.module_url("arrow.mjs").map_err(DbError::from)?;
     let _arrow = Arrow::load(&arrow_url).await?;
-    let module_url = bundle.module_url("duckdb-browser.mjs").map_err(DbError::from)?;
+    let module_url = bundle
+        .module_url("duckdb-browser.mjs")
+        .map_err(DbError::from)?;
     let module = DuckDbModule::load(&module_url)
         .await
         .map_err(|error| js_error("Loading probe DuckDB module", error))?;
-    let window = document.default_view().ok_or(ProbeError::TokenUnavailable)?;
+    let window = document
+        .default_view()
+        .ok_or(ProbeError::TokenUnavailable)?;
     let crypto = window
         .crypto()
         .map_err(|error| js_error("Accessing browser crypto", error))?;
@@ -215,13 +219,11 @@ async fn execute_query(session: &DbSession, sql: &str) -> Result<JsValue, DbErro
 async fn execute_prepared(session: &DbSession, sql: &str, token: &str) -> Result<JsValue, DbError> {
     let parameters = Array::new();
     parameters.push(&JsValue::from_str(token));
-    session.connection.execute_prepared(
-        sql,
-        &parameters,
-        "Executing probe statement",
-    )
-    .await
-    .map_err(DbError::from)
+    session
+        .connection
+        .execute_prepared(sql, &parameters, "Executing probe statement")
+        .await
+        .map_err(DbError::from)
 }
 
 #[derive(Deserialize)]

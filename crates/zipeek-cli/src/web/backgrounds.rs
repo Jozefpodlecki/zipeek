@@ -1,5 +1,5 @@
-use std::ops::Range;
 use crate::archive::Result;
+use std::ops::Range;
 use std::{fs, path::Path};
 
 const PRESETS: [&str; 6] = ["lavender", "jade", "sunset", "midnight", "ink", "maple"];
@@ -99,9 +99,9 @@ pub fn verify(root: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use std::env::temp_dir;
     use std::process::id;
-    use super::*;
 
     #[test]
     fn base64_encodes_padding_and_three_byte_chunks() {
@@ -131,10 +131,7 @@ mod tests {
     fn preparation_is_idempotent_and_rejects_corrupt_files() -> Result<()> {
         use std::time::{SystemTime, UNIX_EPOCH};
         let unique = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-        let root = temp_dir().join(format!(
-            "zipeek-backgrounds-{}-{unique}",
-            id()
-        ));
+        let root = temp_dir().join(format!("zipeek-backgrounds-{}-{unique}", id()));
         let web = root.join("crates/zipeek-web");
         let images = web.join("public/backgrounds");
         fs::create_dir_all(&images)?;

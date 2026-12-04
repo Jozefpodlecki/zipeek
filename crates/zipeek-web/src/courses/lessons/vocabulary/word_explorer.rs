@@ -59,4 +59,3 @@ pub fn word_explorer(props: &ExplorerProps) -> Html {
         </section>
     }
 }
-

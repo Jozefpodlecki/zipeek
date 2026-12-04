@@ -1,5 +1,4 @@
 use crate::platform::ai::use_ai_runtime;
-use crate::platform::storage::use_local_storage;
 use crate::platform::service_hooks::use_native_image;
 use crate::settings::use_preferences_service;
 use futures::future::{AbortHandle, Abortable};
@@ -8,11 +7,12 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::practice::session_hooks::use_practice_session_store;
-use crate::platform::database::hooks::use_word_query_service;
+use crate::courses::use_course_repository;
 use crate::practice::generated as practice_generated;
+use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::session_store::ExerciseConfiguration;
 use crate::practice::session_store::ExerciseReadiness;
+use crate::practice::use_practice_repository;
 
 use super::{
     generation,
@@ -25,11 +25,10 @@ pub fn use_exercise_generation(
     session_id: String,
 ) -> Rc<RefCell<u64>> {
     let cap_ai = use_ai_runtime();
-    let cap_local_storage = use_local_storage();
     let cap_native_image = use_native_image();
     let cap_preferences = use_preferences_service();
-    let word_queries = use_word_query_service();
-    let storage = cap_local_storage.clone();
+    let word_queries = use_practice_repository();
+    let courses = use_course_repository();
     let preferences = cap_preferences.clone();
     let store = use_practice_session_store();
     let image = cap_native_image.clone();
@@ -54,9 +53,9 @@ pub fn use_exercise_generation(
     }
     {
         let state = session.clone();
-        let storage = storage.clone();
         let store = store.clone();
         let word_queries = word_queries.clone();
+        let courses = courses.clone();
         let image = image.clone();
         let ai_service = ai_service.clone();
         let preferences = preferences.clone();
@@ -90,9 +89,9 @@ pub fn use_exercise_generation(
                         } else {
                             state.dispatch(SessionAction::Replace(Some(Ok(started.clone()))));
                             let state = state.clone();
-                            let storage = storage.clone();
                             let store = store.clone();
                             let word_queries = word_queries.clone();
+                            let courses = courses.clone();
                             let image = image.clone();
                             let ai_service = ai_service.clone();
                             let preferences = preferences.clone();
@@ -162,22 +161,44 @@ pub fn use_exercise_generation(
                                         seed,
                                         translation_direction: started.translation_direction(),
                                         translation_ordinal,
-                                        transformation_pattern: match started.steps.iter().find(|step| step.id == step_id).and_then(|step| started.exercise_configurations.get(&step.configuration_id)) {
-                                            Some(ExerciseConfiguration::SentenceTransformation(options)) => options.patterns,
+                                        transformation_pattern: match started
+                                            .steps
+                                            .iter()
+                                            .find(|step| step.id == step_id)
+                                            .and_then(|step| {
+                                                started
+                                                    .exercise_configurations
+                                                    .get(&step.configuration_id)
+                                            }) {
+                                            Some(
+                                                ExerciseConfiguration::SentenceTransformation(
+                                                    options,
+                                                ),
+                                            ) => options.patterns,
                                             _ => Default::default(),
                                         },
                                         matching_pairs,
                                         narrative,
-                                        narrative_patterns: match started.exercise_configurations.get(&exercise_id) {
-                                            Some(ExerciseConfiguration::StoryBuilder(settings)) => settings.1,
-                                            Some(ExerciseConfiguration::ReadingComprehension(settings)) => settings.1,
-                                            Some(ExerciseConfiguration::ConversationPractice(settings)) => settings.1,
+                                        narrative_patterns: match started
+                                            .exercise_configurations
+                                            .get(&exercise_id)
+                                        {
+                                            Some(ExerciseConfiguration::StoryBuilder(settings)) => {
+                                                settings.1
+                                            }
+                                            Some(ExerciseConfiguration::ReadingComprehension(
+                                                settings,
+                                            )) => settings.1,
+                                            Some(ExerciseConfiguration::ConversationPractice(
+                                                settings,
+                                            )) => settings.1,
                                             _ => Default::default(),
                                         },
                                         image_options,
                                     },
                                     practice_generated::GenerationServices {
-                                        word_queries: &word_queries,
+                                        practice: &word_queries,
+                                        courses: &courses,
                                         preferences: &preferences,
                                         image: &image,
                                         ai_client: &ai_service,

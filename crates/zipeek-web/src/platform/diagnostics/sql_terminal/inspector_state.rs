@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use yew::Reducible;
 
-use crate::platform::database::queries::CatalogTable;
-use crate::platform::database::queries::TableSort;
+use crate::platform::diagnostics::CatalogTable;
+use crate::platform::diagnostics::TableSort;
 
 use super::catalog::{InspectorMode, InspectorResult};
 
@@ -63,9 +63,11 @@ impl Reducible for InspectorState {
         let mut next = (*self).clone();
         match action {
             InspectorAction::CatalogLoaded(Ok(tables)) => {
-                if !next.selected.as_ref().is_some_and(|name| {
-                    tables.iter().any(|table| &table.name == name)
-                }) {
+                if !next
+                    .selected
+                    .as_ref()
+                    .is_some_and(|name| tables.iter().any(|table| &table.name == name))
+                {
                     next.selected = tables.first().map(|table| table.name.clone());
                     next.page = 0;
                     next.sort = None;
@@ -131,9 +133,8 @@ impl Reducible for InspectorState {
                 next.displayed_sort = next.sort.clone();
                 next.result = result;
                 next.loading = false;
-            },
+            }
         }
         Rc::new(next)
     }
 }
-

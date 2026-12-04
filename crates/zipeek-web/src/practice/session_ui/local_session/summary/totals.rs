@@ -1,4 +1,4 @@
-﻿use crate::practice::session_store::ExerciseOutcome;
+use crate::practice::session_store::ExerciseOutcome;
 use crate::practice::session_store::ExerciseVerdict;
 
 #[derive(Default, Debug, PartialEq, Eq)]
@@ -13,9 +13,7 @@ pub struct SummaryTotals {
 }
 
 impl SummaryTotals {
-    pub fn from_outcomes<'a>(
-        outcomes: impl IntoIterator<Item = &'a ExerciseOutcome>,
-    ) -> Self {
+    pub fn from_outcomes<'a>(outcomes: impl IntoIterator<Item = &'a ExerciseOutcome>) -> Self {
         let mut totals = Self::default();
         for outcome in outcomes {
             if !outcome.is_completed() {
@@ -49,5 +47,3 @@ impl SummaryTotals {
         }
     }
 }
-
-

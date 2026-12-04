@@ -181,16 +181,13 @@ impl MandarinBpeTokenizer {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
     use super::*;
+    use std::collections::HashSet;
 
     #[test]
     fn byte_alphabet_preserves_each_byte_immutably() {
         let chars = byte_alphabet();
-        let unique = chars
-            .iter()
-            .copied()
-            .collect::<HashSet<_>>();
+        let unique = chars.iter().copied().collect::<HashSet<_>>();
         assert_eq!(unique.len(), 256);
         assert_eq!(chars[b'A' as usize], 'A');
     }

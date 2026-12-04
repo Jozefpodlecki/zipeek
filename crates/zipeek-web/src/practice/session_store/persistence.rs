@@ -2,10 +2,10 @@ use crate::practice::observations::reconcile;
 use crate::practice::observations::reconcile_progress;
 use js_sys::Object;
 
+use crate::shared::notifications::Notifications;
+use std::fmt::Debug;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
-use std::fmt::Debug;
-use crate::shared::notifications::Notifications;
 
 use super::codec::decode_stored_session;
 use super::inventory::{
@@ -138,8 +138,7 @@ impl PracticeSessionStore {
         &self,
         session: &PracticeSession,
     ) -> Result<(), PracticeSessionError> {
-        reconcile(&self.storage, session)
-            .map_err(PracticeSessionError::Storage)
+        reconcile(&self.storage, session).map_err(PracticeSessionError::Storage)
     }
 
     pub fn record_progress(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {

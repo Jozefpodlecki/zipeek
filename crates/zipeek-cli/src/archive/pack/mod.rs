@@ -1,9 +1,9 @@
-mod writer;
 #[cfg(test)]
 mod tests;
+mod writer;
 
-use tokio::fs;
 use std::path::{Path, PathBuf};
+use tokio::fs;
 
 use super::{Result, paths::SourceFiles};
 use writer::write_zip;
@@ -32,4 +32,3 @@ async fn absolute_destination(archive: &Path) -> Result<PathBuf> {
     let name = archive.file_name().ok_or("Archive path must name a file")?;
     Ok(parent.join(name))
 }
-

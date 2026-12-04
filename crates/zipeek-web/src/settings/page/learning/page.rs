@@ -1,12 +1,15 @@
-use crate::shared::notifications::use_notification_bus;
 use crate::settings::use_preferences_service;
+use crate::shared::notifications::use_notification_bus;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::config::CONFIG_NAV_ITEM_CLASS;
 
 use crate::settings::personal_storage::PersonalStoragePanel;
 
-use super::{diagnostics::LearningDiagnostics, progress::ProgressionSettings, recording::RecordingControl, review::ReviewSettings};
+use super::{
+    diagnostics::LearningDiagnostics, progress::ProgressionSettings, recording::RecordingControl,
+    review::ReviewSettings,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LearningTab {
@@ -64,7 +67,8 @@ pub fn learning_settings() -> Html {
             move || drop(subscription)
         });
     }
-    let visible_tab = if !*enabled && matches!(*tab, LearningTab::Progression | LearningTab::Review) {
+    let visible_tab = if !*enabled && matches!(*tab, LearningTab::Progression | LearningTab::Review)
+    {
         LearningTab::General
     } else {
         *tab

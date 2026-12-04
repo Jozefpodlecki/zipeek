@@ -1,4 +1,3 @@
-
 use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
@@ -6,9 +5,9 @@ use yew::prelude::*;
 use zipeek_exercises::practice_draft::PracticeDraft;
 
 use crate::practice::options::PracticeExerciseOptions;
+use crate::practice::session_controller::{SessionController, SessionLaunchRequest};
 use crate::practice::state::setup_flow::PracticeSetupAction;
 use crate::practice::state::setup_flow::PracticeSetupFlow;
-use crate::practice::session_controller::{SessionController, SessionLaunchRequest};
 use crate::word_sets::UserWordSet;
 
 pub struct LaunchRequest {
@@ -53,15 +52,16 @@ pub fn start(request: LaunchRequest) -> Callback<MouseEvent> {
         let flow = flow.clone();
         let pending = pending.clone();
         spawn_local(async move {
-            let result = controller.launch(SessionLaunchRequest {
-                draft: &draft,
-                sets: &personal_sets,
-                exercise_options,
-                debug_load_ms,
-                matching_mistake_tolerance,
-                needs_tts,
-            })
-            .await;
+            let result = controller
+                .launch(SessionLaunchRequest {
+                    draft: &draft,
+                    sets: &personal_sets,
+                    exercise_options,
+                    debug_load_ms,
+                    matching_mistake_tolerance,
+                    needs_tts,
+                })
+                .await;
             match result {
                 Ok(id) => {
                     on_session_ready.emit(id);

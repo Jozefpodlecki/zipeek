@@ -1,26 +1,42 @@
 use std::{collections::HashSet, fmt, fs, path::Path};
 
-use serde::{Deserialize, Deserializer, de::{self, IgnoredAny, MapAccess, SeqAccess, Visitor}};
-use zipeek_data_protocol::{CategoryDefinition, CategoryId, Dictionary, GrammarPatternId, SourceKind};
+use serde::{
+    Deserialize, Deserializer,
+    de::{self, IgnoredAny, MapAccess, SeqAccess, Visitor},
+};
+use zipeek_data_protocol::{
+    CategoryDefinition, CategoryId, Dictionary, GrammarPatternId, SourceKind,
+};
 
-use crate::{error::{CompilerError, Result}, jsonl::{io_error, json_error}};
+use crate::{
+    error::{CompilerError, Result},
+    jsonl::{io_error, json_error},
+};
 
 const EXPECTED_SOURCES: [(SourceKind, &str); 5] = [
     (SourceKind::CcCedict, "cedict_ts.u8"),
     (SourceKind::Proverbs, "chinese_proverbs.csv"),
     (SourceKind::Idioms, "成语及俗语词典.json"),
-    (SourceKind::HistoricalClassification, "classifications/cc-cedict-2026-10-26-classified.json"),
+    (
+        SourceKind::HistoricalClassification,
+        "classifications/cc-cedict-2026-10-26-classified.json",
+    ),
     (SourceKind::Hsk, "hsk-complete-a66fd30.json"),
 ];
 
 pub(crate) fn check_inventory(dictionary: &Dictionary) -> Result<()> {
     if dictionary.source_snapshots.len() != EXPECTED_SOURCES.len()
         || dictionary.categories.is_empty()
-        || !EXPECTED_SOURCES.iter().enumerate().all(|(index, (kind, filename))| {
-            dictionary.source_snapshots.iter().any(|snapshot| {
-                snapshot.id.get() as usize == index + 1 && snapshot.kind == *kind && snapshot.filename == *filename
+        || !EXPECTED_SOURCES
+            .iter()
+            .enumerate()
+            .all(|(index, (kind, filename))| {
+                dictionary.source_snapshots.iter().any(|snapshot| {
+                    snapshot.id.get() as usize == index + 1
+                        && snapshot.kind == *kind
+                        && snapshot.filename == *filename
+                })
             })
-        })
     {
         return Err(CompilerError::SourceInventory);
     }
@@ -28,11 +44,17 @@ pub(crate) fn check_inventory(dictionary: &Dictionary) -> Result<()> {
 }
 
 fn input_error(path: &Path, reason: impl Into<String>) -> CompilerError {
-    CompilerError::Input { path: path.to_path_buf(), reason: reason.into() }
+    CompilerError::Input {
+        path: path.to_path_buf(),
+        reason: reason.into(),
+    }
 }
 
 fn csv_error(path: &Path, source: csv::Error) -> CompilerError {
-    CompilerError::Csv { path: path.to_path_buf(), source }
+    CompilerError::Csv {
+        path: path.to_path_buf(),
+        source,
+    }
 }
 
 fn read_source_bytes(path: &Path) -> Result<Vec<u8>> {
@@ -51,7 +73,9 @@ impl<'de> Visitor<'de> for ArrayCount {
     fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> std::result::Result<u32, A::Error> {
         let mut count = 0u32;
         while sequence.next_element::<IgnoredAny>()?.is_some() {
-            count = count.checked_add(1).ok_or_else(|| de::Error::custom("too many source records"))?;
+            count = count
+                .checked_add(1)
+                .ok_or_else(|| de::Error::custom("too many source records"))?;
         }
         Ok(count)
     }
@@ -81,21 +105,31 @@ impl<'de> Visitor<'de> for ObjectCount {
 pub(crate) fn count_records(kind: SourceKind, path: &Path, bytes: &[u8]) -> Result<u32> {
     match kind {
         SourceKind::CcCedict => {
-            let text = std::str::from_utf8(bytes).map_err(|error| input_error(path, error.to_string()))?;
-            let count = text.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#')).count();
+            let text =
+                std::str::from_utf8(bytes).map_err(|error| input_error(path, error.to_string()))?;
+            let count = text
+                .lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty() && !line.starts_with('#'))
+                .count();
             u32::try_from(count).map_err(|_| input_error(path, "too many source records"))
         }
         SourceKind::Proverbs => {
             let mut reader = csv::Reader::from_reader(bytes);
-            if !reader.headers().map_err(|source| csv_error(path, source))?
-                .iter().any(|name| name == "dataset_entry_id")
+            if !reader
+                .headers()
+                .map_err(|source| csv_error(path, source))?
+                .iter()
+                .any(|name| name == "dataset_entry_id")
             {
                 return Err(input_error(path, "missing dataset_entry_id header"));
             }
             let mut count = 0u32;
             for record in reader.records() {
                 record.map_err(|source| csv_error(path, source))?;
-                count = count.checked_add(1).ok_or_else(|| input_error(path, "too many source records"))?;
+                count = count
+                    .checked_add(1)
+                    .ok_or_else(|| input_error(path, "too many source records"))?;
             }
             Ok(count)
         }
@@ -105,8 +139,11 @@ pub(crate) fn count_records(kind: SourceKind, path: &Path, bytes: &[u8]) -> Resu
                 (&mut deserializer).deserialize_map(ObjectCount)
             } else {
                 (&mut deserializer).deserialize_seq(ArrayCount)
-            }.map_err(|source| json_error(path, source))?;
-            deserializer.end().map_err(|source| json_error(path, source))?;
+            }
+            .map_err(|source| json_error(path, source))?;
+            deserializer
+                .end()
+                .map_err(|source| json_error(path, source))?;
             Ok(count)
         }
     }
@@ -161,14 +198,18 @@ fn verify_grammar(root: &Path, dictionary: &Dictionary) -> Result<()> {
     let path = root.join("grammar/patterns.csv");
     let bytes = read_source_bytes(&path)?;
     let mut reader = csv::Reader::from_reader(bytes.as_slice());
-    let headers = reader.headers().map_err(|source| csv_error(&path, source))?;
+    let headers = reader
+        .headers()
+        .map_err(|source| csv_error(&path, source))?;
     if headers.get(0) != Some("id") {
         return Err(input_error(&path, "missing leading grammar id header"));
     }
     let mut ids = Vec::new();
     for result in reader.records() {
         let row = result.map_err(|source| csv_error(&path, source))?;
-        let id = row.get(0).and_then(|value| value.parse::<u32>().ok())
+        let id = row
+            .get(0)
+            .and_then(|value| value.parse::<u32>().ok())
             .ok_or_else(|| input_error(&path, "invalid grammar id"))?;
         ids.push(GrammarPatternId::new(id));
     }
@@ -188,7 +229,11 @@ pub(crate) fn verify_sources(root: &Path, dictionary: &Dictionary) -> Result<()>
         let bytes = read_source_bytes(&path)?;
         let actual = count_records(snapshot.kind, &path, &bytes)?;
         if actual != snapshot.record_count {
-            return Err(CompilerError::RecordCount { path, expected: snapshot.record_count, actual });
+            return Err(CompilerError::RecordCount {
+                path,
+                expected: snapshot.record_count,
+                actual,
+            });
         }
     }
     Ok(())

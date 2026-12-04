@@ -87,4 +87,3 @@ impl RecognitionDistribution {
         Ok(result)
     }
 }
-

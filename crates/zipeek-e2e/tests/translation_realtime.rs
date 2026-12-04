@@ -32,10 +32,16 @@ async fn select_answer(
 }
 
 async fn assert_no_score(context: &ScenarioContext) -> HarnessResult<()> {
-    let unscored = context.driver.execute(
-        include_str!("../fixtures/browser_probes/translation/translation_realtime_unscored_01.js"),
-        vec![],
-    ).await?.convert::<bool>()?;
+    let unscored = context
+        .driver
+        .execute(
+            include_str!(
+                "../fixtures/browser_probes/translation/translation_realtime_unscored_01.js"
+            ),
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
     e2e_ensure!(
         unscored,
         "Abandoned or invalid translation must not record a score"

@@ -90,4 +90,3 @@ impl Reducible for ExplorerState {
         Rc::new(state)
     }
 }
-

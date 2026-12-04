@@ -4,7 +4,7 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::platform::database::hooks::use_word_query_service;
+use crate::dictionary::use_word_query_service;
 use crate::speech::record::readings;
 use crate::speech::record::readings::ReadingGlyph;
 use crate::speech::record::state::RecordState;

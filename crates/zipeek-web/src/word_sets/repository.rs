@@ -6,11 +6,11 @@ use zipeek_db::word_sets::{ReplaceWordSets, validate};
 use zipeek_services::database::DatabaseService;
 
 use crate::settings::PreferencesService;
-use zipeek_db::wasm::{BrowserLockError, BrowserLockService};
 use crate::shared::notifications::AppNotifications;
 use crate::word_sets::model as word_sets;
 use crate::word_sets::model::UserWordSet;
 use crate::word_sets::model::WordSetId;
+use zipeek_db::wasm::{BrowserLockError, BrowserLockService};
 
 const TRANSFER_KEY: &str = "zipeek.word_sets_transfer_pending.v1";
 pub const REVISION_KEY: &str = "zipeek.word_sets_revision.v1";
@@ -36,13 +36,26 @@ pub struct WordSetRepository {
 }
 
 impl WordSetRepository {
-    pub fn new(storage: Storage, document: Document, database: DatabaseService, preferences: PreferencesService, notifications: AppNotifications) -> Self {
-        Self { storage, document, database, preferences, notifications }
+    pub fn new(
+        storage: Storage,
+        document: Document,
+        database: DatabaseService,
+        preferences: PreferencesService,
+        notifications: AppNotifications,
+    ) -> Self {
+        Self {
+            storage,
+            document,
+            database,
+            preferences,
+            notifications,
+        }
     }
 
     pub async fn read(&self) -> Result<Vec<UserWordSet>, String> {
         let store = self.clone();
-        self.locked(move || async move { store.reconcile().await }).await
+        self.locked(move || async move { store.reconcile().await })
+            .await
     }
 
     pub async fn find(&self, id: &WordSetId) -> Result<UserWordSet, WordSetError> {
@@ -58,48 +71,70 @@ impl WordSetRepository {
         let store = self.clone();
         self.locked(move || async move {
             store.reconcile().await?;
-            store.database.export_learning_database().await.map_err(|error| error.to_string())
-        }).await
+            store
+                .database
+                .export_learning_database()
+                .await
+                .map_err(|error| error.to_string())
+        })
+        .await
     }
 
-    pub async fn write(&self, expected: Vec<UserWordSet>, replacement: Vec<UserWordSet>) -> Result<(), String> {
+    pub async fn write(
+        &self,
+        expected: Vec<UserWordSet>,
+        replacement: Vec<UserWordSet>,
+    ) -> Result<(), String> {
         validate(&replacement)?;
         let store = self.clone();
         self.locked(move || async move {
             let current = store.reconcile().await?;
-            if current != expected { return Err("Word Sets changed; reload before retrying".into()); }
+            if current != expected {
+                return Err("Word Sets changed; reload before retrying".into());
+            }
             if store.preferences.recording_enabled()? {
-                store.replace_database(Some(current), Some(replacement)).await?;
+                store
+                    .replace_database(Some(current), Some(replacement))
+                    .await?;
             } else {
                 store.write_local(&replacement)?;
             }
             store.publish_revision();
             Ok(())
-        }).await
+        })
+        .await
     }
 
     pub async fn set_learning(&self, enabled: bool) -> Result<(), String> {
         let store = self.clone();
-        let result = self.locked(move || async move {
-            let current = store.reconcile().await?;
-            let was_enabled = store.preferences.recording_enabled()?;
-            if was_enabled == enabled { return Ok(()); }
-            if enabled {
-                let database = store.read_database().await?;
-                if database.as_ref().is_some_and(|sets| sets != &current) {
-                    return Err("Conflicting database Word Sets; neither copy was replaced".into());
+        let result = self
+            .locked(move || async move {
+                let current = store.reconcile().await?;
+                let was_enabled = store.preferences.recording_enabled()?;
+                if was_enabled == enabled {
+                    return Ok(());
                 }
-                store.mark_transfer()?;
-                if database.is_none() { store.replace_database(None, Some(current.clone())).await?; }
-            } else {
-                store.mark_transfer()?;
-                store.write_local(&current)?;
-            }
-            store.preferences.set_recording_enabled(enabled)?;
-            store.reconcile().await?;
-            store.publish_revision();
-            Ok(())
-        }).await;
+                if enabled {
+                    let database = store.read_database().await?;
+                    if database.as_ref().is_some_and(|sets| sets != &current) {
+                        return Err(
+                            "Conflicting database Word Sets; neither copy was replaced".into()
+                        );
+                    }
+                    store.mark_transfer()?;
+                    if database.is_none() {
+                        store.replace_database(None, Some(current.clone())).await?;
+                    }
+                } else {
+                    store.mark_transfer()?;
+                    store.write_local(&current)?;
+                }
+                store.preferences.set_recording_enabled(enabled)?;
+                store.reconcile().await?;
+                store.publish_revision();
+                Ok(())
+            })
+            .await;
         self.notifications.recording.publish();
         self.notifications.word_sets.publish();
         result
@@ -123,8 +158,7 @@ impl WordSetRepository {
         F: FnOnce() -> Fut + 'static,
         Fut: Future<Output = Result<T, String>> + 'static,
     {
-        let locks = BrowserLockService::new(&self.document)
-            .map_err(|error| error.to_string())?;
+        let locks = BrowserLockService::new(&self.document).map_err(|error| error.to_string())?;
         locks
             .exclusive(LOCK_NAME, move || async move {
                 task().await.map_err(WordSetError::Storage)
@@ -139,8 +173,14 @@ impl WordSetRepository {
     async fn reconcile(&self) -> Result<Vec<UserWordSet>, String> {
         let enabled = self.preferences.recording_enabled()?;
         let local = self.read_local()?;
-        let pending = self.storage.get_item(TRANSFER_KEY).map_err(zipeek_services::message)?.is_some();
-        if !enabled && !pending { return Ok(local.unwrap_or_default()); }
+        let pending = self
+            .storage
+            .get_item(TRANSFER_KEY)
+            .map_err(zipeek_services::message)?
+            .is_some();
+        if !enabled && !pending {
+            return Ok(local.unwrap_or_default());
+        }
         let database = self.read_database().await?;
         let sets = choose_snapshot(local.as_ref(), database.as_ref())?;
         if enabled {
@@ -148,54 +188,92 @@ impl WordSetRepository {
                 self.mark_transfer()?;
                 self.replace_database(None, Some(sets.clone())).await?;
             }
-            if local.is_some() { self.storage.remove_item(word_sets::KEY).map_err(zipeek_services::message)?; }
+            if local.is_some() {
+                self.storage
+                    .remove_item(word_sets::KEY)
+                    .map_err(zipeek_services::message)?;
+            }
         } else {
-            if local.is_none() { self.write_local(&sets)?; }
-            if database.is_some() { self.replace_database(database.clone(), None).await?; }
+            if local.is_none() {
+                self.write_local(&sets)?;
+            }
+            if database.is_some() {
+                self.replace_database(database.clone(), None).await?;
+            }
         }
         if pending || local.is_some() || database.is_none() {
-            self.storage.remove_item(TRANSFER_KEY).map_err(zipeek_services::message)?;
+            self.storage
+                .remove_item(TRANSFER_KEY)
+                .map_err(zipeek_services::message)?;
         }
         Ok(sets)
     }
 
     fn read_local(&self) -> Result<Option<Vec<UserWordSet>>, String> {
-        self.storage.get_item(word_sets::KEY).map_err(zipeek_services::message)?
-            .map(|raw| word_sets::decode(&raw)).transpose()
+        self.storage
+            .get_item(word_sets::KEY)
+            .map_err(zipeek_services::message)?
+            .map(|raw| word_sets::decode(&raw))
+            .transpose()
     }
 
     fn write_local(&self, sets: &[UserWordSet]) -> Result<(), String> {
         word_sets::write(&self.storage, sets)?;
-        if self.read_local()?.as_deref() != Some(sets) { return Err("Local Word Set read-back mismatch".into()); }
+        if self.read_local()?.as_deref() != Some(sets) {
+            return Err("Local Word Set read-back mismatch".into());
+        }
         Ok(())
     }
 
     fn mark_transfer(&self) -> Result<(), String> {
-        self.storage.set_item(TRANSFER_KEY, "pending").map_err(zipeek_services::message)
+        self.storage
+            .set_item(TRANSFER_KEY, "pending")
+            .map_err(zipeek_services::message)
     }
 
     fn publish_revision(&self) {
-        match word_sets::generate_id().and_then(|revision| self.storage.set_item(REVISION_KEY, revision.as_str()).map_err(zipeek_services::message)) {
-            Ok(()) => {},
+        match word_sets::generate_id().and_then(|revision| {
+            self.storage
+                .set_item(REVISION_KEY, revision.as_str())
+                .map_err(zipeek_services::message)
+        }) {
+            Ok(()) => {}
             Err(error) => log::warn!("Word Sets committed but change notification failed: {error}"),
         }
     }
 
     async fn read_database(&self) -> Result<Option<Vec<UserWordSet>>, String> {
-        self.database.read_word_sets().await.map_err(|error| error.to_string())
+        self.database
+            .read_word_sets()
+            .await
+            .map_err(|error| error.to_string())
     }
 
-    async fn replace_database(&self, expected: Option<Vec<UserWordSet>>, replacement: Option<Vec<UserWordSet>>) -> Result<(), String> {
-        let change = ReplaceWordSets { expected, replacement };
-        self.database.replace_word_sets(change).await.map_err(|error| error.to_string())
+    async fn replace_database(
+        &self,
+        expected: Option<Vec<UserWordSet>>,
+        replacement: Option<Vec<UserWordSet>>,
+    ) -> Result<(), String> {
+        let change = ReplaceWordSets {
+            expected,
+            replacement,
+        };
+        self.database
+            .replace_word_sets(change)
+            .await
+            .map_err(|error| error.to_string())
     }
 }
 
-fn choose_snapshot(local: Option<&Vec<UserWordSet>>, database: Option<&Vec<UserWordSet>>) -> Result<Vec<UserWordSet>, String> {
+fn choose_snapshot(
+    local: Option<&Vec<UserWordSet>>,
+    database: Option<&Vec<UserWordSet>>,
+) -> Result<Vec<UserWordSet>, String> {
     match (local, database) {
-        (Some(local), Some(database)) if local != database => Err("Conflicting Word Set copies; both were preserved".into()),
+        (Some(local), Some(database)) if local != database => {
+            Err("Conflicting Word Set copies; both were preserved".into())
+        }
         (Some(sets), _) | (_, Some(sets)) => Ok(sets.clone()),
         (None, None) => Ok(Vec::new()),
     }
 }
-

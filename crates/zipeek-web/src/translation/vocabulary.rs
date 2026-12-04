@@ -1,7 +1,8 @@
+use crate::practice::PracticeRepository;
 use zipeek_ai_protocol::{SentenceVocabulary, starter_set};
 use zipeek_core::{HskLevel, HskSystem};
 
-use crate::platform::database::queries::WordQueryService;
+use crate::dictionary::WordQueryService;
 use crate::practice::decode_vocabulary_filter;
 use crate::word_sets::{WordSetId, WordSetRepository};
 use zipeek_exercises::practice_draft::DictionaryFilters;
@@ -42,6 +43,7 @@ fn parse_source(value: &str) -> Result<VocabularySource, String> {
 pub async fn load(
     source: &str,
     word_queries: &WordQueryService,
+    practice: &PracticeRepository,
     storage: &WordSetRepository,
 ) -> Result<SentenceVocabulary, String> {
     match parse_source(source)? {
@@ -64,8 +66,8 @@ pub async fn load(
             )
         }
         VocabularySource::Filters(filters) => {
-            let words = word_queries
-                .practice_for_filters(&filters, 128)
+            let words = practice
+                .practice_words_for_filters(&filters, 128)
                 .await
                 .map_err(|error| error.to_string())?;
             SentenceVocabulary::new(
@@ -85,4 +87,3 @@ pub async fn load(
         }
     }
 }
-

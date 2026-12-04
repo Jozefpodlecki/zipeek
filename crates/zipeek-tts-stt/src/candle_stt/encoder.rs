@@ -162,9 +162,9 @@ mod tests {
     use super::super::stem::projected_token_count;
     use super::super::tensor::pcm_to_qwen_audio_input;
     use super::super::weights::probe_qwen_asr_checkpoint;
+    use super::*;
     use std::env::var_os;
     use std::path::PathBuf;
-    use super::*;
 
     #[test]
     fn transposed_acoustic_attention_operands_support_batched_matmul() {
@@ -241,8 +241,7 @@ mod tests {
         }
         .unwrap();
         let model = QwenAsrAudioEncoder::load(vb).unwrap();
-        let input =
-            pcm_to_qwen_audio_input(&vec![0.0; 16_000 / 2], &device).unwrap();
+        let input = pcm_to_qwen_audio_input(&vec![0.0; 16_000 / 2], &device).unwrap();
         let result = model.forward(&input).unwrap();
         assert_eq!(
             result.dims(),

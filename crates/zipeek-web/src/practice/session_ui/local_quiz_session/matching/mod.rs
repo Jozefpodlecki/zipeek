@@ -5,7 +5,6 @@ use self::board::MatchingBoard;
 use super::{audio::AudioPreparation, state::QuizInteractionState};
 use gloo::timers::callback::Interval;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
 use zipeek_browser::local_speech;
 use zipeek_exercises::local_quiz::QuizRound;
 

@@ -50,6 +50,7 @@ workspace = true
 optional = true
 features = [
     "Window",
+    "EventTarget",
     "Document",
     "Node",
     "Url",
@@ -68,5 +69,12 @@ features = [
     "FileSystemDirectoryHandle",
     "FileSystemFileHandle",
     "FileSystemHandle",
+    "FileSystemHandleKind",
+    "FileSystemGetFileOptions",
+    "FileSystemRemoveOptions",
+    "FileSystemWritableFileStream",
+    "WritableStream",
+    "StorageEstimate",
+    "DomException",
     "File",
 ]

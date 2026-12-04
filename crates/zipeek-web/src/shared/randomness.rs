@@ -21,4 +21,3 @@ pub fn random_index(limit: usize) -> Result<usize, String> {
 pub fn random_bool() -> Result<bool, String> {
     Ok(random_seed()? & 1 != 0)
 }
-

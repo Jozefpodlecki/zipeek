@@ -1,5 +1,5 @@
-﻿pub use zipeek_pedagogy::learning::games::{Game, GAMES};
 use super::error::ScenarioConfigError;
+pub use zipeek_pedagogy::learning::games::{GAMES, Game};
 
 pub const EXERCISES: [Exercise; 19] = [
     Exercise::Matching,
@@ -128,7 +128,6 @@ impl Exercise {
     }
 }
 
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PracticeDomain {
     Vocabulary,
@@ -210,9 +209,7 @@ impl ActivityPolicy for RadicalPolicy {
     fn supports(exercise: Exercise) -> bool {
         matches!(
             exercise,
-            Exercise::Matching
-                | Exercise::MultipleChoice
-                | Exercise::CharacterHunt
+            Exercise::Matching | Exercise::MultipleChoice | Exercise::CharacterHunt
         )
     }
 
@@ -285,9 +282,10 @@ impl ActivityDistribution {
     }
 
     pub fn supports<P: ActivityPolicy>(&self) -> bool {
-        EXERCISES.iter().zip(self.exercises.iter()).any(|(exercise, weight)| {
-            *weight > 0 && P::supports(*exercise)
-        })
+        EXERCISES
+            .iter()
+            .zip(self.exercises.iter())
+            .any(|(exercise, weight)| *weight > 0 && P::supports(*exercise))
     }
 
     pub fn choose_for<P: ActivityPolicy>(&self, next: u64) -> Option<Exercise> {
@@ -353,8 +351,17 @@ mod tests {
     fn all_exercise_ids_are_distinct_and_registered() {
         let ids: BTreeSet<_> = EXERCISES.iter().map(|exercise| exercise.slug()).collect();
         assert_eq!(ids.len(), EXERCISES.len());
-        assert!(EXERCISES.iter().filter(|exercise| exercise.can_credit_recognition()).all(|exercise| matches!(exercise, Exercise::Matching | Exercise::MultipleChoice)));
-        assert!(EXERCISES.iter().all(|exercise| Exercise::from_slug(exercise.slug()) == Some(*exercise)));
+        assert!(
+            EXERCISES
+                .iter()
+                .filter(|exercise| exercise.can_credit_recognition())
+                .all(|exercise| matches!(exercise, Exercise::Matching | Exercise::MultipleChoice))
+        );
+        assert!(
+            EXERCISES
+                .iter()
+                .all(|exercise| Exercise::from_slug(exercise.slug()) == Some(*exercise))
+        );
         assert!(Exercise::from_slug("unknown").is_none());
     }
 
@@ -377,7 +384,14 @@ mod tests {
         for draw in 0..10 {
             let selected = distribution.choose_recognition(draw);
             assert!(selected.can_credit_recognition());
-            assert_eq!(selected, if draw < 3 { Exercise::Matching } else { Exercise::MultipleChoice });
+            assert_eq!(
+                selected,
+                if draw < 3 {
+                    Exercise::Matching
+                } else {
+                    Exercise::MultipleChoice
+                }
+            );
         }
     }
 
@@ -391,7 +405,10 @@ mod tests {
         distribution.games[7] = 10;
         for draw in 0..100 {
             assert_eq!(distribution.choose_exercise(draw), Exercise::Type);
-            assert_eq!(distribution.choose_game(draw), Some(Game::ListeningNavigator));
+            assert_eq!(
+                distribution.choose_game(draw),
+                Some(Game::ListeningNavigator)
+            );
         }
     }
     #[test]
@@ -408,10 +425,22 @@ mod tests {
     fn weighted_subject_selection_respects_enabled_weights() {
         let mut distribution = ActivityDistribution::default();
         distribution.exercises.fill(0);
-        distribution.exercises[EXERCISES.iter().position(|exercise| *exercise == Exercise::FillBlank).unwrap()] = 7;
-        distribution.exercises[EXERCISES.iter().position(|exercise| *exercise == Exercise::WriteHanzi).unwrap()] = 9;
-        assert_eq!(distribution.choose_for::<GrammarPolicy>(0), Some(Exercise::FillBlank));
-        assert_eq!(distribution.choose_for::<HanziPolicy>(0), Some(Exercise::WriteHanzi));
+        distribution.exercises[EXERCISES
+            .iter()
+            .position(|exercise| *exercise == Exercise::FillBlank)
+            .unwrap()] = 7;
+        distribution.exercises[EXERCISES
+            .iter()
+            .position(|exercise| *exercise == Exercise::WriteHanzi)
+            .unwrap()] = 9;
+        assert_eq!(
+            distribution.choose_for::<GrammarPolicy>(0),
+            Some(Exercise::FillBlank)
+        );
+        assert_eq!(
+            distribution.choose_for::<HanziPolicy>(0),
+            Some(Exercise::WriteHanzi)
+        );
         assert_eq!(distribution.choose_for::<RadicalPolicy>(0), None);
     }
 
@@ -421,7 +450,4 @@ mod tests {
         assert_eq!(GrammarPolicy::success_threshold(usize::MAX), 88);
         assert_eq!(HanziPolicy::success_threshold(usize::MAX), 90);
     }
-
 }
-
-

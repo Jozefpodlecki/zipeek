@@ -27,7 +27,10 @@ pub struct CoverageAudit {
 impl CoverageAudit {
     pub fn is_complete(&self) -> bool {
         self.pending_entries == 0
-            && self.sources.iter().all(|source| source.pending == 0 && source.remaining == 0)
+            && self
+                .sources
+                .iter()
+                .all(|source| source.pending == 0 && source.remaining == 0)
     }
 
     pub fn is_publishable(&self) -> bool {
@@ -39,10 +42,17 @@ impl CoverageAudit {
 }
 
 fn entry_sources(entry: &LexicalEntry) -> impl Iterator<Item = &SourceReference> {
-    entry.sources.iter()
+    entry
+        .sources
+        .iter()
         .chain(entry.forms.iter().flat_map(|form| form.sources.iter()))
         .chain(entry.senses.iter().flat_map(|sense| {
-            sense.sources.iter().chain(sense.examples.iter().flat_map(|example| example.sources.iter()))
+            sense.sources.iter().chain(
+                sense
+                    .examples
+                    .iter()
+                    .flat_map(|example| example.sources.iter()),
+            )
         }))
 }
 
@@ -52,9 +62,14 @@ fn check_record(
     sources: &HashMap<SourceSnapshotId, SourceCoverage>,
     key: SourceKey,
 ) -> Result<(), ValidationError> {
-    let snapshot = sources.get(&key.0).ok_or(ValidationError::UnknownSource(key.0))?;
+    let snapshot = sources
+        .get(&key.0)
+        .ok_or(ValidationError::UnknownSource(key.0))?;
     if key.1.get() > snapshot.record_count {
-        return Err(ValidationError::InvalidSourceRecord { snapshot: key.0, record: key.1 });
+        return Err(ValidationError::InvalidSourceRecord {
+            snapshot: key.0,
+            record: key.1,
+        });
     }
     Ok(())
 }
@@ -62,17 +77,23 @@ fn check_record(
 pub fn audit_coverage(dictionary: &Dictionary) -> Result<CoverageAudit, ValidationError> {
     let mut sources = HashMap::new();
     for snapshot in &dictionary.source_snapshots {
-        if sources.insert(snapshot.id, SourceCoverage {
-            snapshot_id: snapshot.id,
-            record_count: snapshot.record_count,
-            reviewed: 0,
-            pending: 0,
-            omitted: 0,
-            remaining: snapshot.record_count,
-            first_unaccounted_record_id: None,
-            first_pending_record_id: None,
-            license_status: snapshot.license_status,
-        }).is_some() {
+        if sources
+            .insert(
+                snapshot.id,
+                SourceCoverage {
+                    snapshot_id: snapshot.id,
+                    record_count: snapshot.record_count,
+                    reviewed: 0,
+                    pending: 0,
+                    omitted: 0,
+                    remaining: snapshot.record_count,
+                    first_unaccounted_record_id: None,
+                    first_pending_record_id: None,
+                    license_status: snapshot.license_status,
+                },
+            )
+            .is_some()
+        {
             return Err(ValidationError::DuplicateId("source", snapshot.id.get()));
         }
     }
@@ -87,7 +108,10 @@ pub fn audit_coverage(dictionary: &Dictionary) -> Result<CoverageAudit, Validati
         for reference in entry_sources(entry) {
             let key = (reference.snapshot_id, reference.record_id);
             check_record(&sources, key)?;
-            referenced.entry(key).and_modify(|value| *value &= reviewed).or_insert(reviewed);
+            referenced
+                .entry(key)
+                .and_modify(|value| *value &= reviewed)
+                .or_insert(reviewed);
         }
     }
 
@@ -99,22 +123,36 @@ pub fn audit_coverage(dictionary: &Dictionary) -> Result<CoverageAudit, Validati
             return Err(ValidationError::MissingText("omission.reason"));
         }
         if !omitted.insert(key) {
-            return Err(ValidationError::DuplicateOmission { snapshot: key.0, record: key.1 });
+            return Err(ValidationError::DuplicateOmission {
+                snapshot: key.0,
+                record: key.1,
+            });
         }
         if referenced.contains_key(&key) {
-            return Err(ValidationError::OmittedSourceReferenced { snapshot: key.0, record: key.1 });
+            return Err(ValidationError::OmittedSourceReferenced {
+                snapshot: key.0,
+                record: key.1,
+            });
         }
-        let source = sources.get_mut(&key.0).ok_or(ValidationError::UnknownSource(key.0))?;
+        let source = sources
+            .get_mut(&key.0)
+            .ok_or(ValidationError::UnknownSource(key.0))?;
         source.omitted += 1;
         source.remaining -= 1;
     }
     for (&(snapshot, record), &reviewed) in &referenced {
-        let source = sources.get_mut(&snapshot).ok_or(ValidationError::UnknownSource(snapshot))?;
+        let source = sources
+            .get_mut(&snapshot)
+            .ok_or(ValidationError::UnknownSource(snapshot))?;
         if reviewed {
             source.reviewed += 1;
         } else {
             source.pending += 1;
-            source.first_pending_record_id = Some(source.first_pending_record_id.map_or(record, |current| current.min(record)));
+            source.first_pending_record_id = Some(
+                source
+                    .first_pending_record_id
+                    .map_or(record, |current| current.min(record)),
+            );
         }
         source.remaining -= 1;
     }
@@ -127,5 +165,8 @@ pub fn audit_coverage(dictionary: &Dictionary) -> Result<CoverageAudit, Validati
     }
     let mut sources: Vec<_> = sources.into_values().collect();
     sources.sort_unstable_by_key(|source| source.snapshot_id);
-    Ok(CoverageAudit { sources, pending_entries })
+    Ok(CoverageAudit {
+        sources,
+        pending_entries,
+    })
 }

@@ -1,7 +1,10 @@
-use super::widgets::{ButtonMarker, ConfigButton, ConfigLayout, ConfigNumberPicker, ConfigOptionGroup, ConfigPanel, ConfigSection, PanelMarker};
+use super::widgets::{
+    ButtonMarker, ConfigButton, ConfigLayout, ConfigNumberPicker, ConfigOptionGroup, ConfigPanel,
+    ConfigSection, PanelMarker,
+};
+use crate::practice::state::setup_flow::PracticeSetupAction;
 use yew::prelude::*;
 use zipeek_exercises::image_questions::ImageVocabularyOptions;
-use crate::practice::state::setup_flow::PracticeSetupAction;
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
@@ -11,7 +14,9 @@ pub struct Props {
 
 #[function_component(ImageSettings)]
 pub fn image_settings(props: &Props) -> Html {
-    let on_change = props.on_action.reform(PracticeSetupAction::SetImageCorrectCount);
+    let on_change = props
+        .on_action
+        .reform(PracticeSetupAction::SetImageCorrectCount);
     html! {
         <ConfigPanel marker={PanelMarker::Image}>
             <ConfigSection label="Answer grid">

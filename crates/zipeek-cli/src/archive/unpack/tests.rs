@@ -1,4 +1,3 @@
-use tokio::fs as async_fs;
 use std::{
     env::temp_dir,
     fs::{create_dir_all, read_to_string, remove_dir_all, write},
@@ -6,11 +5,12 @@ use std::{
     process::id,
     time::{SystemTime, UNIX_EPOCH},
 };
+use tokio::fs as async_fs;
 
 use crate::archive::pack as pack_archive;
 
 use super::{
-    extract::{extract_with_limits, ArchiveLimits},
+    extract::{ArchiveLimits, extract_with_limits},
     install::{protected_generated_asset, rollback},
     *,
 };
@@ -27,29 +27,46 @@ async fn archive_limits_reject_excessive_entry_size_count_and_total() -> Result<
     crate::archive::test_support::create_zip(
         &archive,
         &[("first.txt", &[b'x'; 16]), ("second.txt", &[b'x'; 16])],
-    ).await?;
+    )
+    .await?;
     let stage = parent.join("stage");
     let defaults = ArchiveLimits {
         entries: 2,
         entry_bytes: 16,
         total_bytes: 32,
     };
-    assert!(extract_with_limits(&archive, &stage, defaults).await.is_ok());
+    assert!(
+        extract_with_limits(&archive, &stage, defaults)
+            .await
+            .is_ok()
+    );
     let too_many = ArchiveLimits {
         entries: 1,
         ..defaults
     };
-    assert!(extract_with_limits(&archive, &stage, too_many).await.is_err());
+    assert!(
+        extract_with_limits(&archive, &stage, too_many)
+            .await
+            .is_err()
+    );
     let too_large = ArchiveLimits {
         entry_bytes: 15,
         ..defaults
     };
-    assert!(extract_with_limits(&archive, &stage, too_large).await.is_err());
+    assert!(
+        extract_with_limits(&archive, &stage, too_large)
+            .await
+            .is_err()
+    );
     let too_much = ArchiveLimits {
         total_bytes: 31,
         ..defaults
     };
-    assert!(extract_with_limits(&archive, &stage, too_much).await.is_err());
+    assert!(
+        extract_with_limits(&archive, &stage, too_much)
+            .await
+            .is_err()
+    );
     remove_dir_all(&parent)?;
     Ok(())
 }
@@ -65,8 +82,12 @@ async fn archive_rejects_case_colliding_source_files() -> Result<()> {
     let archive = parent.join("source.zip");
     crate::archive::test_support::create_zip(
         &archive,
-        &[("docs/Readme.md", b"fixture"), ("docs/README.md", b"fixture")],
-    ).await?;
+        &[
+            ("docs/Readme.md", b"fixture"),
+            ("docs/README.md", b"fixture"),
+        ],
+    )
+    .await?;
     let result = extract(&archive, &parent.join("stage")).await;
     assert!(result.is_err());
     remove_dir_all(parent)?;
@@ -272,7 +293,11 @@ async fn restoring_source_preserves_regenerated_web_assets() -> Result<()> {
         let path = format!("crates/zipeek-web/{file}");
         assert_eq!(
             async_fs::read_to_string(root.join(path)).await?,
-            if file == "index.html" { "archived" } else { "locally-generated" }
+            if file == "index.html" {
+                "archived"
+            } else {
+                "locally-generated"
+            }
         );
     }
     assert_eq!(
@@ -324,10 +349,14 @@ async fn legacy_archive_hanzi_strokes_are_not_extracted() -> Result<()> {
     crate::archive::test_support::create_zip(
         &archive,
         &[
-            ("crates/zipeek-web/static/hanzi-strokes/characters.json", b"archived"),
+            (
+                "crates/zipeek-web/static/hanzi-strokes/characters.json",
+                b"archived",
+            ),
             ("README.md", b"retained"),
         ],
-    ).await?;
+    )
+    .await?;
     let stage = parent.join("stage");
     extract(&archive, &stage).await?;
     assert!(
@@ -335,10 +364,7 @@ async fn legacy_archive_hanzi_strokes_are_not_extracted() -> Result<()> {
             .join("crates/zipeek-web/static/hanzi-strokes")
             .exists()
     );
-    assert_eq!(
-        read_to_string(stage.join("README.md"))?,
-        "retained"
-    );
+    assert_eq!(read_to_string(stage.join("README.md"))?, "retained");
     remove_dir_all(parent)?;
     Ok(())
 }

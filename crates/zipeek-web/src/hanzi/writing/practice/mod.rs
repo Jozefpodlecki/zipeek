@@ -13,4 +13,4 @@ mod training_status;
 mod view_state;
 mod workspace;
 
-pub use workspace::{HanziWriting, HanziWritingProps};
+pub use workspace::*;

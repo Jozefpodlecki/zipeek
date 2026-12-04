@@ -1,6 +1,3 @@
-use crate::platform::database::hooks::use_word_query_service;
-use crate::platform::browser::use_browser_window;
-use crate::settings::use_preferences_service;
 use super::canvas_input::{canvas_pointer_handlers, use_writing_canvas};
 use super::commands::use_writing_commands;
 use super::lifecycle::use_resize_epoch;
@@ -8,12 +5,15 @@ use super::lifecycle::use_writing_assistance;
 use super::standalone::standalone_header;
 use super::standalone::target_summary;
 use super::stroke_loading::load;
+use crate::hanzi::use_hanzi_repository;
+use crate::platform::browser::use_browser_window;
+use crate::settings::use_preferences_service;
 
 use wasm_bindgen_futures::spawn_local;
 
-use crate::hanzi::stroke_reference::HanziStrokeReference;
 use crate::appearance::use_appearance;
 use crate::appearance::use_theme;
+use crate::hanzi::stroke_reference::HanziStrokeReference;
 use crate::practice::StrokeAssistance;
 use crate::practice::WriteHanziOptions;
 use crate::practice::WritingGuidance;
@@ -45,7 +45,7 @@ pub struct HanziWritingProps {
 
 #[function_component(HanziWriting)]
 pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
-    let queries = use_word_query_service();
+    let queries = use_hanzi_repository();
     let cap_preferences = use_preferences_service();
     let cap_window = use_browser_window();
     let appearance = use_appearance();

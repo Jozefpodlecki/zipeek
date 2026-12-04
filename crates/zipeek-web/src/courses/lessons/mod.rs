@@ -34,7 +34,7 @@ mod course_data;
 pub use curriculum::authored_grammar_title_for_slug;
 pub use grammar_expansion_lesson::GrammarExpandedLessonPage;
 pub use grammar_lesson::AuthoredGrammarLessonPage;
-pub use lesson::{CourseLessonPage, CourseLessonProps};
+pub use lesson::*;
 pub use listing::CoursesPage;
 pub use pinyin::PinyinCoursePage;
 pub use vocabulary::VocabularyCoursePage;

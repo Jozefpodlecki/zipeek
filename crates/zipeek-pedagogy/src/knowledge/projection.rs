@@ -1,5 +1,5 @@
-use std::collections::BTreeSet;
 use super::{KnowledgeEntityId, KnowledgeState, ScoringPolicy};
+use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DimensionScore {

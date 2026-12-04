@@ -1,6 +1,6 @@
-use std::error::Error as StdError;
 use crate::recognition_state::allowed_image;
 use crate::recognition_state::canvas_point;
+use std::error::Error as StdError;
 
 use js_sys::Reflect;
 
@@ -8,14 +8,14 @@ use std::{cell::RefCell, fmt, rc::Rc};
 
 use crate::recognition_state::CanvasPoint;
 
-use js_sys::Array;
 use crate::document::BrowserDocument;
+use js_sys::Array;
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{
     CanvasRenderingContext2d, ClipboardEvent, Document, Event, EventTarget, File,
-    HtmlCanvasElement, HtmlImageElement, HtmlInputElement, PointerEvent, Url, Window,
-    MutationObserver, MutationObserverInit, MediaQueryList,
+    HtmlCanvasElement, HtmlImageElement, HtmlInputElement, MediaQueryList, MutationObserver,
+    MutationObserverInit, PointerEvent, Url, Window,
 };
 
 #[derive(Debug)]
@@ -52,7 +52,9 @@ impl fmt::Display for RecognitionWorkspaceError {
             Self::ThemeUnavailable => write!(formatter, "Canvas theme is unavailable"),
             Self::DocumentRootUnavailable => write!(formatter, "Document root is unavailable"),
             Self::EmptyInput => write!(formatter, "Add a drawing or image first"),
-            Self::DrawingRequired => write!(formatter, "Draw a character to use offline recognition"),
+            Self::DrawingRequired => {
+                write!(formatter, "Draw a character to use offline recognition")
+            }
             Self::UnsupportedImage => write!(
                 formatter,
                 "Use a nonempty PNG, JPEG or WebP image smaller than 5 MB"
@@ -254,9 +256,7 @@ async fn install_image(
     file: File,
 ) -> Result<(), RecognitionWorkspaceError> {
     let kind = file.type_();
-    if !file.size().is_finite()
-        || !allowed_image(&kind, file.size() as u64)
-    {
+    if !file.size().is_finite() || !allowed_image(&kind, file.size() as u64) {
         return Err(RecognitionWorkspaceError::UnsupportedImage);
     }
     {
@@ -464,9 +464,8 @@ impl RecognitionWorkspace {
             }
         });
         let observer_repaint = repaint_theme.clone();
-        let theme_callback = Closure::<dyn FnMut(Array, MutationObserver)>::new(
-            move |_, _| observer_repaint(),
-        );
+        let theme_callback =
+            Closure::<dyn FnMut(Array, MutationObserver)>::new(move |_, _| observer_repaint());
         let theme_observer = MutationObserver::new(theme_callback.as_ref().unchecked_ref())
             .map_err(|error| RecognitionWorkspaceError::browser("Create theme observer", error))?;
         let options = MutationObserverInit::new();
@@ -486,10 +485,14 @@ impl RecognitionWorkspace {
             .map_err(|error| RecognitionWorkspaceError::browser("Observe color scheme", error))?;
         if let Some(scheme) = &color_scheme {
             if let Err(error) = scheme.add_event_listener_with_callback(
-                "change", scheme_callback.as_ref().unchecked_ref(),
+                "change",
+                scheme_callback.as_ref().unchecked_ref(),
             ) {
                 theme_observer.disconnect();
-                return Err(RecognitionWorkspaceError::browser("Observe color scheme", error));
+                return Err(RecognitionWorkspaceError::browser(
+                    "Observe color scheme",
+                    error,
+                ));
             }
         }
         Ok(Self {
@@ -507,7 +510,11 @@ impl RecognitionWorkspace {
         if state.image.is_some() || state.strokes.is_empty() || state.pointer.is_some() {
             return Err(RecognitionWorkspaceError::DrawingRequired);
         }
-        Ok(state.strokes.iter().map(|stroke| stroke.iter().map(|point| [point.x, point.y]).collect()).collect())
+        Ok(state
+            .strokes
+            .iter()
+            .map(|stroke| stroke.iter().map(|point| [point.x, point.y]).collect())
+            .collect())
     }
 
     pub fn capture(&self) -> Result<String, RecognitionWorkspaceError> {
@@ -558,7 +565,8 @@ impl Drop for RecognitionWorkspace {
         self.theme_observer.disconnect();
         if let Some(scheme) = &self.color_scheme {
             let _ = scheme.remove_event_listener_with_callback(
-                "change", self.scheme_callback.as_ref().unchecked_ref(),
+                "change",
+                self.scheme_callback.as_ref().unchecked_ref(),
             );
         }
         self.listeners.clear();

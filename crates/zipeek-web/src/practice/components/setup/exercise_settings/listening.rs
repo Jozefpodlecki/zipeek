@@ -1,8 +1,11 @@
-use super::widgets::{ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSection, ConfigSwitch, PanelMarker, RadioMarker};
-use yew::prelude::*;
+use super::widgets::{
+    ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSection, ConfigSwitch,
+    PanelMarker, RadioMarker,
+};
 use crate::practice::options::ListeningChoiceOptions;
 use crate::practice::options::ListeningHintVisibility;
 use crate::practice::state::setup_flow::PracticeSetupAction;
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct ListeningSettingsProps {
@@ -12,9 +15,15 @@ pub struct ListeningSettingsProps {
 
 #[function_component(ListeningSettings)]
 pub fn listening_settings(props: &ListeningSettingsProps) -> Html {
-    let on_pinyin = props.on_action.reform(PracticeSetupAction::SetListeningPinyin);
-    let on_meaning = props.on_action.reform(PracticeSetupAction::SetListeningMeaning);
-    let on_autoplay = props.on_action.reform(PracticeSetupAction::SetListeningAutoplay);
+    let on_pinyin = props
+        .on_action
+        .reform(PracticeSetupAction::SetListeningPinyin);
+    let on_meaning = props
+        .on_action
+        .reform(PracticeSetupAction::SetListeningMeaning);
+    let on_autoplay = props
+        .on_action
+        .reform(PracticeSetupAction::SetListeningAutoplay);
     html! {
         <ConfigPanel marker={PanelMarker::Listening}>
             <p class="text-sm text-muted">{"Choose when to reveal learning aids. Hints apply to every answer choice."}</p>

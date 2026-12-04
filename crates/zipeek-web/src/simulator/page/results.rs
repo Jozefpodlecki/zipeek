@@ -7,11 +7,11 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
-use crate::simulator::task::SimulatorTaskState;
-use crate::simulator::task::TaskPhase;
 use crate::simulator::engine::Scenario;
 use crate::simulator::engine::ScenarioConfiguration;
 use crate::simulator::engine::SimulatedActivity;
+use crate::simulator::task::SimulatorTaskState;
+use crate::simulator::task::TaskPhase;
 
 use super::run_log::RunLog;
 

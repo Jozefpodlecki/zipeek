@@ -48,8 +48,7 @@ pub async fn open_lesson(driver: &WebDriver, slug: &str) -> HarnessResult<()> {
         .click()
         .await?;
 
-    wait_for_hash_route(driver, &format!("/courses/pinyin/{slug}"))
-        .await?;
+    wait_for_hash_route(driver, &format!("/courses/pinyin/{slug}")).await?;
     driver.query_named(LESSON, "Courses - open lesson").await?;
     Ok(())
 }

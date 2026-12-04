@@ -29,7 +29,9 @@ async fn launch(ctx: &ScenarioContext, exercise: Exercise) -> HarnessResult<usiz
     if matches!(exercise, Exercise::Transformation) {
         ctx.configure_ai_fixture("success").await?;
         let endpoint = serde_json::to_string(&ctx.ai_url).map_err(|error| error.to_string())?;
-        let configure = format!("const settings=JSON.parse(localStorage.getItem('zipeek.preferences.v1')||'{{}}');settings.ai_url={endpoint};settings.ai_model='fixture-model';localStorage.setItem('zipeek.preferences.v1',JSON.stringify(settings));");
+        let configure = format!(
+            "const settings=JSON.parse(localStorage.getItem('zipeek.preferences.v1')||'{{}}');settings.ai_url={endpoint};settings.ai_model='fixture-model';localStorage.setItem('zipeek.preferences.v1',JSON.stringify(settings));"
+        );
         driver.execute(&configure, vec![]).await?;
         driver.refresh().await?;
     }
@@ -54,8 +56,16 @@ async fn launch(ctx: &ScenarioContext, exercise: Exercise) -> HarnessResult<usiz
         .click("[data-practice-exercise-stage='configure']")
         .await?;
     if exercise.id() == "sentence-transformation" {
-        driver.query_single("[data-transformation-pattern-search]").await?.send_keys("Basic 把 sentence").await?;
-        driver.query_single("[data-grammar-pattern-id='104']").await?.click().await?;
+        driver
+            .query_single("[data-transformation-pattern-search]")
+            .await?
+            .send_keys("Basic 把 sentence")
+            .await?;
+        driver
+            .query_single("[data-grammar-pattern-id='104']")
+            .await?
+            .click()
+            .await?;
     }
     driver
         .click("[data-practice-continue]:not([disabled])")
@@ -188,14 +198,28 @@ async fn answer(driver: &WebDriver, exercise: Exercise) -> HarnessResult<()> {
                     "Correct",
                 )
                 .await?;
-            driver.click("[data-practice-continue][data-exercise-kind=\"sentence-builder\"]").await?;
+            driver
+                .click("[data-practice-continue][data-exercise-kind=\"sentence-builder\"]")
+                .await?;
         }
         Exercise::Transformation => {
-            let pattern = driver.query_single("[data-practice-sentence-transformation]").await?
-                .attr("data-transformation-pattern").await?.ok_or("Missing transformation pattern")?;
-            let count = if pattern == "把" || pattern == "Basic 把 sentence" { 5 } else { 6 };
+            let pattern = driver
+                .query_single("[data-practice-sentence-transformation]")
+                .await?
+                .attr("data-transformation-pattern")
+                .await?
+                .ok_or("Missing transformation pattern")?;
+            let count = if pattern == "把" || pattern == "Basic 把 sentence" {
+                5
+            } else {
+                6
+            };
             for id in 0..count {
-                driver.click(&format!("[data-transformation-bank-tile='{id}']:not([disabled])")).await?;
+                driver
+                    .click(&format!(
+                        "[data-transformation-bank-tile='{id}']:not([disabled])"
+                    ))
+                    .await?;
             }
             driver
                 .click("[data-sentence-transformation-check]:not([disabled])")
@@ -251,7 +275,9 @@ async fn answer(driver: &WebDriver, exercise: Exercise) -> HarnessResult<()> {
                     && review.contains("Correction accepted"),
                 "Both detection and repair must be graded independently: {review}"
             );
-            driver.click("[data-practice-continue][data-exercise-kind=\"spot-mistake\"]").await?;
+            driver
+                .click("[data-practice-continue][data-exercise-kind=\"spot-mistake\"]")
+                .await?;
         }
     }
     Ok(())

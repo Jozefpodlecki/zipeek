@@ -88,10 +88,7 @@ impl Reducible for CloudSession {
                     }
                     next.feedback_sequence = next.feedback_sequence.wrapping_add(1);
                     next.incorrect_pairs = if matches!(outcome, TapResult::Incorrect) {
-                        previous
-                            .into_iter()
-                            .chain(once((side, id)))
-                            .collect()
+                        previous.into_iter().chain(once((side, id))).collect()
                     } else {
                         Vec::new()
                     };
@@ -108,4 +105,3 @@ impl Reducible for CloudSession {
         Rc::new(next)
     }
 }
-

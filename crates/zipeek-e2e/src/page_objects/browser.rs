@@ -1,4 +1,3 @@
-use std::time::Duration;
 use crate::HarnessResult;
 use crate::harness::AppRoute;
 use crate::js_scripts::page_objects::BROWSER_ELEMENT_INSIDE_VIEWPORT_01;
@@ -11,6 +10,7 @@ use crate::js_scripts::page_objects::BROWSER_REMOVE_LOCAL_STORAGE_01;
 use crate::js_scripts::page_objects::BROWSER_SET_LOCAL_STORAGE_01;
 use crate::js_scripts::page_objects::BROWSER_SET_PREFERENCE_01;
 use crate::js_scripts::page_objects::BROWSER_WAIT_FOR_HASH_ROUTE_01;
+use std::time::Duration;
 
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
@@ -171,13 +171,22 @@ pub async fn persisted_json(
     .transpose()
 }
 
-
 pub async fn wait_for_confirmation_closed(driver: &WebDriver) -> HarnessResult<()> {
     let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
     loop {
-        let closed = driver.execute("return !document.querySelector('[role=alertdialog][aria-modal=true]');", vec![]).await?.convert::<bool>()?;
-        if closed { return Ok(()); }
-        if tokio::time::Instant::now() >= deadline { return Err("Confirmation dialog did not close".into()); }
+        let closed = driver
+            .execute(
+                "return !document.querySelector('[role=alertdialog][aria-modal=true]');",
+                vec![],
+            )
+            .await?
+            .convert::<bool>()?;
+        if closed {
+            return Ok(());
+        }
+        if tokio::time::Instant::now() >= deadline {
+            return Err("Confirmation dialog did not close".into());
+        }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
 }

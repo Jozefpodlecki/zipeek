@@ -1,11 +1,11 @@
-use std::{cell::Cell, rc::Rc};
-use wasm_bindgen_futures::spawn_local;
-use yew::prelude::*;
+use super::catalog::PINYIN_LESSON_IDS;
+use crate::courses::{CourseRepository, PinyinLesson};
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::use_database_status;
 use crate::platform::database::hooks::use_dictionary;
-use crate::platform::database::queries::PinyinLesson;
-use super::catalog::PINYIN_LESSON_IDS;
+use std::{cell::Cell, rc::Rc};
+use wasm_bindgen_futures::spawn_local;
+use yew::prelude::*;
 
 #[hook]
 pub fn use_pinyin_lessons() -> Option<Result<Rc<Vec<PinyinLesson>>, String>> {
@@ -23,7 +23,7 @@ pub fn use_pinyin_lessons() -> Option<Result<Rc<Vec<PinyinLesson>>, String>> {
                     let pending = active.clone();
                     spawn_local(async move {
                         let result = match database {
-                            Ok(database) => database.pinyin_lessons().await.map_err(|error| error.to_string()),
+                            Ok(database) => CourseRepository::new(&database).pinyin_lessons().await.map_err(|error| error.to_string()),
                             Err(error) => Err(error.to_string()),
                         }.and_then(|lessons| {
                             if lessons.iter().map(|lesson| lesson.slug.as_str()).eq(PINYIN_LESSON_IDS) {
@@ -32,11 +32,13 @@ pub fn use_pinyin_lessons() -> Option<Result<Rc<Vec<PinyinLesson>>, String>> {
                                 Err("Unexpected Pinyin lesson identities; regenerate the dictionary".into())
                             }
                         });
-                        if pending.get() { state.set(Some(result)); }
+                        if pending.get() {
+                            state.set(Some(result));
+                        }
                     });
                 }
                 DatabaseStatus::Failed(message) => state.set(Some(Err(message.clone()))),
-                DatabaseStatus::Loading => {},
+                DatabaseStatus::Loading => {}
             }
             move || active.set(false)
         });

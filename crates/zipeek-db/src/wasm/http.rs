@@ -20,7 +20,10 @@ pub enum HttpError {
         source: JsInteropError,
     },
     #[error("{operation}: HTTP {status}")]
-    Status { operation: &'static str, status: u16 },
+    Status {
+        operation: &'static str,
+        status: u16,
+    },
     #[error("{operation}: invalid HTTP response")]
     InvalidResponse { operation: &'static str },
     #[error("{operation}: invalid HTTP response buffer")]
@@ -70,25 +73,32 @@ impl HttpService {
         let deadline = AbortSignal::timeout_with_u32(request.timeout_ms);
         options.set_signal(Some(&deadline));
         let browser_request = Request::new_with_str_and_init(&request.url.href(), &options)
-            .map_err(|error| HttpError::Request(JsInteropError::new("Creating HTTP request", error)))?;
+            .map_err(|error| {
+                HttpError::Request(JsInteropError::new("Creating HTTP request", error))
+            })?;
         let response = JsFuture::from(self.window.fetch_with_request(&browser_request))
             .await
             .map_err(|error| request.failed(&deadline, error, false))?
             .dyn_into::<Response>()
-            .map_err(|_| HttpError::InvalidResponse { operation: request.operation })?;
+            .map_err(|_| HttpError::InvalidResponse {
+                operation: request.operation,
+            })?;
         if !response.ok() {
             return Err(HttpError::Status {
                 operation: request.operation,
                 status: response.status(),
             });
         }
-        let pending = response.array_buffer()
+        let pending = response
+            .array_buffer()
             .map_err(|error| request.failed(&deadline, error, true))?;
         let buffer = JsFuture::from(pending)
             .await
             .map_err(|error| request.failed(&deadline, error, true))?
             .dyn_into::<ArrayBuffer>()
-            .map_err(|_| HttpError::InvalidBuffer { operation: request.operation })?;
+            .map_err(|_| HttpError::InvalidBuffer {
+                operation: request.operation,
+            })?;
         Ok(Uint8Array::new(&buffer).to_vec())
     }
 }

@@ -1,9 +1,9 @@
 use super::require_image_backend;
 use super::validate_api_url;
 
-use gloo::timers::callback::Timeout;
 use gloo::net::http::Request;
 use gloo::net::http::Response;
+use gloo::timers::callback::Timeout;
 use zipeek_services::image::ImageService;
 
 use serde::{Deserialize, Serialize};
@@ -23,11 +23,7 @@ struct ImageGenerationRequest<'a> {
     height: u32,
 }
 
-pub async fn generate(
-    image: &ImageService,
-    api_url: &str,
-    prompt: &str,
-) -> Result<String, String> {
+pub async fn generate(image: &ImageService, api_url: &str, prompt: &str) -> Result<String, String> {
     if image.desktop_mode() {
         return image
             .generate(prompt)
@@ -135,4 +131,3 @@ async fn service_failure(response: Response) -> String {
         Err(_) => format!("Image service returned HTTP {status}"),
     }
 }
-

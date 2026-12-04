@@ -19,7 +19,10 @@ pub struct SelectedCell {
 
 impl SelectedCell {
     fn value(&self) -> String {
-        self.row.get(&self.column).map(cell_text).unwrap_or_default()
+        self.row
+            .get(&self.column)
+            .map(cell_text)
+            .unwrap_or_default()
     }
 }
 
@@ -104,8 +107,15 @@ pub struct GridCellProps {
 #[function_component(GridCell)]
 pub fn grid_cell(props: &GridCellProps) -> Html {
     let anchor = use_node_ref();
-    let cell = SelectedCell { row_index: props.row_index, column: props.column.clone(), row: props.row.clone(), anchor: anchor.clone() };
-    let selected = props.state.selected.as_ref().is_some_and(|current| current.row_index == cell.row_index && current.column == cell.column);
+    let cell = SelectedCell {
+        row_index: props.row_index,
+        column: props.column.clone(),
+        row: props.row.clone(),
+        anchor: anchor.clone(),
+    };
+    let selected = props.state.selected.as_ref().is_some_and(|current| {
+        current.row_index == cell.row_index && current.column == cell.column
+    });
     let onclick = {
         let state = props.state.clone();
         let cell = cell.clone();
@@ -121,8 +131,14 @@ pub fn grid_cell(props: &GridCellProps) -> Html {
         let cell = cell.clone();
         Callback::from(move |event: MouseEvent| {
             event.prevent_default();
-            if let Some(element) = cell.anchor.cast::<HtmlElement>() { let _ = element.focus(); }
-            state.dispatch(CellAction::Menu(cell.clone(), event.client_x(), event.client_y()));
+            if let Some(element) = cell.anchor.cast::<HtmlElement>() {
+                let _ = element.focus();
+            }
+            state.dispatch(CellAction::Menu(
+                cell.clone(),
+                event.client_x(),
+                event.client_y(),
+            ));
         })
     };
     let onkeydown = {
@@ -133,16 +149,22 @@ pub fn grid_cell(props: &GridCellProps) -> Html {
             if event.key() == "Escape" {
                 event.prevent_default();
                 state.dispatch(CellAction::Clear);
-            } else if (event.ctrl_key() || event.meta_key()) && event.key().eq_ignore_ascii_case("c") {
+            } else if (event.ctrl_key() || event.meta_key())
+                && event.key().eq_ignore_ascii_case("c")
+            {
                 event.prevent_default();
                 state.dispatch(CellAction::Select(cell.clone()));
                 copy.emit(cell.value());
             } else if event.key() == "ContextMenu" || (event.shift_key() && event.key() == "F10") {
                 event.prevent_default();
-                let (x, y) = cell.anchor.cast::<HtmlElement>().map(|element| {
-                    let rect = element.get_bounding_client_rect();
-                    (rect.left() as i32, rect.bottom() as i32)
-                }).unwrap_or((16, 16));
+                let (x, y) = cell
+                    .anchor
+                    .cast::<HtmlElement>()
+                    .map(|element| {
+                        let rect = element.get_bounding_client_rect();
+                        (rect.left() as i32, rect.bottom() as i32)
+                    })
+                    .unwrap_or((16, 16));
                 state.dispatch(CellAction::Menu(cell.clone(), x, y));
             }
         })
@@ -172,17 +194,23 @@ pub fn cell_overlay(props: &CellOverlayProps) -> Html {
         let first = first.clone();
         use_effect_with(props.state.popup.clone(), move |popup| {
             if popup.is_some() {
-                if let Some(element) = first.cast::<HtmlElement>() { let _ = element.focus(); }
+                if let Some(element) = first.cast::<HtmlElement>() {
+                    let _ = element.focus();
+                }
             }
         });
     }
-    let (Some(cell), Some(popup)) = (&props.state.selected, &props.state.popup) else { return Html::default(); };
+    let (Some(cell), Some(popup)) = (&props.state.selected, &props.state.popup) else {
+        return Html::default();
+    };
     let close = {
         let state = props.state.clone();
         let anchor = cell.anchor.clone();
         Callback::from(move |_: MouseEvent| {
             state.dispatch(CellAction::Close);
-            if let Some(element) = anchor.cast::<HtmlElement>() { let _ = element.focus(); }
+            if let Some(element) = anchor.cast::<HtmlElement>() {
+                let _ = element.focus();
+            }
         })
     };
     let onkeydown = {
@@ -192,7 +220,9 @@ pub fn cell_overlay(props: &CellOverlayProps) -> Html {
             if event.key() == "Escape" {
                 event.prevent_default();
                 state.dispatch(CellAction::Close);
-                if let Some(element) = anchor.cast::<HtmlElement>() { let _ = element.focus(); }
+                if let Some(element) = anchor.cast::<HtmlElement>() {
+                    let _ = element.focus();
+                }
             }
         })
     };
@@ -200,13 +230,19 @@ pub fn cell_overlay(props: &CellOverlayProps) -> Html {
         let copy = props.copy.clone();
         let value = cell.value();
         let close = close.clone();
-        Callback::from(move |event: MouseEvent| { copy.emit(value.clone()); close.emit(event); })
+        Callback::from(move |event: MouseEvent| {
+            copy.emit(value.clone());
+            close.emit(event);
+        })
     };
     let copy_row = {
         let copy = props.copy.clone();
         let value = Value::Object((*cell.row).clone()).to_string();
         let close = close.clone();
-        Callback::from(move |event: MouseEvent| { copy.emit(value.clone()); close.emit(event); })
+        Callback::from(move |event: MouseEvent| {
+            copy.emit(value.clone());
+            close.emit(event);
+        })
     };
     let inspect = {
         let state = props.state.clone();
@@ -215,8 +251,16 @@ pub fn cell_overlay(props: &CellOverlayProps) -> Html {
     };
     let content = match popup {
         Popup::Menu { x, y } => {
-            let width = window.inner_width().ok().and_then(|value| value.as_f64()).unwrap_or(320.0) as i32;
-            let height = window.inner_height().ok().and_then(|value| value.as_f64()).unwrap_or(240.0) as i32;
+            let width = window
+                .inner_width()
+                .ok()
+                .and_then(|value| value.as_f64())
+                .unwrap_or(320.0) as i32;
+            let height = window
+                .inner_height()
+                .ok()
+                .and_then(|value| value.as_f64())
+                .unwrap_or(240.0) as i32;
             let x = (*x).clamp(8, (width - 208).max(8));
             let y = (*y).clamp(8, (height - 144).max(8));
             html! {

@@ -39,22 +39,40 @@ pub struct LogicalSnapshot {
 }
 
 pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, ArtifactError> {
-    let lexical = super::queries::LEXICAL_TABLES.iter().map(|(name, query)| Ok(((*name).to_owned(), query_strings(connection, query, true)?))).collect::<Result<BTreeMap<_,_>, ArtifactError>>()?;
-    let courses = queries::COURSE_TABLES.iter().map(|(name, query)| Ok(((*name).to_owned(), query_strings(connection, query, true)?))).collect::<Result<BTreeMap<_, _>, ArtifactError>>()?;
+    let lexical = super::queries::LEXICAL_TABLES
+        .iter()
+        .map(|(name, query)| Ok(((*name).to_owned(), query_strings(connection, query, true)?)))
+        .collect::<Result<BTreeMap<_, _>, ArtifactError>>()?;
+    let courses = queries::COURSE_TABLES
+        .iter()
+        .map(|(name, query)| Ok(((*name).to_owned(), query_strings(connection, query, true)?)))
+        .collect::<Result<BTreeMap<_, _>, ArtifactError>>()?;
     Ok(LogicalSnapshot {
         lexical,
         courses,
         grammar_categories: query_strings(connection, queries::GRAMMAR_CATEGORIES, true)?,
         grammar_patterns: query_strings(connection, queries::GRAMMAR_PATTERNS, true)?,
-        grammar_pattern_categories: query_strings(connection, queries::GRAMMAR_PATTERN_CATEGORIES, true)?,
-        grammar_pattern_relations: query_strings(connection, queries::GRAMMAR_PATTERN_RELATIONS, true)?,
+        grammar_pattern_categories: query_strings(
+            connection,
+            queries::GRAMMAR_PATTERN_CATEGORIES,
+            true,
+        )?,
+        grammar_pattern_relations: query_strings(
+            connection,
+            queries::GRAMMAR_PATTERN_RELATIONS,
+            true,
+        )?,
 
         radicals: query_strings(connection, queries::RADICALS, true)?,
         radical_forms: query_strings(connection, queries::RADICAL_FORMS, true)?,
         character_radicals: query_strings(connection, queries::CHARACTER_RADICALS, true)?,
         stroke_counts: query_strings(connection, queries::STROKE_COUNTS, true)?,
         stroke_references: query_strings(connection, queries::STROKE_REFERENCES, true)?,
-        character_decompositions: query_strings(connection, queries::CHARACTER_DECOMPOSITIONS, true)?,
+        character_decompositions: query_strings(
+            connection,
+            queries::CHARACTER_DECOMPOSITIONS,
+            true,
+        )?,
         character_components: query_strings(connection, queries::CHARACTER_COMPONENTS, true)?,
         hanzi_build_layouts: query_strings(connection, queries::HANZI_BUILD_LAYOUTS, true)?,
         tables: query_strings(connection, queries::TABLES, false)?,

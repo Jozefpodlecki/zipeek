@@ -137,4 +137,3 @@ impl Reducible for SimulationState {
         Rc::new(next)
     }
 }
-

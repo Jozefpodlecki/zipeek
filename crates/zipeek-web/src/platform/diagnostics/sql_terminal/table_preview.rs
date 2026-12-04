@@ -1,12 +1,14 @@
+use super::cell_interactions::{
+    CellAction, CellInteractionState, CellOverlay, GridCell, use_cell_copy,
+};
 use std::rc::Rc;
-use super::cell_interactions::{CellAction, CellInteractionState, CellOverlay, GridCell, use_cell_copy};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::platform::database::queries::TableColumn;
-use crate::platform::database::queries::TablePreview;
-use crate::platform::database::queries::TableSort;
-use crate::platform::database::queries::TABLE_PAGE_SIZE;
+use crate::platform::diagnostics::TABLE_PAGE_SIZE;
+use crate::platform::diagnostics::TableColumn;
+use crate::platform::diagnostics::TablePreview;
+use crate::platform::diagnostics::TableSort;
 
 use super::export::ExportButtons;
 use zipeek_services::file_export::ExportSource;
@@ -27,7 +29,10 @@ pub fn table_preview_grid(props: &PreviewProps) -> Html {
     let copy = use_cell_copy();
     {
         let dispatcher = cell_state.dispatcher();
-        use_effect_with((props.table.clone(), props.page, props.sort.clone()), move |_| dispatcher.dispatch(CellAction::Clear));
+        use_effect_with(
+            (props.table.clone(), props.page, props.sort.clone()),
+            move |_| dispatcher.dispatch(CellAction::Clear),
+        );
     }
 
     let previous = {

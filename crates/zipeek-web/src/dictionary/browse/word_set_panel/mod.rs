@@ -3,15 +3,15 @@ pub use backup::WordSetsBackupPage;
 mod feedback;
 mod manager;
 use self::{feedback::WordSetMessages, manager::WordSetManager};
+use crate::app::Route;
 use crate::app::use_required_navigator;
 use crate::word_sets::use_word_sets;
-use crate::app::Route;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::word_sets::WordSetsCommand;
 use crate::word_sets;
+use crate::word_sets::WordSetsCommand;
 
 #[function_component(WordSetPanel)]
 pub fn word_set_panel() -> Html {
@@ -101,8 +101,7 @@ pub fn word_set_panel() -> Html {
             />
         }
     });
-    let selected_word_set_details = if let (Ok(saved), Some(id)) =
-        (sets.snapshot(), sets.target())
+    let selected_word_set_details = if let (Ok(saved), Some(id)) = (sets.snapshot(), sets.target())
     {
         if let Some(set) = word_sets::find(saved, id) {
             html! {

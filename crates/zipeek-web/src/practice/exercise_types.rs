@@ -1,5 +1,3 @@
-use zipeek_core::practice::ParsedPracticeQuery;
-
 use std::collections::{BTreeMap, HashMap};
 use yew_router::prelude::Location;
 use zipeek_core::practice::{ExerciseVariant, NormalizedPracticeQuery};
@@ -14,10 +12,7 @@ pub fn canonical(types: &[ExerciseVariant]) -> Vec<ExerciseVariant> {
         .collect()
 }
 
-pub fn read_types(
-    location: Option<&Location>,
-    current: ExerciseVariant,
-) -> Vec<ExerciseVariant> {
+pub fn read_types(location: Option<&Location>, current: ExerciseVariant) -> Vec<ExerciseVariant> {
     let raw = location
         .and_then(|location| location.query::<HashMap<String, String>>().ok())
         .and_then(|query| query.get("types").cloned());
@@ -86,4 +81,3 @@ pub fn random_type(
     };
     choose(types, previous, sample).ok_or_else(|| "Choose at least one exercise type".to_owned())
 }
-

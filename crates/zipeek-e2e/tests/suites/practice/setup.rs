@@ -791,7 +791,9 @@ pub async fn sentence_transformation_answer_and_restore(ctx: ScenarioContext) ->
     ctx.open_route("/practice").await?;
     ctx.configure_ai_fixture("success").await?;
     let endpoint = serde_json::to_string(&ctx.ai_url).map_err(|error| error.to_string())?;
-    let configure = format!("const settings=JSON.parse(localStorage.getItem('zipeek.preferences.v1')||'{{}}');settings.ai_url={endpoint};settings.ai_model='fixture-model';localStorage.setItem('zipeek.preferences.v1',JSON.stringify(settings));");
+    let configure = format!(
+        "const settings=JSON.parse(localStorage.getItem('zipeek.preferences.v1')||'{{}}');settings.ai_url={endpoint};settings.ai_model='fixture-model';localStorage.setItem('zipeek.preferences.v1',JSON.stringify(settings));"
+    );
     driver.execute(&configure, vec![]).await?;
     driver.refresh().await?;
 
@@ -801,7 +803,8 @@ pub async fn sentence_transformation_answer_and_restore(ctx: ScenarioContext) ->
         "[data-practice-sentence-transformation]",
     )
     .await?;
-    ctx.assert_ai_request_kind("sentence-transformation").await?;
+    ctx.assert_ai_request_kind("sentence-transformation")
+        .await?;
     let session_url = driver.current_url().await?;
     zipeek_e2e::e2e_ensure!(
         session_url.as_str().contains("/practice/session/"),
@@ -900,9 +903,7 @@ pub async fn audio_dictation_play_and_restore(ctx: ScenarioContext) -> HarnessRe
         "Unsubmitted dictation must not survive session restoration"
     );
     driver
-        .find(By::XPath(
-            "//button[@aria-label='Play Mandarin audio']",
-        ))
+        .find(By::XPath("//button[@aria-label='Play Mandarin audio']"))
         .await?
         .click()
         .await?;
@@ -944,9 +945,21 @@ async fn start_single_authored_exercise(
         .click()
         .await?;
     if exercise_id == "sentence-transformation" {
-        driver.query_single("[data-practice-exercise-stage='configure']").await?.click().await?;
-        driver.query_single("[data-transformation-pattern-search]").await?.send_keys("Basic 把 sentence").await?;
-        driver.query_single("[data-grammar-pattern-id='104']").await?.click().await?;
+        driver
+            .query_single("[data-practice-exercise-stage='configure']")
+            .await?
+            .click()
+            .await?;
+        driver
+            .query_single("[data-transformation-pattern-search]")
+            .await?
+            .send_keys("Basic 把 sentence")
+            .await?;
+        driver
+            .query_single("[data-grammar-pattern-id='104']")
+            .await?
+            .click()
+            .await?;
     }
     continue_setup(driver).await?;
     current(driver, "vocabulary").await?;

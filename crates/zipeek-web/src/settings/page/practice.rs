@@ -6,8 +6,7 @@ use yew::prelude::*;
 pub fn practice_settings() -> Html {
     let cap_preferences = use_preferences_service();
     let preferences = cap_preferences.clone();
-    let matching_autoplay =
-        use_state(move || preferences.matching_autoplay_enabled());
+    let matching_autoplay = use_state(move || preferences.matching_autoplay_enabled());
     let on_matching_autoplay = {
         let matching_autoplay = matching_autoplay.clone();
         let preferences = cap_preferences.clone();

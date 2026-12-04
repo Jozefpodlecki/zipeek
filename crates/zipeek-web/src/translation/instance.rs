@@ -32,10 +32,7 @@ pub fn shuffled_bank_order(
     Ok(order)
 }
 
-pub fn canonical_tile_positions(
-    word_bank: &[String],
-    solution: &[String],
-) -> Vec<Option<usize>> {
+pub fn canonical_tile_positions(word_bank: &[String], solution: &[String]) -> Vec<Option<usize>> {
     let mut positions = vec![None; word_bank.len()];
     for (position, word) in solution.iter().enumerate() {
         if let Some(index) = word_bank
@@ -88,4 +85,3 @@ pub fn visible_instance(
     ExerciseInstance::new(instance_id, "sentence-translation", visible_input)
         .map_err(TranslationInstanceError::Session)
 }
-

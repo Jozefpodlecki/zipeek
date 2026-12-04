@@ -52,4 +52,3 @@ pub fn reset_saved(storage: &Storage) -> Result<(), String> {
         .remove_item(EXCLUSIONS_KEY)
         .map_err(|error| format!("Could not reset saved exclusions: {error:?}"))
 }
-

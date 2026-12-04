@@ -1,9 +1,9 @@
-use zipeek_ai_client::ChatMessage;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
+use zipeek_ai_client::ChatMessage;
 
 use serde::Deserialize;
 use serde_json::{Value, json};

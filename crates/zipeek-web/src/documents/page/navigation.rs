@@ -20,4 +20,3 @@ pub fn doc_route(path: &str) -> Route {
         file: path.replace('/', "~"),
     }
 }
-

@@ -1,9 +1,10 @@
-use crate::platform::browser::{use_browser_document, use_browser_navigator};
-use crate::platform::storage::use_local_storage;
-use crate::word_sets::use_word_set_repository;
-use web_sys::HtmlInputElement;
+use crate::platform::browser::use_browser_document;
 use crate::platform::storage::personal_data::PersonalDataService;
+use crate::platform::storage::use_local_storage;
+use crate::platform::storage::use_opfs_store;
+use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
+use web_sys::HtmlInputElement;
 use web_sys::HtmlTextAreaElement;
 use yew::prelude::*;
 
@@ -18,12 +19,12 @@ pub struct DeletionPanelProps {
 pub fn deletion_panel(props: &DeletionPanelProps) -> Html {
     let cap_document = use_browser_document();
     let cap_local_storage = use_local_storage();
-    let cap_navigator = use_browser_navigator();
+    let cap_opfs = use_opfs_store();
     let cap_word_sets = use_word_set_repository();
     let personal_data = PersonalDataService::new(
         cap_local_storage.clone(),
         cap_document.clone(),
-        cap_navigator.clone(),
+        cap_opfs.clone(),
         cap_word_sets.clone(),
     );
     let message = props.message.clone();

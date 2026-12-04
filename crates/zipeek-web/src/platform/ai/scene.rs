@@ -1,8 +1,8 @@
 use web_sys::console::log_1;
 
 use web_sys::console::error_1;
-use web_sys::console::warn_1;
 use web_sys::console::info_1;
+use web_sys::console::warn_1;
 use zipeek_ai_protocol::image_scene::json_schema;
 
 use serde::Serialize;
@@ -26,10 +26,7 @@ impl AiRuntime {
             .map(serde_json::to_value)
             .collect::<Result<Vec<_>, _>>()
             .map_err(|_| "Could not serialize image scene messages".to_owned())?;
-        let schema = ResponseFormat::strict_schema(
-            "image_scene",
-            json_schema(),
-        );
+        let schema = ResponseFormat::strict_schema("image_scene", json_schema());
         let native = self.capability.enabled();
         let transport = if native { "desktop" } else { "browser_sse" };
         info_1(&format!(
@@ -101,9 +98,7 @@ impl AiRuntime {
                     warn_1(
                         &"[ai.scene] debug JSON follows (may contain selected vocabulary)".into(),
                     );
-                    log_1(
-                        &serde_wasm_bindgen::to_value(&value).unwrap_or_default(),
-                    );
+                    log_1(&serde_wasm_bindgen::to_value(&value).unwrap_or_default());
                 }
                 _ => {
                     warn_1(&"[ai.scene] debug JSON unavailable: non-JSON, reasoning, or oversized response".into());
@@ -169,4 +164,3 @@ fn scene_response_diagnostic(text: &str) -> String {
         ),
     }
 }
-

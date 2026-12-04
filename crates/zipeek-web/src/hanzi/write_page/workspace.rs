@@ -1,5 +1,5 @@
-use crate::speech::ListenButton;
 use crate::hanzi::writing::HanziWriting;
+use crate::speech::ListenButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::Word;

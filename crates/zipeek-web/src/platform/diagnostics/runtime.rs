@@ -6,7 +6,6 @@ use wasm_bindgen_futures::{JsFuture, spawn_local};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-
 #[derive(Clone, PartialEq)]
 struct RuntimeSnapshot {
     user_agent: String,
@@ -34,7 +33,8 @@ fn local_storage_bytes(storage: &web_sys::Storage) -> Option<usize> {
     for index in 0..storage.length().ok()? {
         let key = storage.key(index).ok()??;
         let value = storage.get_item(&key).ok()??;
-        total = total.saturating_add((key.encode_utf16().count() + value.encode_utf16().count()) * 2);
+        total =
+            total.saturating_add((key.encode_utf16().count() + value.encode_utf16().count()) * 2);
     }
     Some(total)
 }
@@ -47,18 +47,34 @@ async fn collect(navigator: web_sys::Navigator, storage: web_sys::Storage) -> Ru
         None
     };
     let persisted = if let Some(ref manager) = manager {
-        call_storage(manager, "persisted").await.and_then(|value| value.as_bool())
+        call_storage(manager, "persisted")
+            .await
+            .and_then(|value| value.as_bool())
     } else {
         None
     };
     RuntimeSnapshot {
-        user_agent: navigator.user_agent().unwrap_or_else(|_| "Unavailable".into()),
-        platform: property(navigator.as_ref(), "platform").and_then(|value| value.as_string()).unwrap_or_else(|| "Unavailable".into()),
-        language: property(navigator.as_ref(), "language").and_then(|value| value.as_string()).unwrap_or_default(),
-        online: property(navigator.as_ref(), "onLine").and_then(|value| value.as_bool()).unwrap_or(false),
+        user_agent: navigator
+            .user_agent()
+            .unwrap_or_else(|_| "Unavailable".into()),
+        platform: property(navigator.as_ref(), "platform")
+            .and_then(|value| value.as_string())
+            .unwrap_or_else(|| "Unavailable".into()),
+        language: property(navigator.as_ref(), "language")
+            .and_then(|value| value.as_string())
+            .unwrap_or_default(),
+        online: property(navigator.as_ref(), "onLine")
+            .and_then(|value| value.as_bool())
+            .unwrap_or(false),
         local_storage_bytes: local_storage_bytes(&storage),
-        origin_used: estimate.as_ref().and_then(|value| property(value, "usage")).and_then(|value| value.as_f64()),
-        origin_quota: estimate.as_ref().and_then(|value| property(value, "quota")).and_then(|value| value.as_f64()),
+        origin_used: estimate
+            .as_ref()
+            .and_then(|value| property(value, "usage"))
+            .and_then(|value| value.as_f64()),
+        origin_quota: estimate
+            .as_ref()
+            .and_then(|value| property(value, "quota"))
+            .and_then(|value| value.as_f64()),
         persisted,
     }
 }

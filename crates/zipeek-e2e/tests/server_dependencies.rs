@@ -160,8 +160,7 @@ fn ai_server_fixture_is_available_to_e2e() {
 
 #[tokio::test]
 async fn static_server_serves_assets_and_releases_its_port() {
-    let root =
-        temp_dir().join(format!("zipeek-e2e-static-assets-{}", id()));
+    let root = temp_dir().join(format!("zipeek-e2e-static-assets-{}", id()));
     fs::create_dir_all(root.join("assets")).unwrap();
     fs::write(root.join("index.html"), "<html>e2e app</html>").unwrap();
     fs::write(root.join("assets/app.js"), "window.e2eReady = true;").unwrap();
@@ -189,8 +188,7 @@ async fn static_server_serves_assets_and_releases_its_port() {
 
 #[tokio::test]
 async fn static_server_rejects_missing_build_root() {
-    let root =
-        temp_dir().join(format!("zipeek-e2e-static-no-index-{}", id()));
+    let root = temp_dir().join(format!("zipeek-e2e-static-no-index-{}", id()));
     fs::create_dir_all(&root).unwrap();
     let failure = StaticServer::run(ServerConfig {
         root: root.clone(),

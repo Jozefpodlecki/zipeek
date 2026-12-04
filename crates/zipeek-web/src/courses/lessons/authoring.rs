@@ -145,4 +145,3 @@ pub fn validate_published_courses() -> Result<(), AuthoringError> {
     }
     Ok(())
 }
-

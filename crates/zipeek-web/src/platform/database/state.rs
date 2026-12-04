@@ -56,4 +56,3 @@ impl Reducible for DatabaseState {
         }
     }
 }
-

@@ -1,7 +1,7 @@
-use crate::settings::HskPreferences;
 use crate::practice::state::setup_flow::PracticeSetupFlow;
-use zipeek_exercises::practice_draft::VocabularySource;
+use crate::settings::HskPreferences;
 use crate::word_sets::WordSetId;
+use zipeek_exercises::practice_draft::VocabularySource;
 
 use std::collections::HashMap;
 
@@ -27,4 +27,3 @@ pub fn preselected_source(query: Option<&HashMap<String, String>>) -> String {
         .cloned()
         .unwrap_or_default()
 }
-

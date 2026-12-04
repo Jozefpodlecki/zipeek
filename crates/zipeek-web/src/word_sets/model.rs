@@ -2,7 +2,9 @@ use std::collections::HashSet;
 
 use web_sys::Storage;
 
-pub use zipeek_db::word_sets::{CourseWordSetSource, UserWordSet, WordSetId, COURSE_WORD_SET_SIZE, MIN_PRACTICE_WORDS, decode};
+pub use zipeek_db::word_sets::{
+    COURSE_WORD_SET_SIZE, CourseWordSetSource, MIN_PRACTICE_WORDS, UserWordSet, WordSetId, decode,
+};
 use zipeek_db::word_sets::{MAX_SETS, MAX_WORDS, valid_course_source, valid_set_name, validate};
 
 pub fn generate_id() -> Result<WordSetId, String> {
@@ -36,7 +38,10 @@ pub(super) fn active_dictionary_set(storage: &Storage) -> Option<WordSetId> {
         .and_then(|value| value.parse().ok())
 }
 
-pub(super) fn set_active_dictionary_set(storage: &Storage, id: Option<&WordSetId>) -> Result<(), String> {
+pub(super) fn set_active_dictionary_set(
+    storage: &Storage,
+    id: Option<&WordSetId>,
+) -> Result<(), String> {
     match id {
         Some(id) => storage.set_item(ACTIVE_SET_KEY, id.as_str()),
         None => storage.remove_item(ACTIVE_SET_KEY),
@@ -178,14 +183,7 @@ pub fn practice_snapshot<'a>(
     }
     let id: WordSetId = selected.parse()?;
     let set = find(sets, &id).ok_or("Selected Word Set no longer exists")?;
-    if set
-        .word_ids
-        .iter()
-        .copied()
-        .collect::<HashSet<_>>()
-        .len()
-        < MIN_PRACTICE_WORDS
-    {
+    if set.word_ids.iter().copied().collect::<HashSet<_>>().len() < MIN_PRACTICE_WORDS {
         return Err(format!(
             "Practice requires at least {MIN_PRACTICE_WORDS} distinct playable words in the selected Word Set."
         ));
@@ -196,7 +194,10 @@ pub fn practice_snapshot<'a>(
     Ok(Some(&set.word_ids))
 }
 
-pub(super) fn browse_snapshot(sets: &[UserWordSet], selected: &str) -> Result<Option<Vec<i32>>, String> {
+pub(super) fn browse_snapshot(
+    sets: &[UserWordSet],
+    selected: &str,
+) -> Result<Option<Vec<i32>>, String> {
     let Some(index) = selected.strip_prefix("saved:") else {
         return Ok(None);
     };
@@ -205,7 +206,11 @@ pub(super) fn browse_snapshot(sets: &[UserWordSet], selected: &str) -> Result<Op
     Ok(Some(set.word_ids.clone()))
 }
 
-pub(super) fn toggle_word(sets: &mut [UserWordSet], set_id: &WordSetId, id: i32) -> Result<(), String> {
+pub(super) fn toggle_word(
+    sets: &mut [UserWordSet],
+    set_id: &WordSetId,
+    id: i32,
+) -> Result<(), String> {
     if id <= 0 {
         return Err("Invalid word ID".to_owned());
     }
@@ -221,6 +226,3 @@ pub(super) fn toggle_word(sets: &mut [UserWordSet], set_id: &WordSetId, id: i32)
     }
     Ok(())
 }
-
-
-

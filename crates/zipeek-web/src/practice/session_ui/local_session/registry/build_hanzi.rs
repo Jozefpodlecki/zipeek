@@ -1,5 +1,5 @@
-use crate::practice::session_store::ExerciseConfiguration;
 use super::{ExerciseDefinition, ExerciseRenderContext};
+use crate::practice::session_store::ExerciseConfiguration;
 use crate::practice::session_ui::build_hanzi::BuildHanziExercise;
 use yew::prelude::*;
 
@@ -11,7 +11,13 @@ impl ExerciseDefinition for BuildHanziDefinition {
     }
 
     fn render(&self, context: &ExerciseRenderContext<'_>) -> Html {
-        let Some(ExerciseConfiguration::BuildHanzi(options)) = context.saved.exercise_configurations.get(&context.step.configuration_id) else { return html! { <p role="alert">{"Build Hanzi configuration missing"}</p> }; };
+        let Some(ExerciseConfiguration::BuildHanzi(options)) = context
+            .saved
+            .exercise_configurations
+            .get(&context.step.configuration_id)
+        else {
+            return html! { <p role="alert">{"Build Hanzi configuration missing"}</p> };
+        };
         html! {
             <BuildHanziExercise key={context.step.id.clone()}
                 options={*options}

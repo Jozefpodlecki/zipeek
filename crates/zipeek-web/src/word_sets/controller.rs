@@ -189,7 +189,8 @@ impl WordSetsController {
                                 WordSetsFeedback::Error(error),
                             ));
                         } else {
-                            state.dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(error)));
+                            state
+                                .dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(error)));
                         }
                     }
                 }

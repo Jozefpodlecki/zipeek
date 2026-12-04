@@ -232,6 +232,3 @@ impl Reducible for AiSettingsState {
         Rc::new(next)
     }
 }
-
-
-

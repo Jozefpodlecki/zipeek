@@ -1,6 +1,6 @@
 use std::{fmt, time::Duration};
 
-use axum::extract::ws::{close_code, CloseFrame, Message, WebSocket};
+use axum::extract::ws::{CloseFrame, Message, WebSocket, close_code};
 use futures_util::{SinkExt, StreamExt};
 use zipeek_ai_protocol::realtime::{ClientFrame, ServerFrame};
 
@@ -22,7 +22,7 @@ impl fmt::Display for ConnectionError {
             Self::SendTimeout => formatter.write_str("WebSocket send timed out"),
             Self::Encoding(error) => {
                 write!(formatter, "Cannot serialize realtime response: {error}")
-            },
+            }
             Self::InvalidFrame(error) => write!(formatter, "Invalid realtime request: {error}"),
             Self::TextFrame => formatter.write_str("Text realtime frames are unsupported"),
         }
@@ -87,14 +87,27 @@ impl RealtimeConnection {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_binary, ConnectionError};
+    use super::{ConnectionError, parse_binary};
     use zipeek_ai_protocol::realtime::ClientFrame;
 
     #[test]
     fn validates_incoming_binary_frames() {
-        let frame = parse_binary(&ClientFrame::Ping { request_id: "valid_1".into() }.encode().unwrap()).unwrap();
+        let frame = parse_binary(
+            &ClientFrame::Ping {
+                request_id: "valid_1".into(),
+            }
+            .encode()
+            .unwrap(),
+        )
+        .unwrap();
         assert!(matches!(frame, ClientFrame::Ping { request_id } if request_id == "valid_1"));
-        let error = parse_binary(&postcard::to_allocvec(&ClientFrame::Ping { request_id: "../bad".into() }).unwrap()).unwrap_err();
+        let error = parse_binary(
+            &postcard::to_allocvec(&ClientFrame::Ping {
+                request_id: "../bad".into(),
+            })
+            .unwrap(),
+        )
+        .unwrap_err();
         assert!(matches!(error, ConnectionError::InvalidFrame(_)));
     }
 

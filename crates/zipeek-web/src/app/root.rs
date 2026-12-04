@@ -1,6 +1,7 @@
+use crate::documents::DocumentService;
 use crate::platform::ai::AiRuntime;
 use crate::platform::performance_clock::PerformanceClock;
-use crate::platform::storage::personal_data::OpfsStore;
+use crate::platform::storage::{AppStorageSession, personal_data::OpfsStore};
 use crate::practice::PracticeProfilesStore;
 use crate::practice::PracticeSessionStore;
 use crate::settings::PreferencesService;
@@ -9,21 +10,21 @@ use crate::speech::SpeechService;
 use yew::*;
 use yew_router::{HashRouter, Switch};
 
-use crate::platform::desktop::lifecycle::DesktopLifecycle;
-use crate::platform::desktop::maintenance::MaintenanceProvider;
-use crate::simulator::SimulatorTaskProvider;
+use crate::app::environment::AppEnvironment;
+use crate::app::routing::{Route, switch};
+use crate::app::shell::app_shell::AppShell;
+use crate::appearance::ThemeProvider;
 use crate::platform::browser::error_monitor::BrowserErrorMonitor;
 use crate::platform::browser::storage_events::BrowserStorageEvents;
-use crate::app::environment::AppEnvironment;
-use crate::app::shell::app_shell::AppShell;
 use crate::platform::database::boundary::DatabaseBoundary;
 use crate::platform::database::provider::DatabaseProvider;
+use crate::platform::desktop::lifecycle::DesktopLifecycle;
+use crate::platform::desktop::maintenance::MaintenanceProvider;
+use crate::platform::service_management::ServiceProvider;
 use crate::practice::PlannedSessionProvider;
 use crate::practice::QuizSessionProvider;
-use crate::appearance::ThemeProvider;
 use crate::shared::notifications::NotificationProvider;
-use crate::platform::service_management::ServiceProvider;
-use crate::app::routing::{Route, switch};
+use crate::simulator::SimulatorTaskProvider;
 use crate::word_sets::WordSetRepository;
 
 #[function_component(App)]
@@ -83,6 +84,8 @@ struct CapabilityProvidersProps {
 fn capability_providers(props: &CapabilityProvidersProps) -> Html {
     let environment = &props.environment;
     html! {
+        <ContextProvider<Option<AppStorageSession>> context={environment.storage_session.clone()}>
+        <ContextProvider<DocumentService> context={environment.document_service.clone()}>
         <ContextProvider<web_sys::Window> context={environment.window.clone()}>
             <ContextProvider<web_sys::Document> context={environment.document.clone()}>
                 <ContextProvider<zipeek_browser::document::BrowserDocument> context={environment.browser_document.clone()}>
@@ -114,5 +117,7 @@ fn capability_providers(props: &CapabilityProvidersProps) -> Html {
                 </ContextProvider<zipeek_browser::document::BrowserDocument>>
             </ContextProvider<web_sys::Document>>
         </ContextProvider<web_sys::Window>>
+        </ContextProvider<DocumentService>>
+        </ContextProvider<Option<AppStorageSession>>>
     }
 }

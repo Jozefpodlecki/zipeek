@@ -185,7 +185,9 @@ impl<'a> UnicodeRepository<'a> {
         rows: usize,
         parameters: &[&dyn QueryParameter],
     ) -> Result<(), UnicodeImportError> {
-        let statement = self.connection.prepare(&bulk_sql(prefix, columns, rows), true)?;
+        let statement = self
+            .connection
+            .prepare(&bulk_sql(prefix, columns, rows), true)?;
         statement
             .execute(Parameters::Positional(parameters))?
             .drain()?;

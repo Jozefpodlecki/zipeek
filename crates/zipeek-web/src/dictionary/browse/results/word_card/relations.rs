@@ -3,9 +3,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 
-use crate::dictionary::hooks::use_browse;
-use crate::platform::database::hooks::use_word_query_service;
 use crate::dictionary::BrowseRelation;
+use crate::dictionary::hooks::use_browse;
+use crate::dictionary::use_word_query_service;
 use yew::prelude::*;
 use zipeek_core::WordId;
 

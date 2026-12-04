@@ -47,8 +47,8 @@ pub(crate) fn seed_filter(word: &Word) -> Option<PracticeFilter> {
 
 #[cfg(test)]
 mod tests {
-    use crate::Hsk3Level;
     use super::*;
+    use crate::Hsk3Level;
     use rand::{Rng, SeedableRng};
 
     fn candidate(eligible: bool) -> Word {

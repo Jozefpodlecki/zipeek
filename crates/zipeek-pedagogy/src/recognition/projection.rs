@@ -1,7 +1,10 @@
-﻿use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap};
 
 use super::evidence::{DAY_MS, DayRecord, eligible, validate};
-use super::model::{DailyStatus, DaySummary, EvidenceError, MistakeAllowance, RecognitionEvent, RecognitionProjection, RecognitionState};
+use super::model::{
+    DailyStatus, DaySummary, EvidenceError, MistakeAllowance, RecognitionEvent,
+    RecognitionProjection, RecognitionState,
+};
 
 const ACQUISITION_DAYS: usize = 7;
 
@@ -161,5 +164,3 @@ pub fn project_recognition<I: super::model::RecognitionIdentity>(
         supporting_attempts,
     })
 }
-
-

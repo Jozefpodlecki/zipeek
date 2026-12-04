@@ -1,6 +1,5 @@
-use crate::shared::notifications::use_notification_bus;
 use crate::settings::use_preferences_service;
-use crate::app::routing::GameId;
+use crate::shared::notifications::use_notification_bus;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -268,4 +267,3 @@ pub fn navigation(props: &NavigationProps) -> Html {
         </nav>
     }
 }
-

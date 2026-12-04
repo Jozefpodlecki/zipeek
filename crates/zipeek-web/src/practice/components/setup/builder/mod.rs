@@ -3,8 +3,8 @@ use self::exercise_selector::ExerciseSelector;
 pub(super) use self::exercise_selector::eligible_exercise_ids;
 use crate::practice::state::setup_flow::ExerciseStage;
 use yew::prelude::*;
-use zipeek_ui::config::CONFIG_NAV_ITEM_CLASS;
 use zipeek_exercises::practice_draft::PracticeDraft;
+use zipeek_ui::config::CONFIG_NAV_ITEM_CLASS;
 
 #[derive(Properties, PartialEq)]
 pub struct PracticeBuilderProps {

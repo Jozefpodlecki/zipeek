@@ -1,17 +1,22 @@
-use crate::platform::service_hooks::use_is_desktop;
-use crate::platform::desktop::maintenance::ModelDownloads;
 use crate::app::StageEntrance;
+use crate::platform::desktop::maintenance::ModelDownloads;
+use crate::platform::service_hooks::use_is_desktop;
 use zipeek_services::maintenance::ModelSlot;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum SpeechTab { Provider, Models, Playback, Diagnostics }
+enum SpeechTab {
+    Provider,
+    Models,
+    Playback,
+    Diagnostics,
+}
 
 use super::speech_controller::SpeechSettingsController;
 use super::speech_controller::use_speech_settings_controller;
 
 use yew::prelude::*;
-use zipeek_ui::status::{StatusKind, StatusNotice};
 use yew_icons::{Icon, IconData};
+use zipeek_ui::status::{StatusKind, StatusNotice};
 
 use super::speech_controller::{RecordingPhase, VOICE_SAMPLE};
 use zipeek_browser::local_speech;
@@ -61,7 +66,6 @@ fn speech_activity() -> Html {
         </span>
     }
 }
-
 
 #[function_component(SpeechSettings)]
 pub fn speech_settings() -> Html {

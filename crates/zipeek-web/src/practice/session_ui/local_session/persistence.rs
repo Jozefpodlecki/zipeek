@@ -20,12 +20,7 @@ pub fn retry_generation(
         return Err(PracticeSessionError::WrongSession);
     }
     let mut updated = session.clone();
-    let step_id = updated
-        .current_step()
-        .ok_or(PracticeSessionError::AlreadyFinished)?
-        .id
-        .clone();
-    updated.retry_generation(&step_id)?;
+    updated.retry_generation(expected_step_id)?;
     persist_or_reload(store, session, updated)
 }
 
@@ -52,11 +47,6 @@ pub fn complete_step(
         return Err(PracticeSessionError::WrongSession);
     }
     let mut updated = session.clone();
-    let step_id = updated
-        .current_step()
-        .ok_or(PracticeSessionError::AlreadyFinished)?
-        .id
-        .clone();
     updated.complete(expected_step_id, outcome)?;
     if updated.is_completed() {
         updated.stamp_completed_at(Utc::now().timestamp_millis() as u64)?;

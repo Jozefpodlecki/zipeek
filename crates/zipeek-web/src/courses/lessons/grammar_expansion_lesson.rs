@@ -2,13 +2,13 @@ use crate::platform::browser::use_browser_window;
 use crate::platform::storage::use_local_storage;
 use zipeek_pedagogy::grammar::pinyin::example_pinyin;
 
-use super::progress::CourseProgressStore;
 use super::grammar_ai_example::GrammarAiExample;
 use super::grammar_expansion::expanded_course;
 use super::grammar_learning_flow::{self, LearningPhase, PracticeAction, PracticeState};
 use super::grammar_lesson_scaffold::GrammarLessonScaffold;
-use crate::speech::ListenButton;
+use super::progress::CourseProgressStore;
 use crate::app::Route;
+use crate::speech::ListenButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
@@ -39,9 +39,7 @@ struct ExpandedLessonContentProps {
 
 #[function_component(ExpandedLessonContent)]
 fn expanded_lesson_content(props: &ExpandedLessonContentProps) -> Html {
-    let course_progress_store = CourseProgressStore::new(
-        use_local_storage(),
-    );
+    let course_progress_store = CourseProgressStore::new(use_local_storage());
 
     let Some(course) = expanded_course(props.region) else {
         return Html::default();
@@ -104,8 +102,7 @@ fn expanded_lesson_content(props: &ExpandedLessonContentProps) -> Html {
         .expect("A bounded grammar checkpoint always corresponds to a learning step");
     let question_index = learning_step.point_index;
     let point = &course.points[question_index];
-    let current_example_pinyin =
-        example_pinyin(props.region, question_index);
+    let current_example_pinyin = example_pinyin(props.region, question_index);
     let can_continue = grammar_learning_flow::can_advance(
         learning_step,
         practice.revealed[question_index],

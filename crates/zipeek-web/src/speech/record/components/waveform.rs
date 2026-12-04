@@ -90,4 +90,3 @@ pub fn waveform(props: &WaveformProps) -> Html {
         </div>
     }
 }
-

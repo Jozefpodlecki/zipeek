@@ -14,7 +14,9 @@ impl fmt::Display for TextSocketError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         let message = match self {
             Self::InvalidEndpoint => "Invalid Local AI endpoint",
-            Self::NonLoopbackEndpoint => "Local AI realtime requires a loopback endpoint without credentials",
+            Self::NonLoopbackEndpoint => {
+                "Local AI realtime requires a loopback endpoint without credentials"
+            }
             Self::UnsupportedProtocol => "Local AI realtime requires an HTTP(S) endpoint",
             Self::ConnectionFailed => "Unable to open Local AI realtime connection",
             Self::NotOpen => "Local AI realtime connection is not open",
@@ -32,9 +34,8 @@ pub enum TextSocketFailure {
     Transport,
 }
 
-
-use wasm_bindgen::{JsCast, closure::Closure};
 use js_sys::Uint8Array;
+use wasm_bindgen::{JsCast, closure::Closure};
 use web_sys::{BinaryType, Event, MessageEvent, Url, WebSocket};
 
 pub enum TextSocketEvent {
@@ -72,8 +73,7 @@ impl TextSocket {
         url.set_pathname("/v1/realtime");
         url.set_search("");
         url.set_hash("");
-        let socket = WebSocket::new(&url.href())
-            .map_err(|_| TextSocketError::ConnectionFailed)?;
+        let socket = WebSocket::new(&url.href()).map_err(|_| TextSocketError::ConnectionFailed)?;
         socket.set_binary_type(BinaryType::Arraybuffer);
         let events = Rc::new(events);
         let open_events = events.clone();
@@ -87,7 +87,9 @@ impl TextSocket {
             });
         });
         let error_events = events.clone();
-        let error = Closure::new(move |_: Event| error_events(TextSocketEvent::Failed(TextSocketFailure::Transport)));
+        let error = Closure::new(move |_: Event| {
+            error_events(TextSocketEvent::Failed(TextSocketFailure::Transport))
+        });
         let close = Closure::new(move |_: Event| events(TextSocketEvent::Closed));
         socket.set_onopen(Some(open.as_ref().unchecked_ref()));
         socket.set_onmessage(Some(message.as_ref().unchecked_ref()));
@@ -128,8 +130,17 @@ mod tests {
 
     #[test]
     fn socket_failure_classes_are_distinct() {
-        assert_ne!(TextSocketFailure::Transport, TextSocketFailure::UnsupportedFrame);
-        assert_ne!(TextSocketError::InvalidEndpoint, TextSocketError::NonLoopbackEndpoint);
-        assert_eq!(TextSocketError::NotOpen.to_string(), "Local AI realtime connection is not open");
+        assert_ne!(
+            TextSocketFailure::Transport,
+            TextSocketFailure::UnsupportedFrame
+        );
+        assert_ne!(
+            TextSocketError::InvalidEndpoint,
+            TextSocketError::NonLoopbackEndpoint
+        );
+        assert_eq!(
+            TextSocketError::NotOpen.to_string(),
+            "Local AI realtime connection is not open"
+        );
     }
 }

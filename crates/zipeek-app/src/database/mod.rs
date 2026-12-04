@@ -2,9 +2,9 @@ use std::error::Error as StdError;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
-use std::fs::{metadata, File};
+use std::fs::{File, metadata};
 use std::io::BufWriter;
-use zipeek_db::query_export::{QueryFileRequest, QueryExportWriter, MAX_NATIVE_QUERY_EXPORT_BYTES};
+use zipeek_db::query_export::{MAX_NATIVE_QUERY_EXPORT_BYTES, QueryExportWriter, QueryFileRequest};
 
 use std::env::var_os;
 use std::fs::create_dir_all;
@@ -19,9 +19,9 @@ use std::{
 use serde::Serialize;
 use serde_json::Value;
 use tauri::{Manager, Runtime};
-use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow, validate_learning_snapshot_size};
 use zipeek_db::native::{Connection, Environment, Parameters, StorageLocation};
+use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
 
 mod reset;
 use zipeek_db::learning::{queries::LearningQuery, schema};
@@ -236,9 +236,11 @@ impl NativeDatabase {
 
     pub async fn erase_learning_progress(&self) -> Result<(), DatabaseError> {
         let (tx, rx) = mpsc::channel();
-        self.tx.send(Request::EraseLearningProgress(tx))
+        self.tx
+            .send(Request::EraseLearningProgress(tx))
             .map_err(|_| DatabaseError::WorkerUnavailable)?;
-        tauri::async_runtime::spawn_blocking(move || rx.recv()).await
+        tauri::async_runtime::spawn_blocking(move || rx.recv())
+            .await
             .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
             .map_err(|_| DatabaseError::WorkerUnavailable)?
             .map_err(DatabaseError::Operation)
@@ -246,9 +248,11 @@ impl NativeDatabase {
 
     pub async fn export_learning_database(&self) -> Result<Vec<u8>, DatabaseError> {
         let (tx, rx) = mpsc::channel();
-        self.tx.send(Request::ExportLearningDatabase(tx))
+        self.tx
+            .send(Request::ExportLearningDatabase(tx))
             .map_err(|_| DatabaseError::WorkerUnavailable)?;
-        tauri::async_runtime::spawn_blocking(move || rx.recv()).await
+        tauri::async_runtime::spawn_blocking(move || rx.recv())
+            .await
             .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
             .map_err(|_| DatabaseError::WorkerUnavailable)?
             .map_err(DatabaseError::Operation)
@@ -256,24 +260,39 @@ impl NativeDatabase {
 
     pub async fn read_word_sets(&self) -> Result<Option<Vec<UserWordSet>>, DatabaseError> {
         let (tx, rx) = mpsc::channel();
-        self.tx.send(Request::ReadWordSets(tx)).map_err(|_| DatabaseError::WorkerUnavailable)?;
-        tauri::async_runtime::spawn_blocking(move || rx.recv()).await
+        self.tx
+            .send(Request::ReadWordSets(tx))
+            .map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv())
+            .await
             .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
-            .map_err(|_| DatabaseError::WorkerUnavailable)?.map_err(DatabaseError::Operation)
+            .map_err(|_| DatabaseError::WorkerUnavailable)?
+            .map_err(DatabaseError::Operation)
     }
 
     pub async fn replace_word_sets(&self, change: ReplaceWordSets) -> Result<(), DatabaseError> {
         let (tx, rx) = mpsc::channel();
-        self.tx.send(Request::ReplaceWordSets(change, tx)).map_err(|_| DatabaseError::WorkerUnavailable)?;
-        tauri::async_runtime::spawn_blocking(move || rx.recv()).await
+        self.tx
+            .send(Request::ReplaceWordSets(change, tx))
+            .map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv())
+            .await
             .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
-            .map_err(|_| DatabaseError::WorkerUnavailable)?.map_err(DatabaseError::Operation)
+            .map_err(|_| DatabaseError::WorkerUnavailable)?
+            .map_err(DatabaseError::Operation)
     }
 
-    pub async fn export_query(&self, request: QueryFileRequest, file: File) -> Result<(), DatabaseError> {
+    pub async fn export_query(
+        &self,
+        request: QueryFileRequest,
+        file: File,
+    ) -> Result<(), DatabaseError> {
         let (tx, rx) = mpsc::channel();
-        self.tx.send(Request::ExportQuery(request, file, tx)).map_err(|_| DatabaseError::WorkerUnavailable)?;
-        tauri::async_runtime::spawn_blocking(move || rx.recv()).await
+        self.tx
+            .send(Request::ExportQuery(request, file, tx))
+            .map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv())
+            .await
             .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
             .map_err(|_| DatabaseError::WorkerUnavailable)?
             .map_err(DatabaseError::Operation)
@@ -408,8 +427,12 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
                 let _ = reply.send(result);
             }
             Request::ExportQuery(request, file, reply) => {
-                let result = connections.as_ref().ok_or_else(|| "Open native dictionary before exporting".to_owned())
-                    .and_then(|connections| export_query_file(&connections.dictionary, request, file));
+                let result = connections
+                    .as_ref()
+                    .ok_or_else(|| "Open native dictionary before exporting".to_owned())
+                    .and_then(|connections| {
+                        export_query_file(&connections.dictionary, request, file)
+                    });
                 let _ = reply.send(result);
             }
             Request::CommitHistory(id, evidence, reply) => {
@@ -434,14 +457,20 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
             }
             Request::ReadWordSets(reply) => {
                 let result = personal_connection(connections.as_ref()).and_then(|connection| {
-                    NativeLearningRepository::new(connection).word_sets().map_err(|error| error.to_string())
+                    NativeLearningRepository::new(connection)
+                        .word_sets()
+                        .map_err(|error| error.to_string())
                 });
                 let _ = reply.send(result);
             }
             Request::ReplaceWordSets(change, reply) => {
                 let result = personal_connection(connections.as_ref()).and_then(|connection| {
-                    NativeLearningRepository::new(connection).replace_word_sets(change).map_err(|error| error.to_string())?;
-                    connection.execute("CHECKPOINT personal", Parameters::None).map_err(|error| error.to_string())?;
+                    NativeLearningRepository::new(connection)
+                        .replace_word_sets(change)
+                        .map_err(|error| error.to_string())?;
+                    connection
+                        .execute("CHECKPOINT personal", Parameters::None)
+                        .map_err(|error| error.to_string())?;
                     Ok(())
                 });
                 let _ = reply.send(result);
@@ -460,13 +489,20 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
             }
             Request::EraseLearningProgress(reply) => {
                 let result = personal_connection(connections.as_ref()).and_then(|connection| {
-                    NativeLearningRepository::new(connection).erase_progress().map_err(|error| error.to_string())
+                    NativeLearningRepository::new(connection)
+                        .erase_progress()
+                        .map_err(|error| error.to_string())
                 });
                 let _ = reply.send(result);
             }
             Request::ExportLearningDatabase(reply) => {
                 let result = personal_connection(connections.as_ref()).and_then(|connection| {
-                    export_learning_snapshot(connection, personal.as_deref().ok_or("Personal database path unavailable")?)
+                    export_learning_snapshot(
+                        connection,
+                        personal
+                            .as_deref()
+                            .ok_or("Personal database path unavailable")?,
+                    )
                 });
                 let _ = reply.send(result);
             }
@@ -475,7 +511,9 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
 }
 
 fn export_learning_snapshot(connection: &Connection, path: &Path) -> Result<Vec<u8>, String> {
-    connection.execute("CHECKPOINT personal", Parameters::None).map_err(|error| error.to_string())?;
+    connection
+        .execute("CHECKPOINT personal", Parameters::None)
+        .map_err(|error| error.to_string())?;
     let size = metadata(path).map_err(|error| error.to_string())?.len();
     validate_learning_snapshot_size(size)?;
     let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
@@ -513,7 +551,9 @@ fn open_dictionary_connection(path: &Path) -> Result<Connection, String> {
     connection
         .execute("USE dictionary", Parameters::None)
         .map_err(|error| error.to_string())?;
-    connection.execute("SET enable_external_access = false", Parameters::None).map_err(|error| error.to_string())?;
+    connection
+        .execute("SET enable_external_access = false", Parameters::None)
+        .map_err(|error| error.to_string())?;
     Ok(connection)
 }
 
@@ -676,15 +716,28 @@ fn execute_json(
     Ok(rows)
 }
 
-fn export_query_file(connection: &Connection, request: QueryFileRequest, file: File) -> Result<(), String> {
+fn export_query_file(
+    connection: &Connection,
+    request: QueryFileRequest,
+    file: File,
+) -> Result<(), String> {
     let statement = request.statement().map_err(|error| error.to_string())?;
     read_only_query(statement)?;
     let query = format!("SELECT to_json(row_value)::VARCHAR FROM ({statement}) AS row_value");
-    let mut result = connection.query(&query, Parameters::None).map_err(|error| error.to_string())?;
-    let mut writer = QueryExportWriter::new(BufWriter::new(file), request.format, request.columns, MAX_NATIVE_QUERY_EXPORT_BYTES)
+    let mut result = connection
+        .query(&query, Parameters::None)
         .map_err(|error| error.to_string())?;
+    let mut writer = QueryExportWriter::new(
+        BufWriter::new(file),
+        request.format,
+        request.columns,
+        MAX_NATIVE_QUERY_EXPORT_BYTES,
+    )
+    .map_err(|error| error.to_string())?;
     while let Some(chunk) = result.next_chunk().map_err(|error| error.to_string())? {
-        let vector = chunk.get_vector_at::<String>(0).map_err(|error| error.to_string())?;
+        let vector = chunk
+            .get_vector_at::<String>(0)
+            .map_err(|error| error.to_string())?;
         let reader = vector.reader().map_err(|error| error.to_string())?;
         for item in reader.iter() {
             let json = item.ok_or("Null dictionary JSON row")?;
@@ -693,7 +746,10 @@ fn export_query_file(connection: &Connection, request: QueryFileRequest, file: F
         }
     }
     let writer = writer.finish().map_err(|error| error.to_string())?;
-    writer.get_ref().sync_all().map_err(|error| error.to_string())
+    writer
+        .get_ref()
+        .sync_all()
+        .map_err(|error| error.to_string())
 }
 
 #[cfg(test)]
@@ -846,7 +902,10 @@ mod tests {
 
     #[test]
     fn learning_snapshot_and_selective_reset_keep_study_collections() {
-        let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
         let path = temp_dir().join(format!("zipeek-learning-{}-{stamp}.duckdb", id()));
         let snapshot = path.with_extension("snapshot.duckdb");
         {
@@ -858,14 +917,37 @@ mod tests {
             ] {
                 connection.execute(sql, Parameters::None).unwrap();
             }
-            std::fs::write(&snapshot, export_learning_snapshot(&connection, &path).unwrap()).unwrap();
-            NativeLearningRepository::new(&connection).erase_progress().unwrap();
-            assert_eq!(execute_json(&connection, "SELECT event_id FROM learning_events", &[]).unwrap(), vec![serde_json::json!({"event_id": "collection"})]);
-            assert_eq!(execute_json(&connection, "SELECT set_id FROM learning_study_sets", &[]).unwrap(), vec![serde_json::json!({"set_id": "set-1"})]);
+            std::fs::write(
+                &snapshot,
+                export_learning_snapshot(&connection, &path).unwrap(),
+            )
+            .unwrap();
+            NativeLearningRepository::new(&connection)
+                .erase_progress()
+                .unwrap();
+            assert_eq!(
+                execute_json(&connection, "SELECT event_id FROM learning_events", &[]).unwrap(),
+                vec![serde_json::json!({"event_id": "collection"})]
+            );
+            assert_eq!(
+                execute_json(&connection, "SELECT set_id FROM learning_study_sets", &[]).unwrap(),
+                vec![serde_json::json!({"set_id": "set-1"})]
+            );
         }
         {
             let backup = open_personal_connection(&snapshot).unwrap();
-            assert_eq!(execute_json(&backup, "SELECT event_id FROM learning_events ORDER BY event_id", &[]).unwrap(), vec![serde_json::json!({"event_id": "activity"}), serde_json::json!({"event_id": "collection"})]);
+            assert_eq!(
+                execute_json(
+                    &backup,
+                    "SELECT event_id FROM learning_events ORDER BY event_id",
+                    &[]
+                )
+                .unwrap(),
+                vec![
+                    serde_json::json!({"event_id": "activity"}),
+                    serde_json::json!({"event_id": "collection"})
+                ]
+            );
         }
         remove_file(path).unwrap();
         remove_file(snapshot).unwrap();
@@ -895,7 +977,10 @@ mod tests {
             "SELECT string_agg(gloss, '; ' ORDER BY ordinal) AS definition FROM (VALUES (1, 'first'), (2, 'second')) AS g(ordinal, gloss)",
             &[],
         ).unwrap();
-        assert_eq!(rows, vec![serde_json::json!({"definition": "first; second"})]);
+        assert_eq!(
+            rows,
+            vec![serde_json::json!({"definition": "first; second"})]
+        );
     }
 }
 

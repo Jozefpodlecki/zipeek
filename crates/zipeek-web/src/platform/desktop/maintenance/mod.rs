@@ -1,5 +1,5 @@
-mod progress;
 mod models;
+mod progress;
 mod state;
 mod updates;
 

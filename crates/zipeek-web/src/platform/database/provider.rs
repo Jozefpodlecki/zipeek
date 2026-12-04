@@ -5,9 +5,9 @@ use wasm_bindgen_futures::spawn_local;
 use crate::platform::database::context::DatabaseCommands;
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::context::Dictionary;
+use crate::platform::database::queries::Database;
 use crate::platform::database::state::DatabaseAction;
 use crate::platform::database::state::DatabaseState;
-use crate::platform::database::queries::Database;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -120,4 +120,3 @@ pub fn database_provider(props: &DatabaseProviderProps) -> Html {
         </ContextProvider<Dictionary>>
     }
 }
-

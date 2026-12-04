@@ -46,15 +46,25 @@ impl ExerciseCategory {
             Self::Listening => "listening",
         }
     }
-
 }
-
 
 impl ExerciseCategory {
     pub fn title(self) -> &'static str {
-        match self { Self::Vocabulary => "Vocabulary", Self::Characters => "Characters", Self::Sentences => "Sentences & grammar", Self::Reading => "Reading", Self::Listening => "Listening & speaking" }
+        match self {
+            Self::Vocabulary => "Vocabulary",
+            Self::Characters => "Characters",
+            Self::Sentences => "Sentences & grammar",
+            Self::Reading => "Reading",
+            Self::Listening => "Listening & speaking",
+        }
     }
-    pub const ALL: [Self; 5] = [Self::Vocabulary, Self::Characters, Self::Sentences, Self::Reading, Self::Listening];
+    pub const ALL: [Self; 5] = [
+        Self::Vocabulary,
+        Self::Characters,
+        Self::Sentences,
+        Self::Reading,
+        Self::Listening,
+    ];
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -713,9 +723,7 @@ mod playlist_tests {
 
     #[test]
     fn every_exercise_has_exactly_one_playlist_position() {
-        let unique = PRACTICE_PLAYLIST_ORDER
-            .into_iter()
-            .collect::<HashSet<_>>();
+        let unique = PRACTICE_PLAYLIST_ORDER.into_iter().collect::<HashSet<_>>();
         assert_eq!(unique.len(), DEFINITIONS.len());
         assert!(
             DEFINITIONS
@@ -808,12 +816,11 @@ mod service_requirement_tests {
             &[ExternalService::AiText, ExternalService::ImageGeneration]
         );
         assert!(required_external_services("matching").is_empty());
-        assert_eq!(required_external_services("sentence-transformation"), &[ExternalService::AiText]);
-        for id in [
-            "fill-blank",
-            "sentence-builder",
-            "spot-mistake",
-        ] {
+        assert_eq!(
+            required_external_services("sentence-transformation"),
+            &[ExternalService::AiText]
+        );
+        for id in ["fill-blank", "sentence-builder", "spot-mistake"] {
             assert!(required_external_services(id).is_empty());
         }
     }
@@ -834,8 +841,17 @@ mod presentation_tests {
             assert!(tabs.insert(p.tab));
             assert!(ranks.insert(p.configuration_order));
             assert_eq!(configuration_tab(entry.id), p.tab);
-            assert_eq!(needs_generated_content(entry.id), entry.external_services.contains(&ExternalService::AiText));
+            assert_eq!(
+                needs_generated_content(entry.id),
+                entry.external_services.contains(&ExternalService::AiText)
+            );
         }
-        assert_eq!(DEFINITIONS.iter().filter(|entry| entry.presentation.quick).count(), 9);
+        assert_eq!(
+            DEFINITIONS
+                .iter()
+                .filter(|entry| entry.presentation.quick)
+                .count(),
+            9
+        );
     }
 }

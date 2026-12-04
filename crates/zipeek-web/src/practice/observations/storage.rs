@@ -112,4 +112,3 @@ pub fn erase(storage: &Storage) -> StorageResult<()> {
     }
     Ok(())
 }
-

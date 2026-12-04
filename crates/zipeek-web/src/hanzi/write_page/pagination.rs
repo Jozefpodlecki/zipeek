@@ -49,10 +49,17 @@ pub fn pagination_controls(props: &PaginationProps) -> Html {
         let on_change = props.on_change.clone();
         let page_count = props.page_count;
         Callback::from(move |event: MouseEvent| {
-            let Some(button) = event.current_target().and_then(|target| target.dyn_into::<web_sys::Element>().ok()) else {
+            let Some(button) = event
+                .current_target()
+                .and_then(|target| target.dyn_into::<web_sys::Element>().ok())
+            else {
                 return;
             };
-            let Some(action) = button.get_attribute("data-page-action").as_deref().and_then(PageAction::parse) else {
+            let Some(action) = button
+                .get_attribute("data-page-action")
+                .as_deref()
+                .and_then(PageAction::parse)
+            else {
                 return;
             };
             on_change.emit(action.resolve(page, page_count));
@@ -77,4 +84,3 @@ pub fn pagination_controls(props: &PaginationProps) -> Html {
         </nav>
     }
 }
-

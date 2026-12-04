@@ -1,3 +1,4 @@
+use crate::hanzi::use_hanzi_repository;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::browser::{use_browser_window, use_document_root};
 use web_sys::Element;
@@ -19,9 +20,8 @@ use zipeek_browser::recognition_workspace::{
     RecognitionWorkspace, RecognitionWorkspaceCallback, RecognitionWorkspaceEvent,
 };
 
-use crate::platform::database::queries::{DictionaryMatch, RecognitionHit};
-use crate::platform::database::hooks::use_word_query_service;
-use crate::platform::ai;
+use crate::dictionary::use_word_query_service;
+use crate::dictionary::{DictionaryMatch, RecognitionHit};
 use controls::RecognitionControls;
 use response::parse_candidates;
 use results::RecognitionResults;
@@ -38,6 +38,7 @@ pub fn recognize_hanzi_page() -> Html {
     let cap_browser_document = use_document_root();
     let cap_window = use_browser_window();
     let word_queries = use_word_query_service();
+    let hanzi = use_hanzi_repository();
     let state = use_reducer(RecognitionState::default);
     let active = use_mut_ref(|| true);
     let model_configured = !ai_client.configuration().model.trim().is_empty();
@@ -156,6 +157,7 @@ pub fn recognize_hanzi_page() -> Html {
         let state = state.clone();
         let active = active.clone();
         let word_queries = word_queries.clone();
+        let hanzi = hanzi.clone();
         Callback::from(move |_: MouseEvent| {
             if state.busy || !state.input.accepts_strokes() {
                 return;
@@ -164,7 +166,11 @@ pub fn recognize_hanzi_page() -> Html {
                 .borrow()
                 .as_ref()
                 .ok_or_else(|| "Drawing workspace is not ready".to_owned())
-                .and_then(|workspace| workspace.stroke_snapshot().map_err(|error| error.to_string()));
+                .and_then(|workspace| {
+                    workspace
+                        .stroke_snapshot()
+                        .map_err(|error| error.to_string())
+                });
             let input = match input {
                 Ok(input) => input,
                 Err(error) => {
@@ -177,15 +183,20 @@ pub fn recognize_hanzi_page() -> Html {
             let state = state.clone();
             let active = active.clone();
             let word_queries = word_queries.clone();
+            let hanzi = hanzi.clone();
             spawn_local(async move {
                 let outcome = async {
-                    let references = word_queries
+                    let references = hanzi
                         .recognition_stroke_references(input.len())
                         .await
                         .map_err(|error| error.to_string())?;
                     let candidates = offline::rank(&input, references).map_err(str::to_owned)?;
-                    word_queries.resolve_recognition_hits(candidates).await.map_err(|error| error.to_string())
-                }.await;
+                    word_queries
+                        .resolve_recognition_hits(candidates)
+                        .await
+                        .map_err(|error| error.to_string())
+                }
+                .await;
                 if !*active.borrow() {
                     return;
                 }
@@ -241,7 +252,10 @@ pub fn recognize_hanzi_page() -> Html {
                         .complete_recognition(&config.url, &config.model, messages)
                         .await?;
                     let candidates = parse_candidates(&raw)?;
-                    let hits = word_queries.resolve_recognition_hits(candidates).await.map_err(|error| error.to_string())?;
+                    let hits = word_queries
+                        .resolve_recognition_hits(candidates)
+                        .await
+                        .map_err(|error| error.to_string())?;
                     Ok::<_, String>(hits)
                 }
                 .await;

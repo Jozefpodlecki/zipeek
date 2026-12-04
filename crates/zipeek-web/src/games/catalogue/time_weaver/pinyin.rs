@@ -39,4 +39,3 @@ pub fn reading(text: &str) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
-

@@ -252,4 +252,3 @@ impl AiRuntime {
 pub fn structured_request_rejected(error: &str) -> bool {
     error.contains("HTTP 400") || error.contains("HTTP 422")
 }
-

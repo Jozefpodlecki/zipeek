@@ -1,5 +1,5 @@
+use crate::dictionary::use_word_query_service;
 use crate::practice::GrammarPatternPicker;
-use crate::platform::database::hooks::use_word_query_service;
 use crate::practice::GrammarSelection;
 use gloo::timers::callback::Timeout;
 use std::{cell::Cell, rc::Rc};
@@ -18,7 +18,11 @@ pub struct TargetWord {
 
 impl From<Word> for TargetWord {
     fn from(word: Word) -> Self {
-        Self { hanzi: word.simplified, pinyin: word.pinyin, meaning: word.english.unwrap_or_default() }
+        Self {
+            hanzi: word.simplified,
+            pinyin: word.pinyin,
+            meaning: word.english.unwrap_or_default(),
+        }
     }
 }
 
@@ -48,18 +52,30 @@ pub fn generation_controls(props: &GenerationControlsProps) -> Html {
             let live = Rc::new(Cell::new(true));
             let pending = live.clone();
             let query = query.trim().to_owned();
-            let timer = (!query.is_empty()).then(|| Timeout::new(200, move || {
-                spawn_local(async move {
-                    let result = words.suggest_words(&query, 12).await.map_err(|error| error.to_string());
-                    if pending.get() { suggestions.set(Some(result)); }
-                });
-            }));
-            move || { live.set(false); drop(timer); }
+            let timer = (!query.is_empty()).then(|| {
+                Timeout::new(200, move || {
+                    spawn_local(async move {
+                        let result = words
+                            .suggest_words(&query, 12)
+                            .await
+                            .map_err(|error| error.to_string());
+                        if pending.get() {
+                            suggestions.set(Some(result));
+                        }
+                    });
+                })
+            });
+            move || {
+                live.set(false);
+                drop(timer);
+            }
         });
     }
     let on_input = {
         let query = query.clone();
-        Callback::from(move |event: InputEvent| query.set(event.target_unchecked_into::<HtmlInputElement>().value()))
+        Callback::from(move |event: InputEvent| {
+            query.set(event.target_unchecked_into::<HtmlInputElement>().value())
+        })
     };
     let clear = {
         let on_target = props.on_target.clone();

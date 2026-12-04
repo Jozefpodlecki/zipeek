@@ -1,7 +1,9 @@
-use crate::shared::notifications::use_notification_bus;
 use crate::settings::use_preferences_service;
+use crate::shared::notifications::use_notification_bus;
 use yew::prelude::*;
-use zipeek_ui::config::{ConfigLayout, ConfigOptionGroup, ConfigSection, CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS};
+use zipeek_ui::config::{
+    CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, ConfigLayout, ConfigOptionGroup, ConfigSection,
+};
 
 use crate::settings::preferences::ReviewFocus;
 
@@ -18,7 +20,11 @@ pub fn review_settings() -> Html {
         let error = error.clone();
         Callback::from(move |value: ReviewFocus| {
             match preferences.update(|settings| settings.review_focus = value) {
-                Ok(()) => { focus.set(value); error.set(None); notifications.publish(); }
+                Ok(()) => {
+                    focus.set(value);
+                    error.set(None);
+                    notifications.publish();
+                }
                 Err(message) => error.set(Some(message)),
             }
         })

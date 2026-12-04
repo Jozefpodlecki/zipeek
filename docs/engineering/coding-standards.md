@@ -421,3 +421,7 @@ in the relevant `docs/` file.
 - Do not add code comments; express intent in naming, types and module boundaries, and keep rationale in documentation. Avoid em dashes and long dash typography in code, UI, documentation and replies.
 - Select database runtime once in `ServiceFactory`. Inject database capabilities and the shared personal database factory, separate initialization from session acquisition, and preserve connection cleanup and persistence verification. Capability availability is not recording consent. Dictionary transport retains verified assets and typed HTTP and gzip boundaries.
 - Preserve typed errors across domain operations. `LearningClock::capture(utc_ms)` acquires browser-local timezone information without adding browser dependencies to the pedagogy model. The learning-history repository owns database requests and typed decoding; cross-domain progress reset preserves its window/session guards.
+
+### SQL layout
+
+Use column-zero SQL in multiline Rust raw strings, uppercase SQL keywords, lowercase identifiers and functions, readable projections, and an indented `ON` beneath each `JOIN`. Indent nested queries and use explicit INSERT column lists. Inline single-use static SQL; extract reused or substantial expressions and use the query builder for genuinely dynamic composition. During development, rebuild incompatible generated databases rather than adding historical migrations solely for WIP revisions.

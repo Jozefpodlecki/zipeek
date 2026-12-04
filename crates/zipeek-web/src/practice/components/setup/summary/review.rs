@@ -17,7 +17,12 @@ pub struct ReviewProps {
 #[function_component(PracticeSummaryReview)]
 pub fn practice_summary_review(props: &ReviewProps) -> Html {
     let selected_exercises: Vec<String> = if props.draft.playlist_exercises().len() > 1 {
-        props.draft.playlist_exercises().into_iter().map(str::to_owned).collect()
+        props
+            .draft
+            .playlist_exercises()
+            .into_iter()
+            .map(str::to_owned)
+            .collect()
     } else {
         props.draft.exercise_ids.iter().cloned().collect()
     };
@@ -112,4 +117,3 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
 fn exercise_icon(id: &str) -> IconData {
     descriptor(id).map_or(IconData::LUCIDE_SETTINGS, |entry| entry.icon)
 }
-

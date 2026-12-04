@@ -2,17 +2,15 @@ use super::bootstrap::capture_database_boundary;
 
 use std::time::Duration;
 use zipeek_e2e::ChromeDevTools;
-use zipeek_e2e::page_objects::sql_terminal;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::sql_terminal;
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
 pub async fn dictionary_failure_retry_and_real_read_only_queries(
     ctx: ScenarioContext,
 ) -> HarnessResult<()> {
     let driver = ctx.driver.clone();
-    driver
-        .set_script_timeout(Duration::from_secs(60))
-        .await?;
+    driver.set_script_timeout(Duration::from_secs(60)).await?;
     ctx.checkpoint("database-initial-state").await?;
     ChromeDevTools::new(&driver).network_enabled().await?;
     let blocked = driver
@@ -76,17 +74,36 @@ pub async fn adapter_reads_all_rows_and_rejects_writes(ctx: ScenarioContext) -> 
     let driver = &ctx.driver;
     ctx.open_route("/debug").await?;
     sql_terminal::open(driver).await?;
-    let manifest: serde_json::Value = serde_json::from_str(include_str!("../../../../zipeek-web/static/hanzi.manifest.json")).map_err(|error| error.to_string())?;
-    let expected = manifest["rows"].as_u64().ok_or("Dictionary manifest has no row count")?.to_string();
-    let rows = sql_terminal::select_one(driver, "SELECT count(*) AS total, count(DISTINCT id) AS unique_ids FROM lexical_entries").await?;
+    let manifest: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../zipeek-web/static/hanzi.manifest.json"
+    ))
+    .map_err(|error| error.to_string())?;
+    let expected = manifest["rows"]
+        .as_u64()
+        .ok_or("Dictionary manifest has no row count")?
+        .to_string();
+    let rows = sql_terminal::select_one(
+        driver,
+        "SELECT count(*) AS total, count(DISTINCT id) AS unique_ids FROM lexical_entries",
+    )
+    .await?;
     zipeek_e2e::e2e_ensure_eq!(rows.get("total"), Some(&expected));
     zipeek_e2e::e2e_ensure_eq!(rows.get("unique_ids"), Some(&expected));
-    let selected = sql_terminal::select_one(driver, "SELECT id FROM lexical_entries WHERE id = 17").await?;
+    let selected =
+        sql_terminal::select_one(driver, "SELECT id FROM lexical_entries WHERE id = 17").await?;
     zipeek_e2e::e2e_ensure_eq!(selected.get("id").map(String::as_str), Some("17"));
     let error = sql_terminal::rejected(driver, "DELETE FROM lexical_entries WHERE id = 17").await?;
-    zipeek_e2e::e2e_ensure!(error.to_ascii_lowercase().contains("select"), "Write rejection must explain the read-only query contract: {error}");
-    let after = sql_terminal::select_one(driver, "SELECT count(*) AS total FROM lexical_entries").await?;
-    zipeek_e2e::e2e_ensure_eq!(after.get("total"), Some(&expected), "Rejected writes must preserve every dictionary row");
+    zipeek_e2e::e2e_ensure!(
+        error.to_ascii_lowercase().contains("select"),
+        "Write rejection must explain the read-only query contract: {error}"
+    );
+    let after =
+        sql_terminal::select_one(driver, "SELECT count(*) AS total FROM lexical_entries").await?;
+    zipeek_e2e::e2e_ensure_eq!(
+        after.get("total"),
+        Some(&expected),
+        "Rejected writes must preserve every dictionary row"
+    );
     ctx.checkpoint("database-read-only-confirmed").await?;
     Ok(())
 }

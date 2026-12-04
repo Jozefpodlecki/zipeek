@@ -1,8 +1,5 @@
+use std::{cell::Cell, rc::Rc};
 use web_sys::console::error_1;
-use std::{
-    cell::{Cell, RefCell},
-    rc::Rc,
-};
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;

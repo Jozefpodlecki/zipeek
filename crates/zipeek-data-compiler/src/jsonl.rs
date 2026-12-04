@@ -12,11 +12,17 @@ use crate::error::{CompilerError, Result};
 const MAX_RECORD_BYTES: u64 = 16 * 1024 * 1024;
 
 pub(crate) fn io_error(path: &Path, source: std::io::Error) -> CompilerError {
-    CompilerError::Io { path: path.to_path_buf(), source }
+    CompilerError::Io {
+        path: path.to_path_buf(),
+        source,
+    }
 }
 
 pub(crate) fn json_error(path: &Path, source: serde_json::Error) -> CompilerError {
-    CompilerError::Json { path: path.to_path_buf(), source }
+    CompilerError::Json {
+        path: path.to_path_buf(),
+        source,
+    }
 }
 
 pub(crate) fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
@@ -33,17 +39,25 @@ pub(crate) fn parse_records<T: DeserializeOwned>(
     let mut line = 0;
     loop {
         buffer.clear();
-        let bytes = reader.by_ref().take(MAX_RECORD_BYTES + 1).read_until(b'\n', &mut buffer)
+        let bytes = reader
+            .by_ref()
+            .take(MAX_RECORD_BYTES + 1)
+            .read_until(b'\n', &mut buffer)
             .map_err(|source| io_error(path, source))?;
         if bytes == 0 {
             break;
         }
         line += 1;
         if bytes as u64 > MAX_RECORD_BYTES {
-            return Err(CompilerError::RecordTooLarge { path: path.to_path_buf(), line });
+            return Err(CompilerError::RecordTooLarge {
+                path: path.to_path_buf(),
+                line,
+            });
         }
         let record = serde_json::from_slice(&buffer).map_err(|source| CompilerError::JsonLine {
-            path: path.to_path_buf(), line, source,
+            path: path.to_path_buf(),
+            line,
+            source,
         })?;
         records.push(record);
     }
@@ -65,14 +79,17 @@ pub(crate) fn numbered_batches(directory: &Path) -> Result<Vec<PathBuf>> {
             continue;
         }
         let name = path.file_name().and_then(|value| value.to_str());
-        let file_type = entry.file_type().map_err(|source| io_error(&path, source))?;
+        let file_type = entry
+            .file_type()
+            .map_err(|source| io_error(&path, source))?;
         if !file_type.is_file() {
             return Err(CompilerError::BatchName { path });
         }
         if name == Some("omissions.jsonl") {
             continue;
         }
-        let number = name.and_then(|name| name.strip_suffix(".jsonl"))
+        let number = name
+            .and_then(|name| name.strip_suffix(".jsonl"))
             .and_then(|stem| stem.parse::<usize>().ok())
             .filter(|number| *number > 0);
         let Some(number) = number else {
@@ -86,7 +103,9 @@ pub(crate) fn numbered_batches(directory: &Path) -> Result<Vec<PathBuf>> {
     batches.sort_unstable_by_key(|(number, _)| *number);
     for (index, (number, _)) in batches.iter().enumerate() {
         if *number != index + 1 {
-            return Err(CompilerError::BatchGap { expected: index + 1 });
+            return Err(CompilerError::BatchGap {
+                expected: index + 1,
+            });
         }
     }
     Ok(batches.into_iter().map(|(_, path)| path).collect())
@@ -96,12 +115,18 @@ pub(crate) fn write_new(
     path: &Path,
     write: impl FnOnce(&mut BufWriter<File>) -> Result<()>,
 ) -> Result<()> {
-    let file = OpenOptions::new().write(true).create_new(true).open(path)
+    let file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
         .map_err(|source| io_error(path, source))?;
     let mut writer = BufWriter::new(file);
     let result = write(&mut writer).and_then(|()| {
         writer.flush().map_err(|source| io_error(path, source))?;
-        writer.get_ref().sync_all().map_err(|source| io_error(path, source))
+        writer
+            .get_ref()
+            .sync_all()
+            .map_err(|source| io_error(path, source))
     });
     drop(writer);
     if result.is_err() {
@@ -115,8 +140,15 @@ pub(crate) fn replace_binary(path: &Path, bytes: &[u8]) -> Result<()> {
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     let (temporary, mut file) = loop {
         let sequence = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
-        let temporary = parent.join(format!(".zipeek-compile-{}-{sequence}.tmp", std::process::id()));
-        match OpenOptions::new().write(true).create_new(true).open(&temporary) {
+        let temporary = parent.join(format!(
+            ".zipeek-compile-{}-{sequence}.tmp",
+            std::process::id()
+        ));
+        match OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temporary)
+        {
             Ok(file) => break (temporary, file),
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(error) => return Err(io_error(&temporary, error)),
@@ -124,7 +156,8 @@ pub(crate) fn replace_binary(path: &Path, bytes: &[u8]) -> Result<()> {
     };
     let result = file.write_all(bytes).and_then(|()| file.sync_all());
     drop(file);
-    let result = result.map_err(|source| io_error(&temporary, source))
+    let result = result
+        .map_err(|source| io_error(&temporary, source))
         .and_then(|()| fs::rename(&temporary, path).map_err(|source| io_error(path, source)));
     if result.is_err() {
         let _ = fs::remove_file(&temporary);
@@ -136,15 +169,20 @@ pub(crate) fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
     write_new(path, |writer| {
         serde_json::to_writer_pretty(&mut *writer, value)
             .map_err(|source| json_error(path, source))?;
-        writer.write_all(b"\n").map_err(|source| io_error(path, source))
+        writer
+            .write_all(b"\n")
+            .map_err(|source| io_error(path, source))
     })
 }
 
 pub(crate) fn write_records<T: Serialize>(path: &Path, records: &[T]) -> Result<()> {
     write_new(path, |writer| {
         for record in records {
-            serde_json::to_writer(&mut *writer, record).map_err(|source| json_error(path, source))?;
-            writer.write_all(b"\n").map_err(|source| io_error(path, source))?;
+            serde_json::to_writer(&mut *writer, record)
+                .map_err(|source| json_error(path, source))?;
+            writer
+                .write_all(b"\n")
+                .map_err(|source| io_error(path, source))?;
         }
         Ok(())
     })

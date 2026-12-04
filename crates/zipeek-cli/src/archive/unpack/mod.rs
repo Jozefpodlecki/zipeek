@@ -4,8 +4,8 @@ mod install;
 #[cfg(test)]
 mod tests;
 
-use tokio::fs;
 use std::path::Path;
+use tokio::fs;
 
 use super::Result;
 use extract::extract;
@@ -65,4 +65,3 @@ fn validate_source_stage(root: &Path, stage: &Path) -> Result<()> {
     }
     Ok(())
 }
-

@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use zipeek_hanzi_writing::reference_medians;
 
-use super::DbError;
+use crate::platform::database::queries::DbError;
 
 #[derive(Clone, PartialEq, Deserialize)]
 pub struct GlyphReference {
@@ -48,4 +48,3 @@ impl StrokeRow {
         Ok(GlyphReference { strokes, medians })
     }
 }
-

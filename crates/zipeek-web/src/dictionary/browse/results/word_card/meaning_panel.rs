@@ -2,13 +2,13 @@ use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 
+use crate::dictionary::DictionaryMeaning;
+use crate::dictionary::use_word_query_service;
 use crate::home::MeaningNavigator;
-use crate::platform::database::hooks::use_word_query_service;
-use crate::platform::database::queries::DictionaryMeaning;
-use yew::prelude::*;
-use zipeek_core::{WordId, Word};
-use yew_icons::{Icon, IconData};
 use js_sys::encode_uri_component;
+use yew::prelude::*;
+use yew_icons::{Icon, IconData};
+use zipeek_core::{Word, WordId};
 
 #[derive(Properties, PartialEq)]
 pub struct BrowseMeaningPanelProps {

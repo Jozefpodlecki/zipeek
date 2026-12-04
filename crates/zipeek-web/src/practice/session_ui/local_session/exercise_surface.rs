@@ -4,8 +4,8 @@ use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
 use crate::app::Route;
-use crate::practice::session_hooks::use_practice_session_store;
 use crate::app::use_required_navigator;
+use crate::practice::session_hooks::use_practice_session_store;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ExerciseSurfaceState {
@@ -37,8 +37,14 @@ pub fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
     let navigator = use_required_navigator();
     let error = use_state(|| None::<String>);
     let confirm_exit = use_state(|| false);
-    let on_exit = { let confirm_exit = confirm_exit.clone(); Callback::from(move |_| confirm_exit.set(true)) };
-    let on_cancel = { let confirm_exit = confirm_exit.clone(); Callback::from(move |()| confirm_exit.set(false)) };
+    let on_exit = {
+        let confirm_exit = confirm_exit.clone();
+        Callback::from(move |_| confirm_exit.set(true))
+    };
+    let on_cancel = {
+        let confirm_exit = confirm_exit.clone();
+        Callback::from(move |()| confirm_exit.set(false))
+    };
     let on_confirm = {
         let session_id = props.session_id.clone();
         let error = error.clone();
@@ -55,7 +61,9 @@ pub fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
         ExerciseSurfaceState::Preparing | ExerciseSurfaceState::Failed => {
             "relative mx-auto flex min-h-[34rem] w-full max-w-3xl flex-col justify-center rounded-2xl border border-line bg-surface/95 px-6 py-12 shadow-lg sm:px-8"
         }
-        ExerciseSurfaceState::Ready => "relative mx-auto w-full max-w-3xl min-h-[34rem] rounded-2xl border border-line bg-surface/95 px-5 pb-6 pt-16 shadow-lg sm:px-7",
+        ExerciseSurfaceState::Ready => {
+            "relative mx-auto w-full max-w-3xl min-h-[34rem] rounded-2xl border border-line bg-surface/95 px-5 pb-6 pt-16 shadow-lg sm:px-7"
+        }
     };
     html! {
         <section

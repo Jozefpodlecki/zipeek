@@ -133,4 +133,3 @@ pub fn toggle_selection(
 ) -> BTreeSet<i32> {
     zipeek_exercises::image_questions::toggle_selection(current, mode, id)
 }
-

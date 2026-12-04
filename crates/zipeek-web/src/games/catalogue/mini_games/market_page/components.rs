@@ -166,4 +166,3 @@ pub fn market_price_prompt(props: &MarketPricePromptProps) -> Html {
         </section>
     }
 }
-

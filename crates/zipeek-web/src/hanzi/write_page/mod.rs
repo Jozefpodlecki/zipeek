@@ -1,24 +1,24 @@
 use web_sys::HtmlInputElement;
 
 mod data;
-mod ranking;
 mod pagination;
+mod ranking;
 mod result_row;
 mod results;
-mod word_set_picker;
 mod route_query;
 mod search;
-mod state;
 mod source_controls;
+mod state;
+mod word_set_picker;
 mod workspace;
 
 use crate::word_sets::WordSetId;
 use yew::prelude::*;
 use zipeek_core::Word;
 
-use results::{visible_words, VocabularyResults};
-use state::WriteHanziAction;
+use results::{VocabularyResults, visible_words};
 use source_controls::VocabularySourceControls;
+use state::WriteHanziAction;
 use workspace::WritingWorkspace;
 
 #[derive(Properties, PartialEq)]
@@ -85,12 +85,13 @@ pub fn write_hanzi_page() -> Html {
                 if !state.suggestions_open {
                     return;
                 }
-                let matches = visible_words(
-                    &state.results,
-                    state.mode,
-                    &state.query,
-                );
-                if let Some(word) = matches.get(state.page.saturating_mul(state::PAGE_SIZE).saturating_add(state.highlighted)) {
+                let matches = visible_words(&state.results, state.mode, &state.query);
+                if let Some(word) = matches.get(
+                    state
+                        .page
+                        .saturating_mul(state::PAGE_SIZE)
+                        .saturating_add(state.highlighted),
+                ) {
                     event.prevent_default();
                     state.dispatch(WriteHanziAction::ChooseWord(word.clone()));
                 }
@@ -117,7 +118,12 @@ pub fn write_hanzi_page() -> Html {
 
     let active_word_id = if state.chosen.is_none() && state.suggestions_open {
         visible_words(&state.results, state.mode, &state.query)
-            .get(state.page.saturating_mul(state::PAGE_SIZE).saturating_add(state.highlighted))
+            .get(
+                state
+                    .page
+                    .saturating_mul(state::PAGE_SIZE)
+                    .saturating_add(state.highlighted),
+            )
             .map(|word| word.id.as_i32())
     } else {
         None
@@ -180,4 +186,3 @@ pub fn write_hanzi_page() -> Html {
         </main>
     }
 }
-

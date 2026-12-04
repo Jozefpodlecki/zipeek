@@ -1,4 +1,7 @@
-use std::{io, path::{Path, PathBuf}};
+use std::{
+    io,
+    path::{Path, PathBuf},
+};
 
 use thiserror::Error;
 use zipeek_db::native::Connection;
@@ -10,9 +13,9 @@ mod queries;
 mod repository;
 mod source;
 
-pub use domain::{SourceFile, SourceIndex};
-use domain::{HanziCharacter, StrokeRecord};
 pub use crate::git_objects::GitObjectError;
+use domain::{HanziCharacter, StrokeRecord};
+pub use domain::{SourceFile, SourceIndex};
 use repository::StrokeRepository;
 use source::StrokeSource;
 
@@ -29,7 +32,10 @@ pub enum StrokeImportError {
     #[error(transparent)]
     Git(#[from] GitObjectError),
     #[error("Could not read pinned Hanzi Writer blob {path}: {source}")]
-    BlobRead { path: String, source: GitObjectError },
+    BlobRead {
+        path: String,
+        source: GitObjectError,
+    },
     #[error(transparent)]
     Input(#[from] crate::inputs::InputError),
     #[error(transparent)]

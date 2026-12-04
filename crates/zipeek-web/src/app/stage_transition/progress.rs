@@ -24,9 +24,7 @@ impl StageAnimation {
         match self {
             Self::Entrance => (value, 8.0 * (1.0 - value)),
             Self::Exit => (1.0 - value, -8.0 * value),
-            Self::Exchange if value < 0.5 => {
-                (1.0 - value * 2.0, -8.0 * value * 2.0)
-            }
+            Self::Exchange if value < 0.5 => (1.0 - value * 2.0, -8.0 * value * 2.0),
             Self::Exchange => ((value - 0.5) * 2.0, 8.0 * (1.0 - value)),
         }
     }
@@ -41,8 +39,12 @@ impl StageStyle {
     }
 
     pub fn apply(&self, opacity: f32, offset: f32) {
-        let _ = self.0.set_property("--zipeek-stage-opacity", &format!("{opacity:.3}"));
-        let _ = self.0.set_property("--zipeek-stage-offset", &format!("{offset:.2}px"));
+        let _ = self
+            .0
+            .set_property("--zipeek-stage-opacity", &format!("{opacity:.3}"));
+        let _ = self
+            .0
+            .set_property("--zipeek-stage-offset", &format!("{offset:.2}px"));
     }
 
     pub fn clear(&self) {
@@ -123,4 +125,3 @@ impl AnimationProgressInner {
         false
     }
 }
-

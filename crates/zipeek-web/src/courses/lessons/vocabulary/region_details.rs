@@ -62,7 +62,6 @@ pub fn region_details(props: &RegionDetailsProps) -> Html {
     }
 }
 
-
 #[derive(Properties, PartialEq)]
 struct RegionAcquisitionProps {
     region_id: u16,
@@ -76,12 +75,26 @@ fn region_acquisition(props: &RegionAcquisitionProps) -> Html {
     let total = props.word_count.div_ceil(WORD_SET_SIZE);
     let acquired = match sets.snapshot() {
         Ok(items) => (0..total)
-            .filter(|&index| acquired_source(items, &CourseWordSetSource { region_id: props.region_id, set_index: (index + 1) as u16 }))
+            .filter(|&index| {
+                acquired_source(
+                    items,
+                    &CourseWordSetSource {
+                        region_id: props.region_id,
+                        set_index: (index + 1) as u16,
+                    },
+                )
+            })
             .count(),
         Err(_) => 0,
     };
     let next = (0..total).find(|&index| match sets.snapshot() {
-        Ok(items) => !acquired_source(items, &CourseWordSetSource { region_id: props.region_id, set_index: (index + 1) as u16 }),
+        Ok(items) => !acquired_source(
+            items,
+            &CourseWordSetSource {
+                region_id: props.region_id,
+                set_index: (index + 1) as u16,
+            },
+        ),
         Err(_) => false,
     });
     let next_action = next.map(|index| {

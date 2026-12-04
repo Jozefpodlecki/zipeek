@@ -37,13 +37,13 @@ pub(super) fn reset_personal_database(
 #[cfg(test)]
 mod tests {
     use super::super::execute_json;
-    use std::time::SystemTime;
+    use super::*;
+    use crate::database::{memory_connection, open_personal_connection};
     use std::env::temp_dir;
     use std::path::PathBuf;
     use std::process::id;
+    use std::time::SystemTime;
     use std::time::UNIX_EPOCH;
-    use super::*;
-    use crate::database::{memory_connection, open_personal_connection};
     use zipeek_db::native::Parameters;
 
     fn fixture() -> PathBuf {

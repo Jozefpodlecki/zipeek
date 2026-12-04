@@ -228,10 +228,7 @@ impl SpeechCodebookDecoder {
         let quantizer = vb.pp("quantizer");
         let pre_conv =
             CausalConv::load(config.codebook_dim, config.latent_dim, 3, vb.pp("pre_conv"))?;
-        let transformer = AudioDecoderTransformer::load(
-            &config,
-            vb.pp("pre_transformer"),
-        )?;
+        let transformer = AudioDecoderTransformer::load(&config, vb.pp("pre_transformer"))?;
         let vocoder = SpeechVocoder::load(&config, vb.clone())?;
         Ok(Self {
             semantic: CodebookBranch::load(

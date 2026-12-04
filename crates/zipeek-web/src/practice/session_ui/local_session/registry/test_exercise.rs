@@ -1,5 +1,5 @@
-use crate::practice::session_ui::local_session::test_exercise::TestExercise;
 use super::{ExerciseDefinition, ExerciseRenderContext};
+use crate::practice::session_ui::local_session::test_exercise::TestExercise;
 use yew::prelude::*;
 
 use crate::practice::session_store::ExerciseConfiguration;

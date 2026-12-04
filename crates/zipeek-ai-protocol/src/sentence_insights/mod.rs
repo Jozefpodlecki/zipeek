@@ -1,7 +1,7 @@
 mod evidence;
 mod family;
-mod matcher;
 mod lexical_coverage;
+mod matcher;
 
 pub use evidence::{EvidenceSource, GrammarEvidence, GrammarEvidenceMatch, GrammarEvidenceSet};
 pub use family::GrammarFamily;

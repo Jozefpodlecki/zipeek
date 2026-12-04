@@ -1,22 +1,22 @@
 mod audio_index;
-mod recorded;
 mod browser;
 mod local;
+mod recorded;
 mod state;
 
-use std::{fmt, rc::Rc};
 use serde::{Deserialize, Serialize};
+use std::{fmt, rc::Rc};
 use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::Window;
 
+use crate::platform::performance_clock::PerformanceClock;
+use crate::shared::notifications::SpeechNotification;
+use crate::shared::notifications::SpeechNotifications;
 use browser::BrowserSpeechService;
 use local::LocalSpeechService;
 use recorded::RecordedSpeechService;
 use state::SpeechState;
-use crate::shared::notifications::SpeechNotification;
-use crate::shared::notifications::SpeechNotifications;
-use crate::platform::performance_clock::PerformanceClock;
 
 #[derive(Clone, Debug)]
 pub enum SpeechError {
@@ -29,7 +29,9 @@ impl fmt::Display for SpeechError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidText => formatter.write_str("No valid Mandarin text to pronounce"),
-            Self::BrowserUnavailable => formatter.write_str("Browser speech synthesis is unavailable"),
+            Self::BrowserUnavailable => {
+                formatter.write_str("Browser speech synthesis is unavailable")
+            }
             Self::Browser(error) => write!(formatter, "Browser speech synthesis failed: {error:?}"),
         }
     }
@@ -89,7 +91,10 @@ pub struct SpeechService {
 
 impl fmt::Debug for SpeechService {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.debug_struct("SpeechService").field("mode", &self.mode).finish_non_exhaustive()
+        formatter
+            .debug_struct("SpeechService")
+            .field("mode", &self.mode)
+            .finish_non_exhaustive()
     }
 }
 
@@ -133,7 +138,11 @@ impl SpeechService {
         self.speak(hanzi, "zh-CN")
     }
 
-    pub fn speak_mandarin_with_reading(&self, hanzi: &str, reading: &str) -> Result<(), SpeechError> {
+    pub fn speak_mandarin_with_reading(
+        &self,
+        hanzi: &str,
+        reading: &str,
+    ) -> Result<(), SpeechError> {
         self.speak_with_reading(hanzi, "zh-CN", Some(reading))
     }
 
@@ -141,7 +150,12 @@ impl SpeechService {
         self.speak_with_reading(text, language, None)
     }
 
-    fn speak_with_reading(&self, text: &str, language: &str, reading: Option<&str>) -> Result<(), SpeechError> {
+    fn speak_with_reading(
+        &self,
+        text: &str,
+        language: &str,
+        reading: Option<&str>,
+    ) -> Result<(), SpeechError> {
         if text.trim().is_empty() || text.chars().count() > 128 {
             return Err(SpeechError::InvalidText);
         }
@@ -162,14 +176,22 @@ impl SpeechService {
             let text = text.to_owned();
             let reading = reading.map(str::to_owned);
             spawn_local(async move {
-                let result = service.recorded.play(&text, reading.as_deref(), request_id, &service.state).await;
-                if !service.state.is_current(request_id) { return; }
+                let result = service
+                    .recorded
+                    .play(&text, reading.as_deref(), request_id, &service.state)
+                    .await;
+                if !service.state.is_current(request_id) {
+                    return;
+                }
                 match result {
                     Ok(true) => return,
-                    Ok(false) => {},
+                    Ok(false) => {}
                     Err(error) => {
                         log::warn!("Recorded Mandarin playback failed: {error}");
-                        service.state.recorded_retry_after_ms.set(service.clock.now_ms() + 30_000.0);
+                        service
+                            .state
+                            .recorded_retry_after_ms
+                            .set(service.clock.now_ms() + 30_000.0);
                         service.recorded.clear_failed_loads();
                     }
                 }
@@ -182,9 +204,19 @@ impl SpeechService {
         self.speak_fallback(text, language, request_id)
     }
 
-    fn speak_fallback(&self, text: &str, language: &str, request_id: u64) -> Result<(), SpeechError> {
+    fn speak_fallback(
+        &self,
+        text: &str,
+        language: &str,
+        request_id: u64,
+    ) -> Result<(), SpeechError> {
         let local_candidate = language == "zh-CN" && self.local.available();
-        if should_try_local(language, local_candidate, self.clock.now_ms(), self.state.retry_after_ms.get()) {
+        if should_try_local(
+            language,
+            local_candidate,
+            self.clock.now_ms(),
+            self.state.retry_after_ms.get(),
+        ) {
             self.browser.cancel();
             let text = text.to_owned();
             let browser = self.browser.clone();
@@ -202,9 +234,9 @@ impl SpeechService {
                     Err(error) => {
                         log::warn!("Local Mandarin playback failed: {error:?}");
                         state.retry_after_ms.set(clock.now_ms() + 60_000.0);
-                        if let Err(error) = browser.speak(
-                            &text, "zh-CN", request_id, true, &notifications, &state,
-                        ) {
+                        if let Err(error) =
+                            browser.speak(&text, "zh-CN", request_id, true, &notifications, &state)
+                        {
                             log::warn!("Browser Mandarin fallback unavailable: {error}");
                             state.announce_once(&notifications, SpeechNotification::Unavailable);
                         }
@@ -215,10 +247,16 @@ impl SpeechService {
         }
         self.local.cancel();
         let result = self.browser.speak(
-            text, language, request_id, local_candidate, &self.notifications, &self.state,
+            text,
+            language,
+            request_id,
+            local_candidate,
+            &self.notifications,
+            &self.state,
         );
         if result.is_err() && language == "zh-CN" {
-            self.state.announce_once(&self.notifications, SpeechNotification::Unavailable);
+            self.state
+                .announce_once(&self.notifications, SpeechNotification::Unavailable);
         }
         result
     }

@@ -1,11 +1,13 @@
+use zipeek_db::dictionary::SENSE_TEXT;
+mod meanings;
+mod search;
+mod sentence_enrichment;
 use serde::Deserialize;
 use serde_json::json;
 use std::collections::BTreeSet;
 use zipeek_core::{HskLevel, HskSystem, Word, WordId};
 
-use crate::platform::database::queries::{
-    BrowseSearch, Database, DbError, SENSE_TEXT, browse_query,
-};
+use crate::platform::database::queries::{Database, DbError};
 
 mod sql;
 
@@ -65,24 +67,20 @@ pub struct BrowseRelation {
     pub source_annotation: String,
 }
 
-pub struct DictionaryRepository<'a> {
-    database: &'a Database,
-}
+pub struct DictionaryRepository<'a>(&'a Database);
 
 impl<'a> DictionaryRepository<'a> {
     pub fn new(database: &'a Database) -> Self {
-        Self { database }
+        Self(database)
     }
 
     pub async fn character_pinyin(
         &self,
         character: char,
     ) -> Result<Vec<CharacterPinyinReading>, DbError> {
-        self.database.query(
-            sql::CHARACTER_PINYIN,
-            vec![json!(character.to_string())],
-        )
-        .await
+        self.0
+            .query(sql::CHARACTER_PINYIN, vec![json!(character.to_string())])
+            .await
     }
 
     pub async fn text_reading_candidates(
@@ -100,10 +98,16 @@ impl<'a> DictionaryRepository<'a> {
             return Ok(TextReadingCandidates::default());
         }
         let character_placeholders = vec!["?"; characters.len()].join(",");
-        let characters_rows = self.database.query(
-            &sql::character_readings(&character_placeholders),
-            characters.iter().map(|character| json!(character)).collect(),
-        ).await?;
+        let characters_rows = self
+            .0
+            .query(
+                &sql::character_readings(&character_placeholders),
+                characters
+                    .iter()
+                    .map(|character| json!(character))
+                    .collect(),
+            )
+            .await?;
         let source: Vec<char> = text.chars().collect();
         let mut fragments = BTreeSet::new();
         for start in 0..source.len() {
@@ -123,10 +127,12 @@ impl<'a> DictionaryRepository<'a> {
             Vec::new()
         } else {
             let placeholders = vec!["?"; fragments.len()].join(",");
-            self.database.query(
-                &sql::word_readings(&placeholders),
-                fragments.iter().map(|fragment| json!(fragment)).collect(),
-            ).await?
+            self.0
+                .query(
+                    &sql::word_readings(&placeholders),
+                    fragments.iter().map(|fragment| json!(fragment)).collect(),
+                )
+                .await?
         };
         Ok(TextReadingCandidates {
             words,
@@ -135,18 +141,17 @@ impl<'a> DictionaryRepository<'a> {
     }
 
     pub async fn word_relations(&self, word_id: WordId) -> Result<Vec<BrowseRelation>, DbError> {
-        self.database.query(
-            sql::WORD_RELATIONS,
-            vec![json!(word_id.as_i32())],
-        )
-        .await
+        self.0
+            .query(sql::WORD_RELATIONS, vec![json!(word_id.as_i32())])
+            .await
     }
 
     pub async fn word_display_definition(
         &self,
         word_id: WordId,
     ) -> Result<Option<String>, DbError> {
-        let rows: Vec<SpotlightDefinition> = self.database
+        let rows: Vec<SpotlightDefinition> = self
+            .0
             .query(
                 &sql::display_definition(SENSE_TEXT),
                 vec![json!(word_id.as_i32())],
@@ -161,21 +166,20 @@ impl<'a> DictionaryRepository<'a> {
     }
 
     pub async fn word_categories(&self, word_id: WordId) -> Result<Vec<String>, DbError> {
-        let rows: Vec<SpotlightCategory> = self.database
-            .query(
-                sql::WORD_CATEGORIES,
-                vec![json!(word_id.as_i32())],
-            )
+        let rows: Vec<SpotlightCategory> = self
+            .0
+            .query(sql::WORD_CATEGORIES, vec![json!(word_id.as_i32())])
             .await?;
         Ok(rows.into_iter().map(|row| row.category).collect())
     }
 
     pub async fn translation_words_for_hsk(&self, level: HskLevel) -> Result<Vec<Word>, DbError> {
-        self.database.words(
-            &sql::translation_words(level.system()),
-            vec![json!(level.as_i32())],
-        )
-        .await
+        self.0
+            .words(
+                &sql::translation_words(level.system()),
+                vec![json!(level.as_i32())],
+            )
+            .await
     }
 
     pub async fn words_by_ids(&self, ids: &BTreeSet<WordId>) -> Result<Vec<Word>, DbError> {
@@ -183,19 +187,18 @@ impl<'a> DictionaryRepository<'a> {
             return Ok(Vec::new());
         }
         let placeholders = vec!["?"; ids.len()].join(",");
-        self.database.words(
-            &sql::words_by_ids(&placeholders),
-            ids.iter().map(|id| json!(id.as_i32())).collect(),
-        )
-        .await
+        self.0
+            .words(
+                &sql::words_by_ids(&placeholders),
+                ids.iter().map(|id| json!(id.as_i32())).collect(),
+            )
+            .await
     }
 
     pub async fn word_by_id(&self, id: WordId) -> Result<Option<Word>, DbError> {
-        Ok(self.database
-            .words(
-                sql::WORD_BY_ID,
-                vec![json!(id.as_i32())],
-            )
+        Ok(self
+            .0
+            .words(sql::WORD_BY_ID, vec![json!(id.as_i32())])
             .await?
             .into_iter()
             .next())
@@ -206,12 +209,8 @@ impl<'a> DictionaryRepository<'a> {
         if query.is_empty() {
             return Ok(Vec::new());
         }
-        let (sql, parameters) = browse_query(&BrowseSearch {
-            text: query.to_owned(),
-            limit: limit.clamp(1, 20),
-            ..Default::default()
-        })?;
-        self.database.words(&sql, parameters).await
+        self.search_words(query, BrowseField::All, limit.clamp(1, 20))
+            .await
     }
 
     pub async fn words_by_simplified(&self, spellings: &[&str]) -> Result<Vec<Word>, DbError> {
@@ -221,7 +220,8 @@ impl<'a> DictionaryRepository<'a> {
         let mut words = Vec::new();
         for chunk in spellings.chunks(150) {
             let placeholders = vec!["?"; chunk.len()].join(",");
-            let mut found = self.database
+            let mut found = self
+                .0
                 .words(
                     &sql::words_by_simplified(&placeholders),
                     chunk.iter().map(|spelling| json!(spelling)).collect(),
@@ -233,19 +233,15 @@ impl<'a> DictionaryRepository<'a> {
     }
 
     pub async fn lookup_hanzi(&self, text: &str) -> Result<Vec<Word>, DbError> {
-        self.database.words(
-            sql::LOOKUP_HANZI,
-            vec![json!(text), json!(text)],
-        )
-        .await
+        self.0
+            .words(sql::LOOKUP_HANZI, vec![json!(text), json!(text)])
+            .await
     }
 
     pub async fn lookup_pinyin(&self, text: &str) -> Result<Vec<Word>, DbError> {
-        self.database.words(
-            sql::LOOKUP_PINYIN,
-            vec![json!(text), json!(text)],
-        )
-        .await
+        self.0
+            .words(sql::LOOKUP_PINYIN, vec![json!(text), json!(text)])
+            .await
     }
 
     pub async fn count_words(&self, exclusions: &BTreeSet<WordId>) -> Result<u32, DbError> {
@@ -254,7 +250,7 @@ impl<'a> DictionaryRepository<'a> {
             count: u32,
         }
         let (sql, parameters) = sql::count_words(exclusions);
-        let counts: Vec<Count> = self.database.query(&sql, parameters).await?;
+        let counts: Vec<Count> = self.0.query(&sql, parameters).await?;
         match counts.as_slice() {
             [count] => Ok(count.count),
             _ => Err(DbError::Decode(
@@ -269,7 +265,7 @@ impl<'a> DictionaryRepository<'a> {
         exclusions: &BTreeSet<WordId>,
     ) -> Result<Option<Word>, DbError> {
         let (sql, parameters) = sql::word_at_offset(offset, exclusions);
-        Ok(self.database.words(&sql, parameters).await?.into_iter().next())
+        Ok(self.0.words(&sql, parameters).await?.into_iter().next())
     }
 
     pub async fn ambient_vocabulary(&self) -> Result<Vec<String>, DbError> {
@@ -277,10 +273,7 @@ impl<'a> DictionaryRepository<'a> {
         struct AmbientRow {
             simplified: String,
         }
-        let rows: Vec<AmbientRow> = self
-            .database
-            .query(sql::AMBIENT_VOCABULARY, Vec::new())
-            .await?;
+        let rows: Vec<AmbientRow> = self.0.query(sql::AMBIENT_VOCABULARY, Vec::new()).await?;
         Ok(rows.into_iter().map(|row| row.simplified).collect())
     }
 
@@ -294,9 +287,14 @@ impl<'a> DictionaryRepository<'a> {
                 ));
             }
         };
-        self.database.words(
-            &sql::game_words(system),
-            vec![json!(level)],
-        ).await
+        self.0
+            .words(&sql::game_words(system), vec![json!(level)])
+            .await
     }
 }
+
+pub use search::{BrowseField, BrowsePage, BrowseSearch};
+
+pub use meanings::DictionaryMeaning;
+
+pub use sentence_enrichment::VerifiedVocabulary;

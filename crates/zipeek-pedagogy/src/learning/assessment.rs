@@ -1,5 +1,5 @@
-﻿use serde::{Deserialize, Serialize};
 use super::LearningItem;
+use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -90,10 +90,7 @@ impl ExerciseAssessment {
 #[serde(rename_all = "snake_case")]
 pub enum ExerciseOutcome {
     Assessed(ExerciseAssessment),
-    Scored {
-        earned: u16,
-        possible: u16,
-    },
+    Scored { earned: u16, possible: u16 },
     Completed,
     Skipped,
 }
@@ -126,7 +123,9 @@ mod tests {
     #[test]
     fn independent_success_cannot_contain_mistakes_or_assistance() {
         let mut evidence = AssessmentEvidence {
-            item: None, recognition_validated: false, capability: AssessmentCapability::CharacterSequenceConstruction,
+            item: None,
+            recognition_validated: false,
+            capability: AssessmentCapability::CharacterSequenceConstruction,
             target: "朋友".into(),
             verdict: ExerciseVerdict::Correct,
             attempts: 1,
@@ -153,7 +152,9 @@ mod tests {
             AssessmentCapability::VocabularyMeaningMatching,
         ] {
             let evidence = AssessmentEvidence {
-                item: None, recognition_validated: false, capability,
+                item: None,
+                recognition_validated: false,
+                capability,
                 target: "朋友".into(),
                 verdict: ExerciseVerdict::PartiallyCorrect,
                 attempts: 2,
@@ -179,7 +180,9 @@ mod tests {
         let mut assessment = ExerciseAssessment::binary(true);
         for _ in 0..160 {
             assessment.item_evidence.push(AssessmentEvidence {
-                item: None, recognition_validated: false, capability: AssessmentCapability::VocabularyMeaningMatching,
+                item: None,
+                recognition_validated: false,
+                capability: AssessmentCapability::VocabularyMeaningMatching,
                 target: "朋友".to_owned(),
                 verdict: ExerciseVerdict::Correct,
                 attempts: 1,
@@ -199,7 +202,9 @@ mod tests {
     fn item_evidence_round_trips_with_an_existing_assessment() {
         let mut assessment = ExerciseAssessment::binary(true);
         assessment.item_evidence.push(AssessmentEvidence {
-            item: None, recognition_validated: false, capability: AssessmentCapability::CharacterSequenceConstruction,
+            item: None,
+            recognition_validated: false,
+            capability: AssessmentCapability::CharacterSequenceConstruction,
             target: "好".into(),
             verdict: ExerciseVerdict::Correct,
             attempts: 1,
@@ -216,6 +221,3 @@ mod tests {
         assert!(!stored.contains("knowledge_dimension"));
     }
 }
-
-
-

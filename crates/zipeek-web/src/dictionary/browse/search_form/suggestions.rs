@@ -1,6 +1,6 @@
 use super::filters::FilterChoice;
-use yew::prelude::*;
 use web_sys::HtmlElement;
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct BrowseFilterSuggestionsProps {
@@ -19,7 +19,10 @@ pub fn browse_filter_suggestions(props: &BrowseFilterSuggestionsProps) -> Html {
         let list = list.clone();
         use_effect_with((props.highlighted, props.visible), move |(_, visible)| {
             if *visible {
-                if let (Some(option), Some(list)) = (highlighted_option.cast::<HtmlElement>(), list.cast::<HtmlElement>()) {
+                if let (Some(option), Some(list)) = (
+                    highlighted_option.cast::<HtmlElement>(),
+                    list.cast::<HtmlElement>(),
+                ) {
                     let top = option.offset_top();
                     let bottom = top + option.offset_height();
                     let scroll = list.scroll_top();

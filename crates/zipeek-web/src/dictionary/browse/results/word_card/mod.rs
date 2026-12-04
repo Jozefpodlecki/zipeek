@@ -1,8 +1,8 @@
 pub mod meaning_panel;
 pub mod relations;
 
-use crate::speech::ListenButton;
 use crate::app::Route;
+use crate::speech::ListenButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;

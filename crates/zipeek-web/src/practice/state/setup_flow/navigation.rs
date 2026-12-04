@@ -42,4 +42,3 @@ pub fn continue_to_next_step(flow: &mut PracticeSetupFlow) -> bool {
     }
     true
 }
-

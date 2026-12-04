@@ -18,12 +18,19 @@ impl RouteCase {
     }
 
     pub fn matches_path(&self, path: &str) -> bool {
-        if self.path.starts_with("/games/") { return self.path == path; }
+        if self.path.starts_with("/games/") {
+            return self.path == path;
+        }
         let expected = self.declared_path().split('/').collect::<Vec<_>>();
         let actual = path.split('/').collect::<Vec<_>>();
-        expected.len() == actual.len() && expected.iter().zip(actual).all(|(expected, actual)| {
-            if expected.starts_with(':') { !actual.is_empty() } else { *expected == actual }
-        })
+        expected.len() == actual.len()
+            && expected.iter().zip(actual).all(|(expected, actual)| {
+                if expected.starts_with(':') {
+                    !actual.is_empty()
+                } else {
+                    *expected == actual
+                }
+            })
     }
 
     pub fn navigation_path(&self) -> String {
@@ -144,15 +151,42 @@ pub const ROUTES: &[RouteCase] = &[
         path: "/profile",
         marker: "[data-component='profile-page']",
     },
-    RouteCase { path: "/sentences", marker: "[data-component='sentences-page']" },
-    RouteCase { path: "/record", marker: "[data-record-page]" },
-    RouteCase { path: "/stats", marker: "[data-stats-page]" },
-    RouteCase { path: "/courses/vocabulary", marker: "[data-component='vocabulary-courses']" },
-    RouteCase { path: "/courses/grammar/intro", marker: "[data-grammar-lesson]" },
-    RouteCase { path: "/courses/grammar/topic/6", marker: "[data-grammar-expanded]" },
-    RouteCase { path: "/courses/grammar/assessment/grammar-1", marker: "[data-grammar-assessment]" },
-    RouteCase { path: "/docs/README.md", marker: "[data-docs-markdown]" },
-    RouteCase { path: "/games/icon-pairs", marker: "[data-component='icon-pairs-game']" },
+    RouteCase {
+        path: "/sentences",
+        marker: "[data-component='sentences-page']",
+    },
+    RouteCase {
+        path: "/record",
+        marker: "[data-record-page]",
+    },
+    RouteCase {
+        path: "/stats",
+        marker: "[data-stats-page]",
+    },
+    RouteCase {
+        path: "/courses/vocabulary",
+        marker: "[data-component='vocabulary-courses']",
+    },
+    RouteCase {
+        path: "/courses/grammar/intro",
+        marker: "[data-grammar-lesson]",
+    },
+    RouteCase {
+        path: "/courses/grammar/topic/6",
+        marker: "[data-grammar-expanded]",
+    },
+    RouteCase {
+        path: "/courses/grammar/assessment/grammar-1",
+        marker: "[data-grammar-assessment]",
+    },
+    RouteCase {
+        path: "/docs/README.md",
+        marker: "[data-docs-markdown]",
+    },
+    RouteCase {
+        path: "/games/icon-pairs",
+        marker: "[data-component='icon-pairs-game']",
+    },
 ];
 
 #[cfg(test)]

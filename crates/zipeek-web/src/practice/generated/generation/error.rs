@@ -1,6 +1,6 @@
+use crate::practice::generated::models::GeneratedInstanceError;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use crate::practice::generated::models::GeneratedInstanceError;
 
 #[derive(Debug, Error)]
 pub enum GenerationError {
@@ -60,26 +60,40 @@ pub struct GenerationFailure {
 
 fn bounded(text: &str, max: usize) -> String {
     let mut end = text.len().min(max);
-    while !text.is_char_boundary(end) { end -= 1; }
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
     text[..end].to_owned()
 }
 
 impl From<String> for GenerationFailure {
     fn from(message: String) -> Self {
-        Self { message: bounded(message.trim(), 512), stage: GenerationStage::Preparation,
-            model: None, elapsed_ms: None, response: None, response_truncated: false }
+        Self {
+            message: bounded(message.trim(), 512),
+            stage: GenerationStage::Preparation,
+            model: None,
+            elapsed_ms: None,
+            response: None,
+            response_truncated: false,
+        }
     }
 }
 
 impl std::fmt::Display for GenerationFailure {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.write_str(&self.message) }
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
 }
 
 impl GenerationFailure {
     pub fn valid(&self) -> bool {
-        !self.message.trim().is_empty() && self.message.len() <= 512
+        !self.message.trim().is_empty()
+            && self.message.len() <= 512
             && self.model.as_ref().is_none_or(|model| model.len() <= 256)
-            && self.response.as_ref().is_none_or(|response| response.len() <= MAX_RESPONSE_BYTES)
+            && self
+                .response
+                .as_ref()
+                .is_none_or(|response| response.len() <= MAX_RESPONSE_BYTES)
             && (!self.response_truncated || self.response.is_some())
     }
 
@@ -109,8 +123,14 @@ pub struct GenerationTrace {
 
 impl GenerationTrace {
     pub(super) fn new(model: String, secret: String) -> Self {
-        Self { stage: GenerationStage::Preparation, model, started_ms: chrono::Utc::now().timestamp_millis(),
-            response: None, response_truncated: false, secret }
+        Self {
+            stage: GenerationStage::Preparation,
+            model,
+            started_ms: chrono::Utc::now().timestamp_millis(),
+            response: None,
+            response_truncated: false,
+            secret,
+        }
     }
 
     pub fn requesting(&mut self) {
@@ -120,7 +140,11 @@ impl GenerationTrace {
     }
 
     fn redact(&self, text: &str) -> String {
-        if self.secret.is_empty() { text.to_owned() } else { text.replace(self.secret.as_str(), "[redacted]") }
+        if self.secret.is_empty() {
+            text.to_owned()
+        } else {
+            text.replace(self.secret.as_str(), "[redacted]")
+        }
     }
 
     pub fn received(&mut self, text: &str) {
@@ -130,7 +154,9 @@ impl GenerationTrace {
         self.response = Some(bounded(&text, MAX_RESPONSE_BYTES));
     }
 
-    pub fn image_generation(&mut self) { self.stage = GenerationStage::ImageGeneration; }
+    pub fn image_generation(&mut self) {
+        self.stage = GenerationStage::ImageGeneration;
+    }
 
     pub fn failure(self, error: GenerationError) -> GenerationFailure {
         let stage = match &error {
@@ -139,11 +165,22 @@ impl GenerationTrace {
             _ => self.stage,
         };
         let mut message = bounded(self.redact(&error.to_string()).trim(), 512);
-        if message.is_empty() { message = "Preparation failed without a diagnostic".to_owned(); }
+        if message.is_empty() {
+            message = "Preparation failed without a diagnostic".to_owned();
+        }
         let model = bounded(&self.redact(&self.model), 256);
-        GenerationFailure { message, stage, model: (!model.is_empty()).then_some(model),
-            elapsed_ms: Some(chrono::Utc::now().timestamp_millis().saturating_sub(self.started_ms).max(0) as u64),
-            response: self.response, response_truncated: self.response_truncated }
+        GenerationFailure {
+            message,
+            stage,
+            model: (!model.is_empty()).then_some(model),
+            elapsed_ms: Some(
+                chrono::Utc::now()
+                    .timestamp_millis()
+                    .saturating_sub(self.started_ms)
+                    .max(0) as u64,
+            ),
+            response: self.response,
+            response_truncated: self.response_truncated,
+        }
     }
 }
-

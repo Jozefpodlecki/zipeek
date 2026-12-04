@@ -1,5 +1,5 @@
-use yew::prelude::*;
 use super::bytes;
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct TransferProgressProps {
@@ -17,20 +17,27 @@ pub fn transfer_progress(props: &TransferProgressProps) -> Html {
     {
         let sample = sample.clone();
         let rate = rate.clone();
-        use_effect_with((props.received, props.verifying), move |(received, verifying)| {
-            let now = js_sys::Date::now();
-            let mut previous = sample.borrow_mut();
-            if !*verifying && previous.1 > 0.0 && now > previous.1 && *received >= previous.0 {
-                let measured = (*received - previous.0) as f64 / ((now - previous.1) / 1000.0);
-                let smoothed = if previous.2 > 0.0 { previous.2 * 0.7 + measured * 0.3 } else { measured };
-                *previous = (*received, now, smoothed);
-                rate.set(smoothed);
-            } else {
-                *previous = (*received, now, 0.0);
-                rate.set(0.0);
-            }
-            || ()
-        });
+        use_effect_with(
+            (props.received, props.verifying),
+            move |(received, verifying)| {
+                let now = js_sys::Date::now();
+                let mut previous = sample.borrow_mut();
+                if !*verifying && previous.1 > 0.0 && now > previous.1 && *received >= previous.0 {
+                    let measured = (*received - previous.0) as f64 / ((now - previous.1) / 1000.0);
+                    let smoothed = if previous.2 > 0.0 {
+                        previous.2 * 0.7 + measured * 0.3
+                    } else {
+                        measured
+                    };
+                    *previous = (*received, now, smoothed);
+                    rate.set(smoothed);
+                } else {
+                    *previous = (*received, now, 0.0);
+                    rate.set(0.0);
+                }
+                || ()
+            },
+        );
     }
     {
         let sample = sample.clone();
@@ -38,14 +45,18 @@ pub fn transfer_progress(props: &TransferProgressProps) -> Html {
         use_effect_with((), move |_| {
             let interval = gloo::timers::callback::Interval::new(1000, move || {
                 let last = sample.borrow().1;
-                if last > 0.0 && js_sys::Date::now() - last > 5000.0 { rate.set(0.0); }
+                if last > 0.0 && js_sys::Date::now() - last > 5000.0 {
+                    rate.set(0.0);
+                }
             });
             move || drop(interval)
         });
     }
     let total = props.total.filter(|total| *total > 0);
     let percentage = total.map(|total| props.received.min(total) as f64 / total as f64 * 100.0);
-    let remaining = total.filter(|_| *rate > 0.0 && !props.verifying).map(|total| (total.saturating_sub(props.received) as f64 / *rate).ceil() as u64);
+    let remaining = total
+        .filter(|_| *rate > 0.0 && !props.verifying)
+        .map(|total| (total.saturating_sub(props.received) as f64 / *rate).ceil() as u64);
     html! {
         <div class="space-y-2 text-xs text-muted">
             <div role="progressbar" aria-label={props.label.clone()} aria-valuemin="0" aria-valuemax="100" aria-valuenow={percentage.map(|value| format!("{value:.1}"))} class="h-2 overflow-hidden rounded-full bg-accent-soft">

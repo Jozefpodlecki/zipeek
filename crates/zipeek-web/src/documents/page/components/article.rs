@@ -25,9 +25,10 @@ pub fn docs_article(props: &ArticleProps) -> Html {
         let show_raw = show_raw.clone();
         Callback::from(move |_| show_raw.set(!*show_raw))
     };
-    let selected = props.current.as_deref().and_then(|path| {
-        props.entries.iter().find(|entry| entry.path == path)
-    });
+    let selected = props
+        .current
+        .as_deref()
+        .and_then(|path| props.entries.iter().find(|entry| entry.path == path));
     let title = selected.map_or("Documentation", |entry| entry.title.as_str());
     let content = match &props.current {
         Some(path) => {

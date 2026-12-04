@@ -1,7 +1,7 @@
 use crate::practice::session_store::ExerciseConfiguration;
 
-use crate::practice::session_ui::write_hanzi_exercise::WriteHanziExercise;
 use super::{ExerciseDefinition, ExerciseRenderContext};
+use crate::practice::session_ui::write_hanzi_exercise::WriteHanziExercise;
 use yew::prelude::*;
 
 pub struct WriteHanziDefinition;

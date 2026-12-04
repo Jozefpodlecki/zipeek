@@ -1,6 +1,6 @@
-use crate::practice::grammar_selection::GrammarSelection;
-use super::widgets::{ConfigNumberPicker, ConfigPanel, ConfigRadio, ConfigSwitch, PanelMarker};
 use super::grammar_picker::GrammarPatternPicker;
+use super::widgets::{ConfigNumberPicker, ConfigPanel, ConfigRadio, ConfigSwitch, PanelMarker};
+use crate::practice::grammar_selection::GrammarSelection;
 
 use yew::prelude::*;
 use zipeek_exercises::ai_narrative::{NarrativeSettings, StoryPinyinVisibility};
@@ -23,7 +23,13 @@ pub fn narrative_settings(props: &NarrativeSettingsProps) -> Html {
     } else {
         props.settings.passage_sentences
     };
-    let on_count = props.on_action.reform(move |count: u8| if dialogue { PracticeSetupAction::SetDialogueTurns(count) } else { PracticeSetupAction::SetPassageSentences(count) });
+    let on_count = props.on_action.reform(move |count: u8| {
+        if dialogue {
+            PracticeSetupAction::SetDialogueTurns(count)
+        } else {
+            PracticeSetupAction::SetPassageSentences(count)
+        }
+    });
     html! {
         <ConfigPanel marker={PanelMarker::Narrative}>
             <ConfigNumberPicker label={if dialogue { "Dialogue rounds" } else { "Passage sentences" }}

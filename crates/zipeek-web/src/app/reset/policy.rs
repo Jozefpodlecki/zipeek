@@ -8,4 +8,3 @@ pub fn owns_storage_key(key: &str) -> bool {
 pub fn owns_private_entry(name: &str) -> bool {
     name.starts_with("zipeek-") || name.starts_with("zipeek.")
 }
-

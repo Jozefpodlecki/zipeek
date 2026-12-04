@@ -11,5 +11,5 @@ pub use hooks::{use_word_set_repository, use_word_sets};
 pub use model::*;
 pub use page::WordSetsPage;
 pub use provider::{WordSetsCommand, WordSetsProvider};
-pub use repository::{REVISION_KEY, WordSetError, WordSetRepository};
+pub use repository::*;
 pub use state::WordSetsFeedback;

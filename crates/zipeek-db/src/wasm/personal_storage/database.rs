@@ -3,12 +3,12 @@ use std::{cell::OnceCell, rc::Rc};
 use futures::lock::Mutex;
 use web_sys::Document;
 
-use super::super::{Arrow, BaseBundle, DbError};
+use super::super::browser_lock::{BrowserLockError, BrowserLockService};
 use super::super::duckdb_api::{AccessMode, DuckDbModule};
 use super::super::error::js_error;
-use super::super::session::DbSession;
-use super::super::browser_lock::{BrowserLockError, BrowserLockService};
 use super::super::private_storage::{PrivateStorage, PrivateStorageError};
+use super::super::session::DbSession;
+use super::super::{Arrow, BaseBundle, DbError};
 use super::{PERSONAL_DATABASE_FILENAME, PersonalDatabaseError, PersonalDatabaseSession};
 
 #[derive(Clone)]
@@ -67,8 +67,11 @@ impl PersonalDatabase {
     pub async fn initialize(&self) -> Result<(), PersonalDatabaseError> {
         let mut initialized = self.initialized.lock().await;
         if initialized.is_none() {
-            *initialized = Some(InitializedDatabase::load(&self.document).await
-                .map_err(|error| PersonalDatabaseError::Initialization(Box::new(error)))?);
+            *initialized = Some(
+                InitializedDatabase::load(&self.document)
+                    .await
+                    .map_err(|error| PersonalDatabaseError::Initialization(Box::new(error)))?,
+            );
         }
         Ok(())
     }
@@ -102,6 +105,10 @@ impl InitializedDatabase {
         let module = DuckDbModule::load(&bundle.module_url("duckdb-browser.mjs")?)
             .await
             .map_err(|error| js_error("Loading personal DuckDB module", error))?;
-        Ok(Self { module, bundle, _arrow: arrow })
+        Ok(Self {
+            module,
+            bundle,
+            _arrow: arrow,
+        })
     }
 }

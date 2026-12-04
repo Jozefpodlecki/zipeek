@@ -185,4 +185,3 @@ impl CloudWorld {
         self.clouds.len()
     }
 }
-

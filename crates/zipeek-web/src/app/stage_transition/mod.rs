@@ -1,8 +1,8 @@
 mod animator;
 mod progress;
 
-pub use animator::{AnimationHandle, StageAnimation, StageAnimator};
 use crate::platform::browser::use_browser_window;
+pub use animator::{AnimationHandle, StageAnimation, StageAnimator};
 use yew::prelude::*;
 
 use crate::platform::performance_clock::use_performance_clock;

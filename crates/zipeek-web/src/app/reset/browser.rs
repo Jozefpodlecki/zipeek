@@ -1,59 +1,35 @@
-use crate::platform::browser::{await_js, js_call, js_options, js_property};
-use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
-use web_sys::{Navigator, Storage, Window};
+use web_sys::{Storage, Window};
+use zipeek_db::wasm::{PrivateDirectory, PrivateStorage};
 
 use super::policy::{owns_private_entry, owns_storage_key};
 use zipeek_services::message;
 
-#[wasm_bindgen(inline_js = r#"
-export async function acquireAppStorageSession() {
-    if (!navigator.locks) return;
-    await new Promise((ready, reject) => {
-        navigator.locks.request('zipeek-app-storage-session', {mode: 'shared'}, () => {
-            ready();
-            return new Promise(release => window.addEventListener('pagehide', release, {once: true}));
-        }).catch(reject);
-    });
-}
-"#)]
-unsafe extern "C" {
-    #[wasm_bindgen(catch, js_name = acquireAppStorageSession)]
-    pub async fn acquire_storage_session() -> Result<JsValue, JsValue>;
+pub async fn private_directory(document: &web_sys::Document) -> Result<PrivateDirectory, String> {
+    PrivateStorage::new(document)
+        .map_err(|error| error.to_string())?
+        .root()
+        .await
+        .map_err(|error| error.to_string())
 }
 
-pub async fn private_directory(navigator: &Navigator) -> Result<JsValue, String> {
-    let storage = js_property(navigator.as_ref(), "storage")?;
-    await_js(js_call(&storage, "getDirectory", &[])?).await
+async fn owned_private_entries(directory: &PrivateDirectory) -> Result<Vec<String>, String> {
+    Ok(directory
+        .list(usize::MAX)
+        .await
+        .map_err(|error| error.to_string())?
+        .entries
+        .into_iter()
+        .filter(|entry| owns_private_entry(&entry.name))
+        .map(|entry| entry.name)
+        .collect())
 }
 
-async fn owned_private_entries(directory: &JsValue) -> Result<Vec<String>, String> {
-    let iterator = js_call(directory, "keys", &[])?;
-    let mut names = Vec::new();
-    loop {
-        let next = await_js(js_call(&iterator, "next", &[])?).await?;
-        if js_property(&next, "done")?.as_bool() == Some(true) {
-            return Ok(names);
-        }
-        let name = js_property(&next, "value")?
-            .as_string()
-            .ok_or("Invalid private storage entry")?;
-        if owns_private_entry(&name) {
-            names.push(name);
-        }
-    }
-}
-
-pub async fn clear_private_data(directory: &JsValue) -> Result<(), String> {
+pub async fn clear_private_data(directory: &PrivateDirectory) -> Result<(), String> {
     for name in owned_private_entries(directory).await? {
-        await_js(js_call(
-            directory,
-            "removeEntry",
-            &[
-                JsValue::from_str(&name),
-                js_options("recursive", &JsValue::TRUE)?,
-            ],
-        )?)
-        .await?;
+        directory
+            .remove(&name, true)
+            .await
+            .map_err(|error| error.to_string())?;
     }
     if !owned_private_entries(directory).await?.is_empty() {
         return Err("Zipeek private storage was not completely cleared".into());

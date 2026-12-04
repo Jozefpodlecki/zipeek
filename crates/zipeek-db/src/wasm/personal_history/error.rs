@@ -1,6 +1,6 @@
+use super::super::private_storage::PrivateStorageError;
 use thiserror::Error;
 use zipeek_pedagogy::learning::RecordingError;
-use super::super::private_storage::PrivateStorageError;
 
 #[derive(Debug, Error)]
 pub enum PersonalHistoryError {

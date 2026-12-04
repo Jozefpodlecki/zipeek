@@ -2,17 +2,14 @@ use gloo::timers::callback::Interval;
 
 use web_sys::Document;
 
-use gloo::timers::callback::Timeout;
 use gloo::events::EventListener;
+use gloo::timers::callback::Timeout;
 use yew::prelude::*;
 
 use super::game::{CloudAction, CloudSession};
 
 #[hook]
-pub fn use_cloud_lifecycle(
-    document: Document,
-    session: UseReducerHandle<CloudSession>,
-) {
+pub fn use_cloud_lifecycle(document: Document, session: UseReducerHandle<CloudSession>) {
     {
         let document = document.clone();
         let session = session.clone();

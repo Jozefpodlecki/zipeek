@@ -1,30 +1,30 @@
-
 use crate::appearance::AppearanceManager;
+use crate::documents::{DocumentError, DocumentService};
 use crate::platform::ai::AiRuntime;
-use crate::word_sets::WordSetRepository;
 use crate::practice::PracticeProfilesStore;
+use crate::practice::PracticeSessionStore;
 use crate::settings::PreferencesService;
 use crate::settings::PreferencesStore;
 use crate::shared::notifications::AppNotifications;
-use crate::practice::PracticeSessionStore;
+use crate::word_sets::WordSetRepository;
 use zipeek_services::AppServices;
 use zipeek_services::RuntimeKind;
 use zipeek_services::ServiceFactory;
 
 use std::str::FromStr;
 
+use crate::platform::performance_clock::PerformanceClock;
+use crate::platform::storage::{AppStorageSession, personal_data::OpfsStore};
 use log::Level;
 use thiserror::Error;
 use wasm_bindgen::JsCast;
 use web_sys::{Document, HtmlElement, Navigator, Storage, Window};
-use crate::platform::performance_clock::PerformanceClock;
-use crate::platform::storage::personal_data::OpfsStore;
 use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
 
+use crate::appearance::ThemeManager;
 use crate::speech;
 use crate::speech::SpeechMode;
 use crate::speech::SpeechService;
-use crate::appearance::ThemeManager;
 use yew::prelude::*;
 
 #[derive(Debug, Clone, PartialEq, Properties)]
@@ -33,6 +33,8 @@ pub struct AppEnvironment {
     pub window: Window,
     pub document: Document,
     pub browser_document: BrowserDocument,
+    pub document_service: DocumentService,
+    pub storage_session: Option<AppStorageSession>,
     pub theme_manager: ThemeManager,
     pub(super) appearance_manager: AppearanceManager,
     pub local_storage: Storage,
@@ -63,6 +65,9 @@ pub enum AppEnvironmentError {
     #[error("Document object not found")]
     NoDocument,
 
+    #[error(transparent)]
+    Documents(#[from] DocumentError),
+
     #[error("Application root element not found")]
     NoRoot,
 
@@ -92,7 +97,10 @@ pub enum AppEnvironmentError {
 }
 
 impl AppEnvironment {
-    pub fn new(window: Window) -> Result<Self, AppEnvironmentError> {
+    pub fn new(
+        window: Window,
+        storage_session: Option<AppStorageSession>,
+    ) -> Result<Self, AppEnvironmentError> {
         let document = window.document().ok_or(AppEnvironmentError::NoDocument)?;
 
         let root = document
@@ -102,11 +110,18 @@ impl AppEnvironment {
 
         let navigator = window.navigator();
         let performance_clock = PerformanceClock::new(
-            window.performance().ok_or(AppEnvironmentError::NoPerformance)?,
+            window
+                .performance()
+                .ok_or(AppEnvironmentError::NoPerformance)?,
         );
 
         let browser_document = BrowserDocument::new(document.clone())?;
-        let opfs_store = OpfsStore::new(navigator.clone());
+        let base = document
+            .base_uri()
+            .map_err(|_| DocumentError::MissingBase)?
+            .ok_or(DocumentError::MissingBase)?;
+        let document_service = DocumentService::new(&base)?;
+        let opfs_store = OpfsStore::new(zipeek_db::wasm::PrivateStorage::new(&document));
 
         let local_storage = window
             .local_storage()
@@ -157,7 +172,13 @@ impl AppEnvironment {
             ));
         }
 
-        let word_sets = WordSetRepository::new(local_storage.clone(), document.clone(), services.database(), preferences.clone(), notifications.clone());
+        let word_sets = WordSetRepository::new(
+            local_storage.clone(),
+            document.clone(),
+            services.database(),
+            preferences.clone(),
+            notifications.clone(),
+        );
 
         let ai = AiRuntime::new(
             services.ai(),
@@ -173,6 +194,8 @@ impl AppEnvironment {
             window,
             document,
             browser_document,
+            document_service,
+            storage_session,
             theme_manager,
             appearance_manager,
             local_storage,

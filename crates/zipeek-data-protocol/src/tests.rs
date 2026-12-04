@@ -96,7 +96,9 @@ fn missing_grammar_pattern_is_rejected() {
     dictionary.grammar_pattern_ids.retain(|id| id.get() == 0);
     assert_eq!(
         validate_dictionary(&dictionary),
-        Err(ValidationError::UnknownGrammarPattern(GrammarPatternId::new(9)))
+        Err(ValidationError::UnknownGrammarPattern(
+            GrammarPatternId::new(9)
+        ))
     );
 }
 
@@ -113,10 +115,12 @@ fn retired_identity_cannot_be_reused() {
 #[test]
 fn reference_must_resolve_to_the_correct_entry_and_sense() {
     let mut dictionary = fixture();
-    dictionary.entries[0].senses[0].classifiers.push(LexicalReference {
-        entry_id: LexicalEntryId::new(1).unwrap(),
-        sense_id: Some(SenseId::new(2).unwrap()),
-    });
+    dictionary.entries[0].senses[0]
+        .classifiers
+        .push(LexicalReference {
+            entry_id: LexicalEntryId::new(1).unwrap(),
+            sense_id: Some(SenseId::new(2).unwrap()),
+        });
     assert_eq!(
         validate_dictionary(&dictionary),
         Err(ValidationError::UnknownSense {
@@ -132,17 +136,28 @@ fn retired_categories_and_cycles_are_rejected() {
     let id = CategoryId::new(1).unwrap();
     dictionary.categories[0].retired = true;
     dictionary.entries[0].senses[0].category_ids.push(id);
-    assert_eq!(validate_dictionary(&dictionary), Err(ValidationError::RetiredCategory(id)));
+    assert_eq!(
+        validate_dictionary(&dictionary),
+        Err(ValidationError::RetiredCategory(id))
+    );
     dictionary.categories[0].retired = false;
     dictionary.categories[0].parent_id = Some(id);
-    assert_eq!(validate_dictionary(&dictionary), Err(ValidationError::CategoryCycle(id)));
+    assert_eq!(
+        validate_dictionary(&dictionary),
+        Err(ValidationError::CategoryCycle(id))
+    );
 }
 
 #[test]
 fn unknown_source_is_rejected() {
     let mut dictionary = fixture();
     dictionary.source_snapshots.clear();
-    assert_eq!(validate_dictionary(&dictionary), Err(ValidationError::UnknownSource(SourceSnapshotId::new(1).unwrap())));
+    assert_eq!(
+        validate_dictionary(&dictionary),
+        Err(ValidationError::UnknownSource(
+            SourceSnapshotId::new(1).unwrap()
+        ))
+    );
 }
 
 #[test]
@@ -163,10 +178,19 @@ fn canonical_wire_round_trip_preserves_optional_and_repeated_fields() {
         pinyin: "zai4".into(),
         sense_ids: vec![SenseId::new(1).unwrap()],
         sources: entry.sources.clone(),
-        hsk: Some(HskMembership { hsk2: None, hsk3: Some(Hsk3Band::SevenToNine) }),
+        hsk: Some(HskMembership {
+            hsk2: None,
+            hsk3: Some(Hsk3Band::SevenToNine),
+        }),
     });
-    let target = LexicalReference { entry_id: entry.id, sense_id: Some(entry.senses[0].id) };
-    entry.relations.push(LexicalRelation { kind: RelationKind::SeeAlso, target: target.clone() });
+    let target = LexicalReference {
+        entry_id: entry.id,
+        sense_id: Some(entry.senses[0].id),
+    };
+    entry.relations.push(LexicalRelation {
+        kind: RelationKind::SeeAlso,
+        target: target.clone(),
+    });
     let sense = &mut entry.senses[0];
     sense.definition = Some("Synthetic test definition".into());
     sense.definition_zh = Some("测试释义".into());
@@ -174,11 +198,16 @@ fn canonical_wire_round_trip_preserves_optional_and_repeated_fields() {
     sense.qualifiers.push(UsageQualifier::Figurative);
     sense.regions.push("Taiwan".into());
     sense.classifiers.push(target.clone());
-    sense.relations.push(LexicalRelation { kind: RelationKind::RelatedTerm, target });
+    sense.relations.push(LexicalRelation {
+        kind: RelationKind::RelatedTerm,
+        target,
+    });
     sense.grammar[0].pattern_id = GrammarPatternId::new(0);
     sense.grammar[0].note = Some("Synthetic note".into());
     sense.examples.push(UsageExample {
-        chinese: "测试".into(), english: Some("test".into()), pinyin: Some("ce4 shi4".into()),
+        chinese: "测试".into(),
+        english: Some("test".into()),
+        pinyin: Some("ce4 shi4".into()),
         sources: entry.sources.clone(),
     });
     sense.sources.push(SourceReference {
@@ -188,10 +217,13 @@ fn canonical_wire_round_trip_preserves_optional_and_repeated_fields() {
     });
     sense.usage_note = Some("Synthetic usage note".into());
     dictionary.omissions.push(SourceOmission {
-        snapshot_id: SourceSnapshotId::new(1).unwrap(), record_id: SourceRecordId::new(2).unwrap(),
+        snapshot_id: SourceSnapshotId::new(1).unwrap(),
+        record_id: SourceRecordId::new(2).unwrap(),
         reason: "Synthetic omitted record".into(),
     });
-    dictionary.retired_entry_ids.push(LexicalEntryId::new(2).unwrap());
+    dictionary
+        .retired_entry_ids
+        .push(LexicalEntryId::new(2).unwrap());
     dictionary.retired_sense_ids.push(SenseId::new(2).unwrap());
     dictionary.entry_id_high_water = 2;
     dictionary.sense_id_high_water = 2;
@@ -206,17 +238,29 @@ fn missing_required_grammar_id_and_unknown_enum_are_rejected() {
     let bytes = encode_dictionary(fixture()).unwrap();
     let mut wire = crate::wire::Dictionary::decode(bytes.as_slice()).unwrap();
     wire.entries[0].senses[0].grammar[0].pattern_id = None;
-    assert!(matches!(decode_dictionary(&wire.encode_to_vec()), Err(CodecError::MissingField("GrammarLink.pattern_id"))));
+    assert!(matches!(
+        decode_dictionary(&wire.encode_to_vec()),
+        Err(CodecError::MissingField("GrammarLink.pattern_id"))
+    ));
     wire.entries[0].senses[0].grammar[0].pattern_id = Some(0);
     wire.entries[0].kind = 0;
-    assert!(matches!(decode_dictionary(&wire.encode_to_vec()), Err(CodecError::EnumValue { kind: "EntryKind", value: 0 })));
+    assert!(matches!(
+        decode_dictionary(&wire.encode_to_vec()),
+        Err(CodecError::EnumValue {
+            kind: "EntryKind",
+            value: 0
+        })
+    ));
 }
 
 #[test]
 fn unknown_wire_fields_are_not_silently_discarded() {
     let mut bytes = encode_dictionary(fixture()).unwrap();
     bytes.extend_from_slice(&[0xa0, 0x06, 0x01]);
-    assert!(matches!(decode_dictionary(&bytes), Err(CodecError::Noncanonical)));
+    assert!(matches!(
+        decode_dictionary(&bytes),
+        Err(CodecError::Noncanonical)
+    ));
 }
 
 #[test]
@@ -227,26 +271,42 @@ fn coverage_counts_reviewed_pending_and_explicit_omissions() {
     let audit = audit_coverage(&dictionary).unwrap();
     assert_eq!(audit.sources[0].pending, 1);
     assert_eq!(audit.sources[0].remaining, 1);
-    assert_eq!(audit.sources[0].first_pending_record_id, Some(SourceRecordId::new(1).unwrap()));
+    assert_eq!(
+        audit.sources[0].first_pending_record_id,
+        Some(SourceRecordId::new(1).unwrap())
+    );
     assert_eq!(audit.sources[0].first_unaccounted_record_id, Some(record));
     assert!(!audit.is_publishable());
     dictionary.entries[0].review_status = ReviewStatus::Reviewed;
-    dictionary.omissions.push(SourceOmission { snapshot_id: source, record_id: record, reason: "Reviewed omission".into() });
+    dictionary.omissions.push(SourceOmission {
+        snapshot_id: source,
+        record_id: record,
+        reason: "Reviewed omission".into(),
+    });
     assert!(audit_coverage(&dictionary).unwrap().is_publishable());
     dictionary.source_snapshots[0].license_status = SourceLicenseStatus::Unverified;
     let audit = audit_coverage(&dictionary).unwrap();
     assert!(audit.is_complete());
     assert!(!audit.is_publishable());
     dictionary.omissions[0].record_id = SourceRecordId::new(1).unwrap();
-    assert!(matches!(validate_dictionary(&dictionary), Err(ValidationError::OmittedSourceReferenced { .. })));
+    assert!(matches!(
+        validate_dictionary(&dictionary),
+        Err(ValidationError::OmittedSourceReferenced { .. })
+    ));
 }
 
 #[test]
 fn source_record_bounds_and_allocated_id_gaps_are_rejected() {
     let mut dictionary = fixture();
     dictionary.entries[0].sources[0].record_id = SourceRecordId::new(3).unwrap();
-    assert!(matches!(validate_dictionary(&dictionary), Err(ValidationError::InvalidSourceRecord { .. })));
+    assert!(matches!(
+        validate_dictionary(&dictionary),
+        Err(ValidationError::InvalidSourceRecord { .. })
+    ));
     dictionary.entries[0].sources[0].record_id = SourceRecordId::new(1).unwrap();
     dictionary.entry_id_high_water = 2;
-    assert!(matches!(validate_dictionary(&dictionary), Err(ValidationError::IdentityLedger { kind: "entry", .. })));
+    assert!(matches!(
+        validate_dictionary(&dictionary),
+        Err(ValidationError::IdentityLedger { kind: "entry", .. })
+    ));
 }

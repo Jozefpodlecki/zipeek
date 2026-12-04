@@ -5,8 +5,8 @@ use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
 use crate::appearance::fonts::CharacterSize;
 use crate::appearance::fonts::HanziFont;
 
-use crate::settings::PreferencesService;
 use crate::appearance::motion::ThemeTransitionTimer;
+use crate::settings::PreferencesService;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Preset {
@@ -150,8 +150,10 @@ impl AppearanceManager {
     }
 
     pub fn apply(&self, settings: &AppearanceSettings) -> Result<(), BrowserDocumentError> {
-        self.0.set_root_attribute("data-hanzi-font", settings.font.key)?;
-        self.0.set_root_attribute("data-character-size", settings.character_size.key())?;
+        self.0
+            .set_root_attribute("data-hanzi-font", settings.font.key)?;
+        self.0
+            .set_root_attribute("data-character-size", settings.character_size.key())?;
         self.apply_palette(settings.preset, settings.density)?;
         update_background(self.0.document(), settings.preset);
         self.0.set_root_attribute("data-appearance-ready", "true")
@@ -162,8 +164,10 @@ impl AppearanceManager {
         preset: Preset,
         density: Density,
     ) -> Result<(), BrowserDocumentError> {
-        self.0.set_root_attribute("data-theme-preset", preset.key())?;
-        self.0.set_root_attribute("data-layout-density", density.key())?;
+        self.0
+            .set_root_attribute("data-theme-preset", preset.key())?;
+        self.0
+            .set_root_attribute("data-layout-density", density.key())?;
         Ok(())
     }
 }
@@ -187,15 +191,11 @@ pub struct AppearanceProviderProps {
 #[function_component(AppearanceProvider)]
 pub fn appearance_provider(props: &AppearanceProviderProps) -> Html {
     let preferences = props.preferences.clone();
-    let preset = use_state(move || {
-        Preset::parse(&preferences.read().preset)
-            .unwrap_or(Preset::Lavender)
-    });
+    let preset =
+        use_state(move || Preset::parse(&preferences.read().preset).unwrap_or(Preset::Lavender));
     let preferences = props.preferences.clone();
-    let density = use_state(move || {
-        Density::parse(&preferences.read().density)
-            .unwrap_or(Density::Grid)
-    });
+    let density =
+        use_state(move || Density::parse(&preferences.read().density).unwrap_or(Density::Grid));
     {
         let manager = props.manager.clone();
         use_effect_with((*preset, *density), move |(selected, layout)| {
@@ -251,4 +251,3 @@ pub fn appearance_provider(props: &AppearanceProviderProps) -> Html {
         </ContextProvider<Appearance>>
     }
 }
-

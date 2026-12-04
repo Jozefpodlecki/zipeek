@@ -28,11 +28,7 @@ impl AiRuntime {
         self.capability.enabled()
     }
 
-    pub async fn models(
-        &self,
-        endpoint: &str,
-        key: &str,
-    ) -> Result<Vec<String>, ServiceError> {
+    pub async fn models(&self, endpoint: &str, key: &str) -> Result<Vec<String>, ServiceError> {
         self.capability.models(endpoint, key).await
     }
 
@@ -51,10 +47,17 @@ impl AiRuntime {
 
     pub fn external_configuration(&self) -> AiConfiguration {
         let config = self.store.external_configuration();
-        AiConfiguration { url: config.url, model: config.model, key_present: config.key_present }
+        AiConfiguration {
+            url: config.url,
+            model: config.model,
+            key_present: config.key_present,
+        }
     }
 
-    pub fn save_external_endpoint(&self, endpoint: &zipeek_browser::ai_configuration::ExternalAiEndpoint) -> Result<(), String> {
+    pub fn save_external_endpoint(
+        &self,
+        endpoint: &zipeek_browser::ai_configuration::ExternalAiEndpoint,
+    ) -> Result<(), String> {
         self.store.save_external_endpoint(endpoint)
     }
 
@@ -62,14 +65,10 @@ impl AiRuntime {
         self.store.key_for_endpoint(url)
     }
 
-    pub fn save_configuration(
-        &self,
-        url: &str,
-        model: &str,
-        key: &str,
-    ) -> Result<(), String> {
+    pub fn save_configuration(&self, url: &str, model: &str, key: &str) -> Result<(), String> {
         if self.capability.enabled() && url.trim_end_matches('/') != "http://127.0.0.1:1430/v1" {
-            let endpoint = zipeek_browser::ai_configuration::ExternalAiEndpoint::parse(url).map_err(|error| error.to_string())?;
+            let endpoint = zipeek_browser::ai_configuration::ExternalAiEndpoint::parse(url)
+                .map_err(|error| error.to_string())?;
             self.store.save_configuration(endpoint.as_str(), model, key)
         } else {
             self.store.save_configuration(url, model, key)

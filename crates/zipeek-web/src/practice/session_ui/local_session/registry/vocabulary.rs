@@ -1,8 +1,8 @@
 use crate::practice::options::VocabularyExerciseOptions;
 use crate::practice::session_store::ExerciseConfiguration;
 
-use crate::practice::session_ui::vocabulary_exercises::VocabularyExercisePage;
 use super::{ExerciseDefinition, ExerciseRenderContext};
+use crate::practice::session_ui::vocabulary_exercises::VocabularyExercisePage;
 use yew::prelude::*;
 
 pub struct VocabularyDefinition;
@@ -20,7 +20,11 @@ impl ExerciseDefinition for VocabularyDefinition {
         let on_hanzi_ready_change = context.on_hanzi_ready_change.clone();
         let options = match step.exercise_id.as_str() {
             "word-mosaics" => {
-                let Some(ExerciseConfiguration::WordMosaics(options)) = saved.exercise_configurations.get(&step.configuration_id) else { return html! { <p role="alert">{"Word Mosaics configuration missing"}</p> }; };
+                let Some(ExerciseConfiguration::WordMosaics(options)) =
+                    saved.exercise_configurations.get(&step.configuration_id)
+                else {
+                    return html! { <p role="alert">{"Word Mosaics configuration missing"}</p> };
+                };
                 VocabularyExerciseOptions::WordMosaics(options.0)
             }
             "type" | "character-builder" => {
@@ -28,7 +32,10 @@ impl ExerciseDefinition for VocabularyDefinition {
                 let valid = matches!(
                     (step.exercise_id.as_str(), config),
                     ("type", Some(ExerciseConfiguration::TypeExercise(_)))
-                        | ("character-builder", Some(ExerciseConfiguration::CharacterBuilder(_)))
+                        | (
+                            "character-builder",
+                            Some(ExerciseConfiguration::CharacterBuilder(_))
+                        )
                 );
                 if !valid {
                     return html! { <p role="alert">{"Vocabulary exercise configuration is missing or invalid."}</p> };

@@ -1,12 +1,12 @@
-use crate::settings::use_preferences_service;
-use zipeek_pedagogy::learning::LearningItem;
-use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::practice::session_store::AssessmentCapability;
 use crate::practice::session_store::AssessmentEvidence;
 use crate::practice::session_store::ExerciseVerdict;
+use crate::practice::session_ui::feedback::ContinueExerciseKind;
+use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::Word;
+use zipeek_pedagogy::learning::LearningItem;
 
 use super::super::{
     feedback::{ExerciseReview, FeedbackVerdict},
@@ -61,7 +61,9 @@ pub fn word_mosaics(props: &WordMosaicsProps) -> Html {
                         .unwrap_or_default()
                         .min(u16::MAX as u32) as u16;
                     AssessmentEvidence {
-                        item: Some(LearningItem::Vocabulary(word.id.as_i32())), recognition_validated: false, capability: AssessmentCapability::VocabularyMeaningMatching,
+                        item: Some(LearningItem::Vocabulary(word.id.as_i32())),
+                        recognition_validated: false,
+                        capability: AssessmentCapability::VocabularyMeaningMatching,
                         target: word.simplified.clone(),
                         verdict: if mistakes == 0 {
                             ExerciseVerdict::Correct
@@ -144,5 +146,3 @@ pub fn word_mosaics(props: &WordMosaicsProps) -> Html {
         </div>
     }
 }
-
-

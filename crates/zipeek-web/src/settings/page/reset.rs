@@ -1,9 +1,9 @@
+use crate::app::request_app_reset;
 use crate::platform::browser::use_browser_window;
 use crate::shared::ui::ConfirmationDialog;
-use crate::app::request_app_reset;
 use yew::prelude::*;
-use zipeek_ui::status::{StatusKind, StatusNotice};
 use yew_icons::{Icon, IconData};
+use zipeek_ui::status::{StatusKind, StatusNotice};
 
 #[function_component(ResetSettings)]
 pub fn reset_settings() -> Html {
@@ -12,8 +12,14 @@ pub fn reset_settings() -> Html {
     let busy = use_state(|| false);
     let open = use_state(|| false);
     let pending = use_mut_ref(|| false);
-    let on_open = { let open = open.clone(); Callback::from(move |_| open.set(true)) };
-    let on_cancel = { let open = open.clone(); Callback::from(move |()| open.set(false)) };
+    let on_open = {
+        let open = open.clone();
+        Callback::from(move |_| open.set(true))
+    };
+    let on_cancel = {
+        let open = open.clone();
+        Callback::from(move |()| open.set(false))
+    };
     let on_reset = {
         let window = cap_window.clone();
         let error = error.clone();
@@ -21,7 +27,9 @@ pub fn reset_settings() -> Html {
         let pending = pending.clone();
         let open = open.clone();
         Callback::from(move |()| {
-            if *pending.borrow() { return; }
+            if *pending.borrow() {
+                return;
+            }
             *pending.borrow_mut() = true;
             busy.set(true);
             error.set(None);

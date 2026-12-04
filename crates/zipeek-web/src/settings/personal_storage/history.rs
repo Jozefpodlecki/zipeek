@@ -1,18 +1,18 @@
-use crate::platform::browser::{use_browser_document, use_browser_window};
-use crate::platform::storage::use_local_storage;
+use crate::platform::browser::use_browser_document;
 use crate::platform::service_hooks::use_database_service;
-use crate::shared::notifications::use_notification_bus;
+use crate::platform::storage::{use_app_storage_session, use_local_storage};
 use crate::practice::use_practice_session_store;
-use crate::word_sets::use_word_set_repository;
+use crate::shared::notifications::use_notification_bus;
 use crate::shared::ui::ConfirmationDialog;
+use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
+use crate::platform::storage::personal_data::download_learning_database;
 use crate::simulator::SimulatorTaskContext;
 use crate::simulator::TaskPhase;
 use crate::statistics::{LearningHistoryRepository, wipe_progress};
-use crate::platform::storage::personal_data::download_learning_database;
 
 const ACTION_CLASS: &str = "grid size-9 shrink-0 place-items-center rounded-lg border border-line text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -29,10 +29,15 @@ pub fn personal_learning_history_panel() -> Html {
     let cap_database_service = use_database_service();
     let cap_notifications = use_notification_bus();
     let cap_practice_sessions = use_practice_session_store();
-    let cap_window = use_browser_window();
+    let storage_session = use_app_storage_session();
     let cap_word_sets = use_word_set_repository();
     let simulator = use_context::<SimulatorTaskContext>();
-    let simulator_busy = simulator.is_some_and(|context| matches!(context.state.phase, TaskPhase::Running | TaskPhase::Stopping));
+    let simulator_busy = simulator.is_some_and(|context| {
+        matches!(
+            context.state.phase,
+            TaskPhase::Running | TaskPhase::Stopping
+        )
+    });
     let confirm_wipe = use_state(|| false);
     let busy = use_state_eq(|| None::<Operation>);
     let feedback = use_state(|| None::<Result<String, String>>);
@@ -48,12 +53,14 @@ pub fn personal_learning_history_panel() -> Html {
         let in_flight = in_flight.clone();
         let mounted = mounted.clone();
         Callback::from(move |operation: Operation| {
-            if *in_flight.borrow() || !*mounted.borrow() || simulator_busy { return; }
+            if *in_flight.borrow() || !*mounted.borrow() || simulator_busy {
+                return;
+            }
             *in_flight.borrow_mut() = true;
             busy.set(Some(operation));
             feedback.set(None);
             let document = cap_document.clone();
-            let window = cap_window.clone();
+            let storage_session = storage_session.clone();
             let storage = cap_local_storage.clone();
             let sessions = cap_practice_sessions.clone();
             let notifications = cap_notifications.learning.clone();
@@ -70,8 +77,21 @@ pub fn personal_learning_history_panel() -> Html {
                             .and_then(|bytes| download_learning_database(&document, &bytes).map_err(|error| error.to_string()))
                             .map(|()| "Learning database download requested.".to_owned())
                     }
-                    Operation::Wipe => wipe_progress(&LearningHistoryRepository::new(database), &window, &storage, &sessions, &notifications).await.map_err(|error| error.to_string())
-                        .map(|()| "Learning progress cleared. Personal collections and settings were kept.".to_owned()),
+                    Operation::Wipe => {
+                        match storage_session {
+                            Some(session) => wipe_progress(
+                                &LearningHistoryRepository::new(database),
+                                &session,
+                                &storage,
+                                &sessions,
+                                &notifications,
+                            )
+                            .await
+                            .map_err(|error| error.to_string())
+                            .map(|()| "Learning progress cleared. Personal collections and settings were kept.".to_owned()),
+                            None => Err("This browser cannot check for other Zipeek windows".to_owned()),
+                        }
+                    }
                 };
                 *in_flight.borrow_mut() = false;
                 if *mounted.borrow() {
@@ -82,9 +102,21 @@ pub fn personal_learning_history_panel() -> Html {
         })
     };
     let on_export = run.reform(|_: MouseEvent| Operation::Export);
-    let on_wipe = { let confirm_wipe = confirm_wipe.clone(); Callback::from(move |_| confirm_wipe.set(true)) };
-    let on_cancel_wipe = { let confirm_wipe = confirm_wipe.clone(); Callback::from(move |()| confirm_wipe.set(false)) };
-    let on_confirm_wipe = { let confirm_wipe = confirm_wipe.clone(); Callback::from(move |()| { confirm_wipe.set(false); run.emit(Operation::Wipe); }) };
+    let on_wipe = {
+        let confirm_wipe = confirm_wipe.clone();
+        Callback::from(move |_| confirm_wipe.set(true))
+    };
+    let on_cancel_wipe = {
+        let confirm_wipe = confirm_wipe.clone();
+        Callback::from(move |()| confirm_wipe.set(false))
+    };
+    let on_confirm_wipe = {
+        let confirm_wipe = confirm_wipe.clone();
+        Callback::from(move |()| {
+            confirm_wipe.set(false);
+            run.emit(Operation::Wipe);
+        })
+    };
     let disabled = busy.is_some() || simulator_busy;
     html! {
         <section data-personal-learning-history="" class="divide-y divide-line rounded-lg border border-line" aria-label="Learning database controls">

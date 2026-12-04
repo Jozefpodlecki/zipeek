@@ -34,13 +34,10 @@ pub fn markdown_article(props: &MarkdownArticleProps) -> Html {
             event.prevent_default();
         }
     });
-    let base = service
-        .as_ref()
-        .map(|service| service.base_url().to_owned())
-        .map_err(ToString::to_string);
+    let base = service.base_url().to_owned();
     let rendered = use_memo(
         (props.text.clone(), props.path.clone(), base),
-        |(text, path, base)| base.clone().map(|base| render_document(text, path, &base)),
+        |(text, path, base)| render_document(text, path, base),
     );
     let article_classes = classes!(
         "text-base",
@@ -80,13 +77,9 @@ pub fn markdown_article(props: &MarkdownArticleProps) -> Html {
         "[&_img]:max-w-full",
         "[&_img]:rounded-lg",
     );
-    let rendered = match rendered.as_ref() {
-        Ok(rendered) => rendered,
-        Err(message) => return html! { <p role="alert">{message}</p> },
-    };
     html! {
         <article data-docs-markdown="" onclick={on_article_click} class={article_classes}>
-            {Html::from_html_unchecked(AttrValue::from(rendered.clone()))}
+            {Html::from_html_unchecked(AttrValue::from((*rendered).clone()))}
         </article>
     }
 }

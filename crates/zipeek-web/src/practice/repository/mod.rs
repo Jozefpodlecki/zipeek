@@ -1,21 +1,25 @@
-use std::collections::BTreeSet;
-use zipeek_core::{Word, WordId, practice::PracticeFilter, round::CandidatePool};
-use crate::platform::database::queries::{Database, DbError};
-
+mod filters;
 mod sql;
 
-pub struct PracticeRepository<'a> {
-    database: &'a Database,
-}
+use std::collections::BTreeSet;
 
-impl<'a> PracticeRepository<'a> {
-    pub(super) fn new(database: &'a Database) -> Self {
-        Self { database }
+use zipeek_core::{Word, WordId, practice::PracticeFilter, round::CandidatePool};
+
+use crate::platform::database::queries::{Database, DbError};
+
+use sql::{PracticeSelectionPolicy, PracticeVocabularyQuery};
+
+#[derive(Clone, PartialEq)]
+pub struct PracticeRepository(Database);
+
+impl PracticeRepository {
+    pub fn new(database: &Database) -> Self {
+        Self(database.clone())
     }
 
     pub async fn hsk_union(&self, exclusions: &BTreeSet<WordId>) -> Result<Vec<Word>, DbError> {
-        let (sql, parameters) = sql::hsk_union(exclusions);
-        self.database.practice_eligible_from_query(&sql, parameters).await
+        let statement = PracticeVocabularyQuery::hsk_union(exclusions).select();
+        self.practice_eligible_from_query(statement).await
     }
 
     pub async fn candidate_pool_for_set(
@@ -24,7 +28,7 @@ impl<'a> PracticeRepository<'a> {
         exclusions: &BTreeSet<WordId>,
     ) -> Result<CandidatePool, DbError> {
         let kept = ids.difference(exclusions).copied().collect::<BTreeSet<_>>();
-        let words = self.database.practice_eligible_words_by_ids(&kept).await?;
+        let words = self.practice_eligible_words_by_ids(&kept).await?;
         Ok(exact_set_pool(words))
     }
 
@@ -34,10 +38,18 @@ impl<'a> PracticeRepository<'a> {
         exclusions: &BTreeSet<WordId>,
     ) -> Result<CandidatePool, DbError> {
         let strict = self
-            .filtered_words(filter, exclusions, false, false)
+            .filtered_words(filter, exclusions, PracticeSelectionPolicy::Strict)
             .await?;
-        let hsk_widened = self.filtered_words(filter, exclusions, true, false).await?;
-        let hsk_widened_any_pos = self.filtered_words(filter, exclusions, true, true).await?;
+        let hsk_widened = self
+            .filtered_words(filter, exclusions, PracticeSelectionPolicy::AdjacentLevels)
+            .await?;
+        let hsk_widened_any_pos = self
+            .filtered_words(
+                filter,
+                exclusions,
+                PracticeSelectionPolicy::AdjacentLevelsAndAnyPartOfSpeech,
+            )
+            .await?;
         Ok(CandidatePool {
             strict,
             hsk_widened,
@@ -49,11 +61,10 @@ impl<'a> PracticeRepository<'a> {
         &self,
         filter: &PracticeFilter,
         exclusions: &BTreeSet<WordId>,
-        widen: bool,
-        any_pos: bool,
+        policy: PracticeSelectionPolicy,
     ) -> Result<Vec<Word>, DbError> {
-        let (sql, parameters) = sql::filtered_query(filter, exclusions, widen, any_pos);
-        self.database.practice_eligible_from_query(&sql, parameters).await
+        let statement = PracticeVocabularyQuery::new(filter, exclusions, policy).select();
+        self.practice_eligible_from_query(statement).await
     }
 
     pub async fn page(
@@ -63,8 +74,10 @@ impl<'a> PracticeRepository<'a> {
         offset: u32,
         limit: u32,
     ) -> Result<Vec<Word>, DbError> {
-        let (sql, parameters) = sql::page(filter, exclusions, offset, limit);
-        self.database.words(&sql, parameters).await
+        let statement =
+            PracticeVocabularyQuery::new(filter, exclusions, PracticeSelectionPolicy::Strict)
+                .page(offset, limit);
+        self.0.words(&statement.sql, statement.parameters).await
     }
 }
 
@@ -74,4 +87,13 @@ fn exact_set_pool(words: Vec<Word>) -> CandidatePool {
         hsk_widened: words.clone(),
         hsk_widened_any_pos: words,
     }
+}
+
+#[yew::hook]
+pub fn use_practice_repository() -> PracticeRepository {
+    let dictionary = crate::platform::database::hooks::use_dictionary();
+    let database = dictionary
+        .database()
+        .expect("PracticeRepository requires a ready DatabaseBoundary");
+    PracticeRepository::new(&database)
 }

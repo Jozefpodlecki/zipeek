@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use super::{
+    domain::{StrokeMedian, StrokePath, StrokeRecord, StrokeReference},
     *,
-    domain::{StrokeMedian, StrokePath, StrokeReference, StrokeRecord},
 };
 
 #[test]
@@ -61,7 +61,10 @@ fn original_geometry_and_order_are_retained() {
     .unwrap();
     assert_eq!(record.reference.strokes[0].as_str(), "M 0 0");
     assert_eq!(record.reference.strokes[1].as_str(), "M 1 1");
-    assert_eq!(record.reference.medians[0].points(), [[0.0, 900.0], [1024.0, -124.0]]);
+    assert_eq!(
+        record.reference.medians[0].points(),
+        [[0.0, 900.0], [1024.0, -124.0]]
+    );
 }
 
 #[test]
@@ -155,15 +158,23 @@ fn streaming_failure_rolls_back_previously_inserted_batches() {
     let database = GeneratorDatabase::open().unwrap();
     let connection = database.connection();
     create_schema(connection).unwrap();
-    let records = (0x4e00..0x4e00 + crate::bulk::BULK_ROWS as u32).map(|scalar| {
-        let name = format!("{}.json", char::from_u32(scalar).unwrap());
-        StrokeRecord::parse(
-            HanziCharacter::from_path(Path::new(&name)).unwrap(),
-            br#"{"strokes":["M 0 0 L 1 1"],"medians":[[[0,0],[1,1]]]}"#,
-        )
-    }).chain(std::iter::once(Err(StrokeImportError::Checksum { path: "data/坏.json".into() })));
+    let records = (0x4e00..0x4e00 + crate::bulk::BULK_ROWS as u32)
+        .map(|scalar| {
+            let name = format!("{}.json", char::from_u32(scalar).unwrap());
+            StrokeRecord::parse(
+                HanziCharacter::from_path(Path::new(&name)).unwrap(),
+                br#"{"strokes":["M 0 0 L 1 1"],"medians":[[[0,0],[1,1]]]}"#,
+            )
+        })
+        .chain(std::iter::once(Err(StrokeImportError::Checksum {
+            path: "data/坏.json".into(),
+        })));
     let result = StrokeRepository::new(connection).insert_stream(
-        "stroke-test", &"1".repeat(40), &"0".repeat(64), "https://example.invalid", records,
+        "stroke-test",
+        &"1".repeat(40),
+        &"0".repeat(64),
+        "https://example.invalid",
+        records,
     );
     assert!(matches!(result, Err(StrokeImportError::Checksum { .. })));
     let snapshot = read_snapshot(connection).unwrap();
@@ -173,7 +184,10 @@ fn streaming_failure_rolls_back_previously_inserted_batches() {
 
 #[test]
 fn streaming_import_commits_full_batch_and_remainder() {
-    use crate::{artifact::read_snapshot, bulk::BULK_ROWS, database::GeneratorDatabase, schema::create_schema};
+    use crate::{
+        artifact::read_snapshot, bulk::BULK_ROWS, database::GeneratorDatabase,
+        schema::create_schema,
+    };
 
     let database = GeneratorDatabase::open().unwrap();
     let connection = database.connection();
@@ -187,7 +201,11 @@ fn streaming_import_commits_full_batch_and_remainder() {
     });
     let count = StrokeRepository::new(connection)
         .insert_stream(
-            "stroke-test", &"1".repeat(40), &"0".repeat(64), "https://example.invalid", records,
+            "stroke-test",
+            &"1".repeat(40),
+            &"0".repeat(64),
+            "https://example.invalid",
+            records,
         )
         .unwrap();
     assert_eq!(count, BULK_ROWS + 1);

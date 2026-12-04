@@ -398,7 +398,11 @@ impl NativeServices {
             healthy,
             owned: pid.is_some(),
             pid,
-            model_path: registry.processes.get(&kind).and_then(|p| p.model_path.as_ref()).map(|path| path.display().to_string()),
+            model_path: registry
+                .processes
+                .get(&kind)
+                .and_then(|p| p.model_path.as_ref())
+                .map(|path| path.display().to_string()),
             message,
         })
     }

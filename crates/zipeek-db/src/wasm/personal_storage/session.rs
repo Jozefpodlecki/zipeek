@@ -1,4 +1,8 @@
-use super::super::{DbError, duckdb_api::{DbConnection, DbTransaction}, session::DbSession};
+use super::super::{
+    DbError,
+    duckdb_api::{DbConnection, DbTransaction},
+    session::DbSession,
+};
 use super::PersonalDatabaseError;
 
 pub(crate) struct PersonalDatabaseSession(DbSession);
@@ -33,7 +37,8 @@ fn combine_session_result<T>(
         (Err(operation), Err(cleanup)) => Err(PersonalDatabaseError::OperationAndCleanup {
             operation: Box::new(operation),
             cleanup: Box::new(cleanup),
-        }.into()),
+        }
+        .into()),
     }
 }
 
@@ -67,9 +72,8 @@ mod tests {
     #[test]
     fn preserves_success_and_operation_failure_without_cleanup_error() {
         assert_eq!(combine_session_result(Ok(42), Ok(())).unwrap(), 42);
-        let failure: Result<(), DbError> = combine_session_result(
-            Err(DbError::Decode("operation failed".into())), Ok(()),
-        );
+        let failure: Result<(), DbError> =
+            combine_session_result(Err(DbError::Decode("operation failed".into())), Ok(()));
         assert!(matches!(failure, Err(DbError::Decode(message)) if message == "operation failed"));
     }
 }

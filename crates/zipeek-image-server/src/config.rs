@@ -1,5 +1,5 @@
-use std::error::Error as StdError;
 use std::env::{var, var_os};
+use std::error::Error as StdError;
 use std::{net::SocketAddr, path::PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,9 +32,8 @@ impl Config {
                     .map(|root| PathBuf::from(root).join("Zipeek").join("images"))
                     .unwrap_or_else(|| PathBuf::from("target/zipeek-images"))
             });
-        let backend = BackendKind::parse(
-            &var("ZIPEEK_IMAGE_BACKEND").unwrap_or_else(|_| "sdxl".into()),
-        )?;
+        let backend =
+            BackendKind::parse(&var("ZIPEEK_IMAGE_BACKEND").unwrap_or_else(|_| "sdxl".into()))?;
         let model_dir = var_os("ZIPEEK_IMAGE_MODEL_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|| {

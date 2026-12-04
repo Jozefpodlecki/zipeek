@@ -107,4 +107,3 @@ pub fn curved_path(polygon: &[Point]) -> String {
     path.push_str(" Z");
     path
 }
-

@@ -1,8 +1,8 @@
-use crate::shared::notifications::use_notification_bus;
-use crate::settings::use_preferences_service;
-use web_sys::HtmlInputElement;
 use crate::app::NAVIGATION_ITEMS;
 use crate::app::drawer_item_is_required;
+use crate::settings::use_preferences_service;
+use crate::shared::notifications::use_notification_bus;
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::Icon;
 use yew_router::Routable;

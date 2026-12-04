@@ -1,4 +1,3 @@
-use crate::settings::use_preferences_service;
 use super::super::{grammar_catalogue::GrammarCatalogueExplorer, records::SectionPayload};
 use super::{
     CARD,
@@ -7,6 +6,7 @@ use super::{
     history::HistoryTimeline,
     state::{DashboardState, DashboardTab, EvidenceView},
 };
+use crate::settings::use_preferences_service;
 use std::rc::Rc;
 use yew::prelude::*;
 

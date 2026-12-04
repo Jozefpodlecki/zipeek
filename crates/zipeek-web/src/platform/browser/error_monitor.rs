@@ -1,7 +1,7 @@
-use web_sys::console::error_1;
-use web_sys::console::error_2;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
+use web_sys::console::error_1;
+use web_sys::console::error_2;
 use web_sys::{ErrorEvent, PromiseRejectionEvent, Window};
 
 pub struct BrowserErrorMonitor {

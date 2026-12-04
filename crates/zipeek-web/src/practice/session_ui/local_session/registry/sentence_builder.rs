@@ -2,8 +2,8 @@ use zipeek_exercises::sentence_builder::prompt_index_for_session;
 
 use crate::practice::session_store::ExerciseConfiguration;
 
-use crate::practice::session_ui::sentence_builder::SentenceBuilder;
 use super::{ExerciseDefinition, ExerciseRenderContext};
+use crate::practice::session_ui::sentence_builder::SentenceBuilder;
 use yew::prelude::*;
 
 pub struct SentenceBuilderDefinition;

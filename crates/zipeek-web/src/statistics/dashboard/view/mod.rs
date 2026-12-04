@@ -6,10 +6,10 @@ mod sections;
 pub mod state;
 mod toolbar;
 
+use crate::shared::notifications::Revision;
 use crate::shared::notifications::use_notification_bus;
 use crate::simulator::SimulatorTaskContext;
 use crate::simulator::TaskPhase;
-use crate::shared::notifications::Revision;
 use loader::{LoadState, use_statistics};
 use sections::StatisticsSection;
 use state::{DashboardAction, DashboardState};

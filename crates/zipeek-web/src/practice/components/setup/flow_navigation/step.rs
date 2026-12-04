@@ -8,8 +8,7 @@ pub enum PracticeStep {
 }
 
 impl PracticeStep {
-    pub const ALL: [Self; 4] =
-        [Self::Path, Self::Exercises, Self::Vocabulary, Self::Summary];
+    pub const ALL: [Self; 4] = [Self::Path, Self::Exercises, Self::Vocabulary, Self::Summary];
 
     pub const fn id(self) -> &'static str {
         match self {
@@ -59,4 +58,3 @@ impl PracticeStep {
         Self::ALL.get(self.index() + 1).copied()
     }
 }
-

@@ -2,11 +2,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::cloud_match::CloudGame;
 
-pub fn view(
-    game: &CloudGame,
-    replay: Callback<MouseEvent>,
-    back: Callback<MouseEvent>,
-) -> Html {
+pub fn view(game: &CloudGame, replay: Callback<MouseEvent>, back: Callback<MouseEvent>) -> Html {
     let heading = if game.completed_all_pairs() {
         "All pairs matched"
     } else {

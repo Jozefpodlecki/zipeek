@@ -38,7 +38,12 @@ pub async fn word_card(driver: &WebDriver, simplified: &str) -> HarnessResult<We
                 return Ok(card.clone());
             }
         }
-        if driver.find_all_css("[data-browse-loading]").await?.is_empty() && let Some(empty) = driver.find_all_css(EMPTY).await?.into_iter().next() {
+        if driver
+            .find_all_css("[data-browse-loading]")
+            .await?
+            .is_empty()
+            && let Some(empty) = driver.find_all_css(EMPTY).await?.into_iter().next()
+        {
             return Err(format!(
                 "Browse returned no results while searching for {simplified:?}: {}",
                 empty.text().await?
@@ -81,7 +86,9 @@ pub async fn open_meanings(driver: &WebDriver, card: &WebElement) -> WebDriverRe
         .await?
         .click()
         .await?;
-    driver.query_named(SENSE_PANEL, "Browse - sense panel").await
+    driver
+        .query_named(SENSE_PANEL, "Browse - sense panel")
+        .await
 }
 
 pub async fn first_word(driver: &WebDriver) -> WebDriverResult<WebElement> {
@@ -130,7 +137,12 @@ pub async fn wait_for_page(driver: &WebDriver, expected_page: u32) -> HarnessRes
             .into());
         }
 
-        if driver.find_all_css("[data-browse-loading]").await?.is_empty() && let Some(empty) = driver.find_all_css(EMPTY).await?.into_iter().next() {
+        if driver
+            .find_all_css("[data-browse-loading]")
+            .await?
+            .is_empty()
+            && let Some(empty) = driver.find_all_css(EMPTY).await?.into_iter().next()
+        {
             let message = empty.text().await?;
             return Err(format!(
                 "Browse unexpectedly returned no results on page {expected_page}: {message}"

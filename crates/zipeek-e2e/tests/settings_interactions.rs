@@ -114,9 +114,18 @@ async fn browser_service_availability_is_read_only(ctx: ScenarioContext) -> Harn
 
 fn scenarios() -> Vec<zipeek_e2e::ScenarioCase> {
     vec![
-        zipeek_e2e::ScenarioCase::new("settings_sections_have_matching_panels", settings_sections_have_matching_panels),
-        zipeek_e2e::ScenarioCase::new("settings_font_choices_apply_and_persist", font_choices_are_not_inert),
-        zipeek_e2e::ScenarioCase::new("browser_service_availability_is_read_only", browser_service_availability_is_read_only),
+        zipeek_e2e::ScenarioCase::new(
+            "settings_sections_have_matching_panels",
+            settings_sections_have_matching_panels,
+        ),
+        zipeek_e2e::ScenarioCase::new(
+            "settings_font_choices_apply_and_persist",
+            font_choices_are_not_inert,
+        ),
+        zipeek_e2e::ScenarioCase::new(
+            "browser_service_availability_is_read_only",
+            browser_service_availability_is_read_only,
+        ),
     ]
 }
 
@@ -129,4 +138,3 @@ async fn settings_interactions_root() -> HarnessResult<()> {
 async fn settings_interactions_pages() -> HarnessResult<()> {
     zipeek_e2e::run_cases(SuiteKind::Pages, scenarios()).await
 }
-

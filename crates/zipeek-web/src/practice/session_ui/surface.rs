@@ -62,4 +62,3 @@ pub fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
         </section>
     }
 }
-

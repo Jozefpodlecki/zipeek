@@ -1,5 +1,5 @@
-use std::collections::BTreeSet;
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use zipeek_core::WordId;
 
 pub fn exclude(sql: &mut String, parameters: &mut Vec<Value>, exclusions: &BTreeSet<WordId>) {

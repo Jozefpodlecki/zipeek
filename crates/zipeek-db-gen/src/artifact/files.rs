@@ -1,6 +1,6 @@
+use crate::sha256_hex;
 use std::error::Error as StdError;
 use std::io::Error as IoError;
-use crate::sha256_hex;
 
 use std::io::ErrorKind;
 use std::process::id;
@@ -136,9 +136,9 @@ pub(super) fn cleanup(stage: &Path) {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use std::env::temp_dir;
     use std::process::id;
-    use super::*;
     use std::time::{SystemTime, UNIX_EPOCH};
 
     fn output_path() -> Result<PathBuf, Box<dyn StdError>> {

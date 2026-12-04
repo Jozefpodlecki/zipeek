@@ -1,6 +1,6 @@
-use crate::platform::service_hooks::use_database_service;
 use super::super::{records::SectionPayload, source::RecordedStatisticsSource};
 use super::state::DashboardState;
+use crate::platform::service_hooks::use_database_service;
 use crate::simulator::TaskPhase;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;

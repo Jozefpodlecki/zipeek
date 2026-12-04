@@ -1,31 +1,35 @@
 mod cancellation;
 mod catalog;
-mod error;
 mod distribution;
-mod random;
-mod recognition;
-mod learner;
+mod error;
 mod events;
 pub mod games;
+mod learner;
 mod projection;
+mod random;
+mod recognition;
 mod scenario;
 
 pub use cancellation::CancellationToken;
 pub use catalog::{
-    ActivityDistribution, ActivityPolicy, Exercise, Game, GrammarPolicy, HanziPolicy,
-    PracticeDomain, RadicalPolicy, VocabularyPolicy, EXERCISES, GAMES,
+    ActivityDistribution, ActivityPolicy, EXERCISES, Exercise, GAMES, Game, GrammarPolicy,
+    HanziPolicy, PracticeDomain, RadicalPolicy, VocabularyPolicy,
 };
 pub use distribution::{StageAllocation, StageDistribution};
-pub use random::{RandomDomain, SimulationRng};
-pub use recognition::{RecognitionAttemptSimulator, RecognitionOutcome, RecognitionScheduler, WeightedRecognitionAttempts};
 pub use error::{ScenarioBuildError, ScenarioConfigError};
-pub use events::{EventSequence, GameCompleted, PracticeCompleted, SimulationEvent, SimulationEventKind};
+pub use events::{
+    EventSequence, GameCompleted, PracticeCompleted, SimulationEvent, SimulationEventKind,
+};
 pub use games::{GameResult, GameStyle};
 pub use projection::{RecognitionProgress, RecognitionProjection, project as project_recognition};
+pub use random::{RandomDomain, SimulationRng};
+pub use recognition::{
+    RecognitionAttemptSimulator, RecognitionOutcome, RecognitionScheduler,
+    WeightedRecognitionAttempts,
+};
 pub use scenario::{
     AdvanceOptions, AdvanceReport, LearningSubject, Scenario, ScenarioBuilder,
-    ScenarioConfiguration, SimulatedActivity, SimulatedAttempt, SimulatedSession,
-    generate, verify,
+    ScenarioConfiguration, SimulatedActivity, SimulatedAttempt, SimulatedSession, generate, verify,
 };
 
 #[cfg(test)]

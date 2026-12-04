@@ -22,9 +22,7 @@ mod tests {
             VerdictAuthority::TranslationEvaluator
         );
         let definition_ids: HashSet<_> = DEFINITIONS.iter().map(|item| item.id).collect();
-        let playlist_ids: HashSet<_> = PRACTICE_PLAYLIST_ORDER
-            .into_iter()
-            .collect();
+        let playlist_ids: HashSet<_> = PRACTICE_PLAYLIST_ORDER.into_iter().collect();
         assert_eq!(
             definition_ids.len(),
             DEFINITIONS.len(),

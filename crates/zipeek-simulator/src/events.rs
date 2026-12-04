@@ -66,21 +66,27 @@ mod tests {
 
     #[test]
     fn replay_events_preserve_order_and_game_results() {
-        let end = Utc.with_ymd_and_hms(2026, 11, 30, 23, 59, 0).single().unwrap();
+        let end = Utc
+            .with_ymd_and_hms(2026, 11, 30, 23, 59, 0)
+            .single()
+            .unwrap();
         let scenario = generate(ScenarioConfiguration::default(), end).unwrap();
         let events = scenario.events().collect::<Vec<_>>();
 
         assert_eq!(events.len(), scenario.sessions.len());
         assert!(events.windows(2).all(|pair| {
-            pair[0].sequence < pair[1].sequence
-                && pair[0].occurred_at <= pair[1].occurred_at
+            pair[0].sequence < pair[1].sequence && pair[0].occurred_at <= pair[1].occurred_at
         }));
         assert_eq!(
-            events.iter().filter(|event| matches!(event.kind, SimulationEventKind::GameCompleted(_))).count(),
+            events
+                .iter()
+                .filter(|event| matches!(event.kind, SimulationEventKind::GameCompleted(_)))
+                .count(),
             scenario.game_visits,
         );
         assert!(events.iter().all(|event| match event.kind {
-            SimulationEventKind::PracticeCompleted(PracticeCompleted { attempts }) => !attempts.is_empty(),
+            SimulationEventKind::PracticeCompleted(PracticeCompleted { attempts }) =>
+                !attempts.is_empty(),
             SimulationEventKind::GameCompleted(GameCompleted { result }) => result.is_valid(),
         }));
     }

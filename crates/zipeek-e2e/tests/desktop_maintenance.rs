@@ -1,8 +1,6 @@
 use thirtyfour::By;
 use thirtyfour::prelude::ElementQueryable;
-use zipeek_e2e::{
-    HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions,
-};
+use zipeek_e2e::{HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions};
 
 const NATIVE_FIXTURE: &str = r#"
 const status = {phase:'idle',current:'0.1.0',version:null,notes:null,received:0,total:null,error:null,failure_stage:null,failure_kind:null,http_status:null,server_origin:null,ready:false};
@@ -129,14 +127,32 @@ async fn native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
     zipeek_e2e::e2e_ensure_eq!(starts, 2);
     ctx.checkpoint("native-model-cancel-resume-select").await?;
     ctx.viewport().viewport(390, 844, true).await?;
-    let model_fits: bool = ctx.driver.execute(include_str!("../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_probe_01.js"),vec![]).await?.convert()?;
+    let model_fits: bool = ctx
+        .driver
+        .execute(
+            include_str!(
+                "../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_probe_01.js"
+            ),
+            vec![],
+        )
+        .await?
+        .convert()?;
     zipeek_e2e::e2e_ensure!(model_fits);
     ctx.checkpoint("native-model-mobile-width").await?;
     ctx.driver
         .execute("window.location.hash='#/docs';", vec![])
         .await?;
     ctx.driver.query_single("[data-app-update-notice]").await?;
-    let notice_fits: bool = ctx.driver.execute(include_str!("../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_probe_02.js"),vec![]).await?.convert()?;
+    let notice_fits: bool = ctx
+        .driver
+        .execute(
+            include_str!(
+                "../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_probe_02.js"
+            ),
+            vec![],
+        )
+        .await?
+        .convert()?;
     zipeek_e2e::e2e_ensure!(notice_fits);
     ctx.checkpoint("native-update-mobile-notice").await?;
     ctx.driver
@@ -174,9 +190,9 @@ async fn open_export_query(ctx: &ScenarioContext) -> HarnessResult<()> {
 }
 
 async fn browser_export_notifications(ctx: ScenarioContext) -> HarnessResult<()> {
-    ctx.add_init_script(
-        include_str!("../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_probe_03.js"),
-    )
+    ctx.add_init_script(include_str!(
+        "../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_probe_03.js"
+    ))
     .await?;
     ctx.driver.refresh().await?;
     open_export_query(&ctx).await?;
@@ -244,7 +260,10 @@ async fn browser_export_notifications(ctx: ScenarioContext) -> HarnessResult<()>
 
 async fn native_exports_and_health(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.add_init_script(NATIVE_FIXTURE).await?;
-    ctx.add_init_script(include_str!("../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_probe_05.js")).await?;
+    ctx.add_init_script(include_str!(
+        "../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_probe_05.js"
+    ))
+    .await?;
     ctx.driver.refresh().await?;
     open_export_query(&ctx).await?;
     ctx.driver
@@ -268,7 +287,16 @@ async fn native_exports_and_health(ctx: ScenarioContext) -> HarnessResult<()> {
         .await?
         .click()
         .await?;
-    let valid: bool = ctx.driver.execute(include_str!("../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_probe_06.js"),vec![]).await?.convert()?;
+    let valid: bool = ctx
+        .driver
+        .execute(
+            include_str!(
+                "../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_probe_06.js"
+            ),
+            vec![],
+        )
+        .await?
+        .convert()?;
     zipeek_e2e::e2e_ensure!(valid);
     notice
         .find(By::Css("[aria-label='Dismiss notification']"))
@@ -362,4 +390,3 @@ async fn desktop_maintenance_root() -> HarnessResult<()> {
 async fn desktop_maintenance_pages() -> HarnessResult<()> {
     zipeek_e2e::run_cases(SuiteKind::Pages, scenarios()).await
 }
-

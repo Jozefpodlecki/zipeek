@@ -96,4 +96,3 @@ impl Reducible for BuilderState {
         Rc::new(next)
     }
 }
-

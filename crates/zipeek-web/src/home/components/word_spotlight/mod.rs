@@ -2,21 +2,20 @@ use crate::platform::ai::use_ai_runtime;
 use crate::platform::browser::use_browser_navigator;
 use zipeek_browser::clipboard::copy_hanzi;
 
+use chrono::Utc;
 use js_sys::encode_uri_component;
 use std::cell::Cell;
 use std::rc::Rc;
-use chrono::Utc;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::dictionary::{WordSpotlightData, WordSpotlightError, WordSpotlightSelection};
 
 mod meaning_navigator;
-mod word_header;
 mod status;
+mod word_header;
 
-use crate::platform::database::hooks::use_word_query_service;
+use crate::dictionary::use_word_query_service;
 use yew::prelude::*;
-
 
 use crate::shared::notifications::use_notification_service;
 
@@ -90,11 +89,12 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
         match &*result {
             None => html! { <SpotlightStatus /> },
             Some(Err(error)) => html! { <SpotlightStatus error={Some(error.to_string())} /> },
-            Some(Ok(WordSpotlightData { word, meanings, relations })) => {
-                let link = format!(
-                    "#/browse?query={}",
-                    encode_uri_component(&word.simplified)
-                );
+            Some(Ok(WordSpotlightData {
+                word,
+                meanings,
+                relations,
+            })) => {
+                let link = format!("#/browse?query={}", encode_uri_component(&word.simplified));
                 let writing_link = format!("#/write-hanzi?word_id={}", word.id.as_i32());
                 let on_copy = {
                     let clipboard = cap_navigator.clipboard();
@@ -113,7 +113,9 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                             }
                             match copied {
                                 Ok(()) => toast.success("Hanzi copied to clipboard"),
-                                Err(_) => toast.error("Could not copy. Check clipboard permissions."),
+                                Err(_) => {
+                                    toast.error("Could not copy. Check clipboard permissions.")
+                                }
                             }
                         });
                     })

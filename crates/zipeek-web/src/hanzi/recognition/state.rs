@@ -14,9 +14,7 @@ pub enum InputKind {
 }
 
 impl InputKind {
-    pub fn from_browser(
-        value: RecognitionInputKind,
-    ) -> Self {
+    pub fn from_browser(value: RecognitionInputKind) -> Self {
         use zipeek_browser::recognition_workspace::RecognitionInputKind as BrowserKind;
         match value {
             BrowserKind::Empty => Self::Empty,
@@ -55,7 +53,11 @@ impl RecognitionFailure {
             Some(RecognitionEngine::Ai) => "AI recognition failed",
             None => "Drawing workspace unavailable",
         };
-        Self { engine, title: title.to_owned(), detail }
+        Self {
+            engine,
+            title: title.to_owned(),
+            detail,
+        }
     }
 }
 
@@ -128,7 +130,10 @@ impl Reducible for RecognitionState {
                 next.results.clear();
             }
             RecognitionAction::Begin(engine) => {
-                if next.busy || !next.input.has_input() || (engine == RecognitionEngine::Strokes && !next.input.accepts_strokes()) {
+                if next.busy
+                    || !next.input.has_input()
+                    || (engine == RecognitionEngine::Strokes && !next.input.accepts_strokes())
+                {
                     return self;
                 }
                 next.generation = next.generation.wrapping_add(1);
@@ -157,4 +162,3 @@ impl Reducible for RecognitionState {
         Rc::new(next)
     }
 }
-

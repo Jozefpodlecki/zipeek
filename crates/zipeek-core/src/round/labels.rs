@@ -21,6 +21,8 @@ pub(crate) fn labels(word: &Word, variant: ExerciseVariant) -> (&str, &str) {
 pub(crate) fn eligible(word: &Word, variant: ExerciseVariant) -> bool {
     let (left, right) = labels(word, variant);
     (word.hsk2_level.is_some() || word.hsk3_level.is_some())
+        && !word.simplified.trim().is_empty()
+        && !word.pinyin.trim().is_empty()
         && !left.trim().is_empty()
         && !right.trim().is_empty()
 }

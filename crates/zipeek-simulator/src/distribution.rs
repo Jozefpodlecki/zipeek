@@ -73,16 +73,21 @@ mod tests {
 
     #[test]
     fn invalid_total_is_rejected() {
-        assert_eq!(StageDistribution::new([20; 7]),
-            Err(ScenarioConfigError::InvalidStageTotal { total: 140 }));
+        assert_eq!(
+            StageDistribution::new([20; 7]),
+            Err(ScenarioConfigError::InvalidStageTotal { total: 140 })
+        );
     }
 
     #[test]
     fn out_of_range_stage_is_an_error() {
-        let allocation = StageAllocation::new(2,
-            StageDistribution::new([50, 50, 0, 0, 0, 0, 0]).unwrap());
+        let allocation =
+            StageAllocation::new(2, StageDistribution::new([50, 50, 0, 0, 0, 0, 0]).unwrap());
         assert_eq!(allocation.stage_for(0), Ok(1));
         assert_eq!(allocation.stage_for(1), Ok(2));
-        assert_eq!(allocation.stage_for(2), Err(ScenarioBuildError::InvalidStageAllocation { index: 2 }));
+        assert_eq!(
+            allocation.stage_for(2),
+            Err(ScenarioBuildError::InvalidStageAllocation { index: 2 })
+        );
     }
 }

@@ -6,7 +6,6 @@ mod registry;
 use crate::platform::service_hooks::use_is_desktop;
 use yew::prelude::*;
 
-
 use self::coordinator::TabCoordinator;
 
 #[function_component(OtherTabIndicator)]

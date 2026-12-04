@@ -3,14 +3,14 @@ mod image;
 mod matching;
 mod narrative;
 mod request;
-mod translation;
 mod transformation;
+mod translation;
 mod vocabulary;
 
 use super::GeneratedInstance;
 use crate::practice::session_ui::vocabulary_exercises::load_words;
-pub use error::{GenerationError, GenerationFailure};
 use error::GenerationTrace;
+pub use error::{GenerationError, GenerationFailure};
 use request::GenerationKind;
 use vocabulary::sentence_vocabulary;
 
@@ -20,8 +20,13 @@ pub async fn prepare(
     request: GenerationRequest<'_>,
     services: GenerationServices<'_>,
 ) -> Result<String, GenerationError> {
-    let mut trace = GenerationTrace::new(services.ai_client.configuration().model, services.ai_client.api_key_for_request());
-    generate(request, services, &mut trace).await.map_err(|error| GenerationError::Diagnosed(Box::new(trace.failure(error))))
+    let mut trace = GenerationTrace::new(
+        services.ai_client.configuration().model,
+        services.ai_client.api_key_for_request(),
+    );
+    generate(request, services, &mut trace)
+        .await
+        .map_err(|error| GenerationError::Diagnosed(Box::new(trace.failure(error))))
 }
 
 async fn generate(
@@ -36,19 +41,23 @@ async fn generate(
     }
     let kind = GenerationKind::try_from(request.exercise_id)?;
     let generated = match kind {
-        GenerationKind::Matching => {
-            matching::generate(ai, &config.url, &config.model, request.matching_pairs, trace)
-                .await
-                .map_err(GenerationError::Workflow)?
-        }
+        GenerationKind::Matching => matching::generate(
+            ai,
+            &config.url,
+            &config.model,
+            request.matching_pairs,
+            trace,
+        )
+        .await
+        .map_err(GenerationError::Workflow)?,
         GenerationKind::StoryBuilder
         | GenerationKind::ReadingComprehension
         | GenerationKind::ConversationPractice => {
-            let words = load_words(services.word_queries, request.vocabulary, false)
+            let words = load_words(services.practice, request.vocabulary, false)
                 .await
                 .map_err(GenerationError::Workflow)?;
-            let vocabulary = sentence_vocabulary(&words, request.seed)
-                .map_err(GenerationError::Workflow)?;
+            let vocabulary =
+                sentence_vocabulary(&words, request.seed).map_err(GenerationError::Workflow)?;
             narrative::generate(
                 ai,
                 &config.url,
@@ -56,55 +65,87 @@ async fn generate(
                 kind,
                 request.narrative,
                 request.narrative_patterns,
-                services.word_queries,
+                services.courses,
                 &vocabulary.vocabulary,
-                request.seed, trace,
+                request.seed,
+                trace,
             )
             .await
             .map_err(GenerationError::Workflow)?
         }
         GenerationKind::SentenceTransformation => {
-            let words = load_words(services.word_queries, request.vocabulary, false)
+            let words = load_words(services.practice, request.vocabulary, false)
                 .await
                 .map_err(GenerationError::Workflow)?;
-            let vocabulary = sentence_vocabulary(&words, request.seed)
-                .map_err(GenerationError::Workflow)?;
-            let metadata = vocabulary.vocabulary.iter().filter_map(|text| {
-                words.iter().find(|word| &word.simplified == text).map(|word| serde_json::json!({
-                    "hanzi": word.simplified, "pinyin": word.pinyin,
-                    "hsk2": word.hsk2_level.map(|level| level.as_i32()),
-                    "hsk3": word.hsk3_level.map(|level| level.as_i32()),
-                }))
-            }).collect::<Vec<_>>();
-            transformation::generate(ai, &config.url, &config.model, &vocabulary.vocabulary, &metadata,
-                request.seed, request.transformation_pattern, services.word_queries, trace).await.map_err(GenerationError::Workflow)?
+            let vocabulary =
+                sentence_vocabulary(&words, request.seed).map_err(GenerationError::Workflow)?;
+            let metadata = vocabulary
+                .vocabulary
+                .iter()
+                .filter_map(|text| {
+                    words
+                        .iter()
+                        .find(|word| &word.simplified == text)
+                        .map(|word| {
+                            serde_json::json!({
+                                "hanzi": word.simplified, "pinyin": word.pinyin,
+                                "hsk2": word.hsk2_level.map(|level| level.as_i32()),
+                                "hsk3": word.hsk3_level.map(|level| level.as_i32()),
+                            })
+                        })
+                })
+                .collect::<Vec<_>>();
+            transformation::generate(
+                ai,
+                &config.url,
+                &config.model,
+                &vocabulary.vocabulary,
+                &metadata,
+                request.seed,
+                request.transformation_pattern,
+                services.courses,
+                trace,
+            )
+            .await
+            .map_err(GenerationError::Workflow)?
         }
         GenerationKind::SentenceTranslation => {
-            let words = load_words(services.word_queries, request.vocabulary, false)
+            let words = load_words(services.practice, request.vocabulary, false)
                 .await
                 .map_err(GenerationError::Workflow)?;
             translation::generate(
-                ai, &config.url, &config.model, &words, request.seed,
-                request.translation_direction, request.translation_ordinal, trace,
+                ai,
+                &config.url,
+                &config.model,
+                &words,
+                request.seed,
+                request.translation_direction,
+                request.translation_ordinal,
+                trace,
             )
             .await
             .map_err(GenerationError::Workflow)?
         }
         GenerationKind::ImageVocabulary => {
-            let words = load_words(services.word_queries, request.vocabulary, false)
+            let words = load_words(services.practice, request.vocabulary, false)
                 .await
                 .map_err(GenerationError::Workflow)?;
             image::generate(
-                ai, &config.url, &config.model, services.image, services.preferences,
-                &words, request.seed, request.image_options, trace,
+                ai,
+                &config.url,
+                &config.model,
+                services.image,
+                services.preferences,
+                &words,
+                request.seed,
+                request.image_options,
+                trace,
             )
             .await
             .map_err(GenerationError::Workflow)?
         }
     };
     let raw = serde_json::to_string(&generated)?;
-    GeneratedInstance::decode(&raw, request.exercise_id)
-        .map_err(GenerationError::InvalidOutput)?;
+    GeneratedInstance::decode(&raw, request.exercise_id).map_err(GenerationError::InvalidOutput)?;
     Ok(raw)
 }
-

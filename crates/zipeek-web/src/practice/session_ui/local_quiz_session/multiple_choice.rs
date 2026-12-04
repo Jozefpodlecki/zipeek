@@ -1,8 +1,8 @@
-use crate::settings::use_preferences_service;
-use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use super::state::{QuizInteractionAction, QuizInteractionState};
+use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::FeedbackVerdict;
+use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use zipeek_exercises::local_quiz::QuizRound;
 

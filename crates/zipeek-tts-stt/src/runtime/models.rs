@@ -52,8 +52,8 @@ impl QwenTtsAssets {
             "tokenizer_config.json",
             "preprocessor_config.json",
         ] {
-            let metadata = metadata(self.root.join(name))
-                .map_err(|_| "Qwen3-TTS model asset missing")?;
+            let metadata =
+                metadata(self.root.join(name)).map_err(|_| "Qwen3-TTS model asset missing")?;
             if !metadata.is_file() || metadata.len() == 0 {
                 return Err("Qwen3-TTS model asset empty or not a regular file");
             }
@@ -103,10 +103,10 @@ impl ModelAssets {
 
 #[cfg(test)]
 mod tests {
-    use std::fs::{create_dir_all, remove_dir_all, write};
-    use std::env::temp_dir;
-    use std::process::id;
     use super::*;
+    use std::env::temp_dir;
+    use std::fs::{create_dir_all, remove_dir_all, write};
+    use std::process::id;
 
     #[test]
     fn model_registry_has_distinct_sources_and_formats() {
@@ -123,8 +123,7 @@ mod tests {
 
     #[test]
     fn qwen_tts_requires_actual_codec_checkpoint_and_metadata() {
-        let root =
-            temp_dir().join(format!("zipeek-qwen-tts-assets-{}", id()));
+        let root = temp_dir().join(format!("zipeek-qwen-tts-assets-{}", id()));
         create_dir_all(root.join("speech_tokenizer")).unwrap();
         let assets = QwenTtsAssets::from_checkpoint(&root.join("model.safetensors"));
         for name in [

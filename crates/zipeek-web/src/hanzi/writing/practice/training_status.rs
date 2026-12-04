@@ -12,7 +12,17 @@ pub struct HanziTrainingStatusProps {
 pub fn hanzi_training_status(props: &HanziTrainingStatusProps) -> Html {
     let status = match &props.study {
         Some(Err(_)) => "error",
-        _ if matches!(props.feedback, Some(AttemptFeedback::Rejected(_) | AttemptFeedback::Assisting | AttemptFeedback::Assisted)) => "rejected",
+        _ if matches!(
+            props.feedback,
+            Some(
+                AttemptFeedback::Rejected(_)
+                    | AttemptFeedback::Assisting
+                    | AttemptFeedback::Assisted
+            )
+        ) =>
+        {
+            "rejected"
+        }
         _ => props.feedback.map(AttemptFeedback::kind).unwrap_or("idle"),
     };
     html! {

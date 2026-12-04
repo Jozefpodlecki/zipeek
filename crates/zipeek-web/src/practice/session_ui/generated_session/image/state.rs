@@ -50,4 +50,3 @@ impl Reducible for ImageAnswerState {
         Rc::new(next)
     }
 }
-

@@ -23,7 +23,11 @@ impl SpeechState {
         self.request_id.get() == request_id
     }
 
-    pub fn announce_once(&self, notifications: &SpeechNotifications, notification: SpeechNotification) {
+    pub fn announce_once(
+        &self,
+        notifications: &SpeechNotifications,
+        notification: SpeechNotification,
+    ) {
         let flag = match notification {
             SpeechNotification::BrowserFallback => &self.fallback_notified,
             SpeechNotification::Unavailable => &self.unavailable_notified,

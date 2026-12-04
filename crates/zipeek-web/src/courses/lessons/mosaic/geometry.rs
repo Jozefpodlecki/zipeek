@@ -56,4 +56,3 @@ pub fn regions() -> Vec<Region> {
         })
         .collect()
 }
-

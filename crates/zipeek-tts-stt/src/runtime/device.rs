@@ -1,7 +1,7 @@
 use std::env::VarError;
 
-use std::env::var;
 use candle_core::{DType, Device, Tensor};
+use std::env::var;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DevicePreference {

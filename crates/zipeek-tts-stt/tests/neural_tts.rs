@@ -2,9 +2,9 @@ use zipeek_tts_stt::candle_tts::qwen::model::QwenTtsCodePredictor;
 use zipeek_tts_stt::candle_tts::qwen::model::QwenTtsTalker;
 use zipeek_tts_stt::candle_tts::qwen::synthesize_mandarin;
 
+use std::collections::HashSet;
 use std::fs::{create_dir_all, write};
 use std::path::PathBuf;
-use std::collections::HashSet;
 
 use std::env;
 use std::time::Instant;
@@ -103,12 +103,8 @@ fn qwen3_tts_synthesizes_mandarin_with_punctuation() {
         });
     let model_dir = model.parent().expect("Qwen3-TTS model parent");
     let device = env::var("ZIPEEK_TTS_DEVICE").unwrap_or_else(|_| "cuda".into());
-    let wav = synthesize_mandarin(
-        model_dir,
-        "你好，欢迎学习中文。",
-        &device,
-    )
-    .expect("synthesize Settings test sentence with Chinese punctuation");
+    let wav = synthesize_mandarin(model_dir, "你好，欢迎学习中文。", &device)
+        .expect("synthesize Settings test sentence with Chinese punctuation");
     assert!(wav.len() > 44);
     assert_eq!(&wav[..4], b"RIFF");
     assert_eq!(&wav[8..12], b"WAVE");
@@ -130,11 +126,9 @@ fn real_checkpoint_maps_owned_talker_and_predictor() {
         });
     let root = path.parent().expect("Qwen3-TTS model directory");
     let device = candle_core::Device::Cpu;
-    let mut talker = QwenTtsTalker::load(root, &device)
-        .expect("load native Candle talker weights");
-    let mut predictor =
-        QwenTtsCodePredictor::load(root, &device)
-            .expect("load native Candle code predictor weights");
+    let mut talker = QwenTtsTalker::load(root, &device).expect("load native Candle talker weights");
+    let mut predictor = QwenTtsCodePredictor::load(root, &device)
+        .expect("load native Candle code predictor weights");
     let ids = talker.config.mandarin_vivian_codec_prefix();
     let inputs = talker
         .embed_codec(&ids, &device)

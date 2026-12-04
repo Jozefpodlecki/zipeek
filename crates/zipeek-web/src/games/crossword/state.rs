@@ -38,10 +38,7 @@ pub enum CrosswordAction {
 }
 
 impl CrosswordState {
-    pub fn restore(
-        storage: &Storage,
-        url_session_id: Option<&str>,
-    ) -> Self {
+    pub fn restore(storage: &Storage, url_session_id: Option<&str>) -> Self {
         let session_id =
             storage::session_id_from_query(url_session_id).unwrap_or_else(storage::new_session_id);
         let restored = storage::load(storage, &session_id);

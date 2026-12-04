@@ -1,13 +1,12 @@
 use crate::platform::service_hooks::{use_is_desktop, use_native_process};
-use crate::shared::notifications::use_notification_bus;
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::Revision;
+use crate::shared::notifications::use_notification_bus;
 
 mod monitor;
 mod probe;
 mod state;
 
-use crate::platform::image_generation;
 use monitor::use_service_handle;
 pub use probe::with_timeout;
 use yew::prelude::*;
@@ -143,5 +142,3 @@ pub fn service_provider(props: &ServiceProviderProps) -> Html {
         </ContextProvider<ServiceContext>>
     }
 }
-
-

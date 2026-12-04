@@ -1,6 +1,6 @@
-use crate::platform::database::queries::CatalogTable;
-use crate::platform::database::queries::TableColumn;
-use crate::platform::database::queries::TablePreview;
+use crate::platform::diagnostics::CatalogTable;
+use crate::platform::diagnostics::TableColumn;
+use crate::platform::diagnostics::TablePreview;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum InspectorMode {
@@ -25,4 +25,3 @@ pub fn matching_tables(tables: &[CatalogTable], search: &str) -> Vec<CatalogTabl
         .cloned()
         .collect()
 }
-

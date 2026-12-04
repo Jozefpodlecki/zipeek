@@ -5,7 +5,6 @@ use yew_icons::{Icon, IconData};
 
 use zipeek_services::database::PersonalStorageInfo;
 
-
 #[derive(Clone, PartialEq)]
 enum NativeStorageState {
     Loading,

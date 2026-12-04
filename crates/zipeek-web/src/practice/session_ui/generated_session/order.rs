@@ -17,4 +17,3 @@ pub fn shuffled_indices(len: usize, seed: u64) -> Vec<usize> {
     }
     indices
 }
-

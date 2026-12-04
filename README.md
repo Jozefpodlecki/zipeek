@@ -45,8 +45,7 @@ For desktop development, after the initial setup and installation, run `cargo ma
 | `cargo make web-frontend` | Render `index.web.html` from the template and installed dictionary manifest. |
 | `cargo make db-full` | Generate, compress and install the compiled dictionary. |
 | `cargo make audio-install` | Fetch, pack and install optional recorded Mandarin audio. |
-| `cargo make audio-fetch` | Acquire the recorded audio Git objects. |
-| `cargo make audio-build` | Rebuild the archive from the local object cache. |
+| `cargo make audio-build` | Acquire missing recordings and build the indexed archive. |
 | `cargo make docs` | Generate the documentation index. |
 | `cargo make pedagogy-worker` | Build the standalone WASM pedagogy worker. |
 | `cargo make verify-assets` | Validate prepared web vendor assets. |

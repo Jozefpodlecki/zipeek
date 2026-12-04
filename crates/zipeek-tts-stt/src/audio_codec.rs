@@ -1,6 +1,6 @@
 use std::f64::consts::PI;
-use std::io::ErrorKind;
 use std::io::Cursor;
+use std::io::ErrorKind;
 
 use opus_pure::{
     Application, MAX_PACKET_BYTES, MAX_PACKET_SAMPLES, OggOpusReader, OggOpusWriter, OpusEncoder,
@@ -136,9 +136,7 @@ fn decode_symphonia(
     loop {
         let packet = match probed.next_packet() {
             Ok(packet) => packet,
-            Err(SymphoniaError::IoError(error))
-                if error.kind() == ErrorKind::UnexpectedEof =>
-            {
+            Err(SymphoniaError::IoError(error)) if error.kind() == ErrorKind::UnexpectedEof => {
                 break;
             }
             Err(error) => {
@@ -215,9 +213,7 @@ fn downsample_taps(cutoff: f64, radius: isize, fraction: f64) -> Vec<f64> {
                 argument.sin() / argument
             };
             let phase = distance / radius as f64;
-            let window = 0.42
-                + 0.5 * (PI * phase).cos()
-                + 0.08 * (2.0 * PI * phase).cos();
+            let window = 0.42 + 0.5 * (PI * phase).cos() + 0.08 * (2.0 * PI * phase).cos();
             cutoff * sinc * window
         })
         .collect()
@@ -500,9 +496,7 @@ mod tests {
     fn downsampling_preserves_speech_band_and_suppresses_aliases() {
         fn tone(frequency: f64) -> Vec<f32> {
             (0..48_000)
-                .map(|index| {
-                    (2.0 * PI * frequency * index as f64 / 48_000.0).sin() as f32
-                })
+                .map(|index| (2.0 * PI * frequency * index as f64 / 48_000.0).sin() as f32)
                 .collect()
         }
         fn rms(samples: &[f32]) -> f64 {

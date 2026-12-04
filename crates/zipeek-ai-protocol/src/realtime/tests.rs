@@ -2,7 +2,10 @@ use super::*;
 
 fn request() -> RealtimeGenerationRequest {
     RealtimeGenerationRequest {
-        messages: vec![RealtimeMessage { role: RealtimeRole::User, content: "你好".into() }],
+        messages: vec![RealtimeMessage {
+            role: RealtimeRole::User,
+            content: "你好".into(),
+        }],
         format: RealtimeFormat::SentencePair,
         max_output_tokens: Some(512),
         temperature: Some(0.2),
@@ -13,29 +16,58 @@ fn request() -> RealtimeGenerationRequest {
 #[test]
 fn postcard_round_trips_every_command() {
     for frame in [
-        ClientFrame::Start { request_id: "start_1".into(), request: request() },
-        ClientFrame::Ping { request_id: "ping_1".into() },
-        ClientFrame::Cancel { request_id: "cancel_1".into() },
+        ClientFrame::Start {
+            request_id: "start_1".into(),
+            request: request(),
+        },
+        ClientFrame::Ping {
+            request_id: "ping_1".into(),
+        },
+        ClientFrame::Cancel {
+            request_id: "cancel_1".into(),
+        },
     ] {
         assert_eq!(ClientFrame::parse(&frame.encode().unwrap()).unwrap(), frame);
     }
     for frame in [
-        ServerFrame::Started { request_id: "r".into() },
-        ServerFrame::ReasoningDelta { request_id: "r".into(), text: "think".into() },
-        ServerFrame::Delta { request_id: "r".into(), text: "你好".into() },
-        ServerFrame::Completed { request_id: "r".into() },
-        ServerFrame::Cancelled { request_id: "r".into() },
-        ServerFrame::Failed { request_id: "r".into(), message: "error".into() },
-        ServerFrame::Pong { request_id: "r".into() },
+        ServerFrame::Started {
+            request_id: "r".into(),
+        },
+        ServerFrame::ReasoningDelta {
+            request_id: "r".into(),
+            text: "think".into(),
+        },
+        ServerFrame::Delta {
+            request_id: "r".into(),
+            text: "你好".into(),
+        },
+        ServerFrame::Completed {
+            request_id: "r".into(),
+        },
+        ServerFrame::Cancelled {
+            request_id: "r".into(),
+        },
+        ServerFrame::Failed {
+            request_id: "r".into(),
+            message: "error".into(),
+        },
+        ServerFrame::Pong {
+            request_id: "r".into(),
+        },
     ] {
         let encoded = postcard::to_allocvec(&frame).unwrap();
-        assert_eq!(postcard::from_bytes::<ServerFrame>(&encoded).unwrap(), frame);
+        assert_eq!(
+            postcard::from_bytes::<ServerFrame>(&encoded).unwrap(),
+            frame
+        );
     }
 }
 
 #[test]
 fn postcard_rejects_invalid_frames_and_requests() {
-    let invalid_id = ClientFrame::Ping { request_id: "../bad".into() };
+    let invalid_id = ClientFrame::Ping {
+        request_id: "../bad".into(),
+    };
     assert!(invalid_id.encode().is_err());
     let invalid = postcard::to_allocvec(&invalid_id).unwrap();
     assert!(ClientFrame::parse(&invalid).is_err());
@@ -51,9 +83,21 @@ fn postcard_rejects_invalid_frames_and_requests() {
 
 #[test]
 fn typed_validation_and_decode_errors() {
-    assert!(matches!(ClientFrame::parse(&vec![0; MAX_REALTIME_FRAME_BYTES + 1]), Err(RealtimeProtocolError::FrameTooLarge)));
-    assert!(matches!(ClientFrame::Ping { request_id: "!".into() }.encode(), Err(RealtimeProtocolError::InvalidRequestId)));
+    assert!(matches!(
+        ClientFrame::parse(&vec![0; MAX_REALTIME_FRAME_BYTES + 1]),
+        Err(RealtimeProtocolError::FrameTooLarge)
+    ));
+    assert!(matches!(
+        ClientFrame::Ping {
+            request_id: "!".into()
+        }
+        .encode(),
+        Err(RealtimeProtocolError::InvalidRequestId)
+    ));
     let mut invalid = request();
     invalid.temperature = Some(f32::NAN);
-    assert!(matches!(invalid.validate(), Err(RealtimeProtocolError::InvalidTemperature)));
+    assert!(matches!(
+        invalid.validate(),
+        Err(RealtimeProtocolError::InvalidTemperature)
+    ));
 }

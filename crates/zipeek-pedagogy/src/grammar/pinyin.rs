@@ -7,8 +7,8 @@ include!(concat!(env!("OUT_DIR"), "/grammar_pinyin.rs"));
 
 #[cfg(test)]
 mod tests {
-    use crate::grammar::course;
     use super::*;
+    use crate::grammar::course;
 
     #[test]
     fn matches_every_authored_course_and_point() {

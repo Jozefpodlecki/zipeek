@@ -12,7 +12,6 @@ pub struct LaunchProps {
     pub image_checking: bool,
 }
 
-
 #[function_component(PracticeLaunchNotice)]
 pub fn practice_launch_notice(props: &LaunchProps) -> Html {
     if props.can_start && !props.start_failed {

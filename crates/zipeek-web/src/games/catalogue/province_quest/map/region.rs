@@ -113,4 +113,3 @@ pub fn map_region(props: &MapRegionProps) -> Html {
         </path>
     }
 }
-

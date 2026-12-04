@@ -1,5 +1,5 @@
-use super::view::state::{DashboardState, DashboardTab, EvidenceView};
 pub use super::records::*;
+use super::view::state::{DashboardState, DashboardTab, EvidenceView};
 use crate::statistics::LearningHistoryRepository;
 use chrono::{Duration, Utc};
 use serde::de::DeserializeOwned;

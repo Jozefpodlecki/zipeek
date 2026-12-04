@@ -5,7 +5,7 @@ use super::{
     study_sets::{character_set, radical_set},
 };
 use crate::character_sets::CharacterStudySet;
-use crate::platform::database::queries::REGION_COUNT;
+use crate::courses::REGION_COUNT;
 
 #[derive(Properties, PartialEq)]
 pub struct DetailsProps {
@@ -16,7 +16,8 @@ pub struct DetailsProps {
 #[function_component(CharacterDetails)]
 pub fn character_details(props: &DetailsProps) -> Html {
     let data = props.state.current_page();
-    let characters = data.and_then(|page| character_set(props.state.region, props.state.page, page));
+    let characters =
+        data.and_then(|page| character_set(props.state.region, props.state.page, page));
     let radicals = data.and_then(|page| radical_set(props.state.region, page));
     let saved = props.state.sets.as_ref().ok();
     let title = data

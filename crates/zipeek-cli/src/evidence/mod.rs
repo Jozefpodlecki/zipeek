@@ -254,7 +254,14 @@ pub async fn pack(
         "warning": "Review evidence before sharing. Screenshots and logs may contain private text or URLs."
     });
     let manifest = serde_json::to_vec_pretty(&metadata)?;
-    writer::write_archive(&source, &destination, &paths, recorder_bytes.as_deref(), &manifest).await?;
+    writer::write_archive(
+        &source,
+        &destination,
+        &paths,
+        recorder_bytes.as_deref(),
+        &manifest,
+    )
+    .await?;
     println!("E2E evidence: {}", destination.display());
     Ok(())
 }
@@ -264,12 +271,12 @@ mod tests {
     use chrono::Utc;
     use std::fs::read_to_string;
 
-    use std::fs::{create_dir_all, read_dir, remove_dir_all, write};
+    use super::{clean, eligible};
     use std::env::temp_dir;
+    use std::fs::{create_dir_all, read_dir, remove_dir_all, write};
+    use std::path::Path;
     use std::process::id;
     use std::thread::current;
-    use super::{clean, eligible};
-    use std::path::Path;
 
     #[test]
     fn export_only_permitted_evidence() {
@@ -313,11 +320,7 @@ mod tests {
 
     #[test]
     fn cleaning_removes_previous_runs_but_preserves_non_e2e_target_files() {
-        let root = temp_dir().join(format!(
-            "zipeek-e2e-clean-{}-{:?}",
-            id(),
-            current().id()
-        ));
+        let root = temp_dir().join(format!("zipeek-e2e-clean-{}-{:?}", id(), current().id()));
         let evidence = root.join("target/e2e");
         create_dir_all(evidence.join("root-123/scene")).unwrap();
         write(evidence.join("root-123/scene/scenario.json"), "{}").unwrap();
@@ -337,8 +340,7 @@ mod tests {
     #[test]
     fn cleaning_preflight_refuses_symlink_entries_without_deleting_other_runs() {
         use std::os::unix::fs::symlink;
-        let root =
-            temp_dir().join(format!("zipeek-e2e-entry-link-{}", id()));
+        let root = temp_dir().join(format!("zipeek-e2e-entry-link-{}", id()));
         let evidence = root.join("target/e2e");
         create_dir_all(&evidence).unwrap();
         write(evidence.join("root-123.json"), "preserve").unwrap();
@@ -366,11 +368,7 @@ mod tests {
     #[tokio::test]
     async fn all_suite_archive_keeps_evidence_from_separate_runs_in_distinct_paths() {
         use super::pack;
-        let root = temp_dir().join(format!(
-            "zipeek-e2e-all-{}-{:?}",
-            id(),
-            current().id()
-        ));
+        let root = temp_dir().join(format!("zipeek-e2e-all-{}-{:?}", id(), current().id()));
         let evidence = root.join("target/e2e");
         for (suite, status) in [("root-one", "passed"), ("root-two", "failed")] {
             let case = evidence.join(suite).join("sample");
@@ -383,8 +381,12 @@ mod tests {
             .unwrap();
         }
         let output = root.join("export.zip");
-        pack(&root, None, Some(&output), false, None, true, false).await.unwrap();
-        let archive = crate::archive::test_support::read_zip(&output).await.unwrap();
+        pack(&root, None, Some(&output), false, None, true, false)
+            .await
+            .unwrap();
+        let archive = crate::archive::test_support::read_zip(&output)
+            .await
+            .unwrap();
         assert!(archive.contains_key("root-one/sample/scenario.json"));
         assert!(archive.contains_key("root-two/sample/scenario.json"));
         let manifest = std::str::from_utf8(&archive["manifest.json"]).unwrap();
@@ -409,7 +411,9 @@ mod tests {
         write(suite.join("scenario.json"), r#"{"status":"passed"}"#).unwrap();
         write(suite.join("video/recording.mp4"), b"video-fixture").unwrap();
         let before = Utc::now().format("%Y%m%d-%H%M%S").to_string();
-        pack(&root, None, None, false, None, true, true).await.unwrap();
+        pack(&root, None, None, false, None, true, true)
+            .await
+            .unwrap();
         let after = Utc::now().format("%Y%m%d-%H%M%S").to_string();
         let archives = read_dir(root.join("target/e2e"))
             .unwrap()
@@ -423,7 +427,9 @@ mod tests {
                 || name == format!("zipeek-e2e-all-{after}.zip"),
             "unexpected evidence archive name: {name}"
         );
-        let archive = crate::archive::test_support::read_zip(&archives[0]).await.unwrap();
+        let archive = crate::archive::test_support::read_zip(&archives[0])
+            .await
+            .unwrap();
         assert!(archive.contains_key("root-one/sample/video/recording.mp4"));
         let manifest = std::str::from_utf8(&archive["manifest.json"]).unwrap();
         let metadata: serde_json::Value = serde_json::from_str(&manifest).unwrap();
@@ -446,8 +452,12 @@ mod tests {
         create_dir_all(&unrelated).unwrap();
         write(unrelated.join("failure.txt"), "must not export").unwrap();
         let output = root.join("evidence.zip");
-        pack(&root, None, Some(&output), false, None, true, false).await.unwrap();
-        let archive = crate::archive::test_support::read_zip(&output).await.unwrap();
+        pack(&root, None, Some(&output), false, None, true, false)
+            .await
+            .unwrap();
+        let archive = crate::archive::test_support::read_zip(&output)
+            .await
+            .unwrap();
         assert!(archive.contains_key("root-one/scenario/summary.txt"));
         assert!(!archive.contains_key("other-folder/failure.txt"));
         drop(archive);
@@ -457,11 +467,7 @@ mod tests {
     #[tokio::test]
     async fn pack_skips_dist_and_recordings_by_default_but_preserves_failure_evidence() {
         use super::pack;
-        let root = temp_dir().join(format!(
-            "zipeek-e2e-small-{}-{:?}",
-            id(),
-            current().id()
-        ));
+        let root = temp_dir().join(format!("zipeek-e2e-small-{}-{:?}", id(), current().id()));
         let suite = root.join("target/e2e/root-evidence");
         let case = suite.join("broken");
         create_dir_all(case.join("video")).unwrap();
@@ -473,16 +479,16 @@ mod tests {
         write(suite.join("trunk.log"), "startup log").unwrap();
         write(case.join("video/recording.mp4"), vec![3; 1024]).unwrap();
         let output = root.join("compact.zip");
-        pack(&root, None, Some(&output), false, None, true, false).await.unwrap();
-        let archive = crate::archive::test_support::read_zip(&output).await.unwrap();
+        pack(&root, None, Some(&output), false, None, true, false)
+            .await
+            .unwrap();
+        let archive = crate::archive::test_support::read_zip(&output)
+            .await
+            .unwrap();
         assert!(archive.contains_key("root-evidence/broken/failure.txt"));
         assert!(archive.contains_key("root-evidence/trunk.log"));
-        assert!(
-            archive.contains_key("root-evidence/broken/scenario.json")
-        );
-        assert!(
-            !archive.contains_key("root-evidence/broken/video/recording.mp4")
-        );
+        assert!(archive.contains_key("root-evidence/broken/scenario.json"));
+        assert!(!archive.contains_key("root-evidence/broken/video/recording.mp4"));
         assert!(!archive.contains_key("root-evidence/dist/hanzi.duckdb"));
         let manifest = std::str::from_utf8(&archive["manifest.json"]).unwrap();
         assert_eq!(
@@ -491,14 +497,14 @@ mod tests {
         );
         drop(archive);
         let videos = root.join("with-videos.zip");
-        pack(&root, None, Some(&videos), false, None, true, true).await.unwrap();
-        let archive = crate::archive::test_support::read_zip(&videos).await.unwrap();
-        assert!(
-            archive.contains_key("root-evidence/broken/video/recording.mp4")
-        );
-        assert!(
-            !archive.contains_key("root-evidence/dist/vendor/wasm.wasm")
-        );
+        pack(&root, None, Some(&videos), false, None, true, true)
+            .await
+            .unwrap();
+        let archive = crate::archive::test_support::read_zip(&videos)
+            .await
+            .unwrap();
+        assert!(archive.contains_key("root-evidence/broken/video/recording.mp4"));
+        assert!(!archive.contains_key("root-evidence/dist/vendor/wasm.wasm"));
         drop(archive);
         remove_dir_all(root).unwrap();
     }

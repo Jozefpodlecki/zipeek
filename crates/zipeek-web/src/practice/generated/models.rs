@@ -1,8 +1,8 @@
 use zipeek_ai_protocol::parse_sentence_for_vocabulary;
 
 use serde::{Deserialize, Serialize};
-use thiserror::Error;
 use std::collections::BTreeSet;
+use thiserror::Error;
 use zipeek_ai_protocol::{Sentence, SentenceVocabulary, matching::validate_matching_words};
 use zipeek_exercises::translation::TranslationDirection;
 use zipeek_exercises::{
@@ -76,29 +76,31 @@ impl GeneratedInstance {
         if raw.len() > 262_144 {
             return Err(GeneratedInstanceError::TooLarge);
         }
-        let instance: Self = serde_json::from_str(raw)
-            .map_err(GeneratedInstanceError::InvalidStructure)?;
+        let instance: Self =
+            serde_json::from_str(raw).map_err(GeneratedInstanceError::InvalidStructure)?;
         match (&instance, exercise_id) {
             (Self::StoryBuilder { content }, "story-builder") => {
-                content
-                    .validate_playable()
-                    .map_err(|message| GeneratedInstanceError::InvalidNarrative(message.to_owned()))?;
+                content.validate_playable().map_err(|message| {
+                    GeneratedInstanceError::InvalidNarrative(message.to_owned())
+                })?;
             }
             (Self::ReadingComprehension { content }, "reading-comprehension") => {
-                content
-                    .validate_playable()
-                    .map_err(|message| GeneratedInstanceError::InvalidNarrative(message.to_owned()))?;
+                content.validate_playable().map_err(|message| {
+                    GeneratedInstanceError::InvalidNarrative(message.to_owned())
+                })?;
             }
             (Self::ConversationPractice { content }, "conversation-practice") => {
-                content
-                    .validate_playable()
-                    .map_err(|message| GeneratedInstanceError::InvalidNarrative(message.to_owned()))?;
+                content.validate_playable().map_err(|message| {
+                    GeneratedInstanceError::InvalidNarrative(message.to_owned())
+                })?;
             }
             (Self::Matching { words }, "matching") => {
                 validate_matching_words(words).map_err(GeneratedInstanceError::InvalidMatching)?;
             }
             (Self::SentenceTransformation { content }, "sentence-transformation") => {
-                content.validate().map_err(GeneratedInstanceError::InvalidSentence)?;
+                content
+                    .validate()
+                    .map_err(GeneratedInstanceError::InvalidSentence)?;
             }
             (Self::SentenceTranslation { sentence }, "sentence-translation") => {
                 let vocabulary = SentenceVocabulary::new(
@@ -113,12 +115,9 @@ impl GeneratedInstance {
                     "english": sentence.english.clone(),
                     "pinyin": sentence.pinyin.clone(),
                 });
-                let expected = parse_sentence_for_vocabulary(
-                    &pair.to_string(),
-                    &vocabulary,
-                    direction,
-                )
-                .map_err(GeneratedInstanceError::InvalidSentence)?;
+                let expected =
+                    parse_sentence_for_vocabulary(&pair.to_string(), &vocabulary, direction)
+                        .map_err(GeneratedInstanceError::InvalidSentence)?;
                 if *sentence != expected {
                     return Err(GeneratedInstanceError::TranslationTilesMismatch);
                 }

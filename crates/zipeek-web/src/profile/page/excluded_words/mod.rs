@@ -6,7 +6,7 @@ mod state;
 use gloo::timers::callback::Timeout;
 use std::{cell::Cell, rc::Rc};
 
-use crate::platform::database::hooks::use_word_query_service;
+use crate::dictionary::use_word_query_service;
 use crate::profile::exclusions;
 use web_sys::{HtmlInputElement, KeyboardEvent};
 use yew::prelude::*;
@@ -30,7 +30,10 @@ pub fn excluded_words() -> Html {
             let pending = live.clone();
             let ids = ids.clone();
             spawn_local(async move {
-                let result = words.by_ids(ids.iter().copied()).await.map_err(|error| error.to_string());
+                let result = words
+                    .by_ids(ids.iter().copied())
+                    .await
+                    .map_err(|error| error.to_string());
                 if pending.get() {
                     state.dispatch(Action::WordsLoaded { ids, result });
                 }

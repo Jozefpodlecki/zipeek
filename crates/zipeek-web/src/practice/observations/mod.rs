@@ -22,7 +22,12 @@ pub fn reconcile(storage: &Storage, session: &PracticeSession) -> Result<(), Str
         .validate()
         .map_err(|error| format!("Invalid Practice session for observations: {error:?}"))?;
     for step in session.steps.iter().take(session.current) {
-        storage::record(storage, &PracticeObservation::from_step(&session.id, step).map_err(|error| error.to_string())?).map_err(|error| error.to_string())?;
+        storage::record(
+            storage,
+            &PracticeObservation::from_step(&session.id, step)
+                .map_err(|error| error.to_string())?,
+        )
+        .map_err(|error| error.to_string())?;
     }
     Ok(())
 }
@@ -60,4 +65,3 @@ pub fn read_inbox(storage: &Storage) -> Result<Vec<PracticeObservation>, String>
 pub fn erase(storage: &Storage) -> Result<(), String> {
     storage::erase(storage).map_err(|error| error.to_string())
 }
-

@@ -91,4 +91,3 @@ pub fn parse_candidates(raw: &str) -> Result<Vec<String>, String> {
 fn is_hanzi(character: char) -> bool {
     matches!(character as u32, 0x3400..=0x4dbf | 0x4e00..=0x9fff | 0x20000..=0x2fa1f)
 }
-

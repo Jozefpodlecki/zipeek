@@ -1,6 +1,6 @@
+use gloo::timers::callback::Timeout;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use gloo::timers::callback::Timeout;
 
 #[function_component(BrowseLoading)]
 pub fn browse_loading() -> Html {
@@ -12,7 +12,9 @@ pub fn browse_loading() -> Html {
             move || drop(timer)
         });
     }
-    if !*visible { return Html::default(); }
+    if !*visible {
+        return Html::default();
+    }
     html! {
         <p
             role="status"

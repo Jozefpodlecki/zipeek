@@ -1,8 +1,8 @@
+use super::service_actions::{ServiceCapability, ServiceOwnership};
 use crate::platform::service_management::ServiceAvailability;
 use crate::platform::service_management::ServiceHandle;
 use crate::platform::service_management::ServiceOperation;
 use yew::prelude::*;
-use super::service_actions::{ServiceCapability, ServiceOwnership};
 use yew_icons::{Icon, IconData};
 
 #[derive(Clone, PartialEq, Properties)]
@@ -13,7 +13,11 @@ pub struct NativeServicePanelProps {
 #[function_component(NativeServicePanel)]
 pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
     let service = &props.service;
-    let owner = if service.managed { ServiceOwnership::Managed } else { ServiceOwnership::External };
+    let owner = if service.managed {
+        ServiceOwnership::Managed
+    } else {
+        ServiceOwnership::External
+    };
     let on_start = {
         let action = service.start.clone();
         Callback::from(move |_: MouseEvent| action.emit(()))
@@ -27,7 +31,11 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
         Callback::from(move |_: MouseEvent| action.emit(()))
     };
     let (label, description, icon) = match service.name {
-        "ai" => ("Language AI", "Llama.cpp GGUF inference", IconData::LUCIDE_CPU),
+        "ai" => (
+            "Language AI",
+            "Llama.cpp GGUF inference",
+            IconData::LUCIDE_CPU,
+        ),
         "image" => (
             "Image generation",
             "Local image backend",
@@ -64,11 +72,7 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
             IconData::LUCIDE_CHECK,
         )
     } else if external {
-        (
-            "External",
-            "text-accent",
-            IconData::LUCIDE_ALERT_TRIANGLE,
-        )
+        ("External", "text-accent", IconData::LUCIDE_ALERT_TRIANGLE)
     } else if failed {
         (
             "Issue detected",

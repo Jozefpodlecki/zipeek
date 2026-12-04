@@ -1,4 +1,7 @@
-use std::{cell::RefCell, rc::{Rc, Weak}};
+use std::{
+    cell::RefCell,
+    rc::{Rc, Weak},
+};
 
 use wasm_bindgen::{JsCast, prelude::Closure};
 use web_sys::{Event, SpeechSynthesis, SpeechSynthesisUtterance, SpeechSynthesisVoice, Window};
@@ -50,10 +53,21 @@ impl BrowserSpeechService {
         notifications: &SpeechNotifications,
         state: &Rc<SpeechState>,
     ) -> Result<(), SpeechError> {
-        let synthesis = self.synthesis.as_ref().ok_or(SpeechError::BrowserUnavailable)?;
-        browser_speak(synthesis, &self.session, text, language, request_id, native_fallback, notifications, state)
+        let synthesis = self
+            .synthesis
+            .as_ref()
+            .ok_or(SpeechError::BrowserUnavailable)?;
+        browser_speak(
+            synthesis,
+            &self.session,
+            text,
+            language,
+            request_id,
+            native_fallback,
+            notifications,
+            state,
+        )
     }
-
 }
 
 fn browser_speak(
@@ -117,4 +131,3 @@ fn browser_speak(
     synthesis.speak(&utterance);
     Ok(())
 }
-

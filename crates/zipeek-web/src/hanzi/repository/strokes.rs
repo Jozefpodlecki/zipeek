@@ -1,7 +1,12 @@
 use serde::Deserialize;
 use serde_json::json;
 
-use super::{Database, DbError, GlyphReference, stroke_reference::StrokeRow};
+use crate::platform::database::queries::DbError;
+
+use super::{
+    HanziRepository,
+    stroke_model::{GlyphReference, StrokeRow},
+};
 
 const STROKE_REFERENCE: &str = r#"
 SELECT
@@ -27,9 +32,10 @@ pub struct RecognitionStrokeReference {
     pub medians_json: String,
 }
 
-impl Database {
+impl HanziRepository {
     pub async fn stroke_reference(&self, character: char) -> Result<GlyphReference, DbError> {
         let rows: Vec<StrokeRow> = self
+            .0
             .query(STROKE_REFERENCE, vec![json!(character.to_string())])
             .await?;
         let row = rows.into_iter().next().ok_or_else(|| {
@@ -44,10 +50,8 @@ impl Database {
     ) -> Result<Vec<RecognitionStrokeReference>, DbError> {
         let minimum = stroke_count.saturating_sub(1);
         let maximum = stroke_count.saturating_add(1).min(32);
-        self.query(
-            RECOGNITION_REFERENCES,
-            vec![json!(minimum), json!(maximum)],
-        )
-        .await
+        self.0
+            .query(RECOGNITION_REFERENCES, vec![json!(minimum), json!(maximum)])
+            .await
     }
 }

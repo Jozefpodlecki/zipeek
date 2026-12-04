@@ -1,9 +1,9 @@
 mod activity;
-mod view;
 mod grammar_catalogue;
 mod recognition;
 mod records;
 mod source;
+mod view;
 
 use view::RecordedStatistics;
 use yew::prelude::*;

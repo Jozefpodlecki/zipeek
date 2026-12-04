@@ -142,4 +142,3 @@ impl Reducible for ProvinceQuestState {
         Rc::new(state)
     }
 }
-

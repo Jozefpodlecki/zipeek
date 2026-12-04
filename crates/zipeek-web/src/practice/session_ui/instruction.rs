@@ -17,7 +17,9 @@ pub struct ExerciseInstructionProps {
 pub(super) fn exercise_instruction(props: &ExerciseInstructionProps) -> Html {
     use crate::practice::components::descriptor::descriptor;
     let icon = match props.icon {
-        InstructionIcon::Exercise(id) => descriptor(id).map_or(IconData::LUCIDE_LIST, |entry| entry.icon),
+        InstructionIcon::Exercise(id) => {
+            descriptor(id).map_or(IconData::LUCIDE_LIST, |entry| entry.icon)
+        }
         InstructionIcon::Speak => IconData::LUCIDE_MIC,
     };
     html! {

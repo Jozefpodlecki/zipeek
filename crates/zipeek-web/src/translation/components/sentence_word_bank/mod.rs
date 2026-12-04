@@ -90,4 +90,3 @@ pub fn sentence_word_bank(props: &SentenceWordBankProps) -> Html {
         </div>
     }
 }
-

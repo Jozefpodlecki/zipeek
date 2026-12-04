@@ -1,11 +1,11 @@
-use crate::platform::browser::use_browser_document;
 use super::widgets::{ConfigAutocomplete, ConfigSection};
-use crate::practice::grammar_selection::GrammarSelection;
 use crate::courses::use_grammar_catalogue;
-use yew::prelude::*;
+use crate::platform::browser::use_browser_document;
+use crate::practice::grammar_selection::GrammarSelection;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, Node};
+use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::config::CONFIG_CHOICE_CLASS;
 
@@ -29,58 +29,146 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
         use_effect_with(*open, move |visible| {
             let listener = if *visible {
                 Some(EventListener::new(&document, "pointerdown", move |event| {
-                    let inside = root.cast::<Element>().zip(event.target().and_then(|target| target.dyn_into::<Node>().ok())).is_some_and(|(element, target)| element.contains(Some(&target)));
-                    if !inside { open.set(false); }
+                    let inside = root
+                        .cast::<Element>()
+                        .zip(
+                            event
+                                .target()
+                                .and_then(|target| target.dyn_into::<Node>().ok()),
+                        )
+                        .is_some_and(|(element, target)| element.contains(Some(&target)));
+                    if !inside {
+                        open.set(false);
+                    }
                 }))
-            } else { None };
+            } else {
+                None
+            };
             move || drop(listener)
         });
     }
     let page = use_state(|| 0_usize);
     let active = use_state(|| 0_usize);
     let on_input = {
-        let query = query.clone(); let open = open.clone(); let page = page.clone(); let active = active.clone();
+        let query = query.clone();
+        let open = open.clone();
+        let page = page.clone();
+        let active = active.clone();
         Callback::from(move |value: String| {
             query.set(value);
-            open.set(true); page.set(0); active.set(0);
+            open.set(true);
+            page.set(0);
+            active.set(0);
         })
     };
-    let on_toggle = { let open = open.clone(); Callback::from(move |_: MouseEvent| open.set(!*open)) };
-    let all = { let change = props.on_change.clone(); Callback::from(move |_: MouseEvent| change.emit(GrammarSelection::default())) };
+    let on_toggle = {
+        let open = open.clone();
+        Callback::from(move |_: MouseEvent| open.set(!*open))
+    };
+    let all = {
+        let change = props.on_change.clone();
+        Callback::from(move |_: MouseEvent| change.emit(GrammarSelection::default()))
+    };
     let entries = match &*catalogue {
         Some(Ok(entries)) => entries,
         Some(Err(error)) => {
-            let onclick = { let retry = retry.clone(); Callback::from(move |_: MouseEvent| retry.set(retry.wrapping_add(1))) };
+            let onclick = {
+                let retry = retry.clone();
+                Callback::from(move |_: MouseEvent| retry.set(retry.wrapping_add(1)))
+            };
             return html! { <div role="alert" class="space-y-2"><p>{"Grammar catalogue unavailable. Rebuild the dictionary if required."}</p><p class="text-xs text-muted">{error}</p><button type="button" class={CONFIG_CHOICE_CLASS} {onclick}>{"Retry"}</button></div> };
         }
-        None => return html! { <p role="status" class="text-sm text-muted">{"Loading grammar patterns…"}</p> },
+        None => {
+            return html! { <p role="status" class="text-sm text-muted">{"Loading grammar patterns…"}</p> };
+        }
     };
-    let effective = || entries.iter().filter(|entry| props.selected.all() || props.selected.contains(entry.id));
+    let effective = || {
+        entries
+            .iter()
+            .filter(|entry| props.selected.all() || props.selected.contains(entry.id))
+    };
     let needle = query.trim().to_lowercase();
-    let mut matches = entries.iter().filter(|entry| {
-        entry.matches_query(&needle)
-    }).collect::<Vec<_>>();
-    matches.sort_by_key(|entry| (!entry.label.to_lowercase().starts_with(&needle), !entry.label.to_lowercase().contains(&needle), entry.id));
+    let mut matches = entries
+        .iter()
+        .filter(|entry| entry.matches_query(&needle))
+        .collect::<Vec<_>>();
+    matches.sort_by_key(|entry| {
+        (
+            !entry.label.to_lowercase().starts_with(&needle),
+            !entry.label.to_lowercase().contains(&needle),
+            entry.id,
+        )
+    });
     let total = matches.len();
-    let visible = matches.into_iter().skip(*page * 20).take(20).collect::<Vec<_>>();
-    let active_id = visible.get((*active).min(visible.len().saturating_sub(1))).map(|entry| format!("grammar-option-{}", entry.id));
+    let visible = matches
+        .into_iter()
+        .skip(*page * 20)
+        .take(20)
+        .collect::<Vec<_>>();
+    let active_id = visible
+        .get((*active).min(visible.len().saturating_sub(1)))
+        .map(|entry| format!("grammar-option-{}", entry.id));
     let on_key = {
-        let open = open.clone(); let active = active.clone();
-        let page = page.clone(); let change = props.on_change.clone(); let selected = props.selected;
+        let open = open.clone();
+        let active = active.clone();
+        let page = page.clone();
+        let change = props.on_change.clone();
+        let selected = props.selected;
         let ids = visible.iter().map(|entry| entry.id).collect::<Vec<_>>();
         Callback::from(move |event: KeyboardEvent| {
             let last = ids.len().saturating_sub(1);
             match event.key().as_str() {
-                "Escape" => { event.prevent_default(); open.set(false); }
-                "ArrowDown" => { event.prevent_default(); if !*open { open.set(true); active.set(0); } else if *active < last { active.set(*active + 1); } else if (*page + 1) * 20 < total { page.set(*page + 1); active.set(0); } }
-                "ArrowUp" => { event.prevent_default(); if *active > 0 { active.set(*active - 1); } else if *page > 0 { page.set(*page - 1); active.set(19); } }
-                "Enter" if *open => { event.prevent_default(); if let Some(id) = ids.get((*active).min(last)) { change.emit(selected.toggle(*id)); } }
+                "Escape" => {
+                    event.prevent_default();
+                    open.set(false);
+                }
+                "ArrowDown" => {
+                    event.prevent_default();
+                    if !*open {
+                        open.set(true);
+                        active.set(0);
+                    } else if *active < last {
+                        active.set(*active + 1);
+                    } else if (*page + 1) * 20 < total {
+                        page.set(*page + 1);
+                        active.set(0);
+                    }
+                }
+                "ArrowUp" => {
+                    event.prevent_default();
+                    if *active > 0 {
+                        active.set(*active - 1);
+                    } else if *page > 0 {
+                        page.set(*page - 1);
+                        active.set(19);
+                    }
+                }
+                "Enter" if *open => {
+                    event.prevent_default();
+                    if let Some(id) = ids.get((*active).min(last)) {
+                        change.emit(selected.toggle(*id));
+                    }
+                }
                 _ => {}
             }
         })
     };
-    let previous = { let page = page.clone(); let active = active.clone(); Callback::from(move |_: MouseEvent| { page.set(page.saturating_sub(1)); active.set(0); }) };
-    let next = { let page = page.clone(); let active = active.clone(); Callback::from(move |_: MouseEvent| { page.set(*page + 1); active.set(0); }) };
+    let previous = {
+        let page = page.clone();
+        let active = active.clone();
+        Callback::from(move |_: MouseEvent| {
+            page.set(page.saturating_sub(1));
+            active.set(0);
+        })
+    };
+    let next = {
+        let page = page.clone();
+        let active = active.clone();
+        Callback::from(move |_: MouseEvent| {
+            page.set(*page + 1);
+            active.set(0);
+        })
+    };
     html! {
         <ConfigSection label="Grammar patterns">
             <div ref={root} class="space-y-2">

@@ -121,4 +121,3 @@ pub fn exercise_frame(props: &ExerciseFrameProps) -> Html {
         </section>
     }
 }
-

@@ -2,8 +2,8 @@ use js_sys::Array;
 use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{
-    AudioContext, AudioWorkletNode, Blob, BlobPropertyBag, GainNode,
-    MediaStream, MediaStreamAudioSourceNode, MessagePort,
+    AudioContext, AudioWorkletNode, Blob, BlobPropertyBag, GainNode, MediaStream,
+    MediaStreamAudioSourceNode, MessagePort,
 };
 
 use super::super::media::{ObjectUrl, stop_tracks};

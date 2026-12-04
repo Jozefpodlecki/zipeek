@@ -2,10 +2,10 @@ use std::collections::HashMap;
 
 use yew::prelude::*;
 
-use crate::practice::session_ui::session_unavailable::SessionUnavailable;
 use crate::practice::history::CompletionDisposition;
 use crate::practice::session_store::ExerciseReadiness;
 use crate::practice::session_store::PracticeSessionStore;
+use crate::practice::session_ui::session_unavailable::SessionUnavailable;
 
 use super::{
     actions, exercise,
@@ -70,9 +70,8 @@ pub fn render_content(
                     }
                 })
             };
-            let (on_advance, on_retry) = actions::step_callbacks(
-                (*session).clone(), store.clone(), step.id.clone(),
-            );
+            let (on_advance, on_retry) =
+                actions::step_callbacks((*session).clone(), store.clone(), step.id.clone());
             let exercise_content = exercise::render_exercise(
                 saved,
                 step,

@@ -3,10 +3,10 @@ use crate::word_sets::use_word_set_repository;
 use yew::prelude::*;
 
 use super::controller::{WordSetsBindings, use_word_sets_controller};
+use crate::word_sets::model as word_sets;
 use crate::word_sets::state::WordSetsAction;
 use crate::word_sets::state::WordSetsFeedback;
 use crate::word_sets::state::WordSetsState;
-use crate::word_sets::model as word_sets;
 
 #[derive(Clone)]
 pub enum WordSetsCommand {
@@ -103,9 +103,8 @@ pub fn word_sets_provider(props: &WordSetsProviderProps) -> Html {
     let cap_notifications = use_notification_bus();
     let cap_word_sets = use_word_set_repository();
     let initial_storage = cap_word_sets.clone();
-    let state = use_reducer_eq(move || {
-        WordSetsState::loading(initial_storage.active_dictionary_set())
-    });
+    let state =
+        use_reducer_eq(move || WordSetsState::loading(initial_storage.active_dictionary_set()));
     let WordSetsBindings {
         execute,
         select,

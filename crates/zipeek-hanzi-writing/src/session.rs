@@ -275,10 +275,19 @@ mod tests {
         let first = stroke((0.2, 0.2), (0.8, 0.2));
         let second = stroke((0.5, 0.2), (0.5, 0.8));
         let mut session = WritingSession::new(vec![first.clone(), second.clone()]).unwrap();
-        assert!(matches!(session.apply(&second, MatchConfig::default()), StrokeOutcome::Rejected(_)));
+        assert!(matches!(
+            session.apply(&second, MatchConfig::default()),
+            StrokeOutcome::Rejected(_)
+        ));
         assert_eq!(session.mistakes_per_stroke(), &[1, 0]);
-        assert!(matches!(session.apply(&first, MatchConfig::default()), StrokeOutcome::Accepted { .. }));
-        assert!(matches!(session.apply(&first, MatchConfig::default()), StrokeOutcome::Rejected(_)));
+        assert!(matches!(
+            session.apply(&first, MatchConfig::default()),
+            StrokeOutcome::Accepted { .. }
+        ));
+        assert!(matches!(
+            session.apply(&first, MatchConfig::default()),
+            StrokeOutcome::Rejected(_)
+        ));
         assert_eq!(session.mistakes_per_stroke(), &[1, 1]);
         session.undo();
         assert_eq!(session.mistakes_per_stroke(), &[1, 1]);

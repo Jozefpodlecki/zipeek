@@ -46,12 +46,17 @@ impl<'a> DatabaseSession<'a> {
                 Ok(()) => Ok(value),
                 Err(commit) => match transaction.rollback() {
                     Ok(()) => Err(TransactionFailure::Commit(commit)),
-                    Err(rollback) => Err(TransactionFailure::CommitAndRollback { commit, rollback }),
+                    Err(rollback) => {
+                        Err(TransactionFailure::CommitAndRollback { commit, rollback })
+                    }
                 },
             },
             Err(operation) => match transaction.rollback() {
                 Ok(()) => Err(TransactionFailure::Operation(operation)),
-                Err(rollback) => Err(TransactionFailure::OperationAndRollback { operation, rollback }),
+                Err(rollback) => Err(TransactionFailure::OperationAndRollback {
+                    operation,
+                    rollback,
+                }),
             },
         }
     }
@@ -63,9 +68,9 @@ impl<'a> DatabaseSession<'a> {
 
 #[cfg(test)]
 mod tests {
-    use std::error::Error as StdError;
     use super::*;
     use crate::native::GeneratorDatabase;
+    use std::error::Error as StdError;
 
     #[test]
     fn errors_preserve_failing_statement() -> Result<(), Box<dyn StdError>> {

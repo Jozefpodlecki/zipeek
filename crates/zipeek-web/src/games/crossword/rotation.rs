@@ -135,8 +135,7 @@ impl CrosswordRotation {
                 });
             }
         }
-        self.words
-            .sort_by_key(|entry| Reverse(entry.last_used));
+        self.words.sort_by_key(|entry| Reverse(entry.last_used));
         self.words.truncate(MAX_WORDS);
         self.games.insert(
             0,
@@ -149,4 +148,3 @@ impl CrosswordRotation {
         true
     }
 }
-

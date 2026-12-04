@@ -1,4 +1,3 @@
-
 use crate::practice::generated::GenerationFailure;
 use crate::practice::grammar_selection::GrammarSelection;
 use crate::practice::options::AuthoredOptions;
@@ -16,8 +15,8 @@ use crate::practice::options::VocabularyExerciseOptions;
 use crate::practice::options::WriteHanziOptions;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use thiserror::Error;
 use std::collections::BTreeMap;
+use thiserror::Error;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -60,7 +59,9 @@ pub struct MultipleChoiceConfiguration {
 
 impl Default for MultipleChoiceConfiguration {
     fn default() -> Self {
-        Self { formats: vec!["hanzi-to-meaning".to_owned()] }
+        Self {
+            formats: vec!["hanzi-to-meaning".to_owned()],
+        }
     }
 }
 
@@ -76,18 +77,32 @@ pub struct SentenceTranslationConfiguration {
 
 impl Default for SentenceTranslationConfiguration {
     fn default() -> Self {
-        Self { direction: default_translation_direction(), show_pinyin: true, highlight_boundary_words: false, play_source_audio: false }
+        Self {
+            direction: default_translation_direction(),
+            show_pinyin: true,
+            highlight_boundary_words: false,
+            play_source_audio: false,
+        }
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct StoryBuilderConfiguration(pub NarrativeSettings, #[serde(default)] pub GrammarSelection);
+pub struct StoryBuilderConfiguration(
+    pub NarrativeSettings,
+    #[serde(default)] pub GrammarSelection,
+);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ReadingComprehensionConfiguration(pub NarrativeSettings, #[serde(default)] pub GrammarSelection);
+pub struct ReadingComprehensionConfiguration(
+    pub NarrativeSettings,
+    #[serde(default)] pub GrammarSelection,
+);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ConversationPracticeConfiguration(pub NarrativeSettings, #[serde(default)] pub GrammarSelection);
+pub struct ConversationPracticeConfiguration(
+    pub NarrativeSettings,
+    #[serde(default)] pub GrammarSelection,
+);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SpeakingConfiguration(pub AuthoredOptions);
@@ -166,10 +181,19 @@ impl ExerciseConfiguration {
             "sentence-transformation" => {
                 Self::SentenceTransformation(SentenceTransformationOptions::default())
             }
-            "story-builder" => Self::StoryBuilder(StoryBuilderConfiguration(NarrativeSettings::default(), Default::default())),
-            "reading-comprehension" => Self::ReadingComprehension(ReadingComprehensionConfiguration(NarrativeSettings::default(), Default::default())),
-            "conversation-practice" => Self::ConversationPractice(ConversationPracticeConfiguration(NarrativeSettings::default(), Default::default())),
-            "sentence-translation" => Self::SentenceTranslation(SentenceTranslationConfiguration::default()),
+            "story-builder" => Self::StoryBuilder(StoryBuilderConfiguration(
+                NarrativeSettings::default(),
+                Default::default(),
+            )),
+            "reading-comprehension" => Self::ReadingComprehension(
+                ReadingComprehensionConfiguration(NarrativeSettings::default(), Default::default()),
+            ),
+            "conversation-practice" => Self::ConversationPractice(
+                ConversationPracticeConfiguration(NarrativeSettings::default(), Default::default()),
+            ),
+            "sentence-translation" => {
+                Self::SentenceTranslation(SentenceTranslationConfiguration::default())
+            }
             "speaking" => Self::Speaking(SpeakingConfiguration::default()),
             "character-hunt" => Self::CharacterHunt(CharacterHuntConfiguration),
             "word-mosaics" => Self::WordMosaics(WordMosaicsConfiguration::default()),

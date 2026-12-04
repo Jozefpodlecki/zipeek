@@ -1,9 +1,9 @@
 use crate::games::recording::use_game_recording;
 use crate::platform::browser::{use_browser_document, use_browser_window};
 use crate::speech::use_speech_service;
-use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
-use wasm_bindgen_futures::spawn_local;
 use chrono::Utc;
+use wasm_bindgen_futures::spawn_local;
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 
 use zipeek_exercises::cloud_match::CloudGame;
 
@@ -18,12 +18,11 @@ use lifecycle::use_cloud_lifecycle;
 use setup::CloudSetupState;
 use std::{cell::Cell, rc::Rc};
 
-use crate::platform::database::hooks::use_word_query_service;
+use crate::dictionary::use_word_query_service;
 use crate::word_sets::use_word_sets;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::cloud_match::CloudSide;
-
 
 #[function_component(CloudMatchNavigation)]
 fn cloud_match_navigation() -> Html {
@@ -59,7 +58,20 @@ pub fn cloud_match_page() -> Html {
     let setup = use_reducer_eq(CloudSetupState::default);
     let pool = use_state(|| None::<CloudPoolResult>);
     let session = use_reducer_eq(CloudSession::default);
-    let recording = use_game_recording(session.game.is_some(),session.game.as_ref().filter(|game|game.finished).map(|game|RecordedGameDetails::CloudMatch {matched_pairs:game.matched_total as usize,score:game.score,mistakes:game.mistakes,timed_out_waves:game.timed_out_waves,best_combo:game.best_combo}));
+    let recording = use_game_recording(
+        session.game.is_some(),
+        session
+            .game
+            .as_ref()
+            .filter(|game| game.finished)
+            .map(|game| RecordedGameDetails::CloudMatch {
+                matched_pairs: game.matched_total as usize,
+                score: game.score,
+                mistakes: game.mistakes,
+                timed_out_waves: game.timed_out_waves,
+                best_combo: game.best_combo,
+            }),
+    );
     let available_sets = sets.available_sets();
     let word_ids = sets.word_ids_for_selection(&setup.selected_set);
     let pool_key = CloudPoolKey {
@@ -162,9 +174,7 @@ pub fn cloud_match_page() -> Html {
                 if !round.finished && !round.paused {
                     if let Some(pair) = round.wave_pairs().iter().find(|pair| pair.id == id) {
                         if round.has_hanzi_on_side(pair, side) {
-                            if let Err(error) =
-                                speech.speak_mandarin(&pair.hanzi)
-                            {
+                            if let Err(error) = speech.speak_mandarin(&pair.hanzi) {
                                 log::warn!("Cloud Match pronunciation unavailable: {error:?}");
                             }
                         }
@@ -237,4 +247,3 @@ pub fn cloud_match_page() -> Html {
         </main>
     }
 }
-

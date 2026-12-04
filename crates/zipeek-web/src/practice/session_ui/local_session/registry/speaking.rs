@@ -13,7 +13,11 @@ impl ExerciseDefinition for SpeakingDefinition {
 
     fn render(&self, context: &ExerciseRenderContext<'_>) -> Html {
         let step = context.step;
-        let options = match context.saved.exercise_configurations.get(&step.configuration_id) {
+        let options = match context
+            .saved
+            .exercise_configurations
+            .get(&step.configuration_id)
+        {
             Some(ExerciseConfiguration::Speaking(options)) => options.0,
             _ => return html! { <p role="alert">{"Exercise configuration missing"}</p> },
         };

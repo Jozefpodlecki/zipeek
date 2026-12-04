@@ -3,16 +3,18 @@ use crate::platform::service_hooks::use_is_desktop;
 use std::collections::HashMap;
 
 use yew::prelude::*;
-use zipeek_ui::status::{StatusKind, StatusNotice};
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::{use_navigator, use_route};
-use zipeek_services::maintenance::{MaintenanceAction, UpdatePhase, UpdateFailureStage, UpdateFailureKind};
+use zipeek_services::maintenance::{
+    MaintenanceAction, UpdateFailureKind, UpdateFailureStage, UpdatePhase,
+};
+use zipeek_ui::status::{StatusKind, StatusNotice};
 
 use crate::app::Route;
 use crate::shared::notifications::use_notification_service;
 use wasm_bindgen_futures::spawn_local;
 
-use super::{BUTTON, bytes, use_maintenance, progress::TransferProgress};
+use super::{BUTTON, bytes, progress::TransferProgress, use_maintenance};
 
 #[function_component(UpdateNotice)]
 pub fn update_notice() -> Html {
@@ -73,27 +75,94 @@ pub fn update_notice() -> Html {
     }
 }
 
-fn failure_summary(stage: Option<UpdateFailureStage>, kind: Option<UpdateFailureKind>, http_status: Option<u16>) -> (&'static str, &'static str) {
+fn failure_summary(
+    stage: Option<UpdateFailureStage>,
+    kind: Option<UpdateFailureKind>,
+    http_status: Option<u16>,
+) -> (&'static str, &'static str) {
     use UpdateFailureKind as Kind;
     match kind {
-        Some(Kind::Configuration) => return ("Update configuration invalid", "The configured release endpoint is not usable."),
-        Some(Kind::Connection) => return ("Update server unreachable", "The connection could not be established. Check connectivity and retry."),
-        Some(Kind::Timeout) => return ("Update server timed out", "The server did not respond before the deadline."),
-        Some(Kind::HttpResponse) if http_status == Some(404) => return ("Release information not found", "The server returned HTTP 404."),
-        Some(Kind::HttpResponse) => return ("Update server returned an error", "The request failed with an HTTP error. See the status in diagnostics."),
-        Some(Kind::Authentication) => return ("Update access denied", "The server rejected authentication or access."),
-        Some(Kind::InvalidMetadata) => return ("Invalid release metadata", "The release information is malformed or unsupported."),
-        Some(Kind::UnsupportedPlatform) => return ("No compatible update", "The release does not support this platform or architecture."),
-        Some(Kind::Signature) => return ("Update verification failed", "The installer signature or signed version could not be verified. Installation is blocked."),
+        Some(Kind::Configuration) => {
+            return (
+                "Update configuration invalid",
+                "The configured release endpoint is not usable.",
+            );
+        }
+        Some(Kind::Connection) => {
+            return (
+                "Update server unreachable",
+                "The connection could not be established. Check connectivity and retry.",
+            );
+        }
+        Some(Kind::Timeout) => {
+            return (
+                "Update server timed out",
+                "The server did not respond before the deadline.",
+            );
+        }
+        Some(Kind::HttpResponse) if http_status == Some(404) => {
+            return (
+                "Release information not found",
+                "The server returned HTTP 404.",
+            );
+        }
+        Some(Kind::HttpResponse) => {
+            return (
+                "Update server returned an error",
+                "The request failed with an HTTP error. See the status in diagnostics.",
+            );
+        }
+        Some(Kind::Authentication) => {
+            return (
+                "Update access denied",
+                "The server rejected authentication or access.",
+            );
+        }
+        Some(Kind::InvalidMetadata) => {
+            return (
+                "Invalid release metadata",
+                "The release information is malformed or unsupported.",
+            );
+        }
+        Some(Kind::UnsupportedPlatform) => {
+            return (
+                "No compatible update",
+                "The release does not support this platform or architecture.",
+            );
+        }
+        Some(Kind::Signature) => {
+            return (
+                "Update verification failed",
+                "The installer signature or signed version could not be verified. Installation is blocked.",
+            );
+        }
         _ => {}
     }
     match stage {
-        Some(UpdateFailureStage::Manifest) => ("Unable to check for updates", "The update server did not provide usable release information. The connection, HTTP response or release manifest may be at fault."),
-        Some(UpdateFailureStage::Download) => ("Update download interrupted", "Retry the download. The installed application has not changed."),
-        Some(UpdateFailureStage::Verification) => ("Update verification failed", "The downloaded installer could not be verified. Installation is blocked."),
-        Some(UpdateFailureStage::Preparation) => ("Unable to prepare installation", "The application could not complete the required shutdown or data-saving steps."),
-        Some(UpdateFailureStage::Installation) => ("Unable to install update", "The installer did not complete successfully."),
-        _ => ("Update operation failed", "Review the diagnostic details and retry the operation."),
+        Some(UpdateFailureStage::Manifest) => (
+            "Unable to check for updates",
+            "The update server did not provide usable release information. The connection, HTTP response or release manifest may be at fault.",
+        ),
+        Some(UpdateFailureStage::Download) => (
+            "Update download interrupted",
+            "Retry the download. The installed application has not changed.",
+        ),
+        Some(UpdateFailureStage::Verification) => (
+            "Update verification failed",
+            "The downloaded installer could not be verified. Installation is blocked.",
+        ),
+        Some(UpdateFailureStage::Preparation) => (
+            "Unable to prepare installation",
+            "The application could not complete the required shutdown or data-saving steps.",
+        ),
+        Some(UpdateFailureStage::Installation) => (
+            "Unable to install update",
+            "The installer did not complete successfully.",
+        ),
+        _ => (
+            "Update operation failed",
+            "Review the diagnostic details and retry the operation.",
+        ),
     }
 }
 
@@ -124,12 +193,19 @@ pub fn app_update_settings() -> Html {
         let clipboard = cap_navigator.clipboard();
         let diagnostics = diagnostics.clone();
         Callback::from(move |_| {
-            let Some(value) = diagnostics.clone() else { return; };
-            let clipboard = clipboard.clone(); let notifications = notifications.clone();
+            let Some(value) = diagnostics.clone() else {
+                return;
+            };
+            let clipboard = clipboard.clone();
+            let notifications = notifications.clone();
             spawn_local(async move {
                 match zipeek_browser::clipboard::copy_hanzi(&clipboard, &value).await {
-                    Ok(_) => { notifications.success("Diagnostics copied"); }
-                    Err(_) => { notifications.error("Could not copy diagnostics"); }
+                    Ok(_) => {
+                        notifications.success("Diagnostics copied");
+                    }
+                    Err(_) => {
+                        notifications.error("Could not copy diagnostics");
+                    }
                 }
             });
         })

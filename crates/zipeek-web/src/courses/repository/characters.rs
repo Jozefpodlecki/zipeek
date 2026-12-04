@@ -1,7 +1,9 @@
 use serde::Deserialize;
 use serde_json::json;
 
-use super::{Database, DbError};
+use crate::platform::database::queries::DbError;
+
+use super::CourseRepository;
 
 pub const REGION_COUNT: usize = 100;
 pub const CHARACTER_PAGE_SIZE: usize = 60;
@@ -47,23 +49,25 @@ const CHARACTER_REGION: &str = r#"
     )
 "#;
 
-impl Database {
+impl CourseRepository {
     pub async fn character_region_page(
         &self,
         region: usize,
         page: usize,
     ) -> Result<CharacterRegionPage, DbError> {
         if region >= REGION_COUNT || page > 10000 {
-            return Err(DbError::Decode("Invalid character region or page".to_owned()));
+            return Err(DbError::Decode(
+                "Invalid character region or page".to_owned(),
+            ));
         }
         let parameters = vec![json!(region as i32)];
-        let counts: Vec<CountRow> = self.query(
+        let counts: Vec<CountRow> = self.0.query(
             &format!("{CHARACTER_REGION} SELECT COUNT(*) AS total FROM region_items WHERE region_index = ?"),
             parameters.clone(),
         ).await?;
         let count = counts.first().map_or(0, |row| row.total.max(0) as usize);
         let offset = page.saturating_mul(CHARACTER_PAGE_SIZE);
-        let characters = self.query(
+        let characters = self.0.query(
             &format!("{CHARACTER_REGION}
                 SELECT r.character, r.unicode_scalar, r.radical_number,
                        (SELECT MIN(sc.stroke_count) FROM character_stroke_counts sc WHERE sc.character = r.character) AS stroke_count,
@@ -72,11 +76,22 @@ impl Database {
                 ORDER BY r.unicode_scalar LIMIT ? OFFSET ?"),
             vec![json!(region as i32), json!(CHARACTER_PAGE_SIZE as i32), json!(offset as i64)],
         ).await?;
-        let radicals: Vec<CourseRadical> = self.query(
-            "SELECT radical_number, radical_glyph FROM radicals WHERE CAST(FLOOR((radical_number - 1) * 100.0 / 214.0) AS INTEGER) = ? ORDER BY radical_number",
-            parameters,
-        ).await?;
-        Ok(CharacterRegionPage { count, characters, radicals })
+        let radicals: Vec<CourseRadical> = self
+            .0
+            .query(
+                r#"
+SELECT radical_number, radical_glyph
+FROM radicals
+WHERE CAST(FLOOR((radical_number - 1) * 100.0 / 214.0) AS INTEGER) = ?
+ORDER BY radical_number
+"#,
+                parameters,
+            )
+            .await?;
+        Ok(CharacterRegionPage {
+            count,
+            characters,
+            radicals,
+        })
     }
 }
-

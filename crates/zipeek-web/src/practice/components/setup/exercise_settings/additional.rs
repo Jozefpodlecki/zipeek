@@ -1,20 +1,43 @@
-use yew::prelude::*;
-use zipeek_exercises::build_hanzi::{AssemblyMode, BuildHanziOptions};
+use super::widgets::{
+    ConfigButton, ConfigLayout, ConfigNumberPicker, ConfigOptionGroup, ConfigPanel, ConfigSection,
+    ConfigSwitch,
+};
 use crate::practice::options::AuthoredOptions;
 use crate::practice::options::MosaicOptions;
 use crate::practice::state::setup_flow::PracticeSetupAction;
-use super::widgets::{ConfigButton, ConfigLayout, ConfigNumberPicker, ConfigOptionGroup, ConfigPanel, ConfigSection, ConfigSwitch};
+use yew::prelude::*;
+use zipeek_exercises::build_hanzi::{AssemblyMode, BuildHanziOptions};
 
 #[derive(Properties, PartialEq)]
-pub struct BuildSettingsProps { pub options: BuildHanziOptions, pub on_action: Callback<PracticeSetupAction> }
+pub struct BuildSettingsProps {
+    pub options: BuildHanziOptions,
+    pub on_action: Callback<PracticeSetupAction>,
+}
 #[function_component(BuildSettings)]
 pub fn build_settings(props: &BuildSettingsProps) -> Html {
     let options = props.options;
     let action = &props.on_action;
-    let on_distractors = action.reform(move |distractors| PracticeSetupAction::SetBuildHanzi(BuildHanziOptions { distractors, ..options }));
-    let on_pinyin = action.reform(move |show_pinyin| PracticeSetupAction::SetBuildHanzi(BuildHanziOptions { show_pinyin, ..options }));
-    let on_meaning = action.reform(move |show_meaning| PracticeSetupAction::SetBuildHanzi(BuildHanziOptions { show_meaning, ..options }));
-    let on_audio = action.reform(move |audio| PracticeSetupAction::SetBuildHanzi(BuildHanziOptions { audio, ..options }));
+    let on_distractors = action.reform(move |distractors| {
+        PracticeSetupAction::SetBuildHanzi(BuildHanziOptions {
+            distractors,
+            ..options
+        })
+    });
+    let on_pinyin = action.reform(move |show_pinyin| {
+        PracticeSetupAction::SetBuildHanzi(BuildHanziOptions {
+            show_pinyin,
+            ..options
+        })
+    });
+    let on_meaning = action.reform(move |show_meaning| {
+        PracticeSetupAction::SetBuildHanzi(BuildHanziOptions {
+            show_meaning,
+            ..options
+        })
+    });
+    let on_audio = action.reform(move |audio| {
+        PracticeSetupAction::SetBuildHanzi(BuildHanziOptions { audio, ..options })
+    });
     html! { <ConfigPanel>
         <ConfigSection label="Assembly mode"><ConfigOptionGroup layout={ConfigLayout::Cards}>
             {for [(AssemblyMode::Guided,"guided","Guided","One missing component"),(AssemblyMode::Complete,"complete","Complete","Build every component"),(AssemblyMode::Mixed,"mixed","Mixed","Alternate both modes")].into_iter().map(|(mode,id,label,description)| {
@@ -36,13 +59,18 @@ pub fn build_settings(props: &BuildSettingsProps) -> Html {
 }
 
 #[derive(Properties, PartialEq)]
-pub struct MosaicSettingsProps { pub options: MosaicOptions, pub on_action: Callback<PracticeSetupAction> }
+pub struct MosaicSettingsProps {
+    pub options: MosaicOptions,
+    pub on_action: Callback<PracticeSetupAction>,
+}
 #[function_component(MosaicSettings)]
 pub fn mosaic_settings(props: &MosaicSettingsProps) -> Html {
     let options = props.options;
     let action = &props.on_action;
-    let on_pairs = action.reform(move |pairs| PracticeSetupAction::SetMosaic(MosaicOptions { pairs, ..options }));
-    let on_pinyin = action.reform(move |pinyin| PracticeSetupAction::SetMosaic(MosaicOptions { pinyin, ..options }));
+    let on_pairs = action
+        .reform(move |pairs| PracticeSetupAction::SetMosaic(MosaicOptions { pairs, ..options }));
+    let on_pinyin = action
+        .reform(move |pinyin| PracticeSetupAction::SetMosaic(MosaicOptions { pinyin, ..options }));
     html! { <ConfigPanel>
         <ConfigSection label="Word length"><ConfigOptionGroup layout={ConfigLayout::Segments}>
             {for [(0u8,"Mixed"),(1,"1 Hanzi"),(2,"2 Hanzi"),(3,"3 Hanzi"),(4,"4+ Hanzi")].into_iter().map(|(length,label)| {
@@ -56,16 +84,45 @@ pub fn mosaic_settings(props: &MosaicSettingsProps) -> Html {
 }
 
 #[derive(Properties, PartialEq)]
-pub struct AuthoredSettingsProps { pub exercise: &'static str, pub options: AuthoredOptions, pub on_action: Callback<PracticeSetupAction> }
+pub struct AuthoredSettingsProps {
+    pub exercise: &'static str,
+    pub options: AuthoredOptions,
+    pub on_action: Callback<PracticeSetupAction>,
+}
 #[function_component(AuthoredSettings)]
 pub fn authored_settings(props: &AuthoredSettingsProps) -> Html {
     let options = props.options;
     let action = &props.on_action;
-    let on_cloze = action.reform(move |cloze_meaning| PracticeSetupAction::SetAuthored(AuthoredOptions { cloze_meaning, ..options }));
-    let on_mistake = action.reform(move |mistake_meaning| PracticeSetupAction::SetAuthored(AuthoredOptions { mistake_meaning, ..options }));
-    let on_strict = action.reform(move |dictation_strict| PracticeSetupAction::SetAuthored(AuthoredOptions { dictation_strict, ..options }));
-    let on_pinyin = action.reform(move |speaking_pinyin| PracticeSetupAction::SetAuthored(AuthoredOptions { speaking_pinyin, ..options }));
-    let on_meaning = action.reform(move |speaking_meaning| PracticeSetupAction::SetAuthored(AuthoredOptions { speaking_meaning, ..options }));
+    let on_cloze = action.reform(move |cloze_meaning| {
+        PracticeSetupAction::SetAuthored(AuthoredOptions {
+            cloze_meaning,
+            ..options
+        })
+    });
+    let on_mistake = action.reform(move |mistake_meaning| {
+        PracticeSetupAction::SetAuthored(AuthoredOptions {
+            mistake_meaning,
+            ..options
+        })
+    });
+    let on_strict = action.reform(move |dictation_strict| {
+        PracticeSetupAction::SetAuthored(AuthoredOptions {
+            dictation_strict,
+            ..options
+        })
+    });
+    let on_pinyin = action.reform(move |speaking_pinyin| {
+        PracticeSetupAction::SetAuthored(AuthoredOptions {
+            speaking_pinyin,
+            ..options
+        })
+    });
+    let on_meaning = action.reform(move |speaking_meaning| {
+        PracticeSetupAction::SetAuthored(AuthoredOptions {
+            speaking_meaning,
+            ..options
+        })
+    });
     html! { <ConfigPanel>
         {match props.exercise {
             "fill-blank" => html! { <>

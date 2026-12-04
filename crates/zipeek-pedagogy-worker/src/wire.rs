@@ -1,4 +1,3 @@
-
 use serde::{Deserialize, Serialize};
 use zipeek_pedagogy::{WORKER_PROTOCOL_VERSION, WorkerHealth, WorkerPhase};
 
@@ -135,8 +134,8 @@ impl ResponseDto {
 
 #[cfg(test)]
 mod tests {
-    use std::mem::discriminant;
     use super::*;
+    use std::mem::discriminant;
 
     #[test]
     fn serde_round_trip_preserves_distinct_result_variants() {

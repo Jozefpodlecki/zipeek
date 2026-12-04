@@ -1,7 +1,7 @@
+use crate::practice::profiles::PracticeProfile;
 use crate::practice::session_hooks::use_practice_profiles_store;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 use crate::practice::state::setup_flow::PracticeSetupFlow;
-use crate::practice::profiles::PracticeProfile;
 use std::rc::Rc;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
@@ -68,7 +68,11 @@ impl Reducible for ProfileState {
                 next.pending_delete = None;
                 next.saved_notice = None;
                 next.error = None;
-                if next.loaded.as_ref().is_some_and(|profile| profile.name == name) {
+                if next
+                    .loaded
+                    .as_ref()
+                    .is_some_and(|profile| profile.name == name)
+                {
                     next.loaded = None;
                     next.name.clear();
                 }

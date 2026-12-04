@@ -1,8 +1,8 @@
 use std::error::Error as StdError;
-use std::io::Error as IoError;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
+use std::io::Error as IoError;
 use std::path::PathBuf;
 
 use axum::{
@@ -77,10 +77,7 @@ impl IntoResponse for ApiError {
 #[derive(Debug)]
 pub enum SdxlSetupError {
     InvalidSteps(usize),
-    MissingFile {
-        path: PathBuf,
-        source: IoError,
-    },
+    MissingFile { path: PathBuf, source: IoError },
     NotAFile(PathBuf),
     EmptyFile(PathBuf),
 }

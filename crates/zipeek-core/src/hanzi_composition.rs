@@ -10,13 +10,19 @@ impl SlotBounds {
     pub const SCALE: u16 = 1000;
 
     pub fn new(x: u16, y: u16, width: u16, height: u16) -> Option<Self> {
-        if width == 0 || height == 0
+        if width == 0
+            || height == 0
             || x.checked_add(width)? > Self::SCALE
             || y.checked_add(height)? > Self::SCALE
         {
             return None;
         }
-        Some(Self { x, y, width, height })
+        Some(Self {
+            x,
+            y,
+            width,
+            height,
+        })
     }
 
     pub fn values(self) -> [u16; 4] {
@@ -51,12 +57,17 @@ impl Decomposition {
     pub fn new(character: char, slots: Vec<ComponentSlot>) -> Option<Self> {
         if !is_component_glyph(character)
             || !(2..=3).contains(&slots.len())
-            || slots.iter().any(|slot| !is_component_glyph(slot.glyph) || slot.glyph == character)
+            || slots
+                .iter()
+                .any(|slot| !is_component_glyph(slot.glyph) || slot.glyph == character)
         {
             return None;
         }
         for (index, slot) in slots.iter().enumerate() {
-            if slots[..index].iter().any(|previous| previous.bounds == slot.bounds) {
+            if slots[..index]
+                .iter()
+                .any(|previous| previous.bounds == slot.bounds)
+            {
                 return None;
             }
         }
@@ -92,7 +103,13 @@ mod tests {
     #[test]
     fn nested_bounds_are_checked_and_scaled() {
         let right = SlotBounds::new(500, 0, 500, 750).unwrap();
-        assert_eq!(right.within(SlotBounds::new(0, 500, 1000, 500).unwrap()).unwrap().values(), [500, 375, 500, 375]);
+        assert_eq!(
+            right
+                .within(SlotBounds::new(0, 500, 1000, 500).unwrap())
+                .unwrap()
+                .values(),
+            [500, 375, 500, 375]
+        );
         assert!(SlotBounds::new(999, 0, 2, 1000).is_none());
         assert!(SlotBounds::new(u16::MAX, 0, 2, 1000).is_none());
         assert!(SlotBounds::new(0, 0, 0, 1000).is_none());
@@ -100,8 +117,14 @@ mod tests {
 
     #[test]
     fn repeated_glyphs_are_distinct_slots() {
-        let left = ComponentSlot { glyph: '木', bounds: SlotBounds::new(0, 0, 500, 1000).unwrap() };
-        let right = ComponentSlot { glyph: '木', bounds: SlotBounds::new(500, 0, 500, 1000).unwrap() };
+        let left = ComponentSlot {
+            glyph: '木',
+            bounds: SlotBounds::new(0, 0, 500, 1000).unwrap(),
+        };
+        let right = ComponentSlot {
+            glyph: '木',
+            bounds: SlotBounds::new(500, 0, 500, 1000).unwrap(),
+        };
         assert!(Decomposition::new('林', vec![left, right]).is_some());
         assert!(Decomposition::new('林', vec![left, left]).is_none());
         assert!(Decomposition::new('木', vec![left, right]).is_none());

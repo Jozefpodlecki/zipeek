@@ -149,9 +149,7 @@ pub async fn dictionary_search_is_independent_of_saved_word_sets(
             .await?
             .is_empty()
     );
-    driver
-        .query_single("[data-browse-filter-toggle]")
-        .await?;
+    driver.query_single("[data-browse-filter-toggle]").await?;
     Ok(())
 }
 
@@ -184,7 +182,10 @@ pub async fn deleting_personal_set_persists_without_touching_dictionary(
         .await?;
     zipeek_e2e::page_objects::browser::wait_for_confirmation_closed(driver).await?;
     zipeek_e2e::e2e_ensure!(
-        driver.find_all_css("[data-confirm-action=delete-word-set]").await?.is_empty(),
+        driver
+            .find_all_css("[data-confirm-action=delete-word-set]")
+            .await?
+            .is_empty(),
         "Cancelling deletion must close the confirmation dialog"
     );
     driver.click(selectors::word_sets::DELETE).await?;
@@ -195,8 +196,13 @@ pub async fn deleting_personal_set_persists_without_touching_dictionary(
         .await?;
     zipeek_e2e::page_objects::browser::wait_for_confirmation_closed(driver).await?;
     let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
-    while !zipeek_e2e::page_objects::browser::saved_word_sets(driver).await?.is_empty() {
-        if tokio::time::Instant::now() >= deadline { return Err("Word Set deletion did not finish".into()); }
+    while !zipeek_e2e::page_objects::browser::saved_word_sets(driver)
+        .await?
+        .is_empty()
+    {
+        if tokio::time::Instant::now() >= deadline {
+            return Err("Word Set deletion did not finish".into());
+        }
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
     driver.refresh().await?;

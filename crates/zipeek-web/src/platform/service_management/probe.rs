@@ -71,4 +71,3 @@ pub async fn check(service: &str, endpoint: &str) -> Result<(), ProbeError> {
         Err(_) => Err(ProbeError::Unreachable),
     }
 }
-

@@ -11,10 +11,18 @@ async fn docs_reader_navigation(ctx: ScenarioContext) -> HarnessResult<()> {
     zipeek_e2e::e2e_ensure!(article.text().await?.contains("Documentation index"));
     ctx.checkpoint("docs-rendered-markdown").await?;
 
-    driver.query_single("[data-docs-source-toggle]").await?.click().await?;
+    driver
+        .query_single("[data-docs-source-toggle]")
+        .await?
+        .click()
+        .await?;
     let source = driver.query_single("[data-docs-source]").await?;
     zipeek_e2e::e2e_ensure!(source.text().await?.contains("# Documentation index"));
-    driver.query_single("[data-docs-source-toggle]").await?.click().await?;
+    driver
+        .query_single("[data-docs-source-toggle]")
+        .await?
+        .click()
+        .await?;
     driver.query_single("[data-docs-markdown]").await?;
 
     driver
@@ -73,7 +81,9 @@ async fn docs_cross_document_heading(ctx: ScenarioContext) -> HarnessResult<()> 
     driver.query_single("#editorial-checkpoint").await?;
     let positioned_after_reload = driver
         .execute(
-            include_str!("../fixtures/browser_probes/docs_reader/docs_reader_positioned_after_reload_02.js"),
+            include_str!(
+                "../fixtures/browser_probes/docs_reader/docs_reader_positioned_after_reload_02.js"
+            ),
             vec![],
         )
         .await?
@@ -178,9 +188,7 @@ async fn docs_search_finds_current_article(ctx: ScenarioContext) -> HarnessResul
     let driver = &ctx.driver;
     ctx.open_route("/docs/README.md").await?;
     let search = driver.query_single("[data-docs-search]").await?;
-    search
-        .send_keys("manufacture available entries")
-        .await?;
+    search.send_keys("manufacture available entries").await?;
     let article_link = driver
         .query_single("a[href*='dictionary-data~vocabulary~eligibility-counting.md']")
         .await?;
@@ -203,7 +211,9 @@ async fn docs_search_finds_current_article(ctx: ScenarioContext) -> HarnessResul
     search.click().await?;
     search.send_keys(Key::Control + "a").await?;
     search.send_keys(Key::Backspace).await?;
-    driver.query_single("nav[aria-label='Documentation sections']").await?;
+    driver
+        .query_single("nav[aria-label='Documentation sections']")
+        .await?;
     let selected = driver
         .query_single("nav[aria-label='Documentation sections'] a[href*='dictionary-data~vocabulary~eligibility-counting.md']")
         .await?;

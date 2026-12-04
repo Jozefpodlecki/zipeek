@@ -1,8 +1,9 @@
-use crate::platform::browser::{use_browser_document, use_browser_navigator};
-use crate::platform::storage::use_local_storage;
-use crate::word_sets::use_word_set_repository;
+use crate::platform::browser::use_browser_document;
 use crate::platform::storage::personal_data;
 use crate::platform::storage::personal_data::PersonalDataService;
+use crate::platform::storage::use_local_storage;
+use crate::platform::storage::use_opfs_store;
+use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlTextAreaElement;
 use yew::prelude::*;
@@ -58,12 +59,12 @@ fn backup_export_actions(props: &BackupExportActionsProps) -> Html {
 pub fn backup_panel(props: &BackupPanelProps) -> Html {
     let cap_document = use_browser_document();
     let cap_local_storage = use_local_storage();
-    let cap_navigator = use_browser_navigator();
+    let cap_opfs = use_opfs_store();
     let cap_word_sets = use_word_set_repository();
     let personal_data = PersonalDataService::new(
         cap_local_storage.clone(),
         cap_document.clone(),
-        cap_navigator.clone(),
+        cap_opfs.clone(),
         cap_word_sets.clone(),
     );
     let message = props.message.clone();
@@ -86,7 +87,10 @@ pub fn backup_panel(props: &BackupPanelProps) -> Html {
             let personal_data = personal_data.clone();
             let message = message.clone();
             spawn_local(async move {
-                let result = personal_data.export_backup().await.and_then(|raw| personal_data.download_backup(&raw));
+                let result = personal_data
+                    .export_backup()
+                    .await
+                    .and_then(|raw| personal_data.download_backup(&raw));
                 message.set(match result {
                     Ok(()) => "Backup download requested. Keep the file somewhere safe.".to_owned(),
                     Err(error) => personal_data::error_message(error),

@@ -12,7 +12,6 @@ use crate::platform::ai::AiRuntime;
 use crate::platform::service_management::ServiceAvailability;
 use crate::platform::service_management::ServiceHandle;
 use crate::platform::service_management::with_timeout;
-use crate::platform::ai;
 
 const MANAGED_AI_URL: &str = "http://127.0.0.1:1430/v1/";
 const DEFAULT_EXTERNAL_URL: &str = "http://127.0.0.1:1234/v1/";
@@ -47,11 +46,7 @@ fn discovered_model(models: Vec<String>) -> Option<String> {
 }
 
 #[hook]
-pub fn use_ai_readiness(
-    needed: bool,
-    handle: ServiceHandle,
-    ai_client: AiRuntime,
-) -> AiReadiness {
+pub fn use_ai_readiness(needed: bool, handle: ServiceHandle, ai_client: AiRuntime) -> AiReadiness {
     let cap_notifications = use_notification_bus();
     let config = ai_client.configuration();
     let revision = use_state_eq(|| 0_u64);
@@ -175,4 +170,3 @@ pub fn use_ai_readiness(
         }
     }
 }
-

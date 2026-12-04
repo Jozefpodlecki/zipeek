@@ -1,6 +1,6 @@
 mod dragon;
-use crate::app::shell::theme_toggle::ThemeToggle;
 use crate::app::routing::Route;
+use crate::app::shell::theme_toggle::ThemeToggle;
 use dragon::HeaderDragon;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

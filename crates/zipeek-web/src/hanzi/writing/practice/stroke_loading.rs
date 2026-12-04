@@ -1,5 +1,5 @@
-use crate::platform::database::queries::GlyphReference;
-use crate::platform::database::queries::WordQueryService;
+use crate::hanzi::GlyphReference;
+use crate::hanzi::HanziRepository;
 use zipeek_hanzi_writing::{WritingSession, reference_medians};
 
 #[derive(Clone, PartialEq)]
@@ -33,10 +33,7 @@ impl StrokeStudy {
     }
 }
 
-pub async fn load(
-    queries: &WordQueryService,
-    character: &str,
-) -> Result<StrokeStudy, String> {
+pub async fn load(queries: &HanziRepository, character: &str) -> Result<StrokeStudy, String> {
     let mut characters = character.chars();
     let hanzi = characters
         .next()
@@ -51,4 +48,3 @@ pub async fn load(
             .map_err(|error| error.to_string())?,
     )
 }
-

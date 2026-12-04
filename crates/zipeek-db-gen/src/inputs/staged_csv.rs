@@ -27,11 +27,15 @@ impl StagedCsv {
         Ok(staged)
     }
     pub(crate) fn escaped_path(&self) -> Result<String, std::io::Error> {
-        let path = self.0.to_str().ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidData, "CSV path is not UTF-8"))?;
+        let path = self.0.to_str().ok_or_else(|| {
+            std::io::Error::new(std::io::ErrorKind::InvalidData, "CSV path is not UTF-8")
+        })?;
         let normalized = if let Some(unc) = path.strip_prefix(r"\\?\UNC\") {
             format!("//{}", unc.replace('\\', "/"))
         } else {
-            path.strip_prefix(r"\\?\").unwrap_or(path).replace('\\', "/")
+            path.strip_prefix(r"\\?\")
+                .unwrap_or(path)
+                .replace('\\', "/")
         };
         Ok(normalized.replace('\'', "''"))
     }
@@ -44,4 +48,3 @@ impl Drop for StagedCsv {
         }
     }
 }
-

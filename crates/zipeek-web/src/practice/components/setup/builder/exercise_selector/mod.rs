@@ -1,8 +1,8 @@
 mod exercise_tile;
 
-use zipeek_exercises::definition::is_quick_exercise;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_exercises::definition::is_quick_exercise;
 use zipeek_exercises::{definition::required_external_services, practice_draft::PracticeDraft};
 
 use self::exercise_tile::ExerciseTile;
@@ -10,9 +10,12 @@ use self::exercise_tile::ExerciseTile;
 use crate::practice::components::descriptor::EXERCISES;
 
 pub fn eligible_exercise_ids(advanced: bool, skill: Option<&str>) -> Vec<&'static str> {
-    EXERCISES.iter()
-        .filter(|exercise| (advanced || is_quick_exercise(exercise.id))
-            && skill.is_none_or(|selected| exercise.category.slug() == selected))
+    EXERCISES
+        .iter()
+        .filter(|exercise| {
+            (advanced || is_quick_exercise(exercise.id))
+                && skill.is_none_or(|selected| exercise.category.slug() == selected)
+        })
         .map(|exercise| exercise.id)
         .collect()
 }
@@ -75,4 +78,3 @@ pub fn exercise_selector(props: &ExerciseSelectorProps) -> Html {
         </section>
     }
 }
-

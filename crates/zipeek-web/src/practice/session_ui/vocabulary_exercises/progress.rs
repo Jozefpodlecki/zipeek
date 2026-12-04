@@ -99,4 +99,3 @@ impl Reducible for SessionProgress {
         }
     }
 }
-

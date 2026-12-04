@@ -7,10 +7,10 @@ use zipeek_ai_protocol::evaluation_json_schema;
 use zipeek_ai_protocol::sentence_analysis::json_schema as sentence_analysis_schema;
 use zipeek_ai_protocol::sentence_pair_json_schema;
 
-use zipeek_ai_protocol::structured_schema::story_sentences;
-use zipeek_ai_protocol::structured_schema::reading_draft;
 use zipeek_ai_protocol::structured_schema::conversation_draft;
 use zipeek_ai_protocol::structured_schema::matching as matching_schema;
+use zipeek_ai_protocol::structured_schema::reading_draft;
+use zipeek_ai_protocol::structured_schema::story_sentences;
 
 use std::env;
 use std::{
@@ -525,15 +525,9 @@ async fn generated_translation_json(
     streaming: bool,
 ) -> String {
     let (name, schema) = if evaluation {
-        (
-            "translation_evaluation",
-            evaluation_json_schema(),
-        )
+        ("translation_evaluation", evaluation_json_schema())
     } else {
-        (
-            "sentence_pair",
-            sentence_pair_json_schema(),
-        )
+        ("sentence_pair", sentence_pair_json_schema())
     };
     let body = serde_json::json!({
         "model": "local-gguf", "messages": messages, "temperature": 0.2,
@@ -664,7 +658,8 @@ async fn check_narrative_contracts(server: &mut ServerProcess, address: SocketAd
                 .messages("natural HSK-level grammar")
         } else if exercise == "story-builder" {
             StoryPlan::new(
-                5, 3,
+                5,
+                3,
                 &["朋友", "今天", "学习", "昨天", "明天"].map(str::to_owned),
             )
             .expect("test vocabulary")
@@ -675,18 +670,9 @@ async fn check_narrative_contracts(server: &mut ServerProcess, address: SocketAd
                 .messages("natural HSK-level grammar")
         };
         let (name, schema) = match exercise {
-            "story-builder" => (
-                "story_sentences",
-                story_sentences(),
-            ),
-            "reading-comprehension" => (
-                "reading_comprehension",
-                reading_draft(),
-            ),
-            _ => (
-                "conversation_practice",
-                conversation_draft(),
-            ),
+            "story-builder" => ("story_sentences", story_sentences()),
+            "reading-comprehension" => ("reading_comprehension", reading_draft()),
+            _ => ("conversation_practice", conversation_draft()),
         };
         let raw =
             generated_exercise_json(server, address, exercise, messages, name, schema, 2048).await;
@@ -702,7 +688,8 @@ async fn check_narrative_contracts(server: &mut ServerProcess, address: SocketAd
                     serde_json::from_str(&raw).map_err(|error| error.to_string()),
                 );
                 let plan = StoryPlan::new(
-                    5, 3,
+                    5,
+                    3,
                     &["朋友", "今天", "学习", "昨天", "明天"].map(str::to_owned),
                 )
                 .expect("test vocabulary");

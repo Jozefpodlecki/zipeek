@@ -1,5 +1,5 @@
-use crate::practice::generated::GenerationFailure;
 use crate::practice::generated::GeneratedInstance;
+use crate::practice::generated::GenerationFailure;
 
 use super::*;
 
@@ -89,7 +89,11 @@ impl PracticeSession {
             .map_err(|_| PracticeSessionError::InvalidResult)?;
         if let GeneratedInstance::SentenceTransformation { content } = generated {
             match self.exercise_configurations.get(&step.configuration_id) {
-                Some(ExerciseConfiguration::SentenceTransformation(options)) => options.patterns.pick(step.instance_seed).ok_or_else(|| "Invalid grammar selection".to_owned()).and_then(|entry| content.validate_target(entry.label))
+                Some(ExerciseConfiguration::SentenceTransformation(options)) => options
+                    .patterns
+                    .pick(step.instance_seed)
+                    .ok_or_else(|| "Invalid grammar selection".to_owned())
+                    .and_then(|entry| content.validate_target(entry.label))
                     .map_err(|_| PracticeSessionError::InvalidResult)?,
                 _ => return Err(PracticeSessionError::InvalidResult),
             }
@@ -118,7 +122,9 @@ impl PracticeSession {
         if failure.message.trim().is_empty() {
             failure.message = "Preparation failed without a diagnostic".to_owned();
         }
-        if !failure.valid() { return Err(PracticeSessionError::InvalidResult); }
+        if !failure.valid() {
+            return Err(PracticeSessionError::InvalidResult);
+        }
         step.readiness = ExerciseReadiness::Failed(failure);
         self.revision += 1;
         Ok(())

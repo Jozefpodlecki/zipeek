@@ -1,5 +1,5 @@
-use crate::e2e_ensure_eq;
 use crate::HarnessResult;
+use crate::e2e_ensure_eq;
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
 

@@ -1,7 +1,7 @@
+use std::env::current_exe;
 use std::env::join_paths;
 use std::env::split_paths;
 use std::env::var_os;
-use std::env::current_exe;
 use std::path::PathBuf;
 
 use std::{
@@ -92,7 +92,9 @@ pub fn generate(root: &Path, dictionary: Option<&Path>) -> Result<()> {
         .arg("--output")
         .arg(&output);
     if let Some(dictionary) = dictionary {
-        command.arg("--dictionary").arg(std::path::absolute(dictionary)?);
+        command
+            .arg("--dictionary")
+            .arg(std::path::absolute(dictionary)?);
     }
     #[cfg(windows)]
     configure_duckdb_runtime(&mut command, root)?;
@@ -128,8 +130,8 @@ pub fn generate(root: &Path, dictionary: Option<&Path>) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use std::env::temp_dir;
-    use std::process::id;
     use std::path::{Component, Path};
+    use std::process::id;
 
     #[test]
     fn selection_paths_must_have_only_normal_components() {
@@ -150,8 +152,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn missing_cached_library_does_not_change_runtime_path() {
-        let root =
-            temp_dir().join(format!("zipeek-empty-library-{}", id()));
+        let root = temp_dir().join(format!("zipeek-empty-library-{}", id()));
         assert!(super::cached_duckdb_directory(&root).unwrap().is_none());
     }
 }

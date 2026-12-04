@@ -3,12 +3,35 @@ use serde_json::{Value, json};
 
 pub const PAGE_SIZE: usize = 100;
 
-#[derive(Clone,Copy,Debug,PartialEq,Eq,PartialOrd,Ord,Serialize,Deserialize)]
-#[serde(rename_all="snake_case")]
-pub enum AuditEntity {Events,Attempts,Observations,Games,StudySets,Recognition}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AuditEntity {
+    Events,
+    Attempts,
+    Observations,
+    Games,
+    StudySets,
+    Recognition,
+}
 impl AuditEntity {
-    pub const fn table(self)->&'static str {match self {Self::Events=>"learning_events",Self::Attempts=>"learning_attempts",Self::Observations=>"learning_observations",Self::Games=>"learning_games",Self::StudySets=>"learning_study_sets",Self::Recognition=>"learning_recognition"}}
-    pub const fn key(self)->&'static str {match self {Self::Attempts=>"attempt_id",Self::Observations=>"observation_id",Self::Recognition=>"domain || ':' || item_id",_=>"event_id"}}
+    pub const fn table(self) -> &'static str {
+        match self {
+            Self::Events => "learning_events",
+            Self::Attempts => "learning_attempts",
+            Self::Observations => "learning_observations",
+            Self::Games => "learning_games",
+            Self::StudySets => "learning_study_sets",
+            Self::Recognition => "learning_recognition",
+        }
+    }
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::Attempts => "attempt_id",
+            Self::Observations => "observation_id",
+            Self::Recognition => "domain || ':' || item_id",
+            _ => "event_id",
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -20,22 +43,62 @@ pub struct ReportingPeriod {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "query", rename_all = "snake_case")]
 pub enum LearningQuery {
-    Membership { items: Vec<zipeek_pedagogy::learning::LearningItem> },
-    Audit { entity: AuditEntity, after: Option<String> },
-    Event { id: String },
-    Collections { before: Option<(i64, String)> },
-    Overview { period: ReportingPeriod },
-    Activity { period: ReportingPeriod },
-    Exercises { period: ReportingPeriod },
-    Items { period: ReportingPeriod, domain: Option<String>, offset: usize },
-    Skills { period: ReportingPeriod },
-    Games { period: ReportingPeriod },
-    StudySets { period: ReportingPeriod },
-    Recognition { as_of_ms: i64 },
-    RecognitionItems { as_of_ms: i64, domain: String, offset: usize },
-    History { period: ReportingPeriod, before: Option<(i64, String)> },
-    Evidence { before: Option<(i64, String)> },
-    ItemEvidence { domain: String, item_id: String, before: Option<(i64, String)> },
+    Membership {
+        items: Vec<zipeek_pedagogy::learning::LearningItem>,
+    },
+    Audit {
+        entity: AuditEntity,
+        after: Option<String>,
+    },
+    Event {
+        id: String,
+    },
+    Collections {
+        before: Option<(i64, String)>,
+    },
+    Overview {
+        period: ReportingPeriod,
+    },
+    Activity {
+        period: ReportingPeriod,
+    },
+    Exercises {
+        period: ReportingPeriod,
+    },
+    Items {
+        period: ReportingPeriod,
+        domain: Option<String>,
+        offset: usize,
+    },
+    Skills {
+        period: ReportingPeriod,
+    },
+    Games {
+        period: ReportingPeriod,
+    },
+    StudySets {
+        period: ReportingPeriod,
+    },
+    Recognition {
+        as_of_ms: i64,
+    },
+    RecognitionItems {
+        as_of_ms: i64,
+        domain: String,
+        offset: usize,
+    },
+    History {
+        period: ReportingPeriod,
+        before: Option<(i64, String)>,
+    },
+    Evidence {
+        before: Option<(i64, String)>,
+    },
+    ItemEvidence {
+        domain: String,
+        item_id: String,
+        before: Option<(i64, String)>,
+    },
 }
 
 pub struct QueryPlan {
@@ -47,16 +110,47 @@ impl LearningQuery {
     pub fn plan(&self) -> Result<QueryPlan, String> {
         let all = ReportingPeriod::default();
         let period = match self {
-            Self::Overview { period } | Self::Activity { period } | Self::Exercises { period }
-            | Self::Items { period, .. } | Self::Skills { period } | Self::Games { period }
-            | Self::StudySets { period } | Self::History { period, .. } => period,
+            Self::Overview { period }
+            | Self::Activity { period }
+            | Self::Exercises { period }
+            | Self::Items { period, .. }
+            | Self::Skills { period }
+            | Self::Games { period }
+            | Self::StudySets { period }
+            | Self::History { period, .. } => period,
             _ => &all,
         };
         let start = period.start_ms.unwrap_or(1);
-        let end = period.end_ms.unwrap_or(zipeek_pedagogy::learning::MAX_TIMESTAMP_MS);
-        if start <= 0 || end < start { return Err("Invalid reporting period".into()); }
+        let end = period
+            .end_ms
+            .unwrap_or(zipeek_pedagogy::learning::MAX_TIMESTAMP_MS);
+        if start <= 0 || end < start {
+            return Err("Invalid reporting period".into());
+        }
         let mut parameters = vec![json!(start), json!(end)];
-        let scope = "WITH events AS (SELECT * FROM learning_events WHERE completed_at_ms >= ? AND completed_at_ms <= ?), attempts AS (SELECT a.* FROM learning_attempts a JOIN events e ON a.event_id=e.event_id), observations AS (SELECT o.* FROM learning_observations o JOIN events e ON o.event_id=e.event_id) ";
+        let scope = r#"
+WITH reporting_period AS (
+    SELECT ?::BIGINT AS start_ms, ?::BIGINT AS end_ms
+), events AS (
+    SELECT e.*
+    FROM learning_events e
+    CROSS JOIN reporting_period p
+    WHERE e.completed_at_ms >= p.start_ms
+      AND e.completed_at_ms <= p.end_ms
+), attempts AS (
+    SELECT a.*
+    FROM learning_attempts a
+    CROSS JOIN reporting_period p
+    WHERE a.occurred_at_ms >= p.start_ms
+      AND a.occurred_at_ms <= p.end_ms
+), observations AS (
+    SELECT o.*
+    FROM learning_observations o
+    CROSS JOIN reporting_period p
+    WHERE o.occurred_at_ms >= p.start_ms
+      AND o.occurred_at_ms <= p.end_ms
+)
+"#;
         let query = match self {
             Self::Membership {items} => {
                 if items.len()>20_000 || items.iter().any(|item|!item.valid()){return Err("Invalid course membership".into());}
@@ -84,8 +178,23 @@ impl LearningQuery {
                 parameters.extend([json!(as_of_ms),json!(domain),json!(offset)]);
                 format!("SELECT domain,item_id,stage,acquired,needs_review,last_qualified_day,current_correct,projected_at_ms::DOUBLE AS projected_at_ms, CASE WHEN NOT acquired AND last_qualified_day IS NOT NULL AND CAST(FLOOR((? + timezone_offset_minutes * 60000.0) / 86400000.0) AS BIGINT) > date_diff('day', DATE '1970-01-01',CAST(last_qualified_day AS DATE))+1 THEN true ELSE false END AS interrupted FROM learning_recognition WHERE domain=? ORDER BY item_id LIMIT {PAGE_SIZE} OFFSET ?")
             }
-            Self::Overview { .. } => "SELECT (SELECT count(*)::INTEGER FROM events WHERE kind='practice') AS sessions, (SELECT count(*)::INTEGER FROM attempts) AS attempts, (SELECT count(*)::INTEGER FROM attempts WHERE assessed) AS assessed, (SELECT count(*)::INTEGER FROM attempts WHERE correct) AS correct, (SELECT count(DISTINCT local_day)::INTEGER FROM events) AS active_days, (SELECT count(*)::INTEGER FROM events WHERE kind='game') AS games, (SELECT count(*)::INTEGER FROM events WHERE kind='study_set') AS study_sets, (SELECT count(DISTINCT (domain,item_id))::INTEGER FROM observations) AS items".into(),
-            Self::Activity { .. } => "SELECT CAST(e.local_day AS VARCHAR) AS day, count(*)::INTEGER AS events, count(*) FILTER (WHERE kind='practice')::INTEGER AS sessions, count(*) FILTER (WHERE kind='game')::INTEGER AS games, (SELECT count(*)::INTEGER FROM attempts a WHERE a.local_day=e.local_day) AS attempts, (SELECT count(*)::INTEGER FROM attempts a WHERE a.local_day=e.local_day AND assessed) AS assessed, (SELECT count(*)::INTEGER FROM attempts a WHERE a.local_day=e.local_day AND correct) AS correct FROM events e GROUP BY e.local_day ORDER BY e.local_day".into(),
+            Self::Overview { .. } => "SELECT (SELECT count(*)::INTEGER FROM events WHERE kind='practice') AS sessions, (SELECT count(*)::INTEGER FROM attempts) AS attempts, (SELECT count(*)::INTEGER FROM attempts WHERE assessed) AS assessed, (SELECT count(*)::INTEGER FROM attempts WHERE correct) AS correct, (SELECT count(*)::INTEGER FROM (SELECT local_day FROM events UNION SELECT local_day FROM attempts) AS active_dates) AS active_days, (SELECT count(*)::INTEGER FROM events WHERE kind='game') AS games, (SELECT count(*)::INTEGER FROM events WHERE kind='study_set') AS study_sets, (SELECT count(DISTINCT (domain,item_id))::INTEGER FROM observations) AS items".into(),
+            Self::Activity { .. } => r#"
+SELECT
+    CAST(d.local_day AS VARCHAR) AS day,
+    (SELECT count(*)::INTEGER FROM events e WHERE e.local_day = d.local_day) AS events,
+    (SELECT count(*)::INTEGER FROM events e WHERE e.local_day = d.local_day AND kind = 'practice') AS sessions,
+    (SELECT count(*)::INTEGER FROM events e WHERE e.local_day = d.local_day AND kind = 'game') AS games,
+    (SELECT count(*)::INTEGER FROM attempts a WHERE a.local_day = d.local_day) AS attempts,
+    (SELECT count(*)::INTEGER FROM attempts a WHERE a.local_day = d.local_day AND assessed) AS assessed,
+    (SELECT count(*)::INTEGER FROM attempts a WHERE a.local_day = d.local_day AND correct) AS correct
+FROM (
+    SELECT local_day FROM events
+    UNION
+    SELECT local_day FROM attempts
+) AS d
+ORDER BY d.local_day
+"#.into(),
             Self::Exercises { .. } => "SELECT exercise_id AS name, count(*)::INTEGER AS attempts, count(*) FILTER (WHERE assessed)::INTEGER AS assessed, count(*) FILTER (WHERE correct)::INTEGER AS correct FROM attempts GROUP BY exercise_id ORDER BY attempts DESC, name".into(),
             Self::Skills { .. } => "SELECT capability AS name, count(*)::INTEGER AS observations, count(*) FILTER (WHERE correct)::INTEGER AS correct, count(DISTINCT (domain,item_id))::INTEGER AS items FROM observations GROUP BY capability ORDER BY observations DESC, name".into(),
             Self::Items { domain, offset, .. } => {
@@ -108,6 +217,9 @@ impl LearningQuery {
                 format!("SELECT observation_id, attempt_id, event_id, occurred_at_ms::DOUBLE AS occurred_at_ms, CAST(local_day AS VARCHAR) AS local_day, details_json FROM observations WHERE domain=? AND item_id=? AND (occurred_at_ms < ? OR (occurred_at_ms=? AND observation_id < ?)) ORDER BY occurred_at_ms DESC, observation_id DESC LIMIT {PAGE_SIZE}")
             }
         };
-        Ok(QueryPlan { sql: format!("{scope}{query}"), parameters })
+        Ok(QueryPlan {
+            sql: format!("{scope}{query}"),
+            parameters,
+        })
     }
 }

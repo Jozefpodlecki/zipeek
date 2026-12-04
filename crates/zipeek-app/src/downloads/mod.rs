@@ -17,8 +17,10 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 
 use catalog::{ModelPack, ModelSlot};
-use zipeek_ai_server::local_model::{ModelOrigin, ModelResolutionError, ModelResolver, ResolvedModel};
 use error::{DownloadError, Result};
+use zipeek_ai_server::local_model::{
+    ModelOrigin, ModelResolutionError, ModelResolver, ResolvedModel,
+};
 
 #[derive(Clone, Copy, Default, Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -178,12 +180,22 @@ impl NativeDownloads {
         })
     }
 
-    fn resolve_ai(&self, selection: Option<&Selection>) -> std::result::Result<ResolvedModel, DownloadError> {
+    fn resolve_ai(
+        &self,
+        selection: Option<&Selection>,
+    ) -> std::result::Result<ResolvedModel, DownloadError> {
         let explicit = match selection {
             Some(Selection::Managed { id }) => {
                 let pack = self.pack(id)?;
-                if pack.slot != ModelSlot::Ai { return Err(DownloadError::Invalid("Model selection service mismatch".into())); }
-                Some((self.installed(&pack).join(&pack.entry), ModelOrigin::Managed))
+                if pack.slot != ModelSlot::Ai {
+                    return Err(DownloadError::Invalid(
+                        "Model selection service mismatch".into(),
+                    ));
+                }
+                Some((
+                    self.installed(&pack).join(&pack.entry),
+                    ModelOrigin::Managed,
+                ))
             }
             Some(Selection::External { path }) => Some((path.clone(), ModelOrigin::External)),
             None => None,
@@ -192,12 +204,22 @@ impl NativeDownloads {
     }
 
     fn ai_overview(&self, selection: Option<&Selection>) -> AiModelResolution {
-        if selection.is_none() && matches!(ModelResolver::resolve(None), Err(ModelResolutionError::Missing)) {
+        if selection.is_none()
+            && matches!(
+                ModelResolver::resolve(None),
+                Err(ModelResolutionError::Missing)
+            )
+        {
             return AiModelResolution::Missing;
         }
         match self.resolve_ai(selection) {
-            Ok(model) => AiModelResolution::Detected { path: model.path.into_path(), origin: model.origin },
-            Err(error) => AiModelResolution::Invalid { message: error.to_string() },
+            Ok(model) => AiModelResolution::Detected {
+                path: model.path.into_path(),
+                origin: model.origin,
+            },
+            Err(error) => AiModelResolution::Invalid {
+                message: error.to_string(),
+            },
         }
     }
 
@@ -441,7 +463,10 @@ impl NativeDownloads {
         if service == "ai" {
             let selections = self.read_selections()?;
             let resolved = self.resolve_ai(selections.get(&ModelSlot::Ai))?;
-            result.insert(ModelSlot::Ai.variable().to_owned(), resolved.path.into_path());
+            result.insert(
+                ModelSlot::Ai.variable().to_owned(),
+                resolved.path.into_path(),
+            );
         }
         Ok(result)
     }
@@ -515,7 +540,9 @@ fn validate_external(slot: ModelSlot, path: &Path) -> Result<()> {
             }
         }
         ModelSlot::Ai => {
-            if storage::regular(path)?.is_none() { return Err(DownloadError::Invalid("Select a GGUF model file".into())); }
+            if storage::regular(path)?.is_none() {
+                return Err(DownloadError::Invalid("Select a GGUF model file".into()));
+            }
             zipeek_ai_server::local_model::ModelPath::new(path.to_owned())
                 .map_err(|error| DownloadError::Invalid(error.to_string()))?;
         }
@@ -621,11 +648,23 @@ pub async fn reveal_ai_model(downloads: State<'_, NativeDownloads>) -> Result<()
         let path = model.path.as_path();
         use std::process::Command;
         #[cfg(target_os = "windows")]
-        let result = Command::new("explorer.exe").arg("/select,").arg(path).spawn();
+        let result = Command::new("explorer.exe")
+            .arg("/select,")
+            .arg(path)
+            .spawn();
         #[cfg(target_os = "macos")]
         let result = Command::new("open").arg("-R").arg(path).spawn();
         #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-        let result = Command::new("xdg-open").arg(path.parent().ok_or_else(|| DownloadError::Invalid("Model directory unavailable".into()))?).spawn();
-        result.map(|_| ()).map_err(|error| DownloadError::Io(error.to_string()))
-    }).await.map_err(|error| DownloadError::Io(error.to_string()))?
+        let result = Command::new("xdg-open")
+            .arg(
+                path.parent()
+                    .ok_or_else(|| DownloadError::Invalid("Model directory unavailable".into()))?,
+            )
+            .spawn();
+        result
+            .map(|_| ())
+            .map_err(|error| DownloadError::Io(error.to_string()))
+    })
+    .await
+    .map_err(|error| DownloadError::Io(error.to_string()))?
 }

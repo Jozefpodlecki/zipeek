@@ -91,7 +91,10 @@ pub enum TaskAction {
         stage: &'static str,
         detail: String,
     },
-    Generated { scenario: Rc<Scenario>, report: Rc<ScenarioReport> },
+    Generated {
+        scenario: Rc<Scenario>,
+        report: Rc<ScenarioReport>,
+    },
     Storage(StoragePhase),
     Recorded(RecordingAudit),
     Stop,
@@ -188,4 +191,3 @@ impl Reducible for SimulatorTaskState {
         Rc::new(next)
     }
 }
-

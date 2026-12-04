@@ -13,12 +13,19 @@ const LOCAL_URL: &str = "http://127.0.0.1:1430/v1/";
 pub struct ExternalAiEndpoint(String);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EndpointError { InvalidUrl, InvalidAddress, InvalidPort, ManagedEndpoint }
+pub enum EndpointError {
+    InvalidUrl,
+    InvalidAddress,
+    InvalidPort,
+    ManagedEndpoint,
+}
 
 impl std::fmt::Display for EndpointError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
-            Self::InvalidUrl => "Use an HTTP endpoint ending in /v1/ without credentials, query or fragment.",
+            Self::InvalidUrl => {
+                "Use an HTTP endpoint ending in /v1/ without credentials, query or fragment."
+            }
             Self::InvalidAddress => "Use a loopback or private IPv4 address.",
             Self::InvalidPort => "Use a nonzero port. Private LAN connections use port 1234.",
             Self::ManagedEndpoint => "Port 1430 is reserved for Zipeek Local AI.",
@@ -29,18 +36,32 @@ impl std::error::Error for EndpointError {}
 
 impl ExternalAiEndpoint {
     pub fn parse(value: &str) -> Result<Self, EndpointError> {
-        let value = value.trim().strip_prefix("http://").ok_or(EndpointError::InvalidUrl)?;
+        let value = value
+            .trim()
+            .strip_prefix("http://")
+            .ok_or(EndpointError::InvalidUrl)?;
         let (authority, path) = value.split_once('/').ok_or(EndpointError::InvalidUrl)?;
-        if !matches!(path, "v1" | "v1/") { return Err(EndpointError::InvalidUrl); }
-        let address: std::net::SocketAddrV4 = authority.parse().map_err(|_| EndpointError::InvalidAddress)?;
-        if !(address.ip().is_private() || address.ip().is_loopback()) { return Err(EndpointError::InvalidAddress); }
-        if address.port() == 0 || (!address.ip().is_loopback() && address.port() != 1234) { return Err(EndpointError::InvalidPort); }
-        if address.ip().is_loopback() && address.port() == 1430 { return Err(EndpointError::ManagedEndpoint); }
+        if !matches!(path, "v1" | "v1/") {
+            return Err(EndpointError::InvalidUrl);
+        }
+        let address: std::net::SocketAddrV4 = authority
+            .parse()
+            .map_err(|_| EndpointError::InvalidAddress)?;
+        if !(address.ip().is_private() || address.ip().is_loopback()) {
+            return Err(EndpointError::InvalidAddress);
+        }
+        if address.port() == 0 || (!address.ip().is_loopback() && address.port() != 1234) {
+            return Err(EndpointError::InvalidPort);
+        }
+        if address.ip().is_loopback() && address.port() == 1430 {
+            return Err(EndpointError::ManagedEndpoint);
+        }
         Ok(Self(format!("http://{address}/v1/")))
     }
-    pub fn as_str(&self) -> &str { &self.0 }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
-
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct AiConfigurationStore {
@@ -49,7 +70,10 @@ pub struct AiConfigurationStore {
 }
 
 #[derive(Clone, PartialEq, Eq)]
-struct SessionKey { endpoint: String, secret: String }
+struct SessionKey {
+    endpoint: String,
+    secret: String,
+}
 
 impl std::fmt::Debug for SessionKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -107,24 +131,46 @@ impl AiConfigurationStore {
             })
             .unwrap_or_else(|_| (DEFAULT_URL.to_owned(), String::new()));
         let key_present = !self.key_for_endpoint(&url).is_empty();
-        AiConfiguration { url, model, key_present }
+        AiConfiguration {
+            url,
+            model,
+            key_present,
+        }
     }
 
     pub fn external_configuration(&self) -> AiConfiguration {
         let current = self.configuration();
-        if current.url != LOCAL_URL { return current; }
-        let (url, model) = self.settings().map(|(_, document)| {
-            let url = setting(&document, "ai_external_url");
-            let model = setting(&document, "ai_external_model");
-            (if url.is_empty() { DEFAULT_URL.to_owned() } else { url }, model)
-        }).unwrap_or_else(|_| (DEFAULT_URL.to_owned(), String::new()));
-        AiConfiguration { url, model, key_present: false }
+        if current.url != LOCAL_URL {
+            return current;
+        }
+        let (url, model) = self
+            .settings()
+            .map(|(_, document)| {
+                let url = setting(&document, "ai_external_url");
+                let model = setting(&document, "ai_external_model");
+                (
+                    if url.is_empty() {
+                        DEFAULT_URL.to_owned()
+                    } else {
+                        url
+                    },
+                    model,
+                )
+            })
+            .unwrap_or_else(|_| (DEFAULT_URL.to_owned(), String::new()));
+        AiConfiguration {
+            url,
+            model,
+            key_present: false,
+        }
     }
 
     pub fn save_external_endpoint(&self, endpoint: &ExternalAiEndpoint) -> Result<(), String> {
         let current = self.configuration();
         let previous = self.external_configuration();
-        if previous.url == endpoint.as_str() { return Ok(()); }
+        if previous.url == endpoint.as_str() {
+            return Ok(());
+        }
         let (storage, document) = self.settings()?;
         Self::set_field(&document, "ai_external_url", endpoint.as_str())?;
         Self::set_field(&document, "ai_external_model", "")?;
@@ -138,15 +184,23 @@ impl AiConfigurationStore {
     }
 
     fn set_field(document: &JsValue, field: &str, value: &str) -> Result<(), String> {
-        Reflect::set(document, &JsValue::from_str(field), &JsValue::from_str(value))
-            .map_err(|_| "Settings could not be saved".to_owned())?;
+        Reflect::set(
+            document,
+            &JsValue::from_str(field),
+            &JsValue::from_str(value),
+        )
+        .map_err(|_| "Settings could not be saved".to_owned())?;
         Ok(())
     }
 
     fn persist(storage: &Storage, document: &JsValue) -> Result<(), String> {
-        let json = JSON::stringify(document).map_err(|_| "Settings could not be saved".to_owned())?
-            .as_string().ok_or_else(|| "Settings could not be saved".to_owned())?;
-        storage.set_item(SETTINGS_KEY, &json).map_err(|_| "Settings could not be saved".to_owned())
+        let json = JSON::stringify(document)
+            .map_err(|_| "Settings could not be saved".to_owned())?
+            .as_string()
+            .ok_or_else(|| "Settings could not be saved".to_owned())?;
+        storage
+            .set_item(SETTINGS_KEY, &json)
+            .map_err(|_| "Settings could not be saved".to_owned())
     }
 
     pub fn save_configuration(&self, url: &str, model: &str, key: &str) -> Result<(), String> {
@@ -173,9 +227,14 @@ impl AiConfigurationStore {
             Self::set_field(&document, "ai_external_model", model)?;
         }
         Self::persist(&storage, &document)?;
-        if url == LOCAL_URL || previous.url != url { self.clear_key(); }
+        if url == LOCAL_URL || previous.url != url {
+            self.clear_key();
+        }
         if url != LOCAL_URL && !key.trim().is_empty() {
-            *self.api_key.borrow_mut() = Some(SessionKey { endpoint: url, secret: key.trim().to_owned() });
+            *self.api_key.borrow_mut() = Some(SessionKey {
+                endpoint: url,
+                secret: key.trim().to_owned(),
+            });
         }
         Ok(())
     }
@@ -185,9 +244,12 @@ impl AiConfigurationStore {
     }
 
     pub fn key_for_endpoint(&self, endpoint: &str) -> String {
-        self.api_key.borrow().as_ref()
+        self.api_key
+            .borrow()
+            .as_ref()
             .filter(|key| key.endpoint.trim_end_matches('/') == endpoint.trim_end_matches('/'))
-            .map(|key| key.secret.clone()).unwrap_or_default()
+            .map(|key| key.secret.clone())
+            .unwrap_or_default()
     }
 
     pub fn clear_key(&self) {
@@ -201,9 +263,20 @@ mod endpoint_tests {
 
     #[test]
     fn external_endpoint_respects_ownership_and_transport_limits() {
-        assert_eq!(ExternalAiEndpoint::parse("http://127.0.0.1:1235/v1").unwrap().as_str(), "http://127.0.0.1:1235/v1/");
+        assert_eq!(
+            ExternalAiEndpoint::parse("http://127.0.0.1:1235/v1")
+                .unwrap()
+                .as_str(),
+            "http://127.0.0.1:1235/v1/"
+        );
         assert!(ExternalAiEndpoint::parse("http://192.168.1.1:1234/v1/").is_ok());
-        for value in ["http://127.0.0.1:1430/v1/", "http://127.0.0.1:0/v1/", "http://8.8.8.8:1234/v1/", "http://192.168.1.1:8888/v1/", "http://127.0.0.1:1234/v1/?key=x"] {
+        for value in [
+            "http://127.0.0.1:1430/v1/",
+            "http://127.0.0.1:0/v1/",
+            "http://8.8.8.8:1234/v1/",
+            "http://192.168.1.1:8888/v1/",
+            "http://127.0.0.1:1234/v1/?key=x",
+        ] {
             assert!(ExternalAiEndpoint::parse(value).is_err(), "{value}");
         }
     }

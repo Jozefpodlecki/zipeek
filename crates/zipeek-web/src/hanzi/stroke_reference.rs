@@ -2,8 +2,8 @@ use wasm_bindgen_futures::spawn_local;
 
 use std::{cell::Cell, rc::Rc};
 
-use crate::platform::database::hooks::use_word_query_service;
-use crate::platform::database::queries::GlyphReference;
+use crate::hanzi::GlyphReference;
+use crate::hanzi::use_hanzi_repository;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
@@ -17,7 +17,7 @@ fn next_stroke(current: usize, total: usize) -> usize {
 
 #[function_component(HanziStrokeReference)]
 pub fn hanzi_stroke_reference(props: &HanziStrokeReferenceProps) -> Html {
-    let queries = use_word_query_service();
+    let queries = use_hanzi_repository();
     let reference = use_state(|| None::<Result<GlyphReference, String>>);
     let visible = use_state(|| 1usize);
     let character = props.character.clone();
@@ -166,4 +166,3 @@ pub fn hanzi_stroke_reference(props: &HanziStrokeReferenceProps) -> Html {
         </section>
     }
 }
-

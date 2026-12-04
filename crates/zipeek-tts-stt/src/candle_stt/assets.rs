@@ -50,14 +50,13 @@ impl QwenAsrAssets {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use std::env::temp_dir;
     use std::process::id;
-    use super::*;
 
     #[test]
     fn requires_published_qwen_asr_files() {
-        let directory =
-            temp_dir().join(format!("zipeek-qwen-asr-assets-{}", id()));
+        let directory = temp_dir().join(format!("zipeek-qwen-asr-assets-{}", id()));
         fs::create_dir_all(&directory).unwrap();
         let assets = QwenAsrAssets::from_checkpoint(&directory.join("model.safetensors"));
         assert!(assets.validate().is_err());

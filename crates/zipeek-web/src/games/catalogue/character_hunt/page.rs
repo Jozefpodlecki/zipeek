@@ -1,9 +1,10 @@
+use crate::practice::use_practice_repository;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::app::use_query_params;
 use std::{cell::Cell, rc::Rc};
 
-use crate::platform::database::hooks::use_word_query_service;
+use crate::dictionary::use_word_query_service;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::character_hunt::Candidate;
@@ -13,6 +14,7 @@ use super::{config::HuntConfig, session::HuntSession, vocabulary};
 #[function_component(CharacterHuntPage)]
 pub fn character_hunt_page() -> Html {
     let word_queries = use_word_query_service();
+    let practice = use_practice_repository();
     let params = use_query_params();
     let in_playlist = params.contains_key("playlist");
     let config = HuntConfig::from_query(&params);
@@ -20,6 +22,7 @@ pub fn character_hunt_page() -> Html {
 
     {
         let word_queries = word_queries.clone();
+        let practice = practice.clone();
         let pool = pool.clone();
         let vocabulary = config.vocabulary.clone();
         use_effect_with(vocabulary, move |vocabulary| {
@@ -28,7 +31,8 @@ pub fn character_hunt_page() -> Html {
             let vocabulary = vocabulary.clone();
             pool.set(None);
             spawn_local(async move {
-                let result = vocabulary::load_candidates(&word_queries, &vocabulary).await;
+                let result =
+                    vocabulary::load_candidates(&word_queries, &practice, &vocabulary).await;
                 if pending.get() {
                     pool.set(Some(result));
                 }

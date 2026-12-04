@@ -2,7 +2,9 @@ use std::collections::BTreeSet;
 
 use zipeek_core::Word;
 
-use crate::platform::database::queries::{DbError, DictionaryMeaning, WordQueryService};
+use super::WordQueryService;
+use crate::dictionary::DictionaryMeaning;
+use crate::platform::database::queries::DbError;
 
 use super::BrowseRelation;
 

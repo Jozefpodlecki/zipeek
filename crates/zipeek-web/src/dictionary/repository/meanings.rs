@@ -3,7 +3,11 @@ use serde_json::json;
 use std::collections::BTreeMap;
 use zipeek_core::WordId;
 
-use super::{Database, DbError, lexical_query::SENSE_TEXT};
+use zipeek_db::dictionary::SENSE_TEXT;
+
+use crate::platform::database::queries::DbError;
+
+use super::DictionaryRepository;
 
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
 pub struct DictionaryMeaning {
@@ -89,14 +93,14 @@ pub fn assemble_meanings(
     senses.into_values().collect()
 }
 
-impl Database {
+impl DictionaryRepository<'_> {
     pub async fn word_meanings(&self, word_id: WordId) -> Result<Vec<DictionaryMeaning>, DbError> {
         let params = vec![json!(word_id.as_i32())];
-        let rows: Vec<MeaningRow> = self.query(
+        let rows: Vec<MeaningRow> = self.0.query(
             &format!("SELECT sense_order, definition FROM ({SENSE_TEXT}) d WHERE entry_id = ? AND definition IS NOT NULL ORDER BY sense_order"),
             params.clone(),
         ).await?;
-        let metadata: Vec<MetadataRow> = self.query(
+        let metadata: Vec<MetadataRow> = self.0.query(
             r#"SELECT s.sense_order, 'category' AS kind, c.slug AS code, c.label AS label
 FROM lexical_senses s JOIN lexical_sense_categories sc ON sc.sense_id = s.id JOIN categories c ON c.id = sc.category_id WHERE s.entry_id = ?
 UNION ALL
@@ -117,4 +121,3 @@ ORDER BY sense_order, kind, code"#,
         ))
     }
 }
-

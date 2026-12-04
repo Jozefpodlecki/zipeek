@@ -132,10 +132,7 @@ fn worker_url(document: &Document) -> Result<String, JsValue> {
     Ok(url.href())
 }
 
-pub async fn inspect_worker(
-    window: &Window,
-    document: &Document,
-) -> Result<String, JsValue> {
+pub async fn inspect_worker(window: &Window, document: &Document) -> Result<String, JsValue> {
     let options = WorkerOptions::new();
     options.set_type(WorkerType::Module);
     let mut inspection = WorkerInspection {

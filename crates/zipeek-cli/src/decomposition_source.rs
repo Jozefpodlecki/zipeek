@@ -1,6 +1,12 @@
-use std::{error::Error, fs, io, path::Path};
-use zipeek_db_gen::{decompositions::{self, DecompositionSourceIndex, CorpusSummary, REPOSITORY, SOURCE_NAME, DATA_FILE, LICENSE_FILE, README_FILE}, inputs::{SourceFile, verify_source_index}};
 use crate::git_provider::{GitProvider, PinnedGitSource};
+use std::{error::Error, fs, io, path::Path};
+use zipeek_db_gen::{
+    decompositions::{
+        self, CorpusSummary, DATA_FILE, DecompositionSourceIndex, LICENSE_FILE, README_FILE,
+        REPOSITORY, SOURCE_NAME,
+    },
+    inputs::{SourceFile, verify_source_index},
+};
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
@@ -11,9 +17,14 @@ fn invalid(message: impl Into<String>) -> io::Error {
 fn acquire(root: &Path, revision: &str) -> Result<[Vec<u8>; 3]> {
     let source = root.join("external/cjk-decomp");
     if !source.exists() {
-        GitProvider::checkout(&PinnedGitSource {
-            repository: REPOSITORY, revision, sparse_paths: &["/cjk-decomp.txt", "/LICENSE", "/README.md"],
-        }, &source)?;
+        GitProvider::checkout(
+            &PinnedGitSource {
+                repository: REPOSITORY,
+                revision,
+                sparse_paths: &["/cjk-decomp.txt", "/LICENSE", "/README.md"],
+            },
+            &source,
+        )?;
     }
     Ok([
         GitProvider::read_blob(&source, revision, "cjk-decomp.txt")?,
@@ -30,14 +41,18 @@ pub(crate) fn prepare(root: &Path, requested_revision: Option<&str>) -> Result<C
         let index: DecompositionSourceIndex = serde_json::from_slice(file.bytes())?;
         index.validate()?;
         if requested_revision.is_some_and(|revision| revision != index.revision) {
-            return Err(invalid("Requested revision differs from the pinned decomposition source").into());
+            return Err(
+                invalid("Requested revision differs from the pinned decomposition source").into(),
+            );
         }
         let entries = [&index.files[0], &index.license, &index.readme];
         let mut missing = false;
         for entry in entries {
             match fs::read(output.join(&entry.path)) {
                 Ok(bytes) if entry.matches(&bytes) => (),
-                Ok(_) => return Err(invalid(format!("Pinned checksum mismatch: {}", entry.path)).into()),
+                Ok(_) => {
+                    return Err(invalid(format!("Pinned checksum mismatch: {}", entry.path)).into());
+                }
                 Err(error) if error.kind() == io::ErrorKind::NotFound => missing = true,
                 Err(error) => return Err(error.into()),
             }
@@ -45,16 +60,29 @@ pub(crate) fn prepare(root: &Path, requested_revision: Option<&str>) -> Result<C
         if missing {
             let blobs = acquire(root, &index.revision)?;
             for (entry, bytes) in entries.into_iter().zip(&blobs) {
-                if !entry.matches(bytes) { return Err(invalid(format!("Upstream checksum mismatch: {}", entry.path)).into()); }
+                if !entry.matches(bytes) {
+                    return Err(
+                        invalid(format!("Upstream checksum mismatch: {}", entry.path)).into(),
+                    );
+                }
             }
             for (entry, bytes) in entries.into_iter().zip(&blobs) {
                 let path = output.join(&entry.path);
-                if !path.exists() { fs::write(path, bytes)?; }
+                if !path.exists() {
+                    fs::write(path, bytes)?;
+                }
             }
         }
-        return Ok(decompositions::validate_corpus(&fs::read(output.join(DATA_FILE))?)?);
+        return Ok(decompositions::validate_corpus(&fs::read(
+            output.join(DATA_FILE),
+        )?)?);
     }
-    if output.exists() { return Err(invalid("Unpinned decomposition directory exists; move it aside before initial acquisition").into()); }
+    if output.exists() {
+        return Err(invalid(
+            "Unpinned decomposition directory exists; move it aside before initial acquisition",
+        )
+        .into());
+    }
     let revision = match requested_revision {
         Some(revision) => revision.to_owned(),
         None => GitProvider::resolve_branch(REPOSITORY, "refs/heads/master")?,
@@ -65,7 +93,8 @@ pub(crate) fn prepare(root: &Path, requested_revision: Option<&str>) -> Result<C
     let bytes = serde_json::to_vec_pretty(&index)?;
     let index_file = SourceFile::from_bytes("source.json", &bytes);
     let original = fs::read_to_string(&manifest)?;
-    let updated = format!(r#"{original}
+    let updated = format!(
+        r#"{original}
 [[inputs]]
 name = "{SOURCE_NAME}"
 path = "{SOURCE_NAME}/source.json"
@@ -85,7 +114,14 @@ sha256 = "{license_hash}"
 [[notices]]
 path = "{SOURCE_NAME}/{README_FILE}"
 sha256 = "{readme_hash}"
-"#, revision=index.revision, url=index.provenance_url(), size=index_file.size_bytes, hash=index_file.sha256, license_hash=index.license.sha256, readme_hash=index.readme.sha256);
+"#,
+        revision = index.revision,
+        url = index.provenance_url(),
+        size = index_file.size_bytes,
+        hash = index_file.sha256,
+        license_hash = index.license.sha256,
+        readme_hash = index.readme.sha256
+    );
     let stage = data.join(format!(".cjk-decomposition-{}", std::process::id()));
     fs::create_dir(&stage)?;
     let result = (|| -> Result<()> {
@@ -93,7 +129,9 @@ sha256 = "{readme_hash}"
         fs::write(stage.join(LICENSE_FILE), license)?;
         fs::write(stage.join(README_FILE), readme)?;
         fs::write(stage.join("source.json"), bytes)?;
-        if fs::read_to_string(&manifest)? != original { return Err(invalid("Input manifest changed during acquisition").into()); }
+        if fs::read_to_string(&manifest)? != original {
+            return Err(invalid("Input manifest changed during acquisition").into());
+        }
         let manifest_stage = stage.join("MANIFEST.toml");
         fs::write(&manifest_stage, updated)?;
         fs::rename(&stage, &output)?;
@@ -103,7 +141,9 @@ sha256 = "{readme_hash}"
         }
         Ok(())
     })();
-    if stage.exists() { let _ = fs::remove_dir_all(stage); }
+    if stage.exists() {
+        let _ = fs::remove_dir_all(stage);
+    }
     result?;
     println!("Pinned CJK Decomposition at {}", index.revision);
     Ok(summary)

@@ -25,7 +25,11 @@ impl WritingViewState {
             Some(Err(_)) => (false, "error", 0, 0),
             Some(Ok(study)) => (
                 study.session.is_complete(),
-                if study.session.is_complete() { "complete" } else { "ready" },
+                if study.session.is_complete() {
+                    "complete"
+                } else {
+                    "ready"
+                },
                 study.session.completed(),
                 study.session.assisted_strokes(),
             ),
@@ -55,4 +59,3 @@ impl WritingViewState {
         }
     }
 }
-

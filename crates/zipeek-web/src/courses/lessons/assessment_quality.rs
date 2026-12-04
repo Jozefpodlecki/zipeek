@@ -44,4 +44,3 @@ pub fn validate_item_quality(item: &AssessmentItem) -> Result<(), &'static str> 
     }
     Ok(())
 }
-

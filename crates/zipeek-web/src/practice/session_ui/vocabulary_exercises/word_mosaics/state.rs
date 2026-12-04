@@ -58,4 +58,3 @@ impl Reducible for MosaicState {
         }
     }
 }
-

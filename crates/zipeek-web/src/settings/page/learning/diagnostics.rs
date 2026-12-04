@@ -6,8 +6,8 @@ use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_ui::status::{StatusKind, StatusNotice};
 use zipeek_browser::pedagogy_worker::inspect_worker;
+use zipeek_ui::status::{StatusKind, StatusNotice};
 
 #[derive(Clone, PartialEq)]
 enum WorkerCheck {
@@ -65,11 +65,8 @@ pub fn learning_diagnostics() -> Html {
             *pending.borrow_mut() = Some(abort);
             let pending = pending.clone();
             spawn_local(async move {
-                let outcome = Abortable::new(
-                    inspect_worker(&window, &document),
-                    registration,
-                )
-                .await;
+                let outcome =
+                    Abortable::new(inspect_worker(&window, &document), registration).await;
                 pending.borrow_mut().take();
                 let Ok(outcome) = outcome else { return };
                 *in_flight.borrow_mut() = false;

@@ -231,5 +231,3 @@ pub(super) fn exercise_review(props: &ExerciseReviewProps) -> Html {
         </ExerciseFeedback>
     }
 }
-
-

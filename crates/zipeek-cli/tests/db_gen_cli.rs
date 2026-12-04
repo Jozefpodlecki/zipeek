@@ -1,5 +1,5 @@
-use std::error::Error as StdError;
 use std::env::temp_dir;
+use std::error::Error as StdError;
 use std::process::id;
 
 use std::fs::{create_dir_all, remove_dir};
@@ -27,10 +27,7 @@ fn generator_cli_rejects_unrecognized_flags() -> Result<(), Box<dyn StdError>> {
 
 #[test]
 fn generator_cli_rejects_existing_output() -> Result<(), Box<dyn StdError>> {
-    let output = temp_dir().join(format!(
-        "zipeek-cli-existing-artifact-{}",
-        id()
-    ));
+    let output = temp_dir().join(format!("zipeek-cli-existing-artifact-{}", id()));
     create_dir_all(&output)?;
     let result = Command::new(env!("CARGO_BIN_EXE_zipeek-cli"))
         .arg("db-gen")

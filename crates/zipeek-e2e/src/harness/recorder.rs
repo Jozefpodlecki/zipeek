@@ -211,9 +211,7 @@ fn start_encoder(directory: &Path) -> HarnessResult<Child> {
     Ok(process)
 }
 
-fn spawn_encoder(
-    directory: &Path,
-) -> HarnessResult<(mpsc::Sender<Vec<u8>>, EncoderTask)> {
+fn spawn_encoder(directory: &Path) -> HarnessResult<(mpsc::Sender<Vec<u8>>, EncoderTask)> {
     let mut process = start_encoder(directory)?;
     let mut stdin = process
         .stdin
@@ -311,7 +309,9 @@ async fn validate_mp4(path: &Path) -> Value {
 
     let decode = match timeout(Duration::from_secs(10), decode).await {
         Ok(output) => output,
-        Err(_) => return json!({"status":"invalid","detail":"FFmpeg first-frame decode timed out after 10 seconds"}),
+        Err(_) => {
+            return json!({"status":"invalid","detail":"FFmpeg first-frame decode timed out after 10 seconds"});
+        }
     };
     match decode {
         Ok(output) if output.status.success() => {
@@ -459,7 +459,11 @@ impl VisualRecorder {
         browser: BrowserKind,
     ) -> HarnessResult<Option<Self>> {
         if !Self::enabled() {
-            if Self::strict() { return Err("Strict video recording cannot be disabled with ZIPEEK_E2E_VIDEO=0".into()); }
+            if Self::strict() {
+                return Err(
+                    "Strict video recording cannot be disabled with ZIPEEK_E2E_VIDEO=0".into(),
+                );
+            }
             return Ok(None);
         }
 
@@ -511,9 +515,16 @@ impl VisualRecorder {
             let cleanup = timeout(Duration::from_secs(30), &mut cleanup_worker).await;
             match cleanup {
                 Ok(Ok(Ok(()))) => {}
-                Ok(Ok(Err(cleanup_error))) => eprintln!("Recorder cleanup failed after {error}: {cleanup_error}"),
-                Ok(Err(cleanup_error)) => eprintln!("Recorder worker failed after {error}: {cleanup_error}"),
-                Err(_) => { cleanup_worker.abort(); eprintln!("Recorder cleanup timed out after {error}"); }
+                Ok(Ok(Err(cleanup_error))) => {
+                    eprintln!("Recorder cleanup failed after {error}: {cleanup_error}")
+                }
+                Ok(Err(cleanup_error)) => {
+                    eprintln!("Recorder worker failed after {error}: {cleanup_error}")
+                }
+                Err(_) => {
+                    cleanup_worker.abort();
+                    eprintln!("Recorder cleanup timed out after {error}");
+                }
             }
             return Err(error);
         }
@@ -538,7 +549,10 @@ impl VisualRecorder {
         if let Some(shutdown) = self.shutdown.take() {
             let _ = shutdown.send(());
         }
-        let worker = self.worker.as_mut().ok_or("Recorder worker already stopped")?;
+        let worker = self
+            .worker
+            .as_mut()
+            .ok_or("Recorder worker already stopped")?;
         let worker_result = match timeout(Duration::from_secs(45), worker).await {
             Ok(result) => result?,
             Err(_) => return Err("Recorder finalization timed out after 45 seconds".into()),
@@ -556,9 +570,9 @@ impl VisualRecorder {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use std::env::temp_dir;
     use std::process::id;
-    use super::*;
 
     #[test]
     fn frame_validation_rejects_empty_and_malformed_bytes() {

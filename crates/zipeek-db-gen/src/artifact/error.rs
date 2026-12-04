@@ -1,7 +1,7 @@
 use crate::GeneratorError;
 
 use std::io::Error as IoError;
-use zipeek_db::native::Error as NativeDbError;
+use zipeek_db::{dictionary::DictionarySchemaError, native::Error as NativeDbError};
 
 use crate::database::DbError;
 use crate::database::StatementError;
@@ -16,6 +16,8 @@ pub enum ArtifactError {
     Preparation(#[from] GeneratorError),
     #[error(transparent)]
     Database(#[from] DbError),
+    #[error(transparent)]
+    Schema(#[from] DictionarySchemaError),
     #[error("artifact {operation} failed at {path}: {source}")]
     Io {
         operation: &'static str,

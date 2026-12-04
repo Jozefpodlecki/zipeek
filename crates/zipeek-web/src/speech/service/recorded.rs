@@ -21,10 +21,17 @@ pub struct RecordedSpeechService {
 
 impl RecordedSpeechService {
     pub(super) fn new(window: &Window) -> Self {
-        Self { window: window.clone(), index: Default::default(), archive: Default::default(), player: RecordedAudioPlayer::default() }
+        Self {
+            window: window.clone(),
+            index: Default::default(),
+            archive: Default::default(),
+            player: RecordedAudioPlayer::default(),
+        }
     }
 
-    pub fn cancel(&self) { self.player.cancel(); }
+    pub fn cancel(&self) {
+        self.player.cancel();
+    }
 
     pub fn clear_failed_loads(&self) {
         clear_failed(&self.index);
@@ -32,20 +39,31 @@ impl RecordedSpeechService {
     }
 
     fn url(&self, path: &str) -> Result<String, String> {
-        let base = self.window.document().and_then(|document| document.base_uri().ok().flatten())
+        let base = self
+            .window
+            .document()
+            .and_then(|document| document.base_uri().ok().flatten())
             .ok_or("Missing document base URL")?;
-        Url::new_with_base(path, &base).map(|url| url.href()).map_err(|error| format!("Invalid audio asset URL: {error:?}"))
+        Url::new_with_base(path, &base)
+            .map(|url| url.href())
+            .map_err(|error| format!("Invalid audio asset URL: {error:?}"))
     }
 
     async fn load_index(&self) -> Result<Rc<AudioIndex>, String> {
         let url = self.url("audio-lookup.json")?;
         cached(&self.index, async move {
-            let response = Request::get(&url).send().await.map_err(|error| error.to_string())?;
-            if !response.ok() { return Err(format!("Audio index HTTP {}", response.status())); }
+            let response = Request::get(&url)
+                .send()
+                .await
+                .map_err(|error| error.to_string())?;
+            if !response.ok() {
+                return Err(format!("Audio index HTTP {}", response.status()));
+            }
             let index: AudioIndex = response.json().await.map_err(|error| error.to_string())?;
             index.validate()?;
             Ok(Rc::new(index))
-        }).await
+        })
+        .await
     }
 
     async fn load_archive(&self, index: &AudioIndex) -> Result<Rc<Blob>, String> {
@@ -53,45 +71,81 @@ impl RecordedSpeechService {
         let window = self.window.clone();
         let length = index.byte_length;
         cached(&self.archive, async move {
-            let response: Response = JsFuture::from(window.fetch_with_str(&url)).await
-                .map_err(|error| format!("Audio fetch: {error:?}"))?.dyn_into()
+            let response: Response = JsFuture::from(window.fetch_with_str(&url))
+                .await
+                .map_err(|error| format!("Audio fetch: {error:?}"))?
+                .dyn_into()
                 .map_err(|error| format!("Invalid audio response: {error:?}"))?;
-            if !response.ok() { return Err(format!("Audio archive HTTP {}", response.status())); }
-            let promise = response.blob().map_err(|error| format!("Audio response: {error:?}"))?;
-            let blob: Blob = JsFuture::from(promise).await.map_err(|error| format!("Audio download: {error:?}"))?
-                .dyn_into().map_err(|error| format!("Invalid audio blob: {error:?}"))?;
-            if blob.size() != length as f64 { return Err("Audio archive length does not match index".into()); }
+            if !response.ok() {
+                return Err(format!("Audio archive HTTP {}", response.status()));
+            }
+            let promise = response
+                .blob()
+                .map_err(|error| format!("Audio response: {error:?}"))?;
+            let blob: Blob = JsFuture::from(promise)
+                .await
+                .map_err(|error| format!("Audio download: {error:?}"))?
+                .dyn_into()
+                .map_err(|error| format!("Invalid audio blob: {error:?}"))?;
+            if blob.size() != length as f64 {
+                return Err("Audio archive length does not match index".into());
+            }
             Ok(Rc::new(blob))
-        }).await
+        })
+        .await
     }
 
-    pub async fn play(&self, text: &str, reading: Option<&str>, request_id: u64, state: &SpeechState) -> Result<bool, String> {
+    pub async fn play(
+        &self,
+        text: &str,
+        reading: Option<&str>,
+        request_id: u64,
+        state: &SpeechState,
+    ) -> Result<bool, String> {
         let index = self.load_index().await?;
-        if !state.is_current(request_id) { return Ok(false); }
-        let Some(clips) = index.clips(text, reading) else { return Ok(false); };
+        if !state.is_current(request_id) {
+            return Ok(false);
+        }
+        let Some(clips) = index.clips(text, reading) else {
+            return Ok(false);
+        };
         let archive = self.load_archive(&index).await?;
         for [start, length] in clips {
-            if !state.is_current(request_id) { return Ok(false); }
+            if !state.is_current(request_id) {
+                return Ok(false);
+            }
             let end = start.checked_add(length).ok_or("Audio clip overflow")?;
-            let clip = archive.slice_with_f64_and_f64_and_content_type(start as f64, end as f64, "audio/mpeg")
+            let clip = archive
+                .slice_with_f64_and_f64_and_content_type(start as f64, end as f64, "audio/mpeg")
                 .map_err(|error| format!("Cannot slice audio: {error:?}"))?;
-            self.player.play(&clip).await.map_err(|error| format!("Recorded audio playback: {error:?}"))?;
+            self.player
+                .play(&clip)
+                .await
+                .map_err(|error| format!("Recorded audio playback: {error:?}"))?;
         }
         Ok(true)
     }
 }
 
-async fn cached<T: 'static>(slot: &Cached<T>, load: impl Future<Output = Result<Rc<T>, String>> + 'static) -> Result<Rc<T>, String> {
+async fn cached<T: 'static>(
+    slot: &Cached<T>,
+    load: impl Future<Output = Result<Rc<T>, String>> + 'static,
+) -> Result<Rc<T>, String> {
     let future = {
         let mut slot = slot.borrow_mut();
-        slot.get_or_insert_with(|| load.boxed_local().shared()).clone()
+        slot.get_or_insert_with(|| load.boxed_local().shared())
+            .clone()
     };
     future.await
 }
 
 fn clear_failed<T>(slot: &Cached<T>) {
     let mut value = slot.borrow_mut();
-    if value.as_ref().and_then(|future| future.peek()).is_some_and(Result::is_err) {
+    if value
+        .as_ref()
+        .and_then(|future| future.peek())
+        .is_some_and(Result::is_err)
+    {
         value.take();
     }
 }

@@ -194,4 +194,3 @@ pub fn grade(module: usize, answers: &[Option<usize>; 2]) -> Option<usize> {
             .count(),
     )
 }
-

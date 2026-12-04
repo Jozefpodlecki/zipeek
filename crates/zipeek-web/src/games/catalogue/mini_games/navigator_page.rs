@@ -1,11 +1,11 @@
-﻿use crate::games::recording::use_game_recording;
+use crate::games::recording::use_game_recording;
 use crate::speech::use_speech_service;
-use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::{
     Direction, NAVIGATION_ROUTE, NavigatorAction, NavigatorState, navigator_rounds,
 };
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 
 use super::{
     navigator::NavigatorRound,
@@ -93,7 +93,17 @@ fn game_session(props: &GameSessionProps) -> Html {
         use_reducer(move || NavigatorController(NavigatorState::from_rounds(initial_rounds)));
     let audio_error = use_state(|| None::<String>);
     let cap_speech = use_speech_service();
-    let recording = use_game_recording(true,state.0.complete().then(||RecordedGameDetails::ListeningNavigator {direction_indices:state.0.rounds.clone(),mistakes:state.0.mistakes,final_position:state.0.position}));
+    let recording = use_game_recording(
+        true,
+        state
+            .0
+            .complete()
+            .then(|| RecordedGameDetails::ListeningNavigator {
+                direction_indices: state.0.rounds.clone(),
+                mistakes: state.0.mistakes,
+                final_position: state.0.position,
+            }),
+    );
     let on_move = {
         let state = state.clone();
         Callback::from(move |direction: Direction| state.dispatch(NavigatorAction::Move(direction)))
@@ -112,13 +122,9 @@ fn game_session(props: &GameSessionProps) -> Html {
         let current = state.0.current();
         Callback::from(move |_: MouseEvent| {
             if let Some(direction) = current {
-                audio_error.set(
-                    speech.speak_mandarin(direction.phrase())
-                        .err()
-                        .map(|_| {
-                            "Mandarin speech playback is unavailable in this browser.".to_owned()
-                        }),
-                );
+                audio_error.set(speech.speak_mandarin(direction.phrase()).err().map(|_| {
+                    "Mandarin speech playback is unavailable in this browser.".to_owned()
+                }));
             }
         })
     };
@@ -134,5 +140,3 @@ fn game_session(props: &GameSessionProps) -> Html {
         </GameShell>
     }
 }
-
-

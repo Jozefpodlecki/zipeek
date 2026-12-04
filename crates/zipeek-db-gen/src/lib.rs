@@ -5,15 +5,15 @@
 
 pub mod artifact;
 pub mod audio;
-mod git_objects;
 mod bulk;
 pub mod decompositions;
+mod git_objects;
 pub use zipeek_db::native as database;
-mod generator;
-pub mod lexical;
-mod grammar;
 mod courses;
+mod generator;
+mod grammar;
 pub mod inputs;
+pub mod lexical;
 mod policy;
 mod reference_data;
 pub mod schema;
@@ -21,7 +21,9 @@ pub mod search;
 pub mod strokes;
 pub mod unicode;
 
-pub use generator::{GenerationSummary, GeneratorError, PreparedGeneration, import_primary, prepare};
+pub use generator::{
+    GenerationSummary, GeneratorError, PreparedGeneration, import_primary, prepare,
+};
 
 pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};

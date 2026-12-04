@@ -22,7 +22,11 @@ impl PersonalStorage {
         sets: &[UserWordSet],
     ) -> Result<String, PersonalDataError> {
         let mut data = Map::new();
-        data.insert(Category::WordSets.name().to_owned(), serde_json::to_value(sets).map_err(|error| PersonalDataError::InvalidBackup(error.to_string()))?);
+        data.insert(
+            Category::WordSets.name().to_owned(),
+            serde_json::to_value(sets)
+                .map_err(|error| PersonalDataError::InvalidBackup(error.to_string()))?,
+        );
         for category in [Category::Exclusions] {
             let Some(raw) = self
                 .0
@@ -134,4 +138,3 @@ fn validate_export_size(encoded: String) -> Result<String, PersonalDataError> {
     }
     Ok(encoded)
 }
-

@@ -56,8 +56,7 @@ fn schema_has_exact_columns_types_nullability_and_only_two_explicit_indexes()
 }
 
 #[test]
-fn required_fields_and_primary_key_are_enforced()
--> Result<(), Box<dyn StdError>> {
+fn required_fields_and_primary_key_are_enforced() -> Result<(), Box<dyn StdError>> {
     let database = fixture()?;
     for query in [
         "INSERT INTO lexical_entries (id,simplified,traditional,pinyin,pinyin_numeric,kind,review_status,hanzi_count,character_count) VALUES (1,'另','另','lìng','ling4','word','reviewed',1,1)",
@@ -74,7 +73,10 @@ fn required_fields_and_primary_key_are_enforced()
         );
     }
     assert_eq!(
-        scalar(database.connection(), "SELECT count(*)::VARCHAR FROM lexical_entries")?,
+        scalar(
+            database.connection(),
+            "SELECT count(*)::VARCHAR FROM lexical_entries"
+        )?,
         "4"
     );
     Ok(())
@@ -125,8 +127,8 @@ fn source_text_independent_memberships_and_missing_metadata_survive_sql_storage(
 
 #[test]
 fn preparation_includes_the_empty_words_schema() -> Result<(), Box<dyn StdError>> {
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/inputs/MANIFEST.toml");
+    let manifest =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/inputs/MANIFEST.toml");
     let prepared = prepare(&manifest)?;
     assert_eq!(
         scalar(
@@ -139,14 +141,17 @@ fn preparation_includes_the_empty_words_schema() -> Result<(), Box<dyn StdError>
 }
 
 #[test]
-fn invalid_lexical_sense_and_character_position_are_rejected()
--> Result<(), Box<dyn StdError>> {
+fn invalid_lexical_sense_and_character_position_are_rejected() -> Result<(), Box<dyn StdError>> {
     let database = fixture()?;
     let connection = database.connection();
-    assert!(connection.execute(
-        "INSERT INTO lexical_senses (id,entry_id,sense_order) VALUES (1,999,1)",
-        Parameters::None,
-    ).is_err());
+    assert!(
+        connection
+            .execute(
+                "INSERT INTO lexical_senses (id,entry_id,sense_order) VALUES (1,999,1)",
+                Parameters::None,
+            )
+            .is_err()
+    );
     assert!(connection.execute(
         "INSERT INTO word_characters (word_id, character_position, character) VALUES (1, 0, '学')",
         Parameters::None,
@@ -155,8 +160,8 @@ fn invalid_lexical_sense_and_character_position_are_rejected()
 }
 
 #[test]
-fn distinct_polyphonic_character_readings_are_supported_by_schema()
--> Result<(), Box<dyn StdError>> {
+fn distinct_polyphonic_character_readings_are_supported_by_schema() -> Result<(), Box<dyn StdError>>
+{
     use zipeek_db::native::Parameters;
     use zipeek_db_gen::{database::GeneratorDatabase, schema::create_schema};
 
@@ -180,13 +185,22 @@ fn distinct_polyphonic_character_readings_are_supported_by_schema()
 fn sense_qualifiers_reject_orphans_and_duplicates() -> Result<(), Box<dyn StdError>> {
     let database = fixture()?;
     let connection = database.connection();
-    connection.execute("INSERT INTO lexical_senses (id,entry_id,sense_order) VALUES (1,1,1)", Parameters::None)?;
-    connection.execute("INSERT INTO lexical_sense_qualifiers VALUES (1,'literary')", Parameters::None)?;
+    connection.execute(
+        "INSERT INTO lexical_senses (id,entry_id,sense_order) VALUES (1,1,1)",
+        Parameters::None,
+    )?;
+    connection.execute(
+        "INSERT INTO lexical_sense_qualifiers VALUES (1,'literary')",
+        Parameters::None,
+    )?;
     for statement in [
         "INSERT INTO lexical_sense_qualifiers VALUES (999,'literary')",
         "INSERT INTO lexical_sense_qualifiers VALUES (1,'literary')",
     ] {
-        assert!(connection.execute(statement, Parameters::None).is_err(), "accepted: {statement}");
+        assert!(
+            connection.execute(statement, Parameters::None).is_err(),
+            "accepted: {statement}"
+        );
     }
     Ok(())
 }

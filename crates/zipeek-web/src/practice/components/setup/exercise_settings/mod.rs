@@ -1,15 +1,15 @@
-pub mod grammar_picker;
 mod additional;
-pub(super) mod widgets;
 mod answer;
+pub mod grammar_picker;
 mod hunt;
 mod image;
 mod listening;
 mod matching;
 mod narrative;
 mod transformation;
-mod type_exercise;
 mod translation;
+mod type_exercise;
+pub(super) mod widgets;
 mod writing;
 
 use yew::prelude::*;
@@ -17,13 +17,13 @@ use yew::prelude::*;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 use crate::practice::state::setup_flow::PracticeSetupFlow;
 
-use self::widgets::{ConfigPanel, PanelMarker, ConfigNumericInput, NumberFieldMarker};
+use self::widgets::{ConfigNumericInput, ConfigPanel, NumberFieldMarker, PanelMarker};
 
 use self::{
     answer::AnswerSettings, hunt::HuntSettings, image::ImageSettings, listening::ListeningSettings,
     matching::MatchingSettings, narrative::NarrativeSettingsPanel,
     transformation::TransformationSettings, translation::TranslationSettings,
-    writing::WritingSettings, type_exercise::TypeSettings,
+    type_exercise::TypeSettings, writing::WritingSettings,
 };
 
 #[derive(Properties, PartialEq)]
@@ -64,7 +64,6 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
                 let on_duration = on_action.reform(PracticeSetupAction::SetDebugLoadMs);
                 html! {
                     <ConfigPanel marker={PanelMarker::Debug}>
-                        
                         <p class="text-sm text-muted">{"Debug-only unscored exercise. Runs inside a normal Practice session and advances automatically."}</p>
                         <ConfigNumericInput label="Simulated loading duration (milliseconds)" min={500u32} max={60000u32} step={500u32}
                             value={value} marker={NumberFieldMarker::DebugDuration} on_change={on_duration} />

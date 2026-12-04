@@ -7,7 +7,7 @@ use std::{
 use async_zip::tokio::read::seek::ZipFileReader;
 use tokio::{
     fs::{self, File},
-    io::{copy, AsyncRead, AsyncReadExt, AsyncWriteExt, BufReader},
+    io::{AsyncRead, AsyncReadExt, AsyncWriteExt, BufReader, copy},
 };
 use tokio_util::compat::FuturesAsyncReadCompatExt;
 
@@ -129,9 +129,11 @@ impl ExtractionState {
     }
 
     async fn create_parent(&mut self, destination: &Path) -> ArchiveResult<()> {
-        let parent = destination.parent().ok_or_else(|| ArchiveError::InvalidDestination {
-            path: destination.to_owned(),
-        })?;
+        let parent = destination
+            .parent()
+            .ok_or_else(|| ArchiveError::InvalidDestination {
+                path: destination.to_owned(),
+            })?;
 
         if !self.created_directories.contains(parent) {
             fs::create_dir_all(parent).await?;
@@ -173,7 +175,9 @@ pub(super) async fn extract_with_limits(
         let name = entry
             .filename()
             .as_str()
-            .map_err(|error| ArchiveError::InvalidEntryName { details: error.to_string() })?;
+            .map_err(|error| ArchiveError::InvalidEntryName {
+                details: error.to_string(),
+            })?;
         let is_symlink = entry
             .unix_permissions()
             .is_some_and(|mode| mode & 0o170000 == 0o120000);
@@ -296,18 +300,22 @@ mod tests {
     #[test]
     fn skips_stroke_assets_without_skipping_other_files() {
         let mut state = ExtractionState::default();
-        assert!(state
-            .validate_file(
-                "crates/zipeek-web/static/hanzi-strokes/data.json",
-                4,
-                false,
-                LIMITS,
-            )
-            .unwrap()
-            .is_none());
-        assert!(state
-            .validate_file("crates/zipeek-web/static/keep.txt", 4, false, LIMITS)
-            .unwrap()
-            .is_some());
+        assert!(
+            state
+                .validate_file(
+                    "crates/zipeek-web/static/hanzi-strokes/data.json",
+                    4,
+                    false,
+                    LIMITS,
+                )
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            state
+                .validate_file("crates/zipeek-web/static/keep.txt", 4, false, LIMITS)
+                .unwrap()
+                .is_some()
+        );
     }
 }

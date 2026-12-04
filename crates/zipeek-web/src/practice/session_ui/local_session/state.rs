@@ -23,4 +23,3 @@ impl Reducible for SessionState {
         }
     }
 }
-

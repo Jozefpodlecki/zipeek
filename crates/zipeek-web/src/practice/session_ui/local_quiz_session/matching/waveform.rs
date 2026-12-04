@@ -29,4 +29,3 @@ pub fn matching_waveform(props: &MatchingWaveformProps) -> Html {
         </span>
     }
 }
-

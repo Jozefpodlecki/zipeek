@@ -1,11 +1,11 @@
-use crate::platform::browser::use_browser_document;
-use crate::platform::storage::use_local_storage;
-use super::progress::CourseProgressStore;
 use super::assessment::items_for_region;
 use super::assessment_session::AssessmentSession;
 use super::construction_assessment_view::ConstructionAssessment;
 use super::curriculum::authored_grammar_region;
+use super::progress::CourseProgressStore;
 use crate::app::Route;
+use crate::platform::browser::use_browser_document;
+use crate::platform::storage::use_local_storage;
 use yew::prelude::*;
 use yew_router::prelude::*;
 
@@ -16,8 +16,7 @@ pub struct GrammarAssessmentProps {
 
 #[function_component(GrammarAssessmentPage)]
 pub fn grammar_assessment_page(props: &GrammarAssessmentProps) -> Html {
-    let course_progress_store =
-        CourseProgressStore::new(use_local_storage());
+    let course_progress_store = CourseProgressStore::new(use_local_storage());
     let document = use_browser_document();
     let region = props
         .course

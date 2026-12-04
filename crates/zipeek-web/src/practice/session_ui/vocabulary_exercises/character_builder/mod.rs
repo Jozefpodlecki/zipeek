@@ -4,15 +4,16 @@ use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use yew::prelude::*;
 use zipeek_core::Word;
 
-use crate::speech::ListenButton;
 use crate::practice::options::AudioPreference;
 use crate::practice::options::CharacterBuilderOptions;
 use crate::practice::session_ui::feedback::ExercisePrimaryAction;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::FeedbackVerdict;
 use crate::practice::session_ui::surface::ExerciseSurface;
+use crate::speech::ListenButton;
 
 mod character_bank;
+mod character_bank_tile;
 mod character_slot;
 mod controller;
 mod drag;
@@ -20,7 +21,6 @@ mod reducer;
 mod selected_characters;
 mod state;
 mod timing;
-mod character_bank_tile;
 mod validation;
 
 use character_bank::CharacterBank;
@@ -53,7 +53,7 @@ pub fn character_builder(props: &CharacterBuilderProps) -> Html {
         on_check,
         on_drop_tile,
         on_drop_bank,
-        on_drag_over,
+        on_drag_over: _,
         on_continue,
         on_add_character,
         on_start_character_drag,

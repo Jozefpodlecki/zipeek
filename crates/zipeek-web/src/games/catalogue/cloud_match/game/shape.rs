@@ -68,4 +68,3 @@ pub fn view(variant: usize, gradient_id: &str) -> Html {
         </svg>
     }
 }
-

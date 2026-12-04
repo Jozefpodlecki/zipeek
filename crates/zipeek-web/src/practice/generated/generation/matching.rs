@@ -1,5 +1,7 @@
 use super::error::GenerationTrace;
-use zipeek_ai_protocol::{matching::parse_generated_matching, structured_schema::matching as matching_schema};
+use zipeek_ai_protocol::{
+    matching::parse_generated_matching, structured_schema::matching as matching_schema,
+};
 
 use crate::platform::ai::AiRuntime;
 

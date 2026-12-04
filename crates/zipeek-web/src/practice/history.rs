@@ -3,12 +3,10 @@ use crate::statistics::LearningHistoryRepository;
 
 use zipeek_services::database::DatabaseService;
 
-
 use web_sys::Storage;
 
 use crate::settings::PreferencesStore;
 
-use crate::practice::session_store::ExerciseOutcome;
 use crate::practice::session_store::PracticeSession;
 use crate::practice::session_store::PracticeSessionError;
 use crate::practice::session_store::PracticeSessionStore;
@@ -29,23 +27,51 @@ pub fn recording_preference(storage: &Storage) -> Result<RecordingPreference, St
 }
 
 pub fn encode_evidence(session: &PracticeSession) -> Result<String, PracticeSessionError> {
-    use zipeek_pedagogy::learning::{EventId,LearningAttempt,LearningEvent,LearningEventKind,RecordingSource,EVIDENCE_VERSION};
+    use zipeek_pedagogy::learning::{
+        EVIDENCE_VERSION, EventId, LearningAttempt, LearningEvent, LearningEventKind,
+        RecordingSource,
+    };
     session.validate()?;
-    if !session.is_completed() { return Err(PracticeSessionError::NotReady); }
-    let completed_at_ms = session.completed_at.ok_or(PracticeSessionError::InvalidResult)?.timestamp_millis();
-    let completed_at = LearningClock::capture(completed_at_ms).map_err(|error| PracticeSessionError::Storage(error.to_string()))?;
-    let attempts = session.steps.iter().map(|step| {
-        let timestamp = step.finished_at.ok_or(PracticeSessionError::InvalidResult)?.timestamp_millis();
-        Ok(LearningAttempt {
-            id: EventId(step.id.clone()), exercise_id: step.exercise_id.clone(),
-            occurred_at: LearningClock::capture(timestamp).map_err(|error| PracticeSessionError::Storage(error.to_string()))?,
-            outcome: step.outcome.clone().ok_or(PracticeSessionError::InvalidResult)?,
+    if !session.is_completed() {
+        return Err(PracticeSessionError::NotReady);
+    }
+    let completed_at_ms = session
+        .completed_at
+        .ok_or(PracticeSessionError::InvalidResult)?
+        .timestamp_millis();
+    let completed_at = LearningClock::capture(completed_at_ms)
+        .map_err(|error| PracticeSessionError::Storage(error.to_string()))?;
+    let attempts = session
+        .steps
+        .iter()
+        .map(|step| {
+            let timestamp = step
+                .finished_at
+                .ok_or(PracticeSessionError::InvalidResult)?
+                .timestamp_millis();
+            Ok(LearningAttempt {
+                id: EventId(step.id.clone()),
+                exercise_id: step.exercise_id.clone(),
+                occurred_at: LearningClock::capture(timestamp)
+                    .map_err(|error| PracticeSessionError::Storage(error.to_string()))?,
+                outcome: step
+                    .outcome
+                    .clone()
+                    .ok_or(PracticeSessionError::InvalidResult)?,
+            })
         })
-    }).collect::<Result<Vec<_>,PracticeSessionError>>()?;
+        .collect::<Result<Vec<_>, PracticeSessionError>>()?;
     LearningEvent {
-        version:EVIDENCE_VERSION,id:EventId(session.id.clone()),started_at_ms:Some(session.created_at.timestamp_millis()),
-        completed_at,source:RecordingSource::Learner,context:None,activity:LearningEventKind::Practice { attempts },
-    }.encode().map_err(|_| PracticeSessionError::InvalidResult)
+        version: EVIDENCE_VERSION,
+        id: EventId(session.id.clone()),
+        started_at_ms: Some(session.created_at.timestamp_millis()),
+        completed_at,
+        source: RecordingSource::Learner,
+        context: None,
+        activity: LearningEventKind::Practice { attempts },
+    }
+    .encode()
+    .map_err(|_| PracticeSessionError::InvalidResult)
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CompletionDisposition {
@@ -63,7 +89,8 @@ pub async fn finalize_completed(
         .map_err(|error| format!("Invalid completed session: {error:?}"))?;
     let preference = recording_preference(&storage)?;
     if preference == RecordingPreference::Enabled {
-        LearningHistoryRepository::new(database.clone()).commit(&session.id, &evidence)
+        LearningHistoryRepository::new(database.clone())
+            .commit(&session.id, &evidence)
             .await
             .map_err(|error| format!("Learning history was not committed: {error}"))?;
     }
@@ -78,6 +105,3 @@ pub async fn finalize_completed(
         CompletionDisposition::NotRecorded
     })
 }
-
-
-

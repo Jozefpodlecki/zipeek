@@ -14,9 +14,9 @@ use std::{cell::Cell, rc::Rc};
 use yew::prelude::*;
 
 use crate::platform::database::context::DatabaseStatus;
-use crate::platform::database::hooks::use_database_debug_service;
 use crate::platform::database::hooks::use_database_status;
-use crate::platform::database::queries::StorageStatistics;
+use crate::platform::diagnostics::StorageStatistics;
+use crate::platform::diagnostics::use_database_debug_service;
 
 #[derive(Clone, Default, PartialEq)]
 struct DictionaryMetadata {
@@ -173,4 +173,3 @@ fn extract_storage_version(tags: &str) -> Option<&str> {
         .count();
     (len > 1).then_some(&version[..len])
 }
-

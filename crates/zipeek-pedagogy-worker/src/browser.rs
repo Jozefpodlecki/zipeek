@@ -1,5 +1,5 @@
-use web_sys::console::error_1;
 use js_sys::global;
+use web_sys::console::error_1;
 
 use js_sys::Reflect;
 

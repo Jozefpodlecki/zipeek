@@ -1,8 +1,8 @@
-﻿use crate::games::recording::use_game_recording;
+use crate::games::recording::use_game_recording;
 use crate::platform::storage::use_local_storage;
 use crate::speech::use_speech_service;
-use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use chrono::Utc;
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 
 mod feedback;
 mod options;
@@ -218,7 +218,14 @@ pub fn time_weaver_page() -> Html {
     let audio_error = use_state(|| false);
     let game = use_state(|| random_session(15));
     let dragging = use_state(|| None::<DragSource>);
-    let recording = use_game_recording(*started,game.finished().then(||RecordedGameDetails::TimeWeaver {questions:game.total(),correct:game.score(),mode:"date-and-time".into()}));
+    let recording = use_game_recording(
+        *started,
+        game.finished().then(|| RecordedGameDetails::TimeWeaver {
+            questions: game.total(),
+            correct: game.score(),
+            mode: "date-and-time".into(),
+        }),
+    );
     let reset = {
         let game = game.clone();
         let started = started.clone();
@@ -428,7 +435,9 @@ pub fn time_weaver_page() -> Html {
             let mut next = (*game).clone();
             if next.select_tile(tile_index) {
                 game.set(next);
-                if audio { speak.emit(word.clone()); }
+                if audio {
+                    speak.emit(word.clone());
+                }
             }
         });
         let on_drag_start = {
@@ -522,73 +531,81 @@ pub fn time_weaver_page() -> Html {
         })
     };
     let on_drag_over = Callback::from(|event: DragEvent| event.prevent_default());
-    let chosen_tiles = chosen.iter().enumerate().map(|(position, &tile_index)| {
-        let game_for_click = game.clone();
-        let speak = speak.clone();
-        let audio = options.audio_on_click;
-        let word = tiles[tile_index].clone();
-        let on_click = Callback::from(move |_: MouseEvent| {
-            let mut next = (*game_for_click).clone();
-            if next.remove_tile(position) {
-                game_for_click.set(next);
-                if audio { speak.emit(word.clone()); }
-            }
-        });
-        let on_drag_start = {
-            let dragging = dragging.clone();
-            Callback::from(move |event: DragEvent| {
-                if review.is_some() {
+    let chosen_tiles = chosen
+        .iter()
+        .enumerate()
+        .map(|(position, &tile_index)| {
+            let game_for_click = game.clone();
+            let speak = speak.clone();
+            let audio = options.audio_on_click;
+            let word = tiles[tile_index].clone();
+            let on_click = Callback::from(move |_: MouseEvent| {
+                let mut next = (*game_for_click).clone();
+                if next.remove_tile(position) {
+                    game_for_click.set(next);
+                    if audio {
+                        speak.emit(word.clone());
+                    }
+                }
+            });
+            let on_drag_start = {
+                let dragging = dragging.clone();
+                Callback::from(move |event: DragEvent| {
+                    if review.is_some() {
+                        event.prevent_default();
+                        return;
+                    }
+                    if let Some(transfer) = event.data_transfer() {
+                        transfer.set_effect_allowed("move");
+                        let _ = transfer.set_data("text/plain", &tile_index.to_string());
+                    }
+                    dragging.set(Some(DragSource::Answer(position)));
+                })
+            };
+            let on_drag_end = {
+                let dragging = dragging.clone();
+                Callback::from(move |_: DragEvent| dragging.set(None))
+            };
+            let on_drop = {
+                let game = game.clone();
+                let dragging = dragging.clone();
+                Callback::from(move |event: DragEvent| {
                     event.prevent_default();
-                    return;
-                }
-                if let Some(transfer) = event.data_transfer() {
-                    transfer.set_effect_allowed("move");
-                    let _ = transfer.set_data("text/plain", &tile_index.to_string());
-                }
-                dragging.set(Some(DragSource::Answer(position)));
-            })
-        };
-        let on_drag_end = {
-            let dragging = dragging.clone();
-            Callback::from(move |_: DragEvent| dragging.set(None))
-        };
-        let on_drop = {
-            let game = game.clone();
-            let dragging = dragging.clone();
-            Callback::from(move |event: DragEvent| {
-                event.prevent_default();
-                event.stop_propagation();
-                let source = *dragging;
-                dragging.set(None);
-                let mut next = (*game).clone();
-                let changed = match source {
-                    Some(DragSource::Bank(tile)) => next.insert_tile(tile, position),
-                    Some(DragSource::Answer(from)) => next.move_tile(from, position),
-                    None => false,
-                };
-                if changed { game.set(next); }
-            })
-        };
-        let reading = pinyin::reading(&tiles[tile_index]);
-        let show_pinyin = options.show_pinyin;
-        let tile_font = options.tile_size.font_class();
-        html! {
-            <TimeWeaverAnswerTile
-                key={tile_index}
-                {tile_index}
-                text={tiles[tile_index].clone()}
-                {reading}
-                font_class={tile_font.to_owned()}
-                {show_pinyin}
-                reviewed={review.is_some()}
-                on_remove={on_click}
-                on_drag_start={on_drag_start}
-                on_drag_end={on_drag_end}
-                on_drag_over={on_drag_over.clone()}
-                on_drop={on_drop}
-            />
-        }
-    }).collect::<Html>();
+                    event.stop_propagation();
+                    let source = *dragging;
+                    dragging.set(None);
+                    let mut next = (*game).clone();
+                    let changed = match source {
+                        Some(DragSource::Bank(tile)) => next.insert_tile(tile, position),
+                        Some(DragSource::Answer(from)) => next.move_tile(from, position),
+                        None => false,
+                    };
+                    if changed {
+                        game.set(next);
+                    }
+                })
+            };
+            let reading = pinyin::reading(&tiles[tile_index]);
+            let show_pinyin = options.show_pinyin;
+            let tile_font = options.tile_size.font_class();
+            html! {
+                <TimeWeaverAnswerTile
+                    key={tile_index}
+                    {tile_index}
+                    text={tiles[tile_index].clone()}
+                    {reading}
+                    font_class={tile_font.to_owned()}
+                    {show_pinyin}
+                    reviewed={review.is_some()}
+                    on_remove={on_click}
+                    on_drag_start={on_drag_start}
+                    on_drag_end={on_drag_end}
+                    on_drag_over={on_drag_over.clone()}
+                    on_drop={on_drop}
+                />
+            }
+        })
+        .collect::<Html>();
     let on_submit = {
         let game = game.clone();
         Callback::from(move |_: MouseEvent| {
@@ -741,4 +758,3 @@ pub fn time_weaver_page() -> Html {
         </main>
     }
 }
-

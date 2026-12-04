@@ -294,20 +294,44 @@ fn completion(
 }
 
 fn transformation_fixture(body: &Value) -> Result<Value, String> {
-    let request: Value = serde_json::from_str(message(body, "user")).map_err(|error| error.to_string())?;
-    let word = request["vocabulary"][0].as_str().ok_or("Missing vocabulary")?;
-    let pinyin = request["vocabulary_metadata"][0]["pinyin"].as_str().unwrap_or("cí");
-    let pattern = request["target_structure"].as_str().ok_or("Missing pattern")?;
+    let request: Value =
+        serde_json::from_str(message(body, "user")).map_err(|error| error.to_string())?;
+    let word = request["vocabulary"][0]
+        .as_str()
+        .ok_or("Missing vocabulary")?;
+    let pinyin = request["vocabulary_metadata"][0]["pinyin"]
+        .as_str()
+        .unwrap_or("cí");
+    let pattern = request["target_structure"]
+        .as_str()
+        .ok_or("Missing pattern")?;
     let (original, original_pinyin, bank, bank_pinyin, order) = match pattern {
-        "是……的" => (format!("我昨天写了{word}。"), format!("wǒ zuótiān xiě le {pinyin}"),
-            vec!["我", "是", "昨天", "写", word, "的", "了"], vec!["wǒ", "shì", "zuótiān", "xiě", pinyin, "de", "le"], vec![0,1,2,3,4,5]),
-        "把" | "Basic 把 sentence" => (format!("我拿走了{word}。"), format!("wǒ názǒu le {pinyin}"),
-            vec!["我", "把", word, "拿走", "了", "在"], vec!["wǒ", "bǎ", pinyin, "názǒu", "le", "zài"], vec![0,1,2,3,4]),
-        "比" => (format!("我喜欢{word}，他没有我那么喜欢。"), format!("wǒ xǐhuan {pinyin}, tā méiyǒu wǒ nàme xǐhuan"),
-            vec!["我", "比", "他", "更", "喜欢", word, "很"], vec!["wǒ", "bǐ", "tā", "gèng", "xǐhuan", pinyin, "hěn"], vec![0,1,2,3,4,5]),
+        "是……的" => (
+            format!("我昨天写了{word}。"),
+            format!("wǒ zuótiān xiě le {pinyin}"),
+            vec!["我", "是", "昨天", "写", word, "的", "了"],
+            vec!["wǒ", "shì", "zuótiān", "xiě", pinyin, "de", "le"],
+            vec![0, 1, 2, 3, 4, 5],
+        ),
+        "把" | "Basic 把 sentence" => (
+            format!("我拿走了{word}。"),
+            format!("wǒ názǒu le {pinyin}"),
+            vec!["我", "把", word, "拿走", "了", "在"],
+            vec!["wǒ", "bǎ", pinyin, "názǒu", "le", "zài"],
+            vec![0, 1, 2, 3, 4],
+        ),
+        "比" => (
+            format!("我喜欢{word}，他没有我那么喜欢。"),
+            format!("wǒ xǐhuan {pinyin}, tā méiyǒu wǒ nàme xǐhuan"),
+            vec!["我", "比", "他", "更", "喜欢", word, "很"],
+            vec!["wǒ", "bǐ", "tā", "gèng", "xǐhuan", pinyin, "hěn"],
+            vec![0, 1, 2, 3, 4, 5],
+        ),
         _ => return Err("Unsupported fixture pattern".to_owned()),
     };
-    Ok(json!({"original":original,"original_pinyin":original_pinyin,"target_structure":pattern,"instruction":"Rewrite using the target construction.","bank":bank,"bank_pinyin":bank_pinyin,"accepted_orders":[order],"explanation":"Use the selected grammar construction.","incorrect_feedback":"Check the order of the tiles."}))
+    Ok(
+        json!({"original":original,"original_pinyin":original_pinyin,"target_structure":pattern,"instruction":"Rewrite using the target construction.","bank":bank,"bank_pinyin":bank_pinyin,"accepted_orders":[order],"explanation":"Use the selected grammar construction.","incorrect_feedback":"Check the order of the tiles."}),
+    )
 }
 
 fn message<'a>(body: &'a Value, role: &str) -> &'a str {
@@ -477,7 +501,8 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
                 system.contains("You create Mandarin-learning sentence ordering exercises.");
             let dialogue_game =
                 system.contains("You create Mandarin-learning short conversational roleplays.");
-            let transformation = system.contains("Create one Mandarin sentence transformation exercise");
+            let transformation =
+                system.contains("Create one Mandarin sentence transformation exercise");
             let kind = if let Some(kind) = narrative {
                 kind.key()
             } else if transformation {
@@ -520,18 +545,27 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
                 thread::sleep(Duration::from_millis(1200));
             }
             let content = if let Some(kind) = narrative {
-                if scenario == "malformed-generation" { "{invalid-json".into() }
-                else { match kind.response(&message(&body, "user")) {
-                    Ok(value) => value.to_string(),
-                    Err(error) => return respond(stream, 400, json!({"error":error})).map_err(|error| error.to_string()),
-                } }
+                if scenario == "malformed-generation" {
+                    "{invalid-json".into()
+                } else {
+                    match kind.response(&message(&body, "user")) {
+                        Ok(value) => value.to_string(),
+                        Err(error) => {
+                            return respond(stream, 400, json!({"error":error}))
+                                .map_err(|error| error.to_string());
+                        }
+                    }
+                }
             } else if transformation {
                 if scenario == "malformed-generation" {
                     "{bad-json".to_owned()
                 } else {
                     match transformation_fixture(&body) {
                         Ok(result) => result.to_string(),
-                        Err(error) => return respond(stream, 400, json!({"error":error})).map_err(|error| error.to_string()),
+                        Err(error) => {
+                            return respond(stream, 400, json!({"error":error}))
+                                .map_err(|error| error.to_string());
+                        }
                     }
                 }
             } else if recognition {

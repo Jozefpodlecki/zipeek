@@ -22,4 +22,3 @@ pub fn select_hsk_standard(draft: &mut PracticeDraft, system: u8) -> bool {
     }
     true
 }
-

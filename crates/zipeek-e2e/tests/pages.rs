@@ -158,9 +158,29 @@ async fn pages_scenarios() -> HarnessResult<()> {
             setup_suite::audio_dictation_play_and_restore,
         )
         .await?;
-    harness.run("planned-start-cancel-restart", practice_suite::planned_start_cancel_and_restart_preserves_finite_session).await?;
-    harness.run("character-hunt-uuid-restore-skip", setup_suite::character_hunt_uuid_restore_and_skip).await?;
-    harness.run("ai-model-launch-guard", setup_suite::ai_practice_requires_model_before_launch).await?;
-    harness.run("ai-sentence-uuid-restore", setup_suite::ai_sentence_uuid_generates_restores_and_continues).await?;
+    harness
+        .run(
+            "planned-start-cancel-restart",
+            practice_suite::planned_start_cancel_and_restart_preserves_finite_session,
+        )
+        .await?;
+    harness
+        .run(
+            "character-hunt-uuid-restore-skip",
+            setup_suite::character_hunt_uuid_restore_and_skip,
+        )
+        .await?;
+    harness
+        .run(
+            "ai-model-launch-guard",
+            setup_suite::ai_practice_requires_model_before_launch,
+        )
+        .await?;
+    harness
+        .run(
+            "ai-sentence-uuid-restore",
+            setup_suite::ai_sentence_uuid_generates_restores_and_continues,
+        )
+        .await?;
     harness.finish().await
 }

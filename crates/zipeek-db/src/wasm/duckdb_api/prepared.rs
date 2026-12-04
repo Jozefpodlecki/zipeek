@@ -39,7 +39,10 @@ impl DbConnection {
             .map_err(|error| PreparedError::Execute(JsInteropError::new(operation, error)))
             .and_then(|table| {
                 table_rows(&table).map_err(|error| {
-                    PreparedError::Decode(JsInteropError::new("Converting DuckDB query rows", error))
+                    PreparedError::Decode(JsInteropError::new(
+                        "Converting DuckDB query rows",
+                        error,
+                    ))
                 })
             });
         let closed = statement.close_statement().await.map_err(|error| {
@@ -69,19 +72,14 @@ mod tests {
     use super::*;
 
     fn error(message: &'static str) -> PreparedError {
-        PreparedError::Execute(JsInteropError::new(
-            "statement",
-            JsValue::from_str(message),
-        ))
+        PreparedError::Execute(JsInteropError::new("statement", JsValue::from_str(message)))
     }
 
     #[test]
     fn preserves_execution_and_cleanup_causes() {
-        let error = resolve_query_and_close::<()>(
-            Err(error("query failed")),
-            Err(error("close failed")),
-        )
-        .unwrap_err();
+        let error =
+            resolve_query_and_close::<()>(Err(error("query failed")), Err(error("close failed")))
+                .unwrap_err();
         assert!(matches!(error, PreparedError::ExecuteAndCleanup { .. }));
         assert!(error.to_string().contains("query failed"));
         assert!(error.to_string().contains("close failed"));

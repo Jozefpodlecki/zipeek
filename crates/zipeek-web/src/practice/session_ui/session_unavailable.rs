@@ -78,4 +78,3 @@ pub fn session_unavailable(props: &SessionUnavailableProps) -> Html {
         </section>
     }
 }
-

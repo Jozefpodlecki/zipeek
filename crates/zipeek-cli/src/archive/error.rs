@@ -1,7 +1,6 @@
 use std::{
     error::Error,
-    fmt,
-    io,
+    fmt, io,
     path::{PathBuf, StripPrefixError},
     time::SystemTimeError,
 };
@@ -13,19 +12,51 @@ pub enum ArchiveError {
     Path(StripPrefixError),
     Clock(SystemTimeError),
     Invalid(String),
-    TooManyEntries { count: usize, limit: usize },
-    EntryTooLarge { path: String, size: u64, limit: u64 },
-    ArchiveTooLarge { size: u64, limit: u64 },
+    TooManyEntries {
+        count: usize,
+        limit: usize,
+    },
+    EntryTooLarge {
+        path: String,
+        size: u64,
+        limit: u64,
+    },
+    ArchiveTooLarge {
+        size: u64,
+        limit: u64,
+    },
     ExtractionSizeOverflow,
-    InvalidEntryName { details: String },
-    InvalidEntryPath { path: String },
-    DuplicateEntry { path: PathBuf },
-    CaseCollision { path: PathBuf },
-    SymlinkEntry { path: PathBuf },
-    ExcludedEntry { path: PathBuf },
-    InvalidDestination { path: PathBuf },
-    EntrySizeMismatch { path: PathBuf, declared: u64, actual: u64 },
-    ChecksumMismatch { path: PathBuf, expected: u32, actual: u32 },
+    InvalidEntryName {
+        details: String,
+    },
+    InvalidEntryPath {
+        path: String,
+    },
+    DuplicateEntry {
+        path: PathBuf,
+    },
+    CaseCollision {
+        path: PathBuf,
+    },
+    SymlinkEntry {
+        path: PathBuf,
+    },
+    ExcludedEntry {
+        path: PathBuf,
+    },
+    InvalidDestination {
+        path: PathBuf,
+    },
+    EntrySizeMismatch {
+        path: PathBuf,
+        declared: u64,
+        actual: u64,
+    },
+    ChecksumMismatch {
+        path: PathBuf,
+        expected: u32,
+        actual: u32,
+    },
 }
 
 impl fmt::Display for ArchiveError {
@@ -43,30 +74,51 @@ impl fmt::Display for ArchiveError {
                 write!(f, "archive entry {path} has {size} bytes (limit: {limit})")
             }
             Self::ArchiveTooLarge { size, limit } => {
-                write!(f, "archive declares {size} extracted bytes (limit: {limit})")
+                write!(
+                    f,
+                    "archive declares {size} extracted bytes (limit: {limit})"
+                )
             }
             Self::ExtractionSizeOverflow => f.write_str("archive extraction size overflow"),
             Self::InvalidEntryName { details } => {
                 write!(f, "invalid archive entry filename: {details}")
             }
             Self::InvalidEntryPath { path } => write!(f, "invalid archive entry path: {path}"),
-            Self::DuplicateEntry { path } => write!(f, "duplicate archive entry: {}", path.display()),
+            Self::DuplicateEntry { path } => {
+                write!(f, "duplicate archive entry: {}", path.display())
+            }
             Self::CaseCollision { path } => {
-                write!(f, "case-insensitive archive path collision: {}", path.display())
+                write!(
+                    f,
+                    "case-insensitive archive path collision: {}",
+                    path.display()
+                )
             }
             Self::SymlinkEntry { path } => write!(f, "archive symlink refused: {}", path.display()),
             Self::ExcludedEntry { path } => {
-                write!(f, "archive contains excluded build path: {}", path.display())
+                write!(
+                    f,
+                    "archive contains excluded build path: {}",
+                    path.display()
+                )
             }
             Self::InvalidDestination { path } => {
                 write!(f, "invalid extraction destination: {}", path.display())
             }
-            Self::EntrySizeMismatch { path, declared, actual } => write!(
+            Self::EntrySizeMismatch {
+                path,
+                declared,
+                actual,
+            } => write!(
                 f,
                 "archive entry {} declares {declared} bytes but extracted {actual}",
                 path.display()
             ),
-            Self::ChecksumMismatch { path, expected, actual } => write!(
+            Self::ChecksumMismatch {
+                path,
+                expected,
+                actual,
+            } => write!(
                 f,
                 "archive entry {} CRC32 mismatch: expected {expected:08x}, got {actual:08x}",
                 path.display()

@@ -1,9 +1,14 @@
 mod database_diagnostics;
+mod hooks;
+mod repository;
+
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::use_is_desktop;
 use crate::platform::storage::use_local_storage;
 use crate::settings::use_preferences_service;
 use crate::simulator::LearningSimulator;
+pub use hooks::*;
+pub use repository::*;
 mod native_storage;
 mod opfs;
 mod runtime;
@@ -17,9 +22,9 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 
+use crate::app::Route;
 use crate::appearance::Density;
 use crate::appearance::Preset;
-use crate::app::Route;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum DebugTab {
@@ -80,7 +85,7 @@ pub fn debug_page() -> Html {
     let preset = Preset::parse(&preferences.preset).unwrap_or(Preset::Lavender);
     let density = Density::parse(&preferences.density).unwrap_or(Density::Grid);
     let preferences_saved = cap_local_storage
-        .get_item(KEY)
+        .get_item(PREFERENCES_KEY)
         .ok()
         .flatten()
         .is_some();

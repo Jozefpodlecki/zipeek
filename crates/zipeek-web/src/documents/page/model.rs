@@ -339,4 +339,3 @@ pub fn reading_neighbours<'a>(
         order.get(index + 1).copied(),
     )
 }
-

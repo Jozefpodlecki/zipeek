@@ -23,7 +23,9 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
         let active_skill = active_skill.clone();
         Callback::from(move |skill| {
             active_skill.set(skill);
-            flow.dispatch(PracticeSetupAction::SelectExerciseStage(ExerciseStage::Choose));
+            flow.dispatch(PracticeSetupAction::SelectExerciseStage(
+                ExerciseStage::Choose,
+            ));
         })
     };
     let on_select_stage = {

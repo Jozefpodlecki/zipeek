@@ -6,7 +6,10 @@ use futures::{
 };
 use gloo::timers::callback::Timeout;
 use zipeek_ai_protocol::{
-    realtime::{ClientFrame, RealtimeFormat, RealtimeGenerationRequest, RealtimeMessage, RealtimeReasoningMode},
+    realtime::{
+        ClientFrame, RealtimeFormat, RealtimeGenerationRequest, RealtimeMessage,
+        RealtimeReasoningMode,
+    },
     realtime_response::RealtimeResponse,
 };
 use zipeek_browser::text_socket::{TextSocket, TextSocketEvent, TextSocketFailure};
@@ -87,9 +90,9 @@ impl AiRuntime {
                 TextSocketEvent::Closed => Some(Err(
                     "Local AI realtime connection closed before completion".into(),
                 )),
-                TextSocketEvent::Failed(TextSocketFailure::UnsupportedFrame) => Some(Err(
-                    "Local AI realtime received an unsupported frame".into(),
-                )),
+                TextSocketEvent::Failed(TextSocketFailure::UnsupportedFrame) => {
+                    Some(Err("Local AI realtime received an unsupported frame".into()))
+                }
                 TextSocketEvent::Failed(TextSocketFailure::Transport) => Some(Err(
                     "Local AI realtime connection failed. Start Local AI in Settings and retry"
                         .into(),
@@ -101,7 +104,8 @@ impl AiRuntime {
                     let _ = sender.send(outcome);
                 }
             }
-        }).map_err(|error| error.to_string())?;
+        })
+        .map_err(|error| error.to_string())?;
         let mut active = RealtimeRequest {
             socket,
             request_id,
@@ -111,7 +115,10 @@ impl AiRuntime {
             open_result
                 .await
                 .map_err(|_| "Local AI realtime connection failed".to_owned())?;
-            active.socket.send(&start).map_err(|error| error.to_string())?;
+            active
+                .socket
+                .send(&start)
+                .map_err(|error| error.to_string())?;
             result
                 .await
                 .map_err(|_| "Local AI realtime response was interrupted".to_owned())?

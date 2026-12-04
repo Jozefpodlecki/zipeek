@@ -1,4 +1,5 @@
 use std::error::Error as StdError;
+use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::spawn_local;
 use wasm_logger::{Config, init};
 use web_sys::{Window, window};
@@ -6,8 +7,9 @@ use yew::Renderer;
 
 use super::bootstrap::{setup, show_fatal_error};
 use super::environment::AppEnvironment;
-use super::reset::{acquire_app_storage_session, mount_if_requested};
+use super::reset::mount_if_requested;
 use super::root::App;
+use crate::platform::storage::AppStorageSession;
 
 pub fn run() -> Result<(), Box<dyn StdError>> {
     console_error_panic_hook::set_once();
@@ -20,19 +22,31 @@ pub fn run() -> Result<(), Box<dyn StdError>> {
         return Ok(());
     }
     spawn_local(async move {
-        if let Err(message) = acquire_app_storage_session().await {
-            show_fatal_error(document.as_ref(), &message);
-            return;
+        let session = match AppStorageSession::optional(&window.navigator()) {
+            Ok(session) => session,
+            Err(error) => {
+                show_fatal_error(document.as_ref(), &error.to_string());
+                return;
+            }
+        };
+        if let Some(session) = &session {
+            if let Err(error) = session.acquire(window.unchecked_ref()).await {
+                show_fatal_error(document.as_ref(), &error.to_string());
+                return;
+            }
         }
-        if let Err(error) = start_application(window) {
+        if let Err(error) = start_application(window, session) {
             show_fatal_error(document.as_ref(), &error.to_string());
         }
     });
     Ok(())
 }
 
-fn start_application(window: Window) -> Result<(), Box<dyn StdError>> {
-    let environment = AppEnvironment::new(window)?;
+fn start_application(
+    window: Window,
+    storage_session: Option<AppStorageSession>,
+) -> Result<(), Box<dyn StdError>> {
+    let environment = AppEnvironment::new(window, storage_session)?;
     let level = environment
         .try_get_log_level_from_local_storage("RUST_LOG")
         .unwrap_or(if cfg!(debug_assertions) {

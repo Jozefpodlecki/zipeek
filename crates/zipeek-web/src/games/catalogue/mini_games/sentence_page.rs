@@ -122,4 +122,3 @@ fn game_session(props: &GameSessionProps) -> Html {
         </GameShell>
     }
 }
-

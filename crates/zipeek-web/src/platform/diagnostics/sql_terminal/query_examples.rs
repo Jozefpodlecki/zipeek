@@ -5,7 +5,6 @@ use web_sys::{Element, KeyboardEvent};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-
 use super::super::sql_examples::EXAMPLES;
 
 #[derive(Properties, PartialEq)]
@@ -35,7 +34,12 @@ pub fn query_examples(props: &QueryExamplesProps) -> Html {
                     let within = event
                         .target()
                         .and_then(|target| target.dyn_into::<Element>().ok())
-                        .and_then(|target| target.closest("[data-debug-sql-examples-menu]").ok().flatten())
+                        .and_then(|target| {
+                            target
+                                .closest("[data-debug-sql-examples-menu]")
+                                .ok()
+                                .flatten()
+                        })
                         .is_some();
                     if !within {
                         close();
@@ -43,7 +47,10 @@ pub fn query_examples(props: &QueryExamplesProps) -> Html {
                 })
             };
             let escape = EventListener::new(&document, "keydown", move |event| {
-                if event.dyn_ref::<KeyboardEvent>().is_some_and(|key| key.key() == "Escape") {
+                if event
+                    .dyn_ref::<KeyboardEvent>()
+                    .is_some_and(|key| key.key() == "Escape")
+                {
                     close();
                 }
             });

@@ -3,8 +3,8 @@ use web_sys::Window;
 
 pub mod ai;
 pub mod database;
-pub mod image;
 pub mod file_export;
+pub mod image;
 pub mod lifecycle;
 pub mod maintenance;
 pub mod multiplayer;
@@ -78,7 +78,8 @@ impl ServiceFactory {
             Err(error) => return Err(error),
         };
         #[cfg(target_arch = "wasm32")]
-        let personal_database = database::PersonalDatabaseAvailability::new(window, native.is_some());
+        let personal_database =
+            database::PersonalDatabaseAvailability::new(window, native.is_some());
         Ok(AppServices {
             #[cfg(target_arch = "wasm32")]
             personal_database,

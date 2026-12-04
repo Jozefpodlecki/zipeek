@@ -94,4 +94,3 @@ pub fn mosaic_complete(matched: &BTreeSet<usize>, tiles: &[MosaicTile]) -> bool 
                     == 1
         })
 }
-

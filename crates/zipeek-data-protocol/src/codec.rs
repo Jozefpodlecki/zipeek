@@ -277,7 +277,11 @@ impl From<model::LexicalForm> for wire::LexicalForm {
             simplified: value.simplified,
             traditional: value.traditional,
             pinyin: value.pinyin,
-            sense_ids: value.sense_ids.into_iter().map(identity::SenseId::get).collect(),
+            sense_ids: value
+                .sense_ids
+                .into_iter()
+                .map(identity::SenseId::get)
+                .collect(),
             sources: value.sources.into_iter().map(Into::into).collect(),
             hsk: value.hsk.map(Into::into),
         }
@@ -293,8 +297,16 @@ impl TryFrom<wire::LexicalForm> for model::LexicalForm {
             simplified: value.simplified,
             traditional: value.traditional,
             pinyin: value.pinyin,
-            sense_ids: value.sense_ids.into_iter().map(identity::SenseId::new).collect::<Result<_, _>>()?,
-            sources: value.sources.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
+            sense_ids: value
+                .sense_ids
+                .into_iter()
+                .map(identity::SenseId::new)
+                .collect::<Result<_, _>>()?,
+            sources: value
+                .sources
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
             hsk: value.hsk.map(TryInto::try_into).transpose()?,
         })
     }
@@ -335,7 +347,11 @@ impl TryFrom<wire::GrammarLink> for model::GrammarLink {
 
     fn try_from(value: wire::GrammarLink) -> Result<Self, Self::Error> {
         Ok(Self {
-            pattern_id: identity::GrammarPatternId::new(value.pattern_id.ok_or(CodecError::MissingField("GrammarLink.pattern_id"))?),
+            pattern_id: identity::GrammarPatternId::new(
+                value
+                    .pattern_id
+                    .ok_or(CodecError::MissingField("GrammarLink.pattern_id"))?,
+            ),
             role: value.role.try_into()?,
             note: value.note,
         })
@@ -377,7 +393,10 @@ impl TryFrom<wire::LexicalRelation> for model::LexicalRelation {
     fn try_from(value: wire::LexicalRelation) -> Result<Self, Self::Error> {
         Ok(Self {
             kind: value.kind.try_into()?,
-            target: value.target.ok_or(CodecError::MissingField("LexicalRelation.target"))?.try_into()?,
+            target: value
+                .target
+                .ok_or(CodecError::MissingField("LexicalRelation.target"))?
+                .try_into()?,
         })
     }
 }
@@ -401,7 +420,11 @@ impl TryFrom<wire::UsageExample> for model::UsageExample {
             chinese: value.chinese,
             english: value.english,
             pinyin: value.pinyin,
-            sources: value.sources.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
+            sources: value
+                .sources
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
         })
     }
 }
@@ -414,7 +437,11 @@ impl From<model::LexicalSense> for wire::LexicalSense {
             definition: value.definition,
             definition_zh: value.definition_zh,
             parts_of_speech: value.parts_of_speech.into_iter().map(i32::from).collect(),
-            category_ids: value.category_ids.into_iter().map(identity::CategoryId::get).collect(),
+            category_ids: value
+                .category_ids
+                .into_iter()
+                .map(identity::CategoryId::get)
+                .collect(),
             qualifiers: value.qualifiers.into_iter().map(i32::from).collect(),
             regions: value.regions,
             classifiers: value.classifiers.into_iter().map(Into::into).collect(),
@@ -436,15 +463,47 @@ impl TryFrom<wire::LexicalSense> for model::LexicalSense {
             glosses: value.glosses,
             definition: value.definition,
             definition_zh: value.definition_zh,
-            parts_of_speech: value.parts_of_speech.into_iter().map(model::GrammaticalClass::try_from).collect::<Result<_, _>>()?,
-            category_ids: value.category_ids.into_iter().map(identity::CategoryId::new).collect::<Result<_, _>>()?,
-            qualifiers: value.qualifiers.into_iter().map(model::UsageQualifier::try_from).collect::<Result<_, _>>()?,
+            parts_of_speech: value
+                .parts_of_speech
+                .into_iter()
+                .map(model::GrammaticalClass::try_from)
+                .collect::<Result<_, _>>()?,
+            category_ids: value
+                .category_ids
+                .into_iter()
+                .map(identity::CategoryId::new)
+                .collect::<Result<_, _>>()?,
+            qualifiers: value
+                .qualifiers
+                .into_iter()
+                .map(model::UsageQualifier::try_from)
+                .collect::<Result<_, _>>()?,
             regions: value.regions,
-            classifiers: value.classifiers.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
-            grammar: value.grammar.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
-            relations: value.relations.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
-            examples: value.examples.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
-            sources: value.sources.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
+            classifiers: value
+                .classifiers
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
+            grammar: value
+                .grammar
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
+            relations: value
+                .relations
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
+            examples: value
+                .examples
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
+            sources: value
+                .sources
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
             usage_note: value.usage_note,
         })
     }
@@ -483,16 +542,35 @@ impl TryFrom<wire::LexicalEntry> for model::LexicalEntry {
             traditional: value.traditional,
             pinyin: value.pinyin,
             kind: value.kind.try_into()?,
-            expression_subtype: value.expression_subtype.map(model::ExpressionSubtype::try_from).transpose()?,
-            forms: value.forms.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
+            expression_subtype: value
+                .expression_subtype
+                .map(model::ExpressionSubtype::try_from)
+                .transpose()?,
+            forms: value
+                .forms
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
             hsk: value.hsk.map(TryInto::try_into).transpose()?,
-            senses: value.senses.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
+            senses: value
+                .senses
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
             literal_gloss: value.literal_gloss,
             origin: value.origin,
             story: value.story,
-            sources: value.sources.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
+            sources: value
+                .sources
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
             review_status: value.review_status.try_into()?,
-            relations: value.relations.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
+            relations: value
+                .relations
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
             frequency_rank: value.frequency_rank,
         })
     }
@@ -533,11 +611,23 @@ impl From<model::Dictionary> for wire::Dictionary {
             taxonomy_version: value.taxonomy_version,
             categories: value.categories.into_iter().map(Into::into).collect(),
             entries: value.entries.into_iter().map(Into::into).collect(),
-            retired_entry_ids: value.retired_entry_ids.into_iter().map(identity::LexicalEntryId::get).collect(),
-            retired_sense_ids: value.retired_sense_ids.into_iter().map(identity::SenseId::get).collect(),
+            retired_entry_ids: value
+                .retired_entry_ids
+                .into_iter()
+                .map(identity::LexicalEntryId::get)
+                .collect(),
+            retired_sense_ids: value
+                .retired_sense_ids
+                .into_iter()
+                .map(identity::SenseId::get)
+                .collect(),
             grammar_catalogue_sha256: value.grammar_catalogue_sha256,
             source_snapshots: value.source_snapshots.into_iter().map(Into::into).collect(),
-            grammar_pattern_ids: value.grammar_pattern_ids.into_iter().map(identity::GrammarPatternId::get).collect(),
+            grammar_pattern_ids: value
+                .grammar_pattern_ids
+                .into_iter()
+                .map(identity::GrammarPatternId::get)
+                .collect(),
             category_catalogue_sha256: value.category_catalogue_sha256,
             entry_id_high_water: value.entry_id_high_water,
             sense_id_high_water: value.sense_id_high_water,
@@ -553,17 +643,45 @@ impl TryFrom<wire::Dictionary> for model::Dictionary {
         Ok(Self {
             schema_version: value.schema_version,
             taxonomy_version: value.taxonomy_version,
-            categories: value.categories.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
-            entries: value.entries.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
-            retired_entry_ids: value.retired_entry_ids.into_iter().map(identity::LexicalEntryId::new).collect::<Result<_, _>>()?,
-            retired_sense_ids: value.retired_sense_ids.into_iter().map(identity::SenseId::new).collect::<Result<_, _>>()?,
+            categories: value
+                .categories
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
+            entries: value
+                .entries
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
+            retired_entry_ids: value
+                .retired_entry_ids
+                .into_iter()
+                .map(identity::LexicalEntryId::new)
+                .collect::<Result<_, _>>()?,
+            retired_sense_ids: value
+                .retired_sense_ids
+                .into_iter()
+                .map(identity::SenseId::new)
+                .collect::<Result<_, _>>()?,
             grammar_catalogue_sha256: value.grammar_catalogue_sha256,
-            source_snapshots: value.source_snapshots.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
-            grammar_pattern_ids: value.grammar_pattern_ids.into_iter().map(identity::GrammarPatternId::new).collect(),
+            source_snapshots: value
+                .source_snapshots
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
+            grammar_pattern_ids: value
+                .grammar_pattern_ids
+                .into_iter()
+                .map(identity::GrammarPatternId::new)
+                .collect(),
             category_catalogue_sha256: value.category_catalogue_sha256,
             entry_id_high_water: value.entry_id_high_water,
             sense_id_high_water: value.sense_id_high_water,
-            omissions: value.omissions.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
+            omissions: value
+                .omissions
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
         })
     }
 }

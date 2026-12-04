@@ -6,9 +6,9 @@ use gloo::timers::callback::Interval;
 use yew::prelude::*;
 use zipeek_db::wasm::PersonalPersistenceSimulator;
 
+use super::state::{SimulationAction, SimulationPhase, SimulationState};
 use crate::platform::performance_clock::use_performance_clock;
 use crate::platform::service_hooks::use_database_service;
-use super::state::{SimulationAction, SimulationPhase, SimulationState};
 
 #[derive(Properties, PartialEq)]
 pub struct PersistenceSimulatorProps {
@@ -59,7 +59,10 @@ pub fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
                     let cycle = completed + 1;
                     spawn_local(async move {
                         let result = match database.personal_database() {
-                            Ok(database) => PersonalPersistenceSimulator::new(database).save_and_verify(&run_id, cycle).await.map_err(|error| error.to_string()),
+                            Ok(database) => PersonalPersistenceSimulator::new(database)
+                                .save_and_verify(&run_id, cycle)
+                                .await
+                                .map_err(|error| error.to_string()),
                             Err(error) => Err(error.to_string()),
                         }
                         .map(|checkpoint| checkpoint.revision);
@@ -111,16 +114,19 @@ pub fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
             let mounted = mounted.clone();
             spawn_local(async move {
                 let result = match database.personal_database() {
-                    Ok(database) => PersonalPersistenceSimulator::new(database).verify_latest().await.map_err(|error| error.to_string()),
+                    Ok(database) => PersonalPersistenceSimulator::new(database)
+                        .verify_latest()
+                        .await
+                        .map_err(|error| error.to_string()),
                     Err(error) => Err(error.to_string()),
                 }
-                    .map(|record| match record {
-                        Some(value) => format!(
-                            "Persisted run {} restored at revision {}/10",
-                            value.run_id, value.revision
-                        ),
-                        None => "No simulator checkpoint has been saved".to_owned(),
-                    });
+                .map(|record| match record {
+                    Some(value) => format!(
+                        "Persisted run {} restored at revision {}/10",
+                        value.run_id, value.revision
+                    ),
+                    None => "No simulator checkpoint has been saved".to_owned(),
+                });
                 if *mounted.borrow() {
                     state.dispatch(SimulationAction::VerifyFinished {
                         verification_id,
@@ -158,4 +164,3 @@ pub fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
         </div>
     }
 }
-

@@ -66,9 +66,7 @@ pub fn run_directory(suite: &str) -> HarnessResult<PathBuf> {
 }
 
 pub async fn diagnostics(context: &ScenarioContext) {
-    if var_os("ZIPEEK_E2E_CAPTURE_AI_REQUESTS").as_deref()
-        == Some(OsStr::new("1"))
-    {
+    if var_os("ZIPEEK_E2E_CAPTURE_AI_REQUESTS").as_deref() == Some(OsStr::new("1")) {
         capture_ai_requests(context).await;
     }
     capture_browser_diagnostics(context).await;
@@ -250,10 +248,7 @@ pub fn case_result(
     Ok(())
 }
 
-fn write_agent_feedback(
-    directory: &Path,
-    result: &serde_json::Value,
-) -> HarnessResult<()> {
+fn write_agent_feedback(directory: &Path, result: &serde_json::Value) -> HarnessResult<()> {
     let scenario = result["scenario"].as_str().unwrap_or("unknown");
     let status = result["execution_status"].as_str().unwrap_or("unknown");
     let recording = result["recording_status"].as_str().unwrap_or("unavailable");
@@ -320,10 +315,10 @@ fn write_agent_feedback(
 
 #[cfg(test)]
 mod tests {
-    use std::fs::{create_dir_all, read, read_to_string, remove_dir_all, write};
-    use std::env::temp_dir;
-    use std::process::id;
     use super::*;
+    use std::env::temp_dir;
+    use std::fs::{create_dir_all, read, read_to_string, remove_dir_all, write};
+    use std::process::id;
 
     #[test]
     fn artifacts_live_under_repository_target() {
@@ -343,8 +338,7 @@ mod tests {
 
     #[test]
     fn startup_failure_creates_uploadable_suite_manifest() {
-        let directory =
-            temp_dir().join(format!("zipeek-e2e-startup-{}", id()));
+        let directory = temp_dir().join(format!("zipeek-e2e-startup-{}", id()));
         create_dir_all(&directory).unwrap();
         let failure = HarnessError::from("App server failed to start");
         suite_start_failure(&directory, &failure).unwrap();
@@ -374,8 +368,7 @@ mod tests {
 
     #[test]
     fn scenario_manifest_exposes_failure_stage() {
-        let directory =
-            temp_dir().join(format!("zipeek-e2e-manifest-{}", id()));
+        let directory = temp_dir().join(format!("zipeek-e2e-manifest-{}", id()));
         create_dir_all(&directory).unwrap();
         case_result(
             &directory,
@@ -385,8 +378,7 @@ mod tests {
         )
         .unwrap();
         let content: serde_json::Value =
-            serde_json::from_slice(&read(directory.join("scenario.json")).unwrap())
-                .unwrap();
+            serde_json::from_slice(&read(directory.join("scenario.json")).unwrap()).unwrap();
         assert_eq!(content["phase"], "setup");
         assert_eq!(content["status"], "failed");
         remove_dir_all(directory).unwrap();
@@ -394,14 +386,12 @@ mod tests {
 
     #[test]
     fn case_evidence_separates_assertion_and_recording_results() {
-        let directory =
-            temp_dir().join(format!("zipeek-evidence-separation-{}", id()));
+        let directory = temp_dir().join(format!("zipeek-evidence-separation-{}", id()));
         create_dir_all(&directory).unwrap();
         write(directory.join("video-failure.txt"), "FFmpeg unavailable").unwrap();
         case_result(&directory, "passed", "scenario", None).unwrap();
         let data: serde_json::Value =
-            serde_json::from_slice(&read(directory.join("scenario.json")).unwrap())
-                .unwrap();
+            serde_json::from_slice(&read(directory.join("scenario.json")).unwrap()).unwrap();
         assert_eq!(data["execution_status"], "passed");
         assert_eq!(data["assertion_status"], "passed");
         assert_eq!(data["recording_status"], "failed");
@@ -411,8 +401,7 @@ mod tests {
 
     #[test]
     fn case_feedback_reports_failed_checkpoint_capture() {
-        let directory =
-            temp_dir().join(format!("zipeek-checkpoint-failed-{}", id()));
+        let directory = temp_dir().join(format!("zipeek-checkpoint-failed-{}", id()));
         create_dir_all(&directory).unwrap();
         write(
             directory.join("checkpoint-failure.txt"),
@@ -421,8 +410,7 @@ mod tests {
         .unwrap();
         case_result(&directory, "passed", "scenario", None).unwrap();
         let data: serde_json::Value =
-            serde_json::from_slice(&read(directory.join("scenario.json")).unwrap())
-                .unwrap();
+            serde_json::from_slice(&read(directory.join("scenario.json")).unwrap()).unwrap();
         assert_eq!(data["checkpoint_status"], "failed");
         let feedback = read_to_string(directory.join("agent-feedback.md")).unwrap();
         assert!(feedback.contains("Screenshot unavailable"));
@@ -431,8 +419,7 @@ mod tests {
 
     #[test]
     fn case_feedback_preserves_failed_assertion_and_evidence_links() {
-        let directory =
-            temp_dir().join(format!("zipeek-evidence-failed-{}", id()));
+        let directory = temp_dir().join(format!("zipeek-evidence-failed-{}", id()));
         create_dir_all(directory.join("timeline")).unwrap();
         write(
             directory.join("timeline/steps.jsonl"),

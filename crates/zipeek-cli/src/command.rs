@@ -127,7 +127,10 @@ pub enum Command {
 
 #[derive(Debug, Subcommand)]
 pub enum AudioCommand {
-    Fetch { #[arg(long)] revision: Option<String> },
+    Fetch {
+        #[arg(long)]
+        revision: Option<String>,
+    },
     Build,
     Install,
 }
@@ -208,10 +211,13 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
         .map_err(CliError::Workspace)?;
     match args.command {
         Command::Audio { command } => match command {
-            AudioCommand::Fetch { revision } => zipeek_db_gen::audio::fetch(&root, revision.as_deref()),
+            AudioCommand::Fetch { revision } => {
+                zipeek_db_gen::audio::fetch(&root, revision.as_deref())
+            }
             AudioCommand::Build => zipeek_db_gen::audio::build(&root),
             AudioCommand::Install => zipeek_db_gen::audio::install(&root),
-        }.map_err(|error| CliError::command("audio", error)),
+        }
+        .map_err(|error| CliError::command("audio", error)),
         Command::Build { command } => match command {
             BuildCommand::WebFrontend => build::web_frontend(&root)
                 .map_err(|error| CliError::command("build web-frontend", error)),
@@ -290,9 +296,7 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
             .map_err(|error| CliError::command("db-browse-check", error)),
         Command::DbCompress => database::compress_latest(&root)
             .map_err(|error| CliError::command("db-compress", error)),
-        Command::DbGenerate {
-            dictionary,
-        } => generation::generate(&root, dictionary.as_deref())
+        Command::DbGenerate { dictionary } => generation::generate(&root, dictionary.as_deref())
             .map_err(|error| CliError::command("db-generate", error)),
         Command::E2eClean => evidence::clean(&root)
             .map(|_| ())
@@ -665,9 +669,7 @@ mod tests {
         assert!(makefile.contains("target/release/zipeek-cli.exe"));
         assert!(makefile.contains("\"db-browse-check\""));
         assert!(!makefile.contains("\"-p\", \"zipeek-db-gen\""));
-        for command in [
-            "\"db-gen\", \"check\"",
-        ] {
+        for command in ["\"db-gen\", \"check\""] {
             assert!(makefile.contains(command), "missing CLI task: {command}");
         }
     }

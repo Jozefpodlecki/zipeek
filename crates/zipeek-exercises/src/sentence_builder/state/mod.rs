@@ -216,9 +216,15 @@ impl BuilderState {
             }
             _ if self.locked() => {}
             BuilderAction::Place(movement) => {
-                let selected = self.selected.iter().map(|tile| tile.index()).collect::<Vec<_>>();
+                let selected = self
+                    .selected
+                    .iter()
+                    .map(|tile| tile.index())
+                    .collect::<Vec<_>>();
                 let next = apply_tile_move(&selected, self.prompt.tiles.len(), movement)
-                    .into_iter().map(TileId::new).collect();
+                    .into_iter()
+                    .map(TileId::new)
+                    .collect();
                 self.edit(next);
             }
             BuilderAction::Choose(tile) if self.can_choose(tile) => {

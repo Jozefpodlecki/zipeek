@@ -2,10 +2,9 @@ mod progress;
 use yew::prelude::*;
 use zipeek_core::sentence_tiles::is_complete;
 
-
+use crate::app::ThemedBackground;
 use crate::platform::ai_stream_progress::AiStreamProgress;
 use crate::translation::components::sentence_word_bank::SentenceWordBank;
-use crate::app::ThemedBackground;
 use crate::translation::components::translation_feedback::TranslationFeedback;
 
 use super::{

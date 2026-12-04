@@ -122,4 +122,3 @@ pub fn preview(raw: &str) -> Result<String, PersonalDataError> {
         groups.join(" · ")
     })
 }
-

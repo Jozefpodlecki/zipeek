@@ -33,7 +33,9 @@ impl PracticeSession {
         step.started_at.get_or_insert(now);
         step.finished_at = Some(now);
         step.outcome = Some(ExerciseOutcome::Skipped);
-        if let ExerciseReadiness::Failed(failure) = &mut step.readiness { failure.clear_response(); }
+        if let ExerciseReadiness::Failed(failure) = &mut step.readiness {
+            failure.clear_response();
+        }
         self.commit_advance(next_current, next_revision, upcoming);
         Ok(())
     }
@@ -149,12 +151,8 @@ impl PracticeSession {
             && self.steps.len() + upcoming.len() < 1_000
         {
             let ordinal = self.steps.len() + upcoming.len();
-            let scheduled = endless_step(
-                &selected,
-                ordinal,
-                self.scheduling_seed,
-            )
-            .map_err(|error| PracticeSessionError::InvalidSchedule(format!("{error:?}")))?;
+            let scheduled = endless_step(&selected, ordinal, self.scheduling_seed)
+                .map_err(|error| PracticeSessionError::InvalidSchedule(format!("{error:?}")))?;
             let exercise_id = scheduled.exercise_id;
             let configuration = self
                 .exercise_configurations
@@ -164,12 +162,16 @@ impl PracticeSession {
                 || matches!(configuration, ExerciseConfiguration::Matching(options) if options.ai_generated);
             let (quiz_format, reverse_matching) = match configuration {
                 ExerciseConfiguration::Matching(options) => {
-                    let chosen = options.formats.get((scheduled.instance_seed as usize) % options.formats.len().max(1))
+                    let chosen = options
+                        .formats
+                        .get((scheduled.instance_seed as usize) % options.formats.len().max(1))
                         .ok_or(PracticeSessionError::InvalidStoredSession)?;
                     (Some(chosen.clone()), options.reverse_matching)
                 }
                 ExerciseConfiguration::MultipleChoice(options) => {
-                    let chosen = options.formats.get((scheduled.instance_seed as usize) % options.formats.len().max(1))
+                    let chosen = options
+                        .formats
+                        .get((scheduled.instance_seed as usize) % options.formats.len().max(1))
                         .ok_or(PracticeSessionError::InvalidStoredSession)?;
                     (Some(chosen.clone()), false)
                 }

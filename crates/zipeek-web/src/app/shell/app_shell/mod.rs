@@ -2,23 +2,23 @@ mod header;
 mod other_tab;
 mod session_background;
 mod session_reminder;
-use crate::platform::browser::use_browser_document;
-use crate::platform::storage::use_local_storage;
-use crate::shared::notifications::use_notification_bus;
-use crate::settings::use_preferences_service;
 use self::header::ShellHeader;
 use self::other_tab::OtherTabIndicator;
 use self::session_background::SessionBackground;
 use self::session_reminder::SessionReminder;
+use crate::platform::browser::use_browser_document;
+use crate::platform::storage::use_local_storage;
+use crate::settings::use_preferences_service;
+use crate::shared::notifications::use_notification_bus;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_router::prelude::*;
 
-use crate::home::LandingPage;
+use crate::app::routing::Route;
 use crate::app::shell::navigation::Navigation;
 use crate::app::stage_transition::StageEntrance;
+use crate::home::LandingPage;
 use crate::settings::PREFERENCES_KEY;
-use crate::app::routing::Route;
 
 #[derive(Properties, PartialEq)]
 pub struct AppShellProps {

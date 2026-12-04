@@ -51,7 +51,10 @@ pub(super) fn preserve_failure<T>(
 
 #[cfg(test)]
 mod tests {
-    use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    };
 
     use super::*;
     use crate::HarnessError;
@@ -71,7 +74,8 @@ mod tests {
         let result = bounded_execution("scenario", Duration::from_millis(10), async move {
             let _signal = signal;
             std::future::pending::<HarnessResult<()>>().await
-        }).await;
+        })
+        .await;
         assert!(result.unwrap_err().to_string().contains("timed out"));
         assert!(dropped.load(Ordering::Acquire));
     }
@@ -80,27 +84,42 @@ mod tests {
     async fn panic_drops_scenario_resources_and_keeps_the_message() {
         let dropped = Arc::new(AtomicBool::new(false));
         let signal = DropSignal(Arc::clone(&dropped));
-        let result: HarnessResult<()> = bounded_execution("scenario", Duration::from_secs(1), async move {
-            let _signal = signal;
-            panic!("deliberate scenario panic");
-        }).await;
-        assert!(result.unwrap_err().to_string().contains("deliberate scenario panic"));
+        let result: HarnessResult<()> =
+            bounded_execution("scenario", Duration::from_secs(1), async move {
+                let _signal = signal;
+                panic!("deliberate scenario panic");
+            })
+            .await;
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("deliberate scenario panic")
+        );
         assert!(dropped.load(Ordering::Acquire));
     }
 
     #[tokio::test]
     async fn assertion_errors_keep_their_type_and_success_keeps_its_value() {
-        let result: HarnessResult<()> = bounded_execution("scenario", Duration::from_secs(1), async {
-            e2e_ensure_eq!(1, 2, "original failure");
-            Ok(())
-        }).await;
+        let result: HarnessResult<()> =
+            bounded_execution("scenario", Duration::from_secs(1), async {
+                e2e_ensure_eq!(1, 2, "original failure");
+                Ok(())
+            })
+            .await;
         assert!(matches!(result, Err(HarnessError::Assertion(_))));
-        assert_eq!(bounded_execution("scenario", Duration::from_secs(1), async { Ok(7) }).await.unwrap(), 7);
+        assert_eq!(
+            bounded_execution("scenario", Duration::from_secs(1), async { Ok(7) })
+                .await
+                .unwrap(),
+            7
+        );
     }
 
     #[test]
     fn reporting_failure_never_replaces_the_primary_assertion() {
-        let result: HarnessResult<()> = preserve_failure(Err("original assertion".into()), Err("disk full".into()));
+        let result: HarnessResult<()> =
+            preserve_failure(Err("original assertion".into()), Err("disk full".into()));
         assert_eq!(result.unwrap_err().to_string(), "original assertion");
         assert!(preserve_failure(Ok(()), Err("disk full".into())).is_err());
     }

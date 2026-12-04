@@ -1,16 +1,11 @@
-use crate::dictionary::BrowseDetail;
 use crate::courses::authored_grammar_title_for_slug;
+use crate::dictionary::BrowseDetail;
 
 use yew::*;
 use yew_router::{Routable, prelude::Redirect};
 
-use crate::dictionary::BrowseProvider;
+use crate::app::not_found::NotFound;
 use crate::app::stage_transition::StageEntrance;
-use crate::word_sets::WordSetsProvider;
-use crate::courses::VocabularyCoursePage;
-use crate::home::Home;
-use crate::speech::RecordPage;
-use crate::dictionary::Browse;
 use crate::courses::AuthoredGrammarLessonPage;
 use crate::courses::CharactersCoursePage;
 use crate::courses::CourseLessonPage;
@@ -18,11 +13,14 @@ use crate::courses::CoursesPage;
 use crate::courses::GrammarAssessmentPage;
 use crate::courses::GrammarExpandedLessonPage;
 use crate::courses::PinyinCoursePage;
-use crate::games::CrosswordPage;
-use crate::platform::diagnostics::DebugPage;
+use crate::courses::VocabularyCoursePage;
+use crate::dictionary::Browse;
+use crate::dictionary::BrowseProvider;
+use crate::dictionary::Random;
 use crate::documents::DocsPage;
 use crate::games::ClassifierMarketPage;
 use crate::games::CloudMatchPage;
+use crate::games::CrosswordPage;
 use crate::games::DialogueQuestPage;
 use crate::games::GamesPage;
 use crate::games::IconPairsPage;
@@ -33,16 +31,18 @@ use crate::games::RadicalForgePage;
 use crate::games::SentenceRelayPage;
 use crate::games::TimeWeaverPage;
 use crate::games::ToneDetectivePage;
-use crate::app::not_found::NotFound;
+use crate::hanzi::RecognizeHanziPage;
+use crate::hanzi::WriteHanziPage;
+use crate::home::Home;
+use crate::platform::diagnostics::DebugPage;
+use crate::practice::LocalPracticeSession;
 use crate::practice::PracticeSetup;
 use crate::profile::ProfilePage;
-use crate::dictionary::Random;
-use crate::translation::SentencesPage;
 use crate::settings::SettingsPage;
+use crate::speech::RecordPage;
 use crate::statistics::StatsPage;
-use crate::hanzi::WriteHanziPage;
-use crate::practice::LocalPracticeSession;
-use crate::hanzi::RecognizeHanziPage;
+use crate::translation::SentencesPage;
+use crate::word_sets::WordSetsProvider;
 
 mod game;
 pub use game::GameId;
@@ -169,7 +169,7 @@ pub fn switch(routes: Route) -> Html {
                     </WordSetsProvider>
                 </BrowseProvider>
             }
-        },
+        }
         Route::Themes => html! { <Redirect<Route> to={Route::Settings} /> },
         Route::Courses => html! { <Redirect<Route> to={Route::VocabularyCourse} /> },
         Route::GrammarCourse => html! { <CoursesPage /> },
@@ -229,8 +229,7 @@ impl Route {
             Self::PinyinCourse => "Pinyin & Pronunciation",
             Self::CourseLesson { .. } => "Pinyin lesson",
             Self::GrammarLesson { slug } => {
-                authored_grammar_title_for_slug(slug)
-                    .unwrap_or("Grammar lesson")
+                authored_grammar_title_for_slug(slug).unwrap_or("Grammar lesson")
             }
             Self::GrammarExpanded { .. } => "Grammar lesson",
             Self::GrammarAssessment { .. } => "Grammar assessment",

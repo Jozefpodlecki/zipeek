@@ -6,9 +6,10 @@ use super::error::GenerationError;
 use zipeek_exercises::{ai_narrative::NarrativeSettings, image_questions::ImageVocabularyOptions};
 use zipeek_services::image::ImageService;
 
-use crate::settings::PreferencesService;
+use crate::courses::CourseRepository;
 use crate::platform::ai::AiRuntime;
-use crate::platform::database::queries::WordQueryService;
+use crate::practice::PracticeRepository;
+use crate::settings::PreferencesService;
 
 pub struct GenerationRequest<'a> {
     pub exercise_id: &'a str,
@@ -24,7 +25,8 @@ pub struct GenerationRequest<'a> {
 }
 
 pub struct GenerationServices<'a> {
-    pub word_queries: &'a WordQueryService,
+    pub practice: &'a PracticeRepository,
+    pub courses: &'a CourseRepository,
     pub preferences: &'a PreferencesService,
     pub image: &'a ImageService,
     pub ai_client: &'a AiRuntime,

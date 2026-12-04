@@ -4,7 +4,7 @@ use zipeek_ai_protocol::sentence_insights::LexicalCoverage;
 use zipeek_pedagogy::grammar::matching::{GrammarMatchKind, match_catalogue_grammar};
 
 use super::state::TranslationDirection;
-use crate::platform::database::queries::VerifiedVocabulary;
+use crate::dictionary::VerifiedVocabulary;
 
 #[derive(Properties, PartialEq)]
 pub struct TranslatorInsightsProps {

@@ -1,12 +1,10 @@
-
-use crate::platform::storage::use_local_storage;
 use crate::platform::service_hooks::use_database_service;
+use crate::platform::storage::use_local_storage;
 use std::rc::Rc;
 
 use yew::prelude::*;
 
 use crate::practice::session_hooks::use_practice_session_store;
-
 
 use super::{
     LocalPracticeSessionProps, actions, content, generation_hook, history, layout,
@@ -42,7 +40,6 @@ impl Reducible for RetryState {
         Rc::new(next)
     }
 }
-
 
 #[function_component(LocalPracticeSessionPage)]
 pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
@@ -100,8 +97,7 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
         &retry_restore,
     );
 
-    let progress =
-        progress::session_progress(&session.snapshot, (*hanzi_ready_preview).as_ref());
+    let progress = progress::session_progress(&session.snapshot, (*hanzi_ready_preview).as_ref());
 
     layout::render_session_layout(&session.snapshot, progress, content, on_finish_endless)
 }

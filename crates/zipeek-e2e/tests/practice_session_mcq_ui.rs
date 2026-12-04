@@ -25,7 +25,9 @@ async fn mcq_session_feedback(ctx: ScenarioContext) -> HarnessResult<()> {
         .await?;
     let image_decoded = driver
         .execute_async(
-            include_str!("../fixtures/browser_probes/practice/practice_session_mcq_ui_image_decoded_01.js"),
+            include_str!(
+                "../fixtures/browser_probes/practice/practice_session_mcq_ui_image_decoded_01.js"
+            ),
             vec![],
         )
         .await?
@@ -36,7 +38,9 @@ async fn mcq_session_feedback(ctx: ScenarioContext) -> HarnessResult<()> {
     );
     let animated_fill = driver
         .execute(
-            include_str!("../fixtures/browser_probes/practice/practice_session_mcq_ui_animated_fill_02.js"),
+            include_str!(
+                "../fixtures/browser_probes/practice/practice_session_mcq_ui_animated_fill_02.js"
+            ),
             vec![],
         )
         .await?
@@ -47,7 +51,9 @@ async fn mcq_session_feedback(ctx: ScenarioContext) -> HarnessResult<()> {
     );
     let no_rail_line = driver
         .execute(
-            include_str!("../fixtures/browser_probes/practice/practice_session_mcq_ui_no_rail_line_03.js"),
+            include_str!(
+                "../fixtures/browser_probes/practice/practice_session_mcq_ui_no_rail_line_03.js"
+            ),
             vec![],
         )
         .await?
@@ -110,7 +116,9 @@ async fn mcq_session_feedback(ctx: ScenarioContext) -> HarnessResult<()> {
             .is_empty()
     );
     driver.query_single("[data-mcq-correct]").await?;
-    driver.query_single("[data-practice-continue][data-exercise-kind=\"local-quiz\"]").await?;
+    driver
+        .query_single("[data-practice-continue][data-exercise-kind=\"local-quiz\"]")
+        .await?;
     zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-mcq-incorrect]").await?.len() <= 1);
     zipeek_e2e::e2e_ensure!(
         driver

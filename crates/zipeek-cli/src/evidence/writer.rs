@@ -1,7 +1,10 @@
 use std::path::{Path, PathBuf};
 
 use async_zip::{Compression, DeflateOption, ZipEntryBuilder, tokio::write::ZipFileWriter};
-use tokio::{fs::{self, File}, io::{copy, AsyncWriteExt, BufReader, BufWriter}};
+use tokio::{
+    fs::{self, File},
+    io::{AsyncWriteExt, BufReader, BufWriter, copy},
+};
 use tokio_util::compat::FuturesAsyncWriteCompatExt;
 
 use crate::archive::Result;
@@ -35,7 +38,10 @@ async fn write_staging(
     let mut zip = ZipFileWriter::with_tokio(&mut output);
 
     for path in paths {
-        let name = path.strip_prefix(source)?.to_string_lossy().replace('\\', "/");
+        let name = path
+            .strip_prefix(source)?
+            .to_string_lossy()
+            .replace('\\', "/");
         let mut entry = zip.write_entry_stream(entry(&name)).await?;
         let mut input = BufReader::with_capacity(256 * 1024, File::open(path).await?);
         {
@@ -46,9 +52,11 @@ async fn write_staging(
     }
 
     if let Some(recorder) = recorder {
-        zip.write_entry_whole(entry("chrome-recorder.json"), recorder).await?;
+        zip.write_entry_whole(entry("chrome-recorder.json"), recorder)
+            .await?;
     }
-    zip.write_entry_whole(entry("manifest.json"), manifest).await?;
+    zip.write_entry_whole(entry("manifest.json"), manifest)
+        .await?;
     zip.close().await?;
     output.flush().await?;
     output.get_ref().sync_all().await?;

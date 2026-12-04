@@ -229,16 +229,23 @@ fn run_tool(root: &Path, program: &str, args: &[&str]) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use std::fs::{read_to_string, remove_dir_all};
-    use std::time::SystemTime;
-    use std::env::temp_dir;
-    use std::process::id;
-    use std::time::UNIX_EPOCH;
     use super::*;
+    use std::env::temp_dir;
+    use std::fs::{read_to_string, remove_dir_all};
+    use std::process::id;
+    use std::time::SystemTime;
+    use std::time::UNIX_EPOCH;
 
     #[test]
     fn web_entry_requires_installed_manifest() {
-        let directory = temp_dir().join(format!("zipeek-web-entry-{}-{}", id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
+        let directory = temp_dir().join(format!(
+            "zipeek-web-entry-{}-{}",
+            id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
         let web = directory.join("crates/zipeek-web");
         fs::create_dir_all(&web).unwrap();
         let template = web.join("index.html");

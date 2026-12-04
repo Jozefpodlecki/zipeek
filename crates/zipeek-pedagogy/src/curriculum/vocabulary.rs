@@ -13,8 +13,10 @@ pub struct VocabularyRegion {
     pub hsk_counts: &'static [(&'static str, u16)],
 }
 
-include!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/generated/vocabulary_data.rs"));
-
+include!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/src/generated/vocabulary_data.rs"
+));
 
 #[cfg(test)]
 mod tests {

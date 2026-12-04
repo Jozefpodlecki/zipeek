@@ -2,7 +2,6 @@ use crate::settings::PreferencesService;
 use yew::prelude::*;
 use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
 
-
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Theme {
     #[default]
@@ -84,4 +83,3 @@ impl ThemeCommands {
         self.0.emit(());
     }
 }
-

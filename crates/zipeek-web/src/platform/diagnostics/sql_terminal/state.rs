@@ -110,5 +110,3 @@ impl Reducible for WorkspaceState {
         Rc::new(next)
     }
 }
-
-

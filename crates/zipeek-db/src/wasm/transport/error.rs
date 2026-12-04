@@ -12,7 +12,10 @@ pub enum AssetIntegrityError {
         actual: u64,
     },
     #[error("{operation}: Checksum mismatch for {path}")]
-    ChecksumMismatch { operation: &'static str, path: String },
+    ChecksumMismatch {
+        operation: &'static str,
+        path: String,
+    },
     #[error(transparent)]
     Browser(#[from] JsInteropError),
 }

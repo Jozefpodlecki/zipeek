@@ -63,13 +63,6 @@ pub struct GrammarCourse {
     pub points: &'static [GrammarPoint],
 }
 
-
-
-
-
-
-
-
 pub struct GuidedQuestion {
     pub prompt: &'static str,
     pub choices: [&'static str; 3],
@@ -77,11 +70,11 @@ pub struct GuidedQuestion {
     pub rationale: &'static str,
 }
 
-
-
-
 include!(concat!(env!("OUT_DIR"), "/grammar_courses.rs"));
-include!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/generated/grammar_guided_questions.rs"));
+include!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/src/generated/grammar_guided_questions.rs"
+));
 
 pub fn authored_grammar_region(
     order: usize,
@@ -98,8 +91,8 @@ pub fn authored_grammar_region(
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
     use super::*;
+    use std::collections::BTreeSet;
     #[test]
     fn introductory_course_is_authored_not_placeholder() {
         assert_eq!(INTRO.points.len(), 4);

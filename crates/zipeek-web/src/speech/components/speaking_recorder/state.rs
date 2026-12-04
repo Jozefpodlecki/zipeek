@@ -125,4 +125,3 @@ impl Reducible for RecorderState {
         Rc::new(next)
     }
 }
-

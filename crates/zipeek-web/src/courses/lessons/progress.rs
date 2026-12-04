@@ -30,8 +30,7 @@ pub struct GrammarAssessmentRecord {
 
 impl CourseProgress {
     pub fn mark_pinyin_passed(&mut self, slug: &str) -> Result<(), String> {
-        if !PINYIN_LESSON_IDS.contains(&slug)
-        {
+        if !PINYIN_LESSON_IDS.contains(&slug) {
             return Err("Unknown Pinyin module".to_owned());
         }
         self.pinyin_passed.insert(slug.to_owned());
@@ -49,10 +48,8 @@ impl CourseProgress {
             .find(|item| item.id == course)
             .and_then(|entry| authored_grammar_region(entry.region))
             .map(|(course, checks)| course.points.len() + checks.len() + 2);
-        let expected_total = authored_total.or_else(|| {
-            expanded_course_by_id(course)
-                .map(|item| step_count(item.points.len()))
-        });
+        let expected_total = authored_total
+            .or_else(|| expanded_course_by_id(course).map(|item| step_count(item.points.len())));
         if expected_total != Some(total) || step >= total {
             return Err("Invalid grammar checkpoint".to_owned());
         }
@@ -66,10 +63,7 @@ impl CourseProgress {
         correct: usize,
         total: usize,
     ) -> Result<(), String> {
-        let Some(entry) = GRAMMAR_REGISTRY
-            .iter()
-            .find(|entry| entry.id == course)
-        else {
+        let Some(entry) = GRAMMAR_REGISTRY.iter().find(|entry| entry.id == course) else {
             return Err("Unknown grammar course".to_owned());
         };
         if total == 0 || correct > total || total != entry.point_ids.len() {
@@ -87,27 +81,25 @@ impl CourseProgress {
     }
 
     pub fn validated(&self) -> bool {
-        self.pinyin_passed.iter().all(|slug| {
-            PINYIN_LESSON_IDS.contains(&slug.as_str())
-        }) && self.grammar_steps.iter().all(|(id, step)| {
-            GRAMMAR_REGISTRY
-                .iter()
-                .any(|entry| {
+        self.pinyin_passed
+            .iter()
+            .all(|slug| PINYIN_LESSON_IDS.contains(&slug.as_str()))
+            && self.grammar_steps.iter().all(|(id, step)| {
+                GRAMMAR_REGISTRY.iter().any(|entry| {
                     entry.id == id
-                        && authored_grammar_region(entry.region).is_some_and(
-                            |(course, checks)| *step < course.points.len() + checks.len() + 2,
-                        )
-                })
-                || expanded_course_by_id(id).is_some_and(|course| {
-                    *step < step_count(course.points.len())
-                })
-        }) && self.grammar_assessments.iter().all(|(id, score)| {
-            GRAMMAR_REGISTRY
-                .iter()
-                .any(|entry| entry.id == id && entry.point_ids.len() == score.total)
-                && score.correct <= score.total
-                && score.total > 0
-        })
+                        && authored_grammar_region(entry.region).is_some_and(|(course, checks)| {
+                            *step < course.points.len() + checks.len() + 2
+                        })
+                }) || expanded_course_by_id(id)
+                    .is_some_and(|course| *step < step_count(course.points.len()))
+            })
+            && self.grammar_assessments.iter().all(|(id, score)| {
+                GRAMMAR_REGISTRY
+                    .iter()
+                    .any(|entry| entry.id == id && entry.point_ids.len() == score.total)
+                    && score.correct <= score.total
+                    && score.total > 0
+            })
     }
 }
 
@@ -122,7 +114,9 @@ impl CourseProgressStore {
     }
 
     pub fn clear(&self) -> Result<(), String> {
-        self.storage.remove_item(STORAGE_KEY).map_err(|_| "Cannot clear course progress".to_owned())
+        self.storage
+            .remove_item(STORAGE_KEY)
+            .map_err(|_| "Cannot clear course progress".to_owned())
     }
 
     pub fn load(&self) -> Result<CourseProgress, String> {
@@ -157,4 +151,3 @@ impl CourseProgressStore {
             .map_err(|_| "Cannot save course progress".to_owned())
     }
 }
-

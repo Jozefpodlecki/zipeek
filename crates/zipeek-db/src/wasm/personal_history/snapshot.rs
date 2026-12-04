@@ -3,7 +3,9 @@ use crate::contracts::validate_learning_snapshot_size;
 use super::super::{personal_storage::PERSONAL_DATABASE_FILENAME, private_storage::PrivateStorage};
 use super::SnapshotError;
 
-pub(super) async fn read_snapshot_bytes(storage: &PrivateStorage) -> Result<Vec<u8>, SnapshotError> {
+pub(super) async fn read_snapshot_bytes(
+    storage: &PrivateStorage,
+) -> Result<Vec<u8>, SnapshotError> {
     let file = storage.open_file(PERSONAL_DATABASE_FILENAME).await?;
     let size = file.size()?;
     validate_learning_snapshot_size(size).map_err(SnapshotError::SizeLimit)?;

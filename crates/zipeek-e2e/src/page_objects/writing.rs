@@ -1,7 +1,7 @@
-use crate::e2e_ensure_eq;
-use std::time::Duration;
 use crate::HarnessResult;
+use crate::e2e_ensure_eq;
 use crate::page_objects::WebDriverActions;
+use std::time::Duration;
 use thirtyfour::prelude::*;
 
 pub const PAGE: &str = "[data-component='write-hanzi-page']";

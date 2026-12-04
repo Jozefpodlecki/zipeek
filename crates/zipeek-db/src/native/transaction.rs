@@ -77,9 +77,9 @@ impl Drop for Transaction<'_> {
 
 #[cfg(test)]
 mod tests {
-    use std::error::Error as StdError;
     use super::*;
     use crate::native::GeneratorDatabase;
+    use std::error::Error as StdError;
 
     fn count(connection: &Connection) -> Result<i64, Box<dyn StdError>> {
         let mut result =
@@ -96,10 +96,14 @@ mod tests {
     }
 
     #[test]
-    fn closure_transaction_preserves_operation_error_and_rolls_back() -> Result<(), Box<dyn StdError>> {
+    fn closure_transaction_preserves_operation_error_and_rolls_back()
+    -> Result<(), Box<dyn StdError>> {
         let database = GeneratorDatabase::open()?;
         let connection = database.connection();
-        connection.execute("CREATE TABLE transaction_test (id INTEGER)", Parameters::None)?;
+        connection.execute(
+            "CREATE TABLE transaction_test (id INTEGER)",
+            Parameters::None,
+        )?;
         let result = DatabaseSession::new(connection).with_transaction(|transaction| {
             transaction.execute("INSERT INTO transaction_test VALUES (1)")?;
             transaction.execute("INSERT INTO missing_table VALUES (1)")
@@ -113,7 +117,10 @@ mod tests {
     fn closure_transaction_commits_and_returns_value() -> Result<(), Box<dyn StdError>> {
         let database = GeneratorDatabase::open()?;
         let connection = database.connection();
-        connection.execute("CREATE TABLE transaction_test (id INTEGER)", Parameters::None)?;
+        connection.execute(
+            "CREATE TABLE transaction_test (id INTEGER)",
+            Parameters::None,
+        )?;
         let result = DatabaseSession::new(connection).with_transaction(|transaction| {
             transaction.execute("INSERT INTO transaction_test VALUES (1)")?;
             Ok::<_, StatementError>(42)

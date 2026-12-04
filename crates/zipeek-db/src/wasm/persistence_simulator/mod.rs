@@ -54,9 +54,7 @@ impl PersonalPersistenceSimulator {
         let database = self.database.clone();
         let run_id = run_id.to_owned();
         self.lock
-            .run(move || async move {
-                save_locked(&database, &run_id, revision).await
-            })
+            .run(move || async move { save_locked(&database, &run_id, revision).await })
             .await
     }
 
@@ -86,12 +84,10 @@ async fn read_checkpoint(
 ) -> Result<SimulationCheckpoint, DbError> {
     let params = Array::new();
     params.push(&JsValue::from_str(run_id));
-    let value = session.connection().execute_prepared(
-        READ_CHECKPOINT,
-        &params,
-        "Reading simulator checkpoint",
-    )
-    .await?;
+    let value = session
+        .connection()
+        .execute_prepared(READ_CHECKPOINT, &params, "Reading simulator checkpoint")
+        .await?;
     let rows: Vec<StoredCheckpoint> = serde_wasm_bindgen::from_value(value)
         .map_err(|error| DbError::Decode(error.to_string()))?;
     let [row] = rows.as_slice() else {
@@ -134,12 +130,10 @@ async fn save_locked(
             params.push(&JsValue::from_str(run_id));
             params.push(&JsValue::from_f64(revision as f64));
             params.push(&JsValue::from_str(&payload(run_id, revision)));
-            transaction.connection().execute_prepared(
-                UPSERT_CHECKPOINT,
-                &params,
-                "Writing simulator revision",
-            )
-            .await?;
+            transaction
+                .connection()
+                .execute_prepared(UPSERT_CHECKPOINT, &params, "Writing simulator revision")
+                .await?;
             Ok::<(), DbError>(())
         }
         .await;

@@ -30,7 +30,8 @@ impl<'a> StrokeRepository<'a> {
         references: &[StrokeRecord],
     ) -> Result<(), StrokeImportError> {
         let mut transaction = DatabaseSession::new(self.connection).transaction()?;
-        let result = self.insert_source(source_id, revision, digest, provenance)
+        let result = self
+            .insert_source(source_id, revision, digest, provenance)
             .and_then(|()| self.insert_batch(source_id, references))
             .and_then(|()| transaction.commit().map_err(Into::into));
         result.or_else(|error| rollback(&mut transaction, error))
@@ -72,7 +73,13 @@ impl<'a> StrokeRepository<'a> {
         result.or_else(|error| rollback(&mut transaction, error))
     }
 
-    fn insert_source(&self, source_id: &str, revision: &str, digest: &str, provenance: &str) -> Result<(), StrokeImportError> {
+    fn insert_source(
+        &self,
+        source_id: &str,
+        revision: &str,
+        digest: &str,
+        provenance: &str,
+    ) -> Result<(), StrokeImportError> {
         self.connection.execute(
             queries::INSERT_SOURCE,
             Parameters::Positional(&[&source_id, &revision, &digest, &provenance]),
@@ -80,7 +87,11 @@ impl<'a> StrokeRepository<'a> {
         Ok(())
     }
 
-    fn insert_batch(&self, source_id: &str, references: &[StrokeRecord]) -> Result<(), StrokeImportError> {
+    fn insert_batch(
+        &self,
+        source_id: &str,
+        references: &[StrokeRecord],
+    ) -> Result<(), StrokeImportError> {
         for chunk in references.chunks(BULK_ROWS) {
             let rows: Vec<StrokeRow> = chunk
                 .iter()
@@ -103,10 +114,9 @@ impl<'a> StrokeRepository<'a> {
                     &source_id,
                 ]);
             }
-            let statement = self.connection.prepare(
-                &bulk_sql(queries::INSERT_REFERENCES, 5, chunk.len()),
-                true,
-            )?;
+            let statement = self
+                .connection
+                .prepare(&bulk_sql(queries::INSERT_REFERENCES, 5, chunk.len()), true)?;
             statement
                 .execute(Parameters::Positional(&parameters))?
                 .drain()?;

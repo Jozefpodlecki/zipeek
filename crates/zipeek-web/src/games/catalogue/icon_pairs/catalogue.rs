@@ -163,4 +163,3 @@ pub fn all_words() -> Vec<IconWord> {
 pub fn icon_count() -> usize {
     ASSOCIATIONS.len()
 }
-

@@ -67,4 +67,3 @@ impl MaintenanceState {
         self.update = Some(update);
     }
 }
-

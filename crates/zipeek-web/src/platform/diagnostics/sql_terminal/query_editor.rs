@@ -6,7 +6,7 @@ use web_sys::HtmlTextAreaElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::platform::database::hooks::use_database_debug_service;
+use crate::platform::diagnostics::use_database_debug_service;
 
 use super::query_examples::QueryExamples;
 use super::query_tabs::QueryTabs;
@@ -60,20 +60,27 @@ pub fn sql_query_editor(props: &SqlQueryEditorProps) -> Html {
     };
     let on_example = {
         let workspace = workspace.clone();
-        Callback::from(move |sql: String| workspace.dispatch(WorkspaceAction::Edit(workspace.selected, sql)))
+        Callback::from(move |sql: String| {
+            workspace.dispatch(WorkspaceAction::Edit(workspace.selected, sql))
+        })
     };
-    let selected = workspace.tabs.iter().find(|tab| tab.id == workspace.selected);
+    let selected = workspace
+        .tabs
+        .iter()
+        .find(|tab| tab.id == workspace.selected);
     let on_run = {
         let queries = queries.clone();
         let workspace = workspace.clone();
         let mounted = mounted.clone();
         let on_execute = props.on_execute.clone();
-        let selected = selected.map(|tab| (
-            tab.id,
-            tab.generation,
-            tab.statement.clone(),
-            matches!(&tab.result, Some(QueryResult::Running)),
-        ));
+        let selected = selected.map(|tab| {
+            (
+                tab.id,
+                tab.generation,
+                tab.statement.clone(),
+                matches!(&tab.result, Some(QueryResult::Running)),
+            )
+        });
         Callback::from(move |_: MouseEvent| {
             let Some((id, generation, statement, running)) = selected.clone() else {
                 return;
@@ -87,7 +94,10 @@ pub fn sql_query_editor(props: &SqlQueryEditorProps) -> Html {
             let queries = queries.clone();
             let active = mounted.borrow().clone();
             spawn_local(async move {
-                let result = queries.select(&statement).await.map_err(|error| error.to_string());
+                let result = queries
+                    .select(&statement)
+                    .await
+                    .map_err(|error| error.to_string());
                 if active.get() {
                     workspace.dispatch(WorkspaceAction::Complete(
                         id,

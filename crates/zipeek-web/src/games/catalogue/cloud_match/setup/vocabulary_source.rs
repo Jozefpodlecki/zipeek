@@ -1,6 +1,6 @@
-use web_sys::HtmlSelectElement;
 use super::state::{CloudSetupState, SetupAction};
 use crate::word_sets::UserWordSet;
+use web_sys::HtmlSelectElement;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]

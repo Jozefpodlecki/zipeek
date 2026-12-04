@@ -146,8 +146,7 @@ pub(super) async fn decode_audio(data: ArrayBuffer) -> Result<Vec<u8>, JsValue> 
                 *sample += samples[index] / channels as f32;
             }
         }
-        encode_mono_pcm16(&mono, sample_rate)
-            .map_err(|_| JsValue::from(SpeechError::InvalidAudio))
+        encode_mono_pcm16(&mono, sample_rate).map_err(|_| JsValue::from(SpeechError::InvalidAudio))
     }
     .await;
     decoder.close().await;

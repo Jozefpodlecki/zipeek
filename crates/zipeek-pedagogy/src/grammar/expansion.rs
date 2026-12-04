@@ -1,7 +1,10 @@
 use super::curriculum::GrammarCourse;
 
 pub fn expanded_course(region: usize) -> Option<&'static GrammarCourse> {
-    (6..=100).contains(&region).then(|| super::course(region)).flatten()
+    (6..=100)
+        .contains(&region)
+        .then(|| super::course(region))
+        .flatten()
 }
 
 pub fn expanded_course_by_id(id: &str) -> Option<&'static GrammarCourse> {
@@ -12,8 +15,8 @@ pub fn expanded_course_by_id(id: &str) -> Option<&'static GrammarCourse> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
     use super::*;
+    use std::collections::BTreeSet;
     #[test]
     fn new_courses_have_distinct_authored_patterns() {
         let mut labels = BTreeSet::new();

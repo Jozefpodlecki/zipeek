@@ -55,7 +55,10 @@ impl RecordedAudioPlayer {
         *self.0.borrow_mut() = Some(playback.clone());
         let result = wait_for_playback(&playback).await;
         let mut current = self.0.borrow_mut();
-        if current.as_ref().is_some_and(|active| Rc::ptr_eq(active, &playback)) {
+        if current
+            .as_ref()
+            .is_some_and(|active| Rc::ptr_eq(active, &playback))
+        {
             current.take();
         }
         result
@@ -67,7 +70,9 @@ async fn wait_for_playback(playback: &Playback) -> Result<(), JsValue> {
     let resolver = Rc::new(RefCell::new(None::<Function>));
     let finished = Promise::new(&mut {
         let resolver = resolver.clone();
-        move |resolve, _reject| { *resolver.borrow_mut() = Some(resolve); }
+        move |resolve, _reject| {
+            *resolver.borrow_mut() = Some(resolve);
+        }
     });
     let resolve_event = |success: bool| {
         let resolver = resolver.clone();
@@ -90,9 +95,12 @@ async fn wait_for_playback(playback: &Playback) -> Result<(), JsValue> {
         if completed && !signal.aborted() {
             Ok(())
         } else {
-            Err(JsValue::from_str("Recorded audio playback failed or was cancelled"))
+            Err(JsValue::from_str(
+                "Recorded audio playback failed or was cancelled",
+            ))
         }
-    }.await;
+    }
+    .await;
     audio.set_onended(None);
     audio.set_onerror(None);
     let _ = signal.remove_event_listener_with_callback("abort", on_abort.as_ref().unchecked_ref());

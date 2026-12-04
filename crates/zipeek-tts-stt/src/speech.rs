@@ -1,11 +1,11 @@
-use std::error::Error as StdError;
 use crate::audio_codec::decode_for_stt;
 use crate::candle_stt::tensor::pcm_to_qwen_audio_input;
 use crate::candle_stt::weights::probe_qwen_asr_checkpoint;
+use std::error::Error as StdError;
 
-use std::env::{current_dir, var_os};
 use std::env::current_exe;
 use std::env::var;
+use std::env::{current_dir, var_os};
 use std::iter::once;
 
 use crate::audio_codec::InputFormat;
@@ -92,8 +92,8 @@ fn find_speech_models_root<'a>(roots: impl IntoIterator<Item = &'a Path>) -> Opt
 fn default_speech_models_root() -> PathBuf {
     let working_directory = current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let executable = current_exe().ok();
-    let roots = once(working_directory.as_path())
-        .chain(executable.as_deref().and_then(Path::parent));
+    let roots =
+        once(working_directory.as_path()).chain(executable.as_deref().and_then(Path::parent));
     find_speech_models_root(roots).unwrap_or_else(|| working_directory.join("models/speech"))
 }
 
@@ -319,8 +319,7 @@ impl Speech {
         &self,
         device: &candle_core::Device,
     ) -> Result<(), SpeechError> {
-        probe_qwen_asr_checkpoint(&self.candle_stt_model, device)
-            .map_err(SpeechError::ModelLoad)
+        probe_qwen_asr_checkpoint(&self.candle_stt_model, device).map_err(SpeechError::ModelLoad)
     }
 
     pub fn candle_tts_checkpoint_present(&self) -> bool {
@@ -449,12 +448,11 @@ impl Speech {
             .clone()
             .try_acquire_owned()
             .map_err(|_| SpeechError::Busy)?;
-        let samples =
-            tokio::task::spawn_blocking(move || decode_for_stt(&audio, format))
-                .await
-                .map_err(|error| {
-                    SpeechError::Codec(format!("audio decode worker failed: {error}"))
-                })??;
+        let samples = tokio::task::spawn_blocking(move || decode_for_stt(&audio, format))
+            .await
+            .map_err(|error| {
+                SpeechError::Codec(format!("audio decode worker failed: {error}"))
+            })??;
         if samples.iter().all(|value| value.abs() <= 1e-6) {
             return Err(SpeechError::Invalid(
                 "audio contains no audible speech signal",
@@ -663,11 +661,11 @@ async fn read_bounded(
 
 #[cfg(test)]
 mod tests {
-    use std::fs::{create_dir_all, remove_dir_all};
+    use super::*;
     use std::env::temp_dir;
+    use std::fs::{create_dir_all, remove_dir_all};
     use std::process::id;
     use std::thread::current;
-    use super::*;
 
     #[test]
     fn dropping_request_guard_signals_cancellation() {

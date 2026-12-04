@@ -27,10 +27,7 @@ pub fn use_index(request: u32) -> UseStateHandle<LoadState<Rc<Vec<DocumentEntry>
             let active = Rc::new(Cell::new(true));
             let task_active = active.clone();
             spawn_local(async move {
-                let result = match service {
-                    Ok(service) => service.load_index().await,
-                    Err(error) => Err(error),
-                };
+                let result = service.load_index().await;
                 if task_active.get() {
                     state.set(match result {
                         Ok(items) => LoadState::Ready(Rc::new(items)),
@@ -48,9 +45,7 @@ pub fn use_index(request: u32) -> UseStateHandle<LoadState<Rc<Vec<DocumentEntry>
 }
 
 #[hook]
-pub fn use_document(
-    path: String,
-) -> UseStateHandle<LoadState<String>> {
+pub fn use_document(path: String) -> UseStateHandle<LoadState<String>> {
     let service = use_document_service();
     let state = use_state_eq(|| LoadState::Loading);
     {
@@ -62,10 +57,7 @@ pub fn use_document(
             let task_active = active.clone();
             let path = path.clone();
             spawn_local(async move {
-                let result = match service {
-                    Ok(service) => service.load_document(&path).await,
-                    Err(error) => Err(error),
-                };
+                let result = service.load_document(&path).await;
                 if task_active.get() {
                     state.set(match result {
                         Ok(text) => LoadState::Ready(text),
@@ -92,10 +84,7 @@ pub fn use_search_index(request: Option<u32>) -> UseStateHandle<LoadState<Rc<Sea
                 state.set(LoadState::Loading);
                 let task_active = active.clone();
                 spawn_local(async move {
-                    let result = match service {
-                        Ok(service) => service.load_search_index().await.map(Rc::new),
-                        Err(error) => Err(error),
-                    };
+                    let result = service.load_search_index().await.map(Rc::new);
                     if task_active.get() {
                         state.set(match result {
                             Ok(index) => LoadState::Ready(index),

@@ -12,7 +12,8 @@ pub fn use_browser_document() -> web_sys::Document {
 
 #[hook]
 pub fn use_document_root() -> zipeek_browser::document::BrowserDocument {
-    use_context::<zipeek_browser::document::BrowserDocument>().expect("Application browser document provider is required")
+    use_context::<zipeek_browser::document::BrowserDocument>()
+        .expect("Application browser document provider is required")
 }
 
 #[hook]

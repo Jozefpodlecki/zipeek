@@ -48,7 +48,9 @@ pub async fn learning_progress_erase(state: State<'_, NativeDatabase>) -> Result
 }
 
 #[command]
-pub async fn learning_database_export(state: State<'_, NativeDatabase>) -> Result<Vec<u8>, CommandError> {
+pub async fn learning_database_export(
+    state: State<'_, NativeDatabase>,
+) -> Result<Vec<u8>, CommandError> {
     Ok(state.export_learning_database().await?)
 }
 
@@ -89,11 +91,16 @@ pub async fn learning_query(
 }
 
 #[command]
-pub async fn read_word_sets(state: State<'_, NativeDatabase>) -> Result<Option<Vec<zipeek_db::word_sets::UserWordSet>>, CommandError> {
+pub async fn read_word_sets(
+    state: State<'_, NativeDatabase>,
+) -> Result<Option<Vec<zipeek_db::word_sets::UserWordSet>>, CommandError> {
     Ok(state.read_word_sets().await?)
 }
 
 #[command]
-pub async fn replace_word_sets(change: zipeek_db::word_sets::ReplaceWordSets, state: State<'_, NativeDatabase>) -> Result<(), CommandError> {
+pub async fn replace_word_sets(
+    change: zipeek_db::word_sets::ReplaceWordSets,
+    state: State<'_, NativeDatabase>,
+) -> Result<(), CommandError> {
     Ok(state.replace_word_sets(change).await?)
 }

@@ -1,10 +1,10 @@
-﻿use std::collections::BTreeMap;
+use std::collections::BTreeMap;
 
 use crate::{
     catalog::{ActivityDistribution, Exercise},
     error::ScenarioBuildError,
-    projection::QUALIFYING_SESSION_CREDITS,
     learner::LearnerMemory,
+    projection::QUALIFYING_SESSION_CREDITS,
     random::SimulationRng,
     scenario::{LearningSubject, SimulatedAttempt},
 };
@@ -41,7 +41,10 @@ impl RecognitionAttemptSimulator for WeightedRecognitionAttempts<'_> {
             subject,
             item_index,
             exercise_id: exercise.slug(),
-            correct: matches!(outcome, RecognitionOutcome::Qualifying | RecognitionOutcome::RehearsalSuccess),
+            correct: matches!(
+                outcome,
+                RecognitionOutcome::Qualifying | RecognitionOutcome::RehearsalSuccess
+            ),
             qualifying_recognition: outcome == RecognitionOutcome::Qualifying,
         }
     }
@@ -87,7 +90,8 @@ impl<'a, A: RecognitionAttemptSimulator> RecognitionScheduler<'a, A> {
                         RecognitionOutcome::InitialMiss
                     };
                     events.entry((day, slot)).or_default().push(
-                        self.attempts.attempt(self.rng, subject, item_index, outcome),
+                        self.attempts
+                            .attempt(self.rng, subject, item_index, outcome),
                     );
                 }
             }
@@ -120,44 +124,73 @@ mod tests {
     fn seven_qualifying_days_have_exact_credits() {
         let configuration = ActivityDistribution::default();
         let mut rng = SimulationRng::seeded(19, RandomDomain::Recognition);
-        let mut scheduler = RecognitionScheduler::new(&mut rng, WeightedRecognitionAttempts(&configuration));
+        let mut scheduler =
+            RecognitionScheduler::new(&mut rng, WeightedRecognitionAttempts(&configuration));
         let mut events = BTreeMap::new();
-        scheduler.schedule(&mut events, LearningSubject::Hanzi, 2, 7, 120).unwrap();
-        let qualifying = events.values().flatten().filter(|a| a.qualifying_recognition).count();
+        scheduler
+            .schedule(&mut events, LearningSubject::Hanzi, 2, 7, 120)
+            .unwrap();
+        let qualifying = events
+            .values()
+            .flatten()
+            .filter(|a| a.qualifying_recognition)
+            .count();
         assert_eq!(qualifying, 70);
-        assert!(events.values().flatten().filter(|a| a.qualifying_recognition)
-            .all(|a| a.correct && Exercise::from_slug(a.exercise_id).unwrap().can_credit_recognition()));
+        assert!(
+            events
+                .values()
+                .flatten()
+                .filter(|a| a.qualifying_recognition)
+                .all(|a| a.correct
+                    && Exercise::from_slug(a.exercise_id)
+                        .unwrap()
+                        .can_credit_recognition())
+        );
     }
 
     #[test]
     fn preparation_attempts_do_not_award_recognition_days() {
         let configuration = ActivityDistribution::default();
         let mut rng = SimulationRng::seeded(19, RandomDomain::Recognition);
-        let mut scheduler = RecognitionScheduler::new(
-            &mut rng,
-            WeightedRecognitionAttempts(&configuration),
-        );
+        let mut scheduler =
+            RecognitionScheduler::new(&mut rng, WeightedRecognitionAttempts(&configuration));
         let mut events = BTreeMap::new();
-        scheduler.schedule(&mut events, LearningSubject::Hanzi, 2, 2, 120).unwrap();
-        let qualifying = events.values().flatten().filter(|attempt| attempt.qualifying_recognition).count();
-        let rehearsal = events.values().flatten().filter(|attempt| !attempt.qualifying_recognition).count();
+        scheduler
+            .schedule(&mut events, LearningSubject::Hanzi, 2, 2, 120)
+            .unwrap();
+        let qualifying = events
+            .values()
+            .flatten()
+            .filter(|attempt| attempt.qualifying_recognition)
+            .count();
+        let rehearsal = events
+            .values()
+            .flatten()
+            .filter(|attempt| !attempt.qualifying_recognition)
+            .count();
         assert_eq!(qualifying, 20);
         assert!(rehearsal > 0);
-        assert!(events.values().flatten()
-            .filter(|attempt| !attempt.qualifying_recognition)
-            .all(|attempt| Exercise::from_slug(attempt.exercise_id)
-                .is_some_and(Exercise::can_credit_recognition)));
+        assert!(
+            events
+                .values()
+                .flatten()
+                .filter(|attempt| !attempt.qualifying_recognition)
+                .all(|attempt| Exercise::from_slug(attempt.exercise_id)
+                    .is_some_and(Exercise::can_credit_recognition))
+        );
     }
 
     #[test]
     fn impossible_stage_fails_without_events() {
         let config = ActivityDistribution::default();
         let mut rng = SimulationRng::seeded(19, RandomDomain::Recognition);
-        let mut scheduler = RecognitionScheduler::new(&mut rng, WeightedRecognitionAttempts(&config));
+        let mut scheduler =
+            RecognitionScheduler::new(&mut rng, WeightedRecognitionAttempts(&config));
         let mut events = BTreeMap::new();
-        assert_eq!(scheduler.schedule(&mut events, LearningSubject::Vocabulary, 0, 7, 3),
-            Err(ScenarioBuildError::InvalidRecognitionStreak));
+        assert_eq!(
+            scheduler.schedule(&mut events, LearningSubject::Vocabulary, 0, 7, 3),
+            Err(ScenarioBuildError::InvalidRecognitionStreak)
+        );
         assert!(events.is_empty());
     }
 }
-

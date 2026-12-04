@@ -1,8 +1,8 @@
+use serde_json::Value;
 use std::error::Error as StdError;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
-use serde_json::Value;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AiClientError(pub String);

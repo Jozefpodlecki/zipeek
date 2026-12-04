@@ -4,8 +4,8 @@ use std::error::Error as StdError;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
 
-use std::fmt::Display;
 use chrono::{SecondsFormat, Utc};
+use std::fmt::Display;
 use zipeek_db::wasm::PersonalDbProbe;
 use zipeek_services::database::DatabaseService;
 
@@ -15,14 +15,14 @@ mod files;
 mod opfs;
 mod storage;
 
-use web_sys::{Document, Navigator, Storage};
+use web_sys::{Document, Storage};
 
+use crate::word_sets::{UserWordSet, WordSetRepository};
 pub use backup::Category as PersonalCategory;
 pub use error::PersonalDataError;
 pub use files::download_learning_database;
+pub use opfs::*;
 use storage::PersonalStorage;
-use crate::word_sets::{UserWordSet, WordSetRepository};
-pub use opfs::{OpfsEntry, OpfsStore};
 
 #[derive(Clone)]
 pub struct PersonalDataService {
@@ -33,18 +33,27 @@ pub struct PersonalDataService {
 }
 
 impl PersonalDataService {
-    pub fn new(storage: Storage, document: Document, navigator: Navigator, word_sets: WordSetRepository) -> Self {
+    pub fn new(
+        storage: Storage,
+        document: Document,
+        opfs: OpfsStore,
+        word_sets: WordSetRepository,
+    ) -> Self {
         Self {
             storage: PersonalStorage::new(storage),
             word_sets,
             document,
-            opfs: OpfsStore::new(navigator),
+            opfs,
         }
     }
 
     pub async fn export_backup(&self) -> Result<String, PersonalDataError> {
         let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
-        let sets = self.word_sets.read().await.map_err(PersonalDataError::Storage)?;
+        let sets = self
+            .word_sets
+            .read()
+            .await
+            .map_err(PersonalDataError::Storage)?;
         self.storage.export(timestamp, &sets)
     }
 
@@ -55,19 +64,38 @@ impl PersonalDataService {
     pub async fn import_backup(&self, raw: &str) -> Result<String, PersonalDataError> {
         let backup = backup::parse(raw)?;
         let count = backup.data.len();
-        let replacement = backup.data.get(PersonalCategory::WordSets.name()).map(|value| {
-            serde_json::from_value::<Vec<UserWordSet>>(value.clone()).map_err(|error| PersonalDataError::InvalidBackup(error.to_string()))
-        }).transpose()?;
-        self.replace_collections(replacement, || self.storage.import(backup)).await?;
+        let replacement = backup
+            .data
+            .get(PersonalCategory::WordSets.name())
+            .map(|value| {
+                serde_json::from_value::<Vec<UserWordSet>>(value.clone())
+                    .map_err(|error| PersonalDataError::InvalidBackup(error.to_string()))
+            })
+            .transpose()?;
+        self.replace_collections(replacement, || self.storage.import(backup))
+            .await?;
         Ok(format!("Restored {count} personal-data categories."))
     }
 
-    async fn replace_collections(&self, replacement: Option<Vec<UserWordSet>>, change_local: impl FnOnce() -> Result<(), PersonalDataError>) -> Result<(), PersonalDataError> {
+    async fn replace_collections(
+        &self,
+        replacement: Option<Vec<UserWordSet>>,
+        change_local: impl FnOnce() -> Result<(), PersonalDataError>,
+    ) -> Result<(), PersonalDataError> {
         let committed = if let Some(next) = replacement {
-            let previous = self.word_sets.read().await.map_err(PersonalDataError::Storage)?;
-            self.word_sets.write(previous.clone(), next.clone()).await.map_err(PersonalDataError::Storage)?;
+            let previous = self
+                .word_sets
+                .read()
+                .await
+                .map_err(PersonalDataError::Storage)?;
+            self.word_sets
+                .write(previous.clone(), next.clone())
+                .await
+                .map_err(PersonalDataError::Storage)?;
             Some((previous, next))
-        } else { None };
+        } else {
+            None
+        };
         let result = change_local();
         if let Err(error) = result {
             if let Some((previous, next)) = committed {
@@ -75,12 +103,17 @@ impl PersonalDataService {
                 self.word_sets.notify_consumers();
                 return Err(PersonalDataError::PartialRollback {
                     operation: error.to_string(),
-                    rollback: match rollback { Ok(()) => "succeeded".into(), Err(error) => format!("failed: {error}") },
+                    rollback: match rollback {
+                        Ok(()) => "succeeded".into(),
+                        Err(error) => format!("failed: {error}"),
+                    },
                 });
             }
             return Err(error);
         }
-        if committed.is_some() { self.word_sets.notify_consumers(); }
+        if committed.is_some() {
+            self.word_sets.notify_consumers();
+        }
         Ok(())
     }
 
@@ -115,8 +148,11 @@ impl PersonalDataService {
 
     pub async fn delete_selected(&self, names: &[String]) -> Result<String, PersonalDeletionError> {
         let categories = validate_deletion(names)?;
-        let replacement = categories.contains(&PersonalCategory::WordSets).then(Vec::new);
-        self.replace_collections(replacement, || self.storage.delete(&categories)).await
+        let replacement = categories
+            .contains(&PersonalCategory::WordSets)
+            .then(Vec::new);
+        self.replace_collections(replacement, || self.storage.delete(&categories))
+            .await
             .map_err(|error| PersonalDeletionError::Categories(error.to_string()))?;
         let description = format!("Deleted {} personal-data categories.", categories.len());
         self.delete_snapshot()
@@ -195,4 +231,3 @@ pub fn validate_deletion(names: &[String]) -> Result<Vec<PersonalCategory>, Pers
     }
     Ok(categories)
 }
-

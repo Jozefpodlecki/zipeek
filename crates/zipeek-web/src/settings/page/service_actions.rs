@@ -2,16 +2,33 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ServiceOwnership { Managed, External }
+pub enum ServiceOwnership {
+    Managed,
+    External,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ServiceCapability { HealthCheck, Start, Stop, ConfigureEndpoint, DiscoverModels }
+pub enum ServiceCapability {
+    HealthCheck,
+    Start,
+    Stop,
+    ConfigureEndpoint,
+    DiscoverModels,
+}
 
 impl ServiceOwnership {
     pub fn supports(self, capability: ServiceCapability) -> bool {
         match self {
-            Self::Managed => matches!(capability, ServiceCapability::HealthCheck | ServiceCapability::Start | ServiceCapability::Stop),
-            Self::External => matches!(capability, ServiceCapability::HealthCheck | ServiceCapability::ConfigureEndpoint | ServiceCapability::DiscoverModels),
+            Self::Managed => matches!(
+                capability,
+                ServiceCapability::HealthCheck | ServiceCapability::Start | ServiceCapability::Stop
+            ),
+            Self::External => matches!(
+                capability,
+                ServiceCapability::HealthCheck
+                    | ServiceCapability::ConfigureEndpoint
+                    | ServiceCapability::DiscoverModels
+            ),
         }
     }
 }

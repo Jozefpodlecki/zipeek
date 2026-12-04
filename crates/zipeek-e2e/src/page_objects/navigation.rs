@@ -1,11 +1,11 @@
 use crate::page_objects::browser::navigate_hash;
 
-use std::time::Duration;
 use crate::HarnessResult;
 use crate::js_scripts::page_objects::NAVIGATION_CURRENT_HASH_01;
 use crate::js_scripts::page_objects::NAVIGATION_HAS_HORIZONTAL_OVERFLOW_01;
 use crate::js_scripts::page_objects::NAVIGATION_SKIP_LINK_TARGET_EXISTS_01;
 use crate::page_objects::WebDriverActions;
+use std::time::Duration;
 use thirtyfour::prelude::*;
 
 pub const DRAWER: &str = "[data-component='navigation-drawer']";

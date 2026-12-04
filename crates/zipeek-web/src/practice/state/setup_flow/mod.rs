@@ -2,10 +2,10 @@ use crate::practice::options::AuthoredOptions;
 use crate::practice::options::MosaicOptions;
 use zipeek_exercises::definition::definition as exercise_definition;
 
+use crate::practice::grammar_selection::GrammarSelection;
 use crate::practice::options::StrokeAssistance;
 use crate::word_sets::WordSetId;
 use zipeek_exercises::sentence_transformation::AnswerMode;
-use crate::practice::grammar_selection::GrammarSelection;
 
 use std::rc::Rc;
 
@@ -66,7 +66,10 @@ pub enum PracticeSetupAction {
     Back,
     Continue,
     ToggleExercise(&'static str),
-    SetExercises { ids: Vec<&'static str>, selected: bool },
+    SetExercises {
+        ids: Vec<&'static str>,
+        selected: bool,
+    },
     #[cfg(debug_assertions)]
     SetDebugLoadMs(u32),
     SelectTab(&'static str),
@@ -326,7 +329,8 @@ impl Reducible for PracticeSetupFlow {
             PracticeSetupAction::SetPassageSentences(count) => {
                 if (5..=10).contains(&count) {
                     next.exercise_options.narrative.passage_sentences = count;
-                    next.exercise_options.narrative.story_gaps = next.exercise_options.narrative.story_gaps.min(count);
+                    next.exercise_options.narrative.story_gaps =
+                        next.exercise_options.narrative.story_gaps.min(count);
                 }
             }
             PracticeSetupAction::SetStoryGaps(count) => {
@@ -343,10 +347,26 @@ impl Reducible for PracticeSetupFlow {
             PracticeSetupAction::SetConversationPinyin(enabled) => {
                 next.exercise_options.narrative.conversation_pinyin = enabled;
             }
-            PracticeSetupAction::SetNarrativeGrammar(patterns) => { if patterns.valid() { next.exercise_options.narrative_patterns = patterns; } }
-            PracticeSetupAction::SetBuildHanzi(options) => { if options.valid() { next.exercise_options.build_hanzi = options; } }
-            PracticeSetupAction::SetMosaic(options) => { if options.valid() { next.exercise_options.mosaic = options; } }
-            PracticeSetupAction::SetAuthored(options) => { if options.valid() { next.exercise_options.authored = options; } }
+            PracticeSetupAction::SetNarrativeGrammar(patterns) => {
+                if patterns.valid() {
+                    next.exercise_options.narrative_patterns = patterns;
+                }
+            }
+            PracticeSetupAction::SetBuildHanzi(options) => {
+                if options.valid() {
+                    next.exercise_options.build_hanzi = options;
+                }
+            }
+            PracticeSetupAction::SetMosaic(options) => {
+                if options.valid() {
+                    next.exercise_options.mosaic = options;
+                }
+            }
+            PracticeSetupAction::SetAuthored(options) => {
+                if options.valid() {
+                    next.exercise_options.authored = options;
+                }
+            }
             PracticeSetupAction::SetDialogueTurns(count) => {
                 if (5..=10).contains(&count) {
                     next.exercise_options.narrative.dialogue_turns = count;
@@ -465,11 +485,17 @@ impl Reducible for PracticeSetupFlow {
                 next.exercise_options.character_builder.automatic_check = value;
             }
             PracticeSetupAction::SetTypeAnswerKind(kind) => {
-                next.exercise_options.type_exercise = next.exercise_options.type_exercise.with_answer_kind(kind);
+                next.exercise_options.type_exercise =
+                    next.exercise_options.type_exercise.with_answer_kind(kind);
             }
             PracticeSetupAction::SetTypePromptKind(kind) => {
                 let options = &mut next.exercise_options.type_exercise;
-                if (TypeExerciseOptions { prompt_kind: kind, ..*options }).valid() {
+                if (TypeExerciseOptions {
+                    prompt_kind: kind,
+                    ..*options
+                })
+                .valid()
+                {
                     options.prompt_kind = kind;
                 }
             }
@@ -487,5 +513,3 @@ impl Reducible for PracticeSetupFlow {
         if next == *self { self } else { Rc::new(next) }
     }
 }
-
-

@@ -1,10 +1,10 @@
 use serde::de::DeserializeOwned;
-use thiserror::Error;
-#[cfg(target_arch = "wasm32")]
-use zipeek_db::wasm::{PersonalDatabase, PersonalLearningHistory};
 use serde_json::Value;
+use thiserror::Error;
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
 use zipeek_db::learning::queries::LearningQuery;
+#[cfg(target_arch = "wasm32")]
+use zipeek_db::wasm::{PersonalDatabase, PersonalLearningHistory};
 use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
 
 use crate::{
@@ -101,7 +101,10 @@ impl DatabaseService {
     ) -> Result<(), ServiceError> {
         #[cfg(target_arch = "wasm32")]
         if self.runtime() == RuntimeKind::Browser {
-            return Ok(self.personal_history()?.commit(session_id, evidence).await?);
+            return Ok(self
+                .personal_history()?
+                .commit(session_id, evidence)
+                .await?);
         }
         let arguments = commands::HistoryCommit {
             session_id: session_id.to_owned(),
@@ -188,7 +191,9 @@ impl DatabaseService {
         }
         self.0
             .native()?
-            .execute::<commands::ReplaceWordSetsCommand>(&commands::ReplaceWordSetsArguments { change })
+            .execute::<commands::ReplaceWordSetsCommand>(&commands::ReplaceWordSetsArguments {
+                change,
+            })
             .await
             .map_err(ServiceError::from)
     }
@@ -219,4 +224,3 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 }
-

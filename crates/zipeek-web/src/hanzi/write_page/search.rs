@@ -1,6 +1,6 @@
 use zipeek_core::Word;
 
-use crate::platform::database::queries::{WordLookupError, WordQueryService};
+use crate::dictionary::{WordLookupError, WordQueryService};
 
 use super::{ranking, state::VocabularyMode};
 

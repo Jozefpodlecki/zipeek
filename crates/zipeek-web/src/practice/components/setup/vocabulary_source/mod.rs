@@ -2,13 +2,12 @@ use crate::settings::HskPreferencesSelector;
 use web_sys::{HtmlInputElement, HtmlSelectElement, KeyboardEvent};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_core::HskSystem;
 use zipeek_exercises::practice_draft::{DictionaryFilters, HskBand, VocabularySource};
 
 mod tabs;
 use tabs::{VocabularyTab, VocabularyTabs};
 
-use crate::platform::database::hooks::use_word_query_service;
+use crate::practice::use_practice_repository;
 use crate::word_sets;
 use crate::word_sets::UserWordSet;
 use std::{cell::Cell, rc::Rc};
@@ -185,7 +184,7 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
     let category_text = use_state(String::new);
     let suggestions = use_state_eq(Vec::<String>::new);
     let loading_categories = use_state(|| false);
-    let words = use_word_query_service();
+    let words = use_practice_repository();
     let suggestion_epoch = use_mut_ref(|| 0u64);
     {
         let suggestions = suggestions.clone();
@@ -202,24 +201,24 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
                 };
                 let prefix = prefix.trim().to_owned();
                 loading_categories.set(true);
-                    let suggestions = suggestions.clone();
-                    let loading_categories = loading_categories.clone();
-                    let generation = suggestion_epoch.clone();
-                    let pending = alive.clone();
-                    let words = words.clone();
-                    spawn_local(async move {
-                        let result = words.category_suggestions(&prefix).await;
-                        if pending.get() && *generation.borrow() == epoch {
-                            loading_categories.set(false);
-                            match result {
-                                Ok(values) => suggestions.set(values),
-                                Err(error) => {
-                                    log::warn!("Category suggestions unavailable: {error}");
-                                    suggestions.set(Vec::new());
-                                }
+                let suggestions = suggestions.clone();
+                let loading_categories = loading_categories.clone();
+                let generation = suggestion_epoch.clone();
+                let pending = alive.clone();
+                let words = words.clone();
+                spawn_local(async move {
+                    let result = words.practice_category_suggestions(&prefix).await;
+                    if pending.get() && *generation.borrow() == epoch {
+                        loading_categories.set(false);
+                        match result {
+                            Ok(values) => suggestions.set(values),
+                            Err(error) => {
+                                log::warn!("Category suggestions unavailable: {error}");
+                                suggestions.set(Vec::new());
                             }
                         }
-                    });
+                    }
+                });
                 move || alive.set(false)
             },
         );

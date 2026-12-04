@@ -403,7 +403,8 @@ async fn send_ws_fixture(connection: &mut tokio::net::TcpStream, text: &str) {
     let input = match json["type"].as_str().unwrap() {
         "start" => ClientFrame::Start {
             request_id,
-            request: serde_json::from_value::<RealtimeGenerationRequest>(json["request"].clone()).unwrap(),
+            request: serde_json::from_value::<RealtimeGenerationRequest>(json["request"].clone())
+                .unwrap(),
         },
         "cancel" => ClientFrame::Cancel { request_id },
         "ping" => ClientFrame::Ping { request_id },
@@ -527,10 +528,20 @@ async fn websocket_separates_reasoning_from_answer() {
     )
     .await;
     for expected in [
-        ServerFrame::Started { request_id: "r1".into() },
-        ServerFrame::ReasoningDelta { request_id: "r1".into(), text: "internal analysis".into() },
-        ServerFrame::Delta { request_id: "r1".into(), text: "你好".into() },
-        ServerFrame::Completed { request_id: "r1".into() },
+        ServerFrame::Started {
+            request_id: "r1".into(),
+        },
+        ServerFrame::ReasoningDelta {
+            request_id: "r1".into(),
+            text: "internal analysis".into(),
+        },
+        ServerFrame::Delta {
+            request_id: "r1".into(),
+            text: "你好".into(),
+        },
+        ServerFrame::Completed {
+            request_id: "r1".into(),
+        },
     ] {
         let actual: ServerFrame = postcard::from_bytes(&recv_ws_binary(&mut stream).await).unwrap();
         assert_eq!(actual, expected);

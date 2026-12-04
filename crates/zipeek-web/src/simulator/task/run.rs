@@ -6,8 +6,8 @@ use futures::channel::oneshot;
 use gloo::timers::callback::Timeout;
 use zipeek_services::database::DatabaseService;
 
-use crate::platform::database::queries::WordQueryService;
-use crate::statistics::LearningHistoryRepository;
+use crate::courses::CourseRepository;
+use crate::simulator::SimulatorRepository;
 use crate::simulator::engine::AdvanceOptions;
 use crate::simulator::engine::CancellationToken;
 use crate::simulator::engine::RecordingAudit;
@@ -16,6 +16,7 @@ use crate::simulator::engine::ScenarioBuilder;
 use crate::simulator::engine::ScenarioConfiguration;
 use crate::simulator::engine::SimulatorCatalogue;
 use crate::simulator::engine::persist_event;
+use crate::statistics::LearningHistoryRepository;
 
 use super::{SimulatorTaskController, StoragePhase, error::SimulatorTaskError, verification};
 
@@ -28,7 +29,8 @@ pub async fn execute(
     cancellation: &CancellationToken,
     controller: &SimulatorTaskController,
     database: &DatabaseService,
-    queries: &WordQueryService,
+    queries: &SimulatorRepository,
+    courses: &CourseRepository,
 ) -> Result<(Rc<Scenario>, RecordingAudit), SimulatorTaskError> {
     let scenario = generate(configuration, end_at, cancellation, controller).await?;
     controller.generated(scenario.clone());
@@ -39,7 +41,7 @@ pub async fn execute(
         "Loading catalogue identities".to_owned(),
     );
     yield_to_browser().await;
-    let catalogue = SimulatorCatalogue::load(queries, &configuration).await?;
+    let catalogue = SimulatorCatalogue::load(queries, courses, &configuration).await?;
     cancellation.ensure_not_cancelled()?;
     controller.publish(
         GENERATION_PROGRESS,
@@ -47,7 +49,8 @@ pub async fn execute(
         "Clearing previous learning history".to_owned(),
     );
     controller.storage(StoragePhase::Replacing);
-    LearningHistoryRepository::new(database.clone()).erase()
+    LearningHistoryRepository::new(database.clone())
+        .erase()
         .await
         .map_err(|error| SimulatorTaskError::LearningHistory(error.to_string()))?;
     controller.storage(StoragePhase::Recording);
@@ -148,12 +151,12 @@ async fn record(
     let total_events = scenario.sessions.len().max(1);
     let mut reported = GENERATION_PROGRESS;
     let mut audit = RecordingAudit::default();
-    let sets =
-        encode_study_sets(seed, &scenario.earliest, catalogue)
-            .map_err(|error| SimulatorTaskError::LearningHistory(error.to_string()))?;
+    let sets = encode_study_sets(seed, &scenario.earliest, catalogue)
+        .map_err(|error| SimulatorTaskError::LearningHistory(error.to_string()))?;
     for set in sets {
         cancellation.ensure_not_cancelled()?;
-        LearningHistoryRepository::new(database.clone()).commit(&set.session_id, &set.evidence)
+        LearningHistoryRepository::new(database.clone())
+            .commit(&set.session_id, &set.evidence)
             .await
             .map_err(|error| SimulatorTaskError::LearningHistory(error.to_string()))?;
         audit.study_set_records += 1;
@@ -163,14 +166,13 @@ async fn record(
     for event in scenario.events() {
         cancellation.ensure_not_cancelled()?;
         let completed = event.sequence.index() + 1;
-        let outcome =
-            match persist_event(database, seed, event, catalogue, cancellation).await {
-                Ok(outcome) => outcome,
-                Err(error) => {
-                    controller.recorded(audit);
-                    return Err(error.into());
-                }
-            };
+        let outcome = match persist_event(database, seed, event, catalogue, cancellation).await {
+            Ok(outcome) => outcome,
+            Err(error) => {
+                controller.recorded(audit);
+                return Err(error.into());
+            }
+        };
         audit.observe(outcome);
         let percentage = GENERATION_PROGRESS + completed * RECORDING_PROGRESS / total_events;
         if percentage != reported {

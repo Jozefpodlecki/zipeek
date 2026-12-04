@@ -1,5 +1,5 @@
-use crate::word_sets::{WordSetsCommand, WordSetsFeedback, use_word_sets};
 use crate::word_sets;
+use crate::word_sets::{WordSetsCommand, WordSetsFeedback, use_word_sets};
 use web_sys::HtmlTextAreaElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

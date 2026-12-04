@@ -42,7 +42,9 @@ pub fn matching_settings(props: &MatchingSettingsProps) -> Html {
             on_action.emit(PracticeSetupAction::SetMatchingShowPinyin(enabled))
         })
     };
-    let on_audio = props.on_action.reform(PracticeSetupAction::SetMatchingPlayHanziAudio);
+    let on_audio = props
+        .on_action
+        .reform(PracticeSetupAction::SetMatchingPlayHanziAudio);
     html! {
         <PracticeFormatSettings draft={props.draft.clone()} family={props.family.to_owned()}
             on_toggle={on_toggle} on_column_order={on_order} pair_count={props.pair_count} on_pair_count={on_pairs}>

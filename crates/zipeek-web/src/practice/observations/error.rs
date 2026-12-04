@@ -56,7 +56,10 @@ impl fmt::Display for StorageOperation {
 
 #[derive(Debug)]
 pub enum ObservationStorageError {
-    BrowserStorage { operation: StorageOperation, detail: String },
+    BrowserStorage {
+        operation: StorageOperation,
+        detail: String,
+    },
     Observation(PracticeObservationError),
     TooLarge,
     Conflict,
@@ -89,7 +92,10 @@ impl fmt::Display for ObservationStorageError {
             Self::Observation(error) => write!(f, "{error}"),
             Self::TooLarge => write!(f, "Practice observation exceeds the storage limit"),
             Self::Conflict => write!(f, "Conflicting previously saved Practice observation"),
-            Self::Missing => write!(f, "Practice observation disappeared during inbox enumeration"),
+            Self::Missing => write!(
+                f,
+                "Practice observation disappeared during inbox enumeration"
+            ),
             Self::KeyMismatch => write!(f, "Practice observation key does not match its identity"),
             Self::InboxChanged => write!(f, "Practice observation inbox changed during read"),
         }

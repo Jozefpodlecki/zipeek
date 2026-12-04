@@ -1,6 +1,6 @@
-use crate::practice::session_ui::generated_session::GeneratedPractice;
-use crate::practice::session_store::ExerciseConfiguration;
 use super::{ExerciseDefinition, ExerciseRenderContext};
+use crate::practice::session_store::ExerciseConfiguration;
+use crate::practice::session_ui::generated_session::GeneratedPractice;
 use yew::prelude::*;
 
 pub struct GeneratedDefinition;

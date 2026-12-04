@@ -1,10 +1,10 @@
-use crate::platform::storage::use_local_storage;
-use crate::courses::lessons::progress::CourseProgressStore;
 use super::super::curriculum::{authored_grammar_region, authored_grammar_slug};
 use super::super::curriculum_registry::{registry_course, registry_entry};
 use super::super::grammar_expansion::expanded_course;
 use super::super::grammar_plan::planned_title;
 use crate::app::Route;
+use crate::courses::lessons::progress::CourseProgressStore;
+use crate::platform::storage::use_local_storage;
 use yew::prelude::*;
 use yew_router::prelude::*;
 
@@ -15,8 +15,7 @@ pub struct CourseDetailsProps {
 
 #[function_component(CourseDetails)]
 pub fn course_details(props: &CourseDetailsProps) -> Html {
-    let course_progress_store =
-        CourseProgressStore::new(use_local_storage());
+    let course_progress_store = CourseProgressStore::new(use_local_storage());
     let authored = authored_grammar_region(props.selected);
     let expanded = expanded_course(props.selected);
     let display_course = authored.map(|(course, _)| course).or(expanded);

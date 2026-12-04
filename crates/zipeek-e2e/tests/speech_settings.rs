@@ -1,6 +1,4 @@
-use zipeek_e2e::{
-    HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions,
-};
+use zipeek_e2e::{HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions};
 
 async fn browser_speech_configuration(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
@@ -56,9 +54,10 @@ async fn browser_speech_configuration(ctx: ScenarioContext) -> HarnessResult<()>
 }
 
 fn scenarios() -> Vec<zipeek_e2e::ScenarioCase> {
-    vec![
-        zipeek_e2e::ScenarioCase::new("speech_settings", browser_speech_configuration),
-    ]
+    vec![zipeek_e2e::ScenarioCase::new(
+        "speech_settings",
+        browser_speech_configuration,
+    )]
 }
 
 #[tokio::test]
@@ -70,4 +69,3 @@ async fn speech_settings_root() -> HarnessResult<()> {
 async fn speech_settings_pages() -> HarnessResult<()> {
     zipeek_e2e::run_cases(SuiteKind::Pages, scenarios()).await
 }
-

@@ -50,4 +50,3 @@ impl GrammarSelection {
         self.effective().nth((seed % count as u64) as usize)
     }
 }
-

@@ -59,8 +59,7 @@ impl PracticeDraft {
     }
 
     pub fn translation_session_only(&self) -> bool {
-        self.exercise_ids.len() == 1
-            && self.has_exercise("sentence-translation")
+        self.exercise_ids.len() == 1 && self.has_exercise("sentence-translation")
     }
 
     pub fn playlist_exercises(&self) -> Vec<&'static str> {
@@ -146,7 +145,10 @@ impl PracticeDraft {
 
     pub fn configuration_tabs(&self) -> Vec<&'static str> {
         let mut tabs = vec!["general"];
-        let mut selected = DEFINITIONS.iter().filter(|entry| self.has_exercise(entry.id)).collect::<Vec<_>>();
+        let mut selected = DEFINITIONS
+            .iter()
+            .filter(|entry| self.has_exercise(entry.id))
+            .collect::<Vec<_>>();
         selected.sort_by_key(|entry| entry.presentation.configuration_order);
         tabs.extend(selected.into_iter().map(|entry| entry.presentation.tab));
         tabs

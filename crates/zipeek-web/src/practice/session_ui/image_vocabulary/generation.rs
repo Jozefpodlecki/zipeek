@@ -6,7 +6,6 @@ use zipeek_exercises::image_questions::{
     ImageQuestion, ImageQuestionMode, candidates_from_dictionary, prepare,
 };
 
-use crate::platform::ai;
 use crate::platform::image_generation;
 use crate::shared::randomness::random_seed;
 use zipeek_ai_protocol::image_scene;

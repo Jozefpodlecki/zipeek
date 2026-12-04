@@ -32,10 +32,9 @@ pub fn use_history_finalization(
                     let result = result.clone();
                     let active_for_result = active.clone();
                     spawn_local(async move {
-                        let outcome = practice_history::finalize_completed(
-                            storage, database, saved, &store,
-                        )
-                        .await;
+                        let outcome =
+                            practice_history::finalize_completed(storage, database, saved, &store)
+                                .await;
                         if active_for_result.get() {
                             result.set(Some(outcome));
                         }

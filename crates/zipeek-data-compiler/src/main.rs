@@ -24,7 +24,10 @@ fn usage() -> CompilerError {
     CompilerError::Usage(USAGE.into())
 }
 
-fn editorial_options(args: impl IntoIterator<Item = OsString>, allow_wip: bool) -> Result<EditorialOptions> {
+fn editorial_options(
+    args: impl IntoIterator<Item = OsString>,
+    allow_wip: bool,
+) -> Result<EditorialOptions> {
     let crate_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let mut directory = None;
     let mut source_root = None;
@@ -33,7 +36,9 @@ fn editorial_options(args: impl IntoIterator<Item = OsString>, allow_wip: bool) 
     let mut args = args.into_iter();
     while let Some(flag) = args.next() {
         match flag.to_str() {
-            Some("--data") if directory.is_none() => directory = Some(PathBuf::from(args.next().ok_or_else(usage)?)),
+            Some("--data") if directory.is_none() => {
+                directory = Some(PathBuf::from(args.next().ok_or_else(usage)?))
+            }
             Some("--source-root") if source_root.is_none() && !offline => {
                 source_root = Some(PathBuf::from(args.next().ok_or_else(usage)?));
             }
@@ -44,7 +49,11 @@ fn editorial_options(args: impl IntoIterator<Item = OsString>, allow_wip: bool) 
     }
     Ok(EditorialOptions {
         directory: directory.unwrap_or_else(|| crate_root.join("data")),
-        source_root: if offline { None } else { Some(source_root.unwrap_or_else(|| crate_root.join("../zipeek-db-gen/data"))) },
+        source_root: if offline {
+            None
+        } else {
+            Some(source_root.unwrap_or_else(|| crate_root.join("../zipeek-db-gen/data")))
+        },
         wip,
     })
 }
@@ -62,7 +71,14 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Result<()> {
         Some("validate" | "audit") => {
             let options = editorial_options(args, false)?;
             let dictionary = editorial::load(&options.directory, options.source_root.as_deref())?;
-            println!("Structural validation passed. Original sources: {}", if options.source_root.is_some() { "verified" } else { "not checked (offline)" });
+            println!(
+                "Structural validation passed. Original sources: {}",
+                if options.source_root.is_some() {
+                    "verified"
+                } else {
+                    "not checked (offline)"
+                }
+            );
             if command == "audit" {
                 editorial::print_audit(&dictionary)?;
             }
@@ -71,7 +87,14 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Result<()> {
             let output = PathBuf::from(args.next().ok_or_else(usage)?);
             let options = editorial_options(args, true)?;
             let dictionary = editorial::load(&options.directory, options.source_root.as_deref())?;
-            println!("Original sources: {}", if options.source_root.is_some() { "verified" } else { "not checked (offline)" });
+            println!(
+                "Original sources: {}",
+                if options.source_root.is_some() {
+                    "verified"
+                } else {
+                    "not checked (offline)"
+                }
+            );
             editorial::print_audit(&dictionary)?;
             if options.wip {
                 println!("Explicit WIP compilation; this does not authorize publication.");
@@ -94,9 +117,14 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Result<()> {
             }
             let dictionary = editorial::read_binary(&input)?;
             if let Some(id) = id {
-                let id = id.to_str().and_then(|value| value.parse::<u32>().ok()).ok_or_else(usage)?;
+                let id = id
+                    .to_str()
+                    .and_then(|value| value.parse::<u32>().ok())
+                    .ok_or_else(usage)?;
                 let id = LexicalEntryId::new(id)?;
-                let entry = dictionary.entries.binary_search_by_key(&id, |entry| entry.id)
+                let entry = dictionary
+                    .entries
+                    .binary_search_by_key(&id, |entry| entry.id)
                     .map_err(|_| CompilerError::EntryNotFound(id.get()))?;
                 let json = serde_json::to_string_pretty(&dictionary.entries[entry])
                     .map_err(|source| jsonl::json_error(&input, source))?;

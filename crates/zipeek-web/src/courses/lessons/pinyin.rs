@@ -1,13 +1,16 @@
-use crate::platform::storage::use_local_storage;
 use super::lesson::{chinese_characters, example_reading};
+use crate::platform::storage::use_local_storage;
 
 use super::progress::CourseProgressStore;
 use super::workspace::CourseWorkspace;
-use super::{course_data::{pinyin_load_error, pinyin_loading, use_pinyin_lessons}, track_navigation::{CourseTrack, CourseTrackNavigation}};
-use crate::platform::database::queries::PinyinLesson;
-use std::rc::Rc;
-use crate::speech::ListenButton;
+use super::{
+    course_data::{pinyin_load_error, pinyin_loading, use_pinyin_lessons},
+    track_navigation::{CourseTrack, CourseTrackNavigation},
+};
 use crate::app::Route;
+use crate::courses::PinyinLesson;
+use crate::speech::ListenButton;
+use std::rc::Rc;
 use yew::prelude::*;
 use yew_router::prelude::*;
 
@@ -38,8 +41,7 @@ struct PinyinCourseContentProps {
 #[function_component(PinyinCourseContent)]
 fn pinyin_course_content(props: &PinyinCourseContentProps) -> Html {
     let all_lessons = props.lessons.as_ref();
-    let course_progress_store =
-        CourseProgressStore::new(use_local_storage());
+    let course_progress_store = CourseProgressStore::new(use_local_storage());
     let selected = use_state(|| 0usize);
     let module_start = *selected * 2;
     let lessons = &all_lessons[module_start..module_start + 2];
@@ -71,8 +73,7 @@ fn pinyin_course_content(props: &PinyinCourseContentProps) -> Html {
                                 let choose = Callback::from(move |_: ()| select.set(index));
                                 let onclick = {
                                     let choose = choose.clone();
-                                    let course_progress_store = course_progress_store.clone();
-        Callback::from(move |_: MouseEvent| choose.emit(()))
+                Callback::from(move |_: MouseEvent| choose.emit(()))
                                 };
                                 let onkeydown = Callback::from(move |event: KeyboardEvent| {
                                     if event.key() == "Enter" || event.key() == " " {

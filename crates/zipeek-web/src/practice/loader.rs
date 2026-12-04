@@ -1,5 +1,5 @@
-use crate::dictionary::DictionaryRepository;
 use super::{filter_source::decode, repository::PracticeRepository};
+use crate::dictionary::DictionaryRepository;
 
 use std::iter::once;
 
@@ -94,7 +94,7 @@ pub async fn prepare_practice(
     };
     let filtered_words = if let Some(filters) = &filters {
         Some(
-            database
+            repository
                 .practice_exact_pool_for_filters(filters, &query.exclusions)
                 .await?,
         )
@@ -108,10 +108,12 @@ pub async fn prepare_practice(
             hsk_widened_any_pos: words,
         }
     } else if let Some(ids) = &query.word_set {
-        repository.candidate_pool_for_set(ids, &query.exclusions)
+        repository
+            .candidate_pool_for_set(ids, &query.exclusions)
             .await?
     } else {
-        repository.candidate_pool(&initial_filter, &query.exclusions)
+        repository
+            .candidate_pool(&initial_filter, &query.exclusions)
             .await?
     };
     let mut recovery = Vec::new();
@@ -131,7 +133,9 @@ pub async fn prepare_practice(
             }
         }
         for filter in contexts.into_values() {
-            let pool = repository.candidate_pool(&filter, &query.exclusions).await?;
+            let pool = repository
+                .candidate_pool(&filter, &query.exclusions)
+                .await?;
             recovered_views.push(ContextPool { filter, pool });
         }
     }
@@ -156,7 +160,7 @@ pub async fn prepare_practice(
         RoundContent::Matching { left, right } => left.iter().chain(right).collect(),
     };
     let ids = cards.iter().map(|card| card.word_id).collect();
-    let words = database
+    let words = repository
         .practice_eligible_words_by_ids(&ids)
         .await?
         .into_iter()
@@ -170,7 +174,8 @@ pub async fn prepare_practice(
     let next_pool_size = if filters.is_some() || query.word_set.is_some() {
         initial.strict.len() as u64
     } else if initial_filter != query.filter {
-        repository.candidate_pool(&query.filter, &query.exclusions)
+        repository
+            .candidate_pool(&query.filter, &query.exclusions)
             .await?
             .strict
             .len() as u64

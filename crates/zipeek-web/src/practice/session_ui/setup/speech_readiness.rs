@@ -79,4 +79,3 @@ pub fn start_gate_message(
         Some(Ok(())) => String::new(),
     }
 }
-

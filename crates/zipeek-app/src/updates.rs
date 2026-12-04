@@ -57,7 +57,6 @@ pub enum UpdateFailureKind {
     Other,
 }
 
-
 #[derive(Clone, Serialize)]
 pub struct UpdateStatus {
     pub phase: UpdatePhase,
@@ -180,7 +179,9 @@ impl NativeUpdates {
             self.mutate(|inner| inner.status.failure_kind = Some(UpdateFailureKind::Configuration));
             error.to_string()
         })?;
-        self.mutate(|inner| inner.status.server_origin = Some(endpoint.origin().ascii_serialization()));
+        self.mutate(|inner| {
+            inner.status.server_origin = Some(endpoint.origin().ascii_serialization())
+        });
         let updater = app
             .updater_builder()
             .endpoints(vec![endpoint])
@@ -189,7 +190,10 @@ impl NativeUpdates {
             .timeout(Duration::from_secs(30))
             .build()
             .map_err(|error| self.plugin_failure(error))?;
-        let update = updater.check().await.map_err(|error| self.plugin_failure(error))?;
+        let update = updater
+            .check()
+            .await
+            .map_err(|error| self.plugin_failure(error))?;
         if let Some(update) = &update {
             https_url(update.download_url.as_str()).map_err(|e| e.to_string())?;
         }
@@ -317,25 +321,49 @@ impl NativeUpdates {
 }
 
 fn classify_plugin_error(error: &tauri_plugin_updater::Error) -> (UpdateFailureKind, Option<u16>) {
-    use tauri_plugin_updater::Error;
     use UpdateFailureKind as Kind;
+    use tauri_plugin_updater::Error;
     match error {
-        Error::EmptyEndpoints | Error::UrlParse(_) | Error::InsecureTransportProtocol => (Kind::Configuration, None),
+        Error::EmptyEndpoints | Error::UrlParse(_) | Error::InsecureTransportProtocol => {
+            (Kind::Configuration, None)
+        }
         Error::Reqwest(error) => {
-            if error.is_timeout() { return (Kind::Timeout, None); }
-            if error.is_connect() { return (Kind::Connection, None); }
+            if error.is_timeout() {
+                return (Kind::Timeout, None);
+            }
+            if error.is_connect() {
+                return (Kind::Connection, None);
+            }
             if let Some(status) = error.status() {
                 let code = status.as_u16();
-                return (if matches!(code, 401 | 403) { Kind::Authentication } else { Kind::HttpResponse }, Some(code));
+                return (
+                    if matches!(code, 401 | 403) {
+                        Kind::Authentication
+                    } else {
+                        Kind::HttpResponse
+                    },
+                    Some(code),
+                );
             }
-            if error.is_decode() { return (Kind::InvalidMetadata, None); }
+            if error.is_decode() {
+                return (Kind::InvalidMetadata, None);
+            }
             (Kind::Transport, None)
         }
         Error::ReleaseNotFound => (Kind::ManifestUnavailable, None),
-        Error::Serialization(_) | Error::Semver(_) | Error::InvalidUpdaterFormat => (Kind::InvalidMetadata, None),
-        Error::UnsupportedArch | Error::UnsupportedOs | Error::TargetNotFound(_) | Error::TargetsNotFound(_) => (Kind::UnsupportedPlatform, None),
+        Error::Serialization(_) | Error::Semver(_) | Error::InvalidUpdaterFormat => {
+            (Kind::InvalidMetadata, None)
+        }
+        Error::UnsupportedArch
+        | Error::UnsupportedOs
+        | Error::TargetNotFound(_)
+        | Error::TargetsNotFound(_) => (Kind::UnsupportedPlatform, None),
         Error::AuthenticationFailed => (Kind::Authentication, None),
-        Error::Minisign(_) | Error::Base64(_) | Error::SignatureUtf8(_) | Error::SignedVersionMismatch { .. } | Error::MissingSignedVersion => (Kind::Signature, None),
+        Error::Minisign(_)
+        | Error::Base64(_)
+        | Error::SignatureUtf8(_)
+        | Error::SignedVersionMismatch { .. }
+        | Error::MissingSignedVersion => (Kind::Signature, None),
         Error::Network(_) => (Kind::Transport, None),
         _ => (Kind::Other, None),
     }
@@ -446,13 +474,22 @@ mod tests {
         assert!(!inner.busy);
         assert_eq!(inner.status.phase, UpdatePhase::Failed);
         assert_eq!(inner.status.error.as_deref(), Some("offline"));
-        assert_eq!(inner.status.failure_stage, Some(UpdateFailureStage::Manifest));
+        assert_eq!(
+            inner.status.failure_stage,
+            Some(UpdateFailureStage::Manifest)
+        );
     }
 
     #[test]
     fn ambiguous_manifest_failure_is_not_reported_as_connection_failure() {
-        assert_eq!(classify_plugin_error(&tauri_plugin_updater::Error::ReleaseNotFound), (UpdateFailureKind::ManifestUnavailable, None));
-        assert_eq!(classify_plugin_error(&tauri_plugin_updater::Error::UnsupportedOs), (UpdateFailureKind::UnsupportedPlatform, None));
+        assert_eq!(
+            classify_plugin_error(&tauri_plugin_updater::Error::ReleaseNotFound),
+            (UpdateFailureKind::ManifestUnavailable, None)
+        );
+        assert_eq!(
+            classify_plugin_error(&tauri_plugin_updater::Error::UnsupportedOs),
+            (UpdateFailureKind::UnsupportedPlatform, None)
+        );
     }
 
     #[test]

@@ -95,9 +95,7 @@ mod tests {
             let mut state = NavigatorState::from_rounds(rounds.clone());
             assert_eq!(state.rounds, rounds);
             for index in rounds {
-                state.apply(NavigatorAction::Move(
-                    super::NAVIGATION_ROUTE[index],
-                ));
+                state.apply(NavigatorAction::Move(super::NAVIGATION_ROUTE[index]));
             }
             assert!(state.complete());
         }

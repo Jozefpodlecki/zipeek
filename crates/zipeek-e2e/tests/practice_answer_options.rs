@@ -694,7 +694,12 @@ async fn builder_keyboard_and_pointer(ctx: ScenarioContext) -> HarnessResult<()>
 
     let source = driver.query_first(available).await?;
     let slot = driver.query_single(empty).await?;
-    driver.execute(include_str!("../fixtures/browser_probes/practice/practice_answer_options_slot_01.js"), vec![source.to_json()?, slot.to_json()?]).await?;
+    driver
+        .execute(
+            include_str!("../fixtures/browser_probes/practice/practice_answer_options_slot_01.js"),
+            vec![source.to_json()?, slot.to_json()?],
+        )
+        .await?;
     driver.query_single(filled).await?;
 
     driver.refresh().await?;

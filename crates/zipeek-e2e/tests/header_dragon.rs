@@ -9,7 +9,14 @@ const TRIGGER: &str = "[data-learning-dragon] button[aria-controls='dragon-progr
 const PANEL: &str = "#dragon-progress-status";
 
 async fn geometry(ctx: &ScenarioContext, width: u32) -> HarnessResult<()> {
-    let result = ctx.driver.execute_async(include_str!("../fixtures/browser_probes/header_dragon/header_dragon_result_01.js"), vec![]).await?.convert::<Value>()?;
+    let result = ctx
+        .driver
+        .execute_async(
+            include_str!("../fixtures/browser_probes/header_dragon/header_dragon_result_01.js"),
+            vec![],
+        )
+        .await?
+        .convert::<Value>()?;
     e2e_ensure!(
         result.get("error").is_none(),
         "Dragon rendering failed: {result}"
@@ -58,8 +65,13 @@ async fn geometry(ctx: &ScenarioContext, width: u32) -> HarnessResult<()> {
 
 async fn responsive_artwork(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.open_route("/settings?section=learning").await?;
-    let consent = ctx.driver.query_single("[data-personal-learning-history-toggle]").await?;
-    if !consent.is_selected().await? { consent.click().await?; }
+    let consent = ctx
+        .driver
+        .query_single("[data-personal-learning-history-toggle]")
+        .await?;
+    if !consent.is_selected().await? {
+        consent.click().await?;
+    }
     ctx.driver.query_single("[data-learning-dragon]").await?;
     let driver = &ctx.driver;
     for width in [1920, 1280, 768, 390, 320] {
@@ -85,8 +97,13 @@ async fn details_keyboard_and_reduced_motion(ctx: ScenarioContext) -> HarnessRes
     let driver = &ctx.driver;
     ChromeDevTools::new(driver).reduced_motion(true).await?;
     ctx.open_route("/settings?section=learning").await?;
-    let consent = ctx.driver.query_single("[data-personal-learning-history-toggle]").await?;
-    if !consent.is_selected().await? { consent.click().await?; }
+    let consent = ctx
+        .driver
+        .query_single("[data-personal-learning-history-toggle]")
+        .await?;
+    if !consent.is_selected().await? {
+        consent.click().await?;
+    }
     ctx.driver.query_single("[data-learning-dragon]").await?;
     let trigger = driver.query_single(TRIGGER).await?;
     e2e_ensure_eq!(
@@ -126,7 +143,13 @@ async fn details_keyboard_and_reduced_motion(ctx: ScenarioContext) -> HarnessRes
     driver
         .query_single(&format!("{PANEL}[aria-hidden='false']"))
         .await?;
-    let fits = driver.execute(include_str!("../fixtures/browser_probes/header_dragon/header_dragon_fits_02.js"),vec![PANEL.into()]).await?.convert::<bool>()?;
+    let fits = driver
+        .execute(
+            include_str!("../fixtures/browser_probes/header_dragon/header_dragon_fits_02.js"),
+            vec![PANEL.into()],
+        )
+        .await?
+        .convert::<bool>()?;
     e2e_ensure!(fits, "Mobile details must stay within the viewport");
     geometry(&ctx, 320).await?;
     ctx.checkpoint_visible("header-dragon-mobile-details", PANEL)

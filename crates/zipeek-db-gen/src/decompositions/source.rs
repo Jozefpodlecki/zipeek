@@ -46,12 +46,19 @@ impl DecompositionSourceIndex {
             || self.files[0].path != DATA_FILE
             || self.license.path != LICENSE_FILE
             || self.readme.path != README_FILE
-            || self.files.iter().chain([&self.license, &self.readme]).any(|file| {
-                file.size_bytes == 0 || file.sha256.len() != 64
-                    || !file.sha256.bytes().all(|byte| byte.is_ascii_hexdigit())
-            })
+            || self
+                .files
+                .iter()
+                .chain([&self.license, &self.readme])
+                .any(|file| {
+                    file.size_bytes == 0
+                        || file.sha256.len() != 64
+                        || !file.sha256.bytes().all(|byte| byte.is_ascii_hexdigit())
+                })
         {
-            return Err(DecompositionImportError::InvalidSource("Invalid CJK Decomposition source index".into()));
+            return Err(DecompositionImportError::InvalidSource(
+                "Invalid CJK Decomposition source index".into(),
+            ));
         }
         Ok(())
     }
@@ -64,21 +71,38 @@ impl DecompositionSourceIndex {
         format!("https://github.com/amake/cjk-decomp/tree/{}", self.revision)
     }
 
-    pub fn verified_corpus<'a>(&self, inputs: &'a VerifiedInputs) -> Result<&'a [u8], DecompositionImportError> {
+    pub fn verified_corpus<'a>(
+        &self,
+        inputs: &'a VerifiedInputs,
+    ) -> Result<&'a [u8], DecompositionImportError> {
         self.validate()?;
-        let source = inputs.source(SOURCE_NAME).ok_or(DecompositionImportError::MissingSource)?;
+        let source = inputs
+            .source(SOURCE_NAME)
+            .ok_or(DecompositionImportError::MissingSource)?;
         let [corpus] = source.members() else {
-            return Err(DecompositionImportError::InvalidSource("Expected exactly one verified decomposition corpus file".into()));
+            return Err(DecompositionImportError::InvalidSource(
+                "Expected exactly one verified decomposition corpus file".into(),
+            ));
         };
         if !corpus.path().ends_with(DATA_FILE) || !self.files[0].matches(corpus.bytes()) {
-            return Err(DecompositionImportError::InvalidSource("Decomposition corpus does not match the pinned index".into()));
+            return Err(DecompositionImportError::InvalidSource(
+                "Decomposition corpus does not match the pinned index".into(),
+            ));
         }
         let notice = |file: &SourceFile| {
-            inputs.notices().iter().find(|notice| {
-                notice.path().ends_with(file.path.as_str()) && file.matches(notice.bytes())
-            }).map(|notice| notice.bytes()).ok_or_else(|| {
-                DecompositionImportError::InvalidSource(format!("Missing verified decomposition notice {}", file.path))
-            })
+            inputs
+                .notices()
+                .iter()
+                .find(|notice| {
+                    notice.path().ends_with(file.path.as_str()) && file.matches(notice.bytes())
+                })
+                .map(|notice| notice.bytes())
+                .ok_or_else(|| {
+                    DecompositionImportError::InvalidSource(format!(
+                        "Missing verified decomposition notice {}",
+                        file.path
+                    ))
+                })
         };
         validate_notices(notice(&self.license)?, notice(&self.readme)?)?;
         Ok(corpus.bytes())
@@ -88,10 +112,14 @@ impl DecompositionSourceIndex {
 fn validate_notices(license: &[u8], readme: &[u8]) -> Result<(), DecompositionImportError> {
     let license = std::str::from_utf8(license)?;
     let readme = std::str::from_utf8(readme)?;
-    if !license.contains("Apache License") || !license.contains("Version 2.0")
-        || !readme.contains("Gavin Grover") || !readme.contains("Apache Licence")
+    if !license.contains("Apache License")
+        || !license.contains("Version 2.0")
+        || !readme.contains("Gavin Grover")
+        || !readme.contains("Apache Licence")
     {
-        return Err(DecompositionImportError::InvalidSource("Expected the upstream Apache 2.0 licence and attribution README".into()));
+        return Err(DecompositionImportError::InvalidSource(
+            "Expected the upstream Apache 2.0 licence and attribution README".into(),
+        ));
     }
     Ok(())
 }

@@ -7,8 +7,8 @@ use zipeek_pedagogy::learning::*;
 
 fn time(day: usize, hour: i64) -> LearningTime {
     let local_date = format!("2026-11-{:02}", day + 1);
-    let utc_ms = zipeek_pedagogy::local_day_number(&local_date).unwrap() * DAY_MS
-        + hour * 3_600_000;
+    let utc_ms =
+        zipeek_pedagogy::local_day_number(&local_date).unwrap() * DAY_MS + hour * 3_600_000;
     LearningTime {
         utc_ms,
         timezone_iana: "UTC".into(),
@@ -87,9 +87,11 @@ fn recording_is_atomic_idempotent_and_queries_normalized_evidence() {
 
     let mut conflicting = event.clone();
     conflicting.context = Some("changed".into());
-    assert!(repository
-        .record(&event.id.0, &conflicting.encode().unwrap())
-        .is_err());
+    assert!(
+        repository
+            .record(&event.id.0, &conflicting.encode().unwrap())
+            .is_err()
+    );
 
     let history = repository
         .query(LearningQuery::History {
@@ -140,7 +142,9 @@ fn seven_day_projection_is_reconstructed_and_expired_streaks_are_reported() {
     for day in 0..7 {
         for slot in 0..3 {
             let event = practice(day, slot);
-            repository.record(&event.id.0, &event.encode().unwrap()).unwrap();
+            repository
+                .record(&event.id.0, &event.encode().unwrap())
+                .unwrap();
         }
         let stages = repository
             .query(LearningQuery::Recognition {
@@ -161,7 +165,9 @@ fn seven_day_projection_is_reconstructed_and_expired_streaks_are_reported() {
     repository.erase().unwrap();
     for slot in 0..3 {
         let event = practice(0, slot);
-        repository.record(&event.id.0, &event.encode().unwrap()).unwrap();
+        repository
+            .record(&event.id.0, &event.encode().unwrap())
+            .unwrap();
     }
     let expired = repository
         .query(LearningQuery::Recognition {
@@ -186,7 +192,11 @@ fn normalization_failure_rolls_back_parent_event_and_earlier_attempts() {
         .unwrap();
 
     let event = practice(0, 0);
-    assert!(repository.record(&event.id.0, &event.encode().unwrap()).is_err());
+    assert!(
+        repository
+            .record(&event.id.0, &event.encode().unwrap())
+            .is_err()
+    );
     let totals = repository
         .query(LearningQuery::Overview {
             period: Default::default(),
@@ -212,7 +222,9 @@ fn history_cursor_orders_equal_timestamps_by_stable_identity() {
                 attempt.id = EventId(format!("{}:{index}", event.id.0));
             }
         }
-        repository.record(&event.id.0, &event.encode().unwrap()).unwrap();
+        repository
+            .record(&event.id.0, &event.encode().unwrap())
+            .unwrap();
     }
 
     let page = repository
@@ -241,11 +253,23 @@ fn history_cursor_orders_equal_timestamps_by_stable_identity() {
     assert_eq!(skill[0]["observations"], json!(420));
 
     for query in [
-        LearningQuery::Activity { period: Default::default() },
-        LearningQuery::Exercises { period: Default::default() },
-        LearningQuery::Items { period: Default::default(), domain: None, offset: 0 },
-        LearningQuery::Games { period: Default::default() },
-        LearningQuery::StudySets { period: Default::default() },
+        LearningQuery::Activity {
+            period: Default::default(),
+        },
+        LearningQuery::Exercises {
+            period: Default::default(),
+        },
+        LearningQuery::Items {
+            period: Default::default(),
+            domain: None,
+            offset: 0,
+        },
+        LearningQuery::Games {
+            period: Default::default(),
+        },
+        LearningQuery::StudySets {
+            period: Default::default(),
+        },
         LearningQuery::RecognitionItems {
             as_of_ms: time(1, 0).utc_ms,
             domain: "hanzi".into(),
@@ -254,4 +278,143 @@ fn history_cursor_orders_equal_timestamps_by_stable_identity() {
     ] {
         repository.query(query).unwrap();
     }
+}
+
+#[test]
+fn reporting_periods_attribute_attempts_to_their_own_time_across_midnight() {
+    let environment = Environment::new().unwrap();
+    let database = environment.open(StorageLocation::InMemory).unwrap();
+    let connection = database.connect().unwrap();
+    let repository = NativeLearningRepository::new(&connection);
+    repository.initialize().unwrap();
+    let mut event = practice(0, 0);
+    event.started_at_ms = Some(time(0, 23).utc_ms);
+    event.completed_at = time(1, 1);
+    let LearningEventKind::Practice { attempts } = &mut event.activity else {
+        unreachable!();
+    };
+    attempts.truncate(3);
+    attempts[0].occurred_at = time(0, 23);
+    attempts[1].occurred_at = time(1, 0);
+    attempts[1].outcome = ExerciseOutcome::Completed;
+    attempts[2].occurred_at = time(1, 0);
+    if let ExerciseOutcome::Assessed(assessment) = &mut attempts[2].outcome {
+        assessment.verdict = ExerciseVerdict::Incorrect;
+        assessment.mistakes = 1;
+        assessment.assisted = true;
+        assessment.item_evidence[0].verdict = ExerciseVerdict::Incorrect;
+        assessment.item_evidence[0].mistakes = 1;
+        assessment.item_evidence[0].assisted = true;
+    }
+    repository
+        .record(&event.id.0, &event.encode().unwrap())
+        .unwrap();
+
+    let previous_day = ReportingPeriod {
+        start_ms: Some(time(0, 0).utc_ms),
+        end_ms: Some(time(1, 0).utc_ms - 1),
+    };
+    let overview = repository
+        .query(LearningQuery::Overview {
+            period: previous_day.clone(),
+        })
+        .unwrap();
+    assert_eq!(overview[0]["sessions"], 0);
+    assert_eq!(overview[0]["attempts"], 1);
+    assert_eq!(overview[0]["assessed"], 1);
+    assert_eq!(overview[0]["correct"], 1);
+    assert_eq!(overview[0]["active_days"], 1);
+    let activity = repository
+        .query(LearningQuery::Activity {
+            period: previous_day,
+        })
+        .unwrap();
+    assert_eq!(activity.len(), 1);
+    assert_eq!(activity[0]["day"], "2026-11-01");
+    assert_eq!(activity[0]["events"], 0);
+    assert_eq!(activity[0]["attempts"], 1);
+
+    let next_day = ReportingPeriod {
+        start_ms: Some(time(1, 0).utc_ms),
+        end_ms: Some(time(2, 0).utc_ms - 1),
+    };
+    let overview = repository
+        .query(LearningQuery::Overview { period: next_day })
+        .unwrap();
+    assert_eq!(overview[0]["sessions"], 1);
+    assert_eq!(overview[0]["attempts"], 2);
+    assert_eq!(overview[0]["assessed"], 1);
+    assert_eq!(overview[0]["correct"], 0);
+    let activity = repository
+        .query(LearningQuery::Activity {
+            period: Default::default(),
+        })
+        .unwrap();
+    assert_eq!(activity.len(), 2);
+    assert_eq!(activity[0]["attempts"], 1);
+    assert_eq!(activity[1]["attempts"], 2);
+    assert_eq!(activity[1]["events"], 1);
+}
+
+#[test]
+fn activity_uses_recorded_local_dates_when_utc_stays_on_one_date() {
+    let environment = Environment::new().unwrap();
+    let database = environment.open(StorageLocation::InMemory).unwrap();
+    let connection = database.connect().unwrap();
+    let repository = NativeLearningRepository::new(&connection);
+    repository.initialize().unwrap();
+    let local_time = |hour, date: &str| LearningTime {
+        utc_ms: time(0, hour).utc_ms,
+        timezone_iana: "Asia/Shanghai".to_owned(),
+        offset_minutes: 480,
+        local_date: date.to_owned(),
+    };
+    let mut event = practice(0, 0);
+    event.started_at_ms = Some(time(0, 15).utc_ms);
+    event.completed_at = local_time(17, "2026-11-02");
+    if let LearningEventKind::Practice { attempts } = &mut event.activity {
+        attempts.truncate(2);
+        attempts[0].occurred_at = local_time(15, "2026-11-01");
+        attempts[1].occurred_at = local_time(16, "2026-11-02");
+    }
+    repository
+        .record(&event.id.0, &event.encode().unwrap())
+        .unwrap();
+    let activity = repository
+        .query(LearningQuery::Activity {
+            period: Default::default(),
+        })
+        .unwrap();
+    assert_eq!(activity.len(), 2);
+    assert_eq!(activity[0]["day"], "2026-11-01");
+    assert_eq!(activity[0]["events"], 0);
+    assert_eq!(activity[0]["attempts"], 1);
+    assert_eq!(activity[1]["day"], "2026-11-02");
+    assert_eq!(activity[1]["events"], 1);
+    assert_eq!(activity[1]["attempts"], 1);
+}
+
+#[test]
+fn empty_practice_sessions_do_not_create_recorded_activity() {
+    let environment = Environment::new().unwrap();
+    let database = environment.open(StorageLocation::InMemory).unwrap();
+    let connection = database.connect().unwrap();
+    let repository = NativeLearningRepository::new(&connection);
+    repository.initialize().unwrap();
+    let mut event = practice(0, 0);
+    event.activity = LearningEventKind::Practice {
+        attempts: Vec::new(),
+    };
+    assert!(
+        repository
+            .record(&event.id.0, &serde_json::to_string(&event).unwrap())
+            .is_err()
+    );
+    let overview = repository
+        .query(LearningQuery::Overview {
+            period: Default::default(),
+        })
+        .unwrap();
+    assert_eq!(overview[0]["sessions"], 0);
+    assert_eq!(overview[0]["active_days"], 0);
 }

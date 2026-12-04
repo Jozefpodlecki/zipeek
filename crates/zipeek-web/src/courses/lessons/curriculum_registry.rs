@@ -180,4 +180,3 @@ pub fn validate_registry(entries: &[CourseRegistryEntry]) -> Result<(), Registry
     }
     Ok(())
 }
-

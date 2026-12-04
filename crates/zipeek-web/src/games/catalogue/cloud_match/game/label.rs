@@ -101,4 +101,3 @@ pub fn view(label: &str, primary: bool) -> Html {
         </span>
     }
 }
-

@@ -1,4 +1,3 @@
-use std::collections::BTreeSet;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct HanziFont {
     pub key: &'static str,
@@ -66,7 +65,6 @@ pub fn font_name(key: &str) -> &'static str {
         .unwrap_or("System")
 }
 
-
 pub const CHARACTER_SIZES: [(&str, &str); 3] = [
     ("normal", "Standard"),
     ("large", "Large"),
@@ -105,4 +103,3 @@ pub fn character_size(value: &str) -> &'static str {
         .map(|(key, _)| *key)
         .unwrap_or("normal")
 }
-

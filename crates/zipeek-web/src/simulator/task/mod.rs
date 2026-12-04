@@ -12,14 +12,15 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::platform::database::hooks::use_word_query_service;
+use crate::courses::use_course_repository;
 use crate::simulator::engine::CancellationToken;
 use crate::simulator::engine::RecordingAudit;
 use crate::simulator::engine::Scenario;
 use crate::simulator::engine::ScenarioConfiguration;
+use crate::simulator::use_simulator_repository;
 
-mod state;
 mod report;
+mod state;
 use chrono::{DateTime, Utc};
 use state::TaskAction;
 pub use state::{RunMilestone, SimulatorTaskState, StoragePhase, TaskPhase};
@@ -84,7 +85,8 @@ pub struct SimulatorTaskProviderProps {
 pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
     let cap_database_service = use_database_service();
     let cap_notifications = use_notification_bus();
-    let queries = use_word_query_service();
+    let queries = use_simulator_repository();
+    let courses = use_course_repository();
     let state = use_reducer_eq(SimulatorTaskState::default);
     let controller = SimulatorTaskController(state.clone());
     let cancellation = use_mut_ref(CancellationToken::default);
@@ -96,6 +98,7 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
         let cancellation = cancellation.clone();
         let active = active.clone();
         let queries = queries.clone();
+        let courses = courses.clone();
         let database = cap_database_service.clone();
         let notifications = cap_notifications.learning.clone();
         Callback::from(
@@ -113,6 +116,7 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                 let active = active.clone();
                 let database = database.clone();
                 let queries = queries.clone();
+                let courses = courses.clone();
                 let notifications = notifications.clone();
                 spawn_local(async move {
                     let result = run::execute(
@@ -122,6 +126,7 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                         &controller,
                         &database,
                         &queries,
+                        &courses,
                     )
                     .await;
                     controller.finish(result, token.is_cancelled());

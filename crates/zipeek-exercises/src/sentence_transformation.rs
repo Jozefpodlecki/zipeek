@@ -31,8 +31,16 @@ pub struct GeneratedTransformation {
 impl GeneratedTransformation {
     pub fn with_item<R>(&self, operation: impl FnOnce(&TransformationItem<'_>) -> R) -> R {
         let bank = self.bank.iter().map(String::as_str).collect::<Vec<_>>();
-        let bank_pinyin = self.bank_pinyin.iter().map(String::as_str).collect::<Vec<_>>();
-        let accepted_orders = self.accepted_orders.iter().map(Vec::as_slice).collect::<Vec<_>>();
+        let bank_pinyin = self
+            .bank_pinyin
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        let accepted_orders = self
+            .accepted_orders
+            .iter()
+            .map(Vec::as_slice)
+            .collect::<Vec<_>>();
         operation(&TransformationItem {
             id: "generated-transformation",
             original: &self.original,
@@ -51,30 +59,45 @@ impl GeneratedTransformation {
         let bounded = |value: &str, limit: usize| {
             !value.trim().is_empty() && value.chars().count() <= limit && !value.contains('\0')
         };
-        let has_hanzi = |value: &str| value.chars().any(|c| ('\u{3400}'..='\u{9fff}').contains(&c));
-        if !bounded(&self.original, 120) || !has_hanzi(&self.original)
+        let has_hanzi = |value: &str| {
+            value
+                .chars()
+                .any(|c| ('\u{3400}'..='\u{9fff}').contains(&c))
+        };
+        if !bounded(&self.original, 120)
+            || !has_hanzi(&self.original)
             || !bounded(&self.original_pinyin, 400)
             || !bounded(&self.target_structure, 200)
             || !bounded(&self.instruction, 400)
             || !bounded(&self.explanation, 600)
             || !bounded(&self.incorrect_feedback, 600)
             || !(3..=20).contains(&self.bank.len())
-            || self.bank.iter().any(|tile| !bounded(tile, 24) || !has_hanzi(tile))
+            || self
+                .bank
+                .iter()
+                .any(|tile| !bounded(tile, 24) || !has_hanzi(tile))
             || self.bank_pinyin.iter().any(|pinyin| !bounded(pinyin, 100))
             || !(1..=8).contains(&self.accepted_orders.len())
-            || self.accepted_orders.iter().any(|order| order.len() < 2 || order.len() > self.bank.len())
+            || self
+                .accepted_orders
+                .iter()
+                .any(|order| order.len() < 2 || order.len() > self.bank.len())
             || !self.with_item(validate)
         {
             return Err("Invalid generated transformation structure".to_owned());
         }
         for order in &self.accepted_orders {
-            let transformed = self.with_item(|item| answer(item, order)).ok_or_else(|| "Invalid accepted order".to_owned())?;
+            let transformed = self
+                .with_item(|item| answer(item, order))
+                .ok_or_else(|| "Invalid accepted order".to_owned())?;
             let normalized = normalize_answer(&transformed);
             if normalized == normalize_answer(&self.original) || normalized.is_empty() {
                 return Err("Transformation must change the source sentence".to_owned());
             }
             let pattern_present = match self.target_structure.as_str() {
-                "是……的" | "是 ... 的 for past details" => normalized.contains('是') && normalized.contains('的'),
+                "是……的" | "是 ... 的 for past details" => {
+                    normalized.contains('是') && normalized.contains('的')
+                }
                 "把" | "Basic 把 sentence" => normalized.contains('把'),
                 "比" | "Compare with 比" => normalized.contains('比'),
                 _ => true,
@@ -89,15 +112,21 @@ impl GeneratedTransformation {
     pub fn validate_target(&self, label: &str) -> Result<(), String> {
         self.validate()?;
         if self.target_structure != label {
-            return Err("Generated transformation does not match the requested grammar pattern".to_owned());
+            return Err(
+                "Generated transformation does not match the requested grammar pattern".to_owned(),
+            );
         }
         Ok(())
     }
 
     pub fn validate_pattern(&self, seed: u64, pattern_index: u8) -> Result<(), String> {
         self.validate()?;
-        if pattern_for_seed(seed, pattern_index).is_none_or(|pattern| pattern != self.target_structure) {
-            return Err("Generated transformation does not match the requested grammar pattern".to_owned());
+        if pattern_for_seed(seed, pattern_index)
+            .is_none_or(|pattern| pattern != self.target_structure)
+        {
+            return Err(
+                "Generated transformation does not match the requested grammar pattern".to_owned(),
+            );
         }
         Ok(())
     }
@@ -116,7 +145,9 @@ pub const PATTERNS: &[&str] = &["是……的", "把", "比"];
 
 pub fn pattern_for_seed(seed: u64, pattern_index: u8) -> Option<&'static str> {
     if pattern_index == 0 {
-        PATTERNS.get((seed % PATTERNS.len() as u64) as usize).copied()
+        PATTERNS
+            .get((seed % PATTERNS.len() as u64) as usize)
+            .copied()
     } else {
         PATTERNS.get(usize::from(pattern_index - 1)).copied()
     }
@@ -221,11 +252,20 @@ impl TransformationState {
                 self.selected.remove(position);
             }
             TransformationAction::MoveBefore { tile, target }
-                if self.use_tiles && tile < item.bank.len() && self.selected.contains(&target) => {
-                self.selected = zipeek_core::sentence_tiles::apply_tile_move(&self.selected, item.bank.len(), zipeek_core::sentence_tiles::TileMove::Before { tile, target });
+                if self.use_tiles && tile < item.bank.len() && self.selected.contains(&target) =>
+            {
+                self.selected = zipeek_core::sentence_tiles::apply_tile_move(
+                    &self.selected,
+                    item.bank.len(),
+                    zipeek_core::sentence_tiles::TileMove::Before { tile, target },
+                );
             }
             TransformationAction::MoveToEnd(tile) if self.use_tiles => {
-                self.selected = zipeek_core::sentence_tiles::apply_tile_move(&self.selected, item.bank.len(), zipeek_core::sentence_tiles::TileMove::End(tile));
+                self.selected = zipeek_core::sentence_tiles::apply_tile_move(
+                    &self.selected,
+                    item.bank.len(),
+                    zipeek_core::sentence_tiles::TileMove::End(tile),
+                );
             }
             TransformationAction::Undo if self.use_tiles => {
                 self.selected.pop();
@@ -364,14 +404,35 @@ mod tests {
     fn reordering_preserves_unique_tiles_and_submission_lock() {
         let item = &ITEMS[0];
         let mut state = TransformationState::new(AnswerMode::Tiles);
-        for id in [2, 1, 5] { assert!(state.apply(item, AnswerMode::Tiles, TransformationAction::AddTile(id))); }
-        assert!(state.apply(item, AnswerMode::Tiles, TransformationAction::MoveBefore { tile: 4, target: 1 }));
+        for id in [2, 1, 5] {
+            assert!(state.apply(item, AnswerMode::Tiles, TransformationAction::AddTile(id)));
+        }
+        assert!(state.apply(
+            item,
+            AnswerMode::Tiles,
+            TransformationAction::MoveBefore { tile: 4, target: 1 }
+        ));
         assert_eq!(state.selected, vec![2, 4, 1, 5]);
-        assert!(state.apply(item, AnswerMode::Tiles, TransformationAction::MoveBefore { tile: 5, target: 2 }));
+        assert!(state.apply(
+            item,
+            AnswerMode::Tiles,
+            TransformationAction::MoveBefore { tile: 5, target: 2 }
+        ));
         assert_eq!(state.selected, vec![5, 2, 4, 1]);
-        assert!(!state.apply(item, AnswerMode::Tiles, TransformationAction::MoveBefore { tile: 99, target: 2 }));
+        assert!(!state.apply(
+            item,
+            AnswerMode::Tiles,
+            TransformationAction::MoveBefore {
+                tile: 99,
+                target: 2
+            }
+        ));
         assert!(state.apply(item, AnswerMode::Tiles, TransformationAction::Check));
-        assert!(!state.apply(item, AnswerMode::Tiles, TransformationAction::MoveBefore { tile: 2, target: 5 }));
+        assert!(!state.apply(
+            item,
+            AnswerMode::Tiles,
+            TransformationAction::MoveBefore { tile: 2, target: 5 }
+        ));
     }
 
     #[test]

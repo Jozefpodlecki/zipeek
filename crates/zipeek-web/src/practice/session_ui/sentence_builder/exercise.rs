@@ -1,25 +1,25 @@
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
+use crate::practice::session_ui::sentence_presentation::SentenceActionKind;
+use crate::practice::session_ui::sentence_presentation::SentenceActions;
+use crate::practice::session_ui::sentence_presentation::SentencePrompt as SharedSentencePrompt;
 use std::{ops::Deref, rc::Rc};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use crate::practice::session_ui::sentence_presentation::SentenceActions;
-use crate::practice::session_ui::sentence_presentation::SentenceActionKind;
-use crate::practice::session_ui::sentence_presentation::SentencePrompt as SharedSentencePrompt;
 use zipeek_exercises::sentence_builder::{
     self, BuilderAction, BuilderState, SentencePrompt, TileId, Verdict,
 };
 
-use crate::translation::SentenceWordBank;
-use crate::translation::WordBankPresentation;
-use zipeek_core::sentence_tiles::TileMove;
+use crate::practice::options::SentenceBuilderOptions;
+use crate::practice::session_store::ExerciseAssessment;
+use crate::practice::session_store::ExerciseVerdict;
 use crate::practice::session_ui::feedback::ExerciseFeedback;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::FeedbackVerdict;
 use crate::practice::session_ui::instruction::InstructionIcon;
 use crate::practice::session_ui::surface::ExerciseSurface;
-use crate::practice::options::SentenceBuilderOptions;
-use crate::practice::session_store::ExerciseAssessment;
-use crate::practice::session_store::ExerciseVerdict;
+use crate::translation::SentenceWordBank;
+use crate::translation::WordBankPresentation;
+use zipeek_core::sentence_tiles::TileMove;
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
@@ -128,13 +128,19 @@ pub fn sentence_builder_exercise(props: &Props) -> Html {
     };
     let reorder = {
         let on_action = on_action.clone();
-        Callback::from(move |(tile, target)| on_action.emit(BuilderAction::Place(TileMove::Before { tile, target })))
+        Callback::from(move |(tile, target)| {
+            on_action.emit(BuilderAction::Place(TileMove::Before { tile, target }))
+        })
     };
     let move_to_end = {
         let on_action = on_action.clone();
         Callback::from(move |tile| on_action.emit(BuilderAction::Place(TileMove::End(tile))))
     };
-    let selected = state.selected().iter().map(|tile| tile.index()).collect::<Vec<_>>();
+    let selected = state
+        .selected()
+        .iter()
+        .map(|tile| tile.index())
+        .collect::<Vec<_>>();
     let locked = state.locked();
     html! {
         <div class="w-full" data-practice-sentence-builder="" data-auto-check={props.options.automatic_check.to_string()} data-retry-incorrect={props.options.retry_incorrect.to_string()}>

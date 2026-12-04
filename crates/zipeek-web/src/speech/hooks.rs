@@ -1,5 +1,5 @@
-use crate::speech::service::SpeechService;
 use crate::platform::service_hooks::use_is_desktop;
+use crate::speech::service::SpeechService;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;

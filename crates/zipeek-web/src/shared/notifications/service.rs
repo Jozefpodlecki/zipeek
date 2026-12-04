@@ -127,5 +127,3 @@ pub struct AppNotifications {
     pub sessions: Notifications,
     pub speech: SpeechNotifications,
 }
-
-

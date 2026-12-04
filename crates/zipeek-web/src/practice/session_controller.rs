@@ -8,10 +8,10 @@ use zipeek_exercises::practice_draft::{
     MatchingColumnOrder, PracticeDraft, SessionLength, TranslationDirection, VocabularySource,
 };
 
-use crate::platform::ai::{AiRuntime, use_ai_runtime};
 use super::session_hooks::use_practice_session_store;
-use yew::prelude::*;
+use crate::platform::ai::{AiRuntime, use_ai_runtime};
 use crate::word_sets::{self, UserWordSet};
+use yew::prelude::*;
 
 use super::filter_source::encode;
 use super::options::PracticeExerciseOptions;
@@ -191,11 +191,17 @@ impl SessionController {
         let _ = request.debug_load_ms;
         for config in session.exercise_configurations.values_mut() {
             match config {
-                ExerciseConfiguration::BuildHanzi(options) => *options = exercise_options.build_hanzi,
+                ExerciseConfiguration::BuildHanzi(options) => {
+                    *options = exercise_options.build_hanzi
+                }
                 ExerciseConfiguration::WordMosaics(options) => options.0 = exercise_options.mosaic,
                 ExerciseConfiguration::FillBlank(options) => options.0 = exercise_options.authored,
-                ExerciseConfiguration::AudioDictation(options) => options.0 = exercise_options.authored,
-                ExerciseConfiguration::SpotMistake(options) => options.0 = exercise_options.authored,
+                ExerciseConfiguration::AudioDictation(options) => {
+                    options.0 = exercise_options.authored
+                }
+                ExerciseConfiguration::SpotMistake(options) => {
+                    options.0 = exercise_options.authored
+                }
                 ExerciseConfiguration::Speaking(options) => options.0 = exercise_options.authored,
                 _ => {}
             }
@@ -291,7 +297,8 @@ impl SessionController {
         {
             options.direction = direction;
             options.show_pinyin = exercise_options.translation_show_pinyin;
-            options.highlight_boundary_words = exercise_options.translation_highlight_boundary_words;
+            options.highlight_boundary_words =
+                exercise_options.translation_highlight_boundary_words;
             options.play_source_audio = exercise_options.translation_play_source_audio;
         }
         session.session_mode = if endless {
@@ -340,10 +347,7 @@ fn session_vocabulary_query(
     let mut query = BTreeMap::new();
     match source {
         VocabularySource::Dictionary(filters) => {
-            query.insert(
-                "source".to_owned(),
-                encode(filters),
-            );
+            query.insert("source".to_owned(), encode(filters));
         }
         VocabularySource::PersonalSet { reference } => {
             let ids = personal_set_ids(sets, reference)?;

@@ -1,14 +1,14 @@
-use crate::shared::ui::use_scroller;
-use crate::platform::storage::use_local_storage;
 use super::pinyin_reference::groups_for;
+use crate::platform::storage::use_local_storage;
+use crate::shared::ui::use_scroller;
 
-use super::progress::CourseProgressStore;
 use super::course_data::{pinyin_load_error, pinyin_loading, use_pinyin_lessons};
-use crate::platform::database::queries::PinyinLesson;
-use std::rc::Rc;
 use super::pinyin_practice::{PINYIN_CHECKS, grade};
-use crate::speech::ListenButton;
+use super::progress::CourseProgressStore;
 use crate::app::Route;
+use crate::courses::PinyinLesson;
+use crate::speech::ListenButton;
+use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
@@ -19,7 +19,11 @@ pub struct CourseLessonProps {
 }
 
 pub fn chinese_characters(example: &str) -> String {
-    example.chars().skip_while(|character| !is_hanzi(*character)).take_while(|character| is_hanzi(*character)).collect()
+    example
+        .chars()
+        .skip_while(|character| !is_hanzi(*character))
+        .take_while(|character| is_hanzi(*character))
+        .collect()
 }
 
 fn is_hanzi(character: char) -> bool {
@@ -40,7 +44,8 @@ pub fn course_lesson_page(props: &CourseLessonProps) -> Html {
         Some(Err(message)) => return pinyin_load_error(&message),
         Some(Ok(lessons)) => lessons,
     };
-    let Some((index, _)) = lessons.iter()
+    let Some((index, _)) = lessons
+        .iter()
         .enumerate()
         .find(|(_, lesson)| lesson.slug == props.lesson)
     else {
@@ -82,9 +87,16 @@ impl Reducible for LessonCheck {
         let mut next = (*self).clone();
         match action {
             CheckAction::Begin => next.checking = true,
-            CheckAction::Reset => next = Self { checking: true, ..Self::default() },
-            CheckAction::Choose(index, choice) if !next.submitted => next.answers[index] = Some(choice),
-            CheckAction::Choose(_, _) => {},
+            CheckAction::Reset => {
+                next = Self {
+                    checking: true,
+                    ..Self::default()
+                }
+            }
+            CheckAction::Choose(index, choice) if !next.submitted => {
+                next.answers[index] = Some(choice)
+            }
+            CheckAction::Choose(_, _) => {}
             CheckAction::Submit(error) => {
                 next.submitted = true;
                 next.error = error;
@@ -96,9 +108,7 @@ impl Reducible for LessonCheck {
 
 #[function_component(PinyinLessonContent)]
 fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
-    let course_progress_store = CourseProgressStore::new(
-        use_local_storage(),
-    );
+    let course_progress_store = CourseProgressStore::new(use_local_storage());
 
     let scroller = use_scroller();
     let index = props.index;
@@ -131,8 +141,12 @@ fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
         Callback::from(move |_: MouseEvent| {
             if let Some(score) = grade(index, &check.answers) {
                 let error = if score == 2 {
-                    course_progress_store.update(|saved| saved.mark_pinyin_passed(&slug)).err()
-                } else { None };
+                    course_progress_store
+                        .update(|saved| saved.mark_pinyin_passed(&slug))
+                        .err()
+                } else {
+                    None
+                };
                 check.dispatch(CheckAction::Submit(error));
             }
         })
@@ -241,4 +255,3 @@ fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
         </article>
     }
 }
-

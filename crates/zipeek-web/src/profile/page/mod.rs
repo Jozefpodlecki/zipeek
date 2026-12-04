@@ -3,9 +3,12 @@ mod drawer;
 mod excluded_words;
 mod hsk;
 
-use self::{character_sets::ProfileCharacterSets, drawer::DrawerPreferences, excluded_words::ExcludedWords, hsk::HskSettings};
-use crate::word_sets::WordSetsPage;
+use self::{
+    character_sets::ProfileCharacterSets, drawer::DrawerPreferences, excluded_words::ExcludedWords,
+    hsk::HskSettings,
+};
 use crate::dictionary::WordSetsBackupPage;
+use crate::word_sets::WordSetsPage;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement, KeyboardEvent};
 use yew::prelude::*;
@@ -161,8 +164,12 @@ fn focus_profile_tab(event: &KeyboardEvent, movement: TabFocusMovement) {
         return;
     };
     let destination = match movement {
-        TabFocusMovement::Next => current.next_element_sibling().or_else(|| parent.first_element_child()),
-        TabFocusMovement::Previous => current.previous_element_sibling().or_else(|| parent.last_element_child()),
+        TabFocusMovement::Next => current
+            .next_element_sibling()
+            .or_else(|| parent.first_element_child()),
+        TabFocusMovement::Previous => current
+            .previous_element_sibling()
+            .or_else(|| parent.last_element_child()),
         TabFocusMovement::First => parent.first_element_child(),
         TabFocusMovement::Last => parent.last_element_child(),
     };

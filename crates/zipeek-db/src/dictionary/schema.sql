@@ -412,3 +412,7 @@ CREATE TABLE course_lesson_grammar (
     PRIMARY KEY (course_id, lesson_id, pattern_id),
     FOREIGN KEY (course_id, lesson_id) REFERENCES course_lessons(course_id, id)
 );
+
+CREATE TABLE dictionary_schema (
+    version UINTEGER PRIMARY KEY CHECK (version > 0)
+);

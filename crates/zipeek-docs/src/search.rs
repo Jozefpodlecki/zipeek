@@ -79,9 +79,15 @@ impl SearchIndex {
                 }
             });
         }
-        result.unwrap_or_default().into_iter().filter_map(|(id, score)| {
-            self.paths.get(id as usize).map(|path| (path.clone(), score))
-        }).collect()
+        result
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|(id, score)| {
+                self.paths
+                    .get(id as usize)
+                    .map(|path| (path.clone(), score))
+            })
+            .collect()
     }
 }
 

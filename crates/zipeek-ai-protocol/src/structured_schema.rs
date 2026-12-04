@@ -120,10 +120,14 @@ pub fn sentence_transformation() -> Value {
         ("instruction", JsonShape::string()),
         ("bank", JsonShape::array(JsonShape::string())),
         ("bank_pinyin", JsonShape::array(JsonShape::string())),
-        ("accepted_orders", JsonShape::array(JsonShape::array(JsonShape::integer()))),
+        (
+            "accepted_orders",
+            JsonShape::array(JsonShape::array(JsonShape::integer())),
+        ),
         ("explanation", JsonShape::string()),
         ("incorrect_feedback", JsonShape::string()),
-    ]).as_value()
+    ])
+    .as_value()
 }
 
 pub fn sentence_pair() -> Value {
@@ -157,7 +161,11 @@ pub fn matching() -> Value {
 }
 
 pub fn story_sentences() -> Value {
-    JsonShape::object([("sentences", JsonShape::array(JsonShape::string())), ("sentence_pinyin", JsonShape::array(JsonShape::string()))]).as_value()
+    JsonShape::object([
+        ("sentences", JsonShape::array(JsonShape::string())),
+        ("sentence_pinyin", JsonShape::array(JsonShape::string())),
+    ])
+    .as_value()
 }
 
 pub fn story_builder() -> Value {

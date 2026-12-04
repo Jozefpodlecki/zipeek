@@ -81,11 +81,7 @@ pub struct Notification {
 }
 
 impl Notification {
-    pub fn new(
-        kind: NotificationKind,
-        title: impl Into<String>,
-        message: Option<String>,
-    ) -> Self {
+    pub fn new(kind: NotificationKind, title: impl Into<String>, message: Option<String>) -> Self {
         Self {
             kind,
             title: title.into(),
@@ -194,4 +190,3 @@ impl Reducible for NotificationState {
         Rc::new(next)
     }
 }
-

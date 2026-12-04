@@ -1,5 +1,5 @@
-use std::io::Result as IoResult;
 use serde::{Deserialize, Serialize};
+use std::io::Result as IoResult;
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},

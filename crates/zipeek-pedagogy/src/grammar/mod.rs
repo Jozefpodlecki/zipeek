@@ -1,11 +1,11 @@
+pub mod catalogue;
 #[cfg(test)]
 mod completed;
-pub mod catalogue;
 pub mod curriculum;
 pub mod expansion;
+pub mod matching;
 pub mod pinyin;
 pub mod plan;
-pub mod matching;
 
 pub fn course(region: usize) -> Option<&'static curriculum::GrammarCourse> {
     curriculum::COURSES.get(region.checked_sub(1)?)

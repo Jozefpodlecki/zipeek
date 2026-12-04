@@ -19,4 +19,6 @@ pub use reset::request as request_app_reset;
 pub use routing::{GameId, Route, use_required_navigator};
 pub use shell::navigation::{NAVIGATION_ITEMS, drawer_item_is_required};
 pub use shell::themed_background::ThemedBackground;
-pub use stage_transition::{AnimationHandle, AppStageTransition, StageAnimation, StageAnimator, StageEntrance};
+pub use stage_transition::{
+    AnimationHandle, AppStageTransition, StageAnimation, StageAnimator, StageEntrance,
+};

@@ -229,4 +229,3 @@ pub fn games_page() -> Html {
         </main>
     }
 }
-

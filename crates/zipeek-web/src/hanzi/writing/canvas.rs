@@ -4,10 +4,7 @@ use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, PointerEvent};
 use zipeek_hanzi_writing::{CanvasTransform, InkCapture, Point, Stroke};
 
-pub fn normalized_pointer(
-    event: &PointerEvent,
-    canvas: &HtmlCanvasElement,
-) -> Option<Point> {
+pub fn normalized_pointer(event: &PointerEvent, canvas: &HtmlCanvasElement) -> Option<Point> {
     let bounds = canvas.get_bounding_client_rect();
     let origin = Point::new(bounds.left(), bounds.top()).ok()?;
     let coordinate = Point::new(f64::from(event.client_x()), f64::from(event.client_y())).ok()?;
@@ -50,10 +47,11 @@ pub fn paint(canvas: &HtmlCanvasElement, ink: &InkCapture) {
     let width = f64::from(canvas.width());
     let height = f64::from(canvas.height());
     context.clear_rect(0.0, 0.0, width, height);
-    let style = web_sys::window()
-        .and_then(|window| window.get_computed_style(canvas).ok().flatten());
+    let style =
+        web_sys::window().and_then(|window| window.get_computed_style(canvas).ok().flatten());
     let color = |property: &str, fallback: &str| {
-        style.as_ref()
+        style
+            .as_ref()
             .and_then(|style| style.get_property_value(property).ok())
             .filter(|value| !value.trim().is_empty())
             .unwrap_or_else(|| fallback.to_owned())

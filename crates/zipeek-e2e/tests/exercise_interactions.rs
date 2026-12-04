@@ -4,12 +4,17 @@ mod word_mosaics_suite;
 use thirtyfour::prelude::*;
 use zipeek_e2e::{
     Harness, HarnessResult, ScenarioContext, SuiteKind,
-    page_objects::{WebDriverActions, exercises, practice_setup::{ExerciseId, PracticeSetup}},
+    page_objects::{
+        WebDriverActions, exercises,
+        practice_setup::{ExerciseId, PracticeSetup},
+    },
 };
 
 async fn character_hunt_hint_progress(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    PracticeSetup::new(&ctx).launch(ExerciseId::CharacterHunt, exercises::HUNT_SESSION).await?;
+    PracticeSetup::new(&ctx)
+        .launch(ExerciseId::CharacterHunt, exercises::HUNT_SESSION)
+        .await?;
     driver.element(exercises::HUNT_PAGE).await?;
     let game = driver.element(exercises::HUNT_SESSION).await?;
     zipeek_e2e::e2e_ensure!(game.is_displayed().await?);

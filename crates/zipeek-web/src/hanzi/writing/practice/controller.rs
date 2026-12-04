@@ -270,4 +270,3 @@ impl WritingState {
             && matches!(&self.study, Some(Ok(study)) if !study.session.is_complete())
     }
 }
-

@@ -1,13 +1,17 @@
-use crate::platform::service_hooks::use_is_desktop;
 use super::diagnostics::status;
 use super::diagnostics::trace;
+use crate::platform::service_hooks::use_is_desktop;
 
 use super::{controller::use_ai_settings_controller, state::AiProvider};
 use crate::platform::desktop::maintenance::ModelDownloads;
 use zipeek_services::maintenance::ModelSlot;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum AiSettingsTab { Provider, Models, Diagnostics }
+enum AiSettingsTab {
+    Provider,
+    Models,
+    Diagnostics,
+}
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 

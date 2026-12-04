@@ -1,15 +1,15 @@
-﻿use crate::games::recording::use_game_recording;
-use crate::platform::ai::use_ai_runtime;
-use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use super::{
     ai_content,
     setup::GameSetup,
     vocabulary::{GameVocabulary, VocabularyFallback, use_game_vocabulary},
 };
+use crate::games::recording::use_game_recording;
+use crate::platform::ai::use_ai_runtime;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::dialogue::{DialogueAction, DialogueRound, DialogueState};
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 
 #[derive(Clone, Debug, PartialEq)]
 struct GameController(DialogueState);
@@ -41,7 +41,21 @@ struct DialoguePlayProps {
 fn dialogue_play(props: &DialoguePlayProps) -> Html {
     let initial = props.initial.clone();
     let state = use_reducer(move || GameController(initial));
-    let recording = use_game_recording(true,state.0.complete().then(||RecordedGameDetails::DialogueQuest {prompts:state.0.rounds.iter().map(|round|round.prompt.clone()).collect(),mistakes:state.0.mistakes}));
+    let recording = use_game_recording(
+        true,
+        state
+            .0
+            .complete()
+            .then(|| RecordedGameDetails::DialogueQuest {
+                prompts: state
+                    .0
+                    .rounds
+                    .iter()
+                    .map(|round| round.prompt.clone())
+                    .collect(),
+                mistakes: state.0.mistakes,
+            }),
+    );
     let on_answer = {
         let state = state.clone();
         Callback::from(move |index: usize| state.dispatch(DialogueAction::Answer(index)))
@@ -169,4 +183,3 @@ pub fn dialogue_page() -> Html {
         </div>
     }
 }
-

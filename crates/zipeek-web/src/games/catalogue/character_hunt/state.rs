@@ -187,7 +187,6 @@ impl Reducible for HuntState {
 #[derive(Clone, PartialEq)]
 pub struct HuntSessionContext(pub UseReducerHandle<HuntState>, pub Option<Callback<()>>);
 
-
 #[hook]
 pub fn use_hunt_session() -> HuntSessionContext {
     use_context::<HuntSessionContext>().expect("HuntSession must wrap Character Hunt consumers")

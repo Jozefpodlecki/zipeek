@@ -7,10 +7,10 @@ use yew::prelude::*;
 use zipeek_core::Word;
 use zipeek_hanzi_writing::hanzi_characters;
 
-use crate::speech::ListenButton;
-use crate::platform::database::hooks::use_word_query_service;
-use crate::practice::options::WriteHanziOptions;
 use crate::hanzi::HanziWriting;
+use crate::practice::options::WriteHanziOptions;
+use crate::practice::use_practice_repository;
+use crate::speech::ListenButton;
 
 use super::{
     instruction::InstructionIcon, surface::ExerciseSurface, vocabulary_exercises::load_words,
@@ -43,7 +43,7 @@ impl CompletionGate {
 #[function_component(WriteHanziExercise)]
 pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
     let typography = use_preferences_service().read().exercise_typography();
-    let word_queries = use_word_query_service();
+    let word_queries = use_practice_repository();
     let loaded = use_state(|| None::<(u64, HashMap<String, String>, Result<Vec<Word>, String>)>);
     let character_index = use_state(|| 0usize);
     let retry_epoch = use_state(|| 0u64);
@@ -174,4 +174,3 @@ pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
         </div>
     }
 }
-

@@ -2,18 +2,18 @@ use crate::settings::use_preferences_service;
 use std::ops::Deref;
 use web_sys::HtmlTextAreaElement;
 
-use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use super::feedback::{ExerciseReview, FeedbackVerdict};
+use super::instruction::InstructionIcon;
+use super::sentence_presentation::{SentenceActionKind, SentenceActions, SentencePrompt};
+use super::surface::ExerciseSurface;
+use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::translation::SentenceWordBank;
 use crate::translation::WordBankPresentation;
-use super::sentence_presentation::{SentenceActions, SentenceActionKind, SentencePrompt};
-use super::instruction::InstructionIcon;
-use super::surface::ExerciseSurface;
 use std::rc::Rc;
 use yew::TargetCast;
 use yew::prelude::*;
 use zipeek_exercises::sentence_transformation::{
-    self, AnswerMode, TransformationAction, GeneratedTransformation, TransformationState,
+    self, AnswerMode, GeneratedTransformation, TransformationAction, TransformationState,
 };
 
 use crate::practice::options::SentenceTransformationOptions;
@@ -33,7 +33,7 @@ pub struct SentenceTransformationProps {
 #[function_component(SentenceTransformation)]
 pub fn sentence_transformation(props: &SentenceTransformationProps) -> Html {
     html! { <TransformationExercise key={format!("{}-{:?}", props.seed, props.options.answer_mode)}
-        item={Rc::new(props.item.clone())} seed={props.seed} mode={props.options.answer_mode} show_pinyin={props.options.show_pinyin} on_completed={props.on_completed.clone()} on_assessed={props.on_assessed.clone()} /> }
+    item={Rc::new(props.item.clone())} seed={props.seed} mode={props.options.answer_mode} show_pinyin={props.options.show_pinyin} on_completed={props.on_completed.clone()} on_assessed={props.on_assessed.clone()} /> }
 }
 
 #[derive(Properties, PartialEq)]
@@ -97,19 +97,35 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
         let item = Rc::clone(item);
         Callback::from(move |id: usize| {
             if let Some(position) = state.selected.iter().position(|&tile| tile == id) {
-                state.dispatch((TransformationAction::RemoveTile(position), Rc::clone(&item), mode));
+                state.dispatch((
+                    TransformationAction::RemoveTile(position),
+                    Rc::clone(&item),
+                    mode,
+                ));
             }
         })
     };
     let reorder = {
         let state = state.clone();
         let item = Rc::clone(item);
-        Callback::from(move |(tile, target)| state.dispatch((TransformationAction::MoveBefore { tile, target }, Rc::clone(&item), mode)))
+        Callback::from(move |(tile, target)| {
+            state.dispatch((
+                TransformationAction::MoveBefore { tile, target },
+                Rc::clone(&item),
+                mode,
+            ))
+        })
     };
     let move_to_end = {
         let state = state.clone();
         let item = Rc::clone(item);
-        Callback::from(move |tile| state.dispatch((TransformationAction::MoveToEnd(tile), Rc::clone(&item), mode)))
+        Callback::from(move |tile| {
+            state.dispatch((
+                TransformationAction::MoveToEnd(tile),
+                Rc::clone(&item),
+                mode,
+            ))
+        })
     };
     let undo = {
         let state = state.clone();
@@ -130,7 +146,11 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
         let item = Rc::clone(item);
         Callback::from(move |event: InputEvent| {
             if let Some(input) = event.target_dyn_into::<HtmlTextAreaElement>() {
-                state.dispatch((TransformationAction::SetTyped(input.value()), Rc::clone(&item), mode));
+                state.dispatch((
+                    TransformationAction::SetTyped(input.value()),
+                    Rc::clone(&item),
+                    mode,
+                ));
             }
         })
     };
@@ -152,7 +172,11 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
         let state = state.clone();
         let item = Rc::clone(item);
         Callback::from(move |_: MouseEvent| {
-            state.dispatch((TransformationAction::UseTiles(false), Rc::clone(&item), mode))
+            state.dispatch((
+                TransformationAction::UseTiles(false),
+                Rc::clone(&item),
+                mode,
+            ))
         })
     };
     let continue_session = {

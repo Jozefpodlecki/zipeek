@@ -1,5 +1,5 @@
-use std::collections::BTreeSet;
 use super::catalogue::IconWord;
+use std::collections::BTreeSet;
 
 pub const PAIRS_PER_ROUND: usize = 6;
 
@@ -99,4 +99,3 @@ impl Round {
         !self.words.is_empty() && self.matched.len() == self.words.len()
     }
 }
-

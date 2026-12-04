@@ -285,10 +285,9 @@ fn parse_http_response(
                 return Err(SpeechClientError::Protocol("unsupported transfer encoding"));
             }
             chunked = true;
-        } else if key.eq_ignore_ascii_case("content-type") {
-            if response_type.replace(value).is_some() {
-                return Err(SpeechClientError::Protocol("duplicate content type"));
-            }
+        } else if key.eq_ignore_ascii_case("content-type") && response_type.replace(value).is_some()
+        {
+            return Err(SpeechClientError::Protocol("duplicate content type"));
         }
     }
     if chunked && content_length.is_some() {
@@ -434,7 +433,7 @@ fn validate_pcm16_wav(wav: &[u8], required_rate: Option<u32>) -> Result<(), Spee
             }
             format_found = true;
         } else if kind == b"data" {
-            if data_found || chunk_size < 2 || chunk_size % 2 != 0 {
+            if data_found || chunk_size < 2 || !chunk_size.is_multiple_of(2) {
                 return Err(invalid());
             }
             if required_rate.is_some() && chunk_size > 16_000 * 30 * 2 {
@@ -452,8 +451,8 @@ fn validate_pcm16_wav(wav: &[u8], required_rate: Option<u32>) -> Result<(), Spee
 
 #[cfg(test)]
 mod tests {
-    use std::str::from_utf8;
     use super::*;
+    use std::str::from_utf8;
 
     #[test]
     fn rejects_untrusted_capability_fields() {

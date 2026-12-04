@@ -61,7 +61,15 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
         creature_loaded,
         "Theme-specific creature must decode in the browser"
     );
-    let orientation = driver.execute(include_str!("../fixtures/browser_probes/practice/practice_session_matching_ui_orientation_02.js"), vec![]).await?.convert::<bool>()?;
+    let orientation = driver
+        .execute(
+            include_str!(
+                "../fixtures/browser_probes/practice/practice_session_matching_ui_orientation_02.js"
+            ),
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(
         orientation,
         "Practice must keep creature progress above the exercise"
@@ -93,7 +101,15 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
         .query_single("[data-practice-continue][data-exercise-kind=\"local-quiz\"][disabled]")
         .await?;
     driver.query_single("[data-matching-feedback]").await?;
-    let rows_align = driver.execute(include_str!("../fixtures/browser_probes/practice/practice_session_matching_ui_rows_align_03.js"), vec![]).await?.convert::<bool>()?;
+    let rows_align = driver
+        .execute(
+            include_str!(
+                "../fixtures/browser_probes/practice/practice_session_matching_ui_rows_align_03.js"
+            ),
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(rows_align, "Matching columns must share row geometry");
     first_column[0].click().await?;
     zipeek_e2e::e2e_ensure_eq!(
@@ -157,7 +173,9 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
     driver
         .query_single("a[href*='/practice']:not([href*='/session/'])")
         .await?;
-    let play = driver.query_single("[data-practice-continue][data-exercise-kind=\"local-quiz\"]").await?;
+    let play = driver
+        .query_single("[data-practice-continue][data-exercise-kind=\"local-quiz\"]")
+        .await?;
     zipeek_e2e::e2e_ensure_eq!(play.text().await?, "");
     zipeek_e2e::e2e_ensure_eq!(
         play.attr("aria-label").await?.as_deref(),
@@ -222,7 +240,15 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
     zipeek_e2e::e2e_ensure!(!summary.text().await?.contains("Session progress"));
     for (width, height) in [(1280, 720), (1366, 768), (390, 844)] {
         ctx.viewport().viewport(width, height, width < 640).await?;
-        let fits = driver.execute(include_str!("../fixtures/browser_probes/practice/practice_session_matching_ui_fits_04.js"), vec![]).await?.convert::<bool>()?;
+        let fits = driver
+            .execute(
+                include_str!(
+                    "../fixtures/browser_probes/practice/practice_session_matching_ui_fits_04.js"
+                ),
+                vec![],
+            )
+            .await?
+            .convert::<bool>()?;
         zipeek_e2e::e2e_ensure!(
             fits,
             "Completed summary and actions must fit the tested viewport"

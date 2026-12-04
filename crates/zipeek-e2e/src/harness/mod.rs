@@ -1,14 +1,14 @@
-use zipeek_image_server::ImageServerOptions;
-use zipeek_static_server::ServerConfig;
 use std::env::var;
 use std::fs;
+use zipeek_image_server::ImageServerOptions;
+use zipeek_static_server::ServerConfig;
 mod ai_fixture;
 mod artifacts;
 mod assertions;
 mod browser;
 mod browser_kind;
-mod case;
 pub mod browser_scripts;
+mod case;
 pub mod chrome;
 mod error;
 mod execution;
@@ -27,7 +27,10 @@ use std::future::Future;
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use execution::{bounded_execution, preserve_failure, EVIDENCE_TIMEOUT, PREPARATION_TIMEOUT, SCENARIO_TIMEOUT, SHUTDOWN_TIMEOUT};
+use execution::{
+    EVIDENCE_TIMEOUT, PREPARATION_TIMEOUT, SCENARIO_TIMEOUT, SHUTDOWN_TIMEOUT, bounded_execution,
+    preserve_failure,
+};
 use std::path::PathBuf;
 use zipeek_image_server::ImageServer;
 use zipeek_static_server::StaticServer;
@@ -127,10 +130,16 @@ impl Harness {
         F: FnOnce(ScenarioContext) -> Fut + Send + 'static,
         Fut: Future<Output = HarnessResult<()>> + Send + 'static,
     {
-        self.run_with_timeout(name, SCENARIO_TIMEOUT, scenario).await
+        self.run_with_timeout(name, SCENARIO_TIMEOUT, scenario)
+            .await
     }
 
-    pub async fn run_with_timeout<F, Fut>(&mut self, name: &str, budget: Duration, scenario: F) -> HarnessResult<()>
+    pub async fn run_with_timeout<F, Fut>(
+        &mut self,
+        name: &str,
+        budget: Duration,
+        scenario: F,
+    ) -> HarnessResult<()>
     where
         F: FnOnce(ScenarioContext) -> Fut + Send + 'static,
         Fut: Future<Output = HarnessResult<()>> + Send + 'static,
@@ -178,20 +187,40 @@ impl Harness {
             };
 
         let mut checkpoint_failure = None;
-        let setup = bounded_execution("Scenario preparation", PREPARATION_TIMEOUT, context.prepare()).await;
+        let setup = bounded_execution(
+            "Scenario preparation",
+            PREPARATION_TIMEOUT,
+            context.prepare(),
+        )
+        .await;
         let (phase, primary) = match setup {
             Ok(()) => {
-                if let Err(error) = bounded_execution("Ready checkpoint", EVIDENCE_TIMEOUT, context.checkpoint("scenario-ready")).await {
+                if let Err(error) = bounded_execution(
+                    "Ready checkpoint",
+                    EVIDENCE_TIMEOUT,
+                    context.checkpoint("scenario-ready"),
+                )
+                .await
+                {
                     eprintln!("Evidence checkpoint failed: {error}");
                     checkpoint_failure = Some(format!("scenario-ready: {error}"));
                 }
-                let result = bounded_execution("Scenario", budget, async { scenario(context.clone()).await }).await;
+                let result = bounded_execution("Scenario", budget, async {
+                    scenario(context.clone()).await
+                })
+                .await;
                 ("scenario", result)
             }
             Err(error) => ("setup", Err(error)),
         };
 
-        if let Err(error) = bounded_execution("Final checkpoint", EVIDENCE_TIMEOUT, context.checkpoint("scenario-finished")).await {
+        if let Err(error) = bounded_execution(
+            "Final checkpoint",
+            EVIDENCE_TIMEOUT,
+            context.checkpoint("scenario-finished"),
+        )
+        .await
+        {
             eprintln!("Evidence checkpoint failed: {error}");
             let message = format!("scenario-finished: {error}");
             checkpoint_failure = Some(match checkpoint_failure {
@@ -207,7 +236,9 @@ impl Harness {
         if let Err(error) = bounded_execution("Browser diagnostics", EVIDENCE_TIMEOUT, async {
             artifacts::diagnostics(&context).await;
             Ok(())
-        }).await {
+        })
+        .await
+        {
             artifacts::setup_failure(&directory, "diagnostics-failure.txt", &error);
         }
         if let Err(error) = &primary {
@@ -215,7 +246,9 @@ impl Harness {
             if let Err(error) = bounded_execution("Failure diagnostics", EVIDENCE_TIMEOUT, async {
                 artifacts::failure(&context, &message).await;
                 Ok(())
-            }).await {
+            })
+            .await
+            {
                 artifacts::setup_failure(&directory, "diagnostics-failure.txt", &error);
             }
         }
@@ -227,9 +260,16 @@ impl Harness {
         }
         let shutdown_error = bounded_execution("Browser shutdown", SHUTDOWN_TIMEOUT, async {
             driver.quit().await.map_err(HarnessError::from)
-        }).await.err().map(|error| format!("Browser shutdown failed after {name}: {error}"));
+        })
+        .await
+        .err()
+        .map(|error| format!("Browser shutdown failed after {name}: {error}"));
         if let Some(error) = &shutdown_error {
-            artifacts::setup_failure(&directory, "cleanup-failure.txt", &HarnessError::from(error.clone()));
+            artifacts::setup_failure(
+                &directory,
+                "cleanup-failure.txt",
+                &HarnessError::from(error.clone()),
+            );
         }
         let primary_error = primary.as_ref().err().map(ToString::to_string);
         let evidence_strict = var("ZIPEEK_E2E_EVIDENCE_STRICT").as_deref() == Ok("1");

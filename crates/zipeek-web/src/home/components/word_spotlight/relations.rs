@@ -1,6 +1,6 @@
+use crate::dictionary::BrowseRelation;
 use js_sys::encode_uri_component;
 use yew::prelude::*;
-use crate::dictionary::BrowseRelation;
 
 #[derive(Properties, PartialEq)]
 pub struct RelationsProps {

@@ -6,7 +6,7 @@ mod mini_games;
 mod province_quest;
 mod time_weaver;
 mod tone_detective;
-pub use character_hunt::{CharacterHuntPage, ResumableCharacterHunt};
+pub use character_hunt::*;
 mod pairs;
 pub use cloud_match::CloudMatchPage;
 pub use gallery::GamesPage;

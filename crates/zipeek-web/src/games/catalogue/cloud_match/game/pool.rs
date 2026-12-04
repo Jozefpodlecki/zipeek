@@ -23,4 +23,3 @@ pub fn current_result<'a>(
         .filter(|loaded| loaded.key == *current)
         .map(|loaded| &loaded.result)
 }
-

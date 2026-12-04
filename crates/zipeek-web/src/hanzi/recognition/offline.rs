@@ -1,6 +1,6 @@
 use std::cmp::Ordering;
 
-use crate::platform::database::queries::RecognitionStrokeReference;
+use crate::hanzi::RecognitionStrokeReference;
 
 const POINTS_PER_STROKE: usize = 8;
 const MAX_INPUT_STROKES: usize = 32;
@@ -15,11 +15,19 @@ fn normalize(strokes: &[Stroke], invert_y: bool) -> Option<Vec<Stroke>> {
         .iter()
         .flat_map(|stroke| stroke.iter().copied())
         .collect();
-    if points.len() < 2 || points.iter().any(|p| !p[0].is_finite() || !p[1].is_finite()) {
+    if points.len() < 2
+        || points
+            .iter()
+            .any(|p| !p[0].is_finite() || !p[1].is_finite())
+    {
         return None;
     }
-    let (mut min_x, mut max_x, mut min_y, mut max_y) =
-        (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY);
+    let (mut min_x, mut max_x, mut min_y, mut max_y) = (
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+    );
     for point in &points {
         min_x = min_x.min(point[0]);
         max_x = max_x.max(point[0]);
@@ -32,10 +40,24 @@ fn normalize(strokes: &[Stroke], invert_y: bool) -> Option<Vec<Stroke>> {
     }
     let center_x = (min_x + max_x) * 0.5;
     let center_y = (min_y + max_y) * 0.5;
-    Some(strokes.iter().map(|stroke| stroke.iter().map(|p| {
-        let y = if invert_y { center_y - p[1] } else { p[1] - center_y };
-        [(p[0] - center_x) / scale + 0.5, y / scale + 0.5]
-    }).collect()).collect())
+    Some(
+        strokes
+            .iter()
+            .map(|stroke| {
+                stroke
+                    .iter()
+                    .map(|p| {
+                        let y = if invert_y {
+                            center_y - p[1]
+                        } else {
+                            p[1] - center_y
+                        };
+                        [(p[0] - center_x) / scale + 0.5, y / scale + 0.5]
+                    })
+                    .collect()
+            })
+            .collect(),
+    )
 }
 
 fn sample(stroke: &[Point]) -> Option<[Point; POINTS_PER_STROKE]> {
@@ -62,12 +84,18 @@ fn sample(stroke: &[Point]) -> Option<[Point; POINTS_PER_STROKE]> {
         let fraction = ((target - begin) / (lengths[index] - begin).max(0.000001)).clamp(0.0, 1.0);
         let a = stroke[index - 1];
         let b = stroke[index];
-        [a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction]
+        [
+            a[0] + (b[0] - a[0]) * fraction,
+            a[1] + (b[1] - a[1]) * fraction,
+        ]
     }))
 }
 
 fn descriptor(strokes: &[Stroke], invert_y: bool) -> Option<Vec<[Point; POINTS_PER_STROKE]>> {
-    normalize(strokes, invert_y)?.iter().map(|stroke| sample(stroke)).collect()
+    normalize(strokes, invert_y)?
+        .iter()
+        .map(|stroke| sample(stroke))
+        .collect()
 }
 
 fn score(a: &[[Point; POINTS_PER_STROKE]], b: &[[Point; POINTS_PER_STROKE]]) -> f64 {
@@ -85,7 +113,8 @@ pub fn rank(
     input: &[Stroke],
     references: Vec<RecognitionStrokeReference>,
 ) -> Result<Vec<String>, &'static str> {
-    if input.is_empty() || input.len() > MAX_INPUT_STROKES
+    if input.is_empty()
+        || input.len() > MAX_INPUT_STROKES
         || input.iter().map(Vec::len).sum::<usize>() > MAX_INPUT_POINTS
     {
         return Err("Draw one character with no more than 32 strokes");
@@ -103,7 +132,14 @@ pub fn rank(
             matches.push((score(&input, &candidate), reference.character));
         }
     }
-    matches.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(Ordering::Equal).then_with(|| a.1.cmp(&b.1)));
-    Ok(matches.into_iter().take(MAX_CANDIDATES).map(|(_, character)| character).collect())
+    matches.sort_by(|a, b| {
+        a.0.partial_cmp(&b.0)
+            .unwrap_or(Ordering::Equal)
+            .then_with(|| a.1.cmp(&b.1))
+    });
+    Ok(matches
+        .into_iter()
+        .take(MAX_CANDIDATES)
+        .map(|(_, character)| character)
+        .collect())
 }
-

@@ -3,5 +3,3 @@ pub fn waveform_bar(peak: f32, index: usize, count: usize, progress: f64) -> (f3
     let played = count > 0 && (index as f64 + 0.5) / count as f64 <= progress;
     (height, played)
 }
-
-

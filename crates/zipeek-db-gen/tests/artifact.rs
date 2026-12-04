@@ -18,9 +18,24 @@ async fn independent_exports_have_identical_logical_content_schema_ids_and_diagn
 -> Result<(), Box<dyn Error>> {
     let fixture = Fixture::new()?;
     let manifest = fixture.manifest(false)?;
-    let first = generate(&manifest, &fixture.dictionary(false)?, &fixture.directory("first")).await?;
-    let second = generate(&manifest, &fixture.dictionary(false)?, &fixture.directory("second")).await?;
-    assert_eq!(first.rows, include_str!("../../zipeek-data-compiler/data/001.jsonl").lines().count());
+    let first = generate(
+        &manifest,
+        &fixture.dictionary(false)?,
+        &fixture.directory("first"),
+    )
+    .await?;
+    let second = generate(
+        &manifest,
+        &fixture.dictionary(false)?,
+        &fixture.directory("second"),
+    )
+    .await?;
+    assert_eq!(
+        first.rows,
+        include_str!("../../zipeek-data-compiler/data/001.jsonl")
+            .lines()
+            .count()
+    );
     assert_eq!(first.proverb_count, 0);
     assert_eq!(first.stroke_reference_count, 1);
     assert_eq!(first.decomposition_record_count, 4);
@@ -96,12 +111,25 @@ async fn existing_output_is_preserved_and_failed_preparation_leaves_no_published
     fs::create_dir(&output)?;
     fs::write(output.join("keep.txt"), "preserve me")?;
     assert!(matches!(
-        generate(&fixture.manifest(false)?, &fixture.dictionary(false)?, &output).await,
+        generate(
+            &fixture.manifest(false)?,
+            &fixture.dictionary(false)?,
+            &output
+        )
+        .await,
         Err(ArtifactError::ExistingOutput { .. })
     ));
     assert_eq!(fs::read_to_string(output.join("keep.txt"))?, "preserve me");
     let fresh = fixture.directory("first");
-    assert!(generate(&fixture.directory("missing.toml"), &fixture.dictionary(false)?, &fresh).await.is_err());
+    assert!(
+        generate(
+            &fixture.directory("missing.toml"),
+            &fixture.dictionary(false)?,
+            &fresh
+        )
+        .await
+        .is_err()
+    );
     assert!(!fresh.exists());
     assert!(output.exists());
     Ok(())
@@ -112,8 +140,18 @@ async fn quoted_output_paths_are_sql_literals_and_missing_databases_are_not_crea
 -> Result<(), Box<dyn Error>> {
     let fixture = Fixture::new()?;
     let output = fixture.directory("quoted'output");
-    generate(&fixture.manifest(false)?, &fixture.dictionary(false)?, &output).await?;
-    assert_eq!(verify_database(&output.join("hanzi.duckdb"))?.rows.len(), include_str!("../../zipeek-data-compiler/data/001.jsonl").lines().count());
+    generate(
+        &fixture.manifest(false)?,
+        &fixture.dictionary(false)?,
+        &output,
+    )
+    .await?;
+    assert_eq!(
+        verify_database(&output.join("hanzi.duckdb"))?.rows.len(),
+        include_str!("../../zipeek-data-compiler/data/001.jsonl")
+            .lines()
+            .count()
+    );
     let missing = fixture.directory("absent.duckdb");
     assert!(verify_database(&missing).is_err());
     assert!(!missing.exists());
@@ -121,10 +159,16 @@ async fn quoted_output_paths_are_sql_literals_and_missing_databases_are_not_crea
 }
 
 #[tokio::test]
-async fn read_only_attachment_rejects_mutation_without_changing_rows() -> Result<(), Box<dyn Error>> {
+async fn read_only_attachment_rejects_mutation_without_changing_rows() -> Result<(), Box<dyn Error>>
+{
     let fixture = Fixture::new()?;
     let output = fixture.directory("first");
-    generate(&fixture.manifest(false)?, &fixture.dictionary(false)?, &output).await?;
+    generate(
+        &fixture.manifest(false)?,
+        &fixture.dictionary(false)?,
+        &output,
+    )
+    .await?;
     let file = output.join("hanzi.duckdb");
     let before = verify_database(&file)?;
     let database = database::GeneratorDatabase::open()?;
@@ -155,7 +199,12 @@ async fn empty_dictionary_keeps_complete_schema_and_produces_valid_checksums()
 -> Result<(), Box<dyn Error>> {
     let fixture = Fixture::new()?;
     let manifest = fixture.manifest(true)?;
-    let report = generate(&manifest, &fixture.dictionary(true)?, &fixture.directory("empty")).await?;
+    let report = generate(
+        &manifest,
+        &fixture.dictionary(true)?,
+        &fixture.directory("empty"),
+    )
+    .await?;
     assert_eq!(report.rows, 0);
     assert_eq!(report.diagnostics, 0);
     let snapshot = verify_database(&fixture.directory("empty/hanzi.duckdb"))?;
@@ -169,8 +218,7 @@ async fn empty_dictionary_keeps_complete_schema_and_produces_valid_checksums()
 }
 
 #[test]
-fn character_readings_participate_in_bundle_snapshot_and_manifest()
--> Result<(), Box<dyn Error>> {
+fn character_readings_participate_in_bundle_snapshot_and_manifest() -> Result<(), Box<dyn Error>> {
     let sql = SCHEMA_SQL;
     assert!(sql.contains("CREATE TABLE character_readings"));
     assert!(sql.contains("PRIMARY KEY (character, pinyin_numeric)"));
@@ -186,7 +234,8 @@ async fn incomplete_fixture_cannot_bypass_required_sources() -> Result<(), Box<d
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/fallback/MANIFEST.toml");
     let prepared = zipeek_db_gen::prepare(&path)?;
-    let error = zipeek_db_gen::import_primary(&prepared, &fixture.dictionary(false)?).await
+    let error = zipeek_db_gen::import_primary(&prepared, &fixture.dictionary(false)?)
+        .await
         .expect_err("missing reference catalogues must fail");
     assert!(error.to_string().contains("vocabulary-categories"));
     Ok(())

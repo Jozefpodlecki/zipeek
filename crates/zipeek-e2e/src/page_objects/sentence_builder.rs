@@ -21,7 +21,9 @@ pub async fn answer(driver: &WebDriver) -> HarnessResult<Vec<String>> {
 
 pub async fn choose(driver: &WebDriver, words: &[String]) -> HarnessResult<()> {
     for word in words {
-        let choices = driver.find_all_css(format!("{ROOT} button[aria-label^='Add ']:not([disabled])")).await?;
+        let choices = driver
+            .find_all_css(format!("{ROOT} button[aria-label^='Add ']:not([disabled])"))
+            .await?;
         let mut matching = None;
         for choice in choices {
             if choice.attr("aria-label").await?.as_deref() == Some(format!("Add {word}").as_str()) {
@@ -29,7 +31,10 @@ pub async fn choose(driver: &WebDriver, words: &[String]) -> HarnessResult<()> {
                 break;
             }
         }
-        matching.ok_or_else(|| format!("Sentence Builder has no available tile {word:?}"))?.click().await?;
+        matching
+            .ok_or_else(|| format!("Sentence Builder has no available tile {word:?}"))?
+            .click()
+            .await?;
     }
     Ok(())
 }

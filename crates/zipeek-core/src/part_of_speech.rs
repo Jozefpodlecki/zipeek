@@ -231,8 +231,8 @@ impl fmt::Display for PartOfSpeech {
 }
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
     use super::*;
+    use std::collections::BTreeSet;
     #[test]
     fn all_42_codes_accept_case_aliases_and_roundtrip_canonical_tokens() {
         let mut tokens = BTreeSet::new();

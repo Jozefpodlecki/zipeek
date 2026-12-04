@@ -1,8 +1,8 @@
 use chrono::Utc;
 
-use zipeek_exercises::definition::supports_resumable_session_host;
 use std::collections::{BTreeMap, BTreeSet};
 use zipeek_core::practice::ExerciseVariant;
+use zipeek_exercises::definition::supports_resumable_session_host;
 use zipeek_exercises::practice_queue::{Preparation, schedule};
 
 mod assessment;
@@ -52,9 +52,7 @@ impl PracticeSession {
                 instance_seed: exercise.instance_seed,
                 readiness: if exercise.preparation == Preparation::AiGenerated {
                     ExerciseReadiness::NeedsGeneration
-                } else if !supports_resumable_session_host(
-                    exercise.exercise_id,
-                ) {
+                } else if !supports_resumable_session_host(exercise.exercise_id) {
                     ExerciseReadiness::Unavailable(
                         "A resumable session host is not implemented for this exercise".to_owned(),
                     )
@@ -131,12 +129,22 @@ impl PracticeSession {
             step.quiz_format = Some(chosen.seed_token().to_owned());
             step.reverse_matching = step.exercise_id == "matching" && reverse_matching;
         }
-        if let Some(ExerciseConfiguration::Matching(options)) = self.exercise_configurations.get_mut("matching") {
-            options.formats = matching.iter().map(|variant| variant.seed_token().to_owned()).collect();
+        if let Some(ExerciseConfiguration::Matching(options)) =
+            self.exercise_configurations.get_mut("matching")
+        {
+            options.formats = matching
+                .iter()
+                .map(|variant| variant.seed_token().to_owned())
+                .collect();
             options.reverse_matching = reverse_matching;
         }
-        if let Some(ExerciseConfiguration::MultipleChoice(options)) = self.exercise_configurations.get_mut("multiple-choice") {
-            options.formats = multiple_choice.iter().map(|variant| variant.seed_token().to_owned()).collect();
+        if let Some(ExerciseConfiguration::MultipleChoice(options)) =
+            self.exercise_configurations.get_mut("multiple-choice")
+        {
+            options.formats = multiple_choice
+                .iter()
+                .map(|variant| variant.seed_token().to_owned())
+                .collect();
         }
         self.validate()
     }
@@ -167,5 +175,3 @@ pub mod inventory;
 mod persistence;
 
 pub use persistence::PracticeSessionStore;
-
-

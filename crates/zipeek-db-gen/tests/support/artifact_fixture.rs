@@ -2,8 +2,8 @@ use std::{
     env::temp_dir,
     error::Error,
     fs,
-    path::{Path, PathBuf},
     io::Write,
+    path::{Path, PathBuf},
     process::{Command, Stdio, id},
     sync::atomic::{AtomicU64, Ordering},
 };
@@ -31,7 +31,9 @@ impl Fixture {
 
     pub(super) fn dictionary(&self, empty: bool) -> Result<PathBuf, Box<dyn Error>> {
         let path = self.directory(if empty { "empty.pb" } else { "curated.pb" });
-        let mut dictionary: zipeek_data_protocol::Dictionary = serde_json::from_str(include_str!("../../../zipeek-data-compiler/data/metadata.json"))?;
+        let mut dictionary: zipeek_data_protocol::Dictionary = serde_json::from_str(include_str!(
+            "../../../zipeek-data-compiler/data/metadata.json"
+        ))?;
         if empty {
             dictionary.entry_id_high_water = 0;
             dictionary.sense_id_high_water = 0;
@@ -39,14 +41,21 @@ impl Fixture {
             dictionary.retired_sense_ids.clear();
             dictionary.omissions.clear();
         } else {
-            dictionary.entries = include_str!("../../../zipeek-data-compiler/data/001.jsonl").lines().map(serde_json::from_str).collect::<Result<_,_>>()?;
+            dictionary.entries = include_str!("../../../zipeek-data-compiler/data/001.jsonl")
+                .lines()
+                .map(serde_json::from_str)
+                .collect::<Result<_, _>>()?;
         }
         fs::write(&path, zipeek_data_protocol::encode_dictionary(dictionary)?)?;
         Ok(path)
     }
 
     pub(super) fn manifest(&self, empty: bool) -> Result<PathBuf, Box<dyn Error>> {
-        let root = self.directory(if empty { "empty-inputs" } else { "fallback-inputs" });
+        let root = self.directory(if empty {
+            "empty-inputs"
+        } else {
+            "fallback-inputs"
+        });
         fs::create_dir_all(&root)?;
         let project = Path::new(env!("CARGO_MANIFEST_DIR"));
         let data = project.join("data");
@@ -67,7 +76,10 @@ impl Fixture {
             ("vocabulary-categories", "categories.csv"),
             ("grammar-categories", "grammar/categories.csv"),
             ("grammar-patterns", "grammar/patterns.csv"),
-            ("grammar-pattern-categories", "grammar/pattern_categories.csv"),
+            (
+                "grammar-pattern-categories",
+                "grammar/pattern_categories.csv",
+            ),
             ("grammar-relations", "grammar/relations.csv"),
             ("course-catalogue", "courses/catalogue.csv"),
             ("course-pinyin-modules", "courses/pinyin_modules.csv"),
@@ -125,15 +137,36 @@ impl Fixture {
         let corpus = "好:a(女,子)\n林:ra(木)\n超:sbl(走,召)\n召:d(刀,口)\n".as_bytes();
         let license = b"Apache License Version 2.0 (synthetic fixture)";
         let readme = b"Gavin Grover Apache Licence (synthetic fixture)";
-        let index = zipeek_db_gen::decompositions::DecompositionSourceIndex::new("a".repeat(40), corpus, license, readme)?;
+        let index = zipeek_db_gen::decompositions::DecompositionSourceIndex::new(
+            "a".repeat(40),
+            corpus,
+            license,
+            readme,
+        )?;
         fs::create_dir_all(root.join("cjk-decomposition"))?;
         fs::write(root.join("cjk-decomposition/cjk-decomp.txt"), corpus)?;
-        fs::write(root.join("cjk-decomposition/source.json"), serde_json::to_vec(&index)?)?;
-        add_input(&mut manifest, &root, "cjk-decomposition", "cjk-decomposition/source.json", true, "cjk-decomposition/CJK-DECOMP-LICENSE.txt")?;
-        for (name, bytes) in [("CJK-DECOMP-LICENSE.txt", license.as_slice()), ("CJK-DECOMP-README.md", readme.as_slice())] {
+        fs::write(
+            root.join("cjk-decomposition/source.json"),
+            serde_json::to_vec(&index)?,
+        )?;
+        add_input(
+            &mut manifest,
+            &root,
+            "cjk-decomposition",
+            "cjk-decomposition/source.json",
+            true,
+            "cjk-decomposition/CJK-DECOMP-LICENSE.txt",
+        )?;
+        for (name, bytes) in [
+            ("CJK-DECOMP-LICENSE.txt", license.as_slice()),
+            ("CJK-DECOMP-README.md", readme.as_slice()),
+        ] {
             let path = format!("cjk-decomposition/{name}");
             fs::write(root.join(&path), bytes)?;
-            manifest.push_str(&format!("\n[[notices]]\npath = \"{path}\"\nsha256 = \"{}\"\n", checksum(bytes)));
+            manifest.push_str(&format!(
+                "\n[[notices]]\npath = \"{path}\"\nsha256 = \"{}\"\n",
+                checksum(bytes)
+            ));
         }
 
         for (source, name) in [
@@ -153,14 +186,51 @@ impl Fixture {
     }
 }
 
-fn stroke_fixture_commit(root: &Path, strokes: &[u8], license: &[u8]) -> Result<String, Box<dyn Error>> {
+fn stroke_fixture_commit(
+    root: &Path,
+    strokes: &[u8],
+    license: &[u8],
+) -> Result<String, Box<dyn Error>> {
     git(root, &["init", "--bare", "cache.git"], b"")?;
-    let blob = git(root, &["--git-dir=cache.git", "hash-object", "-w", "--stdin"], strokes)?;
-    let notice = git(root, &["--git-dir=cache.git", "hash-object", "-w", "--stdin"], license)?;
-    let data_tree = git(root, &["--git-dir=cache.git", "mktree", "-z"], format!("100644 blob {blob}\t女.json\0").as_bytes())?;
-    let tree = git(root, &["--git-dir=cache.git", "mktree", "-z"], format!("100644 blob {notice}\tARPHICPL.TXT{}040000 tree {data_tree}\tdata\0", '\0').as_bytes())?;
-    let revision = git(root, &["--git-dir=cache.git", "commit-tree", &tree], b"stroke fixture\n")?;
-    git(root, &["--git-dir=cache.git", "update-ref", "refs/zipeek/pinned", &revision], b"")?;
+    let blob = git(
+        root,
+        &["--git-dir=cache.git", "hash-object", "-w", "--stdin"],
+        strokes,
+    )?;
+    let notice = git(
+        root,
+        &["--git-dir=cache.git", "hash-object", "-w", "--stdin"],
+        license,
+    )?;
+    let data_tree = git(
+        root,
+        &["--git-dir=cache.git", "mktree", "-z"],
+        format!("100644 blob {blob}\t女.json\0").as_bytes(),
+    )?;
+    let tree = git(
+        root,
+        &["--git-dir=cache.git", "mktree", "-z"],
+        format!(
+            "100644 blob {notice}\tARPHICPL.TXT{}040000 tree {data_tree}\tdata\0",
+            '\0'
+        )
+        .as_bytes(),
+    )?;
+    let revision = git(
+        root,
+        &["--git-dir=cache.git", "commit-tree", &tree],
+        b"stroke fixture\n",
+    )?;
+    git(
+        root,
+        &[
+            "--git-dir=cache.git",
+            "update-ref",
+            "refs/zipeek/pinned",
+            &revision,
+        ],
+        b"",
+    )?;
     Ok(revision)
 }
 
@@ -178,10 +248,18 @@ fn git(root: &Path, args: &[&str], input: &[u8]) -> Result<String, Box<dyn Error
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()?;
-    child.stdin.take().ok_or("Missing fixture Git stdin")?.write_all(input)?;
+    child
+        .stdin
+        .take()
+        .ok_or("Missing fixture Git stdin")?
+        .write_all(input)?;
     let output = child.wait_with_output()?;
     if !output.status.success() {
-        return Err(format!("Fixture Git failed: {}", String::from_utf8_lossy(&output.stderr)).into());
+        return Err(format!(
+            "Fixture Git failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        )
+        .into());
     }
     Ok(String::from_utf8(output.stdout)?.trim().to_owned())
 }
@@ -223,8 +301,10 @@ fn add_input(
 impl Drop for Fixture {
     fn drop(&mut self) {
         if let Err(error) = fs::remove_dir_all(&self.0) {
-            eprintln!("Could not remove test directory {}: {error}", self.0.display());
+            eprintln!(
+                "Could not remove test directory {}: {error}",
+                self.0.display()
+            );
         }
     }
 }
-

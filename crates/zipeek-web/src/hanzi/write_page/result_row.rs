@@ -21,8 +21,20 @@ pub fn result_row(props: &ResultRowProps) -> Html {
         "transition-colors",
         "motion-reduce:transition-none",
         "focus-visible:outline-none",
-        if props.selected { "border-accent" } else if props.active { "border-accent/70" } else { "border-line" },
-        if props.selected { "bg-accent-soft" } else if props.active { "bg-brand-action/15" } else { "bg-raised" },
+        if props.selected {
+            "border-accent"
+        } else if props.active {
+            "border-accent/70"
+        } else {
+            "border-line"
+        },
+        if props.selected {
+            "bg-accent-soft"
+        } else if props.active {
+            "bg-brand-action/15"
+        } else {
+            "bg-raised"
+        },
         props.selected.then_some("ring-1"),
         props.selected.then_some("ring-accent"),
         (!props.selected && !props.active).then_some("hover:border-accent/40"),

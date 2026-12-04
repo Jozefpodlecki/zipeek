@@ -48,18 +48,14 @@ impl PersonalRecognitionHistory {
         let database = self.database.clone();
         let entries = entries.to_vec();
         self.lock
-            .run(move || async move {
-                append_locked(&database, &entries).await
-            })
+            .run(move || async move { append_locked(&database, &entries).await })
             .await
     }
 
     pub async fn read_all(&self) -> Result<Vec<RecognitionRecord>, DbError> {
         let database = self.database.clone();
         self.lock
-            .run(move || async move {
-                read_locked(&database).await
-            })
+            .run(move || async move { read_locked(&database).await })
             .await
     }
 }
@@ -69,9 +65,7 @@ mod validation;
 use queries::*;
 use validation::{single_hanzi, valid_attempt_id, validate_batch};
 
-async fn recognition_rows(
-    connection: &DbConnection,
-) -> Result<Vec<RecognitionRecord>, DbError> {
+async fn recognition_rows(connection: &DbConnection) -> Result<Vec<RecognitionRecord>, DbError> {
     let metadata = connection
         .query(TABLE_EXISTS)
         .await
@@ -106,7 +100,10 @@ async fn read_locked(database: &PersonalDatabase) -> Result<Vec<RecognitionRecor
     session.finish(result).await
 }
 
-async fn append_locked(database: &PersonalDatabase, entries: &[RecognitionRecord]) -> Result<(), DbError> {
+async fn append_locked(
+    database: &PersonalDatabase,
+    entries: &[RecognitionRecord],
+) -> Result<(), DbError> {
     let mut session = database.connect().await?;
     let written = async {
         session
@@ -117,14 +114,12 @@ async fn append_locked(database: &PersonalDatabase, entries: &[RecognitionRecord
         let mut transaction = session.begin_transaction().await?;
         let operation = async {
             for entry in entries {
-                    let params = Array::new();
-                    params.push(&JsValue::from_str(&entry.attempt_id));
-                    params.push(&JsValue::from_str(&entry.evidence_json));
-                    transaction.connection().execute_prepared(
-                        INSERT_EVIDENCE,
-                        &params,
-                        "Inserting recognition evidence",
-                    )
+                let params = Array::new();
+                params.push(&JsValue::from_str(&entry.attempt_id));
+                params.push(&JsValue::from_str(&entry.evidence_json));
+                transaction
+                    .connection()
+                    .execute_prepared(INSERT_EVIDENCE, &params, "Inserting recognition evidence")
                     .await?;
             }
             Ok::<(), DbError>(())
@@ -147,12 +142,10 @@ async fn append_locked(database: &PersonalDatabase, entries: &[RecognitionRecord
         for entry in entries {
             let params = Array::new();
             params.push(&JsValue::from_str(&entry.attempt_id));
-            let result = reopened.connection().execute_prepared(
-                VERIFY_EVIDENCE,
-                &params,
-                "Verifying recognition evidence",
-            )
-            .await?;
+            let result = reopened
+                .connection()
+                .execute_prepared(VERIFY_EVIDENCE, &params, "Verifying recognition evidence")
+                .await?;
             let rows: Vec<RecognitionRecord> = serde_wasm_bindgen::from_value(result)
                 .map_err(|error| DbError::Decode(error.to_string()))?;
             stored.extend(rows);

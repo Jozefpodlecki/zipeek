@@ -4,9 +4,9 @@ use std::rc::Rc;
 use yew::Reducible;
 use zipeek_core::{HskLevel, HskSystem, Word};
 
-use crate::platform::database::queries::BrowseField;
-use crate::platform::database::queries::BrowsePage;
-use crate::platform::database::queries::BrowseSearch;
+use crate::dictionary::BrowseField;
+use crate::dictionary::BrowsePage;
+use crate::dictionary::BrowseSearch;
 
 pub const PAGE_SIZE: u32 = 10;
 
@@ -221,20 +221,33 @@ impl Reducible for BrowseState {
             }
             BrowseAction::Scroll(value) => {
                 let value = value.max(0);
-                if value == self.scroll_top { return self; }
+                if value == self.scroll_top {
+                    return self;
+                }
                 next.scroll_top = value;
             }
             action @ (BrowseAction::First | BrowseAction::Last) => {
-                if self.blocked.is_some() || !matches!(&self.status, SearchState::Ready) { return self; }
-                let offset = if matches!(action, BrowseAction::Last) { self.total.saturating_sub(1) / PAGE_SIZE * PAGE_SIZE } else { 0 };
-                if offset == self.offset { return self; }
+                if self.blocked.is_some() || !matches!(&self.status, SearchState::Ready) {
+                    return self;
+                }
+                let offset = if matches!(action, BrowseAction::Last) {
+                    self.total.saturating_sub(1) / PAGE_SIZE * PAGE_SIZE
+                } else {
+                    0
+                };
+                if offset == self.offset {
+                    return self;
+                }
                 next.offset = offset;
                 next.request.offset = offset;
                 next.status = SearchState::Loading;
                 next.generation = next.generation.wrapping_add(1);
             }
             BrowseAction::Previous => {
-                if self.blocked.is_some() || self.offset == 0 || !matches!(&self.status, SearchState::Ready) {
+                if self.blocked.is_some()
+                    || self.offset == 0
+                    || !matches!(&self.status, SearchState::Ready)
+                {
                     return self;
                 }
                 next.offset = self.offset.saturating_sub(PAGE_SIZE);
@@ -289,7 +302,7 @@ impl Reducible for BrowseState {
                         next.visible_words = words;
                         next.total = total;
                         SearchState::Ready
-                    },
+                    }
                     Err(error) => SearchState::Failed(error),
                 };
             }
@@ -297,4 +310,3 @@ impl Reducible for BrowseState {
         next.into()
     }
 }
-

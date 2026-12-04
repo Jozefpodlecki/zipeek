@@ -10,10 +10,10 @@ use zipeek_exercises::{audio_dictation, fill_blank};
 use super::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
 use super::instruction::InstructionIcon;
 use super::surface::ExerciseSurface;
-use crate::shared::ui::ChineseInputMode;
-use crate::shared::ui::ChineseTextInput;
 use crate::practice::session_store::ExerciseAssessment;
 use crate::practice::session_store::ExerciseVerdict;
+use crate::shared::ui::ChineseInputMode;
+use crate::shared::ui::ChineseTextInput;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AuthoredExerciseMode {
@@ -94,9 +94,15 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
     let cloze = fill_blank::select_prompt(props.seed, props.options.cloze_grammar);
     let dictation = &audio_dictation::PROMPTS[props.seed as usize % audio_dictation::PROMPTS.len()];
     let is_dictation = props.mode == AuthoredExerciseMode::AudioDictation;
-    let use_tiles = !is_dictation && (props.options.cloze_mode == 1 || (props.options.cloze_mode == 2 && props.seed % 2 == 0));
+    let use_tiles = !is_dictation
+        && (props.options.cloze_mode == 1
+            || (props.options.cloze_mode == 2 && props.seed % 2 == 0));
     let is_correct = if is_dictation {
-        if props.options.dictation_strict { audio_dictation::grade(dictation, &answer.input) && answer.input.trim().ends_with('。') } else { audio_dictation::grade(dictation, &answer.input) }
+        if props.options.dictation_strict {
+            audio_dictation::grade(dictation, &answer.input) && answer.input.trim().ends_with('。')
+        } else {
+            audio_dictation::grade(dictation, &answer.input)
+        }
     } else {
         fill_blank::grade(cloze, &answer.input)
     };
@@ -121,19 +127,23 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
             });
         })
     };
-    let playback_allowed = props.options.dictation_replays == 0 || answer.plays < props.options.dictation_replays;
+    let playback_allowed =
+        props.options.dictation_replays == 0 || answer.plays < props.options.dictation_replays;
     let on_play = {
         let speech = cap_speech.clone();
         let answer = answer.clone();
         let transcript = dictation.transcript.to_owned();
-        Callback::from(
-            move |_: MouseEvent| { if !playback_allowed || answer.checked { return; } match speech.speak_mandarin(&transcript) {
+        Callback::from(move |_: MouseEvent| {
+            if !playback_allowed || answer.checked {
+                return;
+            }
+            match speech.speak_mandarin(&transcript) {
                 Ok(()) => answer.dispatch(AuthoredAction::PlaybackSucceeded),
                 Err(error) => answer.dispatch(AuthoredAction::PlaybackFailed(format!(
                     "Mandarin audio unavailable: {error:?}"
                 ))),
-            } },
-        )
+            }
+        })
     };
     let on_continue = {
         let completed = props.on_completed.clone();
@@ -241,4 +251,3 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
         </div>
     }
 }
-

@@ -1,46 +1,52 @@
-use zipeek_core::PartOfSpeechError;
-
 use serde::Deserialize;
-use zipeek_core::HskLevelError;
-use zipeek_core::{Word, WordId};
+use std::num::TryFromIntError;
+use zipeek_core::{HskLevelError, PartOfSpeechError, Word, WordId, WordIdError};
+use zipeek_db::dictionary::WordProjectionRow;
 
 use super::DbError;
 
 #[derive(Deserialize)]
-pub struct WordRow {
-    id: i32,
-    simplified: String,
-    traditional: Option<String>,
-    pinyin: String,
-    pinyin_numeric: Option<String>,
-    english: Option<String>,
-    part_of_speech: Option<String>,
-    hsk2_level: Option<i32>,
-    hsk3_level: Option<i32>,
-    frequency: Option<i32>,
+#[serde(transparent)]
+pub struct WordRow(WordProjectionRow);
+
+#[derive(Debug, thiserror::Error)]
+pub enum WordRowError {
+    #[error(transparent)]
+    Id(#[from] WordIdError),
+    #[error(transparent)]
+    Hsk(#[from] HskLevelError),
+    #[error(transparent)]
+    PartOfSpeech(#[from] PartOfSpeechError),
+    #[error("Frequency rank exceeds the supported range: {0}")]
+    Frequency(#[from] TryFromIntError),
+    #[error("Blank headword or pinyin")]
+    BlankHeadword,
 }
 
 impl TryFrom<WordRow> for Word {
     type Error = DbError;
 
     fn try_from(row: WordRow) -> Result<Self, DbError> {
-        let invalid = |message: String| DbError::InvalidRow {
-            id: row.id,
-            message,
-        };
-        let id = WordId::try_from(i64::from(row.id)).map_err(|error| invalid(error.to_string()))?;
+        let row = row.0;
+        let invalid = |source: WordRowError| DbError::InvalidRow { id: row.id, source };
+        let id = WordId::try_from(i64::from(row.id)).map_err(|error| invalid(error.into()))?;
         let hsk2_level = row
             .hsk2_level
-            .map(TryInto::try_into)
+            .map(|level| i32::from(level).try_into())
             .transpose()
-            .map_err(|error: HskLevelError| invalid(error.to_string()))?;
+            .map_err(|error: HskLevelError| invalid(error.into()))?;
         let hsk3_level = row
             .hsk3_level
-            .map(TryInto::try_into)
+            .map(|level| i32::from(level).try_into())
             .transpose()
-            .map_err(|error: HskLevelError| invalid(error.to_string()))?;
+            .map_err(|error: HskLevelError| invalid(error.into()))?;
+        let frequency = row
+            .frequency
+            .map(i32::try_from)
+            .transpose()
+            .map_err(|error| invalid(error.into()))?;
         if row.simplified.trim().is_empty() || row.pinyin.trim().is_empty() {
-            return Err(invalid("blank headword or pinyin".to_owned()));
+            return Err(invalid(WordRowError::BlankHeadword));
         }
         let part_of_speech = row
             .part_of_speech
@@ -50,19 +56,18 @@ impl TryFrom<WordRow> for Word {
             .filter(|token| !token.is_empty())
             .map(str::parse)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|error: PartOfSpeechError| invalid(error.to_string()))?;
+            .map_err(|error: PartOfSpeechError| invalid(error.into()))?;
         Ok(Word {
             id,
             simplified: row.simplified,
-            traditional: row.traditional,
+            traditional: Some(row.traditional),
             pinyin: row.pinyin,
-            pinyin_numeric: row.pinyin_numeric,
+            pinyin_numeric: Some(row.pinyin_numeric),
             english: row.english,
             part_of_speech,
             hsk2_level,
             hsk3_level,
-            frequency: row.frequency,
+            frequency,
         })
     }
 }
-

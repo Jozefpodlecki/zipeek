@@ -1,13 +1,13 @@
 mod card;
 mod receipt;
-mod timer;
 mod speech_events;
 mod state;
+mod timer;
 
 use yew::prelude::*;
 
-pub use state::{ExportOperation, Notification, NotificationKind};
 use state::{Action, NotificationState, VISIBLE_LIMIT};
+pub use state::{ExportOperation, Notification, NotificationKind};
 
 #[derive(Clone, PartialEq)]
 pub struct NotificationService(Callback<Notification>);
@@ -34,11 +34,16 @@ pub struct NotificationProviderProps {
 #[function_component(NotificationProvider)]
 pub fn notification_provider(props: &NotificationProviderProps) -> Html {
     let state = use_reducer_eq(NotificationState::default);
-    let publish = use_callback(state.dispatcher(), |notification: Notification, dispatcher| {
-        dispatcher.dispatch(Action::Publish(notification));
-    });
+    let publish = use_callback(
+        state.dispatcher(),
+        |notification: Notification, dispatcher| {
+            dispatcher.dispatch(Action::Publish(notification));
+        },
+    );
     speech_events::use_speech_events(publish.clone());
-    let dispatch = use_callback(state.dispatcher(), |action: Action, dispatcher| dispatcher.dispatch(action));
+    let dispatch = use_callback(state.dispatcher(), |action: Action, dispatcher| {
+        dispatcher.dispatch(action)
+    });
     html! {
         <ContextProvider<NotificationService> context={NotificationService(publish)}>
             {props.children.clone()}

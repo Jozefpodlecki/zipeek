@@ -126,5 +126,3 @@ impl Reducible for VocabularyState {
         next.into()
     }
 }
-
-

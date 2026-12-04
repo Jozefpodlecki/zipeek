@@ -64,7 +64,8 @@ impl ReadingPlan {
     }
 
     pub fn build(&self, draft: ReadingDraft) -> Result<ReadingComprehension, String> {
-        let sentence_pinyin = zipeek_exercises::ai_narrative::aligned_pinyin(&draft.sentences, draft.sentence_pinyin);
+        let sentence_pinyin =
+            zipeek_exercises::ai_narrative::aligned_pinyin(&draft.sentences, draft.sentence_pinyin);
         let [first_distractor, second_distractor] = draft.distractors;
         let answers = [draft.correct_answer, first_distractor, second_distractor];
         let mut choices = [String::new(), String::new(), String::new()];

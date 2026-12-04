@@ -1,7 +1,11 @@
+use super::WordRowError;
 use thiserror::Error;
+use zipeek_db::dictionary::DictionarySchemaError;
 
 #[derive(Debug, Error)]
 pub enum DbError {
+    #[error(transparent)]
+    Schema(#[from] DictionarySchemaError),
     #[error(transparent)]
     Browser(#[from] zipeek_db::wasm::DbError),
     #[error(transparent)]
@@ -15,9 +19,12 @@ pub enum DbError {
         operation: &'static str,
         message: String,
     },
-    #[error("Invalid dictionary row {id}: {message}")]
-    InvalidRow { id: i32, message: String },
+    #[error("Invalid dictionary row {id}: {source}")]
+    InvalidRow {
+        id: u32,
+        #[source]
+        source: WordRowError,
+    },
     #[error("Cannot decode dictionary response: {0}")]
     Decode(String),
 }
-

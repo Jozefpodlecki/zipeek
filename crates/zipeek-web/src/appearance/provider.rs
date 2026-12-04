@@ -2,12 +2,12 @@ use yew::prelude::*;
 
 use crate::appearance::manager::AppearanceManager;
 use crate::appearance::manager::AppearanceProvider;
+use crate::appearance::motion::ThemeTransitionTimer;
 use crate::appearance::state::ThemeAction;
 use crate::appearance::state::ThemeState;
 use crate::appearance::theme::Theme;
 use crate::appearance::theme::ThemeCommands;
 use crate::appearance::theme::ThemeManager;
-use crate::appearance::motion::ThemeTransitionTimer;
 
 #[derive(Properties, PartialEq)]
 pub struct ThemeProviderProps {

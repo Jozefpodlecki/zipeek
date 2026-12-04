@@ -207,4 +207,3 @@ impl Reducible for DashboardState {
         Rc::new(next)
     }
 }
-

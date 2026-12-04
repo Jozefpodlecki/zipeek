@@ -1,8 +1,7 @@
 use zipeek_exercises::definition::definition as exercise_definition;
 
-use crate::practice::options::AnswerPolicy;
-use zipeek_exercises::definition::is_quick_exercise;
 use crate::word_sets::WordSetId;
+use zipeek_exercises::definition::is_quick_exercise;
 
 use serde::{Deserialize, Serialize};
 use web_sys::Storage;
@@ -112,9 +111,7 @@ impl PracticeProfile {
         let mut draft = PracticeDraft::default();
         draft.exercise_ids.clear();
         for id in &self.exercises {
-            if !draft.exercise_ids.insert(id.clone())
-                || exercise_definition(id).is_none()
-            {
+            if !draft.exercise_ids.insert(id.clone()) || exercise_definition(id).is_none() {
                 return Err("Saved profile has an unknown or duplicate exercise".to_owned());
             }
         }
@@ -173,7 +170,12 @@ impl PracticeProfile {
         {
             return Err("Saved Quick profile contains an Advanced exercise".to_owned());
         }
-        if !self.options.build_hanzi.valid() || !self.options.mosaic.valid() || !self.options.authored.valid() || !self.options.image_vocabulary.valid() || !self.options.narrative_patterns.valid() {
+        if !self.options.build_hanzi.valid()
+            || !self.options.mosaic.valid()
+            || !self.options.authored.valid()
+            || !self.options.image_vocabulary.valid()
+            || !self.options.narrative_patterns.valid()
+        {
             return Err("Saved profile has invalid exercise settings".to_owned());
         }
         if !self.options.sentence_transformation.valid() {
@@ -297,4 +299,3 @@ impl PracticeProfilesStore {
         remove(&self.0, name)
     }
 }
-

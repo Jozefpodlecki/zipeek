@@ -10,3 +10,9 @@ pub fn use_local_storage() -> web_sys::Storage {
 pub fn use_opfs_store() -> OpfsStore {
     use_context::<OpfsStore>().expect("Application opfs store provider is required")
 }
+
+#[hook]
+pub fn use_app_storage_session() -> Option<super::AppStorageSession> {
+    use_context::<Option<super::AppStorageSession>>()
+        .expect("Application storage session provider is required")
+}

@@ -30,10 +30,19 @@ fn answer_choice(props: &AnswerChoiceProps) -> Html {
         Callback::from(move |_| on_choose.emit(id))
     };
     let class = classes!(
-        "min-h-20", "rounded-xl", "border-2", "p-4", "font-semibold", typography.tile(),
-        if props.correct { "border-green-600" }
-        else if props.chosen { "border-brand-action" }
-        else { "border-line" },
+        "min-h-20",
+        "rounded-xl",
+        "border-2",
+        "p-4",
+        "font-semibold",
+        typography.tile(),
+        if props.correct {
+            "border-green-600"
+        } else if props.chosen {
+            "border-brand-action"
+        } else {
+            "border-line"
+        },
     );
     html! {
         <button

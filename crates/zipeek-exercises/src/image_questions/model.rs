@@ -1,8 +1,8 @@
+use std::collections::BTreeSet;
 use std::error::Error as StdError;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
-use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 

@@ -55,7 +55,15 @@ async fn selection(driver: &WebDriver) -> HarnessResult<Vec<String>> {
 }
 
 async fn drag(driver: &WebDriver, source: &str, target: &str) -> HarnessResult<()> {
-    let applied = driver.execute(include_str!("../fixtures/browser_probes/translation/sentence_builder_state_applied_01.js"), vec![source.into(), target.into()]).await?.convert::<bool>()?;
+    let applied = driver
+        .execute(
+            include_str!(
+                "../fixtures/browser_probes/translation/sentence_builder_state_applied_01.js"
+            ),
+            vec![source.into(), target.into()],
+        )
+        .await?
+        .convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(applied);
     Ok(())
 }
@@ -75,7 +83,9 @@ async fn grade(driver: &WebDriver, automatic: bool) -> HarnessResult<()> {
 async fn session_position(driver: &WebDriver) -> HarnessResult<usize> {
     let value = driver
         .execute(
-            include_str!("../fixtures/browser_probes/translation/sentence_builder_state_value_02.js"),
+            include_str!(
+                "../fixtures/browser_probes/translation/sentence_builder_state_value_02.js"
+            ),
             vec![],
         )
         .await?
@@ -85,7 +95,14 @@ async fn session_position(driver: &WebDriver) -> HarnessResult<usize> {
 
 async fn advance_once(driver: &WebDriver) -> HarnessResult<()> {
     let current = session_position(driver).await?;
-    driver.execute(include_str!("../fixtures/browser_probes/translation/sentence_builder_state_current_03.js"), vec![]).await?;
+    driver
+        .execute(
+            include_str!(
+                "../fixtures/browser_probes/translation/sentence_builder_state_current_03.js"
+            ),
+            vec![],
+        )
+        .await?;
     driver
         .query_single("[data-sentence-builder-selection]:not(:has(button))")
         .await?;

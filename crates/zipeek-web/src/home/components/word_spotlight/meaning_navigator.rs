@@ -1,4 +1,4 @@
-use crate::platform::database::queries::DictionaryMeaning;
+use crate::dictionary::DictionaryMeaning;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 

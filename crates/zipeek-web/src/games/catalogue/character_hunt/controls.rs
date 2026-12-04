@@ -33,9 +33,9 @@ pub fn hunt_controls() -> Html {
             match action.as_deref() {
                 Some("hint") => session.dispatch(HuntAction::ShowHint),
                 Some("reveal") => session.dispatch(HuntAction::RevealWord),
-                Some("next") => session.dispatch(HuntAction::NextRound(
-                    Utc::now().timestamp_millis() as u64,
-                )),
+                Some("next") => {
+                    session.dispatch(HuntAction::NextRound(Utc::now().timestamp_millis() as u64))
+                }
                 _ => log::warn!("Unknown Character Hunt action: {action:?}"),
             }
         })

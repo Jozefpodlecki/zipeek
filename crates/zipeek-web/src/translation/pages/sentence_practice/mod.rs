@@ -1,13 +1,14 @@
-use crate::platform::ai::use_ai_runtime;
-use crate::word_sets::use_word_set_repository;
 use crate::app::use_query_params;
+use crate::platform::ai::use_ai_runtime;
+use crate::practice::use_practice_repository;
+use crate::word_sets::use_word_set_repository;
 mod actions;
 mod state;
 mod view;
 
 use std::collections::HashMap;
 
-use crate::platform::database::hooks::use_word_query_service;
+use crate::dictionary::use_word_query_service;
 use yew::prelude::*;
 use zipeek_ai_protocol::starter_set;
 use zipeek_exercises::translation::DirectionSelection;
@@ -55,6 +56,7 @@ pub fn sentence_translation() -> Html {
     let cap_word_sets = use_word_set_repository();
     let quiz_session = use_quiz_session();
     let word_queries = use_word_query_service();
+    let practice = use_practice_repository();
 
     let session = {
         let quiz_session = quiz_session.clone();
@@ -68,6 +70,7 @@ pub fn sentence_translation() -> Html {
         session,
         runtime,
         word_queries,
+        practice,
         storage: cap_word_sets.clone(),
         round_limit,
         quiz_session,
@@ -85,4 +88,3 @@ pub fn sentence_translation() -> Html {
 
     view::render(&controller, actions::callbacks(&controller))
 }
-

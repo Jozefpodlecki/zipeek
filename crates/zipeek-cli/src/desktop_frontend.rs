@@ -27,7 +27,8 @@ fn desktop_html(source: &str) -> Result<String> {
             + 1;
         let link = &remaining[..end];
         if !link.contains("id=\"dictionary-manifest-preload\"")
-            && !link.contains("id=\"dictionary-preload\"") {
+            && !link.contains("id=\"dictionary-preload\"")
+        {
             html.push_str(link);
         }
         remaining = &remaining[end..];
@@ -177,11 +178,11 @@ fn verify_output(directory: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use std::time::SystemTime;
+    use super::*;
     use std::env::temp_dir;
     use std::process::id;
+    use std::time::SystemTime;
     use std::time::UNIX_EPOCH;
-    use super::*;
 
     #[test]
     fn desktop_html_removes_dictionary_preloads_and_preserves_shared_assets() {
@@ -208,9 +209,7 @@ mod tests {
         let root = temp_dir().join(format!(
             "zipeek-desktop-assets-{}-{}",
             id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)?
-                .as_nanos()
+            SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
         ));
         let source = root.join("source");
         fs::create_dir_all(source.join("notices"))?;

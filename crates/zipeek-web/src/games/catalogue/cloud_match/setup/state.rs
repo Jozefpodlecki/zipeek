@@ -69,4 +69,3 @@ impl Reducible for CloudSetupState {
         Rc::new(next)
     }
 }
-

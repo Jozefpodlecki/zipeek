@@ -5,9 +5,7 @@ use zipeek_exercises::practice_draft::{TranslationDirection, VocabularySource};
 pub fn source(vocabulary: &VocabularySource) -> String {
     match vocabulary {
         VocabularySource::PersonalSet { reference } => format!("saved:{reference}"),
-        VocabularySource::Dictionary(filters) => {
-            encode(filters)
-        }
+        VocabularySource::Dictionary(filters) => encode(filters),
     }
 }
 
@@ -18,4 +16,3 @@ pub const fn direction(direction: TranslationDirection) -> &'static str {
         TranslationDirection::Mixed => "mixed",
     }
 }
-

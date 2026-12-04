@@ -18,7 +18,8 @@ impl BrowseController {
     }
 
     pub fn clear_word_set(&self) {
-        self.0.dispatch(BrowseAction::Input(BrowseInput::WordSet(String::new())));
+        self.0
+            .dispatch(BrowseAction::Input(BrowseInput::WordSet(String::new())));
     }
 
     pub fn saved_word_set_reference(&self) -> Option<&str> {
@@ -30,7 +31,9 @@ impl BrowseController {
     }
 
     pub fn refresh_selected_word_set(&self, reference: &str, word_ids: Vec<i32>) {
-        if self.saved_word_set_reference() == Some(reference) && self.0.request.saved_word_ids.is_some() {
+        if self.saved_word_set_reference() == Some(reference)
+            && self.0.request.saved_word_ids.is_some()
+        {
             self.refresh_word_set(word_ids);
         }
     }
@@ -51,9 +54,13 @@ impl BrowseController {
         self.0.dispatch(BrowseAction::Scroll(value));
     }
 
-    pub fn first_page(&self) { self.0.dispatch(BrowseAction::First); }
+    pub fn first_page(&self) {
+        self.0.dispatch(BrowseAction::First);
+    }
 
-    pub fn last_page(&self) { self.0.dispatch(BrowseAction::Last); }
+    pub fn last_page(&self) {
+        self.0.dispatch(BrowseAction::Last);
+    }
 
     pub fn previous_page(&self) {
         self.0.dispatch(BrowseAction::Previous);

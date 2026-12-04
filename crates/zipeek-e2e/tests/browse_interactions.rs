@@ -20,9 +20,18 @@ async fn browse_expanded_meanings_keep_sense_metadata_scoped(
     ctx: ScenarioContext,
 ) -> HarnessResult<()> {
     let card = open_rock_music(&ctx).await?;
-    let id = card.attr("data-browse-word-id").await?.ok_or("Missing word ID")?;
+    let id = card
+        .attr("data-browse-word-id")
+        .await?
+        .ok_or("Missing word ID")?;
     let panel = page_objects::browse::open_meanings(&ctx.driver, &card).await?;
-    zipeek_e2e::e2e_ensure!(ctx.driver.current_url().await?.as_str().contains(&format!("/browse/{id}")));
+    zipeek_e2e::e2e_ensure!(
+        ctx.driver
+            .current_url()
+            .await?
+            .as_str()
+            .contains(&format!("/browse/{id}"))
+    );
     let counter = panel
         .query_single(page_objects::browse::SENSE_COUNTER)
         .await?;
@@ -38,8 +47,14 @@ async fn browse_expanded_meanings_keep_sense_metadata_scoped(
         navigator.rect().await?.width <= 400.0,
         "Meaning navigation must remain content-sized, not stretch across the word card"
     );
-    ctx.driver.query_single("[data-component='browse-detail']").await?;
-    ctx.driver.query_single("[data-component='browse-detail'] a").await?.click().await?;
+    ctx.driver
+        .query_single("[data-component='browse-detail']")
+        .await?;
+    ctx.driver
+        .query_single("[data-component='browse-detail'] a")
+        .await?
+        .click()
+        .await?;
     page_objects::browse::assert_word_visible(&ctx.driver, ROCK_MUSIC).await?;
     ctx.checkpoint("browse-expanded-meanings").await?;
     Ok(())
@@ -228,14 +243,40 @@ async fn browse_pagination_returns_to_first_page(ctx: ScenarioContext) -> Harnes
             .await?,
         "Previous must be disabled on the first dictionary page"
     );
-    let label = driver.query_single(page_objects::browse::PAGE).await?.text().await?;
-    let last_page = label.split_once(" / ").ok_or("Missing page total")?.1.parse::<u32>().map_err(|error| format!("Invalid page count: {error}"))?;
-    driver.query_single("[data-browse-last]").await?.click().await?;
+    let label = driver
+        .query_single(page_objects::browse::PAGE)
+        .await?
+        .text()
+        .await?;
+    let last_page = label
+        .split_once(" / ")
+        .ok_or("Missing page total")?
+        .1
+        .parse::<u32>()
+        .map_err(|error| format!("Invalid page count: {error}"))?;
+    driver
+        .query_single("[data-browse-last]")
+        .await?
+        .click()
+        .await?;
     page_objects::browse::wait_for_page(driver, last_page).await?;
-    zipeek_e2e::e2e_ensure!(!driver.query_single(page_objects::browse::NEXT).await?.is_enabled().await?);
-    driver.query_single("[data-browse-first]").await?.click().await?;
+    zipeek_e2e::e2e_ensure!(
+        !driver
+            .query_single(page_objects::browse::NEXT)
+            .await?
+            .is_enabled()
+            .await?
+    );
+    driver
+        .query_single("[data-browse-first]")
+        .await?
+        .click()
+        .await?;
     page_objects::browse::wait_for_page(driver, 1).await?;
-    zipeek_e2e::e2e_ensure_eq!(page_objects::browse::visible_word_ids(driver).await?, first_page_ids);
+    zipeek_e2e::e2e_ensure_eq!(
+        page_objects::browse::visible_word_ids(driver).await?,
+        first_page_ids
+    );
     Ok(())
 }
 

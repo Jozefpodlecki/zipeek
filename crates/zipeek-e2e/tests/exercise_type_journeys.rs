@@ -55,7 +55,11 @@ async fn all_exercise_types_are_selectable_and_configurable(
     driver.query_single("[data-practice-exercise='image-vocabulary'][data-external-services='ai,image-generation'] [data-exercise-service='image-generation']").await?;
     driver.query_single("[data-practice-exercise='sentence-transformation'][data-external-services='ai'] [data-exercise-service='ai']").await?;
     for id in ["fill-blank", "sentence-builder", "spot-mistake"] {
-        driver.query_single(&format!("[data-practice-exercise='{id}'][data-external-services='none']")).await?;
+        driver
+            .query_single(&format!(
+                "[data-practice-exercise='{id}'][data-external-services='none']"
+            ))
+            .await?;
     }
     driver
         .query_single("[data-practice-exercise='speaking']")
@@ -173,7 +177,9 @@ async fn start_authored(ctx: ScenarioContext, id: &str, root: &str) -> HarnessRe
     if id == "sentence-transformation" {
         ctx.configure_ai_fixture("success").await?;
         let endpoint = serde_json::to_string(&ctx.ai_url).map_err(|error| error.to_string())?;
-        let configure = format!("const settings=JSON.parse(localStorage.getItem('zipeek.preferences.v1')||'{{}}');settings.ai_url={endpoint};settings.ai_model='fixture-model';localStorage.setItem('zipeek.preferences.v1',JSON.stringify(settings));");
+        let configure = format!(
+            "const settings=JSON.parse(localStorage.getItem('zipeek.preferences.v1')||'{{}}');settings.ai_url={endpoint};settings.ai_model='fixture-model';localStorage.setItem('zipeek.preferences.v1',JSON.stringify(settings));"
+        );
         driver.execute(&configure, vec![]).await?;
         driver.refresh().await?;
     }
@@ -189,8 +195,16 @@ async fn start_authored(ctx: ScenarioContext, id: &str, root: &str) -> HarnessRe
         .click()
         .await?;
     if id == "sentence-transformation" {
-        driver.query_single("[data-transformation-pattern-search]").await?.send_keys("Basic 把 sentence").await?;
-        driver.query_single("[data-grammar-pattern-id='104']").await?.click().await?;
+        driver
+            .query_single("[data-transformation-pattern-search]")
+            .await?
+            .send_keys("Basic 把 sentence")
+            .await?;
+        driver
+            .query_single("[data-grammar-pattern-id='104']")
+            .await?
+            .click()
+            .await?;
     }
     driver
         .query_single("[data-practice-continue]:not([disabled])")
@@ -208,7 +222,10 @@ async fn start_authored(ctx: ScenarioContext, id: &str, root: &str) -> HarnessRe
         .click()
         .await?;
     driver.query_single(root).await?;
-    if id == "sentence-transformation" { ctx.assert_ai_request_kind("sentence-transformation").await?; }
+    if id == "sentence-transformation" {
+        ctx.assert_ai_request_kind("sentence-transformation")
+            .await?;
+    }
     Ok(())
 }
 
@@ -276,9 +293,12 @@ async fn audio_dictation_requires_playback(ctx: ScenarioContext) -> HarnessResul
     );
     zipeek_e2e::e2e_ensure!(
         driver
-            .query_single("[data-practice-authored-exercise] button[aria-label='Play Mandarin audio']")
+            .query_single(
+                "[data-practice-authored-exercise] button[aria-label='Play Mandarin audio']"
+            )
             .await?
-            .is_displayed().await?,
+            .is_displayed()
+            .await?,
         "Dictation must provide a playback control"
     );
     Ok(())
@@ -344,8 +364,14 @@ async fn audio_dictation_plays_grades_and_continues(ctx: ScenarioContext) -> Har
             .await?,
         "Typing before audio must not bypass the playback prerequisite"
     );
-    driver.query(By::XPath("//*[@data-practice-authored-exercise]//button[@aria-label='Play Mandarin audio']"))
-        .single().await?.click().await?;
+    driver
+        .query(By::XPath(
+            "//*[@data-practice-authored-exercise]//button[@aria-label='Play Mandarin audio']",
+        ))
+        .single()
+        .await?
+        .click()
+        .await?;
     driver
         .query_single("[data-practice-authored-exercise] button[type='submit']:not([disabled])")
         .await?
@@ -567,21 +593,52 @@ async fn spot_mistake_requires_detection_and_repair(ctx: ScenarioContext) -> Har
 }
 
 fn scenarios() -> Vec<zipeek_e2e::ScenarioCase> {
- vec![
-zipeek_e2e::ScenarioCase::new("all-exercise-types-select-configure", all_exercise_types_are_selectable_and_configurable),
-zipeek_e2e::ScenarioCase::new("quick-mode-exercise-catalog", quick_mode_hides_advanced_exercises),
-zipeek_e2e::ScenarioCase::new("fill-blank-incorrect-feedback", fill_blank_incorrect_answer_is_reviewed),
-zipeek_e2e::ScenarioCase::new("fill-blank-accepted-traditional-hanzi", fill_blank_correct_hanzi_is_accepted),
-zipeek_e2e::ScenarioCase::new("audio-dictation-playback-gate", audio_dictation_requires_playback),
-zipeek_e2e::ScenarioCase::new("audio-dictation-playback-grade-continue", audio_dictation_plays_grades_and_continues),
-zipeek_e2e::ScenarioCase::new("sentence-builder-undo", sentence_builder_undo_clear_and_grade),
-zipeek_e2e::ScenarioCase::new("sentence-transformation-tile-recovery", sentence_transformation_tile_recovery),
-zipeek_e2e::ScenarioCase::new("spot-mistake-detection-repair", spot_mistake_requires_detection_and_repair),
-]
+    vec![
+        zipeek_e2e::ScenarioCase::new(
+            "all-exercise-types-select-configure",
+            all_exercise_types_are_selectable_and_configurable,
+        ),
+        zipeek_e2e::ScenarioCase::new(
+            "quick-mode-exercise-catalog",
+            quick_mode_hides_advanced_exercises,
+        ),
+        zipeek_e2e::ScenarioCase::new(
+            "fill-blank-incorrect-feedback",
+            fill_blank_incorrect_answer_is_reviewed,
+        ),
+        zipeek_e2e::ScenarioCase::new(
+            "fill-blank-accepted-traditional-hanzi",
+            fill_blank_correct_hanzi_is_accepted,
+        ),
+        zipeek_e2e::ScenarioCase::new(
+            "audio-dictation-playback-gate",
+            audio_dictation_requires_playback,
+        ),
+        zipeek_e2e::ScenarioCase::new(
+            "audio-dictation-playback-grade-continue",
+            audio_dictation_plays_grades_and_continues,
+        ),
+        zipeek_e2e::ScenarioCase::new(
+            "sentence-builder-undo",
+            sentence_builder_undo_clear_and_grade,
+        ),
+        zipeek_e2e::ScenarioCase::new(
+            "sentence-transformation-tile-recovery",
+            sentence_transformation_tile_recovery,
+        ),
+        zipeek_e2e::ScenarioCase::new(
+            "spot-mistake-detection-repair",
+            spot_mistake_requires_detection_and_repair,
+        ),
+    ]
 }
 
 #[tokio::test]
-async fn exercise_type_journeys_root() -> HarnessResult<()> { zipeek_e2e::run_cases(SuiteKind::Root, scenarios()).await }
+async fn exercise_type_journeys_root() -> HarnessResult<()> {
+    zipeek_e2e::run_cases(SuiteKind::Root, scenarios()).await
+}
 
 #[tokio::test]
-async fn exercise_type_journeys_pages() -> HarnessResult<()> { zipeek_e2e::run_cases(SuiteKind::Pages, scenarios()).await }
+async fn exercise_type_journeys_pages() -> HarnessResult<()> {
+    zipeek_e2e::run_cases(SuiteKind::Pages, scenarios()).await
+}

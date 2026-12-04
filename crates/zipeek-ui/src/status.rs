@@ -2,7 +2,12 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum StatusKind { Information, Success, Warning, Error }
+pub enum StatusKind {
+    Information,
+    Success,
+    Warning,
+    Error,
+}
 
 impl StatusKind {
     fn icon(self) -> IconData {
@@ -13,7 +18,11 @@ impl StatusKind {
         }
     }
     fn role(self) -> &'static str {
-        if matches!(self, Self::Warning | Self::Error) { "alert" } else { "status" }
+        if matches!(self, Self::Warning | Self::Error) {
+            "alert"
+        } else {
+            "status"
+        }
     }
 }
 

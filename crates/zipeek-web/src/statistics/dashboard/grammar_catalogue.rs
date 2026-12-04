@@ -15,15 +15,36 @@ pub fn grammar_catalogue_explorer() -> Html {
     let page = use_state(|| 0usize);
     let oninput = {
         let (query, page) = (query.clone(), page.clone());
-        Callback::from(move |event: InputEvent| { query.set(event.target_unchecked_into::<HtmlInputElement>().value()); page.set(0); })
+        Callback::from(move |event: InputEvent| {
+            query.set(event.target_unchecked_into::<HtmlInputElement>().value());
+            page.set(0);
+        })
     };
     let onchange = {
         let (category, page) = (category.clone(), page.clone());
-        Callback::from(move |event: Event| { if let Ok(value) = event.target_unchecked_into::<HtmlSelectElement>().value().parse() { category.set(value); page.set(0); } })
+        Callback::from(move |event: Event| {
+            if let Ok(value) = event
+                .target_unchecked_into::<HtmlSelectElement>()
+                .value()
+                .parse()
+            {
+                category.set(value);
+                page.set(0);
+            }
+        })
     };
-    let refresh = { let retry = retry.clone(); Callback::from(move |_: MouseEvent| retry.set(retry.wrapping_add(1))) };
-    let previous = { let page = page.clone(); Callback::from(move |_: MouseEvent| page.set(page.saturating_sub(1))) };
-    let next = { let page = page.clone(); Callback::from(move |_: MouseEvent| page.set(*page + 1)) };
+    let refresh = {
+        let retry = retry.clone();
+        Callback::from(move |_: MouseEvent| retry.set(retry.wrapping_add(1)))
+    };
+    let previous = {
+        let page = page.clone();
+        Callback::from(move |_: MouseEvent| page.set(page.saturating_sub(1)))
+    };
+    let next = {
+        let page = page.clone();
+        Callback::from(move |_: MouseEvent| page.set(*page + 1))
+    };
     html! {
         <section class="rounded-xl border border-line bg-surface p-4 space-y-4" data-grammar-catalogue="">
             <header class="flex items-center justify-between gap-3"><div><h2 class="font-semibold text-ink">{"Grammar Explorer"}</h2><p class="text-sm text-muted">{"Browse the installed grammar catalogue, independently of recorded practice."}</p></div><button type="button" class={CONTROL} onclick={refresh} aria-label="Refresh grammar catalogue" title="Refresh grammar catalogue"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18" height="18" /></button></header>

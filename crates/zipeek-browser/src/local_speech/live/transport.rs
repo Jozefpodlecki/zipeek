@@ -1,4 +1,7 @@
-use std::{cell::{Cell, RefCell}, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 use js_sys::{Function, Promise};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
@@ -17,7 +20,11 @@ pub(super) fn send(socket: &WebSocket, frame: &LiveClientFrame) -> Result<(), Js
     socket.send_with_u8_array(&bytes)
 }
 
-pub(super) fn drain(socket: &WebSocket, packetizer: &mut Packetizer, finish: bool) -> Result<(), JsValue> {
+pub(super) fn drain(
+    socket: &WebSocket,
+    packetizer: &mut Packetizer,
+    finish: bool,
+) -> Result<(), JsValue> {
     while let Some(packet) = packetizer.take_packet(finish) {
         if f64::from(socket.buffered_amount()) > MAX_BUFFERED_BYTES {
             return Err(JsValue::from_str("Live audio transport is congested"));
@@ -77,16 +84,19 @@ pub(super) async fn wait_for_connection(socket: &WebSocket) -> Result<(), JsValu
             *resolver.borrow_mut() = Some(resolve);
         }
     });
-    let resolve = resolver.borrow_mut().take().ok_or_else(|| {
-        JsValue::from_str("Could not initialize live speech connection")
-    })?;
+    let resolve = resolver
+        .borrow_mut()
+        .take()
+        .ok_or_else(|| JsValue::from_str("Could not initialize live speech connection"))?;
     let mut pending = PendingConnection::new(socket, resolve);
     let result = JsFuture::from(ready).await;
     pending.connected = result.is_ok() && socket.ready_state() == WebSocket::OPEN;
     if pending.connected {
         Ok(())
     } else {
-        Err(JsValue::from_str("Could not connect to local speech service"))
+        Err(JsValue::from_str(
+            "Could not connect to local speech service",
+        ))
     }
 }
 

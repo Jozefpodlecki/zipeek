@@ -160,8 +160,8 @@ pub trait GenerationBackend: Send + Sync {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
     use super::*;
+    use std::sync::Arc;
 
     fn request() -> GenerationRequest {
         GenerationRequest {

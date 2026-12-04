@@ -48,4 +48,3 @@ impl Reducible for PracticeState {
         }
     }
 }
-

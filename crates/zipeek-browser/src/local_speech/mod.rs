@@ -9,7 +9,7 @@ use std::{
     rc::Rc,
 };
 
-use js_sys::{global, Date, Array, ArrayBuffer, Function, Promise, Uint8Array};
+use js_sys::{Array, ArrayBuffer, Date, Function, Promise, Uint8Array, global};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 
@@ -18,9 +18,9 @@ use error::SpeechError;
 use media::{AudioDecoder, ObjectUrl, stop_tracks, wav_blob};
 use vad::{SpeechStopDetector, VadConfig};
 use web_sys::{
-    Window, Navigator,
-    AbortController, AnalyserNode, AudioContext, Blob, HtmlAudioElement, MediaRecorder,
-    MediaStream, MediaStreamAudioSourceNode, MediaStreamConstraints, BlobEvent, BlobPropertyBag, Url,
+    AbortController, AnalyserNode, AudioContext, Blob, BlobEvent, BlobPropertyBag,
+    HtmlAudioElement, MediaRecorder, MediaStream, MediaStreamAudioSourceNode,
+    MediaStreamConstraints, Navigator, Url, Window,
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

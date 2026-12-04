@@ -33,7 +33,6 @@ impl Error for ImageGenerationError {
     }
 }
 
-
 pub struct GeneratedImage {
     pub bytes: Vec<u8>,
     pub media_type: &'static str,
@@ -54,7 +53,8 @@ mod tests {
 
     #[test]
     fn inference_error_preserves_its_source() {
-        let error = ImageGenerationError::Inference(Box::new(std::io::Error::other("device unavailable")));
+        let error =
+            ImageGenerationError::Inference(Box::new(std::io::Error::other("device unavailable")));
         assert!(error.to_string().contains("device unavailable"));
         assert!(error.source().is_some());
     }

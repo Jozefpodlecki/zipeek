@@ -1,8 +1,8 @@
+use candle_core::{Device, Tensor};
 use std::error::Error as StdError;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
-use candle_core::{Device, Tensor};
 
 use super::frontend::{self, FrontendError, MEL_BINS};
 

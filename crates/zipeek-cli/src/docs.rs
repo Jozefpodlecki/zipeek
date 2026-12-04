@@ -1,15 +1,21 @@
-use zipeek_docs::{DocumentEntry, SearchIndex};
 use std::{
     fs, io,
     path::{Path, PathBuf},
 };
+use zipeek_docs::{DocumentEntry, SearchIndex};
 
 pub fn build(root: &Path) -> io::Result<usize> {
     let target = root.join("crates/zipeek-web/static/docs");
     fs::create_dir_all(&target)?;
     let (entries, search) = catalogue(root)?;
-    fs::write(target.join("index.json"), serde_json::to_vec(&entries).map_err(io::Error::other)?)?;
-    fs::write(target.join("search.json"), serde_json::to_vec(&search).map_err(io::Error::other)?)?;
+    fs::write(
+        target.join("index.json"),
+        serde_json::to_vec(&entries).map_err(io::Error::other)?,
+    )?;
+    fs::write(
+        target.join("search.json"),
+        serde_json::to_vec(&search).map_err(io::Error::other)?,
+    )?;
     Ok(entries.len())
 }
 
@@ -21,7 +27,11 @@ pub(crate) fn catalogue(root: &Path) -> io::Result<(Vec<DocumentEntry>, SearchIn
     let mut search = SearchIndex::default();
     for entry in &entries {
         if entry.markdown {
-            search.add(&entry.path, &entry.title, &fs::read_to_string(source.join(&entry.path))?);
+            search.add(
+                &entry.path,
+                &entry.title,
+                &fs::read_to_string(source.join(&entry.path))?,
+            );
         }
     }
     Ok((entries, search))
@@ -60,7 +70,11 @@ fn collect(root: &Path, dir: &Path, entries: &mut Vec<DocumentEntry>) -> io::Res
             None
         }
         .unwrap_or_else(|| parts.last().cloned().unwrap_or_default());
-        entries.push(DocumentEntry { path: relative_url, title, markdown });
+        entries.push(DocumentEntry {
+            path: relative_url,
+            title,
+            markdown,
+        });
     }
     Ok(())
 }
@@ -74,13 +88,12 @@ fn title_from_markdown(path: &PathBuf) -> io::Result<Option<String>> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use std::env::temp_dir;
     use std::process::id;
-    use super::*;
     #[test]
     fn indexes_nested_documents_and_binary_assets_without_copying() {
-        let temporary =
-            temp_dir().join(format!("zipeek-docs-publisher-{}", id()));
+        let temporary = temp_dir().join(format!("zipeek-docs-publisher-{}", id()));
         let nested = temporary.join("docs/architecture/data");
         fs::create_dir_all(&nested).unwrap();
         fs::write(nested.join("design.md"), "# Design\nImportant content").unwrap();
@@ -93,8 +106,13 @@ mod tests {
         assert_eq!(manifest.len(), 2);
         assert_eq!(manifest[0]["title"], "Design");
         assert!(manifest[0].get("search_text").is_none());
-        let search: SearchIndex = serde_json::from_slice(&fs::read(published.join("search.json")).unwrap()).unwrap();
-        assert!(search.search("important content").contains_key("architecture/data/design.md"));
+        let search: SearchIndex =
+            serde_json::from_slice(&fs::read(published.join("search.json")).unwrap()).unwrap();
+        assert!(
+            search
+                .search("important content")
+                .contains_key("architecture/data/design.md")
+        );
         fs::remove_dir_all(temporary).unwrap();
     }
 

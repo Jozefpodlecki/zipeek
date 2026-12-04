@@ -5,7 +5,6 @@ use yew_router::prelude::Link;
 use crate::app::Route;
 use crate::practice::session_store::PracticeSession;
 
-
 #[derive(Properties, PartialEq)]
 struct PracticeSessionProgressProps {
     session: PracticeSession,
@@ -30,7 +29,11 @@ fn practice_session_progress(props: &PracticeSessionProgressProps) -> Html {
     }
     let total = session.steps.len();
     let completed = session.current.min(total);
-    let percentage = if total == 0 { 0 } else { 100 * completed / total };
+    let percentage = if total == 0 {
+        0
+    } else {
+        100 * completed / total
+    };
     html! {
         <div data-component="practice-session-progress" data-state="in-progress" class="space-y-2" aria-label="Practice progress">
             <div class="flex items-center justify-between text-sm text-muted">

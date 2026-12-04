@@ -1,6 +1,6 @@
-use yew::prelude::*;
-use crate::practice::session_ui::sentence_presentation::SentenceActions;
 use crate::practice::session_ui::sentence_presentation::SentenceActionKind;
+use crate::practice::session_ui::sentence_presentation::SentenceActions;
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct AnswerActionsProps {
@@ -13,5 +13,5 @@ pub struct AnswerActionsProps {
 #[function_component(AnswerActions)]
 pub fn answer_actions(props: &AnswerActionsProps) -> Html {
     html! { <SentenceActions kind={SentenceActionKind::Translation} reset={Some(props.on_reset.clone())} check={Some(props.on_check.clone())}
-        has_selection=false can_check={props.complete} evaluating={props.evaluating} /> }
+    has_selection=false can_check={props.complete} evaluating={props.evaluating} /> }
 }

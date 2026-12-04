@@ -19,7 +19,9 @@ impl fmt::Display for RealtimeProtocolError {
             Self::Decode(_) => "Invalid realtime request frame",
             Self::Encode(_) => "Could not encode realtime request",
             Self::InvalidRequestId => "Invalid realtime request identifier",
-            Self::InvalidMessageCount => "Realtime conversation must contain between 1 and 32 messages",
+            Self::InvalidMessageCount => {
+                "Realtime conversation must contain between 1 and 32 messages"
+            }
             Self::InvalidMessage => "Invalid realtime conversation message",
             Self::InvalidTokenBudget => "Invalid realtime output token budget",
             Self::InvalidTemperature => "Invalid realtime temperature",

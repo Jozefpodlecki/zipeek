@@ -6,8 +6,8 @@ use crate::platform::service_hooks::use_ai_service;
 use crate::platform::service_hooks::use_image_service;
 use crate::platform::service_hooks::use_local_speech_status;
 
-use super::native_services::NativeServicePanel;
 use super::external_service::ExternalAiServicePanel;
+use super::native_services::NativeServicePanel;
 
 #[function_component(DesktopServicesSettings)]
 pub fn desktop_services_settings() -> Html {

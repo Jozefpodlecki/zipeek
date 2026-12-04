@@ -1,8 +1,8 @@
-use web_sys::console::error_1;
-use std::cell::Cell;
 use gloo::timers::callback::Timeout;
+use std::cell::Cell;
 use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
+use web_sys::console::error_1;
 use yew::prelude::*;
 use zipeek_browser::local_speech;
 
@@ -10,7 +10,7 @@ use super::audio::AudioResources;
 use super::controller::{ReferenceStatus, ensure_local_speech};
 use super::readings::{self, ReadingGlyph};
 use super::state::{RecordState, TargetMode};
-use crate::platform::database::hooks::use_word_query_service;
+use crate::dictionary::use_word_query_service;
 
 pub struct RecordReference {
     pub waveform: UseStateHandle<Vec<f32>>,

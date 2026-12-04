@@ -8,11 +8,11 @@ use zipeek_exercises::spot_mistake::{self, MistakePrompt};
 use super::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
 use super::instruction::InstructionIcon;
 use super::surface::ExerciseSurface;
-use crate::shared::ui::ChineseInputMode;
-use crate::shared::ui::ChineseTextInput;
-use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::practice::session_store::ExerciseAssessment;
 use crate::practice::session_store::ExerciseVerdict;
+use crate::practice::session_ui::feedback::ContinueExerciseKind;
+use crate::shared::ui::ChineseInputMode;
+use crate::shared::ui::ChineseTextInput;
 
 #[derive(Properties, PartialEq)]
 pub struct SpotMistakeProps {
@@ -72,7 +72,8 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
         let answer = answer.clone();
         use_effect_with(props.seed, move |_| answer.dispatch(SpotAction::Reset));
     }
-    let repair_required = props.options.mistake_mode == 0 || (props.options.mistake_mode == 2 && props.seed % 2 == 0);
+    let repair_required =
+        props.options.mistake_mode == 0 || (props.options.mistake_mode == 2 && props.seed % 2 == 0);
     let verdict = spot_mistake::grade(prompt, answer.selected, &answer.replacement);
     let on_input = {
         let answer = answer.clone();
@@ -101,11 +102,19 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
         Callback::from(move |_: MouseEvent| {
             if let Some(on_assessed) = &on_assessed {
                 on_assessed.emit(ExerciseAssessment {
-                    verdict: if !repair_required { if identified { ExerciseVerdict::Correct } else { ExerciseVerdict::Incorrect } } else { match (identified, repaired) {
-                        (true, true) => ExerciseVerdict::Correct,
-                        (false, false) => ExerciseVerdict::Incorrect,
-                        _ => ExerciseVerdict::PartiallyCorrect,
-                    } },
+                    verdict: if !repair_required {
+                        if identified {
+                            ExerciseVerdict::Correct
+                        } else {
+                            ExerciseVerdict::Incorrect
+                        }
+                    } else {
+                        match (identified, repaired) {
+                            (true, true) => ExerciseVerdict::Correct,
+                            (false, false) => ExerciseVerdict::Incorrect,
+                            _ => ExerciseVerdict::PartiallyCorrect,
+                        }
+                    },
                     attempts: 1,
                     mistakes: u16::from(!identified) + u16::from(repair_required && !repaired),
                     hints: 0,
@@ -163,4 +172,3 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
         </div>
     }
 }
-

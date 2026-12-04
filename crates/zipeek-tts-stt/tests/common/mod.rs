@@ -1,8 +1,8 @@
 #![allow(dead_code)]
 
-use std::io::Result as IoResult;
-use std::io::Error as IoError;
 use std::f64::consts::PI;
+use std::io::Error as IoError;
+use std::io::Result as IoResult;
 use std::str::from_utf8;
 
 use std::io::ErrorKind;
@@ -176,8 +176,7 @@ fn parse_http(raw: &[u8]) -> IoResult<Reply> {
 }
 
 fn parse_chunks(mut raw: &[u8]) -> IoResult<Vec<u8>> {
-    let invalid =
-        || IoError::new(ErrorKind::InvalidData, "invalid chunked response");
+    let invalid = || IoError::new(ErrorKind::InvalidData, "invalid chunked response");
     let mut output = Vec::new();
     loop {
         let end = raw
@@ -220,9 +219,7 @@ pub fn voiced_wav() -> Vec<u8> {
     wav.extend_from_slice(b"data");
     wav.extend_from_slice(&u32::try_from(samples * 2).unwrap().to_le_bytes());
     for sample in 0..samples {
-        let value = (6000.0
-            * (2.0 * PI * 440.0 * sample as f64 / sample_rate as f64).sin())
-            as i16;
+        let value = (6000.0 * (2.0 * PI * 440.0 * sample as f64 / sample_rate as f64).sin()) as i16;
         wav.extend_from_slice(&value.to_le_bytes());
     }
     wav

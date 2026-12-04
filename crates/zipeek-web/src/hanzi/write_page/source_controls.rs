@@ -1,6 +1,6 @@
-use yew::prelude::*;
-use crate::word_sets::{UserWordSet, WordSetId};
 use super::{state, word_set_picker::WordSetPicker};
+use crate::word_sets::{UserWordSet, WordSetId};
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct VocabularySourceControlsProps {
@@ -115,7 +115,7 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
                         placeholder={if props.mode == state::VocabularyMode::Sets {"Find in this set"} else {"Find English, Hanzi or pinyin"}}
                         class="min-w-0 flex-1 border-0 bg-transparent px-2 py-2 text-sm outline-none shadow-none focus:outline-none focus:ring-0 focus:shadow-none write-hanzi-combobox"
                         value={props.query.clone()}
-                        oninput={props.on_query_input.clone()}
+                        oninput={on_query_input}
                         onkeydown={props.on_keydown.clone()}
                         onfocus={props.on_focus.clone()}
                     />

@@ -1,9 +1,12 @@
-use super::widgets::{ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSection, ConfigSwitch, PanelMarker, RadioMarker, SwitchMarker};
-use yew::prelude::*;
+use super::widgets::{
+    ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSection, ConfigSwitch,
+    PanelMarker, RadioMarker, SwitchMarker,
+};
 use crate::practice::options::StrokeAssistance;
 use crate::practice::options::WriteHanziOptions;
 use crate::practice::options::WritingGuidance;
 use crate::practice::state::setup_flow::PracticeSetupAction;
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct WritingSettingsProps {
@@ -13,13 +16,27 @@ pub struct WritingSettingsProps {
 
 #[function_component(WritingSettings)]
 pub fn writing_settings(props: &WritingSettingsProps) -> Html {
-    let on_guidance = props.on_action.reform(PracticeSetupAction::SetWritingGuidance);
-    let on_assistance = props.on_action.reform(PracticeSetupAction::SetWritingAssistance);
-    let on_animation = props.on_action.reform(PracticeSetupAction::SetWritingAnimation);
-    let on_pinyin = props.on_action.reform(PracticeSetupAction::SetWritingPinyin);
-    let on_meaning = props.on_action.reform(PracticeSetupAction::SetWritingMeaning);
+    let on_guidance = props
+        .on_action
+        .reform(PracticeSetupAction::SetWritingGuidance);
+    let on_assistance = props
+        .on_action
+        .reform(PracticeSetupAction::SetWritingAssistance);
+    let on_animation = props
+        .on_action
+        .reform(PracticeSetupAction::SetWritingAnimation);
+    let on_pinyin = props
+        .on_action
+        .reform(PracticeSetupAction::SetWritingPinyin);
+    let on_meaning = props
+        .on_action
+        .reform(PracticeSetupAction::SetWritingMeaning);
     let on_audio = props.on_action.reform(PracticeSetupAction::SetWritingAudio);
-    let selected_key = match props.options.guidance { WritingGuidance::None => "none", WritingGuidance::StartCue => "start", WritingGuidance::FullGuide => "full" };
+    let selected_key = match props.options.guidance {
+        WritingGuidance::None => "none",
+        WritingGuidance::StartCue => "start",
+        WritingGuidance::FullGuide => "full",
+    };
     html! {
         <ConfigPanel marker={PanelMarker::Writing}>
             <div data-writing-guidance={selected_key}>

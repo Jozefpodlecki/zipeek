@@ -112,4 +112,3 @@ pub fn resolve(text: &str, candidates: &TextReadingCandidates) -> Vec<ReadingGly
     }
     result
 }
-

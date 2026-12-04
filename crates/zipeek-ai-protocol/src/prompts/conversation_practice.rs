@@ -63,7 +63,6 @@ impl ConversationPlan {
     }
 
     pub fn build(&self, draft: ConversationDraft) -> Result<ConversationPractice, String> {
-
         let turns = draft
             .turns
             .into_iter()
@@ -79,7 +78,14 @@ impl ConversationPlan {
                 for (position, answer) in answers.into_iter().enumerate() {
                     choices[(position + rotation) % 3] = answer;
                 }
-                let speaker_pinyin = if zipeek_exercises::ai_narrative::valid_story_pinyin(&turn.speaker_text, &turn.speaker_pinyin) { turn.speaker_pinyin } else { String::new() };
+                let speaker_pinyin = if zipeek_exercises::ai_narrative::valid_story_pinyin(
+                    &turn.speaker_text,
+                    &turn.speaker_pinyin,
+                ) {
+                    turn.speaker_pinyin
+                } else {
+                    String::new()
+                };
                 DialogueTurn {
                     speaker_pinyin,
                     speaker_text: turn.speaker_text,

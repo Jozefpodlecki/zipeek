@@ -4,8 +4,9 @@
 #![allow(unused_imports)]
 
 pub mod contracts;
-pub mod query_export;
+pub mod dictionary;
 mod evidence_summary;
+pub mod query_export;
 
 pub use evidence_summary::{EvidenceError, PracticeOutcomeSummary};
 
@@ -42,3 +43,6 @@ pub use js_bridge::load_module;
 pub mod learning;
 
 pub mod word_sets;
+
+mod sql_builder;
+pub use sql_builder::*;

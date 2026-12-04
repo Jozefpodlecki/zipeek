@@ -3,15 +3,15 @@ use std::rc::Rc;
 
 use yew::prelude::*;
 
-use crate::practice::session_store::inventory::PracticeSessionInventory;
-use crate::shared::notifications::Revision;
 use crate::practice::session_store::PracticeSessionError;
 use crate::practice::session_store::PracticeSessionStore;
-
+use crate::practice::session_store::inventory::PracticeSessionInventory;
+use crate::shared::notifications::Revision;
 
 #[hook]
 pub fn use_practice_session_store() -> PracticeSessionStore {
-    use_context::<PracticeSessionStore>().expect("Application practice sessions provider is required")
+    use_context::<PracticeSessionStore>()
+        .expect("Application practice sessions provider is required")
 }
 
 pub struct PracticeInventory {
@@ -53,5 +53,6 @@ use crate::practice::profiles::PracticeProfilesStore;
 
 #[hook]
 pub fn use_practice_profiles_store() -> PracticeProfilesStore {
-    use_context::<PracticeProfilesStore>().expect("Application practice profiles provider is required")
+    use_context::<PracticeProfilesStore>()
+        .expect("Application practice profiles provider is required")
 }

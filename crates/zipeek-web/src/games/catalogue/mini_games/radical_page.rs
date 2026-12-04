@@ -1,9 +1,9 @@
-﻿use crate::games::recording::use_game_recording;
-use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use super::setup::SimpleGameSetup;
+use crate::games::recording::use_game_recording;
 use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::radical::{QUESTIONS, RadicalAction, RadicalState};
+use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 
 #[derive(Clone, Debug, PartialEq)]
 struct GameController(RadicalState);
@@ -21,7 +21,19 @@ impl Reducible for GameController {
 pub fn radical_page() -> Html {
     let playing = use_state(|| false);
     let state = use_reducer(|| GameController(RadicalState::default()));
-    let recording = use_game_recording(*playing,state.0.complete().then(||RecordedGameDetails::RadicalForge {characters:zipeek_exercises::mini_games::radical::QUESTIONS.iter().map(|question|question.character.to_owned()).collect(),mistakes:state.0.mistakes}));
+    let recording = use_game_recording(
+        *playing,
+        state
+            .0
+            .complete()
+            .then(|| RecordedGameDetails::RadicalForge {
+                characters: zipeek_exercises::mini_games::radical::QUESTIONS
+                    .iter()
+                    .map(|question| question.character.to_owned())
+                    .collect(),
+                mistakes: state.0.mistakes,
+            }),
+    );
     let on_start = {
         let playing = playing.clone();
         Callback::from(move |_: MouseEvent| playing.set(true))
@@ -79,4 +91,3 @@ pub fn radical_page() -> Html {
         </main>
     }
 }
-

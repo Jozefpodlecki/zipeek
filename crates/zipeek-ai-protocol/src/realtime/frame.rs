@@ -1,5 +1,5 @@
+use super::{MAX_REALTIME_FRAME_BYTES, RealtimeGenerationRequest, RealtimeProtocolError};
 use serde::{Deserialize, Serialize};
-use super::{RealtimeGenerationRequest, RealtimeProtocolError, MAX_REALTIME_FRAME_BYTES};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum ClientFrame {
@@ -31,8 +31,7 @@ impl ClientFrame {
         if raw.len() > MAX_REALTIME_FRAME_BYTES {
             return Err(RealtimeProtocolError::FrameTooLarge);
         }
-        let frame: Self =
-            postcard::from_bytes(raw).map_err(RealtimeProtocolError::Decode)?;
+        let frame: Self = postcard::from_bytes(raw).map_err(RealtimeProtocolError::Decode)?;
         let id = match &frame {
             Self::Start { request_id, .. }
             | Self::Cancel { request_id }
@@ -59,4 +58,3 @@ impl ClientFrame {
         Ok(bytes)
     }
 }
-

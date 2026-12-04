@@ -97,7 +97,13 @@ fn repository_imports_unicode_records_atomically() {
     }];
 
     let counts = super::repository::UnicodeRepository::new(connection)
-        .import(b"radical source", b"unihan source", &forms, &radicals, &strokes)
+        .import(
+            b"radical source",
+            b"unihan source",
+            &forms,
+            &radicals,
+            &strokes,
+        )
         .unwrap();
     assert_eq!(counts.radicals, 1);
     assert_eq!(counts.strokes, 1);
@@ -143,7 +149,13 @@ fn repository_rolls_back_sources_and_stages_after_invalid_stroke_count() {
     }];
     let repository = super::repository::UnicodeRepository::new(connection);
     assert!(matches!(
-        repository.import(b"radical source", b"unihan source", &forms, &radicals, &strokes),
+        repository.import(
+            b"radical source",
+            b"unihan source",
+            &forms,
+            &radicals,
+            &strokes
+        ),
         Err(UnicodeImportError::Database(_))
     ));
 
@@ -156,7 +168,13 @@ fn repository_rolls_back_sources_and_stages_after_invalid_stroke_count() {
 
     strokes[0].strokes = 1;
     repository
-        .import(b"radical source", b"unihan source", &forms, &radicals, &strokes)
+        .import(
+            b"radical source",
+            b"unihan source",
+            &forms,
+            &radicals,
+            &strokes,
+        )
         .unwrap();
     assert_eq!(read_snapshot(connection).unwrap().stroke_counts.len(), 1);
 }

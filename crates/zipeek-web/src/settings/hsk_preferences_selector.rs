@@ -18,9 +18,18 @@ struct HskStandardOption {
 }
 
 const STANDARD_OPTIONS: [HskStandardOption; 3] = [
-    HskStandardOption { number: 2, label: "2.0" },
-    HskStandardOption { number: 3, label: "3.0" },
-    HskStandardOption { number: 0, label: "Mixed" },
+    HskStandardOption {
+        number: 2,
+        label: "2.0",
+    },
+    HskStandardOption {
+        number: 3,
+        label: "3.0",
+    },
+    HskStandardOption {
+        number: 0,
+        label: "Mixed",
+    },
 ];
 
 #[derive(Properties, PartialEq)]

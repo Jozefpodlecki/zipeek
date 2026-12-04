@@ -1,5 +1,5 @@
-use std::env::var;
 use super::HarnessResult;
+use std::env::var;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum BrowserKind {

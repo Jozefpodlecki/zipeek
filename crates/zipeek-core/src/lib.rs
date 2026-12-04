@@ -3,8 +3,8 @@
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
 
-mod hsk;
 pub mod hanzi_composition;
+mod hsk;
 mod part_of_speech;
 mod pinyin;
 pub mod practice;

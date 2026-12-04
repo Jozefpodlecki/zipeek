@@ -13,7 +13,10 @@ pub struct TranslationState {
 }
 
 pub enum TranslationAction {
-    Move { movement: TileMove, bank_size: usize },
+    Move {
+        movement: TileMove,
+        bank_size: usize,
+    },
     Reset,
     Begin,
     Evaluated {
@@ -36,7 +39,7 @@ impl Reducible for TranslationState {
     type Action = TranslationAction;
 
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
-        let mut selected = self.selected.clone();
+        let selected = self.selected.clone();
         match action {
             TranslationAction::Reset => Rc::new(Self {
                 revision: self.revision.wrapping_add(1),
@@ -61,9 +64,10 @@ impl Reducible for TranslationState {
                     active_request: None,
                 })
             }
-            TranslationAction::Move { movement, bank_size }
-                if !self.busy() && !self.checked() =>
-            {
+            TranslationAction::Move {
+                movement,
+                bank_size,
+            } if !self.busy() && !self.checked() => {
                 let next = apply_tile_move(&selected, bank_size, movement);
                 if next == selected {
                     return self;
@@ -79,4 +83,3 @@ impl Reducible for TranslationState {
         }
     }
 }
-

@@ -64,7 +64,13 @@ pub fn sentence_actions(props: &SentenceActionsProps) -> Html {
     let translation = props.kind == SentenceActionKind::Translation;
     let builder = props.kind == SentenceActionKind::Builder;
     let secondary = "inline-flex size-11 items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none";
-    let reset_label = if props.evaluating { "Cancel evaluation" } else if translation || builder { "Clear answer" } else { "Reset" };
+    let reset_label = if props.evaluating {
+        "Cancel evaluation"
+    } else if translation || builder {
+        "Clear answer"
+    } else {
+        "Reset"
+    };
     html! {
         <div class="flex justify-end gap-3" data-sentence-builder-actions={builder.then_some("")}>
             if let Some(undo) = &props.undo {

@@ -2,8 +2,8 @@ use super::{
     LocalQuizSessionProps,
     state::{QuizInteractionAction, QuizInteractionState, selected_quiz_format},
 };
-use crate::platform::database::hooks::use_word_query_service;
 use crate::practice::session_ui::vocabulary_exercises::load_words;
+use crate::practice::use_practice_repository;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -14,7 +14,7 @@ pub fn use_quiz_round(
     props: &LocalQuizSessionProps,
     interaction: UseReducerHandle<QuizInteractionState>,
 ) -> UseStateHandle<Option<Result<QuizRound, String>>> {
-    let word_queries = use_word_query_service();
+    let word_queries = use_practice_repository();
     let round = use_state(|| None::<Result<QuizRound, String>>);
     {
         let word_queries = word_queries.clone();

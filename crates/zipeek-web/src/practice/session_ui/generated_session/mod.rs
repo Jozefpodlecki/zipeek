@@ -27,9 +27,15 @@ pub struct GeneratedPracticeProps {
 pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
     let decoded = GeneratedInstance::decode(&props.raw, &props.exercise_id);
     let report = decoded.as_ref().ok().and_then(|instance| match instance {
-        GeneratedInstance::StoryBuilder { content } => content.validation_report(props.narrative_settings).ok(),
-        GeneratedInstance::ReadingComprehension { content } => content.validation_report(props.narrative_settings).ok(),
-        GeneratedInstance::ConversationPractice { content } => content.validation_report(props.narrative_settings).ok(),
+        GeneratedInstance::StoryBuilder { content } => {
+            content.validation_report(props.narrative_settings).ok()
+        }
+        GeneratedInstance::ReadingComprehension { content } => {
+            content.validation_report(props.narrative_settings).ok()
+        }
+        GeneratedInstance::ConversationPractice { content } => {
+            content.validation_report(props.narrative_settings).ok()
+        }
         _ => None,
     });
     let body = match decoded {
@@ -102,7 +108,6 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
     </section> }
 }
 
-
 #[derive(Properties, PartialEq)]
 struct GenerationWarningsProps {
     warnings: Vec<zipeek_exercises::ai_narrative::GenerationWarning>,
@@ -117,7 +122,9 @@ fn generation_warnings(props: &GenerationWarningsProps) -> Html {
         let dismissed = dismissed.clone();
         Callback::from(move |_: MouseEvent| dismissed.set(true))
     };
-    if *dismissed { return Html::default(); }
+    if *dismissed {
+        return Html::default();
+    }
     html! {
         <aside class="flex items-start gap-2 rounded-lg border border-line bg-raised p-3 text-xs text-ink" role="status" data-practice-generation-warning="">
             <Icon data={IconData::LUCIDE_INFO} width="16px" height="16px" class="shrink-0 text-accent" />

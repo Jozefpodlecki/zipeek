@@ -1,10 +1,10 @@
-use tokio::fs;
 use std::{
     error::Error as StdError,
     path::{Path, PathBuf},
 };
+use tokio::fs;
 
-use super::super::{paths::SourceFiles, Result};
+use super::super::{Result, paths::SourceFiles};
 
 pub(super) fn protected_generated_asset(relative: &Path) -> bool {
     relative == Path::new("crates/zipeek-web/index.web.html")
@@ -153,4 +153,3 @@ pub(super) async fn rollback(
     }
     Ok(())
 }
-

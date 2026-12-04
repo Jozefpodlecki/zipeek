@@ -63,4 +63,3 @@ pub fn read_ticket(
         _ => Err(TicketQueryError::MissingField),
     }
 }
-

@@ -1,40 +1,42 @@
-use crate::platform::browser::{await_js, js_call, js_options, js_property};
+use crate::platform::storage::{AppStorageError, AppStorageSession};
 use zipeek_services::ServiceFactory;
 
 mod browser;
 mod policy;
 mod view;
 
-use js_sys::Promise;
-use wasm_bindgen::{JsCast, JsValue, closure::Closure};
-use wasm_bindgen_futures::future_to_promise;
-use web_sys::Window;
+use web_sys::{Location, Window};
 use yew::Renderer;
+use zipeek_db::wasm::JsInteropError;
 
 use crate::app::environment::AppEnvironment;
 use policy::{CONFIRMATION_KEY, RESET_HASH};
 use zipeek_services::message;
 
-pub async fn acquire_app_storage_session() -> Result<(), String> {
-    unsafe { browser::acquire_storage_session().await }
-        .map(|_| ())
-        .map_err(message)
-}
+#[derive(Debug, thiserror::Error)]
+#[error(transparent)]
+struct NavigationError(#[from] JsInteropError);
 
 pub fn request(window: &Window) -> Result<(), String> {
     browser::session_storage(window)?
         .set_item(CONFIRMATION_KEY, "confirmed")
         .map_err(message)?;
-    reload_at(window, RESET_HASH)
+    reload_at(&window.location(), RESET_HASH).map_err(|error| error.to_string())
 }
 
-pub fn reload_at(window: &Window, hash: &str) -> Result<(), String> {
-    let location = window.location();
-    let mut url = location.href().map_err(message)?;
+fn reload_at(location: &Location, hash: &str) -> Result<(), NavigationError> {
+    let mut url = location
+        .href()
+        .map_err(|error| JsInteropError::new("Reading reset navigation URL", error))?;
     url.truncate(url.find('#').unwrap_or(url.len()));
     url.push_str(hash);
-    location.replace(&url).map_err(message)?;
-    location.reload().map_err(message)
+    location
+        .replace(&url)
+        .map_err(|error| JsInteropError::new("Replacing reset navigation URL", error))?;
+    location
+        .reload()
+        .map_err(|error| JsInteropError::new("Reloading reset document", error))?;
+    Ok(())
 }
 
 pub fn mount_if_requested(window: Window) -> Result<bool, String> {
@@ -82,7 +84,8 @@ async fn reset_data(window: &Window, native: bool) -> Result<(), String> {
         .map_err(message)?
         .ok_or("Local storage unavailable")?;
     let session = browser::session_storage(window)?;
-    let directory = browser::private_directory(&window.navigator()).await?;
+    let directory =
+        browser::private_directory(&window.document().ok_or("Document unavailable")?).await?;
     browser::clear_private_data(&directory).await?;
     if native {
         ServiceFactory::create(window)
@@ -98,35 +101,14 @@ async fn reset_data(window: &Window, native: bool) -> Result<(), String> {
 }
 
 pub async fn reset(window: &Window, native: bool) -> Result<(), String> {
-    let locks = js_property(window.navigator().as_ref(), "locks")?;
-    if !locks.is_object() {
-        return Err("This browser cannot safely reset app storage. Update it and retry.".into());
-    }
-    let options = js_options("ifAvailable", &JsValue::TRUE)?;
+    let session = AppStorageSession::new(&window.navigator()).map_err(|error| error.to_string())?;
     let window = window.clone();
-    let callback = Closure::<dyn FnMut(JsValue) -> Promise>::new(move |lock: JsValue| {
-        if lock.is_null() || lock.is_undefined() {
-            return Promise::reject(&JsValue::from_str(
-                "Close other Zipeek tabs or windows, then retry.",
-            ));
-        }
-        let window = window.clone();
-        future_to_promise(async move {
+    session
+        .try_exclusive(move || async move {
             reset_data(&window, native)
                 .await
-                .map(|()| JsValue::UNDEFINED)
-                .map_err(|error| JsValue::from_str(&error))
+                .map_err(AppStorageError::Reset)
         })
-    });
-    let result = js_call(
-        &locks,
-        "request",
-        &[
-            JsValue::from_str("zipeek-app-storage-session"),
-            options,
-            callback.as_ref().clone(),
-        ],
-    )?;
-    await_js(result).await?;
-    Ok(())
+        .await
+        .map_err(|error| error.to_string())
 }

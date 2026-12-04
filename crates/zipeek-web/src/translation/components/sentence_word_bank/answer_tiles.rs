@@ -26,7 +26,11 @@ pub struct AnswerTilesProps {
 pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
     let dragging = props.dragging.clone();
     let cap_preferences = use_preferences_service();
-    let size_class = if props.exercise_sizing && props.target_language == "zh" { cap_preferences.read().exercise_typography().tile() } else { classes!("text-base") };
+    let size_class = if props.exercise_sizing && props.target_language == "zh" {
+        cap_preferences.read().exercise_typography().tile()
+    } else {
+        classes!("text-base")
+    };
     let on_drop_answer = {
         let dragging = dragging.clone();
         let selected = props.selected.clone();

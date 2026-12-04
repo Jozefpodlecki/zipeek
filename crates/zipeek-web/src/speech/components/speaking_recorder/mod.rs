@@ -4,7 +4,7 @@ use wasm_bindgen_futures::spawn_local;
 mod bindings;
 mod state;
 
-use wasm_bindgen::{JsValue, closure::Closure, prelude::*};
+use wasm_bindgen::{JsValue, closure::Closure};
 
 use zipeek_browser::local_speech;
 

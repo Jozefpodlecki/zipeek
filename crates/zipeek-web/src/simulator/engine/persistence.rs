@@ -33,9 +33,13 @@ pub async fn persist_event(
         if cancellation.is_cancelled() {
             return Err(EventPersistenceError::Cancelled);
         }
-        LearningHistoryRepository::new(database.clone()).commit(&record.session_id, &record.evidence)
+        LearningHistoryRepository::new(database.clone())
+            .commit(&record.session_id, &record.evidence)
             .await
-            .map_err(|reason| EventPersistenceError::Storage { sequence, reason: reason.to_string() })?;
+            .map_err(|reason| EventPersistenceError::Storage {
+                sequence,
+                reason: reason.to_string(),
+            })?;
     }
     Ok(match event.kind {
         SimulationEventKind::PracticeCompleted(_) => EventPersistence::PracticeRecords(count),

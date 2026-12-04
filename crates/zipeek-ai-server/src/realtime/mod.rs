@@ -3,10 +3,7 @@ mod generation;
 mod session;
 
 use axum::{
-    extract::{
-        State,
-        ws::WebSocketUpgrade,
-    },
+    extract::{State, ws::WebSocketUpgrade},
     response::Response,
 };
 use zipeek_ai_protocol::realtime::MAX_REALTIME_FRAME_BYTES;
@@ -25,10 +22,12 @@ pub(super) async fn upgrade(
         .on_upgrade(move |socket| session(socket, state))
 }
 
-
 #[cfg(test)]
 mod tests {
-    use super::{generation::{MAX_DELTA_BYTES, MAX_OUTPUT_BYTES}, session::MAX_PENDING_EVENTS};
+    use super::{
+        generation::{MAX_DELTA_BYTES, MAX_OUTPUT_BYTES},
+        session::MAX_PENDING_EVENTS,
+    };
     use zipeek_ai_protocol::realtime::MAX_REALTIME_FRAME_BYTES;
 
     #[test]

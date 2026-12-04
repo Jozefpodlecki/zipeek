@@ -135,4 +135,3 @@ pub fn region_paths(reading_counts: &[usize; REGION_COUNT]) -> Vec<String> {
         .map(|polygon| tessellation::curved_path(polygon))
         .collect()
 }
-

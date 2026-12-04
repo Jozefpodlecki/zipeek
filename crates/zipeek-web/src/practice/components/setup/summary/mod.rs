@@ -72,7 +72,9 @@ pub fn summary(props: &PracticeSetupSummaryProps) -> Html {
 }
 
 fn exercise_label(id: &str) -> &str {
-    if id == "test-exercise" { return "Test Exercise"; }
+    if id == "test-exercise" {
+        return "Test Exercise";
+    }
     descriptor(id).map_or("Unknown exercise", |entry| entry.title)
 }
 
@@ -118,4 +120,3 @@ fn vocabulary_label(source: &VocabularySource) -> String {
         }
     }
 }
-

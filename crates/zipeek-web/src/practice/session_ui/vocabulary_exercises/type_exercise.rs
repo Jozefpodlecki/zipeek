@@ -1,21 +1,21 @@
-﻿use crate::practice::options::TypePromptKind;
+use crate::practice::options::TypePromptKind;
 use crate::settings::use_preferences_service;
-use zipeek_pedagogy::learning::LearningItem;
 use yew::prelude::*;
 use zipeek_core::Word;
+use zipeek_pedagogy::learning::LearningItem;
 
 use super::super::{
     feedback::{ExercisePrimaryAction, ExerciseReview, FeedbackVerdict},
     instruction::InstructionIcon,
     surface::ExerciseSurface,
 };
-use crate::shared::ui::ChineseInputMode;
-use crate::shared::ui::ChineseTextInput;
 use crate::practice::options::AnswerPolicy;
 use crate::practice::options::TypeExerciseOptions;
 use crate::practice::options::TypedAnswerKind;
 use crate::practice::session_store::AssessmentEvidence;
 use crate::practice::session_store::ExerciseVerdict;
+use crate::shared::ui::ChineseInputMode;
+use crate::shared::ui::ChineseTextInput;
 
 use super::{
     answer::{AnswerAction, AnswerPhase, AnswerState},
@@ -42,7 +42,8 @@ pub fn type_exercise(props: &TypeExerciseProps) -> Html {
     let correct = type_assessment::correct(&props.word, kind, input.trim());
     let retry = props.options.answer_policy == AnswerPolicy::RetryUntilCorrect;
     let expected = type_assessment::answer(&props.word, kind).unwrap_or_default();
-    let prompt = type_assessment::prompt(&props.word, props.options.prompt_kind).unwrap_or_default();
+    let prompt =
+        type_assessment::prompt(&props.word, props.options.prompt_kind).unwrap_or_default();
     let placeholder = if props.options.show_hint {
         expected.to_owned()
     } else {
@@ -104,7 +105,9 @@ pub fn type_exercise(props: &TypeExerciseProps) -> Html {
                     attempts: answer.attempts,
                     mistakes: answer.mistakes,
                     item_evidence: vec![AssessmentEvidence {
-                        item: Some(learning_item.clone()), recognition_validated: false, capability: type_assessment::capability(kind),
+                        item: Some(learning_item.clone()),
+                        recognition_validated: false,
+                        capability: type_assessment::capability(kind),
                         target: target.clone(),
                         verdict,
                         attempts,
@@ -167,5 +170,3 @@ pub fn type_exercise(props: &TypeExerciseProps) -> Html {
         </div>
     }
 }
-
-

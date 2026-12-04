@@ -18,14 +18,26 @@ pub enum RealtimeResponseError {
 impl std::fmt::Display for RealtimeResponseError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::FrameTooLarge => formatter.write_str("Local AI realtime frame exceeds the size limit"),
+            Self::FrameTooLarge => {
+                formatter.write_str("Local AI realtime frame exceeds the size limit")
+            }
             Self::Decode(_) => formatter.write_str("Invalid Local AI realtime response"),
-            Self::RequestIdMismatch => formatter.write_str("Local AI realtime response has a different request identifier"),
-            Self::InvalidSequence => formatter.write_str("Invalid Local AI realtime response sequence"),
+            Self::RequestIdMismatch => {
+                formatter.write_str("Local AI realtime response has a different request identifier")
+            }
+            Self::InvalidSequence => {
+                formatter.write_str("Invalid Local AI realtime response sequence")
+            }
             Self::AlreadyFinished => formatter.write_str("Local AI sent a frame after completion"),
-            Self::OutputTooLarge => formatter.write_str("Local AI translation exceeds the size limit"),
-            Self::EmptyOutput => formatter.write_str("Local AI generation completed without an answer"),
-            Self::GenerationFailed { message } => write!(formatter, "Local AI generation failed: {message}"),
+            Self::OutputTooLarge => {
+                formatter.write_str("Local AI translation exceeds the size limit")
+            }
+            Self::EmptyOutput => {
+                formatter.write_str("Local AI generation completed without an answer")
+            }
+            Self::GenerationFailed { message } => {
+                write!(formatter, "Local AI generation failed: {message}")
+            }
             Self::Cancelled => formatter.write_str("Local AI generation was cancelled"),
         }
     }
@@ -33,12 +45,19 @@ impl std::fmt::Display for RealtimeResponseError {
 
 impl std::error::Error for RealtimeResponseError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self { Self::Decode(error) => Some(error), _ => None }
+        match self {
+            Self::Decode(error) => Some(error),
+            _ => None,
+        }
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum ResponseState { AwaitingStart, Streaming, Finished }
+enum ResponseState {
+    AwaitingStart,
+    Streaming,
+    Finished,
+}
 
 pub struct RealtimeResponse {
     request_id: String,
@@ -89,7 +108,9 @@ impl RealtimeResponse {
                 self.state = ResponseState::Streaming;
                 Ok(None)
             }
-            ServerFrame::ReasoningDelta { .. } if self.state == ResponseState::Streaming => Ok(None),
+            ServerFrame::ReasoningDelta { .. } if self.state == ResponseState::Streaming => {
+                Ok(None)
+            }
             ServerFrame::Delta { text, .. } if self.state == ResponseState::Streaming => {
                 if self.text.len().saturating_add(text.len()) > MAX_TRANSLATION_BYTES {
                     return Err(RealtimeResponseError::OutputTooLarge);
@@ -97,14 +118,18 @@ impl RealtimeResponse {
                 self.text.push_str(&text);
                 Ok(None)
             }
-            ServerFrame::Completed { .. } if self.state == ResponseState::Streaming && !self.text.trim().is_empty() => {
+            ServerFrame::Completed { .. }
+                if self.state == ResponseState::Streaming && !self.text.trim().is_empty() =>
+            {
                 Ok(Some(std::mem::take(&mut self.text)))
             }
             ServerFrame::Failed { message, .. } => {
                 Err(RealtimeResponseError::GenerationFailed { message })
             }
             ServerFrame::Cancelled { .. } => Err(RealtimeResponseError::Cancelled),
-            ServerFrame::Completed { .. } if self.state == ResponseState::Streaming => Err(RealtimeResponseError::EmptyOutput),
+            ServerFrame::Completed { .. } if self.state == ResponseState::Streaming => {
+                Err(RealtimeResponseError::EmptyOutput)
+            }
             _ => Err(RealtimeResponseError::InvalidSequence),
         }
     }
@@ -115,7 +140,10 @@ mod tests {
     use super::{RealtimeResponse, RealtimeResponseError};
     use crate::realtime::ServerFrame;
 
-    fn send(response: &mut RealtimeResponse, frame: ServerFrame) -> Result<Option<String>, RealtimeResponseError> {
+    fn send(
+        response: &mut RealtimeResponse,
+        frame: ServerFrame,
+    ) -> Result<Option<String>, RealtimeResponseError> {
         response.accept(&postcard::to_allocvec(&frame).unwrap())
     }
 
@@ -135,23 +163,35 @@ mod tests {
     fn reasoning_does_not_contaminate_final_answer() {
         let mut response = started();
         assert_eq!(
-            send(&mut response, ServerFrame::ReasoningDelta {
-                request_id: "translation".into(),
-                text: "working through the request".into(),
-            }).unwrap(),
+            send(
+                &mut response,
+                ServerFrame::ReasoningDelta {
+                    request_id: "translation".into(),
+                    text: "working through the request".into(),
+                }
+            )
+            .unwrap(),
             None
         );
         assert_eq!(
-            send(&mut response, ServerFrame::Delta {
-                request_id: "translation".into(),
-                text: "你好".into(),
-            }).unwrap(),
+            send(
+                &mut response,
+                ServerFrame::Delta {
+                    request_id: "translation".into(),
+                    text: "你好".into(),
+                }
+            )
+            .unwrap(),
             None
         );
         assert_eq!(
-            send(&mut response, ServerFrame::Completed {
-                request_id: "translation".into(),
-            }).unwrap(),
+            send(
+                &mut response,
+                ServerFrame::Completed {
+                    request_id: "translation".into(),
+                }
+            )
+            .unwrap(),
             Some("你好".into())
         );
     }
@@ -159,13 +199,26 @@ mod tests {
     #[test]
     fn reasoning_only_cannot_complete() {
         let mut response = started();
-        assert_eq!(send(&mut response, ServerFrame::ReasoningDelta {
-            request_id: "translation".into(),
-            text: "reasoning".into(),
-        }).unwrap(), None);
-        assert!(send(&mut response, ServerFrame::Completed {
-            request_id: "translation".into(),
-        }).is_err());
+        assert_eq!(
+            send(
+                &mut response,
+                ServerFrame::ReasoningDelta {
+                    request_id: "translation".into(),
+                    text: "reasoning".into(),
+                }
+            )
+            .unwrap(),
+            None
+        );
+        assert!(
+            send(
+                &mut response,
+                ServerFrame::Completed {
+                    request_id: "translation".into(),
+                }
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -179,7 +232,8 @@ mod tests {
                         request_id: "translation".into(),
                         text: text.into(),
                     }
-                ).unwrap(),
+                )
+                .unwrap(),
                 None
             );
         }
@@ -189,10 +243,9 @@ mod tests {
                 ServerFrame::Completed {
                     request_id: "translation".into()
                 }
-            ).unwrap(),
-            Some(
-                "{\"chinese\":\"你好\",\"english\":\"Hello there.\"}".into()
             )
+            .unwrap(),
+            Some("{\"chinese\":\"你好\",\"english\":\"Hello there.\"}".into())
         );
         assert!(response.accept(&[255, 255]).is_err());
     }
@@ -243,11 +296,7 @@ mod tests {
     fn rejects_oversized_malformed_failed_and_cancelled_output() {
         assert!(started().accept(&vec![0; 16 * 1024 + 1]).is_err());
         assert!(started().accept(&[255, 255, 255]).is_err());
-        assert!(
-            started()
-                .accept(&[254, 254])
-                .is_err()
-        );
+        assert!(started().accept(&[254, 254]).is_err());
         assert!(
             send(
                 &mut started(),
@@ -257,7 +306,8 @@ mod tests {
                 }
             )
             .unwrap_err()
-            .to_string().contains("busy")
+            .to_string()
+            .contains("busy")
         );
         assert!(
             send(
@@ -282,13 +332,18 @@ mod tests {
     fn response_errors_are_typed_and_terminal() {
         let mut response = started();
         assert!(matches!(
-            send(&mut response, ServerFrame::Delta {
-                request_id: "other".into(),
-                text: "answer".into(),
-            }),
+            send(
+                &mut response,
+                ServerFrame::Delta {
+                    request_id: "other".into(),
+                    text: "answer".into(),
+                }
+            ),
             Err(RealtimeResponseError::RequestIdMismatch)
         ));
-        assert!(matches!(response.accept(&[255]), Err(RealtimeResponseError::AlreadyFinished)));
+        assert!(matches!(
+            response.accept(&[255]),
+            Err(RealtimeResponseError::AlreadyFinished)
+        ));
     }
-
 }

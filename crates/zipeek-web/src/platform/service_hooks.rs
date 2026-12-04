@@ -1,30 +1,32 @@
 use yew::prelude::*;
 
-use crate::platform::service_management::ServiceContext;
-use crate::platform::service_management::ServiceHandle;
+use zipeek_services::{
+    AppServices, RuntimeKind, ai::AiService, database::DatabaseService,
+    file_export::NativeFileExportService, image::ImageService, lifecycle::LifecycleService,
+    maintenance::MaintenanceService, process::ProcessService,
+};
+
+use crate::platform::service_management::{ServiceContext, ServiceHandle};
+
+#[hook]
+fn use_service_context() -> ServiceContext {
+    use_context::<ServiceContext>().expect("ServiceProvider must wrap the application")
+}
 
 #[hook]
 pub fn use_ai_service() -> ServiceHandle {
-    use_context::<ServiceContext>()
-        .expect("ServiceProvider must wrap the application")
-        .ai
+    use_service_context().ai
 }
 
 #[hook]
 pub fn use_image_service() -> ServiceHandle {
-    use_context::<ServiceContext>()
-        .expect("ServiceProvider must wrap the application")
-        .image
+    use_service_context().image
 }
 
 #[hook]
 pub fn use_local_speech_status() -> ServiceHandle {
-    use_context::<ServiceContext>()
-        .expect("ServiceProvider must wrap the application")
-        .speech
+    use_service_context().speech
 }
-
-use zipeek_services::{AppServices, RuntimeKind};
 
 #[hook]
 fn use_native_services() -> AppServices {
@@ -37,36 +39,36 @@ pub fn use_is_desktop() -> bool {
 }
 
 #[hook]
-pub fn use_database_service() -> zipeek_services::database::DatabaseService {
+pub fn use_database_service() -> DatabaseService {
     use_native_services().database()
 }
 
 #[hook]
-pub fn use_native_ai() -> zipeek_services::ai::AiService {
+pub fn use_native_ai() -> AiService {
     use_native_services().ai()
 }
 
 #[hook]
-pub fn use_native_image() -> zipeek_services::image::ImageService {
+pub fn use_native_image() -> ImageService {
     use_native_services().image()
 }
 
 #[hook]
-pub fn use_native_file_export() -> zipeek_services::file_export::NativeFileExportService {
+pub fn use_native_file_export() -> NativeFileExportService {
     use_native_services().file_export()
 }
 
 #[hook]
-pub fn use_native_process() -> zipeek_services::process::ProcessService {
+pub fn use_native_process() -> ProcessService {
     use_native_services().process()
 }
 
 #[hook]
-pub fn use_native_maintenance() -> zipeek_services::maintenance::MaintenanceService {
+pub fn use_native_maintenance() -> MaintenanceService {
     use_native_services().maintenance()
 }
 
 #[hook]
-pub fn use_native_lifecycle() -> zipeek_services::lifecycle::LifecycleService {
+pub fn use_native_lifecycle() -> LifecycleService {
     use_native_services().lifecycle()
 }

@@ -1,5 +1,5 @@
-use yew::prelude::*;
 use crate::practice::session_ui::sentence_presentation::SentencePrompt as SharedPrompt;
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct SentencePromptProps {
@@ -13,5 +13,5 @@ pub struct SentencePromptProps {
 #[function_component(SentencePrompt)]
 pub fn sentence_prompt(props: &SentencePromptProps) -> Html {
     html! { <SharedPrompt source={props.source.clone()} source_is_chinese={props.source_is_chinese} pinyin={props.pinyin.clone()}
-        audio={props.audio_enabled.then(|| props.on_play_audio.clone())} translation=true /> }
+    audio={props.audio_enabled.then(|| props.on_play_audio.clone())} translation=true /> }
 }

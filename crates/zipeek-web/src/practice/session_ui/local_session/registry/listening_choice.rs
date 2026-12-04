@@ -1,7 +1,7 @@
 use crate::practice::session_store::ExerciseConfiguration;
 
-use crate::practice::session_ui::listening_session::ResumableListeningChoice;
 use super::{ExerciseDefinition, ExerciseRenderContext};
+use crate::practice::session_ui::listening_session::ResumableListeningChoice;
 use yew::prelude::*;
 
 pub struct ListeningChoiceDefinition;

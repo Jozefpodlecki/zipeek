@@ -1,4 +1,7 @@
-use std::{cell::{Cell, RefCell}, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 use js_sys::Float32Array;
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
@@ -7,6 +10,7 @@ use web_sys::{BinaryType, Event, MediaStream, MediaStreamConstraints, MessageEve
 
 use zipeek_tts_stt_client::live_protocol::LiveClientFrame;
 
+use super::super::{allowed, enabled, error::SpeechError, media::stop_tracks, speech_environment};
 use super::{
     LiveEvent,
     capture::CaptureAudioGraph,
@@ -14,7 +18,6 @@ use super::{
     protocol::message,
     transport::{ConnectingSocket, SERVICE_URL, drain, send, wait_for_connection},
 };
-use super::super::{allowed, enabled, error::SpeechError, media::stop_tracks, speech_environment};
 
 pub struct LiveConnection {
     socket: WebSocket,
@@ -54,7 +57,9 @@ impl LiveConnection {
         .dyn_into::<MediaStream>()?;
         let audio = CaptureAudioGraph::new(stream).await?;
         let socket = &connecting.socket;
-        let packetizer = Rc::new(RefCell::new(Packetizer::new(f64::from(audio.context.sample_rate()))?));
+        let packetizer = Rc::new(RefCell::new(Packetizer::new(f64::from(
+            audio.context.sample_rate(),
+        ))?));
         let streaming = Rc::new(Cell::new(false));
         let finishing = Rc::new(Cell::new(false));
         let port = audio.port();
@@ -92,7 +97,11 @@ impl LiveConnection {
                             let rms = (slice.iter().map(|x| x * x).sum::<f32>()
                                 / slice.len() as f32)
                                 .sqrt();
-                            if rms < 0.007 { 0.0 } else { (rms * 4.0).clamp(0.0, 1.0) }
+                            if rms < 0.007 {
+                                0.0
+                            } else {
+                                (rms * 4.0).clamp(0.0, 1.0)
+                            }
                         })
                         .collect::<Vec<_>>();
                     on_event(LiveEvent::Waveform(peaks));
@@ -104,7 +113,9 @@ impl LiveConnection {
                     streaming.set(false);
                     stop_tracks(&stream_for_stop);
                     let _ = context_for_stop.close();
-                    on_event(LiveEvent::Error("Audio streaming interrupted; try again".into()));
+                    on_event(LiveEvent::Error(
+                        "Audio streaming interrupted; try again".into(),
+                    ));
                 }
             })
         };
@@ -130,7 +141,9 @@ impl LiveConnection {
                         on_event(LiveEvent::Final(text));
                     }
                     Ok(event) => on_event(event),
-                    Err(_) => on_event(LiveEvent::Error("Unexpected speech protocol message".into())),
+                    Err(_) => on_event(LiveEvent::Error(
+                        "Unexpected speech protocol message".into(),
+                    )),
                 }
             })
         };
@@ -158,7 +171,12 @@ impl LiveConnection {
             })
         };
         socket.set_onerror(Some(on_error.as_ref().unchecked_ref()));
-        send(socket, &LiveClientFrame::Start { sample_rate: 16_000 })?;
+        send(
+            socket,
+            &LiveClientFrame::Start {
+                sample_rate: 16_000,
+            },
+        )?;
         connecting.handed_off.set(true);
         Ok(Self {
             socket: connecting.socket.clone(),
@@ -192,6 +210,11 @@ impl Drop for LiveConnection {
         self.socket.set_onerror(None);
         self.audio.port().set_onmessage(None);
         let _ = self.socket.close();
-        let _ = (&self.on_audio, &self.on_message, &self.on_close, &self.on_error);
+        let _ = (
+            &self.on_audio,
+            &self.on_message,
+            &self.on_close,
+            &self.on_error,
+        );
     }
 }

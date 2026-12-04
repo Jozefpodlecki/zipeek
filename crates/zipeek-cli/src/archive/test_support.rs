@@ -1,7 +1,13 @@
 use std::{collections::BTreeMap, path::Path};
 
-use async_zip::{Compression, ZipEntryBuilder, tokio::{read::seek::ZipFileReader, write::ZipFileWriter}};
-use tokio::{fs::File, io::{AsyncReadExt, BufReader}};
+use async_zip::{
+    Compression, ZipEntryBuilder,
+    tokio::{read::seek::ZipFileReader, write::ZipFileWriter},
+};
+use tokio::{
+    fs::File,
+    io::{AsyncReadExt, BufReader},
+};
 use tokio_util::compat::FuturesAsyncReadCompatExt;
 
 use super::Result;
@@ -10,7 +16,12 @@ pub(crate) async fn create_zip(path: &Path, entries: &[(&str, &[u8])]) -> Result
     let file = File::create(path).await?;
     let mut writer = ZipFileWriter::with_tokio(file);
     for &(name, bytes) in entries {
-        writer.write_entry_whole(ZipEntryBuilder::new(name.into(), Compression::Deflate), bytes).await?;
+        writer
+            .write_entry_whole(
+                ZipEntryBuilder::new(name.into(), Compression::Deflate),
+                bytes,
+            )
+            .await?;
     }
     writer.close().await?;
     Ok(())

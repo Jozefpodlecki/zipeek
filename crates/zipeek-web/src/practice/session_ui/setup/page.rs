@@ -1,11 +1,11 @@
-use crate::word_sets::use_word_sets;
-use crate::practice::session_controller::use_session_controller;
+use super::launch::LaunchRequest;
+use super::launch::start;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::browser::use_browser_window;
 use crate::platform::service_hooks::use_native_image;
+use crate::practice::session_controller::use_session_controller;
 use crate::settings::use_preferences_service;
-use super::launch::LaunchRequest;
-use super::launch::start;
+use crate::word_sets::use_word_sets;
 
 use super::ai_readiness::use_ai_readiness;
 use super::image_readiness::use_image_readiness;
@@ -20,40 +20,39 @@ use zipeek_exercises::definition::needs_generated_content;
 use zipeek_exercises::practice_draft::HskBand;
 
 use super::{route_source, session_recovery::PracticeSessionRecovery};
-use crate::app::use_query_params;
-use crate::word_sets;
-use crate::app::Route;
 use crate::app::AnimationHandle;
+use crate::app::Route;
 use crate::app::StageAnimation;
 use crate::app::StageAnimator;
+use crate::app::use_query_params;
 use crate::platform::performance_clock::use_performance_clock;
+use crate::word_sets;
 
 use yew::prelude::*;
 use zipeek_core::{HskLevel, HskSystem};
 use zipeek_exercises::practice_draft::{SessionLength, VocabularySource};
 
-use crate::practice::components::setup::flow_navigation::PracticeStartButton;
-use crate::practice::components::setup::flow_navigation::PracticeStep;
-use crate::practice::components::setup::summary::LaunchProps;
-use crate::practice::components::setup::summary::ModeProps;
-use crate::practice::components::setup::summary::ProfileProps;
-use crate::practice::components::setup::summary::ReviewProps;
+use crate::app::use_required_navigator;
+use crate::platform::service_hooks::use_ai_service;
+use crate::platform::service_management::ServiceAvailability;
 use crate::practice::components::setup::exercises_panel::PracticeExercisesPanel;
 use crate::practice::components::setup::flow_navigation::PracticeFlowNavigation;
-use crate::practice::components::setup::path_selector::PracticePathSelector;
-use crate::practice::components::setup::summary::PracticeSetupSummary;
+use crate::practice::components::setup::flow_navigation::PracticeStartButton;
+use crate::practice::components::setup::flow_navigation::PracticeStep;
 use crate::practice::components::setup::panels::PracticeVocabularyPanel;
-use crate::platform::service_management::ServiceAvailability;
-use crate::platform::service_hooks::use_ai_service;
-use crate::profile::SavedExclusions;
+use crate::practice::components::setup::path_selector::PracticePathSelector;
+use crate::practice::components::setup::summary::LaunchProps;
+use crate::practice::components::setup::summary::ModeProps;
+use crate::practice::components::setup::summary::PracticeSetupSummary;
+use crate::practice::components::setup::summary::ProfileProps;
+use crate::practice::components::setup::summary::ReviewProps;
 use crate::practice::session_hooks::use_practice_session_inventory;
 use crate::practice::session_hooks::use_practice_session_store;
-use crate::app::use_required_navigator;
-use crate::profile::use_saved_exclusions;
-use crate::practice::state::setup_flow::PracticeSetupAction;
 use crate::practice::state::setup::SetupAction;
 use crate::practice::state::setup::SetupState;
-use crate::platform::image_generation;
+use crate::practice::state::setup_flow::PracticeSetupAction;
+use crate::profile::SavedExclusions;
+use crate::profile::use_saved_exclusions;
 
 #[function_component(PracticeSetup)]
 pub fn practice_setup() -> Html {
@@ -204,7 +203,9 @@ pub fn practice_setup() -> Html {
                 StageAnimation::Exit,
                 0.18,
                 None,
-                Some(Box::new(move || navigator.push(&Route::LocalPracticeSession { id }))),
+                Some(Box::new(move || {
+                    navigator.push(&Route::LocalPracticeSession { id })
+                })),
             );
             *animation.borrow_mut() = Some(handle);
         })
@@ -355,9 +356,8 @@ pub fn practice_setup() -> Html {
                     blocked_feedback.set(None);
                     refresh.emit(());
                 }
-                Err(error) => blocked_feedback.set(Some(format!(
-                    "Could not discard saved sessions: {error:?}"
-                ))),
+                Err(error) => blocked_feedback
+                    .set(Some(format!("Could not discard saved sessions: {error:?}"))),
             })
         };
         return html! {

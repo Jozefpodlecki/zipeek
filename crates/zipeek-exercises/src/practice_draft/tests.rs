@@ -1,6 +1,6 @@
-use zipeek_core::HskSystem;
 use crate::character_hunt::Difficulty;
 use crate::definition::PRACTICE_PLAYLIST_ORDER;
+use zipeek_core::HskSystem;
 
 use super::*;
 use std::collections::BTreeSet;
@@ -436,7 +436,12 @@ fn endless_mode_supports_mixed_resumable_exercise_hosts() {
 fn translation_only_uses_shared_session_length() {
     let mut draft = PracticeDraft::default();
     draft.exercise_ids = ["sentence-translation".to_owned()].into_iter().collect();
-    for length in [SessionLength::Fixed(5), SessionLength::Fixed(10), SessionLength::Fixed(20), SessionLength::Endless] {
+    for length in [
+        SessionLength::Fixed(5),
+        SessionLength::Fixed(10),
+        SessionLength::Fixed(20),
+        SessionLength::Endless,
+    ] {
         draft.length = length;
         assert!(draft.translation_session_only());
         assert!(draft.supports_local_vocabulary_session());

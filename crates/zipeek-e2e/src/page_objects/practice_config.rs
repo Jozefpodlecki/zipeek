@@ -1,5 +1,5 @@
-use crate::HarnessResult;
 use super::{WebDriverActions, selectors::practice};
+use crate::HarnessResult;
 use thirtyfour::prelude::*;
 
 pub const QUICK_PATH: &str = "[data-practice-path='quick']";

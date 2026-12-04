@@ -1,6 +1,6 @@
-use crate::platform::database::queries::WordQueryService;
-use crate::practice::grammar_selection::GrammarSelection;
 use super::error::GenerationTrace;
+use crate::courses::CourseRepository;
+use crate::practice::grammar_selection::GrammarSelection;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use zipeek_ai_protocol::{
@@ -114,15 +114,16 @@ async fn generate_plan<P: NarrativePlan>(
     trace: &mut GenerationTrace,
 ) -> Result<GeneratedInstance, String> {
     trace.requesting();
-    let raw = ai.complete_exercise_json(
-        url,
-        model,
-        plan.messages(grammar),
-        P::schema_name(),
-        P::schema(),
-        4096,
-    )
-    .await?;
+    let raw = ai
+        .complete_exercise_json(
+            url,
+            model,
+            plan.messages(grammar),
+            P::schema_name(),
+            P::schema(),
+            4096,
+        )
+        .await?;
     trace.received(&raw);
     if raw.len() > 262_144 {
         return Err("AI passage exceeds the allowed response size".to_owned());
@@ -139,23 +140,34 @@ pub async fn generate(
     kind: GenerationKind,
     settings: NarrativeSettings,
     patterns: GrammarSelection,
-    queries: &WordQueryService,
+    queries: &CourseRepository,
     available_words: &[String],
     seed: u64,
     trace: &mut GenerationTrace,
 ) -> Result<GeneratedInstance, String> {
     settings.validate().map_err(str::to_owned)?;
-    let grammar = if patterns.all() { "natural grammar appropriate to the vocabulary".to_owned() } else {
-        let catalogue = queries.grammar_catalogue().await.map_err(|error| error.to_string())?;
-        let eligible = catalogue.iter().filter(|entry| patterns.contains(entry.id)).collect::<Vec<_>>();
-        if eligible.is_empty() { return Err("No eligible grammar focus".to_owned()); }
+    let grammar = if patterns.all() {
+        "natural grammar appropriate to the vocabulary".to_owned()
+    } else {
+        let catalogue = queries
+            .grammar_catalogue()
+            .await
+            .map_err(|error| error.to_string())?;
+        let eligible = catalogue
+            .iter()
+            .filter(|entry| patterns.contains(entry.id))
+            .collect::<Vec<_>>();
+        if eligible.is_empty() {
+            return Err("No eligible grammar focus".to_owned());
+        }
         let entry = eligible[(seed % eligible.len() as u64) as usize];
         format!("{}: {}", entry.label, entry.explanation)
     };
     let vocabulary = available_words.iter().take(18).cloned().collect::<Vec<_>>();
     match kind {
         GenerationKind::StoryBuilder => {
-            let plan = StoryPlan::new(settings.passage_sentences, settings.story_gaps, &vocabulary)?;
+            let plan =
+                StoryPlan::new(settings.passage_sentences, settings.story_gaps, &vocabulary)?;
             generate_plan(ai, url, model, plan, &grammar, trace).await
         }
         GenerationKind::ReadingComprehension => {

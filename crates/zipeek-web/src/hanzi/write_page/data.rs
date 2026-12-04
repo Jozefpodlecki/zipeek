@@ -5,7 +5,7 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_router::prelude::use_location;
 
-use crate::platform::database::hooks::use_word_query_service;
+use crate::dictionary::use_word_query_service;
 use crate::word_sets::{UserWordSet, use_word_sets};
 
 use super::{
@@ -14,10 +14,7 @@ use super::{
 };
 
 #[hook]
-pub fn use_write_hanzi_data() -> (
-    UseReducerHandle<WriteHanziState>,
-    Option<Vec<UserWordSet>>,
-) {
+pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<UserWordSet>>) {
     let location = use_location();
     let word_queries = use_word_query_service();
     let sets = use_word_sets();

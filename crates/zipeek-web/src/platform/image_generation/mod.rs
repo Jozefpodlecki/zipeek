@@ -82,7 +82,6 @@ pub async fn check_health(image: &ImageService, api_url: &str) -> Result<String,
     require_image_backend(image, api_url).await
 }
 
-
 pub fn release_preview(url: &str) {
     native_image::release_blob_url(url);
 }

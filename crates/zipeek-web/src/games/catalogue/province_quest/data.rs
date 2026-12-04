@@ -44,4 +44,3 @@ fn decode_map_asset(file_name: &str, content_type: &str, body: &str) -> Result<G
         format!("Map asset {file_name} has an invalid JSON schema: {error}. Regenerate the pinned geography assets.")
     })
 }
-

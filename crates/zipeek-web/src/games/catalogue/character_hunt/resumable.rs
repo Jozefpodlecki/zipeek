@@ -1,10 +1,11 @@
+use crate::practice::use_practice_repository;
 use wasm_bindgen_futures::spawn_local;
 
 use std::{cell::Cell, collections::HashMap, rc::Rc};
 
-use crate::platform::database::hooks::use_word_query_service;
-use crate::practice::InstructionIcon;
+use crate::dictionary::use_word_query_service;
 use crate::practice::ExerciseSurface;
+use crate::practice::InstructionIcon;
 use yew::prelude::*;
 use zipeek_exercises::character_hunt::Candidate;
 
@@ -24,6 +25,7 @@ pub struct ResumableCharacterHuntProps {
 #[function_component(ResumableCharacterHunt)]
 pub fn resumable_character_hunt(props: &ResumableCharacterHuntProps) -> Html {
     let word_queries = use_word_query_service();
+    let practice = use_practice_repository();
     let candidates = use_state(|| None::<(VocabularySource, Result<Vec<Candidate>, String>)>);
     let configuration = HuntConfig::from_query(&props.vocabulary);
     let source = configuration.vocabulary;
@@ -31,6 +33,7 @@ pub fn resumable_character_hunt(props: &ResumableCharacterHuntProps) -> Html {
 
     {
         let word_queries = word_queries.clone();
+        let practice = practice.clone();
         let candidates = candidates.clone();
         use_effect_with(source.clone(), move |source| {
             let active = Rc::new(Cell::new(true));
@@ -38,7 +41,7 @@ pub fn resumable_character_hunt(props: &ResumableCharacterHuntProps) -> Html {
             let source = source.clone();
             candidates.set(None);
             spawn_local(async move {
-                let loaded = load_candidates(&word_queries, &source).await;
+                let loaded = load_candidates(&word_queries, &practice, &source).await;
                 if pending.get() {
                     candidates.set(Some((source, loaded)));
                 }

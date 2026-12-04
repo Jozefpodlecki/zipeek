@@ -1,17 +1,13 @@
 use wasm_bindgen_futures::spawn_local;
 
 use super::track_navigation::{CourseTrack, CourseTrackNavigation};
-use crate::word_sets::WordSetsCommand;
+use crate::dictionary::use_word_query_service;
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::use_database_commands;
 use crate::platform::database::hooks::use_database_status;
-use crate::platform::database::hooks::use_word_query_service;
+use crate::word_sets::WordSetsCommand;
 use crate::word_sets::{COURSE_WORD_SET_SIZE, CourseWordSetSource, use_word_sets};
-use std::{
-    cell::{Cell, RefCell},
-    collections::VecDeque,
-    rc::Rc,
-};
+use std::{cell::Cell, collections::VecDeque, rc::Rc};
 use yew::prelude::*;
 use zipeek_core::Word;
 use zipeek_pedagogy::curriculum::VOCABULARY_REGIONS as COURSES;
@@ -207,4 +203,3 @@ pub fn vocabulary_course_page() -> Html {
         </section>
     }
 }
-

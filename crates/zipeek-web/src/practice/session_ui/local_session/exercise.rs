@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 
-use super::{generation_error::GenerationErrorView, loading_character_hunt::LoadingCharacterHunt, registry};
+use super::{
+    generation_error::GenerationErrorView, loading_character_hunt::LoadingCharacterHunt, registry,
+};
 use yew::prelude::*;
 
 use crate::practice::session_store::ExerciseConfiguration;

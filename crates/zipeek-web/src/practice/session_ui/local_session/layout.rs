@@ -5,7 +5,9 @@ use crate::practice::session_store::PracticeSession;
 use crate::practice::session_store::PracticeSessionError;
 
 use super::super::creature_progress::CreatureProgress;
-use super::{ambient::PracticeAmbientVocabulary, frame::ExerciseFrame, transition::ExerciseTransition};
+use super::{
+    ambient::PracticeAmbientVocabulary, frame::ExerciseFrame, transition::ExerciseTransition,
+};
 
 pub fn render_session_layout(
     snapshot: &Option<Result<PracticeSession, PracticeSessionError>>,
@@ -28,9 +30,18 @@ pub fn render_session_layout(
         None => "restoring",
         Some(Err(_)) => "unavailable",
         Some(Ok(saved)) if saved.is_completed() => "completed",
-        Some(Ok(saved)) if saved.current_step().is_some_and(|step| {
-            matches!(&step.readiness, ExerciseReadiness::NeedsGeneration | ExerciseReadiness::Queued | ExerciseReadiness::Generating)
-        }) => "preparing",
+        Some(Ok(saved))
+            if saved.current_step().is_some_and(|step| {
+                matches!(
+                    &step.readiness,
+                    ExerciseReadiness::NeedsGeneration
+                        | ExerciseReadiness::Queued
+                        | ExerciseReadiness::Generating
+                )
+            }) =>
+        {
+            "preparing"
+        }
         Some(Ok(_)) => "active",
     };
     html! {

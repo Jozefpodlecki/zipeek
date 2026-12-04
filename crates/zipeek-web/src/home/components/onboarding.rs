@@ -45,11 +45,7 @@ pub fn onboarding_form(props: &Props) -> Html {
         let error = error.clone();
         Callback::from(move |event: Event| {
             error.set(None);
-            recording_enabled.set(
-                event
-                    .target_unchecked_into::<HtmlInputElement>()
-                    .checked(),
-            );
+            recording_enabled.set(event.target_unchecked_into::<HtmlInputElement>().checked());
         })
     };
 
@@ -65,7 +61,9 @@ pub fn onboarding_form(props: &Props) -> Html {
         let saving = saving.clone();
         let in_flight = in_flight.clone();
         Callback::from(move |event: MouseEvent| {
-            if *in_flight.borrow() { return; }
+            if *in_flight.borrow() {
+                return;
+            }
             *in_flight.borrow_mut() = true;
             saving.set(true);
             error.set(None);
@@ -80,7 +78,9 @@ pub fn onboarding_form(props: &Props) -> Html {
             let saving = saving.clone();
             let in_flight = in_flight.clone();
             spawn_local(async move {
-                let result = repository.set_learning(enabled).await.and_then(|()| preferences.update(|settings| settings.preset = chosen.key().to_owned()));
+                let result = repository.set_learning(enabled).await.and_then(|()| {
+                    preferences.update(|settings| settings.preset = chosen.key().to_owned())
+                });
                 *in_flight.borrow_mut() = false;
                 saving.set(false);
                 match result {

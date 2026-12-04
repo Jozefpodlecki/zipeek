@@ -9,7 +9,7 @@ use crate::AiServer;
 
 use super::{
     connection::{ConnectionError, RealtimeConnection},
-    generation::{spawn_generation, WorkerEvent},
+    generation::{WorkerEvent, spawn_generation},
 };
 
 pub(super) const MAX_PENDING_EVENTS: usize = 32;

@@ -1,7 +1,7 @@
 use crate::platform::storage::use_local_storage;
 use wasm_bindgen_futures::spawn_local;
 
-use crate::platform::database::hooks::use_word_query_service;
+use crate::dictionary::use_word_query_service;
 use crate::profile::exclusions;
 use futures::future::{AbortHandle, Abortable};
 use std::collections::BTreeSet;

@@ -1,6 +1,6 @@
 # Generated dictionary schema
 
-The authoritative DDL is `crates/zipeek-db-gen/src/schema.sql`. The current lexical schema is normalized; there is no flattened `words` table or separate legacy proverb table.
+The authoritative DDL is `crates/zipeek-db/src/dictionary/schema.sql`. The current lexical schema is normalized; there is no flattened `words` table or separate legacy proverb table.
 
 ## Canonical lexical data
 

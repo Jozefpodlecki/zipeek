@@ -1,5 +1,5 @@
-use serde::{Deserialize, Serialize};
 use super::RealtimeProtocolError;
+use serde::{Deserialize, Serialize};
 
 const MAX_MESSAGES: usize = 32;
 const MAX_MESSAGE_BYTES: usize = 8 * 1024;
@@ -84,4 +84,3 @@ impl RealtimeGenerationRequest {
         Ok(())
     }
 }
-

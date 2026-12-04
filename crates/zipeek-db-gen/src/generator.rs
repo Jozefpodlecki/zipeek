@@ -1,5 +1,3 @@
-use std::path::Path;
-use thiserror::Error;
 use crate::{
     database::{DbError, GeneratorDatabase},
     decompositions::{self, DecompositionImportError},
@@ -9,17 +7,27 @@ use crate::{
     strokes::{self, StrokeImportError},
     unicode::{self, UnicodeImportError},
 };
+use std::path::Path;
+use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum GeneratorError {
-    #[error(transparent)] Strokes(#[from] StrokeImportError),
-    #[error(transparent)] Decompositions(#[from] DecompositionImportError),
-    #[error(transparent)] Inputs(#[from] InputError),
-    #[error(transparent)] Database(#[from] DbError),
-    #[error(transparent)] Lexical(#[from] LexicalImportError),
-    #[error(transparent)] Unicode(#[from] UnicodeImportError),
-    #[error(transparent)] Grammar(#[from] crate::grammar::GrammarImportError),
-    #[error(transparent)] ReferenceData(#[from] crate::reference_data::ReferenceDataError),
+    #[error(transparent)]
+    Strokes(#[from] StrokeImportError),
+    #[error(transparent)]
+    Decompositions(#[from] DecompositionImportError),
+    #[error(transparent)]
+    Inputs(#[from] InputError),
+    #[error(transparent)]
+    Database(#[from] DbError),
+    #[error(transparent)]
+    Lexical(#[from] LexicalImportError),
+    #[error(transparent)]
+    Unicode(#[from] UnicodeImportError),
+    #[error(transparent)]
+    Grammar(#[from] crate::grammar::GrammarImportError),
+    #[error(transparent)]
+    ReferenceData(#[from] crate::reference_data::ReferenceDataError),
 }
 
 #[derive(Debug)]
@@ -29,8 +37,12 @@ pub struct PreparedGeneration {
 }
 
 impl PreparedGeneration {
-    pub fn inputs(&self) -> &VerifiedInputs { &self.inputs }
-    pub fn database(&self) -> &GeneratorDatabase { &self.database }
+    pub fn inputs(&self) -> &VerifiedInputs {
+        &self.inputs
+    }
+    pub fn database(&self) -> &GeneratorDatabase {
+        &self.database
+    }
 }
 
 #[derive(Debug)]
@@ -49,7 +61,10 @@ pub fn prepare(manifest_path: &Path) -> Result<PreparedGeneration, GeneratorErro
     Ok(PreparedGeneration { inputs, database })
 }
 
-pub async fn import_primary(prepared: &PreparedGeneration, dictionary_path: &Path) -> Result<GenerationSummary, GeneratorError> {
+pub async fn import_primary(
+    prepared: &PreparedGeneration,
+    dictionary_path: &Path,
+) -> Result<GenerationSummary, GeneratorError> {
     let compiled = CompiledDictionary::read(dictionary_path)?;
     let connection = prepared.database.connection();
     let inputs = &prepared.inputs;
@@ -63,12 +78,26 @@ pub async fn import_primary(prepared: &PreparedGeneration, dictionary_path: &Pat
     unicode::import_unicode(connection, inputs).await?;
     let strokes = strokes::import_strokes(connection, inputs)?;
     tracing::info!(strokes, "Hanzi Writer geometry imported");
-    let decompositions = decompositions::import_decompositions(connection, inputs, &compiled.dictionary.entries)?;
-    tracing::info!(?decompositions, "CJK Decomposition corpus and spatial layouts imported");
+    let decompositions =
+        decompositions::import_decompositions(connection, inputs, &compiled.dictionary.entries)?;
+    tracing::info!(
+        ?decompositions,
+        "CJK Decomposition corpus and spatial layouts imported"
+    );
     Ok(GenerationSummary {
         entries: compiled.dictionary.entries.len(),
-        senses: compiled.dictionary.entries.iter().map(|entry| entry.senses.len()).sum(),
-        pending: compiled.dictionary.entries.iter().filter(|entry| entry.review_status == zipeek_data_protocol::ReviewStatus::Pending).count(),
+        senses: compiled
+            .dictionary
+            .entries
+            .iter()
+            .map(|entry| entry.senses.len())
+            .sum(),
+        pending: compiled
+            .dictionary
+            .entries
+            .iter()
+            .filter(|entry| entry.review_status == zipeek_data_protocol::ReviewStatus::Pending)
+            .count(),
         dictionary_sha256: compiled.sha256,
         dictionary_size_bytes: compiled.size_bytes,
     })

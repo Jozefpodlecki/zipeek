@@ -17,10 +17,7 @@ pub(crate) struct GitProvider;
 
 impl GitProvider {
     pub(crate) fn resolve_branch(repository: &str, branch: &str) -> io::Result<String> {
-        let output = Self::execute(
-            None,
-            &["ls-remote", "--exit-code", repository, branch],
-        )?;
+        let output = Self::execute(None, &["ls-remote", "--exit-code", repository, branch])?;
         let text = String::from_utf8(output.stdout).map_err(io::Error::other)?;
         let mut lines = text.lines();
         let (revision, reference) = lines
@@ -40,7 +37,10 @@ impl GitProvider {
         if destination.exists() {
             return Err(io::Error::new(
                 io::ErrorKind::AlreadyExists,
-                format!("Refusing to replace existing source directory {}", destination.display()),
+                format!(
+                    "Refusing to replace existing source directory {}",
+                    destination.display()
+                ),
             ));
         }
         let parent = destination
@@ -62,8 +62,14 @@ impl GitProvider {
             Self::execute(
                 Some(&stage),
                 &[
-                    "clone", "--quiet", "--filter=blob:none", "--sparse", "--no-checkout",
-                    "--", source.repository, "checkout",
+                    "clone",
+                    "--quiet",
+                    "--filter=blob:none",
+                    "--sparse",
+                    "--no-checkout",
+                    "--",
+                    source.repository,
+                    "checkout",
                 ],
             )?;
             let mut sparse = vec!["sparse-checkout", "set", "--no-cone", "--"];
@@ -75,7 +81,10 @@ impl GitProvider {
             )?;
             Self::verify_revision(&checkout, source.revision)?;
             if parent.join(name).exists() {
-                return Err(io::Error::new(io::ErrorKind::AlreadyExists, "Git destination appeared during checkout"));
+                return Err(io::Error::new(
+                    io::ErrorKind::AlreadyExists,
+                    "Git destination appeared during checkout",
+                ));
             }
             fs::rename(checkout, parent.join(name))
         })();
@@ -92,7 +101,11 @@ impl GitProvider {
         let output = Self::execute(Some(directory), &["rev-parse", "--verify", "HEAD"])?;
         let actual = String::from_utf8(output.stdout).map_err(io::Error::other)?;
         if !actual.trim().eq_ignore_ascii_case(revision) {
-            return Err(invalid(format!("Git revision mismatch in {}: expected {revision}, found {}", directory.display(), actual.trim())));
+            return Err(invalid(format!(
+                "Git revision mismatch in {}: expected {revision}, found {}",
+                directory.display(),
+                actual.trim()
+            )));
         }
         Ok(())
     }
@@ -111,7 +124,10 @@ impl GitProvider {
             command.current_dir(directory);
         }
         let output = command.args(args).output().map_err(|error| {
-            io::Error::new(error.kind(), format!("Could not execute git {}: {error}", args.join(" ")))
+            io::Error::new(
+                error.kind(),
+                format!("Could not execute git {}: {error}", args.join(" ")),
+            )
         })?;
         if !output.status.success() {
             return Err(io::Error::other(format!(
@@ -160,16 +176,39 @@ mod tests {
             fs::write(origin.join("keep.txt"), b"original\n")?;
             fs::write(origin.join("omit.txt"), b"other\n")?;
             GitProvider::execute(Some(&origin), &["add", "."])?;
-            GitProvider::execute(Some(&origin), &["-c", "user.name=Zipeek Test", "-c", "user.email=test@example.invalid", "commit", "--quiet", "-m", "fixture"])?;
+            GitProvider::execute(
+                Some(&origin),
+                &[
+                    "-c",
+                    "user.name=Zipeek Test",
+                    "-c",
+                    "user.email=test@example.invalid",
+                    "commit",
+                    "--quiet",
+                    "-m",
+                    "fixture",
+                ],
+            )?;
             let output = GitProvider::execute(Some(&origin), &["rev-parse", "HEAD"])?;
             let revision = String::from_utf8(output.stdout).map_err(io::Error::other)?;
-            let repository = origin.to_str().ok_or_else(|| invalid("Fixture path is not UTF-8"))?;
-            let source = PinnedGitSource { repository, revision: revision.trim(), sparse_paths: &["/keep.txt"] };
+            let repository = origin
+                .to_str()
+                .ok_or_else(|| invalid("Fixture path is not UTF-8"))?;
+            let source = PinnedGitSource {
+                repository,
+                revision: revision.trim(),
+                sparse_paths: &["/keep.txt"],
+            };
             let checkout = root.join("checkout");
             GitProvider::checkout(&source, &checkout)?;
             assert_eq!(fs::read(checkout.join("keep.txt"))?, b"original\n");
             assert!(!checkout.join("omit.txt").exists());
-            assert_eq!(GitProvider::checkout(&source, &checkout).unwrap_err().kind(), io::ErrorKind::AlreadyExists);
+            assert_eq!(
+                GitProvider::checkout(&source, &checkout)
+                    .unwrap_err()
+                    .kind(),
+                io::ErrorKind::AlreadyExists
+            );
             assert_eq!(fs::read(checkout.join("keep.txt"))?, b"original\n");
             Ok(())
         })();

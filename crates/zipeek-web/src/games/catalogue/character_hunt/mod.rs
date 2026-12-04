@@ -11,5 +11,4 @@ mod summary;
 mod tile;
 mod vocabulary;
 
-pub use page::CharacterHuntPage;
 pub use resumable::ResumableCharacterHunt;

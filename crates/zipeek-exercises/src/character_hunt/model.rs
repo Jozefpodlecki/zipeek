@@ -60,11 +60,7 @@ impl Candidate {
             && characters
                 .iter()
                 .all(|character| ('\u{3400}'..='\u{9fff}').contains(character))
-            && characters
-                .iter()
-                .collect::<BTreeSet<_>>()
-                .len()
-                == characters.len()
+            && characters.iter().collect::<BTreeSet<_>>().len() == characters.len()
     }
 }
 

@@ -5,8 +5,8 @@ use yew_icons::{Icon, IconData};
 use crate::speech::ListenButton;
 use crate::word_sets::{WordSetsCommand, use_word_sets};
 
+use super::state::{RecognitionEngine, RecognitionFailure};
 use super::{DictionaryMatch, RecognitionHit};
-use super::state::{RecognitionFailure, RecognitionEngine};
 
 #[derive(Properties, PartialEq)]
 pub struct RecognitionResultsProps {
@@ -15,7 +15,6 @@ pub struct RecognitionResultsProps {
     pub busy: bool,
     pub error: Option<RecognitionFailure>,
     pub last_engine: Option<RecognitionEngine>,
-
 }
 
 #[derive(Clone, PartialEq)]
@@ -35,10 +34,7 @@ struct CandidateProps {
 fn candidate_row(props: &CandidateProps) -> Html {
     let hit = &props.hit;
     let dictionary = hit.dictionary.as_ref();
-    let search = format!(
-        "#/browse?query={}",
-        encode_uri_component(&hit.candidate)
-    );
+    let search = format!("#/browse?query={}", encode_uri_component(&hit.candidate));
     let save = props.save_action.as_ref();
     html! {
         <article class="flex min-w-0 items-center gap-3 border-b border-line px-2 py-2 last:border-b-0" data-recognition-candidate="">

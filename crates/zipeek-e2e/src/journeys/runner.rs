@@ -1,8 +1,8 @@
-use std::fs::write;
 use super::standard;
 use super::{FullRunConfig, FullRunKind, FullRunPlan, capture_journey_step};
 use crate::page_objects::WebDriverActions;
 use crate::{HarnessResult, ScenarioContext, page_objects};
+use std::fs::write;
 
 pub async fn run_journey(ctx: ScenarioContext, config: FullRunConfig) -> HarnessResult<()> {
     let variant = config.kind.as_str();

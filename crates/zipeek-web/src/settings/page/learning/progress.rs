@@ -1,6 +1,8 @@
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
-use zipeek_ui::config::{ConfigLayout, ConfigOptionGroup, ConfigSection, CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS};
+use zipeek_ui::config::{
+    CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, ConfigLayout, ConfigOptionGroup, ConfigSection,
+};
 
 use crate::settings::preferences::HanziAnimationSpeed;
 
@@ -14,12 +16,15 @@ pub fn progression_settings() -> Html {
         let preferences = cap_preferences.clone();
         let tolerance = tolerance.clone();
         let error = error.clone();
-        Callback::from(move |value: u8| {
-            match preferences.set_matching_mistake_tolerance(value) {
-                Ok(()) => { tolerance.set(value); error.set(None); }
+        Callback::from(
+            move |value: u8| match preferences.set_matching_mistake_tolerance(value) {
+                Ok(()) => {
+                    tolerance.set(value);
+                    error.set(None);
+                }
                 Err(message) => error.set(Some(message)),
-            }
-        })
+            },
+        )
     };
     let set_speed = {
         let preferences = cap_preferences.clone();
@@ -27,7 +32,10 @@ pub fn progression_settings() -> Html {
         let error = error.clone();
         Callback::from(move |value: HanziAnimationSpeed| {
             match preferences.set_hanzi_animation_speed(value) {
-                Ok(()) => { speed.set(value); error.set(None); }
+                Ok(()) => {
+                    speed.set(value);
+                    error.set(None);
+                }
                 Err(message) => error.set(Some(message)),
             }
         })

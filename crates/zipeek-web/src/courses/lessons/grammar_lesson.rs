@@ -2,15 +2,15 @@ use crate::platform::browser::use_browser_window;
 use crate::platform::storage::use_local_storage;
 use zipeek_pedagogy::grammar::pinyin::example_pinyin;
 
-use super::progress::CourseProgressStore;
 use super::curriculum::{authored_grammar_region, authored_grammar_region_from_slug};
-use super::curriculum_registry::{registry_course, registry_entry};
+use super::curriculum_registry::registry_entry;
 use super::grammar_ai_example::GrammarAiExample;
 use super::grammar_lesson_scaffold::GrammarLessonScaffold;
 use super::guided_bank::GuidedCourse;
 use super::guided_bank_view::GuidedGrammarBank;
-use crate::speech::ListenButton;
+use super::progress::CourseProgressStore;
 use crate::app::Route;
+use crate::speech::ListenButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
@@ -22,9 +22,7 @@ pub struct GrammarLessonProps {
 
 #[function_component(GrammarLesson)]
 fn grammar_lesson(props: &GrammarLessonProps) -> Html {
-    let course_progress_store = CourseProgressStore::new(
-        use_local_storage(),
-    );
+    let course_progress_store = CourseProgressStore::new(use_local_storage());
     let cap_window = use_browser_window();
     let course_order = props.course.region();
     let (course, checks) = authored_grammar_region(course_order).expect("authored grammar course");
@@ -217,4 +215,3 @@ fn authored_course_from_slug(slug: &str) -> Option<GuidedCourse> {
         _ => None,
     }
 }
-

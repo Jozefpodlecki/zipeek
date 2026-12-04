@@ -4,9 +4,9 @@
 #![allow(unused_imports)]
 
 use std::error::Error as StdError;
-use std::io::Result as IoResult;
 use std::io::Error as IoError;
 use std::io::ErrorKind;
+use std::io::Result as IoResult;
 use std::{
     net::{IpAddr, Ipv4Addr, SocketAddr},
     path::{Path, PathBuf},
@@ -190,10 +190,10 @@ impl Drop for StaticServer {
 
 #[cfg(test)]
 mod tests {
-    use std::fs::{create_dir_all, remove_dir_all, write};
-    use std::env::temp_dir;
-    use std::process::id;
     use super::*;
+    use std::env::temp_dir;
+    use std::fs::{create_dir_all, remove_dir_all, write};
+    use std::process::id;
     use tokio::{
         io::{AsyncReadExt, AsyncWriteExt},
         net::TcpStream,
@@ -232,17 +232,13 @@ mod tests {
 
     #[test]
     fn requires_an_existing_built_index() {
-        let root = temp_dir().join(format!(
-            "zipeek-static-server-missing-{}",
-            id()
-        ));
+        let root = temp_dir().join(format!("zipeek-static-server-missing-{}", id()));
         assert!(validate_root(&root).is_err());
     }
 
     #[tokio::test]
     async fn serves_index_and_static_assets_without_spa_fallback() {
-        let root =
-            temp_dir().join(format!("zipeek-static-server-test-{}", id()));
+        let root = temp_dir().join(format!("zipeek-static-server-test-{}", id()));
         create_dir_all(&root).unwrap();
         write(root.join("index.html"), "zipeek-test-index").unwrap();
         write(root.join("sample.wasm"), b"wasm-test").unwrap();
@@ -303,9 +299,6 @@ mod tests {
         }
         pages.abort();
         let _ = pages.await;
-        remove_dir_all(
-            temp_dir().join(format!("zipeek-static-server-test-{}", id())),
-        )
-        .unwrap();
+        remove_dir_all(temp_dir().join(format!("zipeek-static-server-test-{}", id()))).unwrap();
     }
 }

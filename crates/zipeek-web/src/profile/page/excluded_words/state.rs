@@ -131,4 +131,3 @@ impl Reducible for ExcludedWordsState {
         Rc::new(next)
     }
 }
-

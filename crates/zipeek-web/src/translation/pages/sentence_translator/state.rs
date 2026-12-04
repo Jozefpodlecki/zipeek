@@ -1,6 +1,6 @@
 use zipeek_ai_protocol::sentence_analysis::SentenceAnalysis;
 
-use crate::platform::database::queries::VerifiedVocabulary;
+use crate::dictionary::VerifiedVocabulary;
 use std::rc::Rc;
 use yew::prelude::*;
 
@@ -143,4 +143,3 @@ impl Reducible for TranslatorState {
         Rc::new(state)
     }
 }
-

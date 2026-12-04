@@ -1,7 +1,8 @@
+use crate::app::use_query_params;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::use_native_image;
+use crate::practice::use_practice_repository;
 use crate::settings::use_preferences_service;
-use crate::app::use_query_params;
 mod answer_choices;
 mod generation;
 mod image_review;
@@ -15,15 +16,15 @@ use yew::prelude::*;
 use yew_router::prelude::Link;
 use zipeek_exercises::image_questions::ImageQuestionMode;
 
-use crate::platform::database::hooks::use_word_query_service;
 use crate::app::Route;
-use crate::platform::image_generation;
+use crate::dictionary::use_word_query_service;
 use source::ImageSource;
 use state::{Action, ImageVocabularyState};
 
 #[function_component(ImageVocabularyPage)]
 pub fn image_vocabulary_page() -> Html {
     let word_queries = use_word_query_service();
+    let practice = use_practice_repository();
     let cap_ai = use_ai_runtime();
     let cap_native_image = use_native_image();
     let cap_preferences = use_preferences_service();
@@ -38,6 +39,7 @@ pub fn image_vocabulary_page() -> Html {
 
     {
         let word_queries = word_queries.clone();
+        let practice = practice.clone();
         let image_server = image_server.clone();
         let image = image.clone();
         let ai_service = ai_service.clone();
@@ -60,7 +62,7 @@ pub fn image_vocabulary_page() -> Html {
                 let generation_session = session.clone();
                 spawn_local(async move {
                     let result = async {
-                        let words = source.load(&word_queries).await?;
+                        let words = source.load(&word_queries, &practice).await?;
                         if !pending.get() || *generation_active.borrow() != ticket {
                             return Err("Generation superseded".to_owned());
                         }

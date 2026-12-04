@@ -26,12 +26,20 @@ impl ImageFixture {
         Some(self.respond(stream, method, path, body))
     }
 
-    fn respond(&mut self, stream: &mut TcpStream, method: &str, path: &str, body: &Value) -> IoResult<()> {
+    fn respond(
+        &mut self,
+        stream: &mut TcpStream,
+        method: &str,
+        path: &str,
+        body: &Value,
+    ) -> IoResult<()> {
         match (method, path) {
             ("OPTIONS", _) => respond(stream, 204, json!({})),
             ("GET", "/health") => respond(stream, 200, json!({"status":"ok", "backend":"sdxl"})),
             ("POST", "/v1/images") => {
-                if !serde_json::from_value::<GenerateRequest>(body.clone()).is_ok_and(|request| request.validate()) {
+                if !serde_json::from_value::<GenerateRequest>(body.clone())
+                    .is_ok_and(|request| request.validate())
+                {
                     return respond(stream, 400, json!({"code":"invalid_request"}));
                 }
                 let id = format!("00000000-0000-4000-8000-{:012x}", self.jobs.len() + 1);
@@ -43,7 +51,11 @@ impl ImageFixture {
                 if !self.jobs.contains(id) {
                     return respond(stream, 404, json!({"code":"job_not_found"}));
                 }
-                respond(stream, 200, json!({"id":id,"status":"completed","image_url":format!("/v1/images/{id}")}))
+                respond(
+                    stream,
+                    200,
+                    json!({"id":id,"status":"completed","image_url":format!("/v1/images/{id}")}),
+                )
             }
             ("GET", path) if path.starts_with("/v1/images/") => {
                 if !self.jobs.contains(&path["/v1/images/".len()..]) {

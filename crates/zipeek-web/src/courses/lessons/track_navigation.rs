@@ -24,7 +24,11 @@ pub fn course_track_navigation(props: &CourseTrackNavigationProps) -> Html {
             "Vocabulary",
         ),
         (CourseTrack::Grammar, Route::GrammarCourse, "Grammar"),
-        (CourseTrack::Characters, Route::CharactersCourse, "Characters & Radicals"),
+        (
+            CourseTrack::Characters,
+            Route::CharactersCourse,
+            "Characters & Radicals",
+        ),
         (CourseTrack::Pinyin, Route::PinyinCourse, "Pinyin"),
     ];
     html! {

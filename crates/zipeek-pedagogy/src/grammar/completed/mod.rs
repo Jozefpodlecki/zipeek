@@ -1,7 +1,10 @@
 use super::curriculum::GrammarCourse;
 
 pub fn completed_course(region: usize) -> Option<&'static GrammarCourse> {
-    (21..=100).contains(&region).then(|| super::course(region)).flatten()
+    (21..=100)
+        .contains(&region)
+        .then(|| super::course(region))
+        .flatten()
 }
 
 #[cfg(test)]
@@ -18,10 +21,7 @@ mod tests {
         for region in 21..=100 {
             let course = completed_course(region).unwrap();
             assert_eq!(course.id, format!("grammar-{region}"));
-            assert_eq!(
-                course.title,
-                planned_title(region).unwrap()
-            );
+            assert_eq!(course.title, planned_title(region).unwrap());
             assert!((5..=6).contains(&course.points.len()));
             for point in course.points {
                 total += 1;

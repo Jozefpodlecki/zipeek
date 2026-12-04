@@ -35,4 +35,3 @@ pub fn fresh_offset(current: u64, pool_size: u64, sample: u64) -> u64 {
         offset
     }
 }
-

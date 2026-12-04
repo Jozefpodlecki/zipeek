@@ -102,4 +102,3 @@ pub fn render_registered(context: &ExerciseRenderContext<'_>) -> Html {
         },
     }
 }
-

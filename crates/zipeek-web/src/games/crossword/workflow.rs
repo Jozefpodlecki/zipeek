@@ -66,4 +66,3 @@ impl Reducible for CrosswordWorkflow {
         Rc::new(next)
     }
 }
-
