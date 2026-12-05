@@ -7,13 +7,13 @@ use std::{
 use windows_sys::Win32::Foundation::{CRYPT_E_NOT_FOUND, ERROR_NO_MORE_FILES};
 use windows_sys::Win32::Security::Cryptography::{
     CERT_STORE_ADD_NEW, CERT_STORE_PROV_SYSTEM_REGISTRY_W, CERT_SYSTEM_STORE_CURRENT_USER,
-    HCERTSTORE, X509_ASN_ENCODING,
     CertAddEncodedCertificateToStore, CertCloseStore, CertDeleteCertificateFromStore,
-    CertEnumCertificatesInStore, CertFreeCertificateContext, CertOpenStore,
+    CertEnumCertificatesInStore, CertFreeCertificateContext, CertOpenStore, HCERTSTORE,
+    X509_ASN_ENCODING,
 };
 
-use crate::error::Result;
 use super::TrustChange;
+use crate::error::Result;
 
 struct RootStore(HCERTSTORE);
 
@@ -49,7 +49,8 @@ pub fn change(der: &[u8], change: TrustChange) -> Result<()> {
         let context = unsafe { CertEnumCertificatesInStore(store.0, previous) };
         if context.is_null() {
             let error = io::Error::last_os_error();
-            if !matches!(error.raw_os_error(), Some(code) if code == CRYPT_E_NOT_FOUND || code == ERROR_NO_MORE_FILES as i32) {
+            if !matches!(error.raw_os_error(), Some(code) if code == CRYPT_E_NOT_FOUND || code == ERROR_NO_MORE_FILES as i32)
+            {
                 return Err(error.into());
             }
             break;

@@ -1,11 +1,11 @@
 pub mod audio;
 pub mod decomposition_source;
 pub mod decompositions;
+mod git_objects;
+mod git_provider;
 pub mod inputs;
 pub mod policy;
 pub mod strokes;
-mod git_objects;
-mod git_provider;
 
 pub fn sha256_hex(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};

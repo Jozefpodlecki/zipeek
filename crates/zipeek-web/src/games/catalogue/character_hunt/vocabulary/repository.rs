@@ -3,7 +3,7 @@ use zipeek_core::Word;
 use zipeek_exercises::character_hunt::Candidate;
 
 use super::super::config::VocabularySource;
-use crate::dictionary::{WordQueryService, WordLookupError};
+use crate::dictionary::{WordLookupError, WordQueryService};
 use crate::platform::database::queries::DbError;
 use crate::practice::decode_vocabulary_filter;
 
@@ -23,17 +23,13 @@ pub async fn load_candidates(
     source: &VocabularySource,
 ) -> Result<Vec<Candidate>, VocabularyError> {
     let words = match source {
-        VocabularySource::WordSet(ids) => words
-            .by_ids(ids.iter().copied())
-            .await?,
-        VocabularySource::Hsk { standard, level } => words
-            .game_words_for_hsk(*standard, *level)
-            .await?,
+        VocabularySource::WordSet(ids) => words.by_ids(ids.iter().copied()).await?,
+        VocabularySource::Hsk { standard, level } => {
+            words.game_words_for_hsk(*standard, *level).await?
+        }
         VocabularySource::Filters(encoded) => {
             let filters = decode_vocabulary_filter(encoded).map_err(VocabularyError::Filter)?;
-            practice
-                .character_hunt_words_for_filters(&filters)
-                .await?
+            practice.character_hunt_words_for_filters(&filters).await?
         }
     };
     Ok(words.into_iter().filter_map(candidate).collect())

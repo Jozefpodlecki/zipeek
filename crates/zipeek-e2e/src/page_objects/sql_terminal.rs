@@ -34,11 +34,23 @@ pub async fn assert_pagination(driver: &WebDriver) -> HarnessResult<()> {
     driver.click("[data-debug-table='categories']").await?;
     let preview = driver.query_single("[data-debug-table-preview]").await?;
     e2e_ensure_eq!(preview.find_all_css("tbody tr").await?.len(), 10);
-    e2e_ensure!(!driver.query_single("[data-debug-sql-editor]").await?.is_displayed().await?);
+    e2e_ensure!(
+        !driver
+            .query_single("[data-debug-sql-editor]")
+            .await?
+            .is_displayed()
+            .await?
+    );
     driver.click("[role=tab][aria-label=Structure]").await?;
     driver.query_single("[data-debug-table-structure]").await?;
     driver.query_single("[data-debug-table-ddl]").await?;
-    e2e_ensure!(!driver.query_single("[data-debug-sql-editor]").await?.is_displayed().await?);
+    e2e_ensure!(
+        !driver
+            .query_single("[data-debug-sql-editor]")
+            .await?
+            .is_displayed()
+            .await?
+    );
     driver.click("[role=tab][aria-label=Data]").await?;
     driver.query_single("[data-debug-table-list]").await?;
     driver.click("[aria-label='Collapse tables']").await?;
@@ -46,7 +58,9 @@ pub async fn assert_pagination(driver: &WebDriver) -> HarnessResult<()> {
     submit(driver, "SELECT * FROM range(23)").await?;
     let result = driver.query_single(RESULTS).await?;
     e2e_ensure_eq!(result.find_all_css("tbody tr").await?.len(), 10);
-    driver.click("[data-debug-sql-results] [aria-label='Last page']").await?;
+    driver
+        .click("[data-debug-sql-results] [aria-label='Last page']")
+        .await?;
     let result = driver.query_single(RESULTS).await?;
     e2e_ensure_eq!(result.find_all_css("tbody tr").await?.len(), 3);
     driver.click("[role=tab][aria-label=Data]").await?;

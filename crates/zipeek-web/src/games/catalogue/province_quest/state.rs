@@ -5,7 +5,8 @@ use std::rc::Rc;
 
 use yew::Reducible;
 use zipeek_exercises::province_quest::{
-    Action as SessionAction, Difficulty, GameConfig, GeoDataset, LearningSupport, MistakeAllowance, RoundLimit, Session,
+    Action as SessionAction, Difficulty, GameConfig, GeoDataset, LearningSupport, MistakeAllowance,
+    RoundLimit, Session,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -95,13 +96,19 @@ impl Reducible for ProvinceQuestState {
             {
                 state.config.support = value;
             }
-            ProvinceQuestAction::SetRounds(value) if matches!(&state.phase, GamePhase::Setup | GamePhase::Failed(_)) => {
+            ProvinceQuestAction::SetRounds(value)
+                if matches!(&state.phase, GamePhase::Setup | GamePhase::Failed(_)) =>
+            {
                 state.config.rounds = value;
             }
-            ProvinceQuestAction::SetMistakes(value) if matches!(&state.phase, GamePhase::Setup | GamePhase::Failed(_)) => {
+            ProvinceQuestAction::SetMistakes(value)
+                if matches!(&state.phase, GamePhase::Setup | GamePhase::Failed(_)) =>
+            {
                 state.config.mistakes = value;
             }
-            ProvinceQuestAction::Start if matches!(&state.phase, GamePhase::Setup | GamePhase::Failed(_)) => {
+            ProvinceQuestAction::Start
+                if matches!(&state.phase, GamePhase::Setup | GamePhase::Failed(_)) =>
+            {
                 state.continuation_error = None;
                 state.next_request = state.next_request.wrapping_add(1);
                 state.active_province = None;
@@ -141,7 +148,9 @@ impl Reducible for ProvinceQuestState {
             ProvinceQuestAction::Continue => {
                 if let GamePhase::Playing { dataset, session } = &mut state.phase {
                     if let Err(error) = session.advance(dataset) {
-                        state.continuation_error = Some(GameError::Deck(format!("Unable to replenish map questions: {error:?}")));
+                        state.continuation_error = Some(GameError::Deck(format!(
+                            "Unable to replenish map questions: {error:?}"
+                        )));
                     }
                     state.active_province = None;
                 }

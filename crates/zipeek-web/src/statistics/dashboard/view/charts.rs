@@ -9,7 +9,13 @@ pub struct ActivityChartProps {
 
 #[function_component(ActivityChart)]
 pub fn activity_chart(props: &ActivityChartProps) -> Html {
-    let initial = if props.timeline.daily.points.len() > 90 { ActivityGrouping::Monthly } else if props.timeline.daily.points.len() > 30 { ActivityGrouping::Weekly } else { ActivityGrouping::Daily };
+    let initial = if props.timeline.daily.points.len() > 90 {
+        ActivityGrouping::Monthly
+    } else if props.timeline.daily.points.len() > 30 {
+        ActivityGrouping::Weekly
+    } else {
+        ActivityGrouping::Daily
+    };
     let grouping = use_state(move || initial);
     let series = props.timeline.series(*grouping);
     html! { <section class={CARD} data-stats-activity-chart="">

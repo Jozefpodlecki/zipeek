@@ -20,7 +20,8 @@ pub fn learning_dashboard() -> Html {
     let review_hint = match &analysis.state {
         AnalysisState::Ready(result) => {
             let count = result.review_items().count();
-            (count > 0).then(|| format!("{count} recognized items have unresolved recall mistakes."))
+            (count > 0)
+                .then(|| format!("{count} recognized items have unresolved recall mistakes."))
         }
         _ => None,
     };
@@ -28,7 +29,10 @@ pub fn learning_dashboard() -> Html {
     let open_review = {
         let navigator = navigator.clone();
         Callback::from(move |_: MouseEvent| {
-            if let Err(error) = navigator.push_with_query(&Route::PracticeSetup, &HashMap::from([("source", "recall-review")])) {
+            if let Err(error) = navigator.push_with_query(
+                &Route::PracticeSetup,
+                &HashMap::from([("source", "recall-review")]),
+            ) {
                 log::warn!("Could not open recall review: {error}");
             }
         })
@@ -73,7 +77,9 @@ pub fn learning_dashboard() -> Html {
                 </div>
             </section>
         },
-        HomeLearningState::Available(summary) => learning_summary(&summary, review_hint.as_deref(), review_count, open_review),
+        HomeLearningState::Available(summary) => {
+            learning_summary(&summary, review_hint.as_deref(), review_count, open_review)
+        }
         HomeLearningState::PreferenceFailed(error) => failure(&error, retry),
         HomeLearningState::Failed(error) => failure(&error.to_string(), retry),
     };
@@ -92,7 +98,12 @@ fn failure(message: &str, retry: Callback<MouseEvent>) -> Html {
     }
 }
 
-fn learning_summary(summary: &LearningSummary, review_hint: Option<&str>, review_count: usize, open_review: Callback<MouseEvent>) -> Html {
+fn learning_summary(
+    summary: &LearningSummary,
+    review_hint: Option<&str>,
+    review_count: usize,
+    open_review: Callback<MouseEvent>,
+) -> Html {
     let today = summary.today.as_ref();
     let today_sessions = today.map_or(0, |row| row.sessions);
     let today_attempts = today.map_or(0, |row| row.attempts);

@@ -1,4 +1,6 @@
-use super::{AnswerMode, DeckError, Difficulty, GeoDataset, LearningSupport, build_deck, deck::Question};
+use super::{
+    AnswerMode, DeckError, Difficulty, GeoDataset, LearningSupport, build_deck, deck::Question,
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum RoundLimit {
@@ -54,8 +56,17 @@ pub struct GameConfig {
 
 impl GameConfig {
     pub fn prepare(self, dataset: &GeoDataset, seed: u64) -> Result<Session, DeckError> {
-        let questions = build_deck(dataset, self.difficulty, seed, self.rounds.count().unwrap_or(10))?;
-        if self.rounds.count().is_some_and(|count| questions.len() != count) {
+        let questions = build_deck(
+            dataset,
+            self.difficulty,
+            seed,
+            self.rounds.count().unwrap_or(10),
+        )?;
+        if self
+            .rounds
+            .count()
+            .is_some_and(|count| questions.len() != count)
+        {
             return Err(DeckError::InsufficientQuestions);
         }
         Ok(Session::new(self, seed, questions))
@@ -104,7 +115,16 @@ impl Session {
         } else {
             Phase::Answering
         };
-        Self { config, questions, round: 0, mistakes: 0, assisted_answers: 0, hint_revealed: false, phase, seed }
+        Self {
+            config,
+            questions,
+            round: 0,
+            mistakes: 0,
+            assisted_answers: 0,
+            hint_revealed: false,
+            phase,
+            seed,
+        }
     }
 
     pub fn current(&self) -> Option<&Question> {
@@ -117,16 +137,27 @@ impl Session {
 
     pub fn apply(&mut self, action: Action) {
         match action {
-            Action::RevealHint if matches!(self.phase, Phase::Answering) => self.hint_revealed = true,
-            Action::SelectMap(id) if matches!(self.phase, Phase::Answering) => self.submit(id, AnswerMode::SelectMap),
-            Action::SelectHanzi(id) if matches!(self.phase, Phase::Answering) => self.submit(id, AnswerMode::SelectHanzi),
+            Action::RevealHint if matches!(self.phase, Phase::Answering) => {
+                self.hint_revealed = true
+            }
+            Action::SelectMap(id) if matches!(self.phase, Phase::Answering) => {
+                self.submit(id, AnswerMode::SelectMap)
+            }
+            Action::SelectHanzi(id) if matches!(self.phase, Phase::Answering) => {
+                self.submit(id, AnswerMode::SelectHanzi)
+            }
             Action::Finish if !matches!(self.phase, Phase::Complete(_)) => {
                 if matches!(self.phase, Phase::Reviewing { .. }) {
                     self.round += 1;
                 }
                 self.phase = Phase::Complete(if self.config.mistakes.exceeded(self.mistakes) {
                     Termination::MistakeLimit
-                } else if self.config.rounds.count().is_some_and(|limit| self.round >= limit) {
+                } else if self
+                    .config
+                    .rounds
+                    .count()
+                    .is_some_and(|limit| self.round >= limit)
+                {
                     Termination::RoundLimit
                 } else {
                     Termination::Manual
@@ -151,7 +182,8 @@ impl Session {
                     if let (Some(last), Some(first)) = (self.questions.last(), questions.first())
                         && first.region_id == last.region_id
                         && let Some(index) = questions.iter().position(|question| {
-                            question.region_id != last.region_id && question.answer_mode == first.answer_mode
+                            question.region_id != last.region_id
+                                && question.answer_mode == first.answer_mode
                         })
                     {
                         questions.swap(0, index);
@@ -182,13 +214,26 @@ impl Session {
     }
 
     fn submit(&mut self, id: String, mode: AnswerMode) {
-        let Some(question) = self.current() else { return; };
-        if question.answer_mode != mode { return; }
-        if mode == AnswerMode::SelectHanzi && !question.options.contains(&id) { return; }
+        let Some(question) = self.current() else {
+            return;
+        };
+        if question.answer_mode != mode {
+            return;
+        }
+        if mode == AnswerMode::SelectHanzi && !question.options.contains(&id) {
+            return;
+        }
         let correct = question.region_id == id;
-        if !correct { self.mistakes += 1; }
-        if self.hint_revealed && correct { self.assisted_answers += 1; }
-        self.phase = Phase::Reviewing { selected_id: id, correct };
+        if !correct {
+            self.mistakes += 1;
+        }
+        if self.hint_revealed && correct {
+            self.assisted_answers += 1;
+        }
+        self.phase = Phase::Reviewing {
+            selected_id: id,
+            correct,
+        };
     }
 }
 
@@ -250,13 +295,20 @@ mod tests {
 
     #[test]
     fn mistake_allowance_ends_after_review_of_first_excess_mistake() {
-        for (allowance, allowed) in [(MistakeAllowance::Zero, 0), (MistakeAllowance::One, 1), (MistakeAllowance::Two, 2)] {
+        for (allowance, allowed) in [
+            (MistakeAllowance::Zero, 0),
+            (MistakeAllowance::One, 1),
+            (MistakeAllowance::Two, 2),
+        ] {
             let mut session = game(AnswerMode::SelectMap);
             session.config.mistakes = allowance;
             session.questions = vec![session.questions[0].clone(); 5];
             for index in 0..=allowed {
                 session.apply(Action::SelectMap("64".into()));
-                assert!(matches!(session.phase, Phase::Reviewing { correct: false, .. }));
+                assert!(matches!(
+                    session.phase,
+                    Phase::Reviewing { correct: false, .. }
+                ));
                 session.finish_review();
                 assert_eq!(session.round, index + 1);
                 if index < allowed {
@@ -282,5 +334,4 @@ mod tests {
         assert_eq!(reviewed.mistakes, 1);
         assert_eq!(reviewed.phase, Phase::Complete(Termination::Manual));
     }
-
 }

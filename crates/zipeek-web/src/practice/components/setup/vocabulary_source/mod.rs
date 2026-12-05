@@ -157,8 +157,14 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
     let vocabulary_source_content = {
         if is_review {
             let message = match props.review_count {
-                Some(count) => format!("{count} vocabulary entries with unresolved recall mistakes. At least {} eligible words are required. Choose Multiple Choice or Matching.", word_sets::MIN_PRACTICE_WORDS),
-                None => "Recall review requires enabled learning history and current analysis results.".to_owned(),
+                Some(count) => format!(
+                    "{count} vocabulary entries with unresolved recall mistakes. At least {} eligible words are required. Choose Multiple Choice or Matching.",
+                    word_sets::MIN_PRACTICE_WORDS
+                ),
+                None => {
+                    "Recall review requires enabled learning history and current analysis results."
+                        .to_owned()
+                }
             };
             html! { <p class="text-sm text-muted">{message}</p> }
         } else if is_personal {

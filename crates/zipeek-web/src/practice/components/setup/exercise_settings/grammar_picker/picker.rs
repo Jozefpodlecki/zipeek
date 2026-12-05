@@ -1,9 +1,9 @@
+use super::super::widgets::{ConfigAutocomplete, ConfigSection};
 use super::badge::GrammarBadge;
 use super::interaction::{focus_search, keyboard_handler, use_picker_interaction};
 use super::pagination::GrammarPagination;
 use super::state::{Navigation, PickerAction, PickerState};
 use super::suggestion::GrammarSuggestion;
-use super::super::widgets::{ConfigAutocomplete, ConfigSection};
 use crate::courses::use_grammar_catalogue;
 use crate::practice::grammar_selection::GrammarSelection;
 use std::rc::Rc;
@@ -78,8 +78,12 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
         .collect::<Vec<_>>();
     matches.sort_by_key(|entry| {
         (
-            !entry.short_label.as_deref().unwrap_or(&entry.label)
-                .to_lowercase().starts_with(&needle)
+            !entry
+                .short_label
+                .as_deref()
+                .unwrap_or(&entry.label)
+                .to_lowercase()
+                .starts_with(&needle)
                 && !entry.label.to_lowercase().starts_with(&needle),
             !entry.label.to_lowercase().contains(&needle),
             entry.id,
@@ -104,8 +108,12 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
         })
     };
     let on_key = keyboard_handler(
-        state.clone(), search_trigger.clone(), props.on_change.clone(),
-        props.selected, navigate.clone(), highlighted,
+        state.clone(),
+        search_trigger.clone(),
+        props.on_change.clone(),
+        props.selected,
+        navigate.clone(),
+        highlighted,
     );
     let previous = navigate.reform(|_: MouseEvent| Navigation::PreviousPage);
     let next = navigate.reform(|_: MouseEvent| Navigation::NextPage);

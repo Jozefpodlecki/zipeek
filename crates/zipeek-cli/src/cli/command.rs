@@ -1,8 +1,13 @@
+use super::{build::BuildCommand, context::Workspace};
+use crate::{archive, database, desktop, error::CliError, evidence, geo, native, resources, web};
+use crate::{
+    geo::GeoCommand,
+    native::NativeDuckdbCommand,
+    resources::{audio::AudioCommand, hanzi::HanziCommand},
+    web::command::WebCommand,
+};
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
-use crate::{archive, database, desktop, evidence, geo, native, resources, web, error::CliError};
-use crate::{geo::GeoCommand, native::NativeDuckdbCommand, resources::{audio::AudioCommand, hanzi::HanziCommand}, web::command::WebCommand};
-use super::{build::BuildCommand, context::Workspace};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -120,18 +125,25 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
             serve,
             release,
             prepare_only,
-        } => desktop::frontend::run(root, desktop::frontend::FrontendMode::from_flags(serve, release, prepare_only))
-            .map_err(|error| CliError::command("desktop-frontend", error)),
+        } => desktop::frontend::run(
+            root,
+            desktop::frontend::FrontendMode::from_flags(serve, release, prepare_only),
+        )
+        .map_err(|error| CliError::command("desktop-frontend", error)),
         Command::DesktopSidecars { release } => desktop::sidecars::stage(root, release)
             .map_err(|error| CliError::command("desktop-sidecars", error.into())),
-        Command::Duckdb { command: NativeDuckdbCommand::Prepare } => native::duckdb::prepare(root).await
+        Command::Duckdb {
+            command: NativeDuckdbCommand::Prepare,
+        } => native::duckdb::prepare(root)
+            .await
             .map_err(|error| CliError::command("duckdb prepare", error)),
         Command::DbCheck { dictionary } => database::check(root, dictionary.as_deref())
             .map_err(|error| CliError::command("db-check", error)),
         Command::DbBrowseCheck => database::browse_check(root)
             .map_err(|error| CliError::command("db-browse-check", error)),
-        Command::DbCompress => database::compress_latest(root)
-            .map_err(|error| CliError::command("db-compress", error)),
+        Command::DbCompress => {
+            database::compress_latest(root).map_err(|error| CliError::command("db-compress", error))
+        }
         Command::DbGenerate { dictionary } => database::generate(root, dictionary.as_deref())
             .map_err(|error| CliError::command("db-generate", error)),
         Command::E2eClean => evidence::clean(root)
@@ -145,15 +157,24 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
             include_videos: _,
             no_videos,
             recorder,
-        } => evidence::pack(root, evidence::PackOptions {
-            scope: if all { evidence::EvidenceScope::All }
-                else if let Some(run) = run.as_deref() { evidence::EvidenceScope::Run(run) }
-                else { evidence::EvidenceScope::Latest },
-            output: output.as_deref(),
-            diagnostics,
-            recorder: recorder.as_deref(),
-            include_videos: !no_videos,
-        }).await.map_err(|error| CliError::command("pack-e2e", error)),
+        } => evidence::pack(
+            root,
+            evidence::PackOptions {
+                scope: if all {
+                    evidence::EvidenceScope::All
+                } else if let Some(run) = run.as_deref() {
+                    evidence::EvidenceScope::Run(run)
+                } else {
+                    evidence::EvidenceScope::Latest
+                },
+                output: output.as_deref(),
+                diagnostics,
+                recorder: recorder.as_deref(),
+                include_videos: !no_videos,
+            },
+        )
+        .await
+        .map_err(|error| CliError::command("pack-e2e", error)),
         Command::DbInstall { require_enrichment } => database::install(root, require_enrichment)
             .map_err(|error| CliError::command("db-install", error)),
         Command::Geo { command } => geo::run(command).await,

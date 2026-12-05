@@ -1,5 +1,5 @@
-use serde::{Deserialize, Serialize};
 use super::{Revision, SentenceAnalysis, SentenceDraft, SentenceId};
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -50,9 +50,16 @@ impl ValidatedSentence {
         {
             return Err(SentenceValidationError::InvalidPinyin);
         }
-        analysis.validate(draft.hanzi(), "zh-en")
+        analysis
+            .validate(draft.hanzi(), "zh-en")
             .map_err(SentenceValidationError::InvalidAnalysis)?;
-        Ok(Self { draft, acceptability, explanation, pinyin, analysis })
+        Ok(Self {
+            draft,
+            acceptability,
+            explanation,
+            pinyin,
+            analysis,
+        })
     }
 
     pub fn draft(&self) -> &SentenceDraft {
@@ -93,8 +100,18 @@ pub struct SentenceMaterial {
 }
 
 impl SentenceMaterial {
-    pub fn new(id: SentenceId, revision: Revision, origin: SentenceOrigin, content: ValidatedSentence) -> Self {
-        Self { id, revision, origin, content }
+    pub fn new(
+        id: SentenceId,
+        revision: Revision,
+        origin: SentenceOrigin,
+        content: ValidatedSentence,
+    ) -> Self {
+        Self {
+            id,
+            revision,
+            origin,
+            content,
+        }
     }
 
     pub fn id(&self) -> &SentenceId {

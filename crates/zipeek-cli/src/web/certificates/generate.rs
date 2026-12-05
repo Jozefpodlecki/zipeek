@@ -26,9 +26,12 @@ pub fn prepare(directory: &CertificateDirectory) -> Result<()> {
     let key_exists = directory.ca_key().try_exists()?;
     match (ca_exists, key_exists) {
         (false, false) => create_ca(directory)?,
-        (true, true) => {},
+        (true, true) => {}
         _ => {
-            return Err("Incomplete local CA. Remove its trust before repairing or replacing the CA files.".into());
+            return Err(
+                "Incomplete local CA. Remove its trust before repairing or replacing the CA files."
+                    .into(),
+            );
         }
     }
     let ca_pem = fs::read_to_string(directory.ca())?;
@@ -48,12 +51,11 @@ pub fn prepare(directory: &CertificateDirectory) -> Result<()> {
     }
     let issuer = Issuer::from_ca_cert_pem(&ca_pem, ca_key)?;
     let key = KeyPair::generate()?;
-    let mut params = CertificateParams::new(vec![
-        "localhost".into(),
-        "127.0.0.1".into(),
-        "::1".into(),
-    ])?;
-    params.distinguished_name.push(DnType::CommonName, "localhost");
+    let mut params =
+        CertificateParams::new(vec!["localhost".into(), "127.0.0.1".into(), "::1".into()])?;
+    params
+        .distinguished_name
+        .push(DnType::CommonName, "localhost");
     params.not_before = now - Duration::minutes(5);
     params.not_after = (now + Duration::days(90)).min(expiry);
     params.is_ca = IsCa::ExplicitNoCa;
@@ -79,10 +81,7 @@ fn create_ca(directory: &CertificateDirectory) -> Result<()> {
         permitted_subtrees: vec![
             GeneralSubtree::DnsName("localhost".into()),
             GeneralSubtree::IpAddress(CidrSubnet::V4([127, 0, 0, 1], [255; 4])),
-            GeneralSubtree::IpAddress(CidrSubnet::V6(
-                Ipv6Addr::LOCALHOST.octets(),
-                [255; 16],
-            )),
+            GeneralSubtree::IpAddress(CidrSubnet::V6(Ipv6Addr::LOCALHOST.octets(), [255; 16])),
         ],
         excluded_subtrees: Vec::new(),
     });

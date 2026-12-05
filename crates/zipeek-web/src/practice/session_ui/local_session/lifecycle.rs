@@ -85,7 +85,11 @@ struct PreparationTask {
 }
 
 impl PreparationTask {
-    async fn prepare(&self, repository: &PracticeRepository, speech: &SpeechService) -> Result<PreparedExercise, PreparationFailure> {
+    async fn prepare(
+        &self,
+        repository: &PracticeRepository,
+        speech: &SpeechService,
+    ) -> Result<PreparedExercise, PreparationFailure> {
         PreparationRequest::from_session(&self.saved)
             .map_err(PreparationFailure::from)?
             .prepare(repository, speech)
@@ -184,7 +188,10 @@ impl TransitionState {
     }
 
     pub const fn allows_interaction(self) -> bool {
-        matches!(self, Self::Ready | Self::WaitingForGeneration | Self::Unavailable)
+        matches!(
+            self,
+            Self::Ready | Self::WaitingForGeneration | Self::Unavailable
+        )
     }
 
     pub const fn is_busy(self) -> bool {
@@ -212,11 +219,18 @@ pub enum LifecycleAction {
 impl ExerciseLifecycle {
     pub fn presentation(&self, desired: Option<&PracticeSession>) -> Option<SessionPresentation> {
         let desired = desired?;
-        self.phase.displayed().filter(|view| view.saved.id == desired.id).cloned()
+        self.phase
+            .displayed()
+            .filter(|view| view.saved.id == desired.id)
+            .cloned()
     }
 
     pub fn state(&self, desired: &PracticeSession) -> TransitionState {
-        if !self.phase.desired().is_some_and(|current| same_preparation(current, desired)) {
+        if !self
+            .phase
+            .desired()
+            .is_some_and(|current| same_preparation(current, desired))
+        {
             return TransitionState::Preparing;
         }
         match self.phase {
@@ -243,7 +257,11 @@ impl ExerciseLifecycle {
     }
 
     fn request(&mut self, saved: Rc<PracticeSession>) {
-        if self.phase.desired().is_some_and(|current| same_preparation(current, &saved)) {
+        if self
+            .phase
+            .desired()
+            .is_some_and(|current| same_preparation(current, &saved))
+        {
             self.phase.refresh(&saved);
             return;
         }
@@ -258,7 +276,10 @@ impl ExerciseLifecycle {
                 Phase::WaitingForGeneration(view)
                     if view.saved.id == saved.id
                         && active_step(&view.saved).map(|step| &step.id)
-                            == active_step(&saved).map(|step| &step.id) => view.ticket,
+                            == active_step(&saved).map(|step| &step.id) =>
+                {
+                    view.ticket
+                }
                 _ => self.sequence,
             };
             self.phase = Phase::WaitingForGeneration(SessionPresentation {
@@ -268,7 +289,10 @@ impl ExerciseLifecycle {
             });
         } else {
             self.phase = Phase::Preparing {
-                task: PreparationTask { ticket: self.sequence, saved },
+                task: PreparationTask {
+                    ticket: self.sequence,
+                    saved,
+                },
                 outgoing,
             };
         }
@@ -355,7 +379,9 @@ impl Reducible for ExerciseLifecycle {
 }
 
 #[hook]
-pub fn use_exercise_lifecycle(desired: Option<Rc<PracticeSession>>) -> UseReducerHandle<ExerciseLifecycle> {
+pub fn use_exercise_lifecycle(
+    desired: Option<Rc<PracticeSession>>,
+) -> UseReducerHandle<ExerciseLifecycle> {
     let repository = use_practice_repository();
     let speech = use_speech_service();
     let lifecycle = use_reducer_eq(ExerciseLifecycle::default);
@@ -369,22 +395,27 @@ pub fn use_exercise_lifecycle(desired: Option<Rc<PracticeSession>>) -> UseReduce
         let lifecycle = lifecycle.clone();
         let task = lifecycle.pending().cloned();
         let ticket = task.as_ref().map(|task| task.ticket);
-        use_effect_with((ticket, repository, speech), move |(_, repository, speech)| {
-            let (abort, registration) = AbortHandle::new_pair();
-            if let Some(task) = task {
-                let repository = repository.clone();
-                let speech = speech.clone();
-                spawn_local(async move {
-                    if let Ok(result) = Abortable::new(task.prepare(&repository, &speech), registration).await {
-                        lifecycle.dispatch(LifecycleAction::Resolved {
-                            ticket: task.ticket,
-                            result,
-                        });
-                    }
-                });
-            }
-            move || abort.abort()
-        });
+        use_effect_with(
+            (ticket, repository, speech),
+            move |(_, repository, speech)| {
+                let (abort, registration) = AbortHandle::new_pair();
+                if let Some(task) = task {
+                    let repository = repository.clone();
+                    let speech = speech.clone();
+                    spawn_local(async move {
+                        if let Ok(result) =
+                            Abortable::new(task.prepare(&repository, &speech), registration).await
+                        {
+                            lifecycle.dispatch(LifecycleAction::Resolved {
+                                ticket: task.ticket,
+                                result,
+                            });
+                        }
+                    });
+                }
+                move || abort.abort()
+            },
+        );
     }
     lifecycle
 }

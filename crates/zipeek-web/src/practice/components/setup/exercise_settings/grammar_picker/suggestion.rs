@@ -26,10 +26,22 @@ pub fn grammar_suggestion(props: &GrammarSuggestionProps) -> Html {
         })
     };
     let class = classes!(
-        "flex", "w-full", "items-center", "gap-3", "text-left", "rounded-lg",
-        "px-3", "py-2", "border", "border-line", "hover:bg-raised",
-        "aria-selected:bg-accent-soft", "focus-visible:outline-accent",
-        props.active.then(|| classes!("bg-raised", "ring-1", "ring-accent"))
+        "flex",
+        "w-full",
+        "items-center",
+        "gap-3",
+        "text-left",
+        "rounded-lg",
+        "px-3",
+        "py-2",
+        "border",
+        "border-line",
+        "hover:bg-raised",
+        "aria-selected:bg-accent-soft",
+        "focus-visible:outline-accent",
+        props
+            .active
+            .then(|| classes!("bg-raised", "ring-1", "ring-accent"))
     );
     let icon = if props.selected {
         IconData::LUCIDE_CHECK

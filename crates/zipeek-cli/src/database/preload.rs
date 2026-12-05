@@ -1,6 +1,6 @@
-use std::path::Path;
-use crate::error::Result;
 use super::manifest::{ValidatedBundle, installed_database_name, validate};
+use crate::error::Result;
+use std::path::Path;
 
 pub fn update_html(html: &str, dictionary_asset: &str) -> Result<String> {
     if !installed_database_name(dictionary_asset) {
@@ -41,7 +41,10 @@ pub fn update_html(html: &str, dictionary_asset: &str) -> Result<String> {
 
 pub fn installed_web_asset(root: &Path) -> Result<String> {
     let bundle = root.join(crate::cli::STATIC_ROOT);
-    let ValidatedBundle { database, compressed, .. } = validate(root, &bundle, false)?;
+    let ValidatedBundle {
+        database,
+        compressed,
+        ..
+    } = validate(root, &bundle, false)?;
     Ok(compressed.unwrap_or(database))
 }
-

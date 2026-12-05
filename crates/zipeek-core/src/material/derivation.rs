@@ -17,7 +17,11 @@ pub struct DerivationKey {
 }
 
 impl DerivationKey {
-    pub fn new(sentence: &SentenceMaterial, operation: SentenceDerivation, schema_version: NonZeroU32) -> Self {
+    pub fn new(
+        sentence: &SentenceMaterial,
+        operation: SentenceDerivation,
+        schema_version: NonZeroU32,
+    ) -> Self {
         Self {
             sentence_id: sentence.id().clone(),
             sentence_revision: sentence.revision(),

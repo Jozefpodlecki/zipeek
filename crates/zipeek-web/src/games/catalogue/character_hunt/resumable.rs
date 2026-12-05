@@ -1,4 +1,3 @@
-
 use std::collections::HashMap;
 
 use crate::practice::ExerciseSurface;
@@ -8,7 +7,7 @@ use yew::prelude::*;
 use super::{
     config::HuntConfig,
     session::HuntSession,
-    vocabulary::{use_hunt_vocabulary, VocabularyLoadState},
+    vocabulary::{VocabularyLoadState, use_hunt_vocabulary},
 };
 
 #[derive(Properties, PartialEq)]

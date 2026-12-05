@@ -50,7 +50,10 @@ pub async fn setup_progress_mode_and_responsive_layout(ctx: ScenarioContext) -> 
     current(driver, "exercises").await?;
     choose_stage(driver, "choose").await?;
     zipeek_e2e::e2e_ensure_eq!(
-        driver.find_all_css("[data-practice-exercise]:not([data-practice-exercise='test-exercise'])").await?.len(),
+        driver
+            .find_all_css("[data-practice-exercise]:not([data-practice-exercise='test-exercise'])")
+            .await?
+            .len(),
         10
     );
     driver
@@ -59,7 +62,9 @@ pub async fn setup_progress_mode_and_responsive_layout(ctx: ScenarioContext) -> 
     driver
         .query_single("[data-practice-exercise='listening-choice']")
         .await?;
-    driver.query_single("[data-practice-exercise='speaking']").await?;
+    driver
+        .query_single("[data-practice-exercise='speaking']")
+        .await?;
     zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-practice-exercise='sentence-translation'], [data-practice-exercise='spot-mistake']").await?.is_empty(),
         "Quick Practice must not expose AI or advanced grammar exercises");
     zipeek_e2e::e2e_ensure!(driver.execute(
@@ -549,14 +554,22 @@ pub async fn listening_choice_session_and_restore(ctx: ScenarioContext) -> Harne
         {
             driver.refresh().await?;
             driver.query_single("[data-listening-session]").await?;
-            driver.query_single("[data-listening-play][data-playing='false']").await?.click().await?;
+            driver
+                .query_single("[data-listening-play][data-playing='false']")
+                .await?
+                .click()
+                .await?;
             zipeek_e2e::e2e_ensure!(
                 zipeek_e2e::page_objects::audio_probes::has_mandarin_speak(
                     &zipeek_e2e::page_objects::audio_probes::speech_events(driver).await?
                 ),
                 "Listening playback must invoke the Mandarin speech service"
             );
-            driver.query_single("[data-listening-play][data-playing='false']").await?.click().await?;
+            driver
+                .query_single("[data-listening-play][data-playing='false']")
+                .await?
+                .click()
+                .await?;
             let plays = zipeek_e2e::page_objects::audio_probes::mandarin_speaks(
                 &zipeek_e2e::page_objects::audio_probes::speech_events(driver).await?,
             )
@@ -951,7 +964,9 @@ async fn start_single_authored_exercise(
             .await?
             .click()
             .await?;
-        let search = driver.query_single("[data-transformation-pattern-search]").await?;
+        let search = driver
+            .query_single("[data-transformation-pattern-search]")
+            .await?;
         search.send_keys(Key::Down).await?;
         let initial = search.attr("aria-activedescendant").await?;
         zipeek_e2e::e2e_ensure!(initial.is_some());
@@ -962,20 +977,37 @@ async fn start_single_authored_exercise(
         for _ in 0..10 {
             search.send_keys(Key::Down).await?;
         }
-        driver.query_single("#grammar-pattern-results button[aria-label='Previous page']:not([disabled])").await?;
+        driver
+            .query_single(
+                "#grammar-pattern-results button[aria-label='Previous page']:not([disabled])",
+            )
+            .await?;
         search.send_keys(Key::Up).await?;
-        driver.query_single("#grammar-pattern-results button[aria-label='Previous page'][disabled]").await?;
+        driver
+            .query_single("#grammar-pattern-results button[aria-label='Previous page'][disabled]")
+            .await?;
         search.send_keys(Key::Escape).await?;
-        zipeek_e2e::e2e_ensure_eq!(search.attr("aria-expanded").await?.as_deref(), Some("false"));
+        zipeek_e2e::e2e_ensure_eq!(
+            search.attr("aria-expanded").await?.as_deref(),
+            Some("false")
+        );
         search.send_keys("把 + O + V").await?;
         let suggestion = driver
-            .query_single("#grammar-pattern-results[data-open='true'] [data-grammar-pattern-id='104']")
+            .query_single(
+                "#grammar-pattern-results[data-open='true'] [data-grammar-pattern-id='104']",
+            )
             .await?;
         zipeek_e2e::e2e_ensure!(suggestion.text().await?.contains("把 + O + V"));
         suggestion.click().await?;
-        driver.query_single("[data-grammar-pattern-id='104'] [data-grammar-structure]").await?;
-        driver.query_single("[data-grammar-pattern-id='104'] [data-grammar-example]").await?;
-        let badge = driver.query_single("[data-grammar-selected-id='104']").await?;
+        driver
+            .query_single("[data-grammar-pattern-id='104'] [data-grammar-structure]")
+            .await?;
+        driver
+            .query_single("[data-grammar-pattern-id='104'] [data-grammar-example]")
+            .await?;
+        let badge = driver
+            .query_single("[data-grammar-selected-id='104']")
+            .await?;
         zipeek_e2e::e2e_ensure_eq!(badge.text().await?, "把 + O + V");
     }
     continue_setup(driver).await?;

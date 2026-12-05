@@ -17,7 +17,9 @@ pub struct ExerciseRenderContext<'a> {
 
 impl ExerciseRenderContext<'_> {
     pub fn vocabulary_query(&self) -> HashMap<String, String> {
-        let mut query = self.saved.vocabulary
+        let mut query = self
+            .saved
+            .vocabulary
             .iter()
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect::<HashMap<_, _>>();
@@ -56,14 +58,13 @@ mod test_exercise;
 mod vocabulary;
 mod write_hanzi;
 
-pub fn render_registered(
-    context: &ExerciseRenderContext<'_>,
-    prepared: &PreparedExercise,
-) -> Html {
+pub fn render_registered(context: &ExerciseRenderContext<'_>, prepared: &PreparedExercise) -> Html {
     match prepared {
         PreparedExercise::Quiz(round) => quiz::render(context, round.clone()),
         PreparedExercise::Vocabulary(exercise) => vocabulary::render(context, exercise.clone()),
-        PreparedExercise::Listening(exercise) => listening_choice::render(context, exercise.clone()),
+        PreparedExercise::Listening(exercise) => {
+            listening_choice::render(context, exercise.clone())
+        }
         PreparedExercise::Direct(exercise) => match exercise {
             DirectExercise::Authored => authored::render(context),
             DirectExercise::BuildHanzi => build_hanzi::render(context),

@@ -67,5 +67,8 @@ pub fn step_callbacks(
         };
         session.dispatch(SessionAction::Replace(Some(result)));
     });
-    StepCommands { on_outcome: on_advance, on_retry }
+    StepCommands {
+        on_outcome: on_advance,
+        on_retry,
+    }
 }

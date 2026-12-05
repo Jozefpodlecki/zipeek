@@ -1,8 +1,8 @@
 use super::card::GrammarCard;
 use super::state::{CatalogueAction, CatalogueState};
 use crate::courses::{GrammarPatternRow, grammar_function_icon};
-use std::rc::Rc;
 use crate::practice::GrammarSelection;
+use std::rc::Rc;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -24,7 +24,11 @@ pub fn grammar_catalogue(props: &GrammarCatalogueProps) -> Html {
     let state = use_reducer_eq(CatalogueState::default);
     let oninput = {
         let dispatch = state.dispatcher();
-        Callback::from(move |event: InputEvent| dispatch.dispatch(CatalogueAction::Search(event.target_unchecked_into::<HtmlInputElement>().value())))
+        Callback::from(move |event: InputEvent| {
+            dispatch.dispatch(CatalogueAction::Search(
+                event.target_unchecked_into::<HtmlInputElement>().value(),
+            ))
+        })
     };
     let toggle_filter = {
         let dispatch = state.dispatcher();
@@ -38,15 +42,25 @@ pub fn grammar_catalogue(props: &GrammarCatalogueProps) -> Html {
             let onclick = props.on_retry.clone();
             return html! { <div role="alert" class="flex items-center gap-2"><span class="flex-1 text-sm">{error}</span><button type="button" {onclick} aria-label="Retry grammar catalogue" title="Retry grammar catalogue"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" /></button></div> };
         }
-        None => return html! { <span role="status" aria-label="Loading grammar patterns"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" class="animate-spin motion-reduce:animate-none" /></span> },
+        None => {
+            return html! { <span role="status" aria-label="Loading grammar patterns"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" class="animate-spin motion-reduce:animate-none" /></span> };
+        }
     };
     let needle = state.query.trim().to_lowercase();
-    let matches = entries.iter().filter(|entry| (!state.selected_only || props.selected.contains(entry.id)) && entry.matches_query(&needle)).collect::<Vec<_>>();
+    let matches = entries
+        .iter()
+        .filter(|entry| {
+            (!state.selected_only || props.selected.contains(entry.id))
+                && entry.matches_query(&needle)
+        })
+        .collect::<Vec<_>>();
     let total = matches.len();
     let page = state.page.min(total.saturating_sub(1) / PAGE_SIZE);
     let previous = {
         let dispatch = state.dispatcher();
-        Callback::from(move |_: MouseEvent| dispatch.dispatch(CatalogueAction::Page(page.saturating_sub(1))))
+        Callback::from(move |_: MouseEvent| {
+            dispatch.dispatch(CatalogueAction::Page(page.saturating_sub(1)))
+        })
     };
     let next = {
         let dispatch = state.dispatcher();

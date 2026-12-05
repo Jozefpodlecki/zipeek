@@ -51,7 +51,11 @@ impl Reducible for MosaicState {
                             }
                         }
                         next.selected = None;
-                        next.incorrect = self.selected.into_iter().chain(std::iter::once(index)).collect();
+                        next.incorrect = self
+                            .selected
+                            .into_iter()
+                            .chain(std::iter::once(index))
+                            .collect();
                     }
                     MosaicChoice::Unavailable => {}
                 }

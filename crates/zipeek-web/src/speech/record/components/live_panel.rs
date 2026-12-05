@@ -105,7 +105,9 @@ pub fn live_panel() -> Html {
                         }
                         LiveEvent::Ready => {
                             if !event_ready.replace(true)
-                                && event_session.upgrade().is_some_and(|session| session.borrow().is_some())
+                                && event_session
+                                    .upgrade()
+                                    .is_some_and(|session| session.borrow().is_some())
                             {
                                 event_phase.set(LivePhase::Listening);
                             }
@@ -138,14 +140,22 @@ pub fn live_panel() -> Html {
                     }
                 });
                 match LiveConnection::connect(on_event).await {
-                    Ok(connection) if *mounted.borrow() && *generation.borrow() == request && !finished.get() => {
+                    Ok(connection)
+                        if *mounted.borrow()
+                            && *generation.borrow() == request
+                            && !finished.get() =>
+                    {
                         session.borrow_mut().replace(connection);
                         if ready.get() {
                             phase.set(LivePhase::Listening);
                         }
                     }
                     Ok(_) => {}
-                    Err(error) if *mounted.borrow() && *generation.borrow() == request && !finished.get() => {
+                    Err(error)
+                        if *mounted.borrow()
+                            && *generation.borrow() == request
+                            && !finished.get() =>
+                    {
                         error_1(&error);
                         phase.set(LivePhase::Failed(
                             "Could not start microphone streaming".into(),

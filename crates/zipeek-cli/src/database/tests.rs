@@ -32,7 +32,7 @@ fn native_selection_uses_verified_manifest_without_a_browser_gzip() -> super::Re
     Ok(())
 }
 
-use super::{manifest::MANIFEST, install::install_dictionary_files, update_html};
+use super::{install::install_dictionary_files, manifest::MANIFEST, update_html};
 use std::fs;
 #[test]
 fn preload_update_preserves_manifest_hint() {
@@ -133,4 +133,3 @@ fn install_rejects_unrelated_manifest_paths_without_touching_assets() {
     assert_eq!(fs::read(&html).unwrap(), b"original html");
     fs::remove_dir_all(root).unwrap();
 }
-

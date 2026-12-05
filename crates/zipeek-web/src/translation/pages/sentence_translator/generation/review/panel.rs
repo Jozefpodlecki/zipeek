@@ -1,5 +1,5 @@
-use super::summary::GenerationSummary;
 use super::super::state::{GenerationConfiguration, GenerationTab};
+use super::summary::GenerationSummary;
 use crate::courses::GrammarPatternRow;
 use crate::platform::ai::SentenceComplexity;
 use std::rc::Rc;

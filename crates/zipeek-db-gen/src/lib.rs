@@ -10,11 +10,11 @@ pub use zipeek_db::native as database;
 mod courses;
 mod generator;
 mod grammar;
-mod staged_csv;
 pub mod lexical;
 mod reference_data;
 pub mod schema;
 pub mod search;
+mod staged_csv;
 mod strokes;
 pub mod unicode;
 

@@ -128,7 +128,10 @@ impl FilterCatalogue {
                     BrowseFilter::Lexical(LexicalFilter::PartOfSpeech(item.value.clone())),
                     "Part of speech",
                 ),
-                BrowseFilterKind::Category => (BrowseFilter::Lexical(LexicalFilter::Category(item.value.clone())), "Topic"),
+                BrowseFilterKind::Category => (
+                    BrowseFilter::Lexical(LexicalFilter::Category(item.value.clone())),
+                    "Topic",
+                ),
                 BrowseFilterKind::ExpressionSubtype => (
                     BrowseFilter::Lexical(LexicalFilter::ExpressionSubtype(item.value.clone())),
                     "Expression",
@@ -182,4 +185,3 @@ impl FilterCatalogue {
             .map(FilterChoice::label)
     }
 }
-

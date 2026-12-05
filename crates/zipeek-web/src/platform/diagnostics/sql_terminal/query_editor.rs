@@ -85,11 +85,17 @@ pub fn sql_query_editor(props: &SqlQueryEditorProps) -> Html {
                 return;
             }
             let statement = match input_ref.cast::<HtmlTextAreaElement>() {
-                Some(input) => match super::query_selection::selected_statement(&input, &statement) {
+                Some(input) => match super::query_selection::selected_statement(&input, &statement)
+                {
                     Ok(statement) => statement,
                     Err(message) => {
                         workspace.dispatch(WorkspaceAction::Begin(id, statement.clone()));
-                        workspace.dispatch(WorkspaceAction::Complete(id, generation.saturating_add(1), statement, Err(message)));
+                        workspace.dispatch(WorkspaceAction::Complete(
+                            id,
+                            generation.saturating_add(1),
+                            statement,
+                            Err(message),
+                        ));
                         return;
                     }
                 },
@@ -126,7 +132,10 @@ pub fn sql_query_editor(props: &SqlQueryEditorProps) -> Html {
     let on_keydown = {
         let run = on_run.clone();
         Callback::from(move |event: KeyboardEvent| {
-            if event.key() == "Enter" && (event.ctrl_key() || event.meta_key()) && !event.is_composing() {
+            if event.key() == "Enter"
+                && (event.ctrl_key() || event.meta_key())
+                && !event.is_composing()
+            {
                 event.prevent_default();
                 run.emit(());
             }

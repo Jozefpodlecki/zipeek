@@ -1,10 +1,25 @@
-use std::{cell::{Cell, RefCell}, collections::HashMap, fmt, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
+    fmt,
+    rc::Rc,
+};
 
-use futures::{channel::oneshot, future::{LocalBoxFuture, Shared}, FutureExt};
+use futures::{
+    FutureExt,
+    channel::oneshot,
+    future::{LocalBoxFuture, Shared},
+};
 use js_sys::{Array, JSON};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
-use web_sys::{Blob, BlobPropertyBag, Document, Event, MessageEvent, Url, Window, Worker, WorkerOptions, WorkerType};
-use zipeek_pedagogy::worker_wire::{RequestId, WorkerCommand, WorkerFailure, WorkerMessage, WorkerOutput, WorkerRequest, WorkerResponse};
+use web_sys::{
+    Blob, BlobPropertyBag, Document, Event, MessageEvent, Url, Window, Worker, WorkerOptions,
+    WorkerType,
+};
+use zipeek_pedagogy::worker_wire::{
+    RequestId, WorkerCommand, WorkerFailure, WorkerMessage, WorkerOutput, WorkerRequest,
+    WorkerResponse,
+};
 
 const REQUEST_TIMEOUT_MS: i32 = 60_000;
 
@@ -191,9 +206,9 @@ impl PedagogyWorker {
             next_id: Cell::new(0),
             pending: RefCell::new(HashMap::new()),
         });
-        let readiness = async move {
-            receiver.await.unwrap_or(Err(WorkerClientError::Closed))
-        }.boxed_local().shared();
+        let readiness = async move { receiver.await.unwrap_or(Err(WorkerClientError::Closed)) }
+            .boxed_local()
+            .shared();
         let on_message = {
             let state = state.clone();
             let worker = worker.clone();
@@ -208,12 +223,16 @@ impl PedagogyWorker {
         let on_error = {
             let state = state.clone();
             let worker = worker.clone();
-            Closure::<dyn FnMut(Event)>::new(move |_| state.close(&worker, WorkerClientError::WorkerFailed))
+            Closure::<dyn FnMut(Event)>::new(move |_| {
+                state.close(&worker, WorkerClientError::WorkerFailed)
+            })
         };
         let on_message_error = {
             let state = state.clone();
             let worker = worker.clone();
-            Closure::<dyn FnMut(Event)>::new(move |_| state.close(&worker, WorkerClientError::InvalidResponse))
+            Closure::<dyn FnMut(Event)>::new(move |_| {
+                state.close(&worker, WorkerClientError::InvalidResponse)
+            })
         };
         worker.set_onmessage(Some(on_message.as_ref().unchecked_ref()));
         worker.set_onerror(Some(on_error.as_ref().unchecked_ref()));
@@ -230,7 +249,9 @@ impl PedagogyWorker {
     }
 
     pub fn close(&self) {
-        self.0.state.close(&self.0.worker, WorkerClientError::Closed);
+        self.0
+            .state
+            .close(&self.0.worker, WorkerClientError::Closed);
     }
 
     pub fn is_closed(&self) -> bool {
@@ -244,26 +265,39 @@ impl PedagogyWorker {
             return Err(error);
         }
         let id = state.allocate_id()?;
-        let message = serde_wasm_bindgen::to_value(&WorkerRequest { correlation_id: id, command })
-            .map_err(|error| WorkerClientError::SendFailed(error.to_string()))?;
+        let message = serde_wasm_bindgen::to_value(&WorkerRequest {
+            correlation_id: id,
+            command,
+        })
+        .map_err(|error| WorkerClientError::SendFailed(error.to_string()))?;
         let (sender, receiver) = oneshot::channel();
         let timeout = {
             let state = state.clone();
             let worker = connection.worker.clone();
             Closure::<dyn FnMut()>::new(move || state.close(&worker, WorkerClientError::TimedOut))
         };
-        let timer = connection.window.set_timeout_with_callback_and_timeout_and_arguments_0(
-            timeout.as_ref().unchecked_ref(), REQUEST_TIMEOUT_MS,
-        ).map_err(|error| WorkerClientError::SendFailed(format!("{error:?}")))?;
+        let timer = connection
+            .window
+            .set_timeout_with_callback_and_timeout_and_arguments_0(
+                timeout.as_ref().unchecked_ref(),
+                REQUEST_TIMEOUT_MS,
+            )
+            .map_err(|error| WorkerClientError::SendFailed(format!("{error:?}")))?;
         state.pending.borrow_mut().insert(id, sender);
         let _guard = RequestGuard {
-            state: state.clone(), id, window: connection.window.clone(), timer, _timeout: timeout,
+            state: state.clone(),
+            id,
+            window: connection.window.clone(),
+            timer,
+            _timeout: timeout,
         };
         connection.readiness.clone().await?;
         if let Some(error) = state.failure() {
             return Err(error);
         }
-        connection.worker.post_message(&message)
+        connection
+            .worker
+            .post_message(&message)
             .map_err(|error| WorkerClientError::SendFailed(format!("{error:?}")))?;
         receiver.await.map_err(|_| WorkerClientError::Closed)?
     }

@@ -2,7 +2,10 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::speech::{AudioWaveform, PlaybackTicket, PreparedPronunciation, SpeechError, WaveformActivity, use_speech_service};
+use crate::speech::{
+    AudioWaveform, PlaybackTicket, PreparedPronunciation, SpeechError, WaveformActivity,
+    use_speech_service,
+};
 
 #[derive(Clone, PartialEq, Eq)]
 enum PlaybackState {
@@ -42,7 +45,9 @@ pub fn listening_audio(props: &ListeningAudioProps) -> Html {
                     let state = state.clone();
                     spawn_local(async move {
                         let result = playback.completed().await;
-                        if *active.borrow() != Some(ticket) { return; }
+                        if *active.borrow() != Some(ticket) {
+                            return;
+                        }
                         active.borrow_mut().take();
                         match result {
                             Ok(()) | Err(SpeechError::Cancelled) => state.set(PlaybackState::Idle),
@@ -64,21 +69,40 @@ pub fn listening_audio(props: &ListeningAudioProps) -> Html {
         let active = active.clone();
         let speech = speech.clone();
         let play = play.clone();
-        use_effect_with((props.pronunciation.clone(), props.autoplay), move |(_, autoplay)| {
-            if *autoplay { play.emit(()); }
-            move || {
-                if let Some(ticket) = active.borrow_mut().take() {
-                    speech.cancel_pronunciation(ticket);
+        use_effect_with(
+            (props.pronunciation.clone(), props.autoplay),
+            move |(_, autoplay)| {
+                if *autoplay {
+                    play.emit(());
                 }
-            }
-        });
+                move || {
+                    if let Some(ticket) = active.borrow_mut().take() {
+                        speech.cancel_pronunciation(ticket);
+                    }
+                }
+            },
+        );
     }
     let onclick = play.reform(|_: MouseEvent| ());
     let playing = *state == PlaybackState::Playing;
     let waveform = props.pronunciation.waveform();
-    let source = props.pronunciation.source().map(|source| source.as_str()).unwrap_or("silent");
-    let label = if playing { "Stop audio" } else { "Play Mandarin pronunciation" };
-    let icon = if playing { IconData::LUCIDE_SQUARE } else if waveform.is_some() { IconData::LUCIDE_PLAY } else { IconData::LUCIDE_VOLUME_2 };
+    let source = props
+        .pronunciation
+        .source()
+        .map(|source| source.as_str())
+        .unwrap_or("silent");
+    let label = if playing {
+        "Stop audio"
+    } else {
+        "Play Mandarin pronunciation"
+    };
+    let icon = if playing {
+        IconData::LUCIDE_SQUARE
+    } else if waveform.is_some() {
+        IconData::LUCIDE_PLAY
+    } else {
+        IconData::LUCIDE_VOLUME_2
+    };
     html! {
         <div data-component="listening-audio" data-pronunciation-source={source} class="rounded-xl border border-line bg-raised px-4 py-5">
             <div class="flex min-h-16 items-center justify-center gap-4">

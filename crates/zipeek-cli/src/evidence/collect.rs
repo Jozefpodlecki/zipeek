@@ -1,5 +1,8 @@
-use std::{fs, path::{Path, PathBuf}};
 use crate::error::Result;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 pub fn eligible(path: &Path, diagnostics: bool, include_videos: bool) -> bool {
     let name = path
@@ -91,4 +94,3 @@ pub fn latest_suite(e2e: &Path) -> Result<PathBuf> {
         .1
         .canonicalize()?)
 }
-

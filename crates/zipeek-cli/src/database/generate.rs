@@ -1,14 +1,14 @@
 use std::{
+    env::consts::EXE_SUFFIX,
     fs,
     path::Path,
-    env::consts::EXE_SUFFIX,
     process::Command,
     time::{SystemTime, UNIX_EPOCH},
 };
 
 use serde_json::json;
 
-use crate::{error::Result, database};
+use crate::{database, error::Result};
 
 pub fn generate(root: &Path, dictionary: Option<&Path>) -> Result<()> {
     let workflow = root.join(crate::cli::DATABASE_WORKFLOW_ROOT);
@@ -16,7 +16,11 @@ pub fn generate(root: &Path, dictionary: Option<&Path>) -> Result<()> {
     fs::create_dir_all(&generated)?;
     let timestamp = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let output = generated.join(format!("candidate-{timestamp}"));
-    run_generator(root, dictionary, GeneratorOperation::Generate { output: &output })?;
+    run_generator(
+        root,
+        dictionary,
+        GeneratorOperation::Generate { output: &output },
+    )?;
     database::validate_candidate(root, &output)?;
     let relative = output
         .strip_prefix(root)?
@@ -42,15 +46,25 @@ pub fn check(root: &Path, dictionary: Option<&Path>) -> Result<()> {
     run_generator(root, dictionary, GeneratorOperation::Check)
 }
 
-fn run_generator(root: &Path, dictionary: Option<&Path>, operation: GeneratorOperation<'_>) -> Result<()> {
-    let binary = root.join("target/release").join(format!("zipeek-db-gen{EXE_SUFFIX}"));
+fn run_generator(
+    root: &Path,
+    dictionary: Option<&Path>,
+    operation: GeneratorOperation<'_>,
+) -> Result<()> {
+    let binary = root
+        .join("target/release")
+        .join(format!("zipeek-db-gen{EXE_SUFFIX}"));
     if !binary.is_file() {
         return Err("Dictionary generator is not built; run cargo make db-generator-build".into());
     }
     let mut command = Command::new(&binary);
     match operation {
-        GeneratorOperation::Check => { command.arg("check"); }
-        GeneratorOperation::Generate { output } => { command.arg("generate").arg("--output").arg(output); }
+        GeneratorOperation::Check => {
+            command.arg("check");
+        }
+        GeneratorOperation::Generate { output } => {
+            command.arg("generate").arg("--output").arg(output);
+        }
     }
     if let Some(dictionary) = dictionary {
         command

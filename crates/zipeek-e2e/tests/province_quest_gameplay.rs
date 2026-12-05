@@ -32,13 +32,23 @@ async fn complete_game(ctx: ScenarioContext, difficulty: usize) -> HarnessResult
         "const map = document.querySelector('[data-province-map]'); const r = map.getBoundingClientRect(); return Math.abs(r.width-innerWidth)<2 && Math.abs(r.height-innerHeight)<2 && !!document.querySelector('[data-province-question-panel]');",
         vec![],
     ).await?.convert::<bool>()?;
-    zipeek_e2e::e2e_ensure!(workspace_fills_viewport, "Map must fill the immersive viewport");
+    zipeek_e2e::e2e_ensure!(
+        workspace_fills_viewport,
+        "Map must fill the immersive viewport"
+    );
     let burst_is_coalesced = driver.execute_async(
         "const done=arguments[arguments.length-1]; const svg=document.querySelector('[data-province-map] svg'); const path=svg.querySelector('[data-region]'); const box=svg.getBoundingClientRect(); const initial=svg.viewBox.baseVal.width; for(let i=0;i<3;i++) svg.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:box.left+box.width/2,clientY:box.top+box.height/2,bubbles:true,cancelable:true})); requestAnimationFrame(()=>requestAnimationFrame(()=>done(Math.abs(svg.viewBox.baseVal.width-initial/Math.exp(.36))<.1 && path===svg.querySelector('[data-region]'))));",
         vec![],
     ).await?.convert::<bool>()?;
-    zipeek_e2e::e2e_ensure!(burst_is_coalesced, "Wheel burst must accumulate without replacing region nodes");
-    driver.query_single("[data-province-map] button[aria-label='Reset map view']").await?.click().await?;
+    zipeek_e2e::e2e_ensure!(
+        burst_is_coalesced,
+        "Wheel burst must accumulate without replacing region nodes"
+    );
+    driver
+        .query_single("[data-province-map] button[aria-label='Reset map view']")
+        .await?
+        .click()
+        .await?;
     driver.execute_async("const done=arguments[arguments.length-1]; requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)));", vec![]).await?;
 
     for round in 0..10 {
@@ -160,8 +170,16 @@ async fn endless_manual_finish(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/games/province-quest").await?;
     driver.query_single(SETUP).await?;
-    driver.query_single("[data-province-rounds] button[aria-label='Endless locations']").await?.click().await?;
-    driver.query_single("[data-province-start]").await?.click().await?;
+    driver
+        .query_single("[data-province-rounds] button[aria-label='Endless locations']")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-province-start]")
+        .await?
+        .click()
+        .await?;
     for round in 0..11 {
         if round % 2 == 0 {
             driver.query_first(REGIONS).await?.click().await?;
@@ -169,18 +187,33 @@ async fn endless_manual_finish(ctx: ScenarioContext) -> HarnessResult<()> {
             driver.query_first(CHOICES).await?.click().await?;
         }
         driver.query_single(REVIEW).await?;
-        driver.query_single("[data-province-review] button").await?.click().await?;
+        driver
+            .query_single("[data-province-review] button")
+            .await?
+            .click()
+            .await?;
     }
     driver.query_single("[data-province-round='12']").await?;
-    driver.query_single("[data-province-finish]").await?.click().await?;
-    driver.query_single("[data-province-result-metrics][data-answered='11']").await?;
+    driver
+        .query_single("[data-province-finish]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-province-result-metrics][data-answered='11']")
+        .await?;
     Ok(())
 }
 
 #[tokio::test]
 async fn province_quest_endless_can_finish_after_refill() -> HarnessResult<()> {
     let mut harness = Harness::start(SuiteKind::Root).await?;
-    let result = harness.run("province_quest_endless_can_finish_after_refill", endless_manual_finish).await;
+    let result = harness
+        .run(
+            "province_quest_endless_can_finish_after_refill",
+            endless_manual_finish,
+        )
+        .await;
     let cleanup = harness.finish().await;
     result.and(cleanup)
 }

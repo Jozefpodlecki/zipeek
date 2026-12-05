@@ -38,9 +38,14 @@ pub fn inspector(props: &InspectorProps) -> Html {
         let reading = candidate.reading.clone();
         let audio = props.on_audio.clone();
         let onclick = Callback::from(move |_: MouseEvent| {
-            audio.emit(AudioCommand::Play { hanzi: word.hanzi.to_owned(), reading: reading.clone() });
+            audio.emit(AudioCommand::Play {
+                hanzi: word.hanzi.to_owned(),
+                reading: reading.clone(),
+            });
         });
-        let meaning = candidate.dictionary.as_ref()
+        let meaning = candidate
+            .dictionary
+            .as_ref()
             .and_then(|word| word.english.as_deref())
             .filter(|meaning| !meaning.trim().is_empty())
             .unwrap_or(word.gloss);
@@ -87,6 +92,9 @@ mod tests {
 
     #[test]
     fn glosses_preserve_parenthetical_content() {
-        assert_eq!(meanings("one (a; b); two； three"), vec!["one (a; b)", "two", "three"]);
+        assert_eq!(
+            meanings("one (a; b); two； three"),
+            vec!["one (a; b)", "two", "three"]
+        );
     }
 }

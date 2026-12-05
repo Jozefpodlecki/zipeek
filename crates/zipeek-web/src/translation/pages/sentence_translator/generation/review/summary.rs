@@ -18,7 +18,9 @@ pub struct GenerationSummaryProps {
 
 #[function_component(GenerationSummary)]
 pub fn generation_summary(props: &GenerationSummaryProps) -> Html {
-    let edit_words = props.on_edit.reform(|_: MouseEvent| GenerationTab::Vocabulary);
+    let edit_words = props
+        .on_edit
+        .reform(|_: MouseEvent| GenerationTab::Vocabulary);
     let edit_grammar = props.on_edit.reform(|_: MouseEvent| GenerationTab::Grammar);
     let grammar_summary = if props.grammar.all() {
         html! { <span class="text-sm text-muted">{"Unrestricted grammar"}</span> }
@@ -40,7 +42,9 @@ pub fn generation_summary(props: &GenerationSummaryProps) -> Html {
                     </button>
                 </div>
             },
-            None => html! { <span role="status" aria-label="Loading grammar patterns"><Icon data={IconData::LUCIDE_REFRESH_CW} width="16px" class="animate-spin motion-reduce:animate-none" /></span> },
+            None => {
+                html! { <span role="status" aria-label="Loading grammar patterns"><Icon data={IconData::LUCIDE_REFRESH_CW} width="16px" class="animate-spin motion-reduce:animate-none" /></span> }
+            }
         }
     };
     html! {

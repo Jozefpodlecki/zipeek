@@ -12,8 +12,8 @@ use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 
 use super::exercise_surface::{ExerciseSurface, ExerciseSurfaceState};
 use super::frame::{ExerciseFrame, ExercisePosition};
-use super::{exercise, summary};
 use super::replay::ReplayControl;
+use super::{exercise, summary};
 
 #[derive(Clone, PartialEq)]
 pub struct ExerciseActions {

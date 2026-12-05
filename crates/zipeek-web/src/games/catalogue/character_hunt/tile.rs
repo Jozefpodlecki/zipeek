@@ -1,7 +1,6 @@
 use yew::prelude::*;
 use zipeek_exercises::character_hunt::{Difficulty, Tile};
 
-
 #[derive(Properties, PartialEq)]
 pub struct HuntTileProps {
     pub index: usize,

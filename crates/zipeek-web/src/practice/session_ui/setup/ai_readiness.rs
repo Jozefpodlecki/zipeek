@@ -157,7 +157,9 @@ pub fn use_ai_readiness(needed: bool, handle: ServiceHandle, ai_client: AiRuntim
         )
     } else {
         match key.availability {
-            ServiceAvailability::NotChecked | ServiceAvailability::Checking => AiReadiness::Checking,
+            ServiceAvailability::NotChecked | ServiceAvailability::Checking => {
+                AiReadiness::Checking
+            }
             ServiceAvailability::Available => result
                 .as_ref()
                 .filter(|(checked, _)| checked == &key)

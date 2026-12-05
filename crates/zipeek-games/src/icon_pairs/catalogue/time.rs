@@ -263,13 +263,11 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:timeline",
         icon: IconData::FONT_AWESOME_SOLID_TIMELINE,
-        words: &[
-            MappedWord {
-                hanzi: "时间轴",
-                pinyin: "shí jiān zhóu",
-                gloss: "timeline",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "时间轴",
+            pinyin: "shí jiān zhóu",
+            gloss: "timeline",
+            kind: AssociationKind::Direct,
+        }],
     },
 ];

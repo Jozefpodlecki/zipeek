@@ -106,10 +106,17 @@ impl SimulatorTaskState {
         let delta = now_ms.saturating_sub(self.last_sample_ms);
         self.last_sample_ms = now_ms;
         self.elapsed_ms = self.elapsed_ms.saturating_add(delta);
-        if let Some(timing) = self.timings.last_mut().filter(|timing| timing.stage == self.stage) {
+        if let Some(timing) = self
+            .timings
+            .last_mut()
+            .filter(|timing| timing.stage == self.stage)
+        {
             timing.elapsed_ms = timing.elapsed_ms.saturating_add(delta);
         } else {
-            self.timings.push(StageTiming { stage: self.stage, elapsed_ms: delta });
+            self.timings.push(StageTiming {
+                stage: self.stage,
+                elapsed_ms: delta,
+            });
         }
     }
 
@@ -255,7 +262,11 @@ impl Reducible for SimulatorTaskState {
                 }
                 next.phase = TaskPhase::Stopping;
             }
-            TaskAction::Finish { error, cancelled, now_ms } => {
+            TaskAction::Finish {
+                error,
+                cancelled,
+                now_ms,
+            } => {
                 if !self.running() {
                     return self;
                 }

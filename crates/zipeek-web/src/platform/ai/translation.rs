@@ -290,7 +290,9 @@ impl AiRuntime {
         if targets.len() > MAX_SENTENCE_TARGETS
             || targets.iter().any(|target| !target.valid())
             || targets.iter().enumerate().any(|(index, target)| {
-                targets[..index].iter().any(|previous| previous.hanzi == target.hanzi)
+                targets[..index]
+                    .iter()
+                    .any(|previous| previous.hanzi == target.hanzi)
             })
             || (targets.is_empty() && grammar.is_none())
         {
@@ -311,8 +313,12 @@ impl AiRuntime {
         if sentence.is_empty()
             || sentence.chars().count() > 400
             || sentence.chars().any(char::is_control)
-            || !sentence.chars().any(|ch| ('\u{3400}'..='\u{9fff}').contains(&ch))
-            || targets.iter().any(|target| !sentence.contains(target.hanzi.as_str()))
+            || !sentence
+                .chars()
+                .any(|ch| ('\u{3400}'..='\u{9fff}').contains(&ch))
+            || targets
+                .iter()
+                .any(|target| !sentence.contains(target.hanzi.as_str()))
             || sentence.contains('`')
         {
             return Err("The model did not return a usable Chinese example containing every requested target word.".to_owned());

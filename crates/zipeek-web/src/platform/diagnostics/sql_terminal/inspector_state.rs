@@ -125,12 +125,16 @@ impl Reducible for InspectorState {
                 next.mode = mode;
             }
             InspectorAction::Page(page) => {
-                if next.page == page { return self; }
+                if next.page == page {
+                    return self;
+                }
                 next.page = page;
                 next.loading = true;
             }
             InspectorAction::PageSize(size) => {
-                if next.page_size == size { return self; }
+                if next.page_size == size {
+                    return self;
+                }
                 next.page_size = size;
                 next.page = 0;
                 next.loading = true;
@@ -156,7 +160,9 @@ impl Reducible for InspectorState {
                 next.loading = true;
             }
             InspectorAction::Loading(request) => {
-                if request != next.request() { return self; }
+                if request != next.request() {
+                    return self;
+                }
                 next.loading = true;
                 let compatible = matches!(
                     (&next.mode, &next.result),
@@ -168,7 +174,9 @@ impl Reducible for InspectorState {
                 }
             }
             InspectorAction::Loaded(request, result) => {
-                if request != next.request() { return self; }
+                if request != next.request() {
+                    return self;
+                }
                 next.displayed_page = next.page;
                 next.displayed_page_size = next.page_size;
                 next.displayed_sort = next.sort.clone();

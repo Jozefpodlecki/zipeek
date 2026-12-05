@@ -54,7 +54,12 @@ pub fn inspector_panel(props: &InspectorProps) -> Html {
                     spawn_local(async move {
                         let result = match request.mode {
                             InspectorMode::Data => queries
-                                .preview_table(&table, request.page, request.size, request.sort.as_ref())
+                                .preview_table(
+                                    &table,
+                                    request.page,
+                                    request.size,
+                                    request.sort.as_ref(),
+                                )
                                 .await
                                 .map(InspectorResult::Preview),
                             InspectorMode::Structure => queries
@@ -64,9 +69,12 @@ pub fn inspector_panel(props: &InspectorProps) -> Html {
                             InspectorMode::Sql => return,
                         };
                         if pending.get() {
-                            inspector.dispatch(InspectorAction::Loaded(request, result.unwrap_or_else(
-                                |error| InspectorResult::Failed(error.to_string()),
-                            )));
+                            inspector.dispatch(InspectorAction::Loaded(
+                                request,
+                                result.unwrap_or_else(|error| {
+                                    InspectorResult::Failed(error.to_string())
+                                }),
+                            ));
                         }
                     });
                 }

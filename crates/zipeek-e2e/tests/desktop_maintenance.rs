@@ -177,7 +177,11 @@ async fn open_export_query(ctx: &ScenarioContext) -> HarnessResult<()> {
         .await?
         .click()
         .await?;
-    ctx.driver.query_single("[role=tab][aria-label=SQL]").await?.click().await?;
+    ctx.driver
+        .query_single("[role=tab][aria-label=SQL]")
+        .await?
+        .click()
+        .await?;
     let editor = ctx.driver.query_single("[data-debug-sql-input]").await?;
     editor.clear().await?;
     editor.send_keys("SELECT 'export-fixture' AS value").await?;
@@ -198,7 +202,11 @@ async fn browser_export_notifications(ctx: ScenarioContext) -> HarnessResult<()>
     ctx.driver.refresh().await?;
     open_export_query(&ctx).await?;
     for format in ["csv", "json"] {
-        ctx.driver.query_single("[data-debug-sql-results] [data-debug-sql-export-menu]").await?.click().await?;
+        ctx.driver
+            .query_single("[data-debug-sql-results] [data-debug-sql-export-menu]")
+            .await?
+            .click()
+            .await?;
         ctx.driver
             .query_single(&format!(
                 "[data-debug-sql-results] [data-debug-sql-export='{format}']"
@@ -230,7 +238,11 @@ async fn browser_export_notifications(ctx: ScenarioContext) -> HarnessResult<()>
             .not_exists()
             .await?;
     }
-    ctx.driver.query_single("[data-debug-sql-results] [data-debug-sql-export-menu]").await?.click().await?;
+    ctx.driver
+        .query_single("[data-debug-sql-results] [data-debug-sql-export-menu]")
+        .await?
+        .click()
+        .await?;
     ctx.driver
         .query_single("[data-debug-sql-results] [data-debug-sql-export='json']")
         .await?
@@ -269,7 +281,11 @@ async fn native_exports_and_health(ctx: ScenarioContext) -> HarnessResult<()> {
     .await?;
     ctx.driver.refresh().await?;
     open_export_query(&ctx).await?;
-    ctx.driver.query_single("[data-debug-sql-results] [data-debug-sql-export-menu]").await?.click().await?;
+    ctx.driver
+        .query_single("[data-debug-sql-results] [data-debug-sql-export-menu]")
+        .await?
+        .click()
+        .await?;
     ctx.driver
         .query_single("[data-debug-sql-results] [data-debug-sql-export='csv']")
         .await?
@@ -314,7 +330,11 @@ async fn native_exports_and_health(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.driver
         .execute("exportFixture.fail=true;", vec![])
         .await?;
-    ctx.driver.query_single("[data-debug-sql-results] [data-debug-sql-export-menu]").await?.click().await?;
+    ctx.driver
+        .query_single("[data-debug-sql-results] [data-debug-sql-export-menu]")
+        .await?
+        .click()
+        .await?;
     ctx.driver
         .query_single("[data-debug-sql-results] [data-debug-sql-export='json']")
         .await?

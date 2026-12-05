@@ -19,7 +19,10 @@ use super::{
 use audio::ListeningAudio;
 
 fn meaning(word: &Word) -> &str {
-    word.english.as_deref().and_then(|gloss| gloss.split('|').next()).unwrap_or("")
+    word.english
+        .as_deref()
+        .and_then(|gloss| gloss.split('|').next())
+        .unwrap_or("")
 }
 
 #[derive(Properties, PartialEq)]
@@ -42,7 +45,11 @@ pub fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html
         Callback::from(move |_: MouseEvent| {
             if let Some(correct) = answer {
                 on_assessed.emit(ExerciseAssessment {
-                    verdict: if correct { ExerciseVerdict::Correct } else { ExerciseVerdict::Incorrect },
+                    verdict: if correct {
+                        ExerciseVerdict::Correct
+                    } else {
+                        ExerciseVerdict::Incorrect
+                    },
                     attempts: 1,
                     mistakes: u16::from(!correct),
                     hints: 0,

@@ -1,5 +1,5 @@
-use crate::integrity::hash_file as hash_dictionary_file;
 use crate::database::installed_native_dictionary;
+use crate::integrity::hash_file as hash_dictionary_file;
 
 use std::env::consts::EXE_SUFFIX;
 use std::{

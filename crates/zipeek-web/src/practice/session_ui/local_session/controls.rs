@@ -35,8 +35,8 @@ pub fn session_controls(props: &SessionControlsProps) -> Html {
         let finish = props.on_finish_endless.clone();
         let discard = props.on_discard.clone();
         let can_finish = props.can_finish;
-        Callback::from(move |(intent, event): (SessionExitIntent, MouseEvent)| {
-            match intent {
+        Callback::from(
+            move |(intent, event): (SessionExitIntent, MouseEvent)| match intent {
                 SessionExitIntent::Suspend => {
                     prompt.set(ExitPrompt::Hidden);
                     save.emit(event);
@@ -50,8 +50,8 @@ pub fn session_controls(props: &SessionControlsProps) -> Html {
                     discard.emit(());
                 }
                 SessionExitIntent::Finish => {}
-            }
-        })
+            },
+        )
     };
     html! {
         <>

@@ -201,7 +201,9 @@ impl PracticeSession {
     }
 
     pub fn replenish_endless_steps(&mut self) -> Result<(), PracticeSessionError> {
-        if self.is_completed() { return Ok(()); }
+        if self.is_completed() {
+            return Ok(());
+        }
         let upcoming = self.plan_endless_steps(self.current)?;
         self.steps.extend(upcoming);
         Ok(())

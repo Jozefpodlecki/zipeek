@@ -47,7 +47,9 @@ impl SessionPlan {
             SessionLength::Fixed(count) => count,
             SessionLength::Endless => return Err(PlanError::EndlessRequiresIncrementalScheduling),
         };
-        let selected: Vec<&'static str> = material.exercises.iter()
+        let selected: Vec<&'static str> = material
+            .exercises
+            .iter()
             .map(|entry| entry.exercise_id)
             .collect();
         let steps = (0..count)

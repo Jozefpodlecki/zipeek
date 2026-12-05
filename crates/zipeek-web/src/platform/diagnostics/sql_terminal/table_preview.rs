@@ -5,8 +5,8 @@ use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::platform::diagnostics::TablePageSize;
 use super::pagination::Pagination;
+use crate::platform::diagnostics::TablePageSize;
 use crate::platform::diagnostics::TablePreview;
 use crate::platform::diagnostics::TableSort;
 
@@ -33,7 +33,12 @@ pub fn table_preview_grid(props: &PreviewProps) -> Html {
     {
         let dispatcher = cell_state.dispatcher();
         use_effect_with(
-            (props.table.clone(), props.page, props.page_size, props.sort.clone()),
+            (
+                props.table.clone(),
+                props.page,
+                props.page_size,
+                props.sort.clone(),
+            ),
             move |_| dispatcher.dispatch(CellAction::Clear),
         );
     }
@@ -100,4 +105,3 @@ pub fn table_preview_grid(props: &PreviewProps) -> Html {
         </div>
     }
 }
-

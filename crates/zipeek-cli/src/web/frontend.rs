@@ -12,7 +12,12 @@ pub fn web_frontend(root: &Path) -> crate::error::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{env::temp_dir, fs::{read_to_string, remove_dir_all}, process::id, time::{SystemTime, UNIX_EPOCH}};
+    use std::{
+        env::temp_dir,
+        fs::{read_to_string, remove_dir_all},
+        process::id,
+        time::{SystemTime, UNIX_EPOCH},
+    };
     #[test]
     fn web_entry_requires_installed_manifest() {
         let directory = temp_dir().join(format!(
@@ -32,5 +37,4 @@ mod tests {
         assert_eq!(read_to_string(&template).unwrap(), "template");
         remove_dir_all(directory).unwrap();
     }
-
 }

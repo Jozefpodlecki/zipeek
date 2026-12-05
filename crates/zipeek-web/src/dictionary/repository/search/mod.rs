@@ -110,7 +110,12 @@ impl DictionaryRepository<'_> {
         previous: Option<WordId>,
     ) -> Result<Option<Word>, DbError> {
         let statement = BrowseQuery::random(criteria, eligibility, previous)?;
-        Ok(self.0.words(&statement.sql, statement.parameters).await?.into_iter().next())
+        Ok(self
+            .0
+            .words(&statement.sql, statement.parameters)
+            .await?
+            .into_iter()
+            .next())
     }
 
     pub async fn browse_search(&self, request: &BrowseSearch) -> Result<BrowsePage, DbError> {
@@ -134,7 +139,10 @@ impl DictionaryRepository<'_> {
         })
     }
 
-    pub async fn entry_summaries(&self, words: Vec<Word>) -> Result<Vec<DictionaryEntrySummary>, DbError> {
+    pub async fn entry_summaries(
+        &self,
+        words: Vec<Word>,
+    ) -> Result<Vec<DictionaryEntrySummary>, DbError> {
         #[derive(Deserialize)]
         struct EntryMetadata {
             id: u32,

@@ -80,42 +80,47 @@ pub fn creature_progress(props: &CreatureProgressProps) -> Html {
     {
         let reveal = reveal.clone();
         let current = current.clone();
-        use_effect_with((target.to_bits(), appearance.preset.key(), endless), move |_| {
-            let initial = *current.borrow();
-            if let Some(element) = reveal.cast::<Element>() {
-                let _ = element.remove_attribute("data-illumination-complete");
-                let _ = element.set_attribute(
-                    "style",
-                    &format!(
-                        "--creature-progress: {:.3}%;",
-                        illumination_position(initial)
-                    ),
-                );
-            }
-            let mut tween = Tween::new(initial, target)
-                .duration(0.35)
-                .easing(Easing::EaseOutCubic)
-                .build();
-            let interval = (!endless).then(|| Interval::new(16, move || {
-                if tween.is_complete() {
-                    return;
-                }
-                tween.update(0.016);
-                let value = tween.value();
-                *current.borrow_mut() = value;
-                let illumination = illumination_position(value);
+        use_effect_with(
+            (target.to_bits(), appearance.preset.key(), endless),
+            move |_| {
+                let initial = *current.borrow();
                 if let Some(element) = reveal.cast::<Element>() {
+                    let _ = element.remove_attribute("data-illumination-complete");
                     let _ = element.set_attribute(
                         "style",
-                        &format!("--creature-progress: {illumination:.3}%;"),
+                        &format!(
+                            "--creature-progress: {:.3}%;",
+                            illumination_position(initial)
+                        ),
                     );
-                    if tween.is_complete() && target >= 100.0 {
-                        let _ = element.set_attribute("data-illumination-complete", "");
-                    }
                 }
-            }));
-            move || drop(interval)
-        });
+                let mut tween = Tween::new(initial, target)
+                    .duration(0.35)
+                    .easing(Easing::EaseOutCubic)
+                    .build();
+                let interval = (!endless).then(|| {
+                    Interval::new(16, move || {
+                        if tween.is_complete() {
+                            return;
+                        }
+                        tween.update(0.016);
+                        let value = tween.value();
+                        *current.borrow_mut() = value;
+                        let illumination = illumination_position(value);
+                        if let Some(element) = reveal.cast::<Element>() {
+                            let _ = element.set_attribute(
+                                "style",
+                                &format!("--creature-progress: {illumination:.3}%;"),
+                            );
+                            if tween.is_complete() && target >= 100.0 {
+                                let _ = element.set_attribute("data-illumination-complete", "");
+                            }
+                        }
+                    })
+                });
+                move || drop(interval)
+            },
+        );
     }
 
     let description = if props.endless {

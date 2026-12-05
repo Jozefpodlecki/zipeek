@@ -1,7 +1,7 @@
-use std::path::Path;
+use super::certificates::{self, CertificateCommand};
 use crate::{error::CliError, web};
 use clap::Subcommand;
-use super::certificates::{self, CertificateCommand};
+use std::path::Path;
 
 #[derive(Debug, Subcommand)]
 pub enum WebCommand {
@@ -16,7 +16,6 @@ pub enum WebCommand {
         command: CertificateCommand,
     },
 }
-
 
 pub fn run(root: &Path, command: WebCommand) -> Result<(), CliError> {
     match command {

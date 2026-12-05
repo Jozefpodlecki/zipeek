@@ -195,7 +195,10 @@ fn repository_vocabulary_hash_matches_compiled_metadata() {
     let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
     let dictionary: Dictionary = jsonl::read_json(&directory.join("metadata.json")).unwrap();
     let bytes = fs::read(root.join("categories.csv")).unwrap();
-    assert_eq!(format!("{:x}", Sha256::digest(bytes)), dictionary.category_catalogue_sha256);
+    assert_eq!(
+        format!("{:x}", Sha256::digest(bytes)),
+        dictionary.category_catalogue_sha256
+    );
 }
 
 #[test]

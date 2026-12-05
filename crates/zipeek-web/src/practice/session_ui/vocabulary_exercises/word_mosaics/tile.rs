@@ -1,7 +1,7 @@
+use super::super::mosaic::MosaicTile;
 use std::collections::BTreeSet;
 use yew::prelude::*;
 use zipeek_core::Word;
-use super::super::mosaic::MosaicTile;
 
 #[derive(Properties, PartialEq)]
 pub struct MosaicBoardProps {

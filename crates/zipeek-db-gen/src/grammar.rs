@@ -126,7 +126,12 @@ fn import_files(
         }
         let staged = StagedCsv::new(bytes)?;
         let path = staged.escaped_path()?;
-        let columns = source.columns.split(',').map(|column| format!("\"{column}\"")).collect::<Vec<_>>().join(",");
+        let columns = source
+            .columns
+            .split(',')
+            .map(|column| format!("\"{column}\""))
+            .collect::<Vec<_>>()
+            .join(",");
         let sql = format!(
             "INSERT INTO {table} ({columns}) SELECT {columns} FROM read_csv('{path}', header = false, skip = 1, auto_detect = false, delim = ',', quote = '\"', escape = '\"', strict_mode = true, null_padding = false, ignore_errors = false, columns = {types})",
             table = source.table,
@@ -191,7 +196,14 @@ mod tests {
         );
         let snapshot = crate::artifact::read_snapshot(db.connection()).unwrap();
         assert_eq!(snapshot.grammar_pattern_categories.len(), 543);
-        assert_eq!(count(db.connection(), r#"SELECT count(*) FROM grammar_patterns WHERE "function" IS NOT NULL"#).unwrap(), 111);
+        assert_eq!(
+            count(
+                db.connection(),
+                r#"SELECT count(*) FROM grammar_patterns WHERE "function" IS NOT NULL"#
+            )
+            .unwrap(),
+            111
+        );
         assert_eq!(count(db.connection(), r#"SELECT count(*) FROM grammar_patterns WHERE id = 26 AND short_label = '不 + Adj' AND "function" = 'negation'"#).unwrap(), 1);
         assert_eq!(count(db.connection(), r#"SELECT count(*) FROM grammar_patterns WHERE short_label IS NULL AND pattern IS NULL AND "function" IS NULL"#).unwrap(), 432);
     }

@@ -73,7 +73,9 @@ pub fn validate_ca<'a>(der: &'a [u8], key: &KeyPair) -> Result<X509Certificate<'
     if certificate.public_key().subject_public_key.data.as_ref() != key.public_key_raw()
         || !certificate.validity().is_valid()
     {
-        return Err("Local CA expired or key does not match. Remove its trust before replacing it.".into());
+        return Err(
+            "Local CA expired or key does not match. Remove its trust before replacing it.".into(),
+        );
     }
     Ok(certificate)
 }
@@ -116,5 +118,7 @@ pub fn server_usable(directory: &CertificateDirectory, ca: &X509Certificate<'_>)
     let server_auth = certificate
         .extended_key_usage()?
         .is_some_and(|usage| usage.value.server_auth);
-    Ok(server_auth && actual.len() == expected.len() && expected.iter().all(|name| actual.contains(name)))
+    Ok(server_auth
+        && actual.len() == expected.len()
+        && expected.iter().all(|name| actual.contains(name)))
 }

@@ -132,7 +132,6 @@ CASE
 END
 "#;
 
-
 pub const PRONUNCIATION_ELIGIBLE: &str = r#"
 w.kind <> 'symbol'
 AND trim(w.pinyin) <> ''

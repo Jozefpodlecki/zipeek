@@ -5,14 +5,14 @@ mod install;
 mod manifest;
 mod preload;
 
-use std::path::Path;
 use crate::error::Result;
-use manifest::validate;
 pub use compress::compress_latest;
 pub use generate::{check, generate};
 pub use install::install;
+use manifest::validate;
 pub use manifest::{installed_native_dictionary, is_dictionary_bundle_path};
 pub use preload::{installed_web_asset, update_html};
+use std::path::Path;
 
 pub fn browse_check(root: &Path) -> Result<()> {
     let installed = root.join(crate::cli::STATIC_ROOT);
@@ -32,7 +32,6 @@ pub fn browse_check(root: &Path) -> Result<()> {
 pub fn validate_candidate(root: &Path, bundle: &Path) -> Result<()> {
     validate(root, bundle, false).map(|_| ())
 }
-
 
 #[cfg(test)]
 mod tests;

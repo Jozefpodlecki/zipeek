@@ -6,7 +6,10 @@ use std::{
 use wasm_bindgen::{JsCast, prelude::Closure};
 use web_sys::{Event, SpeechSynthesis, SpeechSynthesisUtterance, SpeechSynthesisVoice, Window};
 
-use super::{SpeechError, state::{PlaybackTicket, SpeechState}};
+use super::{
+    SpeechError,
+    state::{PlaybackTicket, SpeechState},
+};
 use crate::shared::notifications::SpeechNotification;
 use crate::shared::notifications::SpeechNotifications;
 use crate::speech::{NoSpeechProvider, SpeechOperation};
@@ -116,7 +119,9 @@ impl BrowserSpeechService {
                 }
                 if notify_failure {
                     log::warn!("Browser Mandarin speech synthesis failed to play");
-                    if !started.get() && let Some(fallback) = &fallback {
+                    if !started.get()
+                        && let Some(fallback) = &fallback
+                    {
                         fallback();
                         return;
                     }
@@ -128,7 +133,9 @@ impl BrowserSpeechService {
         let ended_session = Rc::downgrade(&self.session);
         let ended_state = Rc::downgrade(state);
         let onend = Closure::<dyn FnMut(Event)>::new(move |_| {
-            if let Some(state) = ended_state.upgrade() && state.is_current(request_id) {
+            if let Some(state) = ended_state.upgrade()
+                && state.is_current(request_id)
+            {
                 if let Some(session) = ended_session.upgrade() {
                     clear_browser_session(&session);
                 }

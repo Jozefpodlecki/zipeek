@@ -150,7 +150,10 @@ pub fn ordered_drawer_items(order: &[DrawerDestination]) -> Vec<NavigationItemCo
     let mut remaining: Vec<_> = NAVIGATION_ITEMS.into_iter().collect();
     let mut items = Vec::with_capacity(remaining.len());
     for destination in order {
-        if let Some(index) = remaining.iter().position(|item| item.destination == *destination) {
+        if let Some(index) = remaining
+            .iter()
+            .position(|item| item.destination == *destination)
+        {
             items.push(remaining.remove(index));
         }
     }

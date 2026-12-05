@@ -7,7 +7,9 @@ mod source;
 
 pub use corpus::{Corpus, Record, Token};
 use layout::build_layout;
-pub use source::{DATA_FILE, DecompositionSourceIndex, LICENSE_FILE, README_FILE, REPOSITORY, SOURCE_NAME};
+pub use source::{
+    DATA_FILE, DecompositionSourceIndex, LICENSE_FILE, README_FILE, REPOSITORY, SOURCE_NAME,
+};
 
 #[derive(Debug, Error)]
 pub enum DecompositionSourceError {
@@ -80,4 +82,3 @@ impl Projection {
 pub fn validate_corpus(bytes: &[u8]) -> Result<CorpusSummary, DecompositionSourceError> {
     Ok(Projection::parse(bytes)?.summary)
 }
-

@@ -17,7 +17,22 @@ pub fn grammar_card(props: &GrammarCardProps) -> Html {
     let id = entry.id;
     let onclick = props.on_select.reform(move |_: MouseEvent| id);
     let short_label = entry.short_label.as_deref().unwrap_or(&entry.label);
-    let class = classes!("flex", "min-w-0", "flex-col", "gap-2", "rounded-lg", "border", "border-line", "p-3", "text-left", "hover:bg-raised", "focus-visible:outline-accent", props.selected.then(|| classes!("bg-accent-soft", "ring-1", "ring-accent")));
+    let class = classes!(
+        "flex",
+        "min-w-0",
+        "flex-col",
+        "gap-2",
+        "rounded-lg",
+        "border",
+        "border-line",
+        "p-3",
+        "text-left",
+        "hover:bg-raised",
+        "focus-visible:outline-accent",
+        props
+            .selected
+            .then(|| classes!("bg-accent-soft", "ring-1", "ring-accent"))
+    );
     html! {
         <button type="button" data-grammar-pattern-id={id.to_string()} aria-pressed={props.selected.to_string()}
             disabled={props.busy} title={entry.explanation.clone()} {onclick} {class}>

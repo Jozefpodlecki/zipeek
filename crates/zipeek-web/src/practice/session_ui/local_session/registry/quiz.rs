@@ -11,7 +11,11 @@ use super::ExerciseRenderContext;
 pub fn render(context: &ExerciseRenderContext<'_>, round: Rc<QuizRound>) -> Html {
     let saved = context.saved;
     let step = context.step;
-    let mode = if round.format.is_mcq() { LocalQuizMode::MultipleChoice } else { LocalQuizMode::Matching };
+    let mode = if round.format.is_mcq() {
+        LocalQuizMode::MultipleChoice
+    } else {
+        LocalQuizMode::Matching
+    };
     let options = match saved.exercise_configurations.get(&step.configuration_id) {
         Some(ExerciseConfiguration::Matching(options)) => options.clone(),
         Some(ExerciseConfiguration::MultipleChoice(_)) => MatchingConfiguration::default(),

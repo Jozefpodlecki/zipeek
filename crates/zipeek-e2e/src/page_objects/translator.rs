@@ -18,7 +18,11 @@ pub async fn choose_direction(driver: &WebDriver, index: usize) -> HarnessResult
     if switch.attr("data-translation-direction").await?.as_deref() != Some(expected) {
         switch.click().await?;
     }
-    driver.query_single(format!("{DIRECTION}[data-translation-direction='{expected}']")).await?;
+    driver
+        .query_single(format!(
+            "{DIRECTION}[data-translation-direction='{expected}']"
+        ))
+        .await?;
     Ok(())
 }
 

@@ -21,12 +21,25 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
     driver
         .click("[data-practice-exercise-stage='configure']")
         .await?;
-    let audio = driver.query_single("[data-matching-hanzi-audio] input").await?;
-    zipeek_e2e::e2e_ensure!(!audio.is_selected().await?, "Matching autoplay defaults to off");
+    let audio = driver
+        .query_single("[data-matching-hanzi-audio] input")
+        .await?;
+    zipeek_e2e::e2e_ensure!(
+        !audio.is_selected().await?,
+        "Matching autoplay defaults to off"
+    );
     audio.click().await?;
-    driver.query_single("[data-matching-hanzi-audio] input:checked").await?;
-    driver.query_single("[data-matching-hanzi-audio] input").await?.click().await?;
-    driver.query_single("[data-matching-hanzi-audio] input:not(:checked)").await?;
+    driver
+        .query_single("[data-matching-hanzi-audio] input:checked")
+        .await?;
+    driver
+        .query_single("[data-matching-hanzi-audio] input")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-matching-hanzi-audio] input:not(:checked)")
+        .await?;
     driver.click("[data-pair-count='2']").await?;
     driver
         .query_single("[data-pair-count='2'][aria-pressed='true']")
@@ -248,7 +261,10 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
             .await?,
         expected_mistakes.to_string()
     );
-    zipeek_e2e::e2e_ensure_eq!(summary.attr("aria-label").await?.as_deref(), Some("Practice complete"));
+    zipeek_e2e::e2e_ensure_eq!(
+        summary.attr("aria-label").await?.as_deref(),
+        Some("Practice complete")
+    );
     zipeek_e2e::e2e_ensure!(!summary.text().await?.contains("Practice complete!"));
     zipeek_e2e::e2e_ensure!(!summary.text().await?.contains("Session progress"));
     for (width, height) in [(1280, 720), (1366, 768), (390, 844)] {
@@ -270,10 +286,23 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
             .await?;
     }
     let completed_url = driver.current_url().await?;
-    driver.query_single("[data-practice-replay]:not([disabled])").await?.click().await?;
+    driver
+        .query_single("[data-practice-replay]:not([disabled])")
+        .await?
+        .click()
+        .await?;
     driver.query_single("[data-matching-board]").await?;
-    zipeek_e2e::e2e_ensure!(driver.current_url().await? != completed_url, "Replay must create a fresh session route");
-    zipeek_e2e::e2e_ensure_eq!(driver.find_all_css("[aria-label='Prompts'] button").await?.len(), 2);
+    zipeek_e2e::e2e_ensure!(
+        driver.current_url().await? != completed_url,
+        "Replay must create a fresh session route"
+    );
+    zipeek_e2e::e2e_ensure_eq!(
+        driver
+            .find_all_css("[aria-label='Prompts'] button")
+            .await?
+            .len(),
+        2
+    );
     Ok(())
 }
 

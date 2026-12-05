@@ -10,10 +10,22 @@ fn bundle(web: &Path, entry: &Path, output: &Path, filename: &str) -> Result<()>
     let status = Command::new(executable)
         .current_dir(web)
         .arg(entry.strip_prefix(web)?)
-        .args(["--bundle", "--format=esm", "--platform=browser", "--target=es2022",
-            "--minify", "--legal-comments=eof"])
-        .arg(format!("--outfile={}", relative_output.join(filename).display()))
-        .arg(format!("--metafile={}", relative_output.join("bundle-meta.json").display()))
+        .args([
+            "--bundle",
+            "--format=esm",
+            "--platform=browser",
+            "--target=es2022",
+            "--minify",
+            "--legal-comments=eof",
+        ])
+        .arg(format!(
+            "--outfile={}",
+            relative_output.join(filename).display()
+        ))
+        .arg(format!(
+            "--metafile={}",
+            relative_output.join("bundle-meta.json").display()
+        ))
         .status()?;
     if !status.success() {
         return Err(format!("esbuild failed for {}", entry.display()).into());
@@ -28,9 +40,17 @@ pub(super) fn prepare_duckdb(root: &Path, output: &Path) -> Result<()> {
     for name in ["duckdb-base.wasm", "duckdb-browser-base.worker.js"] {
         fs::copy(duckdb.join("dist").join(name), output.join(name))?;
     }
-    bundle(&web, &duckdb.join("dist/duckdb-browser.mjs"), output, "duckdb-browser.mjs")?;
+    bundle(
+        &web,
+        &duckdb.join("dist/duckdb-browser.mjs"),
+        output,
+        "duckdb-browser.mjs",
+    )?;
     fs::copy(
-        license(&duckdb, Some(&web.join("static/notices/DUCKDB-LICENSE.txt")))?,
+        license(
+            &duckdb,
+            Some(&web.join("static/notices/DUCKDB-LICENSE.txt")),
+        )?,
         output.join("DUCKDB-LICENSE.txt"),
     )?;
     fs::copy(license(&arrow, None)?, output.join("ARROW-LICENSE.txt"))?;

@@ -53,7 +53,8 @@ impl SpotlightState {
     }
 
     pub fn can_previous(&self) -> bool {
-        !self.history.is_empty() && (self.position > 0 || matches!(self.status, SpotlightStatus::Failed(_)))
+        !self.history.is_empty()
+            && (self.position > 0 || matches!(self.status, SpotlightStatus::Failed(_)))
     }
 
     pub fn is_loading(&self) -> bool {
@@ -88,7 +89,8 @@ impl Reducible for SpotlightState {
                 }
                 match result {
                     Ok(data) => {
-                        if next.previous_id() != Some(data.entry.word.id) || next.history.is_empty() {
+                        if next.previous_id() != Some(data.entry.word.id) || next.history.is_empty()
+                        {
                             next.history.push(Rc::new(data));
                             if next.history.len() > HISTORY_LIMIT {
                                 next.history.remove(0);
@@ -118,7 +120,9 @@ impl Reducible for SpotlightState {
             SpotlightAction::Retry if matches!(next.status, SpotlightStatus::Failed(_)) => {
                 next.start_loading();
             }
-            SpotlightAction::SelectMeaning(index) if matches!(next.status, SpotlightStatus::Ready) => {
+            SpotlightAction::SelectMeaning(index)
+                if matches!(next.status, SpotlightStatus::Ready) =>
+            {
                 if let Some(data) = next.current() {
                     next.meaning_index = index.min(data.meanings.len().saturating_sub(1));
                 }

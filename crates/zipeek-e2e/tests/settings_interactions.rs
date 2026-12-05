@@ -6,7 +6,10 @@ async fn settings_sections_have_matching_panels(ctx: ScenarioContext) -> Harness
     let driver = &ctx.driver;
     ctx.open_route("/settings").await?;
     zipeek_e2e::e2e_ensure!(
-        driver.find_all_css("[data-settings-tab-button='practice']").await?.is_empty(),
+        driver
+            .find_all_css("[data-settings-tab-button='practice']")
+            .await?
+            .is_empty(),
         "Matching audio belongs to exercise configuration, not global Settings"
     );
     for section in Section::ALL {

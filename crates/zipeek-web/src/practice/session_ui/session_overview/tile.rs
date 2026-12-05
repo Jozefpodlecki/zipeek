@@ -22,14 +22,18 @@ pub fn exercise_card(step: &PracticeStep, current: bool) -> Html {
     let entry = descriptor(&step.exercise_id);
     let name = entry.map_or(step.exercise_id.as_str(), |entry| entry.title);
     let exercise_icon = entry.map_or(IconData::LUCIDE_BOOK_OPEN, |entry| entry.icon);
-    let duration = step.started_at.as_ref().zip(step.finished_at.as_ref()).map(|(start, finish)| {
-        let seconds = finish.signed_duration_since(*start).num_seconds().max(0);
-        if seconds >= 60 {
-            format!("{}m {:02}s", seconds / 60, seconds % 60)
-        } else {
-            format!("{seconds}s")
-        }
-    });
+    let duration =
+        step.started_at
+            .as_ref()
+            .zip(step.finished_at.as_ref())
+            .map(|(start, finish)| {
+                let seconds = finish.signed_duration_since(*start).num_seconds().max(0);
+                if seconds >= 60 {
+                    format!("{}m {:02}s", seconds / 60, seconds % 60)
+                } else {
+                    format!("{seconds}s")
+                }
+            });
     html! {
         <li key={step.id.clone()} data-practice-overview-exercise={step.exercise_id.clone()}
             data-state={state} aria-current={current.then_some("step")}
@@ -69,4 +73,3 @@ pub fn exercise_card(step: &PracticeStep, current: bool) -> Html {
         </li>
     }
 }
-

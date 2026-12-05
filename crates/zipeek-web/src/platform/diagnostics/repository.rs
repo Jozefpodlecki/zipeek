@@ -256,7 +256,10 @@ impl DatabaseDebugService {
             .collect()
     }
 
-    pub async fn table_structure(&self, table: &str) -> Result<TableStructureDetails, DiagnosticsError> {
+    pub async fn table_structure(
+        &self,
+        table: &str,
+    ) -> Result<TableStructureDetails, DiagnosticsError> {
         let table = safe_table_name(table)?;
         let columns = self.table_columns(table).await?;
         let total_rows = self.table_row_count(table).await?;
@@ -271,30 +274,43 @@ impl DatabaseDebugService {
                 Some(Value::Null) => None,
                 _ => return Err(DiagnosticsError::Decode("Invalid catalogue DDL".to_owned())),
             },
-            _ => return Err(DiagnosticsError::Decode("Ambiguous catalogue DDL".to_owned())),
+            _ => {
+                return Err(DiagnosticsError::Decode(
+                    "Ambiguous catalogue DDL".to_owned(),
+                ));
+            }
         };
         let constraint_rows = self.query_rows(&format!(
             "SELECT constraint_text FROM duckdb_constraints() WHERE database_name = current_database() AND schema_name = 'main' \
              AND table_name = '{table}' ORDER BY constraint_type, constraint_text"
         )).await?;
-        let constraints = constraint_rows.iter()
+        let constraints = constraint_rows
+            .iter()
             .map(|row| field(row, "constraint_text").map(str::to_owned))
             .collect::<Result<Vec<_>, _>>()?;
         let index_rows = self.query_rows(&format!(
             "SELECT sql FROM duckdb_indexes() WHERE database_name = current_database() AND schema_name = 'main' \
              AND table_name = '{table}' ORDER BY index_name"
         )).await?;
-        let indexes = index_rows.iter()
+        let indexes = index_rows
+            .iter()
             .map(|row| field(row, "sql").map(str::to_owned))
             .collect::<Result<Vec<_>, _>>()?;
-        Ok(TableStructureDetails { columns, total_rows, ddl, constraints, indexes })
+        Ok(TableStructureDetails {
+            columns,
+            total_rows,
+            ddl,
+            constraints,
+            indexes,
+        })
     }
 
     async fn table_row_count(&self, table: &str) -> Result<u64, DiagnosticsError> {
         let table = safe_table_name(table)?;
         let count_sql = format!("SELECT COUNT(*) AS total_rows FROM \"{table}\"");
         let count_rows = self.query_rows(&count_sql).await?;
-        count_rows.first()
+        count_rows
+            .first()
             .and_then(|row| row.get("total_rows"))
             .and_then(Value::as_u64)
             .ok_or_else(|| DiagnosticsError::Decode("Missing table row count".into()))

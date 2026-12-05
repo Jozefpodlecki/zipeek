@@ -133,7 +133,11 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
         }
         Some(Ok(_)) if matches.is_empty() => {
             let message = if props.mode == VocabularyMode::Sets {
-                if props.query.trim().is_empty() { "This set is empty." } else { "No matches." }
+                if props.query.trim().is_empty() {
+                    "This set is empty."
+                } else {
+                    "No matches."
+                }
             } else if props.query.trim().is_empty() {
                 ""
             } else {

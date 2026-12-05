@@ -24,8 +24,8 @@ use crate::platform::performance_clock::PerformanceClock;
 use crate::shared::notifications::SpeechNotifications;
 use browser::BrowserSpeechService;
 use local::LocalSpeechService;
-use recorded::RecordedSpeechService;
 pub use pronunciation::PreparedPronunciation;
+use recorded::RecordedSpeechService;
 pub use state::PlaybackTicket;
 use state::SpeechState;
 
@@ -59,7 +59,9 @@ impl fmt::Display for SpeechError {
             Self::Cancelled => formatter.write_str("Speech operation cancelled"),
             Self::PlaybackFailed => formatter.write_str("Browser speech playback failed"),
             Self::AudioPlayback(error) => write!(formatter, "Audio playback failed: {error:?}"),
-            Self::RecordedPlayback(error) => write!(formatter, "Recorded speech playback failed: {error}"),
+            Self::RecordedPlayback(error) => {
+                write!(formatter, "Recorded speech playback failed: {error}")
+            }
             Self::InvalidText => formatter.write_str("No valid Mandarin text to pronounce"),
             Self::BrowserUnavailable => {
                 formatter.write_str("Browser speech synthesis is unavailable")
@@ -285,9 +287,11 @@ impl SpeechService {
             return Err(SpeechError::Recognition(RecognitionError::Cancelled));
         }
         let result = match result {
-            Err(error @ SpeechError::Recognition(
-                RecognitionError::Unavailable | RecognitionError::Failed(_),
-            )) if local_speech::allowed() => {
+            Err(
+                error @ SpeechError::Recognition(
+                    RecognitionError::Unavailable | RecognitionError::Failed(_),
+                ),
+            ) if local_speech::allowed() => {
                 let local_available = local_speech::service_capabilities()
                     .await
                     .is_ok_and(|capabilities| capabilities.recognition);
@@ -335,4 +339,3 @@ impl PartialEq for SpeechService {
 }
 
 impl Error for SpeechError {}
-

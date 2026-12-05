@@ -36,7 +36,10 @@ pub struct GrammarPattern {
 include!(concat!(env!("OUT_DIR"), "/grammar_catalogue.rs"));
 
 pub fn pattern_by_id(id: u16) -> Option<&'static GrammarPattern> {
-    GRAMMAR_PATTERNS.binary_search_by_key(&id, |entry| entry.id).ok().map(|index| &GRAMMAR_PATTERNS[index])
+    GRAMMAR_PATTERNS
+        .binary_search_by_key(&id, |entry| entry.id)
+        .ok()
+        .map(|index| &GRAMMAR_PATTERNS[index])
 }
 
 pub fn course_pattern_id(region: usize, ordinal: usize) -> Option<u16> {
@@ -62,7 +65,13 @@ mod tests {
 
     #[test]
     fn curated_presentation_is_complete_for_each_enriched_pattern() {
-        assert_eq!(GRAMMAR_PATTERNS.iter().filter(|entry| entry.function.is_some()).count(), 111);
+        assert_eq!(
+            GRAMMAR_PATTERNS
+                .iter()
+                .filter(|entry| entry.function.is_some())
+                .count(),
+            111
+        );
         assert!(GRAMMAR_PATTERNS.iter().all(|entry| {
             entry.function.is_some() == entry.short_label.is_some()
                 && entry.short_label.is_some() == entry.pattern.is_some()

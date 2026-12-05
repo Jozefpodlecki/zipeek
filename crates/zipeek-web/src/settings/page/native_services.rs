@@ -79,8 +79,15 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
             "text-muted",
             IconData::LUCIDE_ALERT_TRIANGLE,
         )
-    } else if matches!(service.availability, ServiceAvailability::NotChecked | ServiceAvailability::Checking) {
-        (service.availability.label(), "text-muted", IconData::LUCIDE_REFRESH_CW)
+    } else if matches!(
+        service.availability,
+        ServiceAvailability::NotChecked | ServiceAvailability::Checking
+    ) {
+        (
+            service.availability.label(),
+            "text-muted",
+            IconData::LUCIDE_REFRESH_CW,
+        )
     } else {
         ("Stopped", "text-muted", IconData::LUCIDE_SQUARE)
     };

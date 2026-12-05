@@ -7,13 +7,19 @@ use yew_icons::{Icon, IconData};
 use yew_router::Routable;
 
 #[derive(Clone, Copy)]
-enum Movement { Up, Down }
+enum Movement {
+    Up,
+    Down,
+}
 
 #[function_component(DrawerPreferences)]
 pub fn drawer_preferences() -> Html {
     let notifications = use_notification_bus();
     let preferences = use_preferences_service();
-    let settings = { let preferences = preferences.clone(); use_state(move || preferences.read()) };
+    let settings = {
+        let preferences = preferences.clone();
+        use_state(move || preferences.read())
+    };
     let error = use_state(|| None::<String>);
     let items = ordered_drawer_items(&settings.drawer_order);
     let count = items.len();
@@ -22,9 +28,15 @@ pub fn drawer_preferences() -> Html {
         let settings = settings.clone();
         let notifications = notifications.navigation.clone();
         let error = error.clone();
-        Callback::from(move |_: MouseEvent| match preferences.update(|value| value.drawer_order.clear()) {
-            Ok(()) => { settings.set(preferences.read()); error.set(None); notifications.publish(); }
-            Err(message) => error.set(Some(message)),
+        Callback::from(move |_: MouseEvent| {
+            match preferences.update(|value| value.drawer_order.clear()) {
+                Ok(()) => {
+                    settings.set(preferences.read());
+                    error.set(None);
+                    notifications.publish();
+                }
+                Err(message) => error.set(Some(message)),
+            }
         })
     };
     html! {

@@ -53,8 +53,8 @@ pub(super) fn protected_generated_asset(relative: &Path) -> bool {
         "docs",
         "province-quest",
     ]
-        .iter()
-        .any(|directory| asset.starts_with(directory))
+    .iter()
+    .any(|directory| asset.starts_with(directory))
         || ["audio.data", "audio-lookup.json", "notices/audio-cmn.txt"]
             .iter()
             .any(|name| asset == Path::new(name))

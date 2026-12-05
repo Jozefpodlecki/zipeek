@@ -17,15 +17,36 @@ pub fn continue_learning() -> Html {
         .and_then(|inventory| inventory.sessions.first());
     let (route, label, detail) = match saved {
         Some(session) => (
-            Route::LocalPracticeSession { id: session.id.clone() },
-            if session.is_completed() { "View practice results" } else { "Resume practice" },
+            Route::LocalPracticeSession {
+                id: session.id.clone(),
+            },
+            if session.is_completed() {
+                "View practice results"
+            } else {
+                "Resume practice"
+            },
             "Return to your saved Practice session.",
         ),
-        None => (Route::PracticeSetup, "Start practice", "Choose your next exercise."),
+        None => (
+            Route::PracticeSetup,
+            "Start practice",
+            "Choose your next exercise.",
+        ),
     };
     let progress = CourseProgressStore::new(use_local_storage()).load();
     let course_detail = match &progress {
-        Ok(progress) if !progress.pinyin_passed.is_empty() || !progress.grammar_steps.is_empty() || !progress.grammar_assessments.is_empty() => format!("{} Pinyin lessons · {} grammar checkpoints · {} assessments", progress.pinyin_passed.len(), progress.grammar_steps.len(), progress.grammar_assessments.len()),
+        Ok(progress)
+            if !progress.pinyin_passed.is_empty()
+                || !progress.grammar_steps.is_empty()
+                || !progress.grammar_assessments.is_empty() =>
+        {
+            format!(
+                "{} Pinyin lessons · {} grammar checkpoints · {} assessments",
+                progress.pinyin_passed.len(),
+                progress.grammar_steps.len(),
+                progress.grammar_assessments.len()
+            )
+        }
         Ok(_) => "Vocabulary, Pinyin, grammar and characters".into(),
         Err(error) => error.to_string(),
     };

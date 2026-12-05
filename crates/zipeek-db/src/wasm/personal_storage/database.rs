@@ -99,9 +99,6 @@ impl InitializedDatabase {
         let module = DuckDbModule::load(&bundle.module_url("duckdb-browser.mjs")?)
             .await
             .map_err(|error| js_error("Loading personal DuckDB module", error))?;
-        Ok(Self {
-            module,
-            bundle,
-        })
+        Ok(Self { module, bundle })
     }
 }

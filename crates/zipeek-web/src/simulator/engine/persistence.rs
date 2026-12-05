@@ -1,4 +1,6 @@
-use super::{audit::EventPersistence, evidence::encode_practice_event, identity::SimulatorCatalogue};
+use super::{
+    audit::EventPersistence, evidence::encode_practice_event, identity::SimulatorCatalogue,
+};
 use crate::statistics::LearningHistoryError;
 use thiserror::Error;
 use zipeek_db::contracts::HistoryRow;
@@ -16,7 +18,11 @@ pub enum EventPersistenceError {
     },
 }
 
-pub fn prepare_event(seed: u64, event: SimulationEvent<'_>, catalogue: &SimulatorCatalogue) -> Result<(Vec<HistoryRow>, EventPersistence), EventPersistenceError> {
+pub fn prepare_event(
+    seed: u64,
+    event: SimulationEvent<'_>,
+    catalogue: &SimulatorCatalogue,
+) -> Result<(Vec<HistoryRow>, EventPersistence), EventPersistenceError> {
     let sequence = event.sequence.index();
     let rows = encode_practice_event(seed, event, catalogue)
         .map_err(|reason| EventPersistenceError::Encoding { sequence, reason })?;

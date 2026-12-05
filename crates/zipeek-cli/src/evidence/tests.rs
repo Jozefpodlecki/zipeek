@@ -1,7 +1,7 @@
 use chrono::Utc;
 use std::fs::read_to_string;
 
-use super::{clean, collect::eligible, EvidenceScope, PackOptions};
+use super::{EvidenceScope, PackOptions, clean, collect::eligible};
 use std::env::temp_dir;
 use std::fs::{create_dir_all, read_dir, remove_dir_all, write};
 use std::path::Path;
@@ -111,9 +111,18 @@ async fn all_suite_archive_keeps_evidence_from_separate_runs_in_distinct_paths()
         .unwrap();
     }
     let output = root.join("export.zip");
-    pack(&root, PackOptions { scope: EvidenceScope::All, output: Some(&output), diagnostics: false, recorder: None, include_videos: false })
-        .await
-        .unwrap();
+    pack(
+        &root,
+        PackOptions {
+            scope: EvidenceScope::All,
+            output: Some(&output),
+            diagnostics: false,
+            recorder: None,
+            include_videos: false,
+        },
+    )
+    .await
+    .unwrap();
     let archive = crate::archive::test_support::read_zip(&output)
         .await
         .unwrap();
@@ -141,9 +150,18 @@ async fn default_evidence_archive_has_utc_timestamp_and_contains_recordings() {
     write(suite.join("scenario.json"), r#"{"status":"passed"}"#).unwrap();
     write(suite.join("video/recording.mp4"), b"video-fixture").unwrap();
     let before = Utc::now().format("%Y%m%d-%H%M%S").to_string();
-    pack(&root, PackOptions { scope: EvidenceScope::All, output: None, diagnostics: false, recorder: None, include_videos: true })
-        .await
-        .unwrap();
+    pack(
+        &root,
+        PackOptions {
+            scope: EvidenceScope::All,
+            output: None,
+            diagnostics: false,
+            recorder: None,
+            include_videos: true,
+        },
+    )
+    .await
+    .unwrap();
     let after = Utc::now().format("%Y%m%d-%H%M%S").to_string();
     let archives = read_dir(root.join("target/e2e"))
         .unwrap()
@@ -182,9 +200,18 @@ async fn all_suite_archive_does_not_package_unrelated_target_directories() {
     create_dir_all(&unrelated).unwrap();
     write(unrelated.join("failure.txt"), "must not export").unwrap();
     let output = root.join("evidence.zip");
-    pack(&root, PackOptions { scope: EvidenceScope::All, output: Some(&output), diagnostics: false, recorder: None, include_videos: false })
-        .await
-        .unwrap();
+    pack(
+        &root,
+        PackOptions {
+            scope: EvidenceScope::All,
+            output: Some(&output),
+            diagnostics: false,
+            recorder: None,
+            include_videos: false,
+        },
+    )
+    .await
+    .unwrap();
     let archive = crate::archive::test_support::read_zip(&output)
         .await
         .unwrap();
@@ -209,9 +236,18 @@ async fn pack_skips_dist_and_recordings_by_default_but_preserves_failure_evidenc
     write(suite.join("trunk.log"), "startup log").unwrap();
     write(case.join("video/recording.mp4"), vec![3; 1024]).unwrap();
     let output = root.join("compact.zip");
-    pack(&root, PackOptions { scope: EvidenceScope::All, output: Some(&output), diagnostics: false, recorder: None, include_videos: false })
-        .await
-        .unwrap();
+    pack(
+        &root,
+        PackOptions {
+            scope: EvidenceScope::All,
+            output: Some(&output),
+            diagnostics: false,
+            recorder: None,
+            include_videos: false,
+        },
+    )
+    .await
+    .unwrap();
     let archive = crate::archive::test_support::read_zip(&output)
         .await
         .unwrap();
@@ -227,9 +263,18 @@ async fn pack_skips_dist_and_recordings_by_default_but_preserves_failure_evidenc
     );
     drop(archive);
     let videos = root.join("with-videos.zip");
-    pack(&root, PackOptions { scope: EvidenceScope::All, output: Some(&videos), diagnostics: false, recorder: None, include_videos: true })
-        .await
-        .unwrap();
+    pack(
+        &root,
+        PackOptions {
+            scope: EvidenceScope::All,
+            output: Some(&videos),
+            diagnostics: false,
+            recorder: None,
+            include_videos: true,
+        },
+    )
+    .await
+    .unwrap();
     let archive = crate::archive::test_support::read_zip(&videos)
         .await
         .unwrap();

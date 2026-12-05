@@ -8,8 +8,7 @@ const STATIC_LINK: &str =
 fn desktop_html(source: &str) -> Result<String> {
     if source.matches("<head>").count() != 1 || source.matches(STATIC_LINK).count() != 1 {
         return Err(
-            "Desktop frontend requires one head element and one static copy directive"
-                .into(),
+            "Desktop frontend requires one head element and one static copy directive".into(),
         );
     }
     let mut html = String::with_capacity(source.len());
@@ -51,8 +50,7 @@ fn copy_tree(source: &Path, destination: &Path, filter_dictionary: bool) -> Resu
         let name = entry.file_name();
         if filter_dictionary
             && (browser_dictionary_asset(&name.to_string_lossy())
-                || (source.file_name().is_some_and(|name| name == "vendor")
-                    && name == "duckdb"))
+                || (source.file_name().is_some_and(|name| name == "vendor") && name == "duckdb"))
         {
             continue;
         }
@@ -118,7 +116,11 @@ impl FrontendMode {
         } else if serve {
             Self::Serve
         } else {
-            Self::Build(if release { BuildProfile::Release } else { BuildProfile::Debug })
+            Self::Build(if release {
+                BuildProfile::Release
+            } else {
+                BuildProfile::Debug
+            })
         }
     }
 }
@@ -131,7 +133,11 @@ pub fn run(root: &Path, mode: FrontendMode) -> Result<()> {
     let mut command = Command::new("trunk");
     command
         .current_dir(root.join(crate::cli::WEB_ROOT))
-        .arg(if mode == FrontendMode::Serve { "serve" } else { "build" })
+        .arg(if mode == FrontendMode::Serve {
+            "serve"
+        } else {
+            "build"
+        })
         .arg("index.desktop.html")
         .args([
             "--dist",
@@ -159,11 +165,7 @@ fn verify_output(directory: &Path) -> Result<()> {
         if browser_dictionary_asset(&entry.file_name().to_string_lossy())
             || matches!(
                 entry.file_name().to_str(),
-                Some(
-                    "duckdb-base.wasm"
-                        | "duckdb-browser.mjs"
-                        | "duckdb-browser-base.worker.js"
-                )
+                Some("duckdb-base.wasm" | "duckdb-browser.mjs" | "duckdb-browser-base.worker.js")
             )
         {
             return Err(format!(

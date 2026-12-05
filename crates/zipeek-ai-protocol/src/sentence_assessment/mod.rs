@@ -2,7 +2,9 @@ mod prompt;
 mod schema;
 
 use serde::{Deserialize, Deserializer};
-use zipeek_core::material::{Acceptability, SentenceDraft, SentenceValidationError, ValidatedSentence};
+use zipeek_core::material::{
+    Acceptability, SentenceDraft, SentenceValidationError, ValidatedSentence,
+};
 
 use crate::sentence_analysis::SentenceAnalysis;
 
@@ -24,9 +26,16 @@ pub enum Verdict {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SentenceAssessment {
     Accepted(Box<ValidatedSentence>),
-    NeedsContext { explanation: String },
-    NeedsCorrection { explanation: String, suggested_revision: SentenceDraft },
-    Invalid { explanation: String },
+    NeedsContext {
+        explanation: String,
+    },
+    NeedsCorrection {
+        explanation: String,
+        suggested_revision: SentenceDraft,
+    },
+    Invalid {
+        explanation: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -87,7 +96,14 @@ pub fn parse(raw: &str, draft: &SentenceDraft) -> Result<SentenceAssessment, Ass
     if !meaningful(&response.explanation, 600) {
         return Err(AssessmentError::InvalidExplanation);
     }
-    let WireAssessment { verdict, explanation, suggested_revision, pinyin, analysis, .. } = response;
+    let WireAssessment {
+        verdict,
+        explanation,
+        suggested_revision,
+        pinyin,
+        analysis,
+        ..
+    } = response;
     match verdict {
         Verdict::Natural | Verdict::Acceptable => {
             if suggested_revision.is_some() {
@@ -100,12 +116,17 @@ pub fn parse(raw: &str, draft: &SentenceDraft) -> Result<SentenceAssessment, Ass
             } else {
                 Acceptability::Acceptable
             };
-            let sentence = ValidatedSentence::new(draft.clone(), acceptability, explanation, pinyin, analysis)
-                .map_err(|error| match error {
-                    SentenceValidationError::InvalidExplanation => AssessmentError::InvalidExplanation,
-                    SentenceValidationError::InvalidPinyin => AssessmentError::InvalidPinyin,
-                    SentenceValidationError::InvalidAnalysis(error) => AssessmentError::InvalidAnalysis(error),
-                })?;
+            let sentence =
+                ValidatedSentence::new(draft.clone(), acceptability, explanation, pinyin, analysis)
+                    .map_err(|error| match error {
+                        SentenceValidationError::InvalidExplanation => {
+                            AssessmentError::InvalidExplanation
+                        }
+                        SentenceValidationError::InvalidPinyin => AssessmentError::InvalidPinyin,
+                        SentenceValidationError::InvalidAnalysis(error) => {
+                            AssessmentError::InvalidAnalysis(error)
+                        }
+                    })?;
             Ok(SentenceAssessment::Accepted(Box::new(sentence)))
         }
         Verdict::NeedsCorrection => {
@@ -118,7 +139,10 @@ pub fn parse(raw: &str, draft: &SentenceDraft) -> Result<SentenceAssessment, Ass
             if suggested_revision == *draft {
                 return Err(AssessmentError::InvalidRevision);
             }
-            Ok(SentenceAssessment::NeedsCorrection { explanation, suggested_revision })
+            Ok(SentenceAssessment::NeedsCorrection {
+                explanation,
+                suggested_revision,
+            })
         }
         Verdict::NeedsContext | Verdict::Invalid => {
             if suggested_revision.is_some() || pinyin.is_some() || analysis.is_some() {

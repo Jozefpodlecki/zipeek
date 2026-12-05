@@ -31,7 +31,9 @@ impl GrammarPatternRow {
         ]
         .iter()
         .any(|text| text.to_lowercase().contains(needle))
-            || self.function.is_some_and(|function| function.key().replace('_', " ").contains(needle))
+            || self
+                .function
+                .is_some_and(|function| function.key().replace('_', " ").contains(needle))
             || (!self.pinyin.is_empty()
                 && !needle.is_empty()
                 && pinyin_search_key(&self.pinyin).contains(&pinyin_search_key(needle))

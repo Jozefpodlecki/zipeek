@@ -42,7 +42,8 @@ impl AudioClips {
                 let buffer: ArrayBuffer = JsFuture::from(clip.array_buffer()).await?.dyn_into()?;
                 let decoded = decoder.decode(&buffer).await?;
                 let length = decoded.length() as usize;
-                if decoded.number_of_channels() == 0 || length == 0
+                if decoded.number_of_channels() == 0
+                    || length == 0
                     || length > 4_000_000usize.saturating_sub(samples.len())
                 {
                     return Err(JsValue::from_str("Invalid pronunciation audio duration"));
@@ -51,7 +52,8 @@ impl AudioClips {
                 samples.extend(channel);
             }
             Ok(WaveformPeaks::from_samples(&samples, 40))
-        }.await;
+        }
+        .await;
         decoder.close().await;
         result
     }

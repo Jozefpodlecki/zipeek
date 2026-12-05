@@ -6,4 +6,3 @@ use clap::Subcommand;
 pub enum NativeDuckdbCommand {
     Prepare,
 }
-

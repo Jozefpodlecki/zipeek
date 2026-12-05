@@ -1,8 +1,8 @@
-pub mod simulation;
 pub mod analysis;
 pub mod projection;
 pub mod queries;
 pub mod schema;
+pub mod simulation;
 
 use serde_json::{Value, json};
 use zipeek_pedagogy::learning::assessment::{ExerciseOutcome, ExerciseVerdict};

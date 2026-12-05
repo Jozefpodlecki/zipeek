@@ -5,9 +5,19 @@ pub struct WaveformPeaks(Rc<[f32]>);
 
 impl WaveformPeaks {
     pub fn from_levels(levels: &[f32]) -> Self {
-        Self(levels.iter().map(|level| {
-            if level.is_finite() { level.clamp(0.0, 1.0) } else { 0.0 }
-        }).collect::<Vec<_>>().into())
+        Self(
+            levels
+                .iter()
+                .map(|level| {
+                    if level.is_finite() {
+                        level.clamp(0.0, 1.0)
+                    } else {
+                        0.0
+                    }
+                })
+                .collect::<Vec<_>>()
+                .into(),
+        )
     }
 
     pub fn from_samples(samples: &[f32], columns: usize) -> Self {
@@ -45,4 +55,3 @@ fn waveform_peaks(samples: &[f32], columns: usize) -> Vec<f32> {
     }
     peaks
 }
-

@@ -14,8 +14,8 @@ use super::content::{
 };
 use super::controls::SessionControls;
 use super::layout::SessionLayout;
-use super::replay::use_replay;
 use super::lifecycle::{LifecycleAction, TransitionState, use_exercise_lifecycle};
+use super::replay::use_replay;
 use super::transition::ExerciseTransition;
 use super::{
     LocalPracticeSessionProps, actions, generation_hook, history,
@@ -118,14 +118,19 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
         })
     };
     let on_finish_endless = actions::finish_endless(session.clone(), store.clone());
-    let replay = use_replay(desired.as_ref().clone(), matches!(&*history_result, Some(Ok(_))));
+    let replay = use_replay(
+        desired.as_ref().clone(),
+        matches!(&*history_result, Some(Ok(_))),
+    );
     let completion = CompletionFeedback {
         replay,
         result: (*history_result).clone(),
         retry: retry_history,
     };
     let presentation = lifecycle.presentation(desired.as_ref().as_deref());
-    let showing_summary = presentation.as_ref().is_some_and(|view| view.saved.is_completed());
+    let showing_summary = presentation
+        .as_ref()
+        .is_some_and(|view| view.saved.is_completed());
     let step_id = presentation
         .as_ref()
         .and_then(|view| view.saved.current_step())
@@ -163,7 +168,9 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
         }
     } else {
         match &session.snapshot {
-            Some(Err(error)) => html! { <SessionUnavailable error={error.clone()} on_retry={retry_restore} /> },
+            Some(Err(error)) => {
+                html! { <SessionUnavailable error={error.clone()} on_retry={retry_restore} /> }
+            }
             _ if failure.is_some() => Html::default(),
             _ => html! { <SessionRestoring /> },
         }
@@ -174,11 +181,16 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
         .as_deref()
         .filter(|saved| !saved.is_completed())
         .map(|saved| {
-            saved.vocabulary.iter()
+            saved
+                .vocabulary
+                .iter()
                 .map(|(key, value)| (key.clone(), value.clone()))
                 .collect()
         });
-    let controls = desired.as_ref().as_deref().is_some_and(|saved| !saved.is_completed());
+    let controls = desired
+        .as_ref()
+        .as_deref()
+        .is_some_and(|saved| !saved.is_completed());
     let can_finish = desired.as_ref().as_deref().is_some_and(|saved| {
         saved.session_mode.is_endless() && saved.current > 0 && !saved.is_completed()
     });

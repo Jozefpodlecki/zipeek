@@ -18,7 +18,11 @@ pub fn grammar_pagination(props: &GrammarPaginationProps) -> Html {
     let range = if props.total == 0 {
         "0".to_owned()
     } else {
-        format!("{}–{end} / {}", props.page * props.page_size + 1, props.total)
+        format!(
+            "{}–{end} / {}",
+            props.page * props.page_size + 1,
+            props.total
+        )
     };
     html! {
         <div class="flex items-center justify-between gap-2 p-2 text-xs text-muted">

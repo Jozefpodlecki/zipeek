@@ -1,5 +1,5 @@
-use super::state::SpeechTestPhase;
 use super::feedback::{microphone_meter, speech_activity, speech_feedback};
+use super::state::SpeechTestPhase;
 use crate::speech::{MicrophoneStatus, SpeechError};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

@@ -45,7 +45,12 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
                 on_completed={on_round_completed}
             />
         },
-        PreparedVocabulary::CharacterBuilder { word, pool, seed, options } => html! {
+        PreparedVocabulary::CharacterBuilder {
+            word,
+            pool,
+            seed,
+            options,
+        } => html! {
             <CharacterBuilder
                 word={word.clone()}
                 words={pool.clone()}
@@ -55,7 +60,11 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
                 on_review_change={props.on_review_change.clone()}
             />
         },
-        PreparedVocabulary::WordMosaics { words, seed, options } => html! {
+        PreparedVocabulary::WordMosaics {
+            words,
+            seed,
+            options,
+        } => html! {
             <WordMosaics
                 words={words.clone()}
                 show_pinyin={options.pinyin}

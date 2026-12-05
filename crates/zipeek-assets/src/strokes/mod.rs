@@ -1,11 +1,17 @@
-use std::{io, path::{Path, PathBuf}};
+use std::{
+    io,
+    path::{Path, PathBuf},
+};
 use thiserror::Error;
 
 mod domain;
 mod source;
 
 pub use crate::git_objects::GitObjectError;
-pub use domain::{HANZI_WRITER_REPOSITORY, HanziCharacter, SourceFile, SourceIndex, StrokeMedian, StrokePath, StrokeRecord, StrokeReference};
+pub use domain::{
+    HANZI_WRITER_REPOSITORY, HanziCharacter, SourceFile, SourceIndex, StrokeMedian, StrokePath,
+    StrokeRecord, StrokeReference,
+};
 pub use source::StrokeSource;
 
 #[derive(Debug, Error)]
@@ -36,7 +42,6 @@ pub fn prepare_source(manifest: &Path) -> Result<usize, StrokeSourceError> {
         .ok_or(StrokeSourceError::MissingSource)?;
     StrokeSource::open(file.path(), file.bytes())?.acquire()
 }
-
 
 #[cfg(test)]
 mod tests;

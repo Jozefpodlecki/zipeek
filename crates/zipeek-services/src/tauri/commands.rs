@@ -177,8 +177,15 @@ command!(DatabaseOpen, "database_open", (), DatabaseInfo);
 command!(DatabaseQueryCommand, "database_query", DatabaseQuery, Value);
 command!(HistoryCommitCommand, "history_commit", HistoryCommit, ());
 #[derive(Serialize)]
-pub struct ImportSimulationBatch { pub rows: Vec<HistoryRow> }
-command!(ImportSimulationBatchCommand, "import_simulation_batch", ImportSimulationBatch, ());
+pub struct ImportSimulationBatch {
+    pub rows: Vec<HistoryRow>,
+}
+command!(
+    ImportSimulationBatchCommand,
+    "import_simulation_batch",
+    ImportSimulationBatch,
+    ()
+);
 command!(
     LearningQueryCommand,
     "learning_query",
@@ -189,7 +196,12 @@ command!(
 pub struct SaveAnalysisCheckpointsArguments {
     pub checkpoints: Vec<zipeek_db::learning::analysis::AnalysisCheckpoint>,
 }
-command!(SaveAnalysisCheckpoints, "save_analysis_checkpoints", SaveAnalysisCheckpointsArguments, ());
+command!(
+    SaveAnalysisCheckpoints,
+    "save_analysis_checkpoints",
+    SaveAnalysisCheckpointsArguments,
+    ()
+);
 command!(HistoryRows, "history_rows", (), Vec<HistoryRow>);
 command!(HistoryErase, "history_erase", (), ());
 command!(LearningProgressErase, "learning_progress_erase", (), ());

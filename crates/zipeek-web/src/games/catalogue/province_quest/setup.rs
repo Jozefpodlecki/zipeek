@@ -1,7 +1,9 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
-use zipeek_exercises::province_quest::{Difficulty, GameConfig, LearningSupport, MistakeAllowance, RoundLimit};
+use zipeek_exercises::province_quest::{
+    Difficulty, GameConfig, LearningSupport, MistakeAllowance, RoundLimit,
+};
 
 use crate::app::Route;
 
@@ -18,11 +20,25 @@ pub struct ProvinceSetupProps {
 }
 
 fn choice_classes(selected: bool) -> String {
-    format!("flex flex-col items-center gap-1 rounded-xl border p-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 {}", if selected { "border-accent bg-raised" } else { "border-line hover:border-accent" })
+    format!(
+        "flex flex-col items-center gap-1 rounded-xl border p-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 {}",
+        if selected {
+            "border-accent bg-raised"
+        } else {
+            "border-line hover:border-accent"
+        }
+    )
 }
 
 fn limit_classes(selected: bool) -> String {
-    format!("grid size-10 place-items-center rounded-lg border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 {}", if selected { "border-accent bg-raised text-accent" } else { "border-line hover:border-accent" })
+    format!(
+        "grid size-10 place-items-center rounded-lg border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 {}",
+        if selected {
+            "border-accent bg-raised text-accent"
+        } else {
+            "border-line hover:border-accent"
+        }
+    )
 }
 
 fn limit_content(count: Option<usize>) -> Html {

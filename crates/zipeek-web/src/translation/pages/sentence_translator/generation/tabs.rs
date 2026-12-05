@@ -15,9 +15,24 @@ pub struct GenerationTabsProps {
 #[function_component(GenerationTabs)]
 pub fn generation_tabs(props: &GenerationTabsProps) -> Html {
     let tabs = [
-        (GenerationTab::Vocabulary, "Vocabulary", IconData::LUCIDE_LANGUAGES, props.vocabulary_count),
-        (GenerationTab::Grammar, "Grammar", IconData::LUCIDE_BOOK_OPEN, props.grammar_count),
-        (GenerationTab::Generate, "Generate", IconData::LUCIDE_WAND_2, 0),
+        (
+            GenerationTab::Vocabulary,
+            "Vocabulary",
+            IconData::LUCIDE_LANGUAGES,
+            props.vocabulary_count,
+        ),
+        (
+            GenerationTab::Grammar,
+            "Grammar",
+            IconData::LUCIDE_BOOK_OPEN,
+            props.grammar_count,
+        ),
+        (
+            GenerationTab::Generate,
+            "Generate",
+            IconData::LUCIDE_WAND_2,
+            0,
+        ),
     ];
     html! {
         <nav aria-label="Sentence generation steps" class="grid grid-cols-3 gap-1 border-b border-line pb-2">

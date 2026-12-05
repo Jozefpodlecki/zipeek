@@ -12,11 +12,11 @@ mod manifest;
 mod persistence_simulator;
 mod personal_history;
 mod personal_storage;
-mod sentence_bank;
 mod private_storage;
 mod probe;
 mod recognition_history;
 mod rows;
+mod sentence_bank;
 mod session;
 mod transport;
 

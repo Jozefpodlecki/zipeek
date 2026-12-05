@@ -23,7 +23,9 @@ impl AnswerState {
 
     pub fn class(self) -> &'static str {
         match self {
-            Self::Neutral => "border-line bg-raised text-ink hover:border-brand-action hover:bg-accent-soft",
+            Self::Neutral => {
+                "border-line bg-raised text-ink hover:border-brand-action hover:bg-accent-soft"
+            }
             Self::Selected => "border-brand-action bg-accent-soft text-ink",
             Self::Correct => "border-practice-correct bg-practice-correct/15 text-ink",
             Self::Incorrect => "border-practice-incorrect bg-practice-incorrect/15 text-ink",

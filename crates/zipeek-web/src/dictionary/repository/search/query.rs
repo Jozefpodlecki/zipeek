@@ -82,11 +82,17 @@ impl BrowseQuery {
                 HskSystem::Hsk2 => "hsk2",
                 HskSystem::Hsk3 => "hsk3",
             };
-            query.filter(SqlFragment::new(sql::HSK, [json!(system), json!(level.as_i32())]));
+            query.filter(SqlFragment::new(
+                sql::HSK,
+                [json!(system), json!(level.as_i32())],
+            ));
         }
         Self::entry_type(query, criteria.entry_type);
         if let Some(subtype) = &criteria.expression_subtype {
-            query.filter(SqlFragment::new("w.expression_subtype = ?", [json!(subtype)]));
+            query.filter(SqlFragment::new(
+                "w.expression_subtype = ?",
+                [json!(subtype)],
+            ));
         }
         if !criteria.part_of_speech.is_empty() || !criteria.categories.is_empty() {
             let mut predicates = Vec::new();

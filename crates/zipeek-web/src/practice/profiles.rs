@@ -120,7 +120,11 @@ impl PracticeProfile {
             }
         }
         draft.vocabulary = if self.recall_review {
-            if self.personal_set.is_some() || !self.hsk.is_empty() || !self.categories.is_empty() || !self.parts_of_speech.is_empty() {
+            if self.personal_set.is_some()
+                || !self.hsk.is_empty()
+                || !self.categories.is_empty()
+                || !self.parts_of_speech.is_empty()
+            {
                 return Err("Saved review profile has conflicting vocabulary sources".to_owned());
             }
             VocabularySource::RecallReview

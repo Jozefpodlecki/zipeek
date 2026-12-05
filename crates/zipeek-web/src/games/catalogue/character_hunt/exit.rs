@@ -5,8 +5,7 @@ use super::context::use_hunt_session;
 #[function_component(HuntExit)]
 pub fn hunt_exit() -> Html {
     let context = use_hunt_session();
-    let finished =
-        context.is_last_round() && context.board().is_some_and(|board| board.complete());
+    let finished = context.is_last_round() && context.board().is_some_and(|board| board.complete());
     let confirming = use_state(|| false);
     let show = {
         let confirming = confirming.clone();

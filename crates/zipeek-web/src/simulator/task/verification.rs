@@ -304,7 +304,9 @@ pub async fn verify(
                 _ => {}
             }
         }
-        if index % 128 == 127 { yield_to_browser().await; }
+        if index % 128 == 127 {
+            yield_to_browser().await;
+        }
     }
     for (domain, expected, actual) in [
         ("hanzi", scenario.stage_counts, hanzi),

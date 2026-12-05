@@ -32,7 +32,13 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
     let mobile_open = use_state_eq(|| false);
     let desktop = {
         let window = window.clone();
-        use_state_eq(move || window.match_media("(min-width: 768px)").ok().flatten().is_some_and(|query| query.matches()))
+        use_state_eq(move || {
+            window
+                .match_media("(min-width: 768px)")
+                .ok()
+                .flatten()
+                .is_some_and(|query| query.matches())
+        })
     };
     {
         let desktop = desktop.clone();
@@ -44,7 +50,9 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
                 let current = media.clone();
                 gloo::events::EventListener::new(media, "change", move |_| {
                     desktop.set(current.matches());
-                    if current.matches() { mobile_open.set(false); }
+                    if current.matches() {
+                        mobile_open.set(false);
+                    }
                 })
             });
             move || drop(listener)
@@ -58,12 +66,17 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
         let mobile_open = mobile_open.clone();
         let window = window.clone();
         use_effect_with(*mobile_open, move |open| {
-            let listener = open.then(|| gloo::events::EventListener::new(&window, "keydown", move |event| {
-                use wasm_bindgen::JsCast;
-                if event.dyn_ref::<web_sys::KeyboardEvent>().is_some_and(|event| event.key() == "Escape") {
-                    mobile_open.set(false);
-                }
-            }));
+            let listener = open.then(|| {
+                gloo::events::EventListener::new(&window, "keydown", move |event| {
+                    use wasm_bindgen::JsCast;
+                    if event
+                        .dyn_ref::<web_sys::KeyboardEvent>()
+                        .is_some_and(|event| event.key() == "Escape")
+                    {
+                        mobile_open.set(false);
+                    }
+                })
+            });
             move || drop(listener)
         });
     }
@@ -76,7 +89,12 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
         let window = window.clone();
         let desktop_toggle = props.on_drawer_toggle.clone();
         Callback::from(move |event: MouseEvent| {
-            if window.match_media("(min-width: 768px)").ok().flatten().is_some_and(|query| query.matches()) {
+            if window
+                .match_media("(min-width: 768px)")
+                .ok()
+                .flatten()
+                .is_some_and(|query| query.matches())
+            {
                 desktop_toggle.emit(event);
             } else {
                 mobile_open.set(!*mobile_open);
@@ -87,8 +105,12 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
         let content = props.content.clone();
         use_effect_with((props.route.clone(), animate_route), move |(_, animate)| {
             let handle = animate.then(|| {
-                StageAnimator::new(clock, content, window)
-                    .play(StageAnimation::FadeEntrance, 0.24, None, None)
+                StageAnimator::new(clock, content, window).play(
+                    StageAnimation::FadeEntrance,
+                    0.24,
+                    None,
+                    None,
+                )
             });
             move || drop(handle)
         });
@@ -158,7 +180,17 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
         } else {
             classes!("md:flex", if *mobile_open { "flex" } else { "hidden" })
         },
-        "fixed", "left-0", "top-(--topbar-height)", "bottom-0", "z-40", "w-[min(18rem,85vw)]", "overflow-y-auto", "overscroll-contain", "md:z-auto", "md:w-full", "md:bottom-auto",
+        "fixed",
+        "left-0",
+        "top-(--topbar-height)",
+        "bottom-0",
+        "z-40",
+        "w-[min(18rem,85vw)]",
+        "overflow-y-auto",
+        "overscroll-contain",
+        "md:z-auto",
+        "md:w-full",
+        "md:bottom-auto",
         "flex-col",
         "gap-2",
         "border-b",

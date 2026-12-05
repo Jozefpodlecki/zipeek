@@ -62,7 +62,9 @@ pub fn use_icon_audio() -> Callback<AudioCommand> {
                 return;
             }
             active.borrow_mut().ticket = None;
-            if let Err(error) = result && !matches!(error, SpeechError::Cancelled) {
+            if let Err(error) = result
+                && !matches!(error, SpeechError::Cancelled)
+            {
                 log::warn!("Icon Pairs pronunciation failed: {error}");
                 notifications.publish(SpeechNotification::Unavailable);
             }

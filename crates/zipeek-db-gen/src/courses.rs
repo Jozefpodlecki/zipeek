@@ -1,8 +1,5 @@
+use crate::{grammar::GrammarImportError, staged_csv::StagedCsv};
 use zipeek_assets::inputs::VerifiedInputs;
-use crate::{
-    grammar::GrammarImportError,
-    staged_csv::StagedCsv,
-};
 use zipeek_db::native::{Connection, DatabaseSession};
 
 struct CourseSource {

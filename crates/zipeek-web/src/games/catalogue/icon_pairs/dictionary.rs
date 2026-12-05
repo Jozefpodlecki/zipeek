@@ -25,7 +25,9 @@ pub fn use_icon_dictionary() -> (CatalogueStatus, Callback<MouseEvent>) {
                 }
                 status.set(match result {
                     Ok(words) => CatalogueStatus::Ready(Rc::new(words)),
-                    Err(error) => CatalogueStatus::Failed(format!("Could not load icon vocabulary: {error}")),
+                    Err(error) => {
+                        CatalogueStatus::Failed(format!("Could not load icon vocabulary: {error}"))
+                    }
                 });
             });
             move || alive.set(false)

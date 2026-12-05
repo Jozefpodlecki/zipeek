@@ -2,7 +2,9 @@ use std::rc::Rc;
 
 use yew::prelude::*;
 
-use crate::practice::session_ui::vocabulary_exercises::{PreparedVocabulary, VocabularyExercisePage};
+use crate::practice::session_ui::vocabulary_exercises::{
+    PreparedVocabulary, VocabularyExercisePage,
+};
 
 use super::ExerciseRenderContext;
 

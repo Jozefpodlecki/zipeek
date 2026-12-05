@@ -5,8 +5,8 @@ use crate::platform::browser::use_browser_window;
 use crate::platform::service_hooks::use_native_image;
 use crate::practice::session_controller::use_session_controller;
 use crate::settings::use_preferences_service;
-use crate::word_sets::use_word_sets;
 use crate::statistics::{AnalysisState, use_pedagogy_analysis};
+use crate::word_sets::use_word_sets;
 
 use super::ai_readiness::use_ai_readiness;
 use super::image_readiness::use_image_readiness;
@@ -73,7 +73,10 @@ pub fn practice_setup() -> Html {
     let analysis = use_pedagogy_analysis();
     let review_count = match (&analysis.state, &saved.status) {
         (AnalysisState::Ready(result), SavedExclusions::Ready(excluded)) => Some(
-            result.review_word_ids().filter(|id| !excluded.contains(id)).count()
+            result
+                .review_word_ids()
+                .filter(|id| !excluded.contains(id))
+                .count(),
         ),
         _ => None,
     };
@@ -154,11 +157,7 @@ pub fn practice_setup() -> Html {
     let needs_ai = MaterialPlan::from_draft(draft)
         .is_ok_and(|plan| plan.requires_preparation_service(ExternalService::AiText));
     let ai_handle = use_ai_service(needs_ai && cap_ai.enabled());
-    let ai_readiness = use_ai_readiness(
-        needs_ai,
-        ai_handle,
-        cap_ai.clone(),
-    );
+    let ai_readiness = use_ai_readiness(needs_ai, ai_handle, cap_ai.clone());
     let needs_tts = needs_local_tts(&selected_variants);
     let speech_readiness = use_speech_readiness(needs_tts);
     let speech_status = &speech_readiness.status;

@@ -7,7 +7,7 @@ use tokio::fs;
 
 use super::super::{
     Result,
-    paths::{SourceFiles, STATIC_ROOT, protected_generated_asset},
+    paths::{STATIC_ROOT, SourceFiles, protected_generated_asset},
 };
 
 pub(super) async fn restore(root: &Path, stage: &Path, archive: &Path) -> Result<()> {

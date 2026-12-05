@@ -70,7 +70,9 @@ pub fn province_quest_page() -> Html {
     };
     let on_finish = {
         let state = state.clone();
-        Callback::from(move |_: MouseEvent| state.dispatch(ProvinceQuestAction::Session(Action::Finish)))
+        Callback::from(move |_: MouseEvent| {
+            state.dispatch(ProvinceQuestAction::Session(Action::Finish))
+        })
     };
     {
         let mounted = mounted.clone();
@@ -100,19 +102,32 @@ pub fn province_quest_page() -> Html {
                 spawn_local(async move {
                     let result = async {
                         let loaded = load_map(config.difficulty == Difficulty::Hard)
-                            .await.map_err(GameError::Map)?;
+                            .await
+                            .map_err(GameError::Map)?;
                         let mut seed = [0u8; 8];
                         getrandom::fill(&mut seed).map_err(|failure| {
                             GameError::Seed(format!("Random seed unavailable: {failure}"))
                         })?;
-                        let session = config.prepare(&loaded, u64::from_le_bytes(seed))
-                            .map_err(|failure| GameError::Deck(format!("No usable map questions: {failure:?}")))?;
+                        let session = config.prepare(&loaded, u64::from_le_bytes(seed)).map_err(
+                            |failure| {
+                                GameError::Deck(format!("No usable map questions: {failure:?}"))
+                            },
+                        )?;
                         Ok::<_, GameError>((Rc::new(loaded), session))
-                    }.await;
-                    if !*mounted.borrow() { return; }
+                    }
+                    .await;
+                    if !*mounted.borrow() {
+                        return;
+                    }
                     match result {
-                        Ok((dataset, session)) => state.dispatch(ProvinceQuestAction::Loaded { request, dataset, session }),
-                        Err(error) => state.dispatch(ProvinceQuestAction::LoadFailed { request, error }),
+                        Ok((dataset, session)) => state.dispatch(ProvinceQuestAction::Loaded {
+                            request,
+                            dataset,
+                            session,
+                        }),
+                        Err(error) => {
+                            state.dispatch(ProvinceQuestAction::LoadFailed { request, error })
+                        }
                     }
                 });
             }
@@ -142,9 +157,7 @@ pub fn province_quest_page() -> Html {
     };
     let on_continue = {
         let state = state.clone();
-        Callback::from(move |_: MouseEvent| {
-            state.dispatch(ProvinceQuestAction::Continue)
-        })
+        Callback::from(move |_: MouseEvent| state.dispatch(ProvinceQuestAction::Continue))
     };
     let on_pick_parent = {
         let state = state.clone();
@@ -170,15 +183,17 @@ pub fn province_quest_page() -> Html {
     let playing = matches!(&state.phase, GamePhase::Playing { .. });
     let recording = use_game_recording(
         playing,
-        (playing && game.round > 0 && matches!(game.phase, Phase::Complete(_))).then(|| RecordedGameDetails::ProvinceQuest {
-            region_ids: game
-                .questions
-                .iter()
-                .take(game.round)
-                .map(|question| question.region_id.clone())
-                .collect(),
-            correct: game.round.saturating_sub(game.mistakes),
-            answered: game.round,
+        (playing && game.round > 0 && matches!(game.phase, Phase::Complete(_))).then(|| {
+            RecordedGameDetails::ProvinceQuest {
+                region_ids: game
+                    .questions
+                    .iter()
+                    .take(game.round)
+                    .map(|question| question.region_id.clone())
+                    .collect(),
+                correct: game.round.saturating_sub(game.mistakes),
+                answered: game.round,
+            }
         }),
     );
     let loading = matches!(&state.phase, GamePhase::Loading { .. });

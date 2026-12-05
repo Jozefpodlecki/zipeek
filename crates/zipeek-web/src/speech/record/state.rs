@@ -5,7 +5,6 @@ use zipeek_core::{Hsk3Level, HskLevel, Word, WordId};
 use crate::dictionary::{LexicalCriteria, PronunciationEligibility};
 use crate::platform::database::queries::DbError;
 
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RecordingId(pub(super) u64);
 
@@ -163,7 +162,10 @@ impl Reducible for RecordState {
                 next.request_word();
             }
             RecordAction::VocabularyLoaded(revision, result) => {
-                if revision != next.selection_revision || next.mode != TargetMode::Vocabulary || !next.vocabulary.is_pending() {
+                if revision != next.selection_revision
+                    || next.mode != TargetMode::Vocabulary
+                    || !next.vocabulary.is_pending()
+                {
                     return self;
                 }
                 next.vocabulary = match result {
@@ -221,7 +223,10 @@ impl Reducible for RecordState {
 impl RecordState {
     pub fn target(&self) -> Option<&str> {
         match self.mode {
-            TargetMode::Vocabulary => self.vocabulary.selected().map(|word| word.simplified.as_str()),
+            TargetMode::Vocabulary => self
+                .vocabulary
+                .selected()
+                .map(|word| word.simplified.as_str()),
             TargetMode::Live => None,
             TargetMode::Sentence => {
                 let text = self.sentence.trim();

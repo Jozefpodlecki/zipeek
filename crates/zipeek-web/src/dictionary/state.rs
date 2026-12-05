@@ -4,11 +4,11 @@ use crate::dictionary::DictionaryEntrySummary;
 use std::rc::Rc;
 use yew::Reducible;
 
+use super::criteria::BrowseFilter;
 use crate::dictionary::BrowsePage;
 use crate::dictionary::BrowseSearch;
 use crate::dictionary::browse_failure::BrowseFailure;
 use crate::dictionary::{BrowseField, LexicalCriteria};
-use super::criteria::BrowseFilter;
 
 pub const PAGE_SIZE: u32 = 5;
 
@@ -47,7 +47,12 @@ impl BrowseFilters {
         if self.field != BrowseField::All {
             selected.push(BrowseFilter::Field(self.field));
         }
-        selected.extend(self.lexical.selected().into_iter().map(BrowseFilter::Lexical));
+        selected.extend(
+            self.lexical
+                .selected()
+                .into_iter()
+                .map(BrowseFilter::Lexical),
+        );
         selected
     }
 

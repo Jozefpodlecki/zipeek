@@ -6,7 +6,9 @@ use zipeek_pedagogy::{
     RecognitionIdentity,
     learning::{
         LearningItem,
-        analysis::{ANALYSIS_BATCH_ITEMS, ANALYSIS_BATCH_ROWS, ItemAnalysis, MAX_ITEM_EVIDENCE_ROWS},
+        analysis::{
+            ANALYSIS_BATCH_ITEMS, ANALYSIS_BATCH_ROWS, ItemAnalysis, MAX_ITEM_EVIDENCE_ROWS,
+        },
         projection::PROJECTION_VERSION,
     },
 };
@@ -39,7 +41,10 @@ impl EvidenceRevision {
     fn valid(&self) -> bool {
         self.item.valid_identity()
             && self.fingerprint.len() == 64
-            && self.fingerprint.bytes().all(|byte| byte.is_ascii_hexdigit())
+            && self
+                .fingerprint
+                .bytes()
+                .all(|byte| byte.is_ascii_hexdigit())
             && (1..=MAX_ITEM_EVIDENCE_ROWS).contains(&self.observation_count)
     }
 }
@@ -54,7 +59,10 @@ impl AnalysisCheckpoint {
     pub fn valid(&self) -> bool {
         self.revision.valid()
             && self.revision.item == self.analysis.item
-            && self.analysis.accepted_attempts.checked_add(self.analysis.supporting_attempts)
+            && self
+                .analysis
+                .accepted_attempts
+                .checked_add(self.analysis.supporting_attempts)
                 == Some(self.revision.observation_count)
     }
 }
@@ -84,13 +92,25 @@ impl ManifestRow {
             observation_count: self.observation_count,
         };
         if !revision.valid() {
-            return Err(format!("Invalid or oversized recognition history: {}:{}", self.domain, self.item_id));
+            return Err(format!(
+                "Invalid or oversized recognition history: {}:{}",
+                self.domain, self.item_id
+            ));
         }
-        let checkpoint = match (self.accepted_attempts, self.supporting_attempts, self.needs_review) {
+        let checkpoint = match (
+            self.accepted_attempts,
+            self.supporting_attempts,
+            self.needs_review,
+        ) {
             (Some(accepted_attempts), Some(supporting_attempts), Some(needs_review)) => {
                 let checkpoint = AnalysisCheckpoint {
                     revision: revision.clone(),
-                    analysis: ItemAnalysis { item, accepted_attempts, supporting_attempts, needs_review },
+                    analysis: ItemAnalysis {
+                        item,
+                        accepted_attempts,
+                        supporting_attempts,
+                        needs_review,
+                    },
                 };
                 if !checkpoint.valid() {
                     return Err("Invalid stored recognition analysis checkpoint".into());
@@ -100,7 +120,10 @@ impl ManifestRow {
             (None, None, None) => None,
             _ => return Err("Incomplete recognition analysis checkpoint".into()),
         };
-        Ok(ManifestEntry { revision, checkpoint })
+        Ok(ManifestEntry {
+            revision,
+            checkpoint,
+        })
     }
 }
 
@@ -114,7 +137,9 @@ pub struct EvidenceRow {
 }
 
 impl EvidenceRow {
-    pub fn into_event(self) -> Result<(String, zipeek_pedagogy::RecognitionEvent<LearningItem>), String> {
+    pub fn into_event(
+        self,
+    ) -> Result<(String, zipeek_pedagogy::RecognitionEvent<LearningItem>), String> {
         let item = identity(&self.domain, &self.item_id)?;
         Ok((self.fingerprint, self.evidence.into_event(&item)?))
     }
@@ -125,7 +150,10 @@ fn identity(domain: &str, item_id: &str) -> Result<LearningItem, String> {
         "vocabulary" => item_id.parse::<i32>().ok().map(LearningItem::Vocabulary),
         "hanzi" => {
             let mut characters = item_id.chars();
-            characters.next().filter(|_| characters.next().is_none()).map(LearningItem::Hanzi)
+            characters
+                .next()
+                .filter(|_| characters.next().is_none())
+                .map(LearningItem::Hanzi)
         }
         _ => None,
     };
@@ -135,7 +163,8 @@ fn identity(domain: &str, item_id: &str) -> Result<LearningItem, String> {
 
 pub fn manifest_plan() -> QueryPlan {
     QueryPlan {
-        sql: format!(r#"
+        sql: format!(
+            r#"
 WITH missing_items AS (
     SELECT r.domain, r.item_id
     FROM learning_recognition r
@@ -158,7 +187,8 @@ LEFT JOIN learning_analysis_checkpoints c
  AND c.fingerprint = m.fingerprint AND c.observation_count = m.observation_count
  AND c.projection_version = ?
 ORDER BY m.domain, m.item_id
-"#),
+"#
+        ),
         parameters: vec![json!(PROJECTION_VERSION)],
     }
 }
@@ -173,10 +203,15 @@ fn validate_batch(revisions: &[EvidenceRevision]) -> Result<(), String> {
         if !revision.valid() || !distinct.insert(&revision.item) {
             return Err("Invalid or duplicate recognition evidence revision".into());
         }
-        total = total.checked_add(revision.observation_count)
+        total = total
+            .checked_add(revision.observation_count)
             .ok_or_else(|| "Invalid recognition analysis row count".to_owned())?;
     }
-    let limit = if revisions.len() == 1 { MAX_ITEM_EVIDENCE_ROWS } else { ANALYSIS_BATCH_ROWS };
+    let limit = if revisions.len() == 1 {
+        MAX_ITEM_EVIDENCE_ROWS
+    } else {
+        ANALYSIS_BATCH_ROWS
+    };
     if total > limit {
         return Err("Recognition analysis batch exceeds its row limit".into());
     }
@@ -184,21 +219,33 @@ fn validate_batch(revisions: &[EvidenceRevision]) -> Result<(), String> {
 }
 
 fn selected_evidence() -> String {
-    format!(r#"{EVIDENCE_SELECT}
+    format!(
+        r#"{EVIDENCE_SELECT}
   AND EXISTS (SELECT 1 FROM selected s WHERE s.domain = o.domain AND s.item_id = o.item_id)
-"#)
+"#
+    )
 }
 
 pub fn evidence_plan(revisions: &[EvidenceRevision]) -> Result<QueryPlan, String> {
     validate_batch(revisions)?;
     let mut parameters = Vec::new();
-    let placeholders = revisions.iter().map(|revision| {
-        parameters.extend([json!(revision.item.domain()), json!(revision.item.key()), json!(revision.fingerprint), json!(revision.observation_count)]);
-        "(?, ?, ?, ?)"
-    }).collect::<Vec<_>>().join(", ");
+    let placeholders = revisions
+        .iter()
+        .map(|revision| {
+            parameters.extend([
+                json!(revision.item.domain()),
+                json!(revision.item.key()),
+                json!(revision.fingerprint),
+                json!(revision.observation_count),
+            ]);
+            "(?, ?, ?, ?)"
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
     let evidence = selected_evidence();
     Ok(QueryPlan {
-        sql: format!(r#"
+        sql: format!(
+            r#"
 WITH selected(domain, item_id, fingerprint, observation_count) AS (VALUES {placeholders}),
      recognition_evidence AS ({evidence}),
      manifest AS ({FINGERPRINT_SELECT})
@@ -208,26 +255,33 @@ JOIN manifest m USING (domain, item_id)
 JOIN selected s ON s.domain = m.domain AND s.item_id = m.item_id
  AND s.fingerprint = m.fingerprint AND s.observation_count = m.observation_count
 ORDER BY r.domain, r.item_id, r.observation_id
-"#),
+"#
+        ),
         parameters,
     })
 }
 
 pub fn source_revision_plan(items: &[LearningItem]) -> Result<QueryPlan, String> {
-    if items.is_empty() || items.len() > ANALYSIS_BATCH_ITEMS
+    if items.is_empty()
+        || items.len() > ANALYSIS_BATCH_ITEMS
         || items.iter().any(|item| !item.valid_identity())
         || items.iter().collect::<BTreeSet<_>>().len() != items.len()
     {
         return Err("Invalid recognition source revision batch".into());
     }
     let mut parameters = Vec::new();
-    let placeholders = items.iter().map(|item| {
-        parameters.extend([json!(item.domain()), json!(item.key())]);
-        "(?, ?)"
-    }).collect::<Vec<_>>().join(", ");
+    let placeholders = items
+        .iter()
+        .map(|item| {
+            parameters.extend([json!(item.domain()), json!(item.key())]);
+            "(?, ?)"
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
     let evidence = selected_evidence();
     Ok(QueryPlan {
-        sql: format!(r#"
+        sql: format!(
+            r#"
 INSERT INTO learning_analysis_sources (domain, item_id, fingerprint, observation_count)
 WITH selected(domain, item_id) AS (VALUES {placeholders}),
      recognition_evidence AS ({evidence}), manifest AS ({FINGERPRINT_SELECT})
@@ -237,30 +291,44 @@ WHERE EXISTS (SELECT 1 FROM learning_recognition r WHERE r.domain = s.domain AND
 ON CONFLICT (domain, item_id) DO UPDATE SET
     fingerprint = excluded.fingerprint,
     observation_count = excluded.observation_count
-"#),
+"#
+        ),
         parameters,
     })
 }
 
 pub fn checkpoint_plan(checkpoints: &[AnalysisCheckpoint]) -> Result<QueryPlan, String> {
-    let revisions = checkpoints.iter().map(|checkpoint| checkpoint.revision.clone()).collect::<Vec<_>>();
+    let revisions = checkpoints
+        .iter()
+        .map(|checkpoint| checkpoint.revision.clone())
+        .collect::<Vec<_>>();
     validate_batch(&revisions)?;
     let mut parameters: Vec<Value> = Vec::new();
-    let placeholders = checkpoints.iter().map(|checkpoint| {
-        if !checkpoint.valid() {
-            return Err("Invalid recognition analysis checkpoint".to_owned());
-        }
-        let revision = &checkpoint.revision;
-        let analysis = &checkpoint.analysis;
-        parameters.extend([
-            json!(revision.item.domain()), json!(revision.item.key()), json!(revision.fingerprint),
-            json!(revision.observation_count), json!(analysis.accepted_attempts),
-            json!(analysis.supporting_attempts), json!(analysis.needs_review), json!(PROJECTION_VERSION),
-        ]);
-        Ok("(?, ?, ?, ?, ?, ?, ?, ?)")
-    }).collect::<Result<Vec<_>, String>>()?.join(", ");
+    let placeholders = checkpoints
+        .iter()
+        .map(|checkpoint| {
+            if !checkpoint.valid() {
+                return Err("Invalid recognition analysis checkpoint".to_owned());
+            }
+            let revision = &checkpoint.revision;
+            let analysis = &checkpoint.analysis;
+            parameters.extend([
+                json!(revision.item.domain()),
+                json!(revision.item.key()),
+                json!(revision.fingerprint),
+                json!(revision.observation_count),
+                json!(analysis.accepted_attempts),
+                json!(analysis.supporting_attempts),
+                json!(analysis.needs_review),
+                json!(PROJECTION_VERSION),
+            ]);
+            Ok("(?, ?, ?, ?, ?, ?, ?, ?)")
+        })
+        .collect::<Result<Vec<_>, String>>()?
+        .join(", ");
     Ok(QueryPlan {
-        sql: format!(r#"
+        sql: format!(
+            r#"
 INSERT INTO learning_analysis_checkpoints
     (domain, item_id, fingerprint, observation_count, accepted_attempts, supporting_attempts, needs_review, projection_version)
 WITH selected(domain, item_id, fingerprint, observation_count, accepted_attempts, supporting_attempts, needs_review, projection_version) AS (VALUES {placeholders})
@@ -274,7 +342,8 @@ ON CONFLICT (domain, item_id) DO UPDATE SET
     supporting_attempts = excluded.supporting_attempts,
     needs_review = excluded.needs_review,
     projection_version = excluded.projection_version
-"#),
+"#
+        ),
         parameters,
     })
 }

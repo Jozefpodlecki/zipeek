@@ -6,7 +6,11 @@ use std::{
 
 use serde_json::Value;
 
-use super::{fingerprint::digest, inputs::{check_version, license, web_root}, prepare::publish};
+use super::{
+    fingerprint::digest,
+    inputs::{check_version, license, web_root},
+    prepare::publish,
+};
 use crate::error::Result;
 
 struct FontPackage {
@@ -16,11 +20,31 @@ struct FontPackage {
 }
 
 const FONTS: [FontPackage; 5] = [
-    FontPackage { package: "@fontsource-variable/inter", directory: "inter", styles: &["index.css"] },
-    FontPackage { package: "@fontsource-variable/roboto", directory: "roboto", styles: &["index.css", "wght-italic.css"] },
-    FontPackage { package: "@fontsource-variable/oswald", directory: "oswald", styles: &["index.css"] },
-    FontPackage { package: "@fontsource/cormorant-garamond", directory: "cormorant-garamond", styles: &["600.css"] },
-    FontPackage { package: "@fontsource/ma-shan-zheng", directory: "ma-shan-zheng", styles: &["index.css"] },
+    FontPackage {
+        package: "@fontsource-variable/inter",
+        directory: "inter",
+        styles: &["index.css"],
+    },
+    FontPackage {
+        package: "@fontsource-variable/roboto",
+        directory: "roboto",
+        styles: &["index.css", "wght-italic.css"],
+    },
+    FontPackage {
+        package: "@fontsource-variable/oswald",
+        directory: "oswald",
+        styles: &["index.css"],
+    },
+    FontPackage {
+        package: "@fontsource/cormorant-garamond",
+        directory: "cormorant-garamond",
+        styles: &["600.css"],
+    },
+    FontPackage {
+        package: "@fontsource/ma-shan-zheng",
+        directory: "ma-shan-zheng",
+        styles: &["index.css"],
+    },
 ];
 
 fn source_files(web: &Path) -> Result<BTreeMap<PathBuf, PathBuf>> {
@@ -28,7 +52,8 @@ fn source_files(web: &Path) -> Result<BTreeMap<PathBuf, PathBuf>> {
     let mut files = BTreeMap::new();
     for font in &FONTS {
         let source = web.join("node_modules").join(font.package);
-        let version = manifest["dependencies"][font.package].as_str()
+        let version = manifest["dependencies"][font.package]
+            .as_str()
             .ok_or_else(|| format!("Missing pinned font dependency {}", font.package))?;
         check_version(&source, version)?;
         let destination = Path::new(font.directory);
@@ -39,22 +64,34 @@ fn source_files(web: &Path) -> Result<BTreeMap<PathBuf, PathBuf>> {
             files.insert(destination.join(style), path);
             let mut font_count = 0;
             for fragment in css.split("url(").skip(1) {
-                let (url, _) = fragment.split_once(')').ok_or("Invalid font stylesheet URL")?;
+                let (url, _) = fragment
+                    .split_once(')')
+                    .ok_or("Invalid font stylesheet URL")?;
                 let relative = url.trim().trim_matches(['\'', '"']);
-                let filename = relative.strip_prefix("./files/")
+                let filename = relative
+                    .strip_prefix("./files/")
                     .or_else(|| relative.strip_prefix("files/"))
                     .ok_or_else(|| format!("Unexpected external font URL: {relative}"))?;
                 let file = Path::new(filename);
                 if !matches!(file.components().next(), Some(Component::Normal(_)))
                     || file.components().count() != 1
-                    || filename.contains('/') || filename.contains('\\') || filename.contains(':')
-                    || !matches!(file.extension().and_then(|value| value.to_str()), Some("woff" | "woff2"))
+                    || filename.contains('/')
+                    || filename.contains('\\')
+                    || filename.contains(':')
+                    || !matches!(
+                        file.extension().and_then(|value| value.to_str()),
+                        Some("woff" | "woff2")
+                    )
                 {
                     return Err(format!("Invalid font asset: {relative}").into());
                 }
                 let input = source.join("files").join(file);
                 if !input.is_file() {
-                    return Err(format!("Missing font file {}; run cargo make setup", input.display()).into());
+                    return Err(format!(
+                        "Missing font file {}; run cargo make setup",
+                        input.display()
+                    )
+                    .into());
                 }
                 files.insert(destination.join("files").join(file), input);
                 font_count += 1;
@@ -71,7 +108,11 @@ fn current(output: &Path, sources: &BTreeMap<PathBuf, PathBuf>) -> Result<()> {
     for (relative, source) in sources {
         let target = output.join(relative);
         if !target.is_file() || digest(&target)? != digest(source)? {
-            return Err(format!("Missing or stale font asset {}; run cargo make prepare-assets", target.display()).into());
+            return Err(format!(
+                "Missing or stale font asset {}; run cargo make prepare-assets",
+                target.display()
+            )
+            .into());
         }
     }
     Ok(())

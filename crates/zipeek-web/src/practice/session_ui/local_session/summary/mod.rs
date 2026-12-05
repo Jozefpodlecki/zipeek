@@ -12,10 +12,7 @@ use crate::practice::session_store::PracticeSession;
 use super::content::CompletionFeedback;
 use super::replay::ReplayState;
 
-pub fn render(
-    saved: &PracticeSession,
-    feedback: &CompletionFeedback,
-) -> Html {
+pub fn render(saved: &PracticeSession, feedback: &CompletionFeedback) -> Html {
     let history_result = &feedback.result;
     let retry_history = &feedback.retry;
     let replay = &feedback.replay;

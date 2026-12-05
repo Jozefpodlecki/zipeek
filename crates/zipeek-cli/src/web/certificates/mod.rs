@@ -4,8 +4,7 @@ mod trust;
 mod validation;
 
 use std::{
-    env,
-    fs,
+    env, fs,
     path::{Path, PathBuf},
 };
 
@@ -33,15 +32,11 @@ impl CertificateDirectory {
         let user_data = if cfg!(windows) {
             env::var_os("LOCALAPPDATA").map(PathBuf::from)
         } else if cfg!(target_os = "macos") {
-            env::var_os("HOME")
-                .map(|home| PathBuf::from(home).join("Library/Application Support"))
+            env::var_os("HOME").map(|home| PathBuf::from(home).join("Library/Application Support"))
         } else {
-            env::var_os("XDG_DATA_HOME")
-                .map(PathBuf::from)
-                .or_else(|| {
-                    env::var_os("HOME")
-                        .map(|home| PathBuf::from(home).join(".local/share"))
-                })
+            env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| {
+                env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share"))
+            })
         }
         .filter(|path| path.is_absolute())
         .ok_or("Cannot resolve a private user data directory for the local development CA")?;
@@ -73,7 +68,10 @@ pub fn run(root: &Path, command: CertificateCommand) -> Result<()> {
     match command {
         CertificateCommand::Prepare => {
             generate::prepare(&directory)?;
-            println!("HTTPS certificate prepared in {}", directory.server.display());
+            println!(
+                "HTTPS certificate prepared in {}",
+                directory.server.display()
+            );
             println!("Local CA: {}", directory.ca().display());
             println!("If not already trusted, run cargo make trust-certificates.");
         }

@@ -1,11 +1,11 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
+use super::super::contracts::AudioCommand;
 use super::super::round::{Selection, Tile};
 use super::super::state::Session;
 use super::board::Board;
 use super::inspector::Inspector;
-use super::super::contracts::AudioCommand;
 
 #[derive(Properties, PartialEq)]
 pub struct SessionWorkspaceProps {
@@ -25,8 +25,16 @@ const ACTION_CLASS: &str = "grid size-10 shrink-0 place-items-center rounded-lg 
 pub fn session_workspace(props: &SessionWorkspaceProps) -> Html {
     let session = &props.session;
     let controls = [
-        ("Game settings", IconData::LUCIDE_SETTINGS, props.on_settings.clone()),
-        ("Finish game", IconData::LUCIDE_SQUARE, props.on_finish.clone()),
+        (
+            "Game settings",
+            IconData::LUCIDE_SETTINGS,
+            props.on_settings.clone(),
+        ),
+        (
+            "Finish game",
+            IconData::LUCIDE_SQUARE,
+            props.on_finish.clone(),
+        ),
         ("Exit game", IconData::LUCIDE_LOG_OUT, props.on_exit.clone()),
     ];
     let status = match session.round.selection() {
@@ -34,9 +42,17 @@ pub fn session_workspace(props: &SessionWorkspaceProps) -> Html {
         _ if session.round.complete() => "Round complete",
         _ => "",
     };
-    let score = format!("{} matched · {} attempts", session.round.matched_count(), session.round.attempts());
+    let score = format!(
+        "{} matched · {} attempts",
+        session.round.matched_count(),
+        session.round.attempts()
+    );
     let key = format!("{:?}", session.board_identity());
-    let next_label = if session.last_round() { "Show results" } else { "Next round" };
+    let next_label = if session.last_round() {
+        "Show results"
+    } else {
+        "Next round"
+    };
     html! {
         <section class="flex h-full min-h-0 w-full flex-col" aria-label="Icon Pairs board" data-icon-pairs-workspace="">
             <header class="flex shrink-0 justify-end gap-2 px-3 py-2 sm:p-4">

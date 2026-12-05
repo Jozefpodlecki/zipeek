@@ -65,10 +65,7 @@ impl AudioPlayer {
     }
 }
 
-async fn wait_for_playback(
-    playback: &Playback,
-    on_started: impl FnOnce(),
-) -> Result<(), JsValue> {
+async fn wait_for_playback(playback: &Playback, on_started: impl FnOnce()) -> Result<(), JsValue> {
     let audio = &playback.audio;
     let resolver = Rc::new(RefCell::new(None::<Function>));
     let finished = Promise::new(&mut {
@@ -99,9 +96,7 @@ async fn wait_for_playback(
         if completed && !signal.aborted() {
             Ok(())
         } else {
-            Err(JsValue::from_str(
-                "Audio playback failed or was cancelled",
-            ))
+            Err(JsValue::from_str("Audio playback failed or was cancelled"))
         }
     }
     .await;

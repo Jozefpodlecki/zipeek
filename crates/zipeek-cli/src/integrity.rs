@@ -1,6 +1,6 @@
-use std::{fs, io::Read, path::Path};
-use sha2::{Digest, Sha256};
 use crate::error::Result;
+use sha2::{Digest, Sha256};
+use std::{fs, io::Read, path::Path};
 
 pub fn hash_file(path: &Path) -> Result<(u64, String)> {
     let mut file = fs::File::open(path)?;
@@ -22,4 +22,3 @@ pub fn hash_file(path: &Path) -> Result<(u64, String)> {
         .collect();
     Ok((size, digest))
 }
-

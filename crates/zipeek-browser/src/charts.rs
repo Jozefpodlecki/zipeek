@@ -35,14 +35,24 @@ impl ChartInstance {
             .ok_or_else(|| JsValue::from_str("Chart canvas has no owner document"))?;
         let module_url = chart_module_url(&document)?;
         let module = unsafe { load_chart_module(&module_url).await? };
-        let constructor = Reflect::get(&module, &JsValue::from_str("Chart"))?.dyn_into::<Function>()?;
+        let constructor =
+            Reflect::get(&module, &JsValue::from_str("Chart"))?.dyn_into::<Function>()?;
         let register = Reflect::get(constructor.as_ref(), &JsValue::from_str("register"))?
             .dyn_into::<Function>()?;
         let components = Array::new();
-        for name in ["DoughnutController", "ArcElement", "BarController", "BarElement", "CategoryScale", "LinearScale"] {
+        for name in [
+            "DoughnutController",
+            "ArcElement",
+            "BarController",
+            "BarElement",
+            "CategoryScale",
+            "LinearScale",
+        ] {
             let component = Reflect::get(&module, &JsValue::from_str(name))?;
             if component.is_null() || component.is_undefined() {
-                return Err(JsValue::from_str(&format!("Chart.js component {name} is unavailable")));
+                return Err(JsValue::from_str(&format!(
+                    "Chart.js component {name} is unavailable"
+                )));
             }
             components.push(&component);
         }

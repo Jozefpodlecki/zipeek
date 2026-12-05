@@ -23,7 +23,8 @@ pub struct MaterialConfig {
 impl MaterialConfig {
     pub fn from_draft(draft: &PracticeDraft) -> Self {
         let accepts_sentences = DEFINITIONS.iter().any(|definition| {
-            draft.exercise_ids.contains(definition.id) && definition.material.accepts_saved_sentences()
+            draft.exercise_ids.contains(definition.id)
+                && definition.material.accepts_saved_sentences()
         });
         Self {
             vocabulary: Some(draft.vocabulary.clone()),
@@ -57,7 +58,10 @@ pub enum MaterialPlanError {
 }
 
 impl MaterialPlan {
-    pub fn build(exercise_ids: &BTreeSet<String>, config: &MaterialConfig) -> Result<Self, MaterialPlanError> {
+    pub fn build(
+        exercise_ids: &BTreeSet<String>,
+        config: &MaterialConfig,
+    ) -> Result<Self, MaterialPlanError> {
         if exercise_ids.is_empty() {
             return Err(MaterialPlanError::NoExercises);
         }
@@ -69,7 +73,10 @@ impl MaterialPlan {
         let mut needs_vocabulary = false;
         let mut needs_sentences = false;
         let mut exercises = Vec::new();
-        for definition in DEFINITIONS.iter().filter(|entry| exercise_ids.contains(entry.id)) {
+        for definition in DEFINITIONS
+            .iter()
+            .filter(|entry| exercise_ids.contains(entry.id))
+        {
             let preparation = if let Some(saved) = definition.material.saved_preparation() {
                 needs_sentences = true;
                 match config.sentences.as_ref() {
@@ -89,20 +96,31 @@ impl MaterialPlan {
             exercises.push(ExerciseMaterialPlan {
                 exercise_id: definition.id,
                 preparation,
-                preparation_services: preparation.preparation_services(definition.external_services),
+                preparation_services: preparation
+                    .preparation_services(definition.external_services),
                 assessment_authority: definition.verdict_authority,
                 requires_grammar: definition.material.requires_grammar(),
             });
         }
         Ok(Self {
-            vocabulary: if needs_vocabulary { config.vocabulary.clone() } else { None },
-            sentences: if needs_sentences { config.sentences.clone() } else { None },
+            vocabulary: if needs_vocabulary {
+                config.vocabulary.clone()
+            } else {
+                None
+            },
+            sentences: if needs_sentences {
+                config.sentences.clone()
+            } else {
+                None
+            },
             exercises,
         })
     }
 
     pub fn requires_preparation_service(&self, service: ExternalService) -> bool {
-        self.exercises.iter().any(|entry| entry.preparation_services.contains(&service))
+        self.exercises
+            .iter()
+            .any(|entry| entry.preparation_services.contains(&service))
     }
 
     pub fn from_draft(draft: &PracticeDraft) -> Result<Self, MaterialPlanError> {
@@ -121,26 +139,48 @@ mod tests {
 
     #[test]
     fn saved_translation_does_not_require_lexical_source_or_ai_preparation() {
-        let config = MaterialConfig { vocabulary: None, sentences: Some(SentenceSource::AllSaved) };
+        let config = MaterialConfig {
+            vocabulary: None,
+            sentences: Some(SentenceSource::AllSaved),
+        };
         let plan = MaterialPlan::build(&selection(&["sentence-translation"]), &config).unwrap();
         assert_eq!(plan.vocabulary, None);
-        assert_eq!(plan.exercises[0].preparation, PreparationKind::SavedTranslation);
+        assert_eq!(
+            plan.exercises[0].preparation,
+            PreparationKind::SavedTranslation
+        );
         assert!(plan.exercises[0].preparation_services.is_empty());
-        assert_eq!(plan.exercises[0].assessment_authority, VerdictAuthority::TranslationEvaluator);
+        assert_eq!(
+            plan.exercises[0].assessment_authority,
+            VerdictAuthority::TranslationEvaluator
+        );
     }
 
     #[test]
     fn mixed_session_requires_words_and_saved_sentences() {
-        let mut config = MaterialConfig { vocabulary: None, sentences: Some(SentenceSource::AllSaved) };
+        let mut config = MaterialConfig {
+            vocabulary: None,
+            sentences: Some(SentenceSource::AllSaved),
+        };
         let ids = selection(&["matching", "sentence-transformation"]);
-        assert_eq!(MaterialPlan::build(&ids, &config), Err(MaterialPlanError::MissingVocabulary("matching")));
+        assert_eq!(
+            MaterialPlan::build(&ids, &config),
+            Err(MaterialPlanError::MissingVocabulary("matching"))
+        );
         config.vocabulary = Some(VocabularySource::Dictionary(DictionaryFilters::default()));
         let plan = MaterialPlan::build(&ids, &config).unwrap();
         assert_eq!(plan.vocabulary, config.vocabulary);
         assert_eq!(plan.sentences, config.sentences);
-        let transformation = plan.exercises.iter().find(|entry| entry.exercise_id == "sentence-transformation").unwrap();
+        let transformation = plan
+            .exercises
+            .iter()
+            .find(|entry| entry.exercise_id == "sentence-transformation")
+            .unwrap();
         assert!(transformation.requires_grammar);
-        assert_eq!(transformation.preparation_services, &[ExternalService::AiText]);
+        assert_eq!(
+            transformation.preparation_services,
+            &[ExternalService::AiText]
+        );
     }
 
     #[test]
@@ -149,8 +189,15 @@ mod tests {
         draft.exercise_ids = selection(&["matching", "sentence-translation"]);
         let plan = MaterialPlan::from_draft(&draft).unwrap();
         assert_eq!(plan.vocabulary, Some(draft.vocabulary));
-        assert_eq!(plan.sentences, Some(SentenceSource::GeneratedFromVocabulary));
-        assert!(plan.exercises.iter().all(|entry| entry.preparation == PreparationKind::Vocabulary));
+        assert_eq!(
+            plan.sentences,
+            Some(SentenceSource::GeneratedFromVocabulary)
+        );
+        assert!(
+            plan.exercises
+                .iter()
+                .all(|entry| entry.preparation == PreparationKind::Vocabulary)
+        );
     }
 
     #[test]

@@ -1,20 +1,16 @@
+use super::super::super::feedback::ContinueExercise;
+use super::inspector::MosaicInspector;
+use super::tile::MosaicBoard;
 use crate::practice::session_store::AssessmentCapability;
 use crate::practice::session_store::AssessmentEvidence;
 use crate::practice::session_store::ExerciseVerdict;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
-use super::inspector::MosaicInspector;
-use super::super::super::feedback::ContinueExercise;
-use super::tile::MosaicBoard;
 use zipeek_core::Word;
 use zipeek_pedagogy::learning::LearningItem;
 
-use super::super::super::{
-    
-    instruction::InstructionIcon,
-    surface::ExerciseSurface,
-};
+use super::super::super::{instruction::InstructionIcon, surface::ExerciseSurface};
 
 use super::super::{
     mosaic::{mosaic_complete, mosaic_tiles},
@@ -46,7 +42,12 @@ pub fn word_mosaics(props: &WordMosaicsProps) -> Html {
     let on_select = {
         let game = game.clone();
         let tiles = tiles.clone();
-        Callback::from(move |index| game.dispatch(MosaicAction::Select { index, tiles: tiles.clone() }))
+        Callback::from(move |index| {
+            game.dispatch(MosaicAction::Select {
+                index,
+                tiles: tiles.clone(),
+            })
+        })
     };
     let inspected = game.inspected.and_then(|index| tiles.get(index));
     let on_continue = {

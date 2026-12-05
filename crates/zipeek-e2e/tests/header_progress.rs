@@ -21,7 +21,13 @@ async fn geometry(ctx: &ScenarioContext, width: u32) -> HarnessResult<()> {
         result.get("error").is_none(),
         "Cloud ribbon rendering failed: {result}"
     );
-    for property in ["isotropic", "separate", "inViewport", "noOverflow", "artInsideTrigger"] {
+    for property in [
+        "isotropic",
+        "separate",
+        "inViewport",
+        "noOverflow",
+        "artInsideTrigger",
+    ] {
         e2e_ensure_eq!(
             result[property].as_bool(),
             Some(true),
@@ -30,12 +36,16 @@ async fn geometry(ctx: &ScenarioContext, width: u32) -> HarnessResult<()> {
     }
     e2e_ensure_eq!(result["headerHeight"].as_f64(), Some(48.0));
     e2e_ensure!(
-        result["artWidth"].as_f64().is_some_and(|value| value <= 900.0),
+        result["artWidth"]
+            .as_f64()
+            .is_some_and(|value| value <= 900.0),
         "Cloud ribbon must respect its maximum width: {result}"
     );
     if width >= 1280 {
         e2e_ensure!(
-            result["artWidth"].as_f64().is_some_and(|value| value > 350.0),
+            result["artWidth"]
+                .as_f64()
+                .is_some_and(|value| value > 350.0),
             "Desktop ribbon must use available central space: {result}"
         );
     }
@@ -51,7 +61,9 @@ async fn responsive_artwork(ctx: ScenarioContext) -> HarnessResult<()> {
     if !consent.is_selected().await? {
         consent.click().await?;
     }
-    ctx.driver.query_single("[data-learning-progress][data-progress-state=unscored]").await?;
+    ctx.driver
+        .query_single("[data-learning-progress][data-progress-state=unscored]")
+        .await?;
     let driver = &ctx.driver;
     for width in [1920, 1280, 768, 390, 320] {
         ctx.viewport()
@@ -83,7 +95,9 @@ async fn details_keyboard_and_reduced_motion(ctx: ScenarioContext) -> HarnessRes
     if !consent.is_selected().await? {
         consent.click().await?;
     }
-    ctx.driver.query_single("[data-learning-progress][data-progress-state=unscored]").await?;
+    ctx.driver
+        .query_single("[data-learning-progress][data-progress-state=unscored]")
+        .await?;
     let trigger = driver.query_single(TRIGGER).await?;
     e2e_ensure_eq!(
         trigger.attr("aria-label").await?.as_deref(),

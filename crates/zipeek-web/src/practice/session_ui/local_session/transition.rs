@@ -41,7 +41,10 @@ pub fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
     {
         let region = region.clone();
         use_effect_with((props.state, props.step_id.clone()), move |(state, _)| {
-            if matches!(*state, TransitionState::Ready | TransitionState::Unavailable) {
+            if matches!(
+                *state,
+                TransitionState::Ready | TransitionState::Unavailable
+            ) {
                 if let Some(element) = region.cast::<HtmlElement>() {
                     let options = FocusOptions::new();
                     options.set_prevent_scroll(true);

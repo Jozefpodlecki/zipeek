@@ -27,8 +27,8 @@ mod tools;
 mod transport;
 mod weather;
 
-pub use index::{all_words, spellings, stats};
 pub(super) use index::associated;
+pub use index::{all_words, spellings, stats};
 pub use model::{AssociationKind, CatalogueStats, IconWord};
 use model::{IconAssociation, MappedWord};
 

@@ -29,8 +29,8 @@ mod metadata;
 use metadata::SpotlightMetadata;
 use state::{SpotlightAction, SpotlightState, SpotlightStatus};
 use status::SpotlightStatusView;
-use yew_icons::{Icon, IconData};
 use word_header::WordSpotlightHeader;
+use yew_icons::{Icon, IconData};
 
 #[derive(Properties, PartialEq)]
 pub struct WordSpotlightProps {
@@ -75,22 +75,25 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
         let dispatch = state.dispatcher();
         let previous = state.previous_id();
         let loading = state.is_loading();
-        use_effect_with((word_queries, state.selection.clone(), state.revision), move |(service, selection, revision)| {
-            let active = Rc::new(Cell::new(true));
-            if loading {
-                let pending = active.clone();
-                let selection = selection.clone();
-                let service = service.clone();
-                let revision = *revision;
-                spawn_local(async move {
-                    let result = service.spotlight(selection, previous).await;
-                    if pending.get() {
-                        dispatch.dispatch(SpotlightAction::Loaded(revision, result));
-                    }
-                });
-            }
-            move || active.set(false)
-        });
+        use_effect_with(
+            (word_queries, state.selection.clone(), state.revision),
+            move |(service, selection, revision)| {
+                let active = Rc::new(Cell::new(true));
+                if loading {
+                    let pending = active.clone();
+                    let selection = selection.clone();
+                    let service = service.clone();
+                    let revision = *revision;
+                    spawn_local(async move {
+                        let result = service.spotlight(selection, previous).await;
+                        if pending.get() {
+                            dispatch.dispatch(SpotlightAction::Loaded(revision, result));
+                        }
+                    });
+                }
+                move || active.set(false)
+            },
+        );
     }
     let toast = use_notification_service();
     let on_next = {
@@ -118,7 +121,9 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
     let spotlight_content = {
         match result {
             None => html! { <SpotlightStatusView /> },
-            Some(Err(error)) => html! { <SpotlightStatusView error={Some(error.to_string())} on_retry={Some(on_retry.clone())} /> },
+            Some(Err(error)) => {
+                html! { <SpotlightStatusView error={Some(error.to_string())} on_retry={Some(on_retry.clone())} /> }
+            }
             Some(Ok(WordSpotlightData {
                 entry,
                 meanings,
@@ -151,7 +156,8 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                         });
                     })
                 };
-                let meaning = meanings.get(state.meaning_index.min(meanings.len().saturating_sub(1)));
+                let meaning =
+                    meanings.get(state.meaning_index.min(meanings.len().saturating_sub(1)));
                 let on_select_meaning = {
                     let dispatch = state.dispatcher();
                     Callback::from(move |index: usize| {

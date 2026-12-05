@@ -5,9 +5,9 @@ pub mod frontend;
 pub mod preflight;
 mod vendor;
 
-use std::path::Path;
 use crate::error::Result;
 pub use backgrounds::prepare as backgrounds_prepare;
+use std::path::Path;
 pub use vendor::{Asset, install, prepare};
 
 pub fn prepare_all(root: &Path) -> Result<()> {

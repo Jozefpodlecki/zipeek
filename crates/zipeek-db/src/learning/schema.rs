@@ -1,4 +1,5 @@
-pub const INITIALIZE: &str = concat!(r#"
+pub const INITIALIZE: &str = concat!(
+    r#"
 CREATE TABLE IF NOT EXISTS word_set_repository (
     active BOOLEAN PRIMARY KEY CHECK (active)
 );
@@ -121,7 +122,9 @@ CREATE TABLE IF NOT EXISTS learning_analysis_checkpoints (
     CHECK (accepted_attempts + supporting_attempts = observation_count),
     PRIMARY KEY (domain, item_id)
 );
-"#, include_str!("../sentence_bank/schema.sql"));
+"#,
+    include_str!("../sentence_bank/schema.sql")
+);
 
 pub const INSERT_EVENT: &str = r#"
 INSERT INTO learning_events (

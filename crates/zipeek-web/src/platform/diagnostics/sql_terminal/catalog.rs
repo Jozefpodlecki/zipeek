@@ -1,6 +1,6 @@
 use crate::platform::diagnostics::CatalogTable;
-use crate::platform::diagnostics::TableStructureDetails;
 use crate::platform::diagnostics::TablePreview;
+use crate::platform::diagnostics::TableStructureDetails;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum InspectorMode {

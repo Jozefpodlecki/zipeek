@@ -19,13 +19,16 @@ pub fn table_explorer(props: &TableExplorerProps) -> Html {
     let selected_node = use_node_ref();
     {
         let node = selected_node.clone();
-        use_effect_with((props.selected.clone(), *collapsed), move |(_, collapsed)| {
-            if !*collapsed {
-                if let Some(element) = node.cast::<web_sys::HtmlElement>() {
-                    element.scroll_into_view();
+        use_effect_with(
+            (props.selected.clone(), *collapsed),
+            move |(_, collapsed)| {
+                if !*collapsed {
+                    if let Some(element) = node.cast::<web_sys::HtmlElement>() {
+                        element.scroll_into_view();
+                    }
                 }
-            }
-        });
+            },
+        );
     }
     let toggle = {
         let collapsed = collapsed.clone();

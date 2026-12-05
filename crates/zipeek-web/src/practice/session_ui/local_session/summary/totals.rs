@@ -38,5 +38,4 @@ impl SummaryTotals {
     pub fn assessed(&self) -> usize {
         self.correct + self.partial + self.incorrect
     }
-
 }

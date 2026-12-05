@@ -2,9 +2,9 @@ mod activities;
 mod controller;
 mod learning;
 
+use crate::home::components::daily_word_card::DailyWordCard;
 use activities::ContinueLearning;
 use learning::LearningDashboard;
-use crate::home::components::daily_word_card::DailyWordCard;
 use yew::prelude::*;
 
 #[function_component(HomeDashboard)]

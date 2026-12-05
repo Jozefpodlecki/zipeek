@@ -47,13 +47,25 @@ impl LearningEvents {
             let notifications = notifications.clone();
             let receiving = receiving.clone();
             EventListener::new(channel, "message", move |event| {
-                if event.dyn_ref::<MessageEvent>().and_then(|event| event.data().as_string()).as_deref() == Some(CHANGE) {
+                if event
+                    .dyn_ref::<MessageEvent>()
+                    .and_then(|event| event.data().as_string())
+                    .as_deref()
+                    == Some(CHANGE)
+                {
                     refresh_locally(&notifications, &receiving);
                 }
             })
         });
-        let focus = EventListener::new(window, "focus", move |_| refresh_locally(&notifications, &receiving));
-        Self { channel, subscription, message, _focus: focus }
+        let focus = EventListener::new(window, "focus", move |_| {
+            refresh_locally(&notifications, &receiving)
+        });
+        Self {
+            channel,
+            subscription,
+            message,
+            _focus: focus,
+        }
     }
 }
 
@@ -61,6 +73,8 @@ impl Drop for LearningEvents {
     fn drop(&mut self) {
         drop(self.message.take());
         drop(self.subscription.take());
-        if let Some(channel) = &self.channel { channel.close(); }
+        if let Some(channel) = &self.channel {
+            channel.close();
+        }
     }
 }

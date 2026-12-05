@@ -18,7 +18,11 @@ macro_rules! function_expression {
 grammar_functions!(function_expression);
 
 fn optional_text(value: &str) -> String {
-    if value.is_empty() { "None".to_owned() } else { format!("Some({value:?})") }
+    if value.is_empty() {
+        "None".to_owned()
+    } else {
+        format!("Some({value:?})")
+    }
 }
 
 use std::{
@@ -74,9 +78,27 @@ fn main() {
     let mut patterns = BTreeMap::new();
     for row in csv::read(
         &root.join("patterns.csv"),
-        &["id", "label", "pinyin", "explanation", "provenance", "short_label", "pattern", "function"],
+        &[
+            "id",
+            "label",
+            "pinyin",
+            "explanation",
+            "provenance",
+            "short_label",
+            "pattern",
+            "function",
+        ],
     ) {
-        let [id, label, pinyin, explanation, provenance, short_label, pattern, function]: [String; 8] = row.try_into().unwrap();
+        let [
+            id,
+            label,
+            pinyin,
+            explanation,
+            provenance,
+            short_label,
+            pattern,
+            function,
+        ]: [String; 8] = row.try_into().unwrap();
         assert!(
             !label.trim().is_empty()
                 && !explanation.trim().is_empty()
@@ -248,8 +270,13 @@ fn main() {
     for (&id, pattern) in &patterns {
         let category_id = membership[&id];
         let category = &categories[&category_id];
-        let example = lessons.values().find(|lesson| lesson.pattern_id == id)
-            .map_or_else(|| "None".to_owned(), |lesson| format!("Some(({:?}, {:?}))", lesson.hanzi, lesson.translation));
+        let example = lessons
+            .values()
+            .find(|lesson| lesson.pattern_id == id)
+            .map_or_else(
+                || "None".to_owned(),
+                |lesson| format!("Some(({:?}, {:?}))", lesson.hanzi, lesson.translation),
+            );
         writeln!(catalogue, "    GrammarPattern {{ id: {id}, category_id: {category_id}, category: {:?}, label: {:?}, pinyin: {:?}, explanation: {:?}, short_label: {}, pattern: {}, function: {}, example: {example} }},", category.name, pattern.label, pattern.pinyin, pattern.explanation, optional_text(&pattern.short_label), optional_text(&pattern.pattern), function_expression(&pattern.function)).unwrap();
     }
     catalogue.push_str("];\n");

@@ -13,9 +13,9 @@ use js_sys::{Array, ArrayBuffer, Date, Function, Promise, Uint8Array, global};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 
+use crate::audio::{AudioDecoder, WaveformPeaks};
 use browser_api::{assign, decode_audio, invoke, property};
 use error::SpeechError;
-use crate::audio::{AudioDecoder, WaveformPeaks};
 use media::{ObjectUrl, stop_tracks, wav_blob};
 use vad::{SpeechStopDetector, VadConfig};
 use web_sys::{
@@ -901,7 +901,6 @@ fn microphone_rms_peaks(samples: &[f32], columns: usize) -> Vec<f32> {
         .collect()
 }
 
-
 pub async fn prepare_matching_audio(text: &str) -> Result<MatchingAudio, JsValue> {
     prepare_audio_with_limit(text, 256, 30.0).await
 }
@@ -1009,13 +1008,18 @@ mod matching_waveform_tests {
         );
         assert!(
             WaveformPeaks::from_samples(&[0.0; 64], 4)
-                .as_slice().iter()
+                .as_slice()
+                .iter()
                 .all(|value| *value == 0.0)
         );
-        assert_eq!(WaveformPeaks::from_samples(&[0.0, 0.5, 1.0, -0.25], 2).as_slice(), &[0.5, 1.0]);
+        assert_eq!(
+            WaveformPeaks::from_samples(&[0.0, 0.5, 1.0, -0.25], 2).as_slice(),
+            &[0.5, 1.0]
+        );
         assert!(
             WaveformPeaks::from_samples(&[f32::NAN, 0.3], 4)
-                .as_slice().iter()
+                .as_slice()
+                .iter()
                 .all(|value| value.is_finite())
         );
     }

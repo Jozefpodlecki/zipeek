@@ -25,11 +25,29 @@ impl Reducible for PickerState {
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         let mut next = (*self).clone();
         match action {
-            PickerAction::Focus(caret) => { next.focused = true; next.caret = caret; next.dismissed = false; next.active = None; }
-            PickerAction::Edit(caret) => { next.caret = caret; next.dismissed = false; next.active = None; }
-            PickerAction::Blur => { next.focused = false; next.active = None; }
-            PickerAction::Composition(active) => { next.composing = active; next.active = None; }
-            PickerAction::Dismiss => { next.dismissed = true; next.active = None; }
+            PickerAction::Focus(caret) => {
+                next.focused = true;
+                next.caret = caret;
+                next.dismissed = false;
+                next.active = None;
+            }
+            PickerAction::Edit(caret) => {
+                next.caret = caret;
+                next.dismissed = false;
+                next.active = None;
+            }
+            PickerAction::Blur => {
+                next.focused = false;
+                next.active = None;
+            }
+            PickerAction::Composition(active) => {
+                next.composing = active;
+                next.active = None;
+            }
+            PickerAction::Dismiss => {
+                next.dismissed = true;
+                next.active = None;
+            }
             PickerAction::Navigate(index) => next.active = Some(index),
         }
         if *self == next { self } else { Rc::new(next) }

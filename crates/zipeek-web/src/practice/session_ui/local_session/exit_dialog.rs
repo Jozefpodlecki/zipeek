@@ -33,7 +33,8 @@ pub fn session_exit_dialog(props: &SessionExitDialogProps) -> Html {
         let cancel = cancel.clone();
         let on_cancel = props.on_cancel.clone();
         use_effect_with((), move |_| {
-            let previous = document.active_element()
+            let previous = document
+                .active_element()
                 .and_then(|element| element.dyn_into::<HtmlElement>().ok());
             let dialog = panel.cast::<HtmlDialogElement>();
             let listener = dialog.as_ref().and_then(|dialog| {
@@ -54,17 +55,31 @@ pub fn session_exit_dialog(props: &SessionExitDialogProps) -> Html {
             }
             move || {
                 drop(listener);
-                if let Some(dialog) = dialog { dialog.close(); }
-                if let Some(previous) = previous { let _ = previous.focus(); }
+                if let Some(dialog) = dialog {
+                    dialog.close();
+                }
+                if let Some(previous) = previous {
+                    let _ = previous.focus();
+                }
             }
         });
     }
-    let save = props.on_choose.reform(|event: MouseEvent| (SessionExitIntent::Suspend, event));
-    let finish = props.on_choose.reform(|event: MouseEvent| (SessionExitIntent::Finish, event));
-    let discard = props.on_choose.reform(|event: MouseEvent| (SessionExitIntent::Discard, event));
+    let save = props
+        .on_choose
+        .reform(|event: MouseEvent| (SessionExitIntent::Suspend, event));
+    let finish = props
+        .on_choose
+        .reform(|event: MouseEvent| (SessionExitIntent::Finish, event));
+    let discard = props
+        .on_choose
+        .reform(|event: MouseEvent| (SessionExitIntent::Discard, event));
     let on_cancel = props.on_cancel.reform(|_: MouseEvent| ());
     let action = "grid min-h-14 place-items-center rounded-lg border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
-    let finish_label = if props.can_finish { "Finish session and show results" } else { "Early finish requires an endless session with completed exercises" };
+    let finish_label = if props.can_finish {
+        "Finish session and show results"
+    } else {
+        "Early finish requires an endless session with completed exercises"
+    };
     let surface = html! {
         <dialog ref={panel} aria-modal="true" aria-label="Leave practice?" data-practice-finish-confirmation=""
             class="fixed inset-0 m-auto w-[min(24rem,90vw)] rounded-xl border border-line bg-surface p-5 text-ink shadow-xl backdrop:bg-black/65">

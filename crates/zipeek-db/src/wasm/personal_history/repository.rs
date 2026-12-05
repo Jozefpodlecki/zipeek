@@ -60,28 +60,52 @@ impl PersonalLearningHistory {
             .await
     }
 
-    pub async fn save_analysis_checkpoints(&self, checkpoints: Vec<AnalysisCheckpoint>) -> Result<(), DbError> {
+    pub async fn save_analysis_checkpoints(
+        &self,
+        checkpoints: Vec<AnalysisCheckpoint>,
+    ) -> Result<(), DbError> {
         let plan = checkpoint_plan(&checkpoints).map_err(PersonalHistoryError::Validation)?;
-        let items = checkpoints.iter().map(|checkpoint| checkpoint.revision.item.clone()).collect::<Vec<_>>();
+        let items = checkpoints
+            .iter()
+            .map(|checkpoint| checkpoint.revision.item.clone())
+            .collect::<Vec<_>>();
         let source = source_revision_plan(&items).map_err(PersonalHistoryError::Validation)?;
         let database = self.database.clone();
-        self.lock.run(move || async move {
-            let mut session = database.connect().await?;
-            let result = async {
-                initialize(session.connection()).await?;
-                let mut transaction = session.begin_transaction().await?;
-                let operation = async {
-                    let params = parameters(&source.parameters)?;
-                    transaction.connection().execute_prepared(&source.sql, &params, "Verifying recognition source revisions").await?;
-                    let params = parameters(&plan.parameters)?;
-                    transaction.connection().execute_prepared(&plan.sql, &params, "Saving recognition analysis checkpoints").await?;
-                    Ok(())
-                }.await;
-                transaction.complete(operation).await?;
-                checkpoint(session.connection(), "Checkpointing recognition analysis").await
-            }.await;
-            session.finish(result).await
-        }).await
+        self.lock
+            .run(move || async move {
+                let mut session = database.connect().await?;
+                let result = async {
+                    initialize(session.connection()).await?;
+                    let mut transaction = session.begin_transaction().await?;
+                    let operation = async {
+                        let params = parameters(&source.parameters)?;
+                        transaction
+                            .connection()
+                            .execute_prepared(
+                                &source.sql,
+                                &params,
+                                "Verifying recognition source revisions",
+                            )
+                            .await?;
+                        let params = parameters(&plan.parameters)?;
+                        transaction
+                            .connection()
+                            .execute_prepared(
+                                &plan.sql,
+                                &params,
+                                "Saving recognition analysis checkpoints",
+                            )
+                            .await?;
+                        Ok(())
+                    }
+                    .await;
+                    transaction.complete(operation).await?;
+                    checkpoint(session.connection(), "Checkpointing recognition analysis").await
+                }
+                .await;
+                session.finish(result).await
+            })
+            .await
     }
 
     pub async fn recorded_rows(&self) -> Result<HistoryRows, DbError> {
@@ -229,37 +253,78 @@ impl PersonalLearningHistory {
             .await
     }
 
-    pub async fn import_simulation_batch(&self, rows: Vec<crate::contracts::HistoryRow>) -> Result<(), DbError> {
-        let batch = crate::learning::simulation::SimulationBatch::prepare(&rows).map_err(PersonalHistoryError::Validation)?;
+    pub async fn import_simulation_batch(
+        &self,
+        rows: Vec<crate::contracts::HistoryRow>,
+    ) -> Result<(), DbError> {
+        let batch = crate::learning::simulation::SimulationBatch::prepare(&rows)
+            .map_err(PersonalHistoryError::Validation)?;
         let database = self.database.clone();
-        self.lock.run(move || async move {
-            let mut session = database.connect().await?;
-            let result = async {
-                initialize(session.connection()).await?;
-                let mut transaction = session.begin_transaction().await?;
-                let operation = async {
-                    for insert in batch.inserts {
-                        let params = parameters(&insert.parameters)?;
-                        transaction.connection().execute_prepared(&insert.sql, &params, "Importing simulated evidence").await?;
+        self.lock
+            .run(move || async move {
+                let mut session = database.connect().await?;
+                let result = async {
+                    initialize(session.connection()).await?;
+                    let mut transaction = session.begin_transaction().await?;
+                    let operation = async {
+                        for insert in batch.inserts {
+                            let params = parameters(&insert.parameters)?;
+                            transaction
+                                .connection()
+                                .execute_prepared(
+                                    &insert.sql,
+                                    &params,
+                                    "Importing simulated evidence",
+                                )
+                                .await?;
+                        }
+                        let items = batch.affected.keys().cloned().collect::<Vec<_>>();
+                        for (item, as_of) in batch.affected {
+                            let params = parameters(&[
+                                Value::String(item.domain().into()),
+                                Value::String(item.key()),
+                            ])?;
+                            let raw = transaction
+                                .connection()
+                                .execute_prepared(
+                                    schema::ITEM_RECOGNITION_EVIDENCE,
+                                    &params,
+                                    "Reading imported recognition evidence",
+                                )
+                                .await?;
+                            let values = project_rows(&item, decode_rows(raw)?, as_of)
+                                .map_err(PersonalHistoryError::Validation)?;
+                            transaction
+                                .connection()
+                                .execute_prepared(
+                                    schema::SAVE_RECOGNITION,
+                                    &parameters(&values)?,
+                                    "Saving imported recognition projection",
+                                )
+                                .await?;
+                        }
+                        for items in items.chunks(ANALYSIS_BATCH_ITEMS) {
+                            let source = source_revision_plan(items)
+                                .map_err(PersonalHistoryError::Validation)?;
+                            transaction
+                                .connection()
+                                .execute_prepared(
+                                    &source.sql,
+                                    &parameters(&source.parameters)?,
+                                    "Updating recognition source revision",
+                                )
+                                .await?;
+                        }
+                        Ok(())
                     }
-                    let items = batch.affected.keys().cloned().collect::<Vec<_>>();
-                    for (item, as_of) in batch.affected {
-                        let params = parameters(&[Value::String(item.domain().into()), Value::String(item.key())])?;
-                        let raw = transaction.connection().execute_prepared(schema::ITEM_RECOGNITION_EVIDENCE, &params, "Reading imported recognition evidence").await?;
-                        let values = project_rows(&item, decode_rows(raw)?, as_of).map_err(PersonalHistoryError::Validation)?;
-                        transaction.connection().execute_prepared(schema::SAVE_RECOGNITION, &parameters(&values)?, "Saving imported recognition projection").await?;
-                    }
-                    for items in items.chunks(ANALYSIS_BATCH_ITEMS) {
-                        let source = source_revision_plan(items).map_err(PersonalHistoryError::Validation)?;
-                        transaction.connection().execute_prepared(&source.sql, &parameters(&source.parameters)?, "Updating recognition source revision").await?;
-                    }
-                    Ok(())
-                }.await;
-                transaction.complete(operation).await?;
-                checkpoint(session.connection(), "Checkpointing simulation batch").await
-            }.await;
-            session.finish(result).await
-        }).await
+                    .await;
+                    transaction.complete(operation).await?;
+                    checkpoint(session.connection(), "Checkpointing simulation batch").await
+                }
+                .await;
+                session.finish(result).await
+            })
+            .await
     }
 
     pub async fn commit(&self, id: &str, evidence: &str) -> Result<(), DbError> {
@@ -411,7 +476,9 @@ async fn update_recognition(
     for batch in items.chunks(ANALYSIS_BATCH_ITEMS) {
         let source = source_revision_plan(batch).map_err(PersonalHistoryError::Validation)?;
         let params = parameters(&source.parameters)?;
-        connection.execute_prepared(&source.sql, &params, "Updating recognition source revision").await?;
+        connection
+            .execute_prepared(&source.sql, &params, "Updating recognition source revision")
+            .await?;
     }
     Ok(())
 }

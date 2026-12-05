@@ -19,7 +19,9 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
     let word_queries = use_word_query_service();
     let sets = use_word_sets();
     let available_sets = sets.available_sets().cloned();
-    let has_sets = available_sets.as_ref().is_some_and(|items| !items.is_empty());
+    let has_sets = available_sets
+        .as_ref()
+        .is_some_and(|items| !items.is_empty());
     let initial_mode = if available_sets.as_ref().is_some_and(Vec::is_empty) {
         state::VocabularyMode::Search
     } else {

@@ -8,8 +8,8 @@ use super::export::ExportButtons;
 use crate::platform::diagnostics::sql::MAX_ROWS;
 use zipeek_services::file_export::ExportSource;
 
-use super::state::QueryResult;
 use super::pagination::Pagination;
+use super::state::QueryResult;
 use crate::platform::diagnostics::TablePageSize;
 
 pub fn render_result(result: &QueryResult, statement: &str, query_id: u64) -> Html {

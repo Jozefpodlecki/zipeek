@@ -19,9 +19,9 @@ use crate::shared::ui::{ChineseTextInput, PinyinInput};
 
 use super::{
     answer::{AnswerAction, AnswerPhase, AnswerState},
+    answer_review::VocabularyAnswerReview,
     progress::VocabularyRoundResult,
     type_assessment,
-    answer_review::VocabularyAnswerReview,
 };
 
 #[derive(Properties, PartialEq)]

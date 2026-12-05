@@ -1,5 +1,5 @@
-use std::path::Path;
 use super::*;
+use std::path::Path;
 
 #[test]
 fn geometry_rejects_empty_paths_bad_counts_coordinates_and_medians() {

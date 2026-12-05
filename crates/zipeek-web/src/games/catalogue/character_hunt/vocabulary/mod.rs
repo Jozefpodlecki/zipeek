@@ -1,4 +1,4 @@
 mod loader;
 mod repository;
 
-pub use loader::{use_hunt_vocabulary, VocabularyLoadState};
+pub use loader::{VocabularyLoadState, use_hunt_vocabulary};

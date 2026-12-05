@@ -3,7 +3,12 @@ use serde_json::Value;
 use thiserror::Error;
 use zipeek_pedagogy::learning::{LearningEvent, RecordingError, analysis::ANALYSIS_BATCH_ITEMS};
 
-use crate::learning::{analysis::{AnalysisCheckpoint, checkpoint_plan, source_revision_plan}, projection, queries::LearningQuery, recording_plan, schema};
+use crate::learning::{
+    analysis::{AnalysisCheckpoint, checkpoint_plan, source_revision_plan},
+    projection,
+    queries::LearningQuery,
+    recording_plan, schema,
+};
 use crate::word_sets::{
     READ_MEMBERS, READ_SETS, READ_STATE, ReplaceWordSets, UserWordSet, assemble,
 };
@@ -84,9 +89,15 @@ impl<'a> NativeLearningRepository<'a> {
         self.read(&plan.sql, &plan.parameters)
     }
 
-    pub fn save_analysis_checkpoints(&self, checkpoints: &[AnalysisCheckpoint]) -> Result<(), LearningStorageError> {
+    pub fn save_analysis_checkpoints(
+        &self,
+        checkpoints: &[AnalysisCheckpoint],
+    ) -> Result<(), LearningStorageError> {
         let plan = checkpoint_plan(checkpoints).map_err(invalid_data)?;
-        let items = checkpoints.iter().map(|checkpoint| checkpoint.revision.item.clone()).collect::<Vec<_>>();
+        let items = checkpoints
+            .iter()
+            .map(|checkpoint| checkpoint.revision.item.clone())
+            .collect::<Vec<_>>();
         let source = source_revision_plan(&items).map_err(invalid_data)?;
         self.transaction(|| {
             self.execute(&source.sql, &source.parameters)?;
@@ -106,16 +117,27 @@ impl<'a> NativeLearningRepository<'a> {
             })
     }
 
-    pub fn import_simulation_batch(&self, rows: &[crate::contracts::HistoryRow]) -> Result<(), LearningStorageError> {
-        let batch = crate::learning::simulation::SimulationBatch::prepare(rows).map_err(invalid_data)?;
+    pub fn import_simulation_batch(
+        &self,
+        rows: &[crate::contracts::HistoryRow],
+    ) -> Result<(), LearningStorageError> {
+        let batch =
+            crate::learning::simulation::SimulationBatch::prepare(rows).map_err(invalid_data)?;
         self.transaction(|| {
             for insert in batch.inserts {
                 self.execute(&insert.sql, &insert.parameters)?;
             }
             let items = batch.affected.keys().cloned().collect::<Vec<_>>();
             for (item, as_of) in batch.affected {
-                let rows = self.read(schema::ITEM_RECOGNITION_EVIDENCE, &[Value::String(item.domain().into()), Value::String(item.key())])?;
-                let values = projection::project_rows(&item, decode(rows)?, as_of).map_err(LearningStorageError::Projection)?;
+                let rows = self.read(
+                    schema::ITEM_RECOGNITION_EVIDENCE,
+                    &[
+                        Value::String(item.domain().into()),
+                        Value::String(item.key()),
+                    ],
+                )?;
+                let values = projection::project_rows(&item, decode(rows)?, as_of)
+                    .map_err(LearningStorageError::Projection)?;
                 self.execute(schema::SAVE_RECOGNITION, &values)?;
             }
             for items in items.chunks(ANALYSIS_BATCH_ITEMS) {
@@ -141,7 +163,9 @@ impl<'a> NativeLearningRepository<'a> {
             for statement in plan {
                 self.execute(statement.sql, &statement.parameters)?;
             }
-            let items = projection::affected_items(&event).into_iter().collect::<Vec<_>>();
+            let items = projection::affected_items(&event)
+                .into_iter()
+                .collect::<Vec<_>>();
             for item in &items {
                 let rows = self.read(
                     schema::ITEM_RECOGNITION_EVIDENCE,
@@ -228,5 +252,6 @@ fn decode<T: DeserializeOwned>(rows: Vec<Value>) -> Result<Vec<T>, LearningStora
 fn owned_parameters(
     values: &[Value],
 ) -> Result<Vec<Box<dyn QueryParameter>>, LearningStorageError> {
-    super::personal_parameters::owned_parameters(values).ok_or(LearningStorageError::InvalidParameter)
+    super::personal_parameters::owned_parameters(values)
+        .ok_or(LearningStorageError::InvalidParameter)
 }

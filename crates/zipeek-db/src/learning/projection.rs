@@ -2,7 +2,9 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use zipeek_pedagogy::learning::assessment::{AssessmentEvidence, ExerciseOutcome, ExerciseVerdict};
-use zipeek_pedagogy::learning::{LearningEvent, LearningEventKind, LearningItem, LearningTime, analysis::MAX_ITEM_EVIDENCE_ROWS};
+use zipeek_pedagogy::learning::{
+    LearningEvent, LearningEventKind, LearningItem, LearningTime, analysis::MAX_ITEM_EVIDENCE_ROWS,
+};
 use zipeek_pedagogy::{
     AssessmentFormat, DailyStatus, MistakeAllowance, RecognitionEvent, SessionEvidence,
     project_recognition,
@@ -82,7 +84,8 @@ pub fn project_rows(
     if rows.len() > MAX_ITEM_EVIDENCE_ROWS {
         return Err("Recognition item evidence exceeds bounded projection limit".into());
     }
-    let events = rows.into_iter()
+    let events = rows
+        .into_iter()
         .map(|row| row.into_event(item))
         .collect::<Result<Vec<_>, _>>()?;
     let as_of_ms = events

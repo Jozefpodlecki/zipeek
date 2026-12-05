@@ -15,7 +15,20 @@ pub struct VocabularyCardProps {
 pub fn vocabulary_card(props: &VocabularyCardProps) -> Html {
     let target = TargetWord::from(props.word.clone());
     let onclick = props.on_select.reform(move |_: MouseEvent| target.clone());
-    let class = classes!("w-full", "min-w-0", "rounded-lg", "border", "border-line", "p-3", "text-left", "hover:bg-raised", "focus-visible:outline-accent", props.selected.then(|| classes!("bg-accent-soft", "ring-1", "ring-accent")));
+    let class = classes!(
+        "w-full",
+        "min-w-0",
+        "rounded-lg",
+        "border",
+        "border-line",
+        "p-3",
+        "text-left",
+        "hover:bg-raised",
+        "focus-visible:outline-accent",
+        props
+            .selected
+            .then(|| classes!("bg-accent-soft", "ring-1", "ring-accent"))
+    );
     html! {
         <button type="button" data-sentence-word-id={props.word.id.to_string()} id={format!("sentence-word-{}", props.word.id)}
             aria-pressed={props.selected.to_string()} disabled={props.busy} {onclick} {class}>

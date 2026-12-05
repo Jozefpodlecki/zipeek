@@ -131,10 +131,7 @@ pub struct StrokeRecord {
 }
 
 impl StrokeRecord {
-    pub fn parse(
-        character: HanziCharacter,
-        bytes: &[u8],
-    ) -> Result<Self, StrokeSourceError> {
+    pub fn parse(character: HanziCharacter, bytes: &[u8]) -> Result<Self, StrokeSourceError> {
         let reference: StrokeReference = serde_json::from_slice(bytes)?;
         let count = reference.strokes.len();
         if count == 0 || count > 100 || reference.medians.len() != count {

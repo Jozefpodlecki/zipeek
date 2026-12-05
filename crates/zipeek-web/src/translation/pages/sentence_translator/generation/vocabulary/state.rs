@@ -19,7 +19,11 @@ pub struct VocabularySearch {
 
 impl Default for VocabularySearch {
     fn default() -> Self {
-        Self { query: String::new(), result: SearchResult::Idle, revision: 0 }
+        Self {
+            query: String::new(),
+            result: SearchResult::Idle,
+            revision: 0,
+        }
     }
 }
 
@@ -36,13 +40,21 @@ impl Reducible for VocabularySearch {
         let mut next = (*self).clone();
         match action {
             SearchAction::Input(query) => {
-                if next.query == query { return self; }
+                if next.query == query {
+                    return self;
+                }
                 next.query = query;
                 next.revision = next.revision.wrapping_add(1);
-                next.result = if next.query.trim().is_empty() { SearchResult::Idle } else { SearchResult::Pending };
+                next.result = if next.query.trim().is_empty() {
+                    SearchResult::Idle
+                } else {
+                    SearchResult::Pending
+                };
             }
             SearchAction::Retry => {
-                if next.query.trim().is_empty() { return self; }
+                if next.query.trim().is_empty() {
+                    return self;
+                }
                 next.revision = next.revision.wrapping_add(1);
                 next.result = SearchResult::Pending;
             }

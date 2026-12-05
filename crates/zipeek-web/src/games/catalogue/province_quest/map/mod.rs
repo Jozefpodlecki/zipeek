@@ -74,7 +74,6 @@ impl Camera {
     }
 }
 
-
 #[derive(Properties)]
 pub struct RegionMapProps {
     pub map: Rc<GeoDataset>,
@@ -143,7 +142,11 @@ pub fn region_map(props: &RegionMapProps) -> Html {
         let camera = camera.clone();
         let svg = svg.clone();
         let limits = limits.clone();
-        let identity = (Rc::as_ptr(&props.map) as usize, props.parent_id.clone(), base_view_box.clone());
+        let identity = (
+            Rc::as_ptr(&props.map) as usize,
+            props.parent_id.clone(),
+            base_view_box.clone(),
+        );
         use_effect_with(identity, move |_| {
             *camera.borrow_mut() = Camera::new(base);
             Camera::paint(&camera, &svg, &limits);
@@ -162,7 +165,10 @@ pub fn region_map(props: &RegionMapProps) -> Html {
         let svg = svg.clone();
         let limits = limits.clone();
         Callback::from(move |_: MouseEvent| {
-            camera.borrow_mut().viewport.zoom_at(multiplier, MapPoint { x: 0.0, y: 0.0 });
+            camera
+                .borrow_mut()
+                .viewport
+                .zoom_at(multiplier, MapPoint { x: 0.0, y: 0.0 });
             Camera::paint(&camera, &svg, &limits);
         })
     };
@@ -186,15 +192,28 @@ pub fn region_map(props: &RegionMapProps) -> Html {
     let on_pointer_down = {
         let camera = camera.clone();
         Callback::from(move |event: PointerEvent| {
-            if event.button() != 0 || camera.borrow().drag.is_some() { return; }
-            let Some(target) = event.target().and_then(|target| target.dyn_into::<Element>().ok()) else { return; };
+            if event.button() != 0 || camera.borrow().drag.is_some() {
+                return;
+            }
+            let Some(target) = event
+                .target()
+                .and_then(|target| target.dyn_into::<Element>().ok())
+            else {
+                return;
+            };
             if let Err(error) = target.set_pointer_capture(event.pointer_id()) {
                 log::warn!("Could not capture map pointer: {error:?}");
                 return;
             }
-            let point = MapPoint { x: f64::from(event.client_x()), y: f64::from(event.client_y()) };
+            let point = MapPoint {
+                x: f64::from(event.client_x()),
+                y: f64::from(event.client_y()),
+            };
             let mut state = camera.borrow_mut();
-            state.drag = Some(CapturedDrag { gesture: DragGesture::new(event.pointer_id(), point), target });
+            state.drag = Some(CapturedDrag {
+                gesture: DragGesture::new(event.pointer_id(), point),
+                target,
+            });
             state.suppress_click = false;
         })
     };
@@ -203,14 +222,25 @@ pub fn region_map(props: &RegionMapProps) -> Html {
         let svg = svg.clone();
         let limits = limits.clone();
         Callback::from(move |event: PointerEvent| {
-            let Some(element) = svg.cast::<Element>() else { return; };
+            let Some(element) = svg.cast::<Element>() else {
+                return;
+            };
             {
                 let mut state = camera.borrow_mut();
-                let Some(active) = state.drag.as_mut() else { return; };
-                if active.gesture.pointer_id != event.pointer_id() { return; }
-                let point = MapPoint { x: f64::from(event.client_x()), y: f64::from(event.client_y()) };
+                let Some(active) = state.drag.as_mut() else {
+                    return;
+                };
+                if active.gesture.pointer_id != event.pointer_id() {
+                    return;
+                }
+                let point = MapPoint {
+                    x: f64::from(event.client_x()),
+                    y: f64::from(event.client_y()),
+                };
                 let delta = active.gesture.advance(point);
-                if !active.gesture.moved { return; }
+                if !active.gesture.moved {
+                    return;
+                }
                 state.suppress_click = true;
                 let rect = element.get_bounding_client_rect();
                 state.viewport.pan_by(delta, rect.width(), rect.height());
@@ -223,12 +253,23 @@ pub fn region_map(props: &RegionMapProps) -> Html {
         Callback::from(move |event: PointerEvent| {
             let drag = {
                 let mut state = camera.borrow_mut();
-                if state.drag.as_ref().is_none_or(|active| active.gesture.pointer_id != event.pointer_id()) { return; }
+                if state
+                    .drag
+                    .as_ref()
+                    .is_none_or(|active| active.gesture.pointer_id != event.pointer_id())
+                {
+                    return;
+                }
                 let moved = state.drag.as_mut().is_some_and(|active| {
-                    active.gesture.advance(MapPoint { x: f64::from(event.client_x()), y: f64::from(event.client_y()) });
+                    active.gesture.advance(MapPoint {
+                        x: f64::from(event.client_x()),
+                        y: f64::from(event.client_y()),
+                    });
                     active.gesture.moved
                 });
-                if cancelled || moved { state.suppress_click = true; }
+                if cancelled || moved {
+                    state.suppress_click = true;
+                }
                 state.drag.take()
             };
             drop(drag);
@@ -258,7 +299,9 @@ pub fn region_map(props: &RegionMapProps) -> Html {
                             return;
                         }
                         event.prevent_default();
-                        let Some(delta) = wheel_delta_pixels(event.delta_y(), event.delta_mode(), rect.height()) else {
+                        let Some(delta) =
+                            wheel_delta_pixels(event.delta_y(), event.delta_mode(), rect.height())
+                        else {
                             return;
                         };
                         {
@@ -267,7 +310,11 @@ pub fn region_map(props: &RegionMapProps) -> Html {
                                 x: f64::from(event.client_x()) - rect.left(),
                                 y: f64::from(event.client_y()) - rect.top(),
                             };
-                            let Some(cursor) = state.viewport.cursor_in_viewbox(point, rect.width(), rect.height()) else {
+                            let Some(cursor) = state.viewport.cursor_in_viewbox(
+                                point,
+                                rect.width(),
+                                rect.height(),
+                            ) else {
                                 return;
                             };
                             state.viewport.zoom_at((-delta * 0.0012).exp(), cursor);
@@ -283,7 +330,9 @@ pub fn region_map(props: &RegionMapProps) -> Html {
         let camera = camera.clone();
         use_callback(props.on_select.clone(), move |id: String, on_select| {
             let suppressed = take(&mut camera.borrow_mut().suppress_click);
-            if !suppressed { on_select.emit(id); }
+            if !suppressed {
+                on_select.emit(id);
+            }
         })
     };
     let indices_by_id: HashMap<&str, usize> = props

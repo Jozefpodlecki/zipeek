@@ -57,7 +57,11 @@ pub fn use_home_learning() -> (HomeLearningState, Callback<MouseEvent>) {
                     let phase = *phase;
                     let pending = active.clone();
                     spawn_local(async move {
-                        let result = repository.home_summary().await.map(Rc::new).map_err(Rc::new);
+                        let result = repository
+                            .home_summary()
+                            .await
+                            .map(Rc::new)
+                            .map_err(Rc::new);
                         if pending.get() {
                             loaded.set(Some((revision, phase, result)));
                         }

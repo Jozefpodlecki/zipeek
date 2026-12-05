@@ -25,9 +25,15 @@ pub fn generation_controls(props: &GenerationControlsProps) -> Html {
     let on_retry = Callback::from(move |_: MouseEvent| retry.set(retry.wrapping_add(1)));
     let on_target = props.on_change.reform(GenerationAction::ToggleTarget);
     let on_grammar = props.on_change.reform(GenerationAction::ToggleGrammar);
-    let on_clear_grammar = props.on_change.reform(|_: MouseEvent| GenerationAction::ClearGrammar);
+    let on_clear_grammar = props
+        .on_change
+        .reform(|_: MouseEvent| GenerationAction::ClearGrammar);
     let on_complexity = props.on_change.reform(GenerationAction::Complexity);
-    let grammar_count = if configuration.grammar.all() { 0 } else { configuration.grammar.effective().count() };
+    let grammar_count = if configuration.grammar.all() {
+        0
+    } else {
+        configuration.grammar.effective().count()
+    };
     html! {
         <section data-component="sentence-generation" data-generation-step={props.active.key()}
             class="space-y-3 rounded-2xl border border-line bg-surface p-3 sm:p-4">

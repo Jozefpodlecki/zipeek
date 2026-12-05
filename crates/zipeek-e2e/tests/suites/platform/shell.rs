@@ -75,9 +75,13 @@ pub async fn first_visit_enters_app_before_database_readiness(
             .is_empty(),
         "Landing entry should disappear after entering the app"
     );
-    driver.query_single("[data-home-learning-state=disabled]").await?;
+    driver
+        .query_single("[data-home-learning-state=disabled]")
+        .await?;
     driver.query_single("[data-home-enable-learning]").await?;
-    driver.query_single("[data-component=daily-word-card]").await?;
+    driver
+        .query_single("[data-component=daily-word-card]")
+        .await?;
     zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-home-metric]").await?.is_empty());
     ctx.checkpoint_visible("landing-entry-completed", "[data-database-state='ready']")
         .await?;
@@ -114,11 +118,22 @@ pub async fn onboarding_opt_in_persists_and_updates_header(
         preferences["learning_history_enabled"],
         serde_json::Value::Bool(true),
     );
-    driver.query_single("[data-learning-progress][data-progress-state=unscored]").await?;
-    driver.query_single("[data-home-learning-state=empty], [data-home-learning-state=available]").await?;
-    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-home-enable-learning]").await?.is_empty());
+    driver
+        .query_single("[data-learning-progress][data-progress-state=unscored]")
+        .await?;
+    driver
+        .query_single("[data-home-learning-state=empty], [data-home-learning-state=available]")
+        .await?;
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .find_all_css("[data-home-enable-learning]")
+            .await?
+            .is_empty()
+    );
     driver.refresh().await?;
-    driver.query_single("[data-learning-progress][data-progress-state=unscored]").await?;
+    driver
+        .query_single("[data-learning-progress][data-progress-state=unscored]")
+        .await?;
     Ok(())
 }
 

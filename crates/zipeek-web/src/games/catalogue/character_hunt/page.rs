@@ -1,10 +1,13 @@
-
 use crate::app::use_query_params;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use super::{config::HuntConfig, session::HuntSession, vocabulary::{use_hunt_vocabulary, VocabularyLoadState}};
+use super::{
+    config::HuntConfig,
+    session::HuntSession,
+    vocabulary::{VocabularyLoadState, use_hunt_vocabulary},
+};
 
 #[function_component(CharacterHuntPage)]
 pub fn character_hunt_page() -> Html {

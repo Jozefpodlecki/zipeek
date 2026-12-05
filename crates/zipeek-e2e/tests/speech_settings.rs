@@ -105,8 +105,10 @@ async fn automatic_fallback_preserves_preferences_and_cancels_on_navigation(
     ctx: ScenarioContext,
 ) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.add_init_script(include_str!("../fixtures/browser_probes/settings/speech_provider.js"))
-        .await?;
+    ctx.add_init_script(include_str!(
+        "../fixtures/browser_probes/settings/speech_provider.js"
+    ))
+    .await?;
     driver.refresh().await?;
     ctx.open_route("/settings?section=speech").await?;
     driver
@@ -197,8 +199,10 @@ async fn prefixed_recognition_uses_typed_configuration_results_and_errors(
     ctx: ScenarioContext,
 ) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.add_init_script(include_str!("../fixtures/browser_probes/settings/speech_provider.js"))
-        .await?;
+    ctx.add_init_script(include_str!(
+        "../fixtures/browser_probes/settings/speech_provider.js"
+    ))
+    .await?;
     ctx.add_init_script(include_str!(
         "../fixtures/browser_probes/settings/prefixed_recognition.js"
     ))
@@ -277,8 +281,10 @@ async fn playback_lifecycle_waits_for_completion_and_supports_cancellation(
     ctx: ScenarioContext,
 ) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.add_init_script(include_str!("../fixtures/browser_probes/settings/speech_provider.js"))
-        .await?;
+    ctx.add_init_script(include_str!(
+        "../fixtures/browser_probes/settings/speech_provider.js"
+    ))
+    .await?;
     driver.refresh().await?;
     ctx.open_route("/settings?section=speech").await?;
     driver
@@ -306,7 +312,10 @@ async fn playback_lifecycle_waits_for_completion_and_supports_cancellation(
         .convert::<u32>()?;
     zipeek_e2e::e2e_ensure_eq!(started, 1);
     driver
-        .execute("window.cancelledUtterance = speechFixture.utterance;", vec![])
+        .execute(
+            "window.cancelledUtterance = speechFixture.utterance;",
+            vec![],
+        )
         .await?;
     stop.click().await?;
     let play = driver
@@ -316,7 +325,10 @@ async fn playback_lifecycle_waits_for_completion_and_supports_cancellation(
         .execute("return cancelledUtterance.onstart === null && cancelledUtterance.onend === null && cancelledUtterance.onerror === null;", vec![])
         .await?
         .convert::<bool>()?;
-    zipeek_e2e::e2e_ensure!(detached, "Cancelled playback must detach every event handler");
+    zipeek_e2e::e2e_ensure!(
+        detached,
+        "Cancelled playback must detach every event handler"
+    );
     let cancelled = driver
         .execute("return speechFixture.playbackCancelled;", vec![])
         .await?
@@ -326,7 +338,9 @@ async fn playback_lifecycle_waits_for_completion_and_supports_cancellation(
     driver
         .query_single("[data-speech-test-tts][aria-label='Stop']")
         .await?;
-    driver.execute("speechFixture.completePlayback();", vec![]).await?;
+    driver
+        .execute("speechFixture.completePlayback();", vec![])
+        .await?;
     driver
         .query_single("[data-speech-test-tts][aria-label='Play sample']")
         .await?;
@@ -338,7 +352,8 @@ async fn playback_lifecycle_waits_for_completion_and_supports_cancellation(
         .await?
         .convert::<u32>()?;
     zipeek_e2e::e2e_ensure_eq!(spoken, 2);
-    ctx.checkpoint("speech-playback-completion-and-cancellation").await?;
+    ctx.checkpoint("speech-playback-completion-and-cancellation")
+        .await?;
     Ok(())
 }
 

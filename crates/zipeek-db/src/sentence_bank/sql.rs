@@ -22,7 +22,6 @@ SELECT t.id, CAST(t.revision AS VARCHAR) AS revision, t.name,
 FROM sentence_sets t
 "#;
 
-
 pub(super) const SENTENCE_AVAILABLE: &str = r#"
 SELECT NOT EXISTS (SELECT 1 FROM sentences
 WHERE id = ? OR normalized_hanzi = ?) AS ok
@@ -163,7 +162,8 @@ WHERE id = ?
   AND revision = CAST(? AS UBIGINT)) AS ok
 "#;
 
-pub(super) const INSERT_MEMBERS_PREFIX: &str = "INSERT INTO sentence_set_members (set_id, sentence_id, position) VALUES ";
+pub(super) const INSERT_MEMBERS_PREFIX: &str =
+    "INSERT INTO sentence_set_members (set_id, sentence_id, position) VALUES ";
 
 pub(super) const DELETE_VOCABULARY: &str = r#"
 DELETE FROM sentence_vocabulary
@@ -189,6 +189,7 @@ INSERT INTO sentence_analyses (
 VALUES (?, CAST(? AS UBIGINT), 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 "#;
 
-pub(super) const INSERT_VOCABULARY_PREFIX: &str = "INSERT INTO sentence_vocabulary (sentence_id, position, hanzi, pinyin, meaning) VALUES ";
+pub(super) const INSERT_VOCABULARY_PREFIX: &str =
+    "INSERT INTO sentence_vocabulary (sentence_id, position, hanzi, pinyin, meaning) VALUES ";
 
 pub(super) const INSERT_GRAMMAR_PREFIX: &str = "INSERT INTO sentence_grammar (sentence_id, position, pattern, explanation, example_fragment) VALUES ";

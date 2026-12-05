@@ -24,7 +24,8 @@ pub fn target_selector(props: &TargetSelectorProps) -> Html {
         let on_change = props.on_eligibility.clone();
         Callback::from(move |event: Event| {
             let mut eligibility = eligibility;
-            eligibility.include_single_character = event.target_unchecked_into::<HtmlInputElement>().checked();
+            eligibility.include_single_character =
+                event.target_unchecked_into::<HtmlInputElement>().checked();
             on_change.emit(eligibility);
         })
     };
@@ -33,7 +34,8 @@ pub fn target_selector(props: &TargetSelectorProps) -> Html {
         let on_change = props.on_eligibility.clone();
         Callback::from(move |event: Event| {
             let mut eligibility = eligibility;
-            eligibility.include_classifier_only = event.target_unchecked_into::<HtmlInputElement>().checked();
+            eligibility.include_classifier_only =
+                event.target_unchecked_into::<HtmlInputElement>().checked();
             on_change.emit(eligibility);
         })
     };

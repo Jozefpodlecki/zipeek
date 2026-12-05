@@ -33,7 +33,10 @@ impl MaterialCapability {
 }
 
 impl PreparationKind {
-    pub fn preparation_services(self, legacy_services: &'static [ExternalService]) -> &'static [ExternalService] {
+    pub fn preparation_services(
+        self,
+        legacy_services: &'static [ExternalService],
+    ) -> &'static [ExternalService] {
         match self {
             Self::Vocabulary => legacy_services,
             Self::SavedTranslation => &[],

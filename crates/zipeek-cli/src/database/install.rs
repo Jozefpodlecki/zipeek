@@ -1,8 +1,22 @@
+use super::{
+    candidate::CandidateDirectory,
+    manifest::{
+        MANIFEST, ValidatedBundle, checked_file, dictionary_bundle_name, installed_database_name,
+        validate,
+    },
+    preload::update_html,
+};
+use crate::error::Result;
 use chrono::Utc;
 use serde_json::Value;
-use std::{collections::BTreeSet, fs, io::ErrorKind, path::{Path, PathBuf}, process::id, time::{SystemTime, UNIX_EPOCH}};
-use crate::error::Result;
-use super::{candidate::CandidateDirectory, manifest::{MANIFEST, ValidatedBundle, checked_file, dictionary_bundle_name, installed_database_name, validate}, preload::update_html};
+use std::{
+    collections::BTreeSet,
+    fs,
+    io::ErrorKind,
+    path::{Path, PathBuf},
+    process::id,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 fn existing_file(path: &Path) -> Result<bool> {
     match fs::symlink_metadata(path) {
@@ -123,7 +137,12 @@ pub fn install(root: &Path, require_enrichment: bool) -> Result<()> {
     let work = root.join(crate::cli::DATABASE_WORKFLOW_ROOT);
     let candidate = CandidateDirectory::latest(root)?;
     let candidate = candidate.path();
-    let ValidatedBundle { report, database, compressed, files } = validate(root, candidate, require_enrichment)?;
+    let ValidatedBundle {
+        report,
+        database,
+        compressed,
+        files,
+    } = validate(root, candidate, require_enrichment)?;
     if compressed.is_none() {
         return Err("Dictionary bundle has no verified .duckdb.gz; run cargo make db-compress before installation".into());
     }
@@ -201,4 +220,3 @@ pub fn install(root: &Path, require_enrichment: bool) -> Result<()> {
     println!("Previous dictionary backup: {}", backup.display());
     Ok(())
 }
-

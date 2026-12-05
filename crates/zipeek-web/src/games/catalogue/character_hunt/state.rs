@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use yew::prelude::*;
 use zipeek_exercises::character_hunt::{
-    Candidate, CharacterHunt, Difficulty, HuntSessionStats, TapResult, HuntError,
+    Candidate, CharacterHunt, Difficulty, HuntError, HuntSessionStats, TapResult,
 };
 
 #[derive(Clone, PartialEq)]
@@ -118,7 +118,9 @@ impl Reducible for HuntState {
                 next.hint = None;
                 next.incorrect = None;
 
-                let HuntPhase::Playing(board) = &mut next.phase else { return self; };
+                let HuntPhase::Playing(board) = &mut next.phase else {
+                    return self;
+                };
                 {
                     let mut attempted = board.selected.clone();
                     attempted.push(index);
@@ -135,12 +137,23 @@ impl Reducible for HuntState {
                             next.consecutive_misses = 0;
                         }
                         Ok(TapResult::Incorrect) => {
-                            next.incorrect = Some(IncorrectFeedback { revision, indices: attempted });
+                            next.incorrect = Some(IncorrectFeedback {
+                                revision,
+                                indices: attempted,
+                            });
                             next.consecutive_misses = next.consecutive_misses.saturating_add(1);
                             next.feedback = "Not a word on this board. Try again.".to_owned();
                             if matches!(next.consecutive_misses, 3 | 5) {
                                 if let Some(indices) = board.hint_indices() {
-                                    next.hint = Some(HintFeedback { revision, manual: false, indices: if next.consecutive_misses == 3 { indices.into_iter().take(1).collect() } else { indices } });
+                                    next.hint = Some(HintFeedback {
+                                        revision,
+                                        manual: false,
+                                        indices: if next.consecutive_misses == 3 {
+                                            indices.into_iter().take(1).collect()
+                                        } else {
+                                            indices
+                                        },
+                                    });
                                 }
                             }
                         }
@@ -158,19 +171,39 @@ impl Reducible for HuntState {
                 }
             }
             HuntAction::ShowHint => {
-                let HuntPhase::Playing(board) = &next.phase else { return self; };
-                if !board.selected.is_empty() { return self; }
-                next.hint = board.hint_indices().map(|indices| HintFeedback { revision, manual: true, indices });
+                let HuntPhase::Playing(board) = &next.phase else {
+                    return self;
+                };
+                if !board.selected.is_empty() {
+                    return self;
+                }
+                next.hint = board.hint_indices().map(|indices| HintFeedback {
+                    revision,
+                    manual: true,
+                    indices,
+                });
             }
             HuntAction::ClearHint(revision) => {
-                if next.hint.as_ref().is_some_and(|hint| hint.revision == revision) {
+                if next
+                    .hint
+                    .as_ref()
+                    .is_some_and(|hint| hint.revision == revision)
+                {
                     next.hint = None;
-                } else { return self; }
+                } else {
+                    return self;
+                }
             }
             HuntAction::ClearIncorrect(revision) => {
-                if next.incorrect.as_ref().is_some_and(|feedback| feedback.revision == revision) {
+                if next
+                    .incorrect
+                    .as_ref()
+                    .is_some_and(|feedback| feedback.revision == revision)
+                {
                     next.incorrect = None;
-                } else { return self; }
+                } else {
+                    return self;
+                }
             }
             HuntAction::RevealWord => {
                 if next.consecutive_misses < 7 {
@@ -184,7 +217,9 @@ impl Reducible for HuntState {
                         next.incorrect = None;
 
                         next.feedback = format!("Revealed: {word}");
-                        if board.complete() { next.phase = HuntPhase::Completed(board.clone()); }
+                        if board.complete() {
+                            next.phase = HuntPhase::Completed(board.clone());
+                        }
                     }
                 }
             }
@@ -220,4 +255,3 @@ impl Reducible for HuntState {
         Rc::new(next)
     }
 }
-

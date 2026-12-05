@@ -1,5 +1,7 @@
 use super::{activity::ActivityBucket, recognition::RecognitionDistribution, records::Overview};
-use crate::statistics::{LearningClock, LearningHistoryError, LearningHistoryRepository, LearningTimeError};
+use crate::statistics::{
+    LearningClock, LearningHistoryError, LearningHistoryRepository, LearningTimeError,
+};
 use chrono::{Duration, Utc};
 use thiserror::Error;
 use zipeek_db::learning::queries::{LearningQuery, ReportingPeriod};

@@ -1,5 +1,10 @@
-use std::{env::var_os, fs::read_dir, io::{Error as IoError, ErrorKind}, path::{Path, PathBuf}};
 use crate::error::CliError;
+use std::{
+    env::var_os,
+    fs::read_dir,
+    io::{Error as IoError, ErrorKind},
+    path::{Path, PathBuf},
+};
 
 pub fn latest_download_release() -> Result<PathBuf, CliError> {
     let home = var_os("USERPROFILE")
@@ -47,14 +52,27 @@ fn release_key(name: &str) -> Option<ReleaseKey> {
         Some(description) => (ReleaseStage::Checkpoint, description),
         None => (ReleaseStage::Completed, description),
     };
-    if description.split('-').any(|part| part.is_empty() || !part.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit()))
-        || date.len() != 8 || time.len() != 6
-        || !date.bytes().chain(time.bytes()).all(|byte| byte.is_ascii_digit())
+    if description.split('-').any(|part| {
+        part.is_empty()
+            || !part
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+    }) || date.len() != 8
+        || time.len() != 6
+        || !date
+            .bytes()
+            .chain(time.bytes())
+            .all(|byte| byte.is_ascii_digit())
     {
         return None;
     }
-    let timestamp = chrono::NaiveDateTime::parse_from_str(&format!("{date}-{time}"), "%Y%m%d-%H%M%S").ok()?;
-    Some(ReleaseKey { number, stage, timestamp })
+    let timestamp =
+        chrono::NaiveDateTime::parse_from_str(&format!("{date}-{time}"), "%Y%m%d-%H%M%S").ok()?;
+    Some(ReleaseKey {
+        number,
+        stage,
+        timestamp,
+    })
 }
 
 fn latest_release_in(downloads: &Path) -> crate::error::Result<PathBuf> {
@@ -87,4 +105,3 @@ fn latest_release_in(downloads: &Path) -> crate::error::Result<PathBuf> {
             .into()
         })
 }
-

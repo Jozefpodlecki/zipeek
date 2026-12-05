@@ -30,8 +30,15 @@ async fn ribbon_follows_recording_preference(ctx: ScenarioContext) -> HarnessRes
     if checkbox.is_selected().await? {
         checkbox.click().await?;
     }
-    driver.query_single("[data-learning-progress][data-progress-state='disabled']").await?;
-    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-learning-progress] button").await?.is_empty());
+    driver
+        .query_single("[data-learning-progress][data-progress-state='disabled']")
+        .await?;
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .find_all_css("[data-learning-progress] button")
+            .await?
+            .is_empty()
+    );
     let checkbox = driver.find_css(RECORDING_TOGGLE).await?;
     checkbox.click().await?;
     driver.query_single(PROGRESS).await?;
@@ -50,8 +57,15 @@ async fn ribbon_follows_recording_preference(ctx: ScenarioContext) -> HarnessRes
     driver.query_single(PROGRESS).await?;
     ctx.open_route("/settings?section=learning").await?;
     driver.click(RECORDING_TOGGLE).await?;
-    driver.query_single("[data-learning-progress][data-progress-state='disabled']").await?;
-    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-learning-progress] button").await?.is_empty());
+    driver
+        .query_single("[data-learning-progress][data-progress-state='disabled']")
+        .await?;
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .find_all_css("[data-learning-progress] button")
+            .await?
+            .is_empty()
+    );
     ctx.checkpoint("ribbon-follows-learning-activation").await?;
     Ok(())
 }

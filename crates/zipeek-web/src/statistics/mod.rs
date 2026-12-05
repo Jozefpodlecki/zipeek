@@ -1,5 +1,5 @@
 mod target;
-pub use target::{LearningTargetProvider, LearningTargetContext, TargetSelector, TargetState};
+pub use target::{LearningTargetContext, LearningTargetProvider, TargetSelector, TargetState};
 mod analysis;
 mod charts;
 mod dashboard;
@@ -12,4 +12,6 @@ pub use learning_history::{LearningHistoryError, LearningHistoryRepository};
 pub use learning_time::{LearningClock, LearningTimeError};
 pub use progress_reset::wipe_progress;
 
-pub use analysis::{AnalysisError, AnalysisState, PedagogyAnalysisProvider, current_analysis, use_pedagogy_analysis};
+pub use analysis::{
+    AnalysisError, AnalysisState, PedagogyAnalysisProvider, current_analysis, use_pedagogy_analysis,
+};

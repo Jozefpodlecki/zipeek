@@ -73,7 +73,13 @@ pub fn use_service_handle(
         let state = state.clone();
         let process = process.clone();
         use_effect_with(
-            (enabled, managed, endpoint, config_epoch, state.refresh_epoch),
+            (
+                enabled,
+                managed,
+                endpoint,
+                config_epoch,
+                state.refresh_epoch,
+            ),
             move |(enabled, managed, endpoint, _, _)| {
                 if !*enabled {
                     state.dispatch(MonitorAction::Deactivate);

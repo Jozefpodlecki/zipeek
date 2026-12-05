@@ -117,7 +117,8 @@ pub fn use_game_recording(active: bool, details: Option<RecordedGameDetails>) ->
                                     notifications.publish();
                                 }
                                 if let Err(error) = &result {
-                                    notification_service.error(format!("Could not save game history: {error}"));
+                                    notification_service
+                                        .error(format!("Could not save game history: {error}"));
                                 }
                                 if alive.get() {
                                     saved.set(result.is_ok());
@@ -126,7 +127,8 @@ pub fn use_game_recording(active: bool, details: Option<RecordedGameDetails>) ->
                         }
                         Ok(None) => saved.set(false),
                         Err(error) => {
-                            notification_service.error(format!("Could not save game history: {error}"));
+                            notification_service
+                                .error(format!("Could not save game history: {error}"));
                             saved.set(false);
                         }
                     }

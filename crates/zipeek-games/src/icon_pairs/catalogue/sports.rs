@@ -245,14 +245,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:hockey-puck",
         icon: IconData::FONT_AWESOME_SOLID_HOCKEY_PUCK,
-        words: &[
-            MappedWord {
-                hanzi: "冰球",
-                pinyin: "bīng qiú",
-                gloss: "ice hockey; puck",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "冰球",
+            pinyin: "bīng qiú",
+            gloss: "ice hockey; puck",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "lucide:medal",
@@ -293,157 +291,131 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:water-ladder",
         icon: IconData::FONT_AWESOME_SOLID_WATER_LADDER,
-        words: &[
-            MappedWord {
-                hanzi: "游泳池",
-                pinyin: "yóu yǒng chí",
-                gloss: "swimming pool",
-                kind: AssociationKind::Conceptual,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "游泳池",
+            pinyin: "yóu yǒng chí",
+            gloss: "swimming pool",
+            kind: AssociationKind::Conceptual,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:baseball",
         icon: IconData::FONT_AWESOME_SOLID_BASEBALL,
-        words: &[
-            MappedWord {
-                hanzi: "棒球",
-                pinyin: "bàng qiú",
-                gloss: "baseball",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "棒球",
+            pinyin: "bàng qiú",
+            gloss: "baseball",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:table-tennis-paddle-ball",
         icon: IconData::FONT_AWESOME_SOLID_TABLE_TENNIS_PADDLE_BALL,
-        words: &[
-            MappedWord {
-                hanzi: "乒乓球",
-                pinyin: "pīng pāng qiú",
-                gloss: "table tennis",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "乒乓球",
+            pinyin: "pīng pāng qiú",
+            gloss: "table tennis",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:volleyball",
         icon: IconData::FONT_AWESOME_SOLID_VOLLEYBALL,
-        words: &[
-            MappedWord {
-                hanzi: "排球",
-                pinyin: "pái qiú",
-                gloss: "volleyball",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "排球",
+            pinyin: "pái qiú",
+            gloss: "volleyball",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:bowling-ball",
         icon: IconData::FONT_AWESOME_SOLID_BOWLING_BALL,
-        words: &[
-            MappedWord {
-                hanzi: "保龄球",
-                pinyin: "bǎo líng qiú",
-                gloss: "bowling ball",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "保龄球",
+            pinyin: "bǎo líng qiú",
+            gloss: "bowling ball",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:golf-ball-tee",
         icon: IconData::FONT_AWESOME_SOLID_GOLF_BALL_TEE,
-        words: &[
-            MappedWord {
-                hanzi: "高尔夫球",
-                pinyin: "gāo ěr fū qiú",
-                gloss: "golf ball",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "高尔夫球",
+            pinyin: "gāo ěr fū qiú",
+            gloss: "golf ball",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:person-hiking",
         icon: IconData::FONT_AWESOME_SOLID_PERSON_HIKING,
-        words: &[
-            MappedWord {
-                hanzi: "徒步旅行",
-                pinyin: "tú bù lǚ xíng",
-                gloss: "hiking",
-                kind: AssociationKind::Conceptual,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "徒步旅行",
+            pinyin: "tú bù lǚ xíng",
+            gloss: "hiking",
+            kind: AssociationKind::Conceptual,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:stopwatch",
         icon: IconData::FONT_AWESOME_SOLID_STOPWATCH,
-        words: &[
-            MappedWord {
-                hanzi: "秒表",
-                pinyin: "miǎo biǎo",
-                gloss: "stopwatch",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "秒表",
+            pinyin: "miǎo biǎo",
+            gloss: "stopwatch",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:flag-checkered",
         icon: IconData::FONT_AWESOME_SOLID_FLAG_CHECKERED,
-        words: &[
-            MappedWord {
-                hanzi: "终点",
-                pinyin: "zhōng diǎn",
-                gloss: "finish line",
-                kind: AssociationKind::Conceptual,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "终点",
+            pinyin: "zhōng diǎn",
+            gloss: "finish line",
+            kind: AssociationKind::Conceptual,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:chess-queen",
         icon: IconData::FONT_AWESOME_SOLID_CHESS_QUEEN,
-        words: &[
-            MappedWord {
-                hanzi: "王后",
-                pinyin: "wáng hòu",
-                gloss: "chess queen",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "王后",
+            pinyin: "wáng hòu",
+            gloss: "chess queen",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:chess-knight",
         icon: IconData::FONT_AWESOME_SOLID_CHESS_KNIGHT,
-        words: &[
-            MappedWord {
-                hanzi: "骑士",
-                pinyin: "qí shì",
-                gloss: "chess knight",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "骑士",
+            pinyin: "qí shì",
+            gloss: "chess knight",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:ranking-star",
         icon: IconData::FONT_AWESOME_SOLID_RANKING_STAR,
-        words: &[
-            MappedWord {
-                hanzi: "排名",
-                pinyin: "pái míng",
-                gloss: "ranking",
-                kind: AssociationKind::Conceptual,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "排名",
+            pinyin: "pái míng",
+            gloss: "ranking",
+            kind: AssociationKind::Conceptual,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:chess",
         icon: IconData::FONT_AWESOME_SOLID_CHESS,
-        words: &[
-            MappedWord {
-                hanzi: "西洋棋",
-                pinyin: "xī yáng qí",
-                gloss: "chess",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "西洋棋",
+            pinyin: "xī yáng qí",
+            gloss: "chess",
+            kind: AssociationKind::Direct,
+        }],
     },
 ];

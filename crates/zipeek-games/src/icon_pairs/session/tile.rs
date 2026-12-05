@@ -32,13 +32,23 @@ pub fn game_tile(props: &GameTileProps) -> Html {
     let selected = props.state == TileState::Selected;
     let state_class = match props.state {
         TileState::Available => "border-line bg-surface hover:border-accent hover:bg-raised",
-        TileState::Selected => "matching-tile--selected border-accent bg-accent-soft ring-2 ring-accent",
+        TileState::Selected => {
+            "matching-tile--selected border-accent bg-accent-soft ring-2 ring-accent"
+        }
         TileState::Incorrect => "matching-tile--incorrect motion-safe:animate-match-shake",
         TileState::Matched => "matching-tile--matched",
     };
-    let class = format!("flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-24 {state_class}");
+    let class = format!(
+        "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-24 {state_class}"
+    );
     let label = if tile.icon {
-        format!("{} icon", word.icon_key.split_once(':').map_or(word.icon_key, |(_, name)| name).replace('-', " "))
+        format!(
+            "{} icon",
+            word.icon_key
+                .split_once(':')
+                .map_or(word.icon_key, |(_, name)| name)
+                .replace('-', " ")
+        )
     } else if props.show_pinyin {
         format!("{} {}", word.hanzi, props.candidate.reading)
     } else {

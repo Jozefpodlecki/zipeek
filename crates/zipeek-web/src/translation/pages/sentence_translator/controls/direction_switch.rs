@@ -12,8 +12,12 @@ pub struct TranslationDirectionSwitchProps {
 #[function_component(TranslationDirectionSwitch)]
 pub fn translation_direction_switch(props: &TranslationDirectionSwitchProps) -> Html {
     let (from, to, reverse) = match props.direction {
-        TranslationDirection::EnglishToChinese => ("English", "中文", TranslationDirection::ChineseToEnglish),
-        TranslationDirection::ChineseToEnglish => ("中文", "English", TranslationDirection::EnglishToChinese),
+        TranslationDirection::EnglishToChinese => {
+            ("English", "中文", TranslationDirection::ChineseToEnglish)
+        }
+        TranslationDirection::ChineseToEnglish => {
+            ("中文", "English", TranslationDirection::EnglishToChinese)
+        }
     };
     let onclick = {
         let change = props.on_direction.clone();

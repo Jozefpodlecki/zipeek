@@ -185,8 +185,8 @@ mod tests {
         Ok(())
     }
 }
-mod personal_parameters;
 pub mod learning;
+mod personal_parameters;
 pub mod sentence_bank;
 
 #[cfg(test)]

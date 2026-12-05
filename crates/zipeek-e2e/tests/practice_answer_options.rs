@@ -328,11 +328,22 @@ async fn interrupted_practice_is_resumable(ctx: ScenarioContext) -> HarnessResul
             .is_empty(),
         "Blocked Practice setup must not offer Start"
     );
-    let cards = driver.find_all_css("[data-practice-overview-exercise]").await?;
-    zipeek_e2e::e2e_ensure!(!cards.is_empty(), "Recovery must render saved exercise cards");
-    driver.query_single("[data-practice-overview-exercise][aria-current='step']").await?;
-    driver.query_single("[data-component='practice-session-progress']").await?;
-    driver.query_single("[data-action='discard-practice-session'][aria-label]").await?;
+    let cards = driver
+        .find_all_css("[data-practice-overview-exercise]")
+        .await?;
+    zipeek_e2e::e2e_ensure!(
+        !cards.is_empty(),
+        "Recovery must render saved exercise cards"
+    );
+    driver
+        .query_single("[data-practice-overview-exercise][aria-current='step']")
+        .await?;
+    driver
+        .query_single("[data-component='practice-session-progress']")
+        .await?;
+    driver
+        .query_single("[data-action='discard-practice-session'][aria-label]")
+        .await?;
     driver
         .query_first("[data-practice-session-blocked] a[href*='/practice/session/']")
         .await?
@@ -343,7 +354,10 @@ async fn interrupted_practice_is_resumable(ctx: ScenarioContext) -> HarnessResul
         .await?;
 
     zipeek_e2e::e2e_ensure!(
-        driver.find_all_css("[data-component='practice-session-progress']").await?.is_empty(),
+        driver
+            .find_all_css("[data-component='practice-session-progress']")
+            .await?
+            .is_empty(),
         "Active Practice must use creature progress without a redundant timeline"
     );
 
@@ -370,8 +384,16 @@ async fn interrupted_practice_is_resumable(ctx: ScenarioContext) -> HarnessResul
         .query_single("[data-practice-session-blocked]")
         .await?;
     page_objects::session::resume(driver).await?;
-    driver.query_single("[data-practice-exit]").await?.click().await?;
-    driver.query_single("[data-practice-discard]").await?.click().await?;
+    driver
+        .query_single("[data-practice-exit]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-practice-discard]")
+        .await?
+        .click()
+        .await?;
     driver.query_single("[data-practice-setup]").await?;
     zipeek_e2e::e2e_ensure!(
         driver

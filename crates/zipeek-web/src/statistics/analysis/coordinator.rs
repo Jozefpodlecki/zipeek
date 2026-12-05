@@ -8,8 +8,11 @@ use zipeek_browser::pedagogy_worker::PedagogyWorker;
 use zipeek_db::wasm::{BrowserLockService, LockManager};
 use zipeek_pedagogy::worker_wire::{WorkerCommand, WorkerOutput};
 
+use super::{
+    AnalysisError, AnalysisResult, AnalysisState,
+    evidence::{analysis_from_manifest, checkpoints, committed_batch, manifest, pending_batches},
+};
 use crate::statistics::LearningHistoryRepository;
-use super::{AnalysisError, AnalysisResult, AnalysisState, evidence::{analysis_from_manifest, checkpoints, committed_batch, manifest, pending_batches}};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AnalysisMode {
@@ -37,9 +40,17 @@ pub struct AnalysisCoordinator {
 }
 
 impl AnalysisCoordinator {
-    pub fn new(repository: LearningHistoryRepository, window: Window, document: Document, publish: Callback<AnalysisState>) -> Self {
+    pub fn new(
+        repository: LearningHistoryRepository,
+        window: Window,
+        document: Document,
+        publish: Callback<AnalysisState>,
+    ) -> Self {
         Self {
-            repository, window, document, publish,
+            repository,
+            window,
+            document,
+            publish,
             control: RefCell::new(Control {
                 mode: AnalysisMode::Closed,
                 generation: 0,
@@ -53,17 +64,26 @@ impl AnalysisCoordinator {
     pub fn configure(self: &Rc<Self>, mode: AnalysisMode) {
         let old_worker = {
             let mut control = self.control.borrow_mut();
-            if control.mode == mode { return; }
+            if control.mode == mode {
+                return;
+            }
             control.mode = mode.clone();
             control.generation = control.generation.wrapping_add(1);
             control.worker.take()
         };
-        if let Some(worker) = old_worker { worker.close(); }
+        if let Some(worker) = old_worker {
+            worker.close();
+        }
         match mode {
             AnalysisMode::Enabled => self.request(),
             AnalysisMode::Disabled => self.publish.emit(AnalysisState::Disabled),
             AnalysisMode::Paused => self.publish.emit(AnalysisState::Paused),
-            AnalysisMode::PreferenceFailed(error) => self.publish.emit(AnalysisState::Failed(Rc::new(AnalysisError::Preference(error)))),
+            AnalysisMode::PreferenceFailed(error) => {
+                self.publish
+                    .emit(AnalysisState::Failed(Rc::new(AnalysisError::Preference(
+                        error,
+                    ))))
+            }
             AnalysisMode::Closed => {}
         }
     }
@@ -79,9 +99,15 @@ impl AnalysisCoordinator {
     fn schedule(self: &Rc<Self>, manual: bool) {
         let launch = {
             let mut control = self.control.borrow_mut();
-            if control.mode != AnalysisMode::Enabled && !(manual && control.mode == AnalysisMode::Disabled) { return; }
+            if control.mode != AnalysisMode::Enabled
+                && !(manual && control.mode == AnalysisMode::Disabled)
+            {
+                return;
+            }
             control.requested = control.requested.wrapping_add(1);
-            if control.running { false } else {
+            if control.running {
+                false
+            } else {
                 control.running = true;
                 true
             }
@@ -98,13 +124,19 @@ impl AnalysisCoordinator {
     }
 
     fn require_current(&self, generation: u64) -> Result<(), AnalysisError> {
-        if self.current(generation) { Ok(()) } else { Err(AnalysisError::Cancelled) }
+        if self.current(generation) {
+            Ok(())
+        } else {
+            Err(AnalysisError::Cancelled)
+        }
     }
 
     fn worker(&self) -> Result<PedagogyWorker, AnalysisError> {
         let mut control = self.control.borrow_mut();
         if let Some(worker) = &control.worker {
-            if !worker.is_closed() { return Ok(worker.clone()); }
+            if !worker.is_closed() {
+                return Ok(worker.clone());
+            }
         }
         let worker = PedagogyWorker::new(&self.window, &self.document)?;
         control.worker = Some(worker.clone());
@@ -130,12 +162,17 @@ impl AnalysisCoordinator {
                     Err(error) => return Err(error),
                 };
                 self.require_current(generation)?;
-                let response = worker.request(WorkerCommand::Analyze {
-                    as_of_utc_ms: Utc::now().timestamp_millis(), items,
-                }).await?;
+                let response = worker
+                    .request(WorkerCommand::Analyze {
+                        as_of_utc_ms: Utc::now().timestamp_millis(),
+                        items,
+                    })
+                    .await?;
                 self.require_current(generation)?;
                 let WorkerOutput::Analyzed { items } = response else {
-                    return Err(AnalysisError::Execution("Unexpected analysis response".into()));
+                    return Err(AnalysisError::Execution(
+                        "Unexpected analysis response".into(),
+                    ));
                 };
                 let batch = checkpoints(revisions, items)?;
                 self.repository.save_analysis_checkpoints(batch).await?;
@@ -147,14 +184,19 @@ impl AnalysisCoordinator {
         analysis_from_manifest(entries)
     }
 
-    async fn analyze_exclusive(self: &Rc<Self>, generation: u64) -> Result<AnalysisResult, AnalysisError> {
+    async fn analyze_exclusive(
+        self: &Rc<Self>,
+        generation: u64,
+    ) -> Result<AnalysisResult, AnalysisError> {
         self.require_current(generation)?;
         match LockManager::from_navigator(&self.window.navigator()) {
             Ok(manager) => {
                 let coordinator = self.clone();
-                BrowserLockService::new(manager).exclusive("zipeek-pedagogy-analysis", move || async move {
-                    coordinator.analyze(generation).await
-                }).await
+                BrowserLockService::new(manager)
+                    .exclusive("zipeek-pedagogy-analysis", move || async move {
+                        coordinator.analyze(generation).await
+                    })
+                    .await
             }
             Err(error) => {
                 log::warn!("Analysis coordination lock unavailable: {error}");
@@ -175,15 +217,21 @@ impl AnalysisCoordinator {
             };
             let result = if mode == AnalysisMode::Enabled {
                 self.publish.emit(AnalysisState::Running);
-                self.analyze_exclusive(generation).await.map(|result| AnalysisState::Ready(Rc::new(result)))
+                self.analyze_exclusive(generation)
+                    .await
+                    .map(|result| AnalysisState::Ready(Rc::new(result)))
             } else {
                 self.publish.emit(AnalysisState::Checking);
                 match self.worker() {
                     Ok(worker) => {
-                        let result = worker.health().await.map(|()| AnalysisState::DisabledChecked).map_err(AnalysisError::from);
+                        let result = worker
+                            .health()
+                            .await
+                            .map(|()| AnalysisState::DisabledChecked)
+                            .map_err(AnalysisError::from);
                         worker.close();
                         result
-                    },
+                    }
                     Err(error) => Err(error),
                 }
             };
@@ -192,15 +240,28 @@ impl AnalysisCoordinator {
                 let current = control.mode == mode && control.generation == generation;
                 let newer = control.requested != revision;
                 let obsolete = !current || newer;
-                let failed_worker = if current && result.is_err() { control.worker.take() } else { None };
-                let next = obsolete && (control.mode == AnalysisMode::Enabled || (control.mode == AnalysisMode::Disabled && newer));
-                if !next { control.running = false; }
+                let failed_worker = if current && result.is_err() {
+                    control.worker.take()
+                } else {
+                    None
+                };
+                let next = obsolete
+                    && (control.mode == AnalysisMode::Enabled
+                        || (control.mode == AnalysisMode::Disabled && newer));
+                if !next {
+                    control.running = false;
+                }
                 (next, obsolete, failed_worker)
             };
-            if let Some(worker) = failed_worker { worker.close(); }
-            if next { continue; }
+            if let Some(worker) = failed_worker {
+                worker.close();
+            }
+            if next {
+                continue;
+            }
             if !obsolete {
-                self.publish.emit(result.unwrap_or_else(|error| AnalysisState::Failed(Rc::new(error))));
+                self.publish
+                    .emit(result.unwrap_or_else(|error| AnalysisState::Failed(Rc::new(error))));
             }
             return;
         }

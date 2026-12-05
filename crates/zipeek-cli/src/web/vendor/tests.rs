@@ -1,9 +1,9 @@
 use std::env::temp_dir;
 use std::process::id;
 
+use super::prepare::publish;
 use crate::error::Result;
 use std::fs;
-use super::prepare::publish;
 
 #[test]
 fn publish_replaces_old_assets_after_staging() -> Result<()> {
@@ -27,4 +27,3 @@ fn publish_replaces_old_assets_after_staging() -> Result<()> {
     fs::remove_dir_all(root)?;
     result
 }
-

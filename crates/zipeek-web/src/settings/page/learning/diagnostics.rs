@@ -6,20 +6,38 @@ use zipeek_ui::status::{StatusKind, StatusNotice};
 #[function_component(LearningDiagnostics)]
 pub fn learning_diagnostics() -> Html {
     let analysis = use_pedagogy_analysis();
-    let busy = matches!(&analysis.state, AnalysisState::Running | AnalysisState::Paused | AnalysisState::Checking);
-    let disabled = matches!(&analysis.state, AnalysisState::Disabled | AnalysisState::DisabledChecked);
+    let busy = matches!(
+        &analysis.state,
+        AnalysisState::Running | AnalysisState::Paused | AnalysisState::Checking
+    );
+    let disabled = matches!(
+        &analysis.state,
+        AnalysisState::Disabled | AnalysisState::DisabledChecked
+    );
     let (message, failed) = match &analysis.state {
-        AnalysisState::Disabled => ("Analysis is disabled with learning recording.".to_owned(), false),
+        AnalysisState::Disabled => (
+            "Analysis is disabled with learning recording.".to_owned(),
+            false,
+        ),
         AnalysisState::Checking => ("Checking worker availability…".to_owned(), false),
-        AnalysisState::DisabledChecked => ("Worker available · learning analysis disabled.".to_owned(), false),
+        AnalysisState::DisabledChecked => (
+            "Worker available · learning analysis disabled.".to_owned(),
+            false,
+        ),
         AnalysisState::Paused => ("Analysis paused during simulation.".to_owned(), false),
-        AnalysisState::Running => ("Analysing committed recognition evidence…".to_owned(), false),
-        AnalysisState::Ready(result) => (format!(
-            "Worker available · {} assessed observations · {} supporting observations · {} recognition items",
-            result.accepted_attempts(),
-            result.supporting_attempts(),
-            result.items.len(),
-        ), false),
+        AnalysisState::Running => (
+            "Analysing committed recognition evidence…".to_owned(),
+            false,
+        ),
+        AnalysisState::Ready(result) => (
+            format!(
+                "Worker available · {} assessed observations · {} supporting observations · {} recognition items",
+                result.accepted_attempts(),
+                result.supporting_attempts(),
+                result.items.len(),
+            ),
+            false,
+        ),
         AnalysisState::Failed(error) => (error.to_string(), true),
     };
     let refresh = analysis.refresh;

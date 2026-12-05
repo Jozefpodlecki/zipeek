@@ -68,7 +68,9 @@ pub fn desktop_lifecycle(props: &Props) -> Html {
                     Ok(())
                 }
                 .await;
-                if !task_cancelled.get() && let Err(error) = result {
+                if !task_cancelled.get()
+                    && let Err(error) = result
+                {
                     log::error!("Unable to observe desktop shutdown: {error}");
                 }
             });

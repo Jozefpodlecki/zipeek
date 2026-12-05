@@ -1,5 +1,5 @@
-use std::{fs, path::Path};
 use crate::error::Result;
+use std::{fs, path::Path};
 
 pub fn clean(root: &Path) -> Result<usize> {
     let target = root.join("target");
@@ -46,4 +46,3 @@ pub fn clean(root: &Path) -> Result<usize> {
     );
     Ok(entries.len())
 }
-

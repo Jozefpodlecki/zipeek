@@ -55,7 +55,11 @@ pub(super) fn esbuild_executable(web: &Path) -> Result<PathBuf> {
         modules.join("esbuild/bin/esbuild")
     };
     if !executable.is_file() {
-        return Err(format!("Missing esbuild executable {}. Run cargo make setup", executable.display()).into());
+        return Err(format!(
+            "Missing esbuild executable {}. Run cargo make setup",
+            executable.display()
+        )
+        .into());
     }
     Ok(executable)
 }
@@ -63,7 +67,11 @@ pub(super) fn esbuild_executable(web: &Path) -> Result<PathBuf> {
 pub(super) fn inputs(web: &Path, asset: Asset) -> Result<Vec<PathBuf>> {
     let (duckdb, arrow, chart, esbuild) = module_roots(web);
     check_version(&esbuild, ESBUILD_VERSION)?;
-    let mut paths = vec![web.join("package-lock.json"), esbuild.join("package.json"), esbuild_executable(web)?];
+    let mut paths = vec![
+        web.join("package-lock.json"),
+        esbuild.join("package.json"),
+        esbuild_executable(web)?,
+    ];
     match asset {
         Asset::Duckdb => {
             check_version(&duckdb, DUCKDB_VERSION)?;
@@ -75,13 +83,20 @@ pub(super) fn inputs(web: &Path, asset: Asset) -> Result<Vec<PathBuf>> {
                 arrow.join("package.json"),
                 arrow.join("NOTICE.txt"),
             ]);
-            paths.push(license(&duckdb, Some(&web.join("static/notices/DUCKDB-LICENSE.txt")))?);
+            paths.push(license(
+                &duckdb,
+                Some(&web.join("static/notices/DUCKDB-LICENSE.txt")),
+            )?);
             paths.push(license(&arrow, None)?);
         }
         Asset::Summary => {
             check_version(&chart, CHART_VERSION)?;
             let color = web.join("node_modules/@kurkle/color");
-            paths.extend([chart.join("package.json"), chart.join("dist/chart.js"), color.join("package.json")]);
+            paths.extend([
+                chart.join("package.json"),
+                chart.join("dist/chart.js"),
+                color.join("package.json"),
+            ]);
             for module in [&chart, &esbuild, &color] {
                 paths.push(license(module, None)?);
             }
@@ -94,7 +109,9 @@ pub(super) fn inputs(web: &Path, asset: Asset) -> Result<Vec<PathBuf>> {
             } else {
                 "Restore the required source file"
             };
-            return Err(format!("Missing required vendor input {}. {action}", path.display()).into());
+            return Err(
+                format!("Missing required vendor input {}. {action}", path.display()).into(),
+            );
         }
     }
     Ok(paths)
@@ -102,11 +119,17 @@ pub(super) fn inputs(web: &Path, asset: Asset) -> Result<Vec<PathBuf>> {
 
 fn bundle_inputs(web: &Path, output: &Path) -> Result<Vec<PathBuf>> {
     let metadata: Value = serde_json::from_slice(&fs::read(output.join("bundle-meta.json"))?)?;
-    let inputs = metadata["inputs"].as_object().ok_or("Invalid esbuild input manifest")?;
+    let inputs = metadata["inputs"]
+        .as_object()
+        .ok_or("Invalid esbuild input manifest")?;
     let mut paths = Vec::new();
     for name in inputs.keys() {
         let path = Path::new(name);
-        if !path.starts_with("node_modules") || path.components().any(|part| !matches!(part, std::path::Component::Normal(_))) {
+        if !path.starts_with("node_modules")
+            || path
+                .components()
+                .any(|part| !matches!(part, std::path::Component::Normal(_)))
+        {
             return Err(format!("Unexpected esbuild input: {name}").into());
         }
         paths.push(web.join(path));
@@ -117,16 +140,24 @@ fn bundle_inputs(web: &Path, output: &Path) -> Result<Vec<PathBuf>> {
 fn dependency_notice_paths(web: &Path, output: &Path) -> Result<Vec<PathBuf>> {
     let mut packages = std::collections::BTreeSet::new();
     for input in bundle_inputs(web, output)? {
-        let package = input.ancestors().find(|path| {
-            path.parent().is_some_and(|parent| {
-                let scoped = |name: &std::ffi::OsStr| name.to_string_lossy().starts_with('@');
-                let unscoped_package = parent.file_name().is_some_and(|name| name == "node_modules")
-                    && !path.file_name().is_some_and(scoped);
-                let scoped_package = parent.file_name().is_some_and(scoped)
-                    && parent.parent().and_then(Path::file_name).is_some_and(|name| name == "node_modules");
-                unscoped_package || scoped_package
+        let package = input
+            .ancestors()
+            .find(|path| {
+                path.parent().is_some_and(|parent| {
+                    let scoped = |name: &std::ffi::OsStr| name.to_string_lossy().starts_with('@');
+                    let unscoped_package = parent
+                        .file_name()
+                        .is_some_and(|name| name == "node_modules")
+                        && !path.file_name().is_some_and(scoped);
+                    let scoped_package = parent.file_name().is_some_and(scoped)
+                        && parent
+                            .parent()
+                            .and_then(Path::file_name)
+                            .is_some_and(|name| name == "node_modules");
+                    unscoped_package || scoped_package
+                })
             })
-        }).ok_or("Cannot resolve bundled npm package")?;
+            .ok_or("Cannot resolve bundled npm package")?;
         packages.insert(package.to_owned());
     }
     let mut notices = Vec::new();
@@ -136,7 +167,11 @@ fn dependency_notice_paths(web: &Path, output: &Path) -> Result<Vec<PathBuf>> {
         notices.push(license(&package, duckdb.then_some(fallback.as_path()))?);
         for entry in fs::read_dir(&package)? {
             let path = entry?.path();
-            let name = path.file_name().and_then(|name| name.to_str()).unwrap_or("").to_ascii_uppercase();
+            let name = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("")
+                .to_ascii_uppercase();
             if path.is_file() && (name == "NOTICE" || name.starts_with("NOTICE.")) {
                 notices.push(path);
             }
@@ -150,7 +185,10 @@ fn dependency_notice_paths(web: &Path, output: &Path) -> Result<Vec<PathBuf>> {
 pub(super) fn write_dependency_notices(web: &Path, output: &Path) -> Result<()> {
     let mut notices = String::new();
     for path in dependency_notice_paths(web, output)? {
-        notices.push_str(&format!("\n--- {} ---\n", path.strip_prefix(web)?.display()));
+        notices.push_str(&format!(
+            "\n--- {} ---\n",
+            path.strip_prefix(web)?.display()
+        ));
         notices.push_str(&fs::read_to_string(path)?);
         notices.push('\n');
     }

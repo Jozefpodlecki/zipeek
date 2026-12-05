@@ -153,7 +153,10 @@ async fn quick_mode_hides_advanced_exercises(ctx: ScenarioContext) -> HarnessRes
         "character-hunt",
     ];
     zipeek_e2e::e2e_ensure_eq!(
-        driver.find_all_css("[data-practice-exercise]:not([data-practice-exercise='test-exercise'])").await?.len(),
+        driver
+            .find_all_css("[data-practice-exercise]:not([data-practice-exercise='test-exercise'])")
+            .await?
+            .len(),
         quick.len()
     );
     for exercise in ExerciseId::ALL {
@@ -202,7 +205,9 @@ async fn start_authored(ctx: ScenarioContext, id: &str, root: &str) -> HarnessRe
             .send_keys("Basic 把 sentence")
             .await?;
         driver
-            .query_single("#grammar-pattern-results[data-open='true'] [data-grammar-pattern-id='104']")
+            .query_single(
+                "#grammar-pattern-results[data-open='true'] [data-grammar-pattern-id='104']",
+            )
             .await?
             .click()
             .await?;

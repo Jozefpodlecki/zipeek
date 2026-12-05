@@ -1,5 +1,5 @@
-use crate::settings::use_preferences_service;
 use crate::practice::session_ui::feedback::AnswerState;
+use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::listening_choice::ListeningQuestion;

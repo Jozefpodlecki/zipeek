@@ -8,9 +8,9 @@ use super::catalog::{InspectorMode, InspectorResult};
 use super::inspector_state::{CatalogStatus, InspectorAction, InspectorState};
 use super::results::render_result;
 use super::state::WorkspaceState;
+use super::structure::TableStructure;
 use super::table_explorer::TableExplorer;
 use super::table_preview::TablePreviewGrid;
-use super::structure::TableStructure;
 
 #[derive(Properties, PartialEq)]
 pub struct InspectorViewProps {
@@ -33,7 +33,9 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
     };
     let on_page_size = {
         let inspector = inspector.clone();
-        Callback::from(move |size: TablePageSize| inspector.dispatch(InspectorAction::PageSize(size)))
+        Callback::from(move |size: TablePageSize| {
+            inspector.dispatch(InspectorAction::PageSize(size))
+        })
     };
     let on_sort = {
         let inspector = inspector.clone();

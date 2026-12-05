@@ -17,7 +17,11 @@ pub fn session_summary(props: &SessionSummaryProps) -> Html {
     let values = [
         ("Completed rounds", totals.rounds, IconData::LUCIDE_REPEAT),
         ("Matched pairs", totals.matched, IconData::LUCIDE_CHECK),
-        ("Incorrect attempts", totals.attempts.saturating_sub(totals.matched), IconData::LUCIDE_X),
+        (
+            "Incorrect attempts",
+            totals.attempts.saturating_sub(totals.matched),
+            IconData::LUCIDE_X,
+        ),
     ];
     html! {
         <section class="m-auto w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-5" aria-label="Icon Pairs results">

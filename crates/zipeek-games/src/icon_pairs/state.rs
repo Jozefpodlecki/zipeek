@@ -43,12 +43,20 @@ pub struct Session {
 
 impl Session {
     pub fn board_identity(&self) -> BoardIdentity {
-        BoardIdentity { session: self.identity, round: self.completed.rounds }
+        BoardIdentity {
+            session: self.identity,
+            round: self.completed.rounds,
+        }
     }
 
     pub fn result(&self) -> Option<RoundResult> {
         self.round.complete().then(|| RoundResult {
-            words: self.round.words().iter().map(|word| word.association.hanzi.to_owned()).collect(),
+            words: self
+                .round
+                .words()
+                .iter()
+                .map(|word| word.association.hanzi.to_owned())
+                .collect(),
             matched_pairs: self.round.matched_count(),
             pair_attempts: self.round.attempts(),
         })
@@ -67,7 +75,10 @@ impl Session {
     }
 
     pub fn last_round(&self) -> bool {
-        self.config.rounds.limit().is_some_and(|limit| self.round_number() >= limit)
+        self.config
+            .rounds
+            .limit()
+            .is_some_and(|limit| self.round_number() >= limit)
     }
 }
 
@@ -107,7 +118,12 @@ pub struct State {
 
 impl Default for State {
     fn default() -> Self {
-        Self { config: GameConfig::default(), phase: Phase::Setup(None), seed: 17, identity: 0 }
+        Self {
+            config: GameConfig::default(),
+            phase: Phase::Setup(None),
+            seed: 17,
+            identity: 0,
+        }
     }
 }
 
@@ -121,7 +137,11 @@ impl State {
             },
             Phase::Finished(session, _) => {
                 let result = session.result();
-                RecordingSnapshot { active: result.is_some(), round_key: Some(format!("{:?}", session.board_identity())), result }
+                RecordingSnapshot {
+                    active: result.is_some(),
+                    round_key: Some(format!("{:?}", session.board_identity())),
+                    result,
+                }
             }
             Phase::Setup(_) => RecordingSnapshot::default(),
         }
@@ -130,7 +150,10 @@ impl State {
 
 pub enum Action {
     Configure(ConfigAction),
-    Start { config: GameConfig, pool: Rc<Vec<Candidate>> },
+    Start {
+        config: GameConfig,
+        pool: Rc<Vec<Candidate>>,
+    },
     Select(BoardIdentity, Tile),
     ClearIncorrect(BoardIdentity, u64),
     Next(BoardIdentity),
@@ -150,12 +173,19 @@ impl Reducible for State {
                 next.config.apply(action);
                 next.phase = Phase::Setup(None);
             }
-            Action::Start { config, pool } if matches!(next.phase, Phase::Setup(_)) && config == next.config => {
+            Action::Start { config, pool }
+                if matches!(next.phase, Phase::Setup(_)) && config == next.config =>
+            {
                 next.seed = next.seed.wrapping_add(0x9e37_79b9);
                 if let Some(round) = Round::new(&pool, config.pairs.count(), next.seed) {
                     next.identity = next.identity.wrapping_add(1);
                     next.phase = Phase::Playing(Session {
-                        config, pool, round, seed: next.seed, completed: Totals::default(), identity: next.identity,
+                        config,
+                        pool,
+                        round,
+                        seed: next.seed,
+                        completed: Totals::default(),
+                        identity: next.identity,
                     });
                 } else {
                     next.phase = Phase::Setup(Some(SetupError::NoBoard));
@@ -163,24 +193,30 @@ impl Reducible for State {
             }
             Action::Select(identity, tile) => {
                 if let Phase::Playing(session) = &mut next.phase
-                    && session.board_identity() == identity {
+                    && session.board_identity() == identity
+                {
                     session.round.choose(tile);
                 }
             }
             Action::ClearIncorrect(identity, revision) => {
                 if let Phase::Playing(session) | Phase::Confirm(session, _) = &mut next.phase
-                    && session.board_identity() == identity {
+                    && session.board_identity() == identity
+                {
                     session.round.clear_incorrect(revision);
                 }
             }
             Action::Next(identity) => {
                 if let Phase::Playing(session) = &mut next.phase
-                    && session.board_identity() == identity && session.round.complete() {
+                    && session.board_identity() == identity
+                    && session.round.complete()
+                {
                     if session.last_round() {
                         next.phase = Phase::Finished(session.clone(), Termination::Completed);
                     } else {
                         let seed = session.seed.wrapping_add(0x9e37_79b9);
-                        if let Some(round) = Round::new(&session.pool, session.config.pairs.count(), seed) {
+                        if let Some(round) =
+                            Round::new(&session.pool, session.config.pairs.count(), seed)
+                        {
                             session.completed = session.totals();
                             session.seed = seed;
                             session.round = round;
@@ -192,7 +228,8 @@ impl Reducible for State {
             }
             Action::Finish(identity) => {
                 if let Phase::Playing(session) = &next.phase
-                    && session.board_identity() == identity {
+                    && session.board_identity() == identity
+                {
                     next.phase = Phase::Finished(session.clone(), Termination::Manual);
                 }
             }
@@ -228,7 +265,9 @@ mod tests {
             config,
             pool: Rc::new(candidates(&[], config.source)),
         });
-        let Phase::Playing(session) = &state.phase else { panic!("expected board") };
+        let Phase::Playing(session) = &state.phase else {
+            panic!("expected board")
+        };
         let identity = session.board_identity();
         let count = session.round.words().len();
         for word_index in 0..count {
@@ -239,7 +278,10 @@ mod tests {
         let recorded = state.recording();
         assert_eq!(recorded.result.as_ref().unwrap().matched_pairs, count);
         state = state.reduce(Action::Next(identity));
-        assert!(matches!(state.phase, Phase::Finished(_, Termination::Completed)));
+        assert!(matches!(
+            state.phase,
+            Phase::Finished(_, Termination::Completed)
+        ));
         assert_eq!(recorded, state.recording());
     }
 }

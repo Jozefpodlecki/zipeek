@@ -10,8 +10,12 @@ pub fn render(context: &ExerciseRenderContext<'_>) -> Html {
         .exercise_configurations
         .get(&step.configuration_id)
     {
-        Some(ExerciseConfiguration::FillBlank(options)) => (options.0, AuthoredExerciseMode::FillBlank),
-        Some(ExerciseConfiguration::AudioDictation(options)) => (options.0, AuthoredExerciseMode::AudioDictation),
+        Some(ExerciseConfiguration::FillBlank(options)) => {
+            (options.0, AuthoredExerciseMode::FillBlank)
+        }
+        Some(ExerciseConfiguration::AudioDictation(options)) => {
+            (options.0, AuthoredExerciseMode::AudioDictation)
+        }
         _ => return html! { <p role="alert">{"Exercise configuration missing"}</p> },
     };
 

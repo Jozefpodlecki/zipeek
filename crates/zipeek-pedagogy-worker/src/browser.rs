@@ -1,11 +1,13 @@
 use js_sys::global;
-use web_sys::console::error_1;
 use wasm_bindgen::{JsCast, closure::Closure, prelude::*};
+use web_sys::console::error_1;
 use web_sys::{DedicatedWorkerGlobalScope, MessageEvent};
 
 use super::runtime::handle;
-use zipeek_pedagogy::worker_wire::{RequestId, WorkerRequest, WorkerResponse, WorkerFailure, WorkerMessage};
 use serde::{Deserialize, Serialize};
+use zipeek_pedagogy::worker_wire::{
+    RequestId, WorkerFailure, WorkerMessage, WorkerRequest, WorkerResponse,
+};
 
 fn respond(scope: &DedicatedWorkerGlobalScope, data: JsValue) {
     #[derive(Deserialize)]
@@ -18,10 +20,14 @@ fn respond(scope: &DedicatedWorkerGlobalScope, data: JsValue) {
             correlation_id: serde_wasm_bindgen::from_value::<CorrelationProbe>(data)
                 .ok()
                 .and_then(|probe| probe.correlation_id),
-            outcome: Err(WorkerFailure::InvalidRequest(format!("Invalid worker request: {error}"))),
+            outcome: Err(WorkerFailure::InvalidRequest(format!(
+                "Invalid worker request: {error}"
+            ))),
         },
     };
-    match WorkerMessage::Response(reply).serialize(&serde_wasm_bindgen::Serializer::json_compatible()) {
+    match WorkerMessage::Response(reply)
+        .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
+    {
         Ok(value) => {
             if let Err(error) = scope.post_message(&value) {
                 error_1(&error);

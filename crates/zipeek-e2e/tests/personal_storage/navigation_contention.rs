@@ -1,9 +1,19 @@
 use serde::Deserialize;
 use serde_json::json;
-use zipeek_e2e::{HarnessResult, ScenarioContext, page_objects::{self, WebDriverActions}};
+use zipeek_e2e::{
+    HarnessResult, ScenarioContext,
+    page_objects::{self, WebDriverActions},
+};
 
 const NAVIGATION_CYCLES: usize = 5;
-const ROUTES: [&str; 6] = ["/browse", "/stats", "/courses", "/profile", "/settings", "/practice"];
+const ROUTES: [&str; 6] = [
+    "/browse",
+    "/stats",
+    "/courses",
+    "/profile",
+    "/settings",
+    "/practice",
+];
 const WORD_SET_NAME: &str = "Navigation contention";
 
 #[derive(Deserialize)]
@@ -89,6 +99,7 @@ pub async fn rapid_drawer_navigation_queues_personal_storage_operations(
     driver
         .query_with_text("[data-word-set-option][data-selected=true]", WORD_SET_NAME)
         .await?;
-    ctx.checkpoint("word-sets-survive-contention-navigation-and-reload").await?;
+    ctx.checkpoint("word-sets-survive-contention-navigation-and-reload")
+        .await?;
     Ok(())
 }

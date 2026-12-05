@@ -6,10 +6,10 @@ use zipeek_exercises::character_hunt::{Candidate, Difficulty};
 
 use super::{
     board::HuntBoard,
+    context::HuntSessionContext,
     controls::HuntControls,
     progress::HuntProgress,
     state::{HuntAction, HuntPhase, HuntState},
-    context::HuntSessionContext,
 };
 
 #[derive(Properties, PartialEq)]
@@ -27,7 +27,12 @@ pub struct HuntSessionProps {
 pub fn hunt_session(props: &HuntSessionProps) -> Html {
     let sequence = use_mut_ref(|| 0_u64);
     let identity = use_memo(
-        (props.candidates.clone(), props.difficulty, props.rounds, props.instance_seed),
+        (
+            props.candidates.clone(),
+            props.difficulty,
+            props.rounds,
+            props.instance_seed,
+        ),
         move |_| {
             let mut revision = sequence.borrow_mut();
             *revision = revision.wrapping_add(1);
@@ -58,17 +63,31 @@ fn hunt_session_instance(props: &HuntSessionProps) -> Html {
 
     {
         let session = session.clone();
-        use_effect_with(session.hint.as_ref().map(|hint| hint.revision), move |revision| {
-            let timeout = (*revision).map(|revision| Timeout::new(950, move || session.dispatch(HuntAction::ClearHint(revision))));
-            move || drop(timeout)
-        });
+        use_effect_with(
+            session.hint.as_ref().map(|hint| hint.revision),
+            move |revision| {
+                let timeout = (*revision).map(|revision| {
+                    Timeout::new(950, move || {
+                        session.dispatch(HuntAction::ClearHint(revision))
+                    })
+                });
+                move || drop(timeout)
+            },
+        );
     }
     {
         let session = session.clone();
-        use_effect_with(session.incorrect.as_ref().map(|feedback| feedback.revision), move |revision| {
-            let timeout = (*revision).map(|revision| Timeout::new(450, move || session.dispatch(HuntAction::ClearIncorrect(revision))));
-            move || drop(timeout)
-        });
+        use_effect_with(
+            session.incorrect.as_ref().map(|feedback| feedback.revision),
+            move |revision| {
+                let timeout = (*revision).map(|revision| {
+                    Timeout::new(450, move || {
+                        session.dispatch(HuntAction::ClearIncorrect(revision))
+                    })
+                });
+                move || drop(timeout)
+            },
+        );
     }
 
     let hunt_board_content = {

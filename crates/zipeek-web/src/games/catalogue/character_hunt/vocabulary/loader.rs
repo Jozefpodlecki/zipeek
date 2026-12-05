@@ -1,11 +1,11 @@
+use super::super::config::VocabularySource;
+use super::repository::{VocabularyError, load_candidates};
+use crate::dictionary::{WordQueryService, use_word_query_service};
+use crate::practice::{PracticeRepository, use_practice_repository};
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_exercises::character_hunt::Candidate;
-use crate::dictionary::{use_word_query_service, WordQueryService};
-use crate::practice::{use_practice_repository, PracticeRepository};
-use super::super::config::VocabularySource;
-use super::repository::{load_candidates, VocabularyError};
 
 #[derive(Clone)]
 pub enum VocabularyLoadState {
@@ -20,7 +20,12 @@ pub fn use_hunt_vocabulary(source: VocabularySource) -> VocabularyLoadState {
     let words = use_word_query_service();
     let practice = use_practice_repository();
     let key = (source, words, practice);
-    let result = use_state(|| None::<((VocabularySource, WordQueryService, PracticeRepository), VocabularyLoadState)>);
+    let result = use_state(|| {
+        None::<(
+            (VocabularySource, WordQueryService, PracticeRepository),
+            VocabularyLoadState,
+        )>
+    });
     {
         let result = result.clone();
         use_effect_with(key.clone(), move |key| {
@@ -34,7 +39,9 @@ pub fn use_hunt_vocabulary(source: VocabularySource) -> VocabularyLoadState {
                     Ok(words) => VocabularyLoadState::Ready(words),
                     Err(error) => VocabularyLoadState::Failed(Rc::new(error)),
                 };
-                if pending.get() { result.set(Some((key, state))); }
+                if pending.get() {
+                    result.set(Some((key, state)));
+                }
             });
             move || live.set(false)
         });

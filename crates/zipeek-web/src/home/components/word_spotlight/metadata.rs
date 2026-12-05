@@ -1,6 +1,6 @@
+use crate::dictionary::DictionaryEntrySummary;
 use yew::prelude::*;
 use zipeek_core::HskLevel;
-use crate::dictionary::DictionaryEntrySummary;
 
 #[derive(Properties, PartialEq)]
 pub struct MetadataProps {

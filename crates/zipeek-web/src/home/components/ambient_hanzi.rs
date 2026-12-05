@@ -76,7 +76,9 @@ fn use_ambient_characters() -> UseStateHandle<Vec<String>> {
     let dictionary = use_dictionary();
     let database = match status {
         DatabaseStatus::Ready(_) => Some(
-            dictionary.database().expect("Ready dictionary must have a database"),
+            dictionary
+                .database()
+                .expect("Ready dictionary must have a database"),
         ),
         _ => None,
     };
@@ -144,11 +146,22 @@ fn ambient_glyph(props: &AmbientGlyphProps) -> Html {
     let jitter_x = (cycle.0 % 3) as i16 - 1;
     let jitter_y = (cycle.0 % 5) as i16 - 2;
     let glyph_classes = classes!(
-        "absolute", "font-welcome-hanzi", "text-[length:clamp(22px,3vw,var(--glyph-size))]",
-        "text-white", "opacity-0", "[text-shadow:0_2px_14px_#17212b]",
-        "animate-welcome-breathe", "motion-reduce:animate-none", "motion-reduce:opacity-[0.15]",
-        "motion-reduce:-translate-x-1/2", "motion-reduce:-translate-y-1/2",
-        if props.desktop_only { classes!("hidden", "md:block") } else { Classes::new() },
+        "absolute",
+        "font-welcome-hanzi",
+        "text-[length:clamp(22px,3vw,var(--glyph-size))]",
+        "text-white",
+        "opacity-0",
+        "[text-shadow:0_2px_14px_#17212b]",
+        "animate-welcome-breathe",
+        "motion-reduce:animate-none",
+        "motion-reduce:opacity-[0.15]",
+        "motion-reduce:-translate-x-1/2",
+        "motion-reduce:-translate-y-1/2",
+        if props.desktop_only {
+            classes!("hidden", "md:block")
+        } else {
+            Classes::new()
+        },
     );
     html! {
         <span ref={node}

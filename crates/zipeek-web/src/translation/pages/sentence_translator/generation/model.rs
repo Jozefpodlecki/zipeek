@@ -17,22 +17,37 @@ pub struct TargetVocabulary(Vec<TargetWord>);
 
 impl TargetVocabulary {
     pub fn from_initial(target: TargetWord) -> Self {
-        if target.valid() { Self(vec![target]) } else { Self::default() }
+        if target.valid() {
+            Self(vec![target])
+        } else {
+            Self::default()
+        }
     }
 
-    pub fn words(&self) -> &[TargetWord] { &self.0 }
+    pub fn words(&self) -> &[TargetWord] {
+        &self.0
+    }
 
-    pub fn contains(&self, target: &TargetWord) -> bool { self.0.contains(target) }
+    pub fn contains(&self, target: &TargetWord) -> bool {
+        self.0.contains(target)
+    }
 
     pub fn can_select(&self, target: &TargetWord) -> bool {
-        target.valid() && (self.0.len() < MAX_SENTENCE_TARGETS
-            || self.0.iter().any(|word| word.hanzi == target.hanzi))
+        target.valid()
+            && (self.0.len() < MAX_SENTENCE_TARGETS
+                || self.0.iter().any(|word| word.hanzi == target.hanzi))
     }
 
     pub fn toggle(&mut self, target: TargetWord) {
-        if !self.can_select(&target) { return; }
+        if !self.can_select(&target) {
+            return;
+        }
         if let Some(index) = self.0.iter().position(|word| word.hanzi == target.hanzi) {
-            if self.0[index] == target { self.0.remove(index); } else { self.0[index] = target; }
+            if self.0[index] == target {
+                self.0.remove(index);
+            } else {
+                self.0[index] = target;
+            }
         } else {
             self.0.push(target);
         }

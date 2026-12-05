@@ -30,9 +30,11 @@ pub fn use_replay(saved: Option<Rc<PracticeSession>>, history_ready: bool) -> Re
     let pending = use_mut_ref(|| None::<AbortHandle>);
     {
         let pending = pending.clone();
-        use_effect_with((), move |_| move || {
-            if let Some(handle) = pending.borrow_mut().take() {
-                handle.abort();
+        use_effect_with((), move |_| {
+            move || {
+                if let Some(handle) = pending.borrow_mut().take() {
+                    handle.abort();
+                }
             }
         });
     }
@@ -44,7 +46,9 @@ pub fn use_replay(saved: Option<Rc<PracticeSession>>, history_ready: bool) -> Re
             if !available || pending.borrow().is_some() {
                 return;
             }
-            let Some(saved) = saved.clone() else { return; };
+            let Some(saved) = saved.clone() else {
+                return;
+            };
             let (handle, registration) = AbortHandle::new_pair();
             *pending.borrow_mut() = Some(handle);
             state.set(ReplayState::Launching);
@@ -69,7 +73,11 @@ pub fn use_replay(saved: Option<Rc<PracticeSession>>, history_ready: bool) -> Re
         })
     };
     ReplayControl {
-        state: if available { *state } else { ReplayState::Unavailable },
+        state: if available {
+            *state
+        } else {
+            ReplayState::Unavailable
+        },
         on_replay,
     }
 }

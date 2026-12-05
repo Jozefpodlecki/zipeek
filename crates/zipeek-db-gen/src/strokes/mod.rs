@@ -1,6 +1,9 @@
 use thiserror::Error;
+use zipeek_assets::{
+    inputs::VerifiedInputs,
+    strokes::{StrokeSource, StrokeSourceError},
+};
 use zipeek_db::native::Connection;
-use zipeek_assets::{inputs::VerifiedInputs, strokes::{StrokeSource, StrokeSourceError}};
 
 mod queries;
 mod repository;

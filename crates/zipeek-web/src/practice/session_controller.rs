@@ -1,10 +1,10 @@
-use std::collections::BTreeMap;
 use super::recall_review::{RecallReviewError, RecallReviewSource, use_recall_review_source};
+use std::collections::BTreeMap;
 
+use crate::shared::randomness::random_seed;
 use crate::speech::{SpeechError, SpeechService, use_speech_service};
 use thiserror::Error;
 use zipeek_core::practice::ExerciseVariant;
-use crate::shared::randomness::random_seed;
 use zipeek_exercises::definition::needs_generated_content;
 use zipeek_exercises::practice_draft::{
     MatchingColumnOrder, PracticeDraft, SessionLength, TranslationDirection, VocabularySource,
@@ -18,8 +18,7 @@ use yew::prelude::*;
 use super::filter_source::encode;
 use super::options::PracticeExerciseOptions;
 use super::session_store::{
-    ExerciseConfiguration, PracticeSession, PracticeSessionError,
-    PracticeSessionStore, SessionMode,
+    ExerciseConfiguration, PracticeSession, PracticeSessionError, PracticeSessionStore, SessionMode,
 };
 
 fn personal_set_ids<'a>(
@@ -92,8 +91,18 @@ pub enum SessionLaunchError {
 }
 
 impl SessionController {
-    fn new(ai: AiRuntime, store: PracticeSessionStore, speech: SpeechService, recall_review: RecallReviewSource) -> Self {
-        Self { ai, store, speech, recall_review }
+    fn new(
+        ai: AiRuntime,
+        store: PracticeSessionStore,
+        speech: SpeechService,
+        recall_review: RecallReviewSource,
+    ) -> Self {
+        Self {
+            ai,
+            store,
+            speech,
+            recall_review,
+        }
     }
 
     pub async fn launch(
@@ -109,7 +118,9 @@ impl SessionController {
         self.validate_request(&request)?;
         let review_ids = if matches!(request.draft.vocabulary, VocabularySource::RecallReview) {
             Some(self.recall_review.snapshot().await?)
-        } else { None };
+        } else {
+            None
+        };
         let session = self.prepare(request, review_ids.as_deref())?;
         self.store
             .create(&session)
@@ -118,7 +129,9 @@ impl SessionController {
     }
 
     pub async fn replay(&self, saved: &PracticeSession) -> Result<String, SessionLaunchError> {
-        saved.validate().map_err(SessionLaunchError::InvalidSession)?;
+        saved
+            .validate()
+            .map_err(SessionLaunchError::InvalidSession)?;
         if !saved.is_completed() {
             return Err(SessionLaunchError::UnsupportedSession);
         }
@@ -127,22 +140,39 @@ impl SessionController {
             _ => None,
         };
         if self.ai.configuration().model.trim().is_empty() {
-            if saved.exercise_configurations.keys().any(|id| needs_generated_content(id)) {
+            if saved
+                .exercise_configurations
+                .keys()
+                .any(|id| needs_generated_content(id))
+            {
                 return Err(SessionLaunchError::MissingAiModel);
             }
             if matching.is_some_and(|options| options.ai_generated) {
                 return Err(SessionLaunchError::MissingMatchingAiModel);
             }
         }
-        if matching.is_some_and(|options| options.formats.iter().any(|format| {
-            matches!(ExerciseVariant::from_seed_token(format), Some(ExerciseVariant::MatchingAudioHanzi | ExerciseVariant::MatchingAudioMeaning))
-        })) {
-            self.speech.require_waveform().await.map_err(SessionLaunchError::SpeechPreflight)?;
+        if matching.is_some_and(|options| {
+            options.formats.iter().any(|format| {
+                matches!(
+                    ExerciseVariant::from_seed_token(format),
+                    Some(
+                        ExerciseVariant::MatchingAudioHanzi | ExerciseVariant::MatchingAudioMeaning
+                    )
+                )
+            })
+        }) {
+            self.speech
+                .require_waveform()
+                .await
+                .map_err(SessionLaunchError::SpeechPreflight)?;
         }
         let seed = random_seed().map_err(SessionLaunchError::Randomness)?;
-        let session = saved.replay(uuid::Uuid::now_v7().to_string(), seed)
+        let session = saved
+            .replay(uuid::Uuid::now_v7().to_string(), seed)
             .map_err(SessionLaunchError::Preparation)?;
-        self.store.create(&session).map_err(SessionLaunchError::Persistence)?;
+        self.store
+            .create(&session)
+            .map_err(SessionLaunchError::Persistence)?;
         Ok(session.id)
     }
 
@@ -159,7 +189,10 @@ impl SessionController {
         {
             return Err(SessionLaunchError::InvalidExerciseSettings);
         }
-        if matches!(draft.vocabulary, VocabularySource::RecallReview) && (!draft.supports_recall_review() || (draft.has_exercise("matching") && exercise_options.matching_ai_generated)) {
+        if matches!(draft.vocabulary, VocabularySource::RecallReview)
+            && (!draft.supports_recall_review()
+                || (draft.has_exercise("matching") && exercise_options.matching_ai_generated))
+        {
             return Err(RecallReviewError::UnsupportedExercise.into());
         }
         if !draft.supports_local_vocabulary_session() {
@@ -359,7 +392,9 @@ impl SessionController {
             options.show_pinyin = exercise_options.matching_show_pinyin;
             options.play_hanzi_audio = exercise_options.matching_play_hanzi_audio;
         }
-        session.initialize_schedule().map_err(SessionLaunchError::InvalidSession)?;
+        session
+            .initialize_schedule()
+            .map_err(SessionLaunchError::InvalidSession)?;
         Ok(())
     }
 }
@@ -373,7 +408,13 @@ fn session_vocabulary_query(
     match source {
         VocabularySource::RecallReview => {
             let ids = review_ids.ok_or_else(|| RecallReviewError::Unavailable)?;
-            query.insert("set_ids".to_owned(), ids.iter().map(ToString::to_string).collect::<Vec<_>>().join(","));
+            query.insert(
+                "set_ids".to_owned(),
+                ids.iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(","),
+            );
         }
         VocabularySource::Dictionary(filters) => {
             query.insert("source".to_owned(), encode(filters));

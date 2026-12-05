@@ -1,6 +1,7 @@
 mod actions;
 mod ambient;
 mod content;
+mod controls;
 mod exercise;
 mod exercise_surface;
 mod exit_dialog;
@@ -11,14 +12,13 @@ mod generation_hook;
 mod history;
 mod layout;
 mod lifecycle;
-mod controls;
 mod loading_character_hunt;
 mod page;
 mod persistence;
 mod progress;
 mod registry;
-mod restore;
 mod replay;
+mod restore;
 mod state;
 mod summary;
 #[cfg(debug_assertions)]

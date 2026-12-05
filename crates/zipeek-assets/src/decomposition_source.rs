@@ -1,5 +1,4 @@
 use crate::git_provider::{GitProvider, PinnedGitSource};
-use std::{error::Error, fs, io, path::Path};
 use crate::{
     decompositions::{
         self, CorpusSummary, DATA_FILE, DecompositionSourceIndex, LICENSE_FILE, README_FILE,
@@ -7,6 +6,7 @@ use crate::{
     },
     inputs::{SourceFile, verify_source_index},
 };
+use std::{error::Error, fs, io, path::Path};
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 

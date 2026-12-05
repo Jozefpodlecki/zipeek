@@ -70,12 +70,26 @@ pub struct LexicalFilterPickerProps {
 pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
     let picker = use_reducer_eq(PickerState::default);
     let (metadata, retry) = use_filter_catalogue();
-    let catalogue = metadata.as_ref().and_then(|result| result.as_ref().ok()).cloned();
+    let catalogue = metadata
+        .as_ref()
+        .and_then(|result| result.as_ref().ok())
+        .cloned();
     let selected = props.criteria.selected();
-    let selected_keys: Vec<_> = selected.iter().cloned().map(BrowseFilter::Lexical).collect();
-    let choices = use_memo((catalogue.clone(), picker.query.clone(), selected_keys), |(catalogue, query, selected)| {
-        catalogue.as_ref().map_or_else(Default::default, |catalogue| catalogue.search_lexical(query, selected))
-    });
+    let selected_keys: Vec<_> = selected
+        .iter()
+        .cloned()
+        .map(BrowseFilter::Lexical)
+        .collect();
+    let choices = use_memo(
+        (catalogue.clone(), picker.query.clone(), selected_keys),
+        |(catalogue, query, selected)| {
+            catalogue
+                .as_ref()
+                .map_or_else(Default::default, |catalogue| {
+                    catalogue.search_lexical(query, selected)
+                })
+        },
+    );
     let highlight = picker.highlighted.min(choices.len().saturating_sub(1));
     let root = use_node_ref();
     let input = use_node_ref();
@@ -91,7 +105,13 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
                     let _ = input.focus();
                 }
                 EventListener::new(&document, "pointerdown", move |event| {
-                    let inside = root.get().zip(event.target().and_then(|target| target.dyn_into::<Node>().ok()))
+                    let inside = root
+                        .get()
+                        .zip(
+                            event
+                                .target()
+                                .and_then(|target| target.dyn_into::<Node>().ok()),
+                        )
                         .is_some_and(|(element, target)| element.contains(Some(&target)));
                     if !inside {
                         dispatch.dispatch(PickerAction::Close);
@@ -127,7 +147,9 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
     let search = {
         let dispatch = picker.dispatcher();
         Callback::from(move |event: InputEvent| {
-            dispatch.dispatch(PickerAction::Search(event.target_unchecked_into::<HtmlInputElement>().value()));
+            dispatch.dispatch(PickerAction::Search(
+                event.target_unchecked_into::<HtmlInputElement>().value(),
+            ));
         })
     };
     let key = {
@@ -141,10 +163,16 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
             match event.key().as_str() {
                 "ArrowDown" | "ArrowUp" => {
                     event.prevent_default();
-                    dispatch.dispatch(PickerAction::Move { forward: event.key() == "ArrowDown", count: choices.len() });
+                    dispatch.dispatch(PickerAction::Move {
+                        forward: event.key() == "ArrowDown",
+                        count: choices.len(),
+                    });
                 }
                 "Enter" => {
-                    if let Some(filter) = choices.get(highlight).and_then(|choice| choice.lexical_filter()) {
+                    if let Some(filter) = choices
+                        .get(highlight)
+                        .and_then(|choice| choice.lexical_filter())
+                    {
                         event.prevent_default();
                         choose.emit(filter.clone());
                     }

@@ -3,13 +3,13 @@ use serde_json::Value;
 use thiserror::Error;
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
 use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery};
+use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, SentenceBankResponse};
 #[cfg(target_arch = "wasm32")]
 use zipeek_db::wasm::{
     BrowserLockError, BrowserLockService, LockManager, PersonalDatabase, PersonalLearningHistory,
     PrivateStorage, PrivateStorageError,
 };
 use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
-use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, SentenceBankResponse};
 
 use crate::{
     AppServices, RuntimeKind, ServiceError,
@@ -113,9 +113,18 @@ impl DatabaseService {
     pub async fn import_simulation_batch(&self, rows: Vec<HistoryRow>) -> Result<(), ServiceError> {
         #[cfg(target_arch = "wasm32")]
         if self.runtime() == RuntimeKind::Browser {
-            return Ok(self.personal_history()?.import_simulation_batch(rows).await?);
+            return Ok(self
+                .personal_history()?
+                .import_simulation_batch(rows)
+                .await?);
         }
-        self.0.native()?.execute::<commands::ImportSimulationBatchCommand>(&commands::ImportSimulationBatch { rows }).await.map_err(ServiceError::from)
+        self.0
+            .native()?
+            .execute::<commands::ImportSimulationBatchCommand>(&commands::ImportSimulationBatch {
+                rows,
+            })
+            .await
+            .map_err(ServiceError::from)
     }
 
     pub async fn commit_history(
@@ -152,14 +161,24 @@ impl DatabaseService {
             .await
             .map_err(ServiceError::from)
     }
-    pub async fn save_analysis_checkpoints(&self, checkpoints: Vec<AnalysisCheckpoint>) -> Result<(), ServiceError> {
+    pub async fn save_analysis_checkpoints(
+        &self,
+        checkpoints: Vec<AnalysisCheckpoint>,
+    ) -> Result<(), ServiceError> {
         #[cfg(target_arch = "wasm32")]
         if self.runtime() == RuntimeKind::Browser {
-            return Ok(self.personal_history()?.save_analysis_checkpoints(checkpoints).await?);
+            return Ok(self
+                .personal_history()?
+                .save_analysis_checkpoints(checkpoints)
+                .await?);
         }
-        self.0.native()?.execute::<commands::SaveAnalysisCheckpoints>(
-            &commands::SaveAnalysisCheckpointsArguments { checkpoints },
-        ).await.map_err(ServiceError::from)
+        self.0
+            .native()?
+            .execute::<commands::SaveAnalysisCheckpoints>(
+                &commands::SaveAnalysisCheckpointsArguments { checkpoints },
+            )
+            .await
+            .map_err(ServiceError::from)
     }
 
     pub async fn history_rows(&self) -> Result<Vec<HistoryRow>, ServiceError> {
@@ -233,24 +252,46 @@ impl DatabaseService {
     }
 
     /// Personal learning material is explicitly saved, independent of recording consent.
-    pub async fn sentence_bank_query(&self, query: SentenceBankQuery) -> Result<SentenceBankResponse, ServiceError> {
+    pub async fn sentence_bank_query(
+        &self,
+        query: SentenceBankQuery,
+    ) -> Result<SentenceBankResponse, ServiceError> {
         #[cfg(target_arch = "wasm32")]
         if self.runtime() == RuntimeKind::Browser {
-            return Ok(zipeek_db::wasm::PersonalSentenceBank::new(self.personal_database()?).query(query).await?);
+            return Ok(
+                zipeek_db::wasm::PersonalSentenceBank::new(self.personal_database()?)
+                    .query(query)
+                    .await?,
+            );
         }
-        self.0.native()?.execute::<commands::SentenceBankQueryCommand>(
-            &commands::SentenceBankQueryArguments { query },
-        ).await.map_err(ServiceError::from)
+        self.0
+            .native()?
+            .execute::<commands::SentenceBankQueryCommand>(&commands::SentenceBankQueryArguments {
+                query,
+            })
+            .await
+            .map_err(ServiceError::from)
     }
 
-    pub async fn sentence_bank_mutate(&self, change: SentenceBankMutation) -> Result<(), ServiceError> {
+    pub async fn sentence_bank_mutate(
+        &self,
+        change: SentenceBankMutation,
+    ) -> Result<(), ServiceError> {
         #[cfg(target_arch = "wasm32")]
         if self.runtime() == RuntimeKind::Browser {
-            return Ok(zipeek_db::wasm::PersonalSentenceBank::new(self.personal_database()?).mutate(change).await?);
+            return Ok(
+                zipeek_db::wasm::PersonalSentenceBank::new(self.personal_database()?)
+                    .mutate(change)
+                    .await?,
+            );
         }
-        self.0.native()?.execute::<commands::SentenceBankMutationCommand>(
-            &commands::SentenceBankMutationArguments { change },
-        ).await.map_err(ServiceError::from)
+        self.0
+            .native()?
+            .execute::<commands::SentenceBankMutationCommand>(
+                &commands::SentenceBankMutationArguments { change },
+            )
+            .await
+            .map_err(ServiceError::from)
     }
 
     pub async fn reset_personal_data(&self) -> Result<(), ServiceError> {

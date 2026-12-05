@@ -9,8 +9,8 @@ use zipeek_geo_assets::areacity::fetch as fetch_areacity;
 use zipeek_geo_assets::build as build_geoboundaries;
 use zipeek_geo_assets::fetch as fetch_geoboundaries;
 
-use std::{io::Error as IoError, path::PathBuf};
 use clap::ValueEnum;
+use std::{io::Error as IoError, path::PathBuf};
 
 use clap::Subcommand;
 
@@ -53,10 +53,15 @@ pub enum GeoCommand {
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
-pub enum GeoProvider { Areacity, Geoboundaries }
+pub enum GeoProvider {
+    Areacity,
+    Geoboundaries,
+}
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
-pub enum AuditProvider { Areacity }
+pub enum AuditProvider {
+    Areacity,
+}
 
 pub async fn run(command: GeoCommand) -> Result<(), CliError> {
     match command {
@@ -103,9 +108,10 @@ pub async fn run(command: GeoCommand) -> Result<(), CliError> {
                         IoError::other("--input is required for AreaCity").into(),
                     )
                 })?;
-                let report = build_areacity(&AreacityBuildOptions { input, output }).map_err(
-                    |error| CliError::command("geo build", IoError::other(error).into()),
-                )?;
+                let report =
+                    build_areacity(&AreacityBuildOptions { input, output }).map_err(|error| {
+                        CliError::command("geo build", IoError::other(error).into())
+                    })?;
                 println!(
                     "AreaCity assets: {} provinces, {} playable prefectures",
                     report.provinces, report.prefectures
@@ -127,23 +133,14 @@ pub async fn run(command: GeoCommand) -> Result<(), CliError> {
                 })?,
                 prefectures,
                 catalog: catalog.ok_or_else(|| {
-                    CliError::command(
-                        "geo build",
-                        IoError::other("--catalog is required").into(),
-                    )
+                    CliError::command("geo build", IoError::other("--catalog is required").into())
                 })?,
                 output,
                 source: source.ok_or_else(|| {
-                    CliError::command(
-                        "geo build",
-                        IoError::other("--source is required").into(),
-                    )
+                    CliError::command("geo build", IoError::other("--source is required").into())
                 })?,
                 version: version.ok_or_else(|| {
-                    CliError::command(
-                        "geo build",
-                        IoError::other("--version is required").into(),
-                    )
+                    CliError::command("geo build", IoError::other("--version is required").into())
                 })?,
                 attribution: attribution.ok_or_else(|| {
                     CliError::command(

@@ -9,7 +9,10 @@ use yew::prelude::*;
 use zipeek_browser::pedagogy_worker::WorkerClientError;
 use zipeek_pedagogy::learning::{LearningItem, analysis::ItemAnalysis};
 
-use crate::platform::{browser::{use_browser_document, use_browser_window}, service_hooks::use_database_service};
+use crate::platform::{
+    browser::{use_browser_document, use_browser_window},
+    service_hooks::use_database_service,
+};
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
 use crate::simulator::{SimulatorTaskContext, TaskPhase};
@@ -58,7 +61,10 @@ impl AnalysisResult {
     }
 
     pub fn review_items(&self) -> impl Iterator<Item = &LearningItem> {
-        self.items.iter().filter(|item| item.needs_review).map(|item| &item.item)
+        self.items
+            .iter()
+            .filter(|item| item.needs_review)
+            .map(|item| &item.item)
     }
 }
 
@@ -76,7 +82,10 @@ pub enum AnalysisState {
 impl PartialEq for AnalysisState {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
-            (Self::Disabled, Self::Disabled) | (Self::Paused, Self::Paused) | (Self::Running, Self::Running) | (Self::Checking, Self::Checking) => true,
+            (Self::Disabled, Self::Disabled)
+            | (Self::Paused, Self::Paused)
+            | (Self::Running, Self::Running)
+            | (Self::Checking, Self::Checking) => true,
             (Self::DisabledChecked, Self::DisabledChecked) => true,
             (Self::Ready(a), Self::Ready(b)) => Rc::ptr_eq(a, b),
             (Self::Failed(a), Self::Failed(b)) => Rc::ptr_eq(a, b),
@@ -113,14 +122,23 @@ pub fn pedagogy_analysis_provider(props: &PedagogyAnalysisProviderProps) -> Html
     let window = use_browser_window();
     let document = use_browser_document();
     let simulator = use_context::<SimulatorTaskContext>();
-    let paused = simulator.as_ref().is_some_and(|context| matches!(context.state.phase, TaskPhase::Running | TaskPhase::Stopping));
+    let paused = simulator.as_ref().is_some_and(|context| {
+        matches!(
+            context.state.phase,
+            TaskPhase::Running | TaskPhase::Stopping
+        )
+    });
     let state = use_state_eq(|| AnalysisState::Disabled);
     let coordinator = {
         let state = state.clone();
-        use_state(move || Rc::new(AnalysisCoordinator::new(
-            LearningHistoryRepository::new(database), window, document,
-            Callback::from(move |value| state.set(value)),
-        )))
+        use_state(move || {
+            Rc::new(AnalysisCoordinator::new(
+                LearningHistoryRepository::new(database),
+                window,
+                document,
+                Callback::from(move |value| state.set(value)),
+            ))
+        })
     };
     {
         let coordinator = (*coordinator).clone();
@@ -133,7 +151,9 @@ pub fn pedagogy_analysis_provider(props: &PedagogyAnalysisProviderProps) -> Html
             let recording_subscription = {
                 let coordinator = coordinator.clone();
                 let preferences = preferences.clone();
-                recording.subscribe(move || coordinator.configure(mode(preferences.recording_enabled(), paused)))
+                recording.subscribe(move || {
+                    coordinator.configure(mode(preferences.recording_enabled(), paused))
+                })
             };
             let learning_subscription = {
                 let coordinator = coordinator.clone();
@@ -148,7 +168,9 @@ pub fn pedagogy_analysis_provider(props: &PedagogyAnalysisProviderProps) -> Html
     }
     {
         let coordinator = (*coordinator).clone();
-        use_effect_with((), move |_| move || coordinator.configure(AnalysisMode::Closed));
+        use_effect_with((), move |_| {
+            move || coordinator.configure(AnalysisMode::Closed)
+        });
     }
     let refresh = {
         let coordinator = (*coordinator).clone();
@@ -158,11 +180,15 @@ pub fn pedagogy_analysis_provider(props: &PedagogyAnalysisProviderProps) -> Html
             coordinator.refresh();
         })
     };
-    let context = PedagogyAnalysisContext { state: (*state).clone(), refresh };
+    let context = PedagogyAnalysisContext {
+        state: (*state).clone(),
+        refresh,
+    };
     html! { <ContextProvider<PedagogyAnalysisContext> context={context}>{for props.children.iter()}</ContextProvider<PedagogyAnalysisContext>> }
 }
 
 #[hook]
 pub fn use_pedagogy_analysis() -> PedagogyAnalysisContext {
-    use_context::<PedagogyAnalysisContext>().expect("PedagogyAnalysisProvider must wrap the application")
+    use_context::<PedagogyAnalysisContext>()
+        .expect("PedagogyAnalysisProvider must wrap the application")
 }

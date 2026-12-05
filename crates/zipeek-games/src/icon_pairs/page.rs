@@ -32,7 +32,9 @@ pub fn icon_pairs(props: &IconPairsProps) -> Html {
     };
     {
         let audio = props.on_audio.clone();
-        use_effect_with(active_board, move |_| move || audio.emit(AudioCommand::Stop));
+        use_effect_with(active_board, move |_| {
+            move || audio.emit(AudioCommand::Stop)
+        });
     }
     let mismatch = match &state.phase {
         Phase::Playing(session) | Phase::Confirm(session, _) => match session.round.selection() {
@@ -44,9 +46,11 @@ pub fn icon_pairs(props: &IconPairsProps) -> Html {
     {
         let state = state.clone();
         use_effect_with(mismatch, move |mismatch| {
-            let timer = (*mismatch).map(|(identity, revision)| Timeout::new(450, move || {
-                state.dispatch(Action::ClearIncorrect(identity, revision));
-            }));
+            let timer = (*mismatch).map(|(identity, revision)| {
+                Timeout::new(450, move || {
+                    state.dispatch(Action::ClearIncorrect(identity, revision));
+                })
+            });
             move || drop(timer)
         });
     }
@@ -85,9 +89,12 @@ pub fn icon_pairs(props: &IconPairsProps) -> Html {
                 Callback::from(move |tile: Tile| {
                     if let Phase::Playing(session) = &state.phase
                         && session.board_identity() == identity
-                        && session.round.words().get(tile.word_index).is_some() {
-                        if session.config.audio && !tile.icon
-                            && let Some(candidate) = session.round.words().get(tile.word_index) {
+                        && session.round.words().get(tile.word_index).is_some()
+                    {
+                        if session.config.audio
+                            && !tile.icon
+                            && let Some(candidate) = session.round.words().get(tile.word_index)
+                        {
                             audio.emit(AudioCommand::Play {
                                 hanzi: candidate.association.hanzi.to_owned(),
                                 reading: candidate.reading.clone(),
@@ -107,11 +114,15 @@ pub fn icon_pairs(props: &IconPairsProps) -> Html {
             };
             let on_settings = {
                 let state = state.clone();
-                Callback::from(move |_: MouseEvent| state.dispatch(Action::RequestLeave(Destination::Setup)))
+                Callback::from(move |_: MouseEvent| {
+                    state.dispatch(Action::RequestLeave(Destination::Setup))
+                })
             };
             let on_exit = {
                 let state = state.clone();
-                Callback::from(move |_: MouseEvent| state.dispatch(Action::RequestLeave(Destination::Exit)))
+                Callback::from(move |_: MouseEvent| {
+                    state.dispatch(Action::RequestLeave(Destination::Exit))
+                })
             };
             let confirmation = if let Phase::Confirm(_, destination) = &state.phase {
                 let destination = *destination;
@@ -127,7 +138,10 @@ pub fn icon_pairs(props: &IconPairsProps) -> Html {
                         Destination::Exit => exit.emit(()),
                     })
                 };
-                props.render_confirmation.emit(LeavePrompt { on_cancel, on_confirm })
+                props.render_confirmation.emit(LeavePrompt {
+                    on_cancel,
+                    on_confirm,
+                })
             } else {
                 Html::default()
             };

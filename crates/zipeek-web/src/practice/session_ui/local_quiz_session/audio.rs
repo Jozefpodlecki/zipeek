@@ -17,10 +17,7 @@ pub struct AudioPreparation {
 }
 
 #[hook]
-pub fn use_matching_audio(
-    quiz_format: String,
-    round: Rc<QuizRound>,
-) -> AudioPreparation {
+pub fn use_matching_audio(quiz_format: String, round: Rc<QuizRound>) -> AudioPreparation {
     let speech = use_speech_service();
     let prepared_audio = use_state(|| None::<Result<Vec<MatchingAudio>, String>>);
     let audio_progress = use_state(|| 0usize);

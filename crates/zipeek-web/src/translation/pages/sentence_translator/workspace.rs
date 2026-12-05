@@ -12,7 +12,9 @@ use yew_icons::{Icon, IconData};
 
 use super::SentenceMode;
 use super::controls::TranslatorControls;
-use super::generation::{GenerationAction, GenerationConfiguration, GenerationControls, GenerationTab, TargetWord};
+use super::generation::{
+    GenerationAction, GenerationConfiguration, GenerationControls, GenerationTab, TargetWord,
+};
 use super::insights::TranslatorInsights;
 use super::requests::RequestState;
 use super::results::TranslationResults;
@@ -51,9 +53,15 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
     let word_queries = use_word_query_service();
     let courses = use_course_repository();
     let mode = use_state(|| props.initial_mode);
-    let generation = use_reducer_eq(|| GenerationConfiguration::new(props.initial_target.clone(), props.initial_grammar));
+    let generation = use_reducer_eq(|| {
+        GenerationConfiguration::new(props.initial_target.clone(), props.initial_grammar)
+    });
     let generation_tab = use_state_eq(|| {
-        if generation.ready() { GenerationTab::Generate } else { GenerationTab::Vocabulary }
+        if generation.ready() {
+            GenerationTab::Generate
+        } else {
+            GenerationTab::Vocabulary
+        }
     });
     let state = use_reducer(|| {
         let mut state = TranslatorState::default();

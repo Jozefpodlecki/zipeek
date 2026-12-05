@@ -30,7 +30,11 @@ pub struct GenerationConfiguration {
 
 impl GenerationConfiguration {
     pub fn new(target: TargetWord, grammar: GrammarSelection) -> Self {
-        Self { vocabulary: TargetVocabulary::from_initial(target), grammar, complexity: SentenceComplexity::Natural }
+        Self {
+            vocabulary: TargetVocabulary::from_initial(target),
+            grammar,
+            complexity: SentenceComplexity::Natural,
+        }
     }
 
     pub fn ready(&self) -> bool {

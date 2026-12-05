@@ -99,15 +99,19 @@ impl RecordedSpeechService {
             return Ok(None);
         };
         let archive = self.load_archive(&index).await?;
-        let clips = clips.into_iter().map(|[start, length]| {
-            let end = start.checked_add(length).ok_or("Audio clip overflow")?;
-            archive
-                .slice_with_f64_and_f64_and_content_type(start as f64, end as f64, "audio/mpeg")
-                .map_err(|error| format!("Cannot slice audio: {error:?}"))
-        }).collect::<Result<Vec<_>, _>>()?;
-        AudioClips::new(clips).map(Some).map_err(|error| format!("Invalid recorded audio: {error:?}"))
+        let clips = clips
+            .into_iter()
+            .map(|[start, length]| {
+                let end = start.checked_add(length).ok_or("Audio clip overflow")?;
+                archive
+                    .slice_with_f64_and_f64_and_content_type(start as f64, end as f64, "audio/mpeg")
+                    .map_err(|error| format!("Cannot slice audio: {error:?}"))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        AudioClips::new(clips)
+            .map(Some)
+            .map_err(|error| format!("Invalid recorded audio: {error:?}"))
     }
-
 }
 
 async fn cached<T: 'static>(

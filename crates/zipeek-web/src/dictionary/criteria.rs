@@ -63,7 +63,12 @@ impl LexicalCriteria {
         if let Some(level) = self.hsk {
             selected.push(LexicalFilter::Hsk(level));
         }
-        selected.extend(self.part_of_speech.iter().cloned().map(LexicalFilter::PartOfSpeech));
+        selected.extend(
+            self.part_of_speech
+                .iter()
+                .cloned()
+                .map(LexicalFilter::PartOfSpeech),
+        );
         selected.extend(self.categories.iter().cloned().map(LexicalFilter::Category));
         selected
     }

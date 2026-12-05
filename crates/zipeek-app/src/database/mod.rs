@@ -20,10 +20,10 @@ use serde::Serialize;
 use serde_json::Value;
 use tauri::{Manager, Runtime};
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow, validate_learning_snapshot_size};
-use zipeek_db::native::{Connection, Environment, Parameters, StorageLocation};
-use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
-use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, SentenceBankResponse};
 use zipeek_db::native::sentence_bank::NativeSentenceBank;
+use zipeek_db::native::{Connection, Environment, Parameters, StorageLocation};
+use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, SentenceBankResponse};
+use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
 
 mod reset;
 use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery, schema};
@@ -63,7 +63,10 @@ enum Request {
     ExportLearningDatabase(mpsc::Sender<Result<Vec<u8>, String>>),
     ReadWordSets(mpsc::Sender<Result<Option<Vec<UserWordSet>>, String>>),
     ReplaceWordSets(ReplaceWordSets, mpsc::Sender<Result<(), String>>),
-    SentenceBankQuery(SentenceBankQuery, mpsc::Sender<Result<SentenceBankResponse, String>>),
+    SentenceBankQuery(
+        SentenceBankQuery,
+        mpsc::Sender<Result<SentenceBankResponse, String>>,
+    ),
     SentenceBankMutate(SentenceBankMutation, mpsc::Sender<Result<(), String>>),
     ResetPersonal(mpsc::Sender<Result<(), String>>),
 }
@@ -176,10 +179,16 @@ impl NativeDatabase {
             .map_err(DatabaseError::Operation)
     }
 
-    pub async fn import_simulation_batch(&self, rows: Vec<HistoryRow>) -> Result<(), DatabaseError> {
+    pub async fn import_simulation_batch(
+        &self,
+        rows: Vec<HistoryRow>,
+    ) -> Result<(), DatabaseError> {
         let (tx, rx) = mpsc::channel();
-        self.tx.send(Request::ImportSimulationBatch(rows, tx)).map_err(|_| DatabaseError::WorkerUnavailable)?;
-        tauri::async_runtime::spawn_blocking(move || rx.recv()).await
+        self.tx
+            .send(Request::ImportSimulationBatch(rows, tx))
+            .map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv())
+            .await
             .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
             .map_err(|_| DatabaseError::WorkerUnavailable)?
             .map_err(DatabaseError::Operation)
@@ -225,9 +234,13 @@ impl NativeDatabase {
             .map_err(DatabaseError::Operation)
     }
 
-    pub async fn save_analysis_checkpoints(&self, checkpoints: Vec<AnalysisCheckpoint>) -> Result<(), DatabaseError> {
+    pub async fn save_analysis_checkpoints(
+        &self,
+        checkpoints: Vec<AnalysisCheckpoint>,
+    ) -> Result<(), DatabaseError> {
         let (tx, rx) = mpsc::channel();
-        self.tx.send(Request::SaveAnalysisCheckpoints(checkpoints, tx))
+        self.tx
+            .send(Request::SaveAnalysisCheckpoints(checkpoints, tx))
             .map_err(|_| DatabaseError::WorkerUnavailable)?;
         tauri::async_runtime::spawn_blocking(move || rx.recv())
             .await
@@ -308,9 +321,13 @@ impl NativeDatabase {
             .map_err(DatabaseError::Operation)
     }
 
-    pub async fn sentence_bank_query(&self, query: SentenceBankQuery) -> Result<SentenceBankResponse, DatabaseError> {
+    pub async fn sentence_bank_query(
+        &self,
+        query: SentenceBankQuery,
+    ) -> Result<SentenceBankResponse, DatabaseError> {
         let (tx, rx) = mpsc::channel();
-        self.tx.send(Request::SentenceBankQuery(query, tx))
+        self.tx
+            .send(Request::SentenceBankQuery(query, tx))
             .map_err(|_| DatabaseError::WorkerUnavailable)?;
         tauri::async_runtime::spawn_blocking(move || rx.recv())
             .await
@@ -319,9 +336,13 @@ impl NativeDatabase {
             .map_err(DatabaseError::Operation)
     }
 
-    pub async fn sentence_bank_mutate(&self, change: SentenceBankMutation) -> Result<(), DatabaseError> {
+    pub async fn sentence_bank_mutate(
+        &self,
+        change: SentenceBankMutation,
+    ) -> Result<(), DatabaseError> {
         let (tx, rx) = mpsc::channel();
-        self.tx.send(Request::SentenceBankMutate(change, tx))
+        self.tx
+            .send(Request::SentenceBankMutate(change, tx))
             .map_err(|_| DatabaseError::WorkerUnavailable)?;
         tauri::async_runtime::spawn_blocking(move || rx.recv())
             .await
@@ -485,7 +506,9 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
             }
             Request::ImportSimulationBatch(rows, reply) => {
                 let result = personal_connection(connections.as_ref()).and_then(|connection| {
-                    NativeLearningRepository::new(connection).import_simulation_batch(&rows).map_err(|error| error.to_string())?;
+                    NativeLearningRepository::new(connection)
+                        .import_simulation_batch(&rows)
+                        .map_err(|error| error.to_string())?;
                     checkpoint_personal(connection)
                 });
                 let _ = reply.send(result);
@@ -512,9 +535,11 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
             }
             Request::SaveAnalysisCheckpoints(checkpoints, reply) => {
                 let result = personal_connection(connections.as_ref()).and_then(|connection| {
-                    NativeLearningRepository::new(connection).save_analysis_checkpoints(&checkpoints)
+                    NativeLearningRepository::new(connection)
+                        .save_analysis_checkpoints(&checkpoints)
                         .map_err(|error| error.to_string())?;
-                    connection.execute("CHECKPOINT personal", Parameters::None)
+                    connection
+                        .execute("CHECKPOINT personal", Parameters::None)
                         .map_err(|error| error.to_string())?;
                     Ok(())
                 });
@@ -542,13 +567,17 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
             }
             Request::SentenceBankQuery(query, reply) => {
                 let result = personal_connection(connections.as_ref()).and_then(|connection| {
-                    NativeSentenceBank::new(connection).query(query).map_err(|error| error.to_string())
+                    NativeSentenceBank::new(connection)
+                        .query(query)
+                        .map_err(|error| error.to_string())
                 });
                 let _ = reply.send(result);
             }
             Request::SentenceBankMutate(change, reply) => {
                 let result = personal_connection(connections.as_ref()).and_then(|connection| {
-                    NativeSentenceBank::new(connection).mutate(change).map_err(|error| error.to_string())?;
+                    NativeSentenceBank::new(connection)
+                        .mutate(change)
+                        .map_err(|error| error.to_string())?;
                     checkpoint_personal(connection)
                 });
                 let _ = reply.send(result);

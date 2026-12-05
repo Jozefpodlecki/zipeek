@@ -156,7 +156,10 @@ impl PracticeDraft {
 
     pub fn supports_recall_review(&self) -> bool {
         !self.exercise_ids.is_empty()
-            && self.exercise_ids.iter().all(|id| matches!(id.as_str(), "multiple-choice" | "matching"))
+            && self
+                .exercise_ids
+                .iter()
+                .all(|id| matches!(id.as_str(), "multiple-choice" | "matching"))
     }
 
     pub fn validate(&self) -> Result<(), DraftError> {
@@ -168,7 +171,9 @@ impl PracticeDraft {
                 return Err(DraftError::UnknownExercise(id.clone()));
             }
         }
-        if matches!(self.vocabulary, VocabularySource::RecallReview) && !self.supports_recall_review() {
+        if matches!(self.vocabulary, VocabularySource::RecallReview)
+            && !self.supports_recall_review()
+        {
             return Err(DraftError::UnsupportedRecallReviewExercise);
         }
         match &self.vocabulary {

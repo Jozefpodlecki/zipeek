@@ -5,16 +5,22 @@ use zipeek_pedagogy::{
 
 pub fn handle(request: WorkerRequest) -> WorkerResponse {
     let outcome = if request.correlation_id.0 == 0 {
-        Err(WorkerFailure::InvalidRequest("Invalid correlation identifier".into()))
+        Err(WorkerFailure::InvalidRequest(
+            "Invalid correlation identifier".into(),
+        ))
     } else {
         match request.command {
             WorkerCommand::GetHealth => Ok(WorkerOutput::Healthy),
-            WorkerCommand::Analyze { as_of_utc_ms, items } => {
-                analyze_recognition_batch(as_of_utc_ms, items)
-                    .map(|items| WorkerOutput::Analyzed { items })
-                    .map_err(WorkerFailure::Analysis)
-            }
+            WorkerCommand::Analyze {
+                as_of_utc_ms,
+                items,
+            } => analyze_recognition_batch(as_of_utc_ms, items)
+                .map(|items| WorkerOutput::Analyzed { items })
+                .map_err(WorkerFailure::Analysis),
         }
     };
-    WorkerResponse { correlation_id: Some(request.correlation_id), outcome }
+    WorkerResponse {
+        correlation_id: Some(request.correlation_id),
+        outcome,
+    }
 }

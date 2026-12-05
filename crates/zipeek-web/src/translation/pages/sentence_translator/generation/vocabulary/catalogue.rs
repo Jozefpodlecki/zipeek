@@ -1,8 +1,8 @@
+use super::super::model::{TargetVocabulary, TargetWord, display_meaning};
 use super::card::VocabularyCard;
 use super::state::{SearchAction, SearchResult, VocabularySearch};
-use super::super::model::{TargetVocabulary, TargetWord, display_meaning};
-use crate::platform::ai::MAX_SENTENCE_TARGETS;
 use crate::dictionary::use_word_query_service;
+use crate::platform::ai::MAX_SENTENCE_TARGETS;
 use gloo::timers::callback::Timeout;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
@@ -25,33 +25,58 @@ pub fn vocabulary_catalogue(props: &VocabularyCatalogueProps) -> Html {
     let state = use_reducer_eq(VocabularySearch::default);
     {
         let dispatch = state.dispatcher();
-        use_effect_with((state.query.clone(), state.revision), move |(query, revision)| {
-            let live = Rc::new(Cell::new(true));
-            let pending = live.clone();
-            let query = query.clone();
-            let revision = *revision;
-            let timer = (!query.trim().is_empty()).then(|| Timeout::new(200, move || {
-                spawn_local(async move {
-                    let result = words.suggest_words(query.trim(), SUGGESTION_LIMIT).await.map_err(|error| error.to_string());
-                    if pending.get() { dispatch.dispatch(SearchAction::Resolve(revision, result)); }
+        use_effect_with(
+            (state.query.clone(), state.revision),
+            move |(query, revision)| {
+                let live = Rc::new(Cell::new(true));
+                let pending = live.clone();
+                let query = query.clone();
+                let revision = *revision;
+                let timer = (!query.trim().is_empty()).then(|| {
+                    Timeout::new(200, move || {
+                        spawn_local(async move {
+                            let result = words
+                                .suggest_words(query.trim(), SUGGESTION_LIMIT)
+                                .await
+                                .map_err(|error| error.to_string());
+                            if pending.get() {
+                                dispatch.dispatch(SearchAction::Resolve(revision, result));
+                            }
+                        });
+                    })
                 });
-            }));
-            move || { live.set(false); drop(timer); }
-        });
+                move || {
+                    live.set(false);
+                    drop(timer);
+                }
+            },
+        );
     }
     let oninput = {
         let dispatch = state.dispatcher();
-        Callback::from(move |event: InputEvent| dispatch.dispatch(SearchAction::Input(event.target_unchecked_into::<HtmlInputElement>().value())))
+        Callback::from(move |event: InputEvent| {
+            dispatch.dispatch(SearchAction::Input(
+                event.target_unchecked_into::<HtmlInputElement>().value(),
+            ))
+        })
     };
     let retry = {
         let dispatch = state.dispatcher();
         Callback::from(move |_: MouseEvent| dispatch.dispatch(SearchAction::Retry))
     };
     let results = match &state.result {
-        SearchResult::Idle => html! { <p class="p-3 text-sm text-muted">{"Search the dictionary to select target vocabulary."}</p> },
-        SearchResult::Pending => html! { <span role="status" aria-label="Searching vocabulary" class="inline-flex p-3"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" class="animate-spin motion-reduce:animate-none" /></span> },
-        SearchResult::Failed(error) => html! { <div role="alert" class="flex items-center gap-2 p-3 text-sm"><span class="flex-1">{error}</span><button type="button" onclick={retry} aria-label="Retry vocabulary search" title="Retry vocabulary search"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" /></button></div> },
-        SearchResult::Ready(items) if items.is_empty() => html! { <p class="p-3 text-sm text-muted">{"No matching vocabulary"}</p> },
+        SearchResult::Idle => {
+            html! { <p class="p-3 text-sm text-muted">{"Search the dictionary to select target vocabulary."}</p> }
+        }
+        SearchResult::Pending => {
+            html! { <span role="status" aria-label="Searching vocabulary" class="inline-flex p-3"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" class="animate-spin motion-reduce:animate-none" /></span> }
+        }
+        SearchResult::Failed(error) => {
+            html! { <div role="alert" class="flex items-center gap-2 p-3 text-sm"><span class="flex-1">{error}</span><button type="button" onclick={retry} aria-label="Retry vocabulary search" title="Retry vocabulary search"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" /></button></div> }
+        }
+        SearchResult::Ready(items) if items.is_empty() => {
+            html! { <p class="p-3 text-sm text-muted">{"No matching vocabulary"}</p> }
+        }
         SearchResult::Ready(items) => html! {
             <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {for items.iter().map(|word| html! {

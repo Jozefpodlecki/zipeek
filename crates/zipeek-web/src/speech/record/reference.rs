@@ -68,59 +68,70 @@ pub fn use_record_reference(
                     let reference_status = reference_status.clone();
                     let reading_glyphs = reading_glyphs.clone();
                     let pending = pending.clone();
-                    Timeout::new(if *mode == TargetMode::Vocabulary { 0 } else { 600 }, move || {
-                        let reading_text = text.clone();
-                        let reading_pending = pending.clone();
-                        spawn_local(async move {
-                            let resolved = async {
-                                let candidates =
-                                    words.text_reading_candidates(&reading_text).await.ok()?;
-                                let mut resolved = readings::resolve(&reading_text, &candidates);
-                                if let Some(numeric) = word_numeric.as_deref() {
-                                    if let Some(syllables) =
-                                        readings::aligned_syllables(&reading_text, numeric)
-                                    {
-                                        for (glyph, pinyin) in resolved.iter_mut().zip(syllables) {
-                                            glyph.pinyin = Some(pinyin);
+                    Timeout::new(
+                        if *mode == TargetMode::Vocabulary {
+                            0
+                        } else {
+                            600
+                        },
+                        move || {
+                            let reading_text = text.clone();
+                            let reading_pending = pending.clone();
+                            spawn_local(async move {
+                                let resolved = async {
+                                    let candidates =
+                                        words.text_reading_candidates(&reading_text).await.ok()?;
+                                    let mut resolved =
+                                        readings::resolve(&reading_text, &candidates);
+                                    if let Some(numeric) = word_numeric.as_deref() {
+                                        if let Some(syllables) =
+                                            readings::aligned_syllables(&reading_text, numeric)
+                                        {
+                                            for (glyph, pinyin) in
+                                                resolved.iter_mut().zip(syllables)
+                                            {
+                                                glyph.pinyin = Some(pinyin);
+                                            }
                                         }
                                     }
+                                    Some(resolved)
                                 }
-                                Some(resolved)
-                            }
-                            .await;
-                            if reading_pending.get() {
-                                if let Some(readings) = resolved {
-                                    reading_glyphs.set(readings);
+                                .await;
+                                if reading_pending.get() {
+                                    if let Some(readings) = resolved {
+                                        reading_glyphs.set(readings);
+                                    }
                                 }
-                            }
-                        });
-                        spawn_local(async move {
-                            if let Err(error) = speech.require_waveform().await {
-                                log::warn!("Reference speech unavailable: {error}");
-                                if pending.get() {
-                                    reference_status.set(ReferenceStatus::PlaybackOnly);
+                            });
+                            spawn_local(async move {
+                                if let Err(error) = speech.require_waveform().await {
+                                    log::warn!("Reference speech unavailable: {error}");
+                                    if pending.get() {
+                                        reference_status.set(ReferenceStatus::PlaybackOnly);
+                                    }
+                                    return;
                                 }
-                                return;
-                            }
-                            if !pending.get() {
-                                return;
-                            }
-                            let result = local_speech::prepare_record_reference_audio(&text).await;
-                            match result {
-                                Ok(prepared) if pending.get() => {
-                                    reference_waveform.set(prepared.peaks.clone());
-                                    audio.borrow_mut().store_reference(prepared);
-                                    reference_status.set(ReferenceStatus::Ready);
+                                if !pending.get() {
+                                    return;
                                 }
-                                Ok(prepared) => local_speech::dispose_matching_audio(&prepared),
-                                Err(error) if pending.get() => {
-                                    error_1(&error);
-                                    reference_status.set(ReferenceStatus::Failed);
+                                let result =
+                                    local_speech::prepare_record_reference_audio(&text).await;
+                                match result {
+                                    Ok(prepared) if pending.get() => {
+                                        reference_waveform.set(prepared.peaks.clone());
+                                        audio.borrow_mut().store_reference(prepared);
+                                        reference_status.set(ReferenceStatus::Ready);
+                                    }
+                                    Ok(prepared) => local_speech::dispose_matching_audio(&prepared),
+                                    Err(error) if pending.get() => {
+                                        error_1(&error);
+                                        reference_status.set(ReferenceStatus::Failed);
+                                    }
+                                    Err(_) => {}
                                 }
-                                Err(_) => {}
-                            }
-                        });
-                    })
+                            });
+                        },
+                    )
                 });
                 move || {
                     current.set(false);

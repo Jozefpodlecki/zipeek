@@ -12,13 +12,18 @@ pub fn read_saved(storage: &Storage) -> BTreeSet<WordId> {
 }
 
 pub fn read_saved_checked(storage: &Storage) -> Result<BTreeSet<WordId>, String> {
-    let Some(value) = storage.get_item(EXCLUSIONS_KEY).map_err(|error| format!("Could not read saved exclusions: {error:?}"))? else {
+    let Some(value) = storage
+        .get_item(EXCLUSIONS_KEY)
+        .map_err(|error| format!("Could not read saved exclusions: {error:?}"))?
+    else {
         return Ok(BTreeSet::new());
     };
     if value.len() > 2 * 1024 * 1024 {
         return Err("Saved exclusions exceed the supported size limit".to_owned());
     }
-    let serde_json::Value::Array(values) = serde_json::from_str(&value).map_err(|error| error.to_string())? else {
+    let serde_json::Value::Array(values) =
+        serde_json::from_str(&value).map_err(|error| error.to_string())?
+    else {
         return Err("Saved exclusions must be a JSON array of WordIds".to_owned());
     };
     Ok(values

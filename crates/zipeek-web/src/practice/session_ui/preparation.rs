@@ -1,19 +1,21 @@
 use std::rc::Rc;
 
-use thiserror::Error;
-use zipeek_exercises::local_quiz::{QuizError, QuizRound};
-use zipeek_exercises::listening_choice::ListeningError;
-use crate::speech::{SpeechError, SpeechService};
 use super::listening_session::{ListeningRequest, PreparedListening};
+use crate::speech::{SpeechError, SpeechService};
+use thiserror::Error;
+use zipeek_exercises::listening_choice::ListeningError;
+use zipeek_exercises::local_quiz::{QuizError, QuizRound};
 
 use crate::platform::database::queries::DbError;
-use crate::practice::{PracticeRepository, PracticeSession};
 use crate::practice::generated::GeneratedInstanceError;
-use crate::practice::session_store::{ExerciseConfiguration, ExerciseReadiness};
 use crate::practice::options::VocabularyExerciseOptions;
+use crate::practice::session_store::{ExerciseConfiguration, ExerciseReadiness};
+use crate::practice::{PracticeRepository, PracticeSession};
 
 use super::local_quiz_session::QuizRequest;
-use super::vocabulary_exercises::{PreparedVocabulary, VocabularyRequest, VocabularySelectionError};
+use super::vocabulary_exercises::{
+    PreparedVocabulary, VocabularyRequest, VocabularySelectionError,
+};
 
 #[derive(Clone, PartialEq)]
 pub enum PreparedExercise {
@@ -80,13 +82,21 @@ impl PreparationError {
     pub fn message(&self) -> &'static str {
         match self {
             Self::Dictionary(_) => "Could not prepare vocabulary. Try again.",
-            Self::Speech(_) => "Could not prepare pronunciation audio. Check speech availability and try again.",
-            Self::Selection(_) | Self::InsufficientVocabulary { .. } | Self::Quiz(_) | Self::Listening(_) =>
-                "The selected vocabulary cannot supply this exercise. Return to Practice to choose another selection.",
-            Self::Generated(_) | Self::MissingGenerated =>
-                "The saved generated exercise could not be read. Return to Practice to restart the session.",
-            Self::Configuration | Self::QuizFormat =>
-                "The saved exercise configuration is invalid. Return to Practice to restart the session.",
+            Self::Speech(_) => {
+                "Could not prepare pronunciation audio. Check speech availability and try again."
+            }
+            Self::Selection(_)
+            | Self::InsufficientVocabulary { .. }
+            | Self::Quiz(_)
+            | Self::Listening(_) => {
+                "The selected vocabulary cannot supply this exercise. Return to Practice to choose another selection."
+            }
+            Self::Generated(_) | Self::MissingGenerated => {
+                "The saved generated exercise could not be read. Return to Practice to restart the session."
+            }
+            Self::Configuration | Self::QuizFormat => {
+                "The saved exercise configuration is invalid. Return to Practice to restart the session."
+            }
         }
     }
 }
@@ -128,25 +138,42 @@ impl PreparationRequest {
             ExerciseConfiguration::Matching(_) | ExerciseConfiguration::MultipleChoice(_) => {
                 Self::Quiz(QuizRequest::from_session(saved, step, configuration)?)
             }
-            ExerciseConfiguration::TypeExercise(options) => Self::Vocabulary(
-                VocabularyRequest::from_session(saved, VocabularyExerciseOptions::TypeExercise(*options))?,
-            ),
-            ExerciseConfiguration::CharacterBuilder(options) => Self::Vocabulary(
-                VocabularyRequest::from_session(saved, VocabularyExerciseOptions::CharacterBuilder(*options))?,
-            ),
-            ExerciseConfiguration::WordMosaics(options) => Self::Vocabulary(
-                VocabularyRequest::from_session(saved, VocabularyExerciseOptions::WordMosaics(options.0))?,
-            ),
-            ExerciseConfiguration::SentenceBuilder(_) => Self::Direct(DirectExercise::SentenceBuilder),
+            ExerciseConfiguration::TypeExercise(options) => {
+                Self::Vocabulary(VocabularyRequest::from_session(
+                    saved,
+                    VocabularyExerciseOptions::TypeExercise(*options),
+                )?)
+            }
+            ExerciseConfiguration::CharacterBuilder(options) => {
+                Self::Vocabulary(VocabularyRequest::from_session(
+                    saved,
+                    VocabularyExerciseOptions::CharacterBuilder(*options),
+                )?)
+            }
+            ExerciseConfiguration::WordMosaics(options) => {
+                Self::Vocabulary(VocabularyRequest::from_session(
+                    saved,
+                    VocabularyExerciseOptions::WordMosaics(options.0),
+                )?)
+            }
+            ExerciseConfiguration::SentenceBuilder(_) => {
+                Self::Direct(DirectExercise::SentenceBuilder)
+            }
             ExerciseConfiguration::ImageVocabulary(_)
             | ExerciseConfiguration::SentenceTranslation(_)
             | ExerciseConfiguration::StoryBuilder(_)
             | ExerciseConfiguration::ReadingComprehension(_)
-            | ExerciseConfiguration::ConversationPractice(_) => Self::Direct(DirectExercise::Generated),
+            | ExerciseConfiguration::ConversationPractice(_) => {
+                Self::Direct(DirectExercise::Generated)
+            }
             ExerciseConfiguration::WriteHanzi(_) => Self::Direct(DirectExercise::WriteHanzi),
             ExerciseConfiguration::BuildHanzi(_) => Self::Direct(DirectExercise::BuildHanzi),
-            ExerciseConfiguration::ListeningChoice(options) => Self::Listening(ListeningRequest::from_session(saved, *options)?),
-            ExerciseConfiguration::SentenceTransformation(_) => Self::Direct(DirectExercise::SentenceTransformation),
+            ExerciseConfiguration::ListeningChoice(options) => {
+                Self::Listening(ListeningRequest::from_session(saved, *options)?)
+            }
+            ExerciseConfiguration::SentenceTransformation(_) => {
+                Self::Direct(DirectExercise::SentenceTransformation)
+            }
             ExerciseConfiguration::Speaking(_) => Self::Direct(DirectExercise::Speaking),
             ExerciseConfiguration::CharacterHunt(_) => Self::Direct(DirectExercise::CharacterHunt),
             ExerciseConfiguration::FillBlank(_) | ExerciseConfiguration::AudioDictation(_) => {
@@ -165,9 +192,21 @@ impl PreparationRequest {
         speech: &SpeechService,
     ) -> Result<PreparedExercise, PreparationError> {
         match self {
-            Self::Quiz(request) => request.prepare(repository).await.map(Rc::new).map(PreparedExercise::Quiz),
-            Self::Vocabulary(request) => request.prepare(repository).await.map(Rc::new).map(PreparedExercise::Vocabulary),
-            Self::Listening(request) => request.prepare(repository, speech).await.map(Rc::new).map(PreparedExercise::Listening),
+            Self::Quiz(request) => request
+                .prepare(repository)
+                .await
+                .map(Rc::new)
+                .map(PreparedExercise::Quiz),
+            Self::Vocabulary(request) => request
+                .prepare(repository)
+                .await
+                .map(Rc::new)
+                .map(PreparedExercise::Vocabulary),
+            Self::Listening(request) => request
+                .prepare(repository, speech)
+                .await
+                .map(Rc::new)
+                .map(PreparedExercise::Listening),
             Self::Direct(exercise) => Ok(PreparedExercise::Direct(*exercise)),
             Self::Inactive => Ok(PreparedExercise::Inactive),
         }

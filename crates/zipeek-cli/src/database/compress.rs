@@ -1,6 +1,9 @@
-use std::{fs, io::copy as io_copy, path::Path};
+use super::{
+    candidate::CandidateDirectory,
+    manifest::{MANIFEST, ValidatedBundle, checked_file, validate},
+};
 use crate::{error::Result, integrity::hash_file};
-use super::{candidate::CandidateDirectory, manifest::{MANIFEST, ValidatedBundle, checked_file, validate}};
+use std::{fs, io::copy as io_copy, path::Path};
 
 pub fn compress_latest(root: &Path) -> Result<()> {
     let candidate = CandidateDirectory::latest(root)?;
@@ -8,7 +11,11 @@ pub fn compress_latest(root: &Path) -> Result<()> {
 }
 
 fn compress_candidate(root: &Path, candidate: &Path) -> Result<()> {
-    let ValidatedBundle { report: mut manifest, database, .. } = validate(root, candidate, false)?;
+    let ValidatedBundle {
+        report: mut manifest,
+        database,
+        ..
+    } = validate(root, candidate, false)?;
     let source = checked_file(candidate, &database)?;
     let compressed_name = format!("{database}.gz");
     let compressed = candidate.join(&compressed_name);
@@ -60,4 +67,3 @@ fn compress_candidate(root: &Path, candidate: &Path) -> Result<()> {
     }
     result
 }
-

@@ -26,8 +26,12 @@ impl SentenceDraft {
         if !hanzi.chars().any(|ch| matches!(ch as u32, 0x3400..=0x4dbf | 0x4e00..=0x9fff | 0xf900..=0xfaff | 0x20000..=0x2ffff | 0x30000..=0x323af)) {
             return Err(SentenceDraftError::MissingHanzi);
         }
-        let intended_meaning = intended_meaning.map(str::trim).filter(|value| !value.is_empty());
-        if intended_meaning.is_some_and(|value| value.chars().count() > Self::MAX_CONTEXT_CHARS || value.chars().any(char::is_control)) {
+        let intended_meaning = intended_meaning
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+        if intended_meaning.is_some_and(|value| {
+            value.chars().count() > Self::MAX_CONTEXT_CHARS || value.chars().any(char::is_control)
+        }) {
             return Err(SentenceDraftError::InvalidContext);
         }
         Ok(Self {
@@ -54,7 +58,13 @@ mod tests {
         let draft = SentenceDraft::new("  我去 北京。 ", Some(" I am going to Beijing. ")).unwrap();
         assert_eq!(draft.hanzi(), "我去 北京。");
         assert_eq!(draft.intended_meaning(), Some("I am going to Beijing."));
-        assert_eq!(SentenceDraft::new("hello", None), Err(SentenceDraftError::MissingHanzi));
-        assert_eq!(SentenceDraft::new("我\n去", None), Err(SentenceDraftError::InvalidText));
+        assert_eq!(
+            SentenceDraft::new("hello", None),
+            Err(SentenceDraftError::MissingHanzi)
+        );
+        assert_eq!(
+            SentenceDraft::new("我\n去", None),
+            Err(SentenceDraftError::InvalidText)
+        );
     }
 }

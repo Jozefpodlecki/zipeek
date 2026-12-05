@@ -18,7 +18,14 @@ pub struct SetupPanelProps {
 }
 
 fn choice_class(selected: bool) -> String {
-    format!("grid min-h-10 min-w-10 place-items-center rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 {}", if selected { "border-accent bg-accent-soft text-ink" } else { "border-line hover:bg-raised" })
+    format!(
+        "grid min-h-10 min-w-10 place-items-center rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 {}",
+        if selected {
+            "border-accent bg-accent-soft text-ink"
+        } else {
+            "border-line hover:bg-raised"
+        }
+    )
 }
 
 #[function_component(SetupPanel)]
@@ -33,7 +40,11 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
     let default_level = props.coverage.first_level(HskSystem::Hsk3, config.pairs);
     let sources = [
         (Source::Curated, "All mapped words", IconData::LUCIDE_GRID),
-        (Source::Hsk(hsk.unwrap_or(default_level)), "HSK", IconData::LUCIDE_GRADUATION_CAP),
+        (
+            Source::Hsk(hsk.unwrap_or(default_level)),
+            "HSK",
+            IconData::LUCIDE_GRADUATION_CAP,
+        ),
     ];
     let source_buttons = sources.into_iter().map(|(source, label, icon)| {
         let selected = matches!((source, config.source), (Source::Curated, Source::Curated) | (Source::Hsk(_), Source::Hsk(_)));
@@ -110,13 +121,21 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
                 aria-pressed={(config.font == value).to_string()} {onclick}>{value.label()}</button>
         }
     }).collect::<Html>();
-    let toggle_pinyin = props.on_config.reform(|_: MouseEvent| ConfigAction::TogglePinyin);
-    let toggle_audio = props.on_config.reform(|_: MouseEvent| ConfigAction::ToggleAudio);
+    let toggle_pinyin = props
+        .on_config
+        .reform(|_: MouseEvent| ConfigAction::TogglePinyin);
+    let toggle_audio = props
+        .on_config
+        .reform(|_: MouseEvent| ConfigAction::ToggleAudio);
     let problem = if props.generation_failed {
         Some("Unable to generate a complete board. Choose another configuration.")
     } else if ready && !can_start {
-        Some("Not enough compatible pairs for this configuration. Choose a smaller board or another HSK level.")
-    } else { None };
+        Some(
+            "Not enough compatible pairs for this configuration. Choose a smaller board or another HSK level.",
+        )
+    } else {
+        None
+    };
     html! {
         <section class="m-auto w-full max-w-xl space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-6" aria-label="Icon Pairs setup">
             <header class="flex items-center gap-3">

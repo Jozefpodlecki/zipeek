@@ -6,8 +6,13 @@ use std::{
 use zipeek_db_gen::{artifact::generate, import_primary, prepare};
 
 enum Command {
-    Check { dictionary: PathBuf },
-    Generate { dictionary: PathBuf, output: PathBuf },
+    Check {
+        dictionary: PathBuf,
+    },
+    Generate {
+        dictionary: PathBuf,
+        output: PathBuf,
+    },
 }
 
 fn parse_command(mut args: impl Iterator<Item = OsString>) -> Result<Command, String> {
@@ -18,12 +23,22 @@ fn parse_command(mut args: impl Iterator<Item = OsString>) -> Result<Command, St
         let slot = match flag.to_str() {
             Some("--dictionary") => &mut dictionary,
             Some("--output" | "-o") if operation == "generate" => &mut output,
-            _ => return Err(format!("Unexpected generator argument: {}", flag.to_string_lossy())),
+            _ => {
+                return Err(format!(
+                    "Unexpected generator argument: {}",
+                    flag.to_string_lossy()
+                ));
+            }
         };
         if slot.is_some() {
-            return Err(format!("Duplicate generator argument: {}", flag.to_string_lossy()));
+            return Err(format!(
+                "Duplicate generator argument: {}",
+                flag.to_string_lossy()
+            ));
         }
-        let path = args.next().ok_or_else(|| format!("Missing path for {}", flag.to_string_lossy()))?;
+        let path = args
+            .next()
+            .ok_or_else(|| format!("Missing path for {}", flag.to_string_lossy()))?;
         if path == "--dictionary" || path == "--output" || path == "-o" {
             return Err(format!("Missing path for {}", flag.to_string_lossy()));
         }
@@ -32,7 +47,10 @@ fn parse_command(mut args: impl Iterator<Item = OsString>) -> Result<Command, St
     let dictionary = dictionary.unwrap_or_else(default_dictionary);
     match operation.to_str() {
         Some("check") => Ok(Command::Check { dictionary }),
-        Some("generate") => Ok(Command::Generate { dictionary, output: output.unwrap_or_else(default_output) }),
+        Some("generate") => Ok(Command::Generate {
+            dictionary,
+            output: output.unwrap_or_else(default_output),
+        }),
         _ => Err("Expected check or generate".to_owned()),
     }
 }
@@ -46,8 +64,7 @@ fn default_output() -> PathBuf {
 }
 
 async fn run_cli(command: Command) -> ExitCode {
-    let manifest =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("data/MANIFEST.toml");
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/MANIFEST.toml");
     let result: Result<(), Box<dyn std::error::Error>> = async {
         match command {
             Command::Check { dictionary } => {
@@ -85,12 +102,20 @@ async fn run_cli(command: Command) -> ExitCode {
 async fn main() -> ExitCode {
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
-    if let Err(error) = tracing_subscriber::fmt().with_env_filter(filter).with_target(false).with_ansi(false).try_init() {
+    if let Err(error) = tracing_subscriber::fmt()
+        .with_env_filter(filter)
+        .with_target(false)
+        .with_ansi(false)
+        .try_init()
+    {
         eprintln!("Unable to initialize logging: {error}");
         return ExitCode::FAILURE;
     }
     match parse_command(std::env::args_os().skip(1)) {
         Ok(command) => run_cli(command).await,
-        Err(error) => { eprintln!("zipeek-db-gen: {error}"); ExitCode::FAILURE }
+        Err(error) => {
+            eprintln!("zipeek-db-gen: {error}");
+            ExitCode::FAILURE
+        }
     }
 }

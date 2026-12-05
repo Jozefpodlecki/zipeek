@@ -1,4 +1,3 @@
-use zipeek_assets::inputs::{InputError, VerifiedInputs, verify};
 use crate::{
     database::{DbError, GeneratorDatabase},
     decompositions::{self, DecompositionImportError},
@@ -9,6 +8,7 @@ use crate::{
 };
 use std::path::Path;
 use thiserror::Error;
+use zipeek_assets::inputs::{InputError, VerifiedInputs, verify};
 
 #[derive(Debug, Error)]
 pub enum GeneratorError {

@@ -1,7 +1,9 @@
 use std::path::Path;
 
 use super::*;
-use zipeek_assets::strokes::{HanziCharacter, StrokeMedian, StrokePath, StrokeRecord, StrokeReference, StrokeSourceError};
+use zipeek_assets::strokes::{
+    HanziCharacter, StrokeMedian, StrokePath, StrokeRecord, StrokeReference, StrokeSourceError,
+};
 
 #[test]
 fn all_pinned_originals_import_without_expanding_the_dictionary_inventory() {
@@ -93,7 +95,12 @@ fn streaming_failure_rolls_back_previously_inserted_batches() {
         "https://example.invalid",
         records,
     );
-    assert!(matches!(result, Err(StrokeImportError::Source(StrokeSourceError::Checksum { .. }))));
+    assert!(matches!(
+        result,
+        Err(StrokeImportError::Source(
+            StrokeSourceError::Checksum { .. }
+        ))
+    ));
     let snapshot = read_snapshot(connection).unwrap();
     assert!(snapshot.stroke_references.is_empty());
     assert!(snapshot.data_sources.is_empty());

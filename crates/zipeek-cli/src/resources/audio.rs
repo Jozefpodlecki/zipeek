@@ -13,12 +13,9 @@ pub enum AudioCommand {
     Install,
 }
 
-
 pub fn run(root: &Path, command: AudioCommand) -> Result<(), CliError> {
     match command {
-        AudioCommand::Fetch { revision } => {
-            zipeek_assets::audio::fetch(root, revision.as_deref())
-        }
+        AudioCommand::Fetch { revision } => zipeek_assets::audio::fetch(root, revision.as_deref()),
         AudioCommand::Build => zipeek_assets::audio::build(root),
         AudioCommand::Install => zipeek_assets::audio::install(root),
     }

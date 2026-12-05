@@ -1,6 +1,8 @@
 use yew::prelude::*;
 
-use crate::practice::session_store::{ExerciseConfiguration, ExerciseReadiness, PracticeSession, PracticeStep};
+use crate::practice::session_store::{
+    ExerciseConfiguration, ExerciseReadiness, PracticeSession, PracticeStep,
+};
 use crate::practice::session_ui::preparation::PreparedExercise;
 
 use super::content::ExerciseActions;
@@ -44,7 +46,13 @@ pub fn render_exercise(
 
 fn render_generation_status(context: &ExerciseRenderContext<'_>) -> Html {
     let step = context.step;
-    if matches!(context.saved.exercise_configurations.get(&step.configuration_id), Some(ExerciseConfiguration::ImageVocabulary(_))) {
+    if matches!(
+        context
+            .saved
+            .exercise_configurations
+            .get(&step.configuration_id),
+        Some(ExerciseConfiguration::ImageVocabulary(_))
+    ) {
         html! { <LoadingCharacterHunt key={step.id.clone()} vocabulary={context.vocabulary_query()} /> }
     } else {
         html! {

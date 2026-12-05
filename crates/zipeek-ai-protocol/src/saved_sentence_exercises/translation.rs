@@ -16,8 +16,13 @@ pub fn prepare_translation(
 ) -> Result<Sentence, SavedTranslationError> {
     let vocabulary = SentenceVocabulary::new(
         "Saved sentence".to_owned(),
-        sentence.analysis().vocabulary.iter().map(|word| word.hanzi.clone()),
-    ).map_err(|_| SavedTranslationError::NoUsableVocabulary)?;
+        sentence
+            .analysis()
+            .vocabulary
+            .iter()
+            .map(|word| word.hanzi.clone()),
+    )
+    .map_err(|_| SavedTranslationError::NoUsableVocabulary)?;
     let pair = SentencePair {
         chinese: sentence.draft().hanzi().to_owned(),
         english: sentence.analysis().translation.clone(),

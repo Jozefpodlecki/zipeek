@@ -57,10 +57,15 @@ impl VocabularySelection {
                 if ids.len() > 16_384 {
                     return Err(VocabularySelectionError::TooLarge);
                 }
-                let ids = ids.split(',').map(|id| {
-                    let id = id.parse::<i64>().map_err(|_| VocabularySelectionError::InvalidId)?;
-                    WordId::try_from(id).map_err(|_| VocabularySelectionError::InvalidId)
-                }).collect::<Result<BTreeSet<_>, _>>()?;
+                let ids = ids
+                    .split(',')
+                    .map(|id| {
+                        let id = id
+                            .parse::<i64>()
+                            .map_err(|_| VocabularySelectionError::InvalidId)?;
+                        WordId::try_from(id).map_err(|_| VocabularySelectionError::InvalidId)
+                    })
+                    .collect::<Result<BTreeSet<_>, _>>()?;
                 if ids.len() > 1_000 {
                     return Err(VocabularySelectionError::TooLarge);
                 }
@@ -79,10 +84,18 @@ impl VocabularySelection {
         }
     }
 
-    pub async fn load(&self, repository: &PracticeRepository, unique_meanings: bool) -> Result<Vec<Word>, DbError> {
+    pub async fn load(
+        &self,
+        repository: &PracticeRepository,
+        unique_meanings: bool,
+    ) -> Result<Vec<Word>, DbError> {
         let words = match self {
             Self::Words(ids) => repository.practice_eligible_words_by_ids(ids).await?,
-            Self::Dictionary(filters) => repository.practice_eligible_words_for_filters(filters, 128).await?,
+            Self::Dictionary(filters) => {
+                repository
+                    .practice_eligible_words_for_filters(filters, 128)
+                    .await?
+            }
         };
         Ok(distinct_eligible_words(words, unique_meanings))
     }

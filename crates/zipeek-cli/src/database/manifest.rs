@@ -1,6 +1,10 @@
-use std::{collections::HashSet, fs, path::{Component, Path, PathBuf}};
-use serde_json::Value;
 use crate::{error::Result, integrity::hash_file};
+use serde_json::Value;
+use std::{
+    collections::HashSet,
+    fs,
+    path::{Component, Path, PathBuf},
+};
 
 pub struct ValidatedBundle {
     pub report: Value,
@@ -150,11 +154,7 @@ pub fn installed_native_dictionary(root: &Path) -> Result<NativeDictionaryArtifa
     })
 }
 
-pub fn validate(
-    root: &Path,
-    bundle: &Path,
-    enriched: bool,
-) -> Result<ValidatedBundle> {
+pub fn validate(root: &Path, bundle: &Path, enriched: bool) -> Result<ValidatedBundle> {
     if fs::symlink_metadata(bundle)?.file_type().is_symlink() || !bundle.is_dir() {
         return Err("Invalid dictionary bundle directory".into());
     }
@@ -224,7 +224,12 @@ pub fn validate(
     if seen.contains(&format!("{database}.gz")) {
         compressed = Some(format!("{database}.gz"));
     }
-    Ok(ValidatedBundle { report, database, compressed, files: seen.into_iter().collect() })
+    Ok(ValidatedBundle {
+        report,
+        database,
+        compressed,
+        files: seen.into_iter().collect(),
+    })
 }
 
 pub fn installed_database_name(name: &str) -> bool {
@@ -240,4 +245,3 @@ pub fn is_dictionary_bundle_path(relative: &Path) -> bool {
         .to_str()
         .is_some_and(|name| dictionary_bundle_name(&name.replace('\\', "/")))
 }
-

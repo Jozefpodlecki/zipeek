@@ -1,6 +1,6 @@
+use std::{collections::BTreeSet, fs, path::Path};
 use zipeek_assets::policy::REPRODUCIBILITY;
 use zipeek_assets::policy::WASM_PACKAGE;
-use std::{collections::BTreeSet, fs, path::Path};
 
 use chrono::Utc;
 use serde::{Deserialize, Serialize};

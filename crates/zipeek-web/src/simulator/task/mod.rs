@@ -2,8 +2,8 @@ mod error;
 mod run;
 mod verification;
 
-use crate::platform::service_hooks::use_database_service;
 use crate::platform::performance_clock::{PerformanceClock, use_performance_clock};
+use crate::platform::service_hooks::use_database_service;
 use crate::shared::notifications::use_notification_bus;
 use std::rc::Rc;
 
@@ -114,9 +114,11 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                 dismissed.set(false);
                 let token = CancellationToken::default();
                 *active.borrow_mut() = Some(token.clone());
-                controller
-                    .0
-                    .dispatch(TaskAction::Begin(configuration, end_at, controller.1.now_ms() as u64));
+                controller.0.dispatch(TaskAction::Begin(
+                    configuration,
+                    end_at,
+                    controller.1.now_ms() as u64,
+                ));
                 let controller = controller.clone();
                 let active = active.clone();
                 let database = database.clone();
@@ -145,7 +147,11 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
         let active = active.clone();
         let controller = controller.clone();
         Callback::from(move |_: ()| {
-            if let Some(token) = active.borrow().as_ref().filter(|token| !token.is_cancelled()) {
+            if let Some(token) = active
+                .borrow()
+                .as_ref()
+                .filter(|token| !token.is_cancelled())
+            {
                 token.cancel();
                 controller.0.dispatch(TaskAction::Stop);
             }
@@ -164,8 +170,14 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
     let visible =
         !*simulator_visible && !*dismissed && !*report_open && state.phase != TaskPhase::Idle;
     let onstop = Callback::from(move |_: MouseEvent| stop.emit(()));
-    let open_report = { let report_open = report_open.clone(); Callback::from(move |_: MouseEvent| report_open.set(true)) };
-    let close_report = { let report_open = report_open.clone(); Callback::from(move |_: ()| report_open.set(false)) };
+    let open_report = {
+        let report_open = report_open.clone();
+        Callback::from(move |_: MouseEvent| report_open.set(true))
+    };
+    let close_report = {
+        let report_open = report_open.clone();
+        Callback::from(move |_: ()| report_open.set(false))
+    };
     let dismiss = Callback::from(move |_: MouseEvent| dismissed.set(true));
 
     html! {

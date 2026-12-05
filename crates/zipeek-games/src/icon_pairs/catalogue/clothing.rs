@@ -239,157 +239,131 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:mitten",
         icon: IconData::FONT_AWESOME_SOLID_MITTEN,
-        words: &[
-            MappedWord {
-                hanzi: "连指手套",
-                pinyin: "lián zhǐ shǒu tào",
-                gloss: "mitten",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "连指手套",
+            pinyin: "lián zhǐ shǒu tào",
+            gloss: "mitten",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:user-tie",
         icon: IconData::FONT_AWESOME_SOLID_USER_TIE,
-        words: &[
-            MappedWord {
-                hanzi: "领带",
-                pinyin: "lǐng dài",
-                gloss: "necktie",
-                kind: AssociationKind::Conceptual,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "领带",
+            pinyin: "lǐng dài",
+            gloss: "necktie",
+            kind: AssociationKind::Conceptual,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:vest",
         icon: IconData::FONT_AWESOME_SOLID_VEST,
-        words: &[
-            MappedWord {
-                hanzi: "背心",
-                pinyin: "bèi xīn",
-                gloss: "vest",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "背心",
+            pinyin: "bèi xīn",
+            gloss: "vest",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:ring",
         icon: IconData::FONT_AWESOME_SOLID_RING,
-        words: &[
-            MappedWord {
-                hanzi: "戒指",
-                pinyin: "jiè zhi",
-                gloss: "ring",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "戒指",
+            pinyin: "jiè zhi",
+            gloss: "ring",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:gem",
         icon: IconData::FONT_AWESOME_SOLID_GEM,
-        words: &[
-            MappedWord {
-                hanzi: "宝石",
-                pinyin: "bǎo shí",
-                gloss: "gemstone",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "宝石",
+            pinyin: "bǎo shí",
+            gloss: "gemstone",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:vest-patches",
         icon: IconData::FONT_AWESOME_SOLID_VEST_PATCHES,
-        words: &[
-            MappedWord {
-                hanzi: "马甲",
-                pinyin: "mǎ jiǎ",
-                gloss: "vest",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "马甲",
+            pinyin: "mǎ jiǎ",
+            gloss: "vest",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:mask",
         icon: IconData::FONT_AWESOME_SOLID_MASK,
-        words: &[
-            MappedWord {
-                hanzi: "面罩",
-                pinyin: "miàn zhào",
-                gloss: "face covering",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "面罩",
+            pinyin: "miàn zhào",
+            gloss: "face covering",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:suitcase",
         icon: IconData::FONT_AWESOME_SOLID_SUITCASE,
-        words: &[
-            MappedWord {
-                hanzi: "手提箱",
-                pinyin: "shǒu tí xiāng",
-                gloss: "suitcase",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "手提箱",
+            pinyin: "shǒu tí xiāng",
+            gloss: "suitcase",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "bootstrap:handbag",
         icon: IconData::BOOTSTRAP_HANDBAG,
-        words: &[
-            MappedWord {
-                hanzi: "手提包",
-                pinyin: "shǒu tí bāo",
-                gloss: "handbag",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "手提包",
+            pinyin: "shǒu tí bāo",
+            gloss: "handbag",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "bootstrap:sunglasses",
         icon: IconData::BOOTSTRAP_SUNGLASSES,
-        words: &[
-            MappedWord {
-                hanzi: "太阳镜",
-                pinyin: "tài yáng jìng",
-                gloss: "sunglasses",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "太阳镜",
+            pinyin: "tài yáng jìng",
+            gloss: "sunglasses",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:ribbon",
         icon: IconData::FONT_AWESOME_SOLID_RIBBON,
-        words: &[
-            MappedWord {
-                hanzi: "丝带",
-                pinyin: "sī dài",
-                gloss: "ribbon",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "丝带",
+            pinyin: "sī dài",
+            gloss: "ribbon",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:person-dress",
         icon: IconData::FONT_AWESOME_SOLID_PERSON_DRESS,
-        words: &[
-            MappedWord {
-                hanzi: "裙子",
-                pinyin: "qún zi",
-                gloss: "skirt or dress",
-                kind: AssociationKind::Conceptual,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "裙子",
+            pinyin: "qún zi",
+            gloss: "skirt or dress",
+            kind: AssociationKind::Conceptual,
+        }],
     },
     IconAssociation {
         key: "lucide:pocket",
         icon: IconData::LUCIDE_POCKET,
-        words: &[
-            MappedWord {
-                hanzi: "衣兜",
-                pinyin: "yī dōu",
-                gloss: "clothing pocket",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "衣兜",
+            pinyin: "yī dōu",
+            gloss: "clothing pocket",
+            kind: AssociationKind::Direct,
+        }],
     },
 ];

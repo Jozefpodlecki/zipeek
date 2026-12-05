@@ -1,6 +1,6 @@
 use crate::error::CliError;
+use crate::{docs, pedagogy, web};
 use std::path::Path;
-use crate::{web, pedagogy, docs};
 
 use clap::Subcommand;
 
@@ -15,7 +15,6 @@ pub enum BuildCommand {
         require_worker: bool,
     },
 }
-
 
 pub fn run(root: &Path, command: BuildCommand) -> Result<(), CliError> {
     match command {

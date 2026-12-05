@@ -30,16 +30,33 @@ async fn setup_modes_are_independent(ctx: ScenarioContext) -> HarnessResult<()> 
         Some("false")
     );
     let rounds = driver.find_all_css("[data-province-rounds] button").await?;
-    let mistakes = driver.find_all_css("[data-province-mistakes] button").await?;
+    let mistakes = driver
+        .find_all_css("[data-province-mistakes] button")
+        .await?;
     zipeek_e2e::e2e_ensure_eq!(rounds.len(), 4);
     zipeek_e2e::e2e_ensure_eq!(mistakes.len(), 4);
-    zipeek_e2e::e2e_ensure_eq!(rounds[1].attr("aria-pressed").await?.as_deref(), Some("true"));
-    zipeek_e2e::e2e_ensure_eq!(mistakes[3].attr("aria-pressed").await?.as_deref(), Some("true"));
+    zipeek_e2e::e2e_ensure_eq!(
+        rounds[1].attr("aria-pressed").await?.as_deref(),
+        Some("true")
+    );
+    zipeek_e2e::e2e_ensure_eq!(
+        mistakes[3].attr("aria-pressed").await?.as_deref(),
+        Some("true")
+    );
     rounds[3].click().await?;
     mistakes[0].click().await?;
-    zipeek_e2e::e2e_ensure_eq!(rounds[3].attr("aria-pressed").await?.as_deref(), Some("true"));
-    zipeek_e2e::e2e_ensure_eq!(mistakes[0].attr("aria-pressed").await?.as_deref(), Some("true"));
-    zipeek_e2e::e2e_ensure_eq!(buttons[2].attr("aria-pressed").await?.as_deref(), Some("true"));
+    zipeek_e2e::e2e_ensure_eq!(
+        rounds[3].attr("aria-pressed").await?.as_deref(),
+        Some("true")
+    );
+    zipeek_e2e::e2e_ensure_eq!(
+        mistakes[0].attr("aria-pressed").await?.as_deref(),
+        Some("true")
+    );
+    zipeek_e2e::e2e_ensure_eq!(
+        buttons[2].attr("aria-pressed").await?.as_deref(),
+        Some("true")
+    );
     Ok(())
 }
 

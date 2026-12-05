@@ -1,9 +1,9 @@
 use crate::platform::browser::{use_browser_document, use_browser_window};
 use crate::platform::performance_clock::use_performance_clock;
+use crate::statistics::{LearningTargetContext, TargetSelector, TargetState};
 use animato::{Easing, Tween, Update};
 use gloo::timers::callback::Interval;
 use std::{cell::RefCell, rc::Rc};
-use crate::statistics::{LearningTargetContext, TargetSelector, TargetState};
 use web_sys::{KeyboardEvent, Node};
 
 use gloo::events::EventListener;
@@ -24,39 +24,56 @@ pub fn header_progress(props: &HeaderProgressProps) -> Html {
     let clock = use_performance_clock();
     let target = use_context::<LearningTargetContext>().expect("Learning target provider");
     let interactive = props.recording_enabled || target.target.is_some();
-    let progress = match &target.state { TargetState::Ready(value) => value.percentage(), _ => None };
+    let progress = match &target.state {
+        TargetState::Ready(value) => value.percentage(),
+        _ => None,
+    };
     let current = use_mut_ref(|| 0.0_f32);
     let width = use_state_eq(|| 0_u16);
-    let reduced_motion = window.match_media("(prefers-reduced-motion: reduce)").ok().flatten().is_some_and(|query| query.matches());
+    let reduced_motion = window
+        .match_media("(prefers-reduced-motion: reduce)")
+        .ok()
+        .flatten()
+        .is_some_and(|query| query.matches());
     {
         let current = current.clone();
         let width = width.clone();
-        use_effect_with((progress.map(|value| value as f32), reduced_motion), move |(progress, reduced_motion)| {
-            let interval = Rc::new(RefCell::new(None::<Interval>));
-            if let Some(target) = *progress {
-                let initial = *current.borrow();
-                if *reduced_motion || initial == target {
-                    *current.borrow_mut() = target;
-                    width.set((target * 9.0).round() as u16);
-                } else {
-                    let mut tween = Tween::new(initial, target).duration(0.5).easing(Easing::EaseOutCubic).build();
-                    let weak = Rc::downgrade(&interval);
-                    let mut previous = clock.now_ms();
-                    *interval.borrow_mut() = Some(Interval::new(16, move || {
-                        let now = clock.now_ms();
-                        tween.update(((now - previous) / 1000.0).clamp(0.0, 0.1) as f32);
-                        previous = now;
-                        let value = tween.value();
-                        *current.borrow_mut() = value;
-                        width.set((value * 9.0).round() as u16);
-                        if tween.is_complete() {
-                            if let Some(interval) = weak.upgrade() { interval.borrow_mut().take(); }
-                        }
-                    }));
+        use_effect_with(
+            (progress.map(|value| value as f32), reduced_motion),
+            move |(progress, reduced_motion)| {
+                let interval = Rc::new(RefCell::new(None::<Interval>));
+                if let Some(target) = *progress {
+                    let initial = *current.borrow();
+                    if *reduced_motion || initial == target {
+                        *current.borrow_mut() = target;
+                        width.set((target * 9.0).round() as u16);
+                    } else {
+                        let mut tween = Tween::new(initial, target)
+                            .duration(0.5)
+                            .easing(Easing::EaseOutCubic)
+                            .build();
+                        let weak = Rc::downgrade(&interval);
+                        let mut previous = clock.now_ms();
+                        *interval.borrow_mut() = Some(Interval::new(16, move || {
+                            let now = clock.now_ms();
+                            tween.update(((now - previous) / 1000.0).clamp(0.0, 0.1) as f32);
+                            previous = now;
+                            let value = tween.value();
+                            *current.borrow_mut() = value;
+                            width.set((value * 9.0).round() as u16);
+                            if tween.is_complete() {
+                                if let Some(interval) = weak.upgrade() {
+                                    interval.borrow_mut().take();
+                                }
+                            }
+                        }));
+                    }
                 }
-            }
-            move || { interval.borrow_mut().take(); }
-        });
+                move || {
+                    interval.borrow_mut().take();
+                }
+            },
+        );
     }
     {
         let document = cap_document.clone();

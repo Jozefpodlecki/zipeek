@@ -62,7 +62,9 @@ async fn launch(ctx: &ScenarioContext, exercise: Exercise) -> HarnessResult<usiz
             .send_keys("Basic 把 sentence")
             .await?;
         driver
-            .query_single("#grammar-pattern-results[data-open='true'] [data-grammar-pattern-id='104']")
+            .query_single(
+                "#grammar-pattern-results[data-open='true'] [data-grammar-pattern-id='104']",
+            )
             .await?
             .click()
             .await?;
@@ -297,7 +299,10 @@ async fn complete(ctx: ScenarioContext, exercise: Exercise) -> HarnessResult<()>
         answer(driver, exercise).await?;
     }
     let summary = driver.query_single("[data-practice-local-summary]").await?;
-    zipeek_e2e::e2e_ensure_eq!(summary.attr("aria-label").await?.as_deref(), Some("Practice complete"));
+    zipeek_e2e::e2e_ensure_eq!(
+        summary.attr("aria-label").await?.as_deref(),
+        Some("Practice complete")
+    );
     zipeek_e2e::e2e_ensure!(!summary.text().await?.contains("Practice complete!"));
     zipeek_e2e::e2e_ensure_eq!(
         driver

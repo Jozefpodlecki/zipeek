@@ -15,12 +15,29 @@ pub struct VocabularyAnswerReviewProps {
 pub fn vocabulary_answer_review(props: &VocabularyAnswerReviewProps) -> Html {
     let word = &props.word;
     let (icon, color, verdict, label) = if props.correct {
-        (IconData::LUCIDE_CHECK, "text-practice-correct", "correct", "Correct")
+        (
+            IconData::LUCIDE_CHECK,
+            "text-practice-correct",
+            "correct",
+            "Correct",
+        )
     } else {
-        (IconData::LUCIDE_X, "text-practice-incorrect", "incorrect", "Incorrect")
+        (
+            IconData::LUCIDE_X,
+            "text-practice-incorrect",
+            "incorrect",
+            "Incorrect",
+        )
     };
-    let reading = word.pinyin_numeric.clone().unwrap_or_else(|| word.pinyin.clone());
-    let codes = word.part_of_speech.iter().map(ToString::to_string).collect::<Vec<_>>();
+    let reading = word
+        .pinyin_numeric
+        .clone()
+        .unwrap_or_else(|| word.pinyin.clone());
+    let codes = word
+        .part_of_speech
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>();
     html! {
         <section class="flex items-start gap-3 rounded-lg border border-line bg-raised/50 p-3 text-left"
             role="status" aria-live="polite" aria-atomic="true"

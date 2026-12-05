@@ -28,7 +28,11 @@ fn spotlight_word_set_action(props: &WordSetActionProps) -> Html {
     if let Some(set) = sets.selected_set() {
         let id = props.word_id.as_i32();
         let included = set.word_ids.contains(&id);
-        let title = if included { format!("Remove from {}", set.name) } else { format!("Save to {}", set.name) };
+        let title = if included {
+            format!("Remove from {}", set.name)
+        } else {
+            format!("Save to {}", set.name)
+        };
         let toggle = Callback::from(move |_: MouseEvent| sets.emit(WordSetsCommand::Toggle(id)));
         html! {
             <button type="button" data-discover-bookmark="" title={title.clone()} aria-label={title} aria-pressed={included.to_string()} onclick={toggle} class="grid size-10 place-items-center rounded-lg border border-line text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
@@ -48,8 +52,24 @@ fn spotlight_word_set_action(props: &WordSetActionProps) -> Html {
 #[function_component(SpotlightActions)]
 pub fn spotlight_actions(props: &ActionsProps) -> Html {
     let action_classes = classes!(
-        "inline-flex", "min-h-10", "min-w-10", "items-center", "justify-center", "gap-2", "rounded-lg", "border", "border-line", "text-accent", "hover:bg-raised", "focus-visible:outline-2", "focus-visible:outline-accent",
-        if props.daily && !props.compact { "px-3" } else { "px-2" },
+        "inline-flex",
+        "min-h-10",
+        "min-w-10",
+        "items-center",
+        "justify-center",
+        "gap-2",
+        "rounded-lg",
+        "border",
+        "border-line",
+        "text-accent",
+        "hover:bg-raised",
+        "focus-visible:outline-2",
+        "focus-visible:outline-accent",
+        if props.daily && !props.compact {
+            "px-3"
+        } else {
+            "px-2"
+        },
     );
     let labels = props.daily && !props.compact;
     html! {

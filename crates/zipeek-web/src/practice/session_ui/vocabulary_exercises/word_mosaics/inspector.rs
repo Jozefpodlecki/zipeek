@@ -2,10 +2,10 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::Word;
 
+use super::super::answer_review::VocabularyMeanings;
+use super::super::mosaic::MosaicTile;
 use crate::dictionary::PartOfSpeechBadges;
 use crate::speech::ListenButton;
-use super::super::mosaic::MosaicTile;
-use super::super::answer_review::VocabularyMeanings;
 
 #[derive(Properties, PartialEq)]
 pub struct MosaicInspectorProps {

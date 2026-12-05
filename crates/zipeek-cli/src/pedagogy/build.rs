@@ -173,5 +173,4 @@ mod tests {
             assert!(!matches_bindgen_version(invalid), "{invalid}");
         }
     }
-
 }

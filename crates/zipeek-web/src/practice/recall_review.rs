@@ -6,7 +6,9 @@ use yew::prelude::*;
 use zipeek_core::WordId;
 use zipeek_db::word_sets::{MAX_WORDS, MIN_PRACTICE_WORDS};
 
-use crate::platform::{database::queries::DbError, service_hooks::use_database_service, storage::use_local_storage};
+use crate::platform::{
+    database::queries::DbError, service_hooks::use_database_service, storage::use_local_storage,
+};
 use crate::profile::read_saved_checked;
 use crate::settings::{PreferencesService, use_preferences_service};
 use crate::statistics::{AnalysisError, LearningHistoryRepository, current_analysis};
@@ -59,23 +61,40 @@ impl RecallReviewSource {
         let analysis = current_analysis(&self.history).await?;
         self.require_consent()?;
         let excluded = self.exclusions()?;
-        let candidates: Vec<_> = analysis.review_word_ids().filter(|id| !excluded.contains(id)).collect();
+        let candidates: Vec<_> = analysis
+            .review_word_ids()
+            .filter(|id| !excluded.contains(id))
+            .collect();
         let mut playable = Vec::new();
         for chunk in candidates.chunks(MAX_WORDS) {
             let ids = chunk.iter().copied().collect();
-            playable.extend(self.vocabulary.practice_eligible_words_by_ids(&ids).await?.into_iter().map(|word| word.id));
+            playable.extend(
+                self.vocabulary
+                    .practice_eligible_words_by_ids(&ids)
+                    .await?
+                    .into_iter()
+                    .map(|word| word.id),
+            );
             self.require_consent()?;
-            if playable.len() >= MAX_WORDS { break; }
+            if playable.len() >= MAX_WORDS {
+                break;
+            }
         }
         let current = current_analysis(&self.history).await?;
         self.require_consent()?;
         let excluded = self.exclusions()?;
         let still_review: BTreeSet<_> = current.review_word_ids().collect();
-        let ids: Vec<_> = playable.into_iter()
+        let ids: Vec<_> = playable
+            .into_iter()
             .filter(|id| still_review.contains(id) && !excluded.contains(id))
-            .take(MAX_WORDS).map(WordId::as_i32).collect();
+            .take(MAX_WORDS)
+            .map(WordId::as_i32)
+            .collect();
         if ids.len() < MIN_PRACTICE_WORDS {
-            return Err(RecallReviewError::InsufficientWords { minimum: MIN_PRACTICE_WORDS, available: ids.len() });
+            return Err(RecallReviewError::InsufficientWords {
+                minimum: MIN_PRACTICE_WORDS,
+                available: ids.len(),
+            });
         }
         Ok(ids)
     }
@@ -87,5 +106,10 @@ pub fn use_recall_review_source() -> RecallReviewSource {
     let vocabulary = use_practice_repository();
     let preferences = use_preferences_service();
     let storage = use_local_storage();
-    RecallReviewSource { history, vocabulary, preferences, storage }
+    RecallReviewSource {
+        history,
+        vocabulary,
+        preferences,
+        storage,
+    }
 }

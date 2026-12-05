@@ -4,23 +4,33 @@ use crate::practice::ContinueExercise;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use super::{
-    exit::HuntExit,
-    context::use_hunt_session,
-};
+use super::{context::use_hunt_session, exit::HuntExit};
 
 #[function_component(HuntControls)]
 pub fn hunt_controls() -> Html {
     let context = use_hunt_session();
 
     let completed = context.board().is_some_and(|board| board.complete());
-    let has_selection = context.board()
+    let has_selection = context
+        .board()
         .is_some_and(|board| !board.selected.is_empty());
-    let on_hint = { let context = context.clone(); Callback::from(move |_: MouseEvent| context.request_hint()) };
-    let on_reveal = { let context = context.clone(); Callback::from(move |_: MouseEvent| context.reveal_word()) };
-    let on_next = { let context = context.clone(); Callback::from(move |_: MouseEvent| context.next_round()) };
+    let on_hint = {
+        let context = context.clone();
+        Callback::from(move |_: MouseEvent| context.request_hint())
+    };
+    let on_reveal = {
+        let context = context.clone();
+        Callback::from(move |_: MouseEvent| context.reveal_word())
+    };
+    let on_next = {
+        let context = context.clone();
+        Callback::from(move |_: MouseEvent| context.next_round())
+    };
     let last_round = context.is_last_round();
-    let on_host_continue = { let context = context.clone(); Callback::from(move |_: MouseEvent| context.continue_session()) };
+    let on_host_continue = {
+        let context = context.clone();
+        Callback::from(move |_: MouseEvent| context.continue_session())
+    };
 
     let completion_action = {
         if completed && context.hosted() {

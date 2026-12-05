@@ -84,7 +84,9 @@ pub enum LearningQuery {
         as_of_ms: i64,
     },
     RecognitionManifest,
-    RecognitionEvidence { revisions: Vec<EvidenceRevision> },
+    RecognitionEvidence {
+        revisions: Vec<EvidenceRevision>,
+    },
     RecognitionItems {
         as_of_ms: i64,
         domain: String,

@@ -119,8 +119,7 @@ fn corrupt_protobuf_is_rejected_before_database_insertion() {
 }
 
 #[test]
-fn grammar_fingerprint_is_informational_during_wip()
--> Result<(), Box<dyn std::error::Error>> {
+fn grammar_fingerprint_is_informational_during_wip() -> Result<(), Box<dyn std::error::Error>> {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/MANIFEST.toml");
     let inputs = verify(&manifest)?;
     let mut dictionary: Dictionary = serde_json::from_str(include_str!(

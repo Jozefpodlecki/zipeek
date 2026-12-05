@@ -17,7 +17,13 @@ pub enum DashboardTab {
 }
 
 impl DashboardTab {
-    pub const PRIMARY: [Self; 5] = [Self::Overview, Self::Vocabulary, Self::Skills, Self::Review, Self::History];
+    pub const PRIMARY: [Self; 5] = [
+        Self::Overview,
+        Self::Vocabulary,
+        Self::Skills,
+        Self::Review,
+        Self::History,
+    ];
 
     pub const fn group(self) -> Self {
         match self {

@@ -1,8 +1,11 @@
+use super::{
+    collect::{collect, latest_suite},
+    writer,
+};
+use crate::error::Result;
 use chrono::Utc;
 use serde_json::{Value, json};
 use std::{fs, path::Path};
-use crate::error::Result;
-use super::{collect::{collect, latest_suite}, writer};
 
 #[derive(Clone, Copy)]
 pub enum EvidenceScope<'a> {
@@ -20,7 +23,13 @@ pub struct PackOptions<'a> {
 }
 
 pub async fn pack(root: &Path, options: PackOptions<'_>) -> Result<()> {
-    let PackOptions { scope, output, diagnostics, recorder, include_videos } = options;
+    let PackOptions {
+        scope,
+        output,
+        diagnostics,
+        recorder,
+        include_videos,
+    } = options;
     let e2e = root.join("target/e2e");
     let all = matches!(scope, EvidenceScope::All);
     let source = match scope {
@@ -126,4 +135,3 @@ pub async fn pack(root: &Path, options: PackOptions<'_>) -> Result<()> {
     println!("E2E evidence: {}", destination.display());
     Ok(())
 }
-

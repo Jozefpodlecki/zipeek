@@ -428,11 +428,7 @@ mod tests {
                 .to_string()
                 .contains("startup invocation")
         );
-        fs::write(
-            dir.join("pedagogy_wasm.js"),
-            "wasm.__wbindgen_start();",
-        )
-        .unwrap();
+        fs::write(dir.join("pedagogy_wasm.js"), "wasm.__wbindgen_start();").unwrap();
         assert!(verify(&root, true).is_ok());
         fs::remove_dir_all(root).unwrap();
     }

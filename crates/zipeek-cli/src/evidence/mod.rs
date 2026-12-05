@@ -4,7 +4,7 @@ mod pack;
 mod writer;
 
 pub use clean::clean;
-pub use pack::{pack, EvidenceScope, PackOptions};
+pub use pack::{EvidenceScope, PackOptions, pack};
 
 #[cfg(test)]
 mod tests;

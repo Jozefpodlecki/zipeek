@@ -148,10 +148,6 @@ impl Reducible for SpeechSettingsState {
             }
             _ => return self,
         }
-        if next == *self {
-            self
-        } else {
-            Rc::new(next)
-        }
+        if next == *self { self } else { Rc::new(next) }
     }
 }

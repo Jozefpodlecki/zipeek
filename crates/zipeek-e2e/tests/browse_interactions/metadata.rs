@@ -28,7 +28,10 @@ pub async fn catalogue_survives_navigation_and_coalesces_pending_initialization(
             )
             .await?
             .convert::<bool>()?;
-        zipeek_e2e::e2e_ensure!(intercepted, "Catalogue query must be in flight before navigation");
+        zipeek_e2e::e2e_ensure!(
+            intercepted,
+            "Catalogue query must be in flight before navigation"
+        );
         ctx.navigate_in_app(AppRoute::new("/profile")?).await?;
         ctx.navigate_in_app(AppRoute::new("/browse")?).await?;
         driver
@@ -165,4 +168,3 @@ pub async fn detail_grammar_and_sense_relationship_navigation(
         .await?;
     Ok(())
 }
-

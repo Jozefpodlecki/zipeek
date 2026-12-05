@@ -59,7 +59,9 @@ impl SentenceRecord {
         if draft.hanzi() != self.hanzi
             || draft.intended_meaning() != self.intended_meaning.as_deref()
         {
-            return Err(SentenceBankError::Invalid("Noncanonical sentence draft".into()));
+            return Err(SentenceBankError::Invalid(
+                "Noncanonical sentence draft".into(),
+            ));
         }
         let content = ValidatedSentence::new(
             draft,
@@ -95,9 +97,18 @@ impl From<&SentenceSet> for SentenceSetRecord {
 
 impl SentenceSetRecord {
     pub fn collection(&self) -> Result<SentenceSet, SentenceBankError> {
-        let members = self.members.iter().map(|id| sentence_id(id)).collect::<Result<_, _>>()?;
-        let set = SentenceSet::new(set_id(&self.id)?, &self.name, revision(&self.revision)?, members)
-            .map_err(invalid_debug)?;
+        let members = self
+            .members
+            .iter()
+            .map(|id| sentence_id(id))
+            .collect::<Result<_, _>>()?;
+        let set = SentenceSet::new(
+            set_id(&self.id)?,
+            &self.name,
+            revision(&self.revision)?,
+            members,
+        )
+        .map_err(invalid_debug)?;
         if set.name() != self.name {
             return Err(SentenceBankError::Invalid("Noncanonical set name".into()));
         }
@@ -113,15 +124,22 @@ pub struct SetTarget {
 }
 
 pub(super) fn sentence_id(value: &str) -> Result<SentenceId, SentenceBankError> {
-    value.parse().map_err(|e: &str| SentenceBankError::Invalid(e.into()))
+    value
+        .parse()
+        .map_err(|e: &str| SentenceBankError::Invalid(e.into()))
 }
 
 pub(super) fn set_id(value: &str) -> Result<SentenceSetId, SentenceBankError> {
-    value.parse().map_err(|e: &str| SentenceBankError::Invalid(e.into()))
+    value
+        .parse()
+        .map_err(|e: &str| SentenceBankError::Invalid(e.into()))
 }
 
 pub(super) fn revision(value: &str) -> Result<Revision, SentenceBankError> {
-    value.parse::<u64>().ok().filter(|n| n.to_string() == value)
+    value
+        .parse::<u64>()
+        .ok()
+        .filter(|n| n.to_string() == value)
         .and_then(Revision::new)
         .ok_or_else(|| SentenceBankError::Invalid("Invalid revision".into()))
 }

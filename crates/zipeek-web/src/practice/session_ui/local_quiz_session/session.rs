@@ -124,29 +124,29 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
     };
     let question = round.as_ref();
     let body = match props.mode {
-            LocalQuizMode::MultipleChoice => html! {
-                <MultipleChoice
-                    question={question.clone()}
-                    quiz_format={props.quiz_format.clone()}
-                    interaction={interaction.clone()}
-                    on_continue={on_continue.clone()}
-                />
-            },
-            LocalQuizMode::Matching => html! {
-                <Matching
-                    question={question.clone()}
-                    quiz_format={props.quiz_format.clone()}
-                    seed={props.seed}
-                    reverse_matching={props.reverse_matching}
-                    show_pinyin={props.show_pinyin}
-                    play_hanzi_audio={props.play_hanzi_audio}
-                    interaction={interaction.clone()}
-                    audio={audio}
-                    on_pick_pair={on_pick_pair}
-                    on_pick_prompt={on_pick_prompt}
-                    on_continue={on_continue.clone()}
-                />
-            },
+        LocalQuizMode::MultipleChoice => html! {
+            <MultipleChoice
+                question={question.clone()}
+                quiz_format={props.quiz_format.clone()}
+                interaction={interaction.clone()}
+                on_continue={on_continue.clone()}
+            />
+        },
+        LocalQuizMode::Matching => html! {
+            <Matching
+                question={question.clone()}
+                quiz_format={props.quiz_format.clone()}
+                seed={props.seed}
+                reverse_matching={props.reverse_matching}
+                show_pinyin={props.show_pinyin}
+                play_hanzi_audio={props.play_hanzi_audio}
+                interaction={interaction.clone()}
+                audio={audio}
+                on_pick_pair={on_pick_pair}
+                on_pick_prompt={on_pick_prompt}
+                on_continue={on_continue.clone()}
+            />
+        },
     };
     html! {
         <div data-local-quiz="" class="w-full">

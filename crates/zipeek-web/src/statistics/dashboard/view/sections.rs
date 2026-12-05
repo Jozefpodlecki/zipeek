@@ -23,10 +23,18 @@ pub fn statistics_section(props: &SectionProps) -> Html {
     let data = &props.data;
     let review_focus = use_preferences_service().read().review_focus;
     let analysis = crate::statistics::use_pedagogy_analysis();
-    let review_count = match &analysis.state { crate::statistics::AnalysisState::Ready(value) => value.review_word_ids().count(), _ => 0 };
+    let review_count = match &analysis.state {
+        crate::statistics::AnalysisState::Ready(value) => value.review_word_ids().count(),
+        _ => 0,
+    };
     let navigator = crate::app::use_required_navigator();
     let start_review = Callback::from(move |_: MouseEvent| {
-        if let Err(error) = navigator.push_with_query(&crate::app::Route::PracticeSetup, &std::collections::HashMap::from([("source", "recall-review")])) { log::warn!("Could not open recall review: {error}"); }
+        if let Err(error) = navigator.push_with_query(
+            &crate::app::Route::PracticeSetup,
+            &std::collections::HashMap::from([("source", "recall-review")]),
+        ) {
+            log::warn!("Could not open recall review: {error}");
+        }
     });
     let section = match props.query.tab {
         DashboardTab::Overview => html! { <>

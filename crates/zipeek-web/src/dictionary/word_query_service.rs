@@ -1,8 +1,8 @@
 use super::filter_catalogue::FilterCatalogue;
 use crate::dictionary::{
-    BrowsePage, BrowseRelation, BrowseSearch, DictionaryEntryDetail, DictionaryEntrySummary, DictionaryMeaning,
-    DictionaryRepository, LexicalCriteria, PronunciationEligibility, TextReadingCandidates,
-    VerifiedVocabulary,
+    BrowsePage, BrowseRelation, BrowseSearch, DictionaryEntryDetail, DictionaryEntrySummary,
+    DictionaryMeaning, DictionaryRepository, LexicalCriteria, PronunciationEligibility,
+    TextReadingCandidates, VerifiedVocabulary,
 };
 use futures::{
     FutureExt,
@@ -125,11 +125,17 @@ impl WordQueryService {
         eligibility: Option<PronunciationEligibility>,
         previous: Option<WordId>,
     ) -> Result<Option<Word>, DbError> {
-        self.repository().random_lexical_word(criteria, eligibility, previous).await
+        self.repository()
+            .random_lexical_word(criteria, eligibility, previous)
+            .await
     }
 
     pub async fn entry_summary(&self, word: Word) -> Result<DictionaryEntrySummary, DbError> {
-        self.repository().entry_summaries(vec![word]).await?.into_iter().next()
+        self.repository()
+            .entry_summaries(vec![word])
+            .await?
+            .into_iter()
+            .next()
             .ok_or_else(|| DbError::Decode("Missing lexical entry summary".to_owned()))
     }
 

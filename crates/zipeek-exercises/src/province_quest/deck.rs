@@ -219,7 +219,10 @@ mod tests {
     fn endless_session_refills_deterministically_without_immediate_repeat() {
         use crate::province_quest::{Action, GameConfig, Phase, RoundLimit, Termination};
         let dataset = fixture();
-        let config = GameConfig { rounds: RoundLimit::Endless, ..GameConfig::default() };
+        let config = GameConfig {
+            rounds: RoundLimit::Endless,
+            ..GameConfig::default()
+        };
         let mut session = config.prepare(&dataset, 42).unwrap();
         let mut replay = session.clone();
         for _ in 0..25 {
@@ -240,5 +243,4 @@ mod tests {
         assert_eq!(session.round, 25);
         assert_eq!(session.phase, Phase::Complete(Termination::Manual));
     }
-
 }

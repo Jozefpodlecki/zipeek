@@ -71,7 +71,10 @@ impl<I, M: Ord> Collection<I, M> {
         if name == self.name {
             return Ok(false);
         }
-        self.revision = self.revision.next().ok_or(CollectionError::RevisionExhausted)?;
+        self.revision = self
+            .revision
+            .next()
+            .ok_or(CollectionError::RevisionExhausted)?;
         self.name = name;
         Ok(true)
     }
@@ -83,7 +86,10 @@ impl<I, M: Ord> Collection<I, M> {
         if self.members.len() >= Self::MAX_MEMBERS {
             return Err(CollectionError::TooManyMembers);
         }
-        self.revision = self.revision.next().ok_or(CollectionError::RevisionExhausted)?;
+        self.revision = self
+            .revision
+            .next()
+            .ok_or(CollectionError::RevisionExhausted)?;
         self.members.push(member);
         Ok(true)
     }
@@ -92,7 +98,10 @@ impl<I, M: Ord> Collection<I, M> {
         let Some(index) = self.members.iter().position(|item| item == member) else {
             return Ok(false);
         };
-        self.revision = self.revision.next().ok_or(CollectionError::RevisionExhausted)?;
+        self.revision = self
+            .revision
+            .next()
+            .ok_or(CollectionError::RevisionExhausted)?;
         self.members.remove(index);
         Ok(true)
     }
@@ -117,11 +126,15 @@ mod tests {
 
     #[test]
     fn invalid_changes_do_not_mutate_collection() {
-        let mut collection = Collection::new(1, "Travel", Revision::new(u64::MAX).unwrap(), vec![2]).unwrap();
+        let mut collection =
+            Collection::new(1, "Travel", Revision::new(u64::MAX).unwrap(), vec![2]).unwrap();
         let before = collection.clone();
         assert_eq!(collection.add(3), Err(CollectionError::RevisionExhausted));
         assert_eq!(collection.rename(""), Err(CollectionError::InvalidName));
         assert_eq!(collection, before);
-        assert_eq!(Collection::new(1, "Travel", Revision::INITIAL, vec![1, 1]), Err(CollectionError::DuplicateMember));
+        assert_eq!(
+            Collection::new(1, "Travel", Revision::INITIAL, vec![1, 1]),
+            Err(CollectionError::DuplicateMember)
+        );
     }
 }

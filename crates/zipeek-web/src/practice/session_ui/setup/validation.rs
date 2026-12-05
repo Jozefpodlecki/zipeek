@@ -50,16 +50,23 @@ pub fn evaluate(
             .and_then(|sets| word_sets::practice_snapshot(sets, reference).ok().flatten())
             .is_some_and(|ids| ids.len() >= word_sets::MIN_PRACTICE_WORDS),
         VocabularySource::Dictionary(_) => dictionary_filters_valid,
-        VocabularySource::RecallReview => review_count.is_some_and(|count| count >= word_sets::MIN_PRACTICE_WORDS),
+        VocabularySource::RecallReview => {
+            review_count.is_some_and(|count| count >= word_sets::MIN_PRACTICE_WORDS)
+        }
     };
     let material = MaterialPlan::from_draft(draft);
     let missing_ai_model = !matches!(ai_readiness, AiReadiness::Ready)
-        && material.as_ref().is_ok_and(|plan| plan.requires_preparation_service(ExternalService::AiText));
-    let needs_image = material.as_ref().is_ok_and(|plan| plan.requires_preparation_service(ExternalService::ImageGeneration));
+        && material
+            .as_ref()
+            .is_ok_and(|plan| plan.requires_preparation_service(ExternalService::AiText));
+    let needs_image = material
+        .as_ref()
+        .is_ok_and(|plan| plan.requires_preparation_service(ExternalService::ImageGeneration));
     let missing_image = needs_image && *image_readiness != ServiceAvailability::Available;
     let supported = draft.supports_local_vocabulary_session();
     let review_exercises_valid = !matches!(draft.vocabulary, VocabularySource::RecallReview)
-        || (draft.supports_recall_review() && !(draft.has_exercise("matching") && matching_ai_generated));
+        || (draft.supports_recall_review()
+            && !(draft.has_exercise("matching") && matching_ai_generated));
     let can_start = !session_blocked
         && review_exercises_valid
         && !missing_ai_model
@@ -79,7 +86,13 @@ pub fn evaluate(
     } else if !review_exercises_valid {
         ("Recall review supports Multiple Choice and dictionary-based Matching. Choose those exercises or change vocabulary source.".to_owned(), None)
     } else if matches!(draft.vocabulary, VocabularySource::RecallReview) && !vocabulary_ready {
-        (format!("Recall review requires current analysis and at least {} vocabulary entries with unresolved recall mistakes.", word_sets::MIN_PRACTICE_WORDS), None)
+        (
+            format!(
+                "Recall review requires current analysis and at least {} vocabulary entries with unresolved recall mistakes.",
+                word_sets::MIN_PRACTICE_WORDS
+            ),
+            None,
+        )
     } else if missing_ai_model {
         let message = match ai_readiness {
             AiReadiness::Checking => "Discovering the available local AI model...".to_owned(),

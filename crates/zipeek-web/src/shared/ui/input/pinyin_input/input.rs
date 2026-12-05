@@ -22,7 +22,11 @@ pub struct PinyinInputProps {
 }
 
 fn caret(input: &HtmlInputElement) -> u32 {
-    input.selection_start().ok().flatten().unwrap_or_else(|| input.value().encode_utf16().count() as u32)
+    input
+        .selection_start()
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| input.value().encode_utf16().count() as u32)
 }
 
 fn apply_edit(input: &HtmlInputElement, edit: &Edit) {
@@ -40,13 +44,19 @@ pub fn pinyin_input(props: &PinyinInputProps) -> Html {
     let input_ref = use_node_ref();
     let composing = use_mut_ref(|| false);
     let range = editing::syllable_range(&props.value, state.caret);
-    let candidates: Vec<String> = if state.focused && !state.composing && !state.dismissed && !props.disabled {
-        pinyin_candidates(&props.value[range.clone()], 3).into_iter()
-            .flat_map(|base| PinyinTone::ALL.into_iter().filter_map(move |tone| format_pinyin_syllable(&base, tone)))
-            .collect()
-    } else {
-        Vec::new()
-    };
+    let candidates: Vec<String> =
+        if state.focused && !state.composing && !state.dismissed && !props.disabled {
+            pinyin_candidates(&props.value[range.clone()], 3)
+                .into_iter()
+                .flat_map(|base| {
+                    PinyinTone::ALL
+                        .into_iter()
+                        .filter_map(move |tone| format_pinyin_syllable(&base, tone))
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
     let list_id = format!("{}-suggestions", props.id);
     let active = state.active.filter(|index| *index < candidates.len());
     let active_id = active.map(|index| format!("{list_id}-{index}"));
@@ -63,7 +73,9 @@ pub fn pinyin_input(props: &PinyinInputProps) -> Html {
         let composing = composing.clone();
         let publish = publish.clone();
         Callback::from(move |event: InputEvent| {
-            if event.is_composing() || *composing.borrow() { return; }
+            if event.is_composing() || *composing.borrow() {
+                return;
+            }
             if let Some(input) = event.target_dyn_into::<HtmlInputElement>() {
                 let edit = editing::numbered(&input.value(), caret(&input));
                 apply_edit(&input, &edit);
@@ -82,20 +94,24 @@ pub fn pinyin_input(props: &PinyinInputProps) -> Html {
             let listeners = input_ref.cast::<HtmlInputElement>().map(|input| {
                 let start_state = state.clone();
                 let start_composing = composing.clone();
-                let start = gloo::events::EventListener::new(&input, "compositionstart", move |_| {
-                    *start_composing.borrow_mut() = true;
-                    start_state.dispatch(PickerAction::Composition(true));
-                });
+                let start =
+                    gloo::events::EventListener::new(&input, "compositionstart", move |_| {
+                        *start_composing.borrow_mut() = true;
+                        start_state.dispatch(PickerAction::Composition(true));
+                    });
                 let end_input = input.clone();
-                let end = gloo::events::EventListener::new(&input, "compositionend", move |event| {
-                    if event.dyn_ref::<CompositionEvent>().is_none() { return; }
-                    *composing.borrow_mut() = false;
-                    state.dispatch(PickerAction::Composition(false));
-                    let edit = editing::numbered(&end_input.value(), caret(&end_input));
-                    apply_edit(&end_input, &edit);
-                    let publish = latest_publish.borrow().clone();
-                    publish.emit(edit);
-                });
+                let end =
+                    gloo::events::EventListener::new(&input, "compositionend", move |event| {
+                        if event.dyn_ref::<CompositionEvent>().is_none() {
+                            return;
+                        }
+                        *composing.borrow_mut() = false;
+                        state.dispatch(PickerAction::Composition(false));
+                        let edit = editing::numbered(&end_input.value(), caret(&end_input));
+                        apply_edit(&end_input, &edit);
+                        let publish = latest_publish.borrow().clone();
+                        publish.emit(edit);
+                    });
                 (start, end)
             });
             move || drop(listeners)
@@ -118,14 +134,24 @@ pub fn pinyin_input(props: &PinyinInputProps) -> Html {
         let input_ref = input_ref.clone();
         let publish = publish.clone();
         Callback::from(move |index: usize| {
-            let Some(candidate) = candidates.get(index) else { return; };
-            let Some(input) = input_ref.cast::<HtmlInputElement>() else { return; };
+            let Some(candidate) = candidates.get(index) else {
+                return;
+            };
+            let Some(input) = input_ref.cast::<HtmlInputElement>() else {
+                return;
+            };
             let value = input.value();
-            let edit = editing::replace(&value, editing::syllable_range(&value, caret(&input)), candidate);
+            let edit = editing::replace(
+                &value,
+                editing::syllable_range(&value, caret(&input)),
+                candidate,
+            );
             apply_edit(&input, &edit);
             publish.emit(edit);
             state.dispatch(PickerAction::Dismiss);
-            if let Err(error) = input.focus() { web_sys::console::warn_1(&error); }
+            if let Err(error) = input.focus() {
+                web_sys::console::warn_1(&error);
+            }
         })
     };
     let on_keydown = {
@@ -135,7 +161,9 @@ pub fn pinyin_input(props: &PinyinInputProps) -> Html {
         let on_commit = props.on_commit.clone();
         let count = candidates.len();
         Callback::from(move |event: KeyboardEvent| {
-            if event.is_composing() || event.key_code() == 229 || *composing.borrow() { return; }
+            if event.is_composing() || event.key_code() == 229 || *composing.borrow() {
+                return;
+            }
             match event.key().as_str() {
                 "Escape" if count > 0 => {
                     event.prevent_default();
@@ -155,7 +183,11 @@ pub fn pinyin_input(props: &PinyinInputProps) -> Html {
                 "ArrowLeft" | "ArrowRight" if count > 0 && state.active.is_some() => {
                     event.prevent_default();
                     let index = state.active.unwrap_or_default();
-                    let next = if event.key() == "ArrowLeft" { (index + count - 1) % count } else { (index + 1) % count };
+                    let next = if event.key() == "ArrowLeft" {
+                        (index + count - 1) % count
+                    } else {
+                        (index + 1) % count
+                    };
                     state.dispatch(PickerAction::Navigate(next));
                 }
                 "Enter" | " " if state.active.is_some_and(|index| index < count) => {
@@ -163,10 +195,14 @@ pub fn pinyin_input(props: &PinyinInputProps) -> Html {
                     on_choose.emit(state.active.unwrap_or_default());
                 }
                 "Enter" => {
-                    if let (Some(on_commit), Some(input)) = (&on_commit, event.target_dyn_into::<HtmlInputElement>()) {
+                    if let (Some(on_commit), Some(input)) =
+                        (&on_commit, event.target_dyn_into::<HtmlInputElement>())
+                    {
                         event.prevent_default();
                         let value = input.value();
-                        if !value.trim().is_empty() { on_commit.emit(value); }
+                        if !value.trim().is_empty() {
+                            on_commit.emit(value);
+                        }
                     }
                 }
                 _ => {}
@@ -177,7 +213,9 @@ pub fn pinyin_input(props: &PinyinInputProps) -> Html {
         let state = state.clone();
         let input_ref = input_ref.clone();
         Callback::from(move |_: FocusEvent| {
-            if let Some(input) = input_ref.cast::<HtmlInputElement>() { state.dispatch(PickerAction::Focus(caret(&input))); }
+            if let Some(input) = input_ref.cast::<HtmlInputElement>() {
+                state.dispatch(PickerAction::Focus(caret(&input)));
+            }
         })
     };
     let on_blur = {
@@ -188,15 +226,24 @@ pub fn pinyin_input(props: &PinyinInputProps) -> Html {
         let state = state.clone();
         let input_ref = input_ref.clone();
         Callback::from(move |_: MouseEvent| {
-            if let Some(input) = input_ref.cast::<HtmlInputElement>() { state.dispatch(PickerAction::Edit(caret(&input))); }
+            if let Some(input) = input_ref.cast::<HtmlInputElement>() {
+                state.dispatch(PickerAction::Edit(caret(&input)));
+            }
         })
     };
     let on_keyup = {
         let state = state.clone();
         let input_ref = input_ref.clone();
         Callback::from(move |event: KeyboardEvent| {
-            if state.active.is_none() && matches!(event.key().as_str(), "ArrowLeft" | "ArrowRight" | "Home" | "End") {
-                if let Some(input) = input_ref.cast::<HtmlInputElement>() { state.dispatch(PickerAction::Edit(caret(&input))); }
+            if state.active.is_none()
+                && matches!(
+                    event.key().as_str(),
+                    "ArrowLeft" | "ArrowRight" | "Home" | "End"
+                )
+            {
+                if let Some(input) = input_ref.cast::<HtmlInputElement>() {
+                    state.dispatch(PickerAction::Edit(caret(&input)));
+                }
             }
         })
     };

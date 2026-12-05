@@ -16,11 +16,15 @@ struct IconPairsRecordingProps {
 
 #[function_component(IconPairsRecording)]
 fn icon_pairs_recording(props: &IconPairsRecordingProps) -> Html {
-    let details = props.snapshot.result.as_ref().map(|result| RecordedGameDetails::IconPairs {
-        words: result.words.clone(),
-        matched_pairs: result.matched_pairs,
-        pair_attempts: result.pair_attempts,
-    });
+    let details = props
+        .snapshot
+        .result
+        .as_ref()
+        .map(|result| RecordedGameDetails::IconPairs {
+            words: result.words.clone(),
+            matched_pairs: result.matched_pairs,
+            pair_attempts: result.pair_attempts,
+        });
     use_game_recording(props.snapshot.active, details)
 }
 
@@ -31,7 +35,10 @@ pub fn icon_pairs_page() -> Html {
     let on_audio = use_icon_audio();
     let on_exit = Callback::from(move |()| navigator.push(&Route::Games));
     let render_recording = Callback::from(|snapshot: RecordingSnapshot| {
-        let key = snapshot.round_key.clone().unwrap_or_else(|| "setup".to_owned());
+        let key = snapshot
+            .round_key
+            .clone()
+            .unwrap_or_else(|| "setup".to_owned());
         html! { <IconPairsRecording {key} {snapshot} /> }
     });
     let render_confirmation = Callback::from(|prompt: LeavePrompt| {

@@ -1,9 +1,9 @@
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 
+use super::WordQueryService;
 use super::filter_catalogue::FilterCatalogue;
 use crate::platform::database::queries::DbError;
-use super::WordQueryService;
 use yew::prelude::*;
 
 use crate::dictionary::browse_controller::BrowseController;
@@ -19,7 +19,10 @@ pub fn use_word_query_service() -> WordQueryService {
 }
 
 #[hook]
-pub fn use_filter_catalogue() -> (Option<Result<Rc<FilterCatalogue>, Rc<DbError>>>, Callback<MouseEvent>) {
+pub fn use_filter_catalogue() -> (
+    Option<Result<Rc<FilterCatalogue>, Rc<DbError>>>,
+    Callback<MouseEvent>,
+) {
     let service = use_word_query_service();
     let result = use_state(|| None::<Result<Rc<FilterCatalogue>, Rc<DbError>>>);
     let revision = use_state(|| 0_u64);

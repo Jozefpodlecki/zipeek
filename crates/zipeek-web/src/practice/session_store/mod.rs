@@ -25,8 +25,8 @@ pub use assessment::{
     AssessmentCapability, AssessmentEvidence, ExerciseAssessment, ExerciseOutcome, ExerciseVerdict,
 };
 pub use model::{
-    ExerciseConfiguration, ExerciseReadiness, MatchingConfiguration, PracticeSession, PracticeSessionError, PracticeStep,
-    SessionMode,
+    ExerciseConfiguration, ExerciseReadiness, MatchingConfiguration, PracticeSession,
+    PracticeSessionError, PracticeStep, SessionMode,
 };
 use model::{resumable_scores_supported, valid_translation_direction};
 
@@ -144,20 +144,32 @@ impl PracticeSession {
             return Err(PracticeSessionError::InvalidStoredSession);
         }
         for step in &mut self.steps {
-            let configuration = self.exercise_configurations.get(&step.configuration_id)
+            let configuration = self
+                .exercise_configurations
+                .get(&step.configuration_id)
                 .ok_or(PracticeSessionError::InvalidStoredSession)?;
             match configuration {
                 ExerciseConfiguration::Matching(options) => {
-                    step.quiz_format = Some(options.formats.get((step.instance_seed as usize) % options.formats.len().max(1))
-                        .ok_or(PracticeSessionError::InvalidStoredSession)?.clone());
+                    step.quiz_format = Some(
+                        options
+                            .formats
+                            .get((step.instance_seed as usize) % options.formats.len().max(1))
+                            .ok_or(PracticeSessionError::InvalidStoredSession)?
+                            .clone(),
+                    );
                     step.reverse_matching = options.reverse_matching;
                     if options.ai_generated {
                         step.readiness = ExerciseReadiness::NeedsGeneration;
                     }
                 }
                 ExerciseConfiguration::MultipleChoice(options) => {
-                    step.quiz_format = Some(options.formats.get((step.instance_seed as usize) % options.formats.len().max(1))
-                        .ok_or(PracticeSessionError::InvalidStoredSession)?.clone());
+                    step.quiz_format = Some(
+                        options
+                            .formats
+                            .get((step.instance_seed as usize) % options.formats.len().max(1))
+                            .ok_or(PracticeSessionError::InvalidStoredSession)?
+                            .clone(),
+                    );
                 }
                 _ => {}
             }
@@ -173,7 +185,11 @@ impl PracticeSession {
             return Err(PracticeSessionError::NotReady);
         }
         let exercises = self.exercise_configurations.keys().cloned().collect();
-        let count = if self.session_mode.is_endless() { 3 } else { self.steps.len() };
+        let count = if self.session_mode.is_endless() {
+            3
+        } else {
+            self.steps.len()
+        };
         let mut session = Self::new(id, &exercises, count, seed, self.vocabulary.clone())?;
         session.exercise_configurations = self.exercise_configurations.clone();
         session.session_mode = self.session_mode;

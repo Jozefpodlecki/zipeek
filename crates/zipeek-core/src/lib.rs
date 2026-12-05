@@ -4,8 +4,8 @@
 #![allow(unused_imports)]
 
 pub mod hanzi_composition;
-pub mod material;
 mod hsk;
+pub mod material;
 mod part_of_speech;
 mod pinyin;
 pub mod practice;
