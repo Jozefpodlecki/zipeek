@@ -12,7 +12,7 @@ use yew_icons::{Icon, IconData};
 
 use super::SentenceMode;
 use super::controls::TranslatorControls;
-use super::generation::{GenerationControls, TargetWord};
+use super::generation::{GenerationAction, GenerationConfiguration, GenerationControls, GenerationTab, TargetWord};
 use super::insights::TranslatorInsights;
 use super::requests::RequestState;
 use super::results::TranslationResults;
@@ -51,9 +51,10 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
     let word_queries = use_word_query_service();
     let courses = use_course_repository();
     let mode = use_state(|| props.initial_mode);
-    let target = use_state(|| props.initial_target.clone());
-    let grammar = use_state(|| props.initial_grammar);
-    let complexity = use_state(|| "natural");
+    let generation = use_reducer_eq(|| GenerationConfiguration::new(props.initial_target.clone(), props.initial_grammar));
+    let generation_tab = use_state_eq(|| {
+        if generation.ready() { GenerationTab::Generate } else { GenerationTab::Vocabulary }
+    });
     let state = use_reducer(|| {
         let mut state = TranslatorState::default();
         state.source = props.initial_source.clone();
@@ -64,35 +65,19 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
     });
     let requests = use_mut_ref(RequestState::default);
     let configured = ai_client.configuration();
-    let on_target = {
-        let target = target.clone();
+    let on_generation_change = {
+        let generation = generation.dispatcher();
         let state = state.clone();
         let requests = requests.clone();
-        Callback::from(move |value: TargetWord| {
+        Callback::from(move |action: GenerationAction| {
             requests.borrow_mut().invalidate();
-            target.set(value);
+            generation.dispatch(action);
             state.dispatch(TranslatorAction::Clear);
         })
     };
-    let on_grammar = {
-        let grammar = grammar.clone();
-        let state = state.clone();
-        let requests = requests.clone();
-        Callback::from(move |value: GrammarSelection| {
-            requests.borrow_mut().invalidate();
-            grammar.set(value);
-            state.dispatch(TranslatorAction::Clear);
-        })
-    };
-    let on_complexity = {
-        let complexity = complexity.clone();
-        let state = state.clone();
-        let requests = requests.clone();
-        Callback::from(move |value: &'static str| {
-            requests.borrow_mut().invalidate();
-            complexity.set(value);
-            state.dispatch(TranslatorAction::Clear);
-        })
+    let on_generation_tab = {
+        let generation_tab = generation_tab.clone();
+        Callback::from(move |tab| generation_tab.set(tab))
     };
 
     let on_source = {
@@ -122,15 +107,13 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
         let state = state.clone();
         let requests = requests.clone();
         let mode = *mode;
-        let target = (*target).clone();
-        let grammar = *grammar;
-        let complexity = *complexity;
+        let generation = (*generation).clone();
         let model_ready = !configured.model.trim().is_empty();
         Callback::from(move |_: ()| {
             if state.busy
                 || !model_ready
                 || (mode != SentenceMode::Generate && state.source.trim().is_empty())
-                || (mode == SentenceMode::Generate && target.hanzi.is_empty() && grammar.all())
+                || (mode == SentenceMode::Generate && !generation.ready())
             {
                 return;
             }
@@ -149,14 +132,14 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
             let word_queries = word_queries.clone();
             let courses = courses.clone();
             let ai_client = ai_client.clone();
-            let target = target.clone();
+            let generation = generation.clone();
             spawn_local(async move {
                 let input = if mode == SentenceMode::Generate {
                     state.dispatch(TranslatorAction::Progress {
                         phase: "Generating example sentence".to_owned(),
                         received_chars: 0,
                     });
-                    let chosen = if grammar.all() {
+                    let chosen = if generation.grammar.all() {
                         None
                     } else {
                         match courses.grammar_catalogue().await {
@@ -166,7 +149,7 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
                                 }
                                 let effective = rows
                                     .into_iter()
-                                    .filter(|row| grammar.contains(row.id))
+                                    .filter(|row| generation.grammar.contains(row.id))
                                     .collect::<Vec<_>>();
                                 if effective.is_empty() {
                                     state.dispatch(TranslatorAction::Fail(
@@ -186,10 +169,8 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
                     };
                     let result = ai_client
                         .generate_sentence(
-                            &target.hanzi,
-                            &target.pinyin,
-                            &target.meaning,
-                            complexity,
+                            generation.vocabulary.words(),
+                            generation.complexity,
                             chosen
                                 .as_ref()
                                 .map(|row| (row.label.as_str(), row.explanation.as_str())),
@@ -395,8 +376,9 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
                 })}
             </nav>
             if *mode == SentenceMode::Generate {
-                <GenerationControls target={(*target).clone()} grammar={*grammar} complexity={*complexity} busy={state.busy} model_ready={!configured.model.trim().is_empty()}
-                    {on_target} {on_grammar} {on_complexity} on_submit={on_translate.reform(|_: MouseEvent| ())} />
+                <GenerationControls configuration={(*generation).clone()} active={*generation_tab}
+                    busy={state.busy} model_ready={!configured.model.trim().is_empty()}
+                    on_change={on_generation_change} on_tab={on_generation_tab} on_submit={on_translate.reform(|_: MouseEvent| ())} />
             } else {
             <TranslatorControls
                 analyse_only={*mode == SentenceMode::Analyse}
@@ -411,6 +393,7 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
                 on_submit={on_translate.reform(|_: MouseEvent| ())}
             />
             }
+            if *mode != SentenceMode::Generate || *generation_tab == GenerationTab::Generate {
             if *mode == SentenceMode::Generate && !state.source.is_empty() && state.result.is_empty() && !state.busy {
                 <section class="rounded-xl border border-line bg-surface p-4 space-y-2"><p class="text-xs text-muted">{"Generated sentence (analysis unavailable)"}</p><p lang="zh-Hans" class={cap_preferences.read().exercise_typography().prompt()}>{&state.source}</p></section>
             }
@@ -426,6 +409,7 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
                 on_copy={on_copy}
             />
             {translation_analysis_content}
+            }
         </section>
     }
 }

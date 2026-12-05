@@ -1,5 +1,7 @@
-use std::mem::take;
-use std::{collections::HashMap, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, mem::take, rc::Rc};
+
+use gloo::events::{EventListener, EventListenerOptions};
+use gloo::render::{AnimationFrame, request_animation_frame};
 
 use wasm_bindgen::JsCast;
 use web_sys::{Element, WheelEvent};
@@ -12,6 +14,66 @@ use super::viewport::{DragGesture, MapPoint, MapViewport, ViewBox, wheel_delta_p
 mod region;
 
 use region::{MapRegion as MapRegionPath, RegionVisualState};
+
+struct CapturedDrag {
+    gesture: DragGesture,
+    target: Element,
+}
+
+impl Drop for CapturedDrag {
+    fn drop(&mut self) {
+        if self.target.has_pointer_capture(self.gesture.pointer_id)
+            && let Err(error) = self.target.release_pointer_capture(self.gesture.pointer_id)
+        {
+            log::warn!("Could not release map pointer: {error:?}");
+        }
+    }
+}
+
+struct Camera {
+    viewport: MapViewport,
+    drag: Option<CapturedDrag>,
+    suppress_click: bool,
+    frame: Option<AnimationFrame>,
+}
+
+impl Camera {
+    fn new(base: ViewBox) -> Self {
+        Self {
+            viewport: MapViewport::new(base),
+            drag: None,
+            suppress_click: false,
+            frame: None,
+        }
+    }
+
+    fn paint(camera: &Rc<RefCell<Self>>, svg: &NodeRef, limits: &UseStateHandle<(bool, bool)>) {
+        if camera.borrow().frame.is_some() {
+            return;
+        }
+        let weak = Rc::downgrade(camera);
+        let svg = svg.clone();
+        let limits = limits.clone();
+        let frame = request_animation_frame(move |_| {
+            let Some(camera) = weak.upgrade() else {
+                return;
+            };
+            let viewport = {
+                let mut state = camera.borrow_mut();
+                state.frame.take();
+                state.viewport
+            };
+            if let Some(element) = svg.cast::<Element>()
+                && let Err(error) = element.set_attribute("viewBox", &viewport.view_box())
+            {
+                log::warn!("Could not paint map camera: {error:?}");
+            }
+            limits.set((viewport.zoom >= 5.0, viewport.zoom <= 1.0));
+        });
+        camera.borrow_mut().frame = Some(frame);
+    }
+}
+
 
 #[derive(Properties)]
 pub struct RegionMapProps {
@@ -74,150 +136,154 @@ pub fn region_map(props: &RegionMapProps) -> Html {
         width: 1000.0,
         height: 600.0,
     });
-    let viewport = use_state(move || MapViewport::new(base));
-    let dragging = use_mut_ref(|| None::<DragGesture>);
-    let suppress_click = use_mut_ref(|| false);
+    let svg = use_node_ref();
+    let camera = use_mut_ref(move || Camera::new(base));
+    let limits = use_state_eq(|| (false, true));
     {
-        let viewport = viewport.clone();
-        let dragging = dragging.clone();
-        let suppress_click = suppress_click.clone();
-        let identity = (
-            Rc::as_ptr(&props.map) as usize,
-            props.parent_id.clone(),
-            base_view_box.clone(),
-        );
+        let camera = camera.clone();
+        let svg = svg.clone();
+        let limits = limits.clone();
+        let identity = (Rc::as_ptr(&props.map) as usize, props.parent_id.clone(), base_view_box.clone());
         use_effect_with(identity, move |_| {
-            viewport.set(MapViewport::new(base));
-            *dragging.borrow_mut() = None;
-            *suppress_click.borrow_mut() = false;
+            *camera.borrow_mut() = Camera::new(base);
+            Camera::paint(&camera, &svg, &limits);
+            move || {
+                let (frame, drag) = {
+                    let mut state = camera.borrow_mut();
+                    (state.frame.take(), state.drag.take())
+                };
+                drop(frame);
+                drop(drag);
+            }
         });
     }
-    let view_box = viewport.view_box();
-    let on_zoom_in = {
-        let viewport = viewport.clone();
+    let zoom = |multiplier: f64| {
+        let camera = camera.clone();
+        let svg = svg.clone();
+        let limits = limits.clone();
         Callback::from(move |_: MouseEvent| {
-            let mut next = *viewport;
-            next.zoom_at(1.25, MapPoint { x: 0.0, y: 0.0 });
-            viewport.set(next);
+            camera.borrow_mut().viewport.zoom_at(multiplier, MapPoint { x: 0.0, y: 0.0 });
+            Camera::paint(&camera, &svg, &limits);
         })
     };
-    let on_zoom_out = {
-        let viewport = viewport.clone();
-        Callback::from(move |_: MouseEvent| {
-            let mut next = *viewport;
-            next.zoom_at(1.0 / 1.25, MapPoint { x: 0.0, y: 0.0 });
-            viewport.set(next);
-        })
-    };
+    let on_zoom_in = zoom(1.25);
+    let on_zoom_out = zoom(1.0 / 1.25);
     let on_reset = {
-        let viewport = viewport.clone();
-        Callback::from(move |_: MouseEvent| viewport.set(MapViewport::new(base)))
+        let camera = camera.clone();
+        let svg = svg.clone();
+        let limits = limits.clone();
+        Callback::from(move |_: MouseEvent| {
+            let drag = {
+                let mut state = camera.borrow_mut();
+                state.viewport = MapViewport::new(base);
+                state.suppress_click = true;
+                state.drag.take()
+            };
+            drop(drag);
+            Camera::paint(&camera, &svg, &limits);
+        })
     };
     let on_pointer_down = {
-        let dragging = dragging.clone();
-        let suppress_click = suppress_click.clone();
+        let camera = camera.clone();
         Callback::from(move |event: PointerEvent| {
-            if event.button() != 0 || dragging.borrow().is_some() {
+            if event.button() != 0 || camera.borrow().drag.is_some() { return; }
+            let Some(target) = event.target().and_then(|target| target.dyn_into::<Element>().ok()) else { return; };
+            if let Err(error) = target.set_pointer_capture(event.pointer_id()) {
+                log::warn!("Could not capture map pointer: {error:?}");
                 return;
             }
-            let point = MapPoint {
-                x: f64::from(event.client_x()),
-                y: f64::from(event.client_y()),
-            };
-            let gesture = DragGesture::new(event.pointer_id(), point);
-            *dragging.borrow_mut() = Some(gesture);
-            *suppress_click.borrow_mut() = false;
+            let point = MapPoint { x: f64::from(event.client_x()), y: f64::from(event.client_y()) };
+            let mut state = camera.borrow_mut();
+            state.drag = Some(CapturedDrag { gesture: DragGesture::new(event.pointer_id(), point), target });
+            state.suppress_click = false;
         })
     };
     let on_pointer_move = {
-        let dragging = dragging.clone();
-        let suppress_click = suppress_click.clone();
-        let viewport = viewport.clone();
+        let camera = camera.clone();
+        let svg = svg.clone();
+        let limits = limits.clone();
         Callback::from(move |event: PointerEvent| {
-            let mut active = dragging.borrow_mut();
-            let Some(gesture) = active.as_mut() else {
-                return;
-            };
-            if gesture.pointer_id != event.pointer_id() {
-                return;
-            }
-            let was_dragging = gesture.moved;
-            let point = MapPoint {
-                x: f64::from(event.client_x()),
-                y: f64::from(event.client_y()),
-            };
-            let delta = gesture.advance(point);
-            if !gesture.moved {
-                return;
-            }
-            *suppress_click.borrow_mut() = true;
-            let Some(target) = event.current_target() else {
-                return;
-            };
-            let element: Element = target.unchecked_into();
-            if !was_dragging {
-                let _ = element.set_pointer_capture(event.pointer_id());
-            }
-            let rect = element.get_bounding_client_rect();
-            let mut next = *viewport;
-            next.pan_by(delta, rect.width(), rect.height());
-            viewport.set(next);
-        })
-    };
-    let on_pointer_end = {
-        let dragging = dragging.clone();
-        Callback::from(move |event: PointerEvent| {
-            if dragging
-                .borrow()
-                .as_ref()
-                .is_none_or(|active| active.pointer_id != event.pointer_id())
+            let Some(element) = svg.cast::<Element>() else { return; };
             {
-                return;
+                let mut state = camera.borrow_mut();
+                let Some(active) = state.drag.as_mut() else { return; };
+                if active.gesture.pointer_id != event.pointer_id() { return; }
+                let point = MapPoint { x: f64::from(event.client_x()), y: f64::from(event.client_y()) };
+                let delta = active.gesture.advance(point);
+                if !active.gesture.moved { return; }
+                state.suppress_click = true;
+                let rect = element.get_bounding_client_rect();
+                state.viewport.pan_by(delta, rect.width(), rect.height());
             }
-            if let Some(target) = event.current_target() {
-                let element: Element = target.unchecked_into();
-                let _ = element.release_pointer_capture(event.pointer_id());
-            }
-            *dragging.borrow_mut() = None;
+            Camera::paint(&camera, &svg, &limits);
         })
     };
-    let on_wheel = {
-        let viewport = viewport.clone();
-        Callback::from(move |event: WheelEvent| {
-            let Some(target) = event.current_target() else {
-                return;
+    let end_pointer = |cancelled: bool| {
+        let camera = camera.clone();
+        Callback::from(move |event: PointerEvent| {
+            let drag = {
+                let mut state = camera.borrow_mut();
+                if state.drag.as_ref().is_none_or(|active| active.gesture.pointer_id != event.pointer_id()) { return; }
+                let moved = state.drag.as_mut().is_some_and(|active| {
+                    active.gesture.advance(MapPoint { x: f64::from(event.client_x()), y: f64::from(event.client_y()) });
+                    active.gesture.moved
+                });
+                if cancelled || moved { state.suppress_click = true; }
+                state.drag.take()
             };
-            let element: Element = target.unchecked_into();
-            let rect = element.get_bounding_client_rect();
-            if rect.width() <= 0.0 || rect.height() <= 0.0 {
-                return;
-            }
-            event.prevent_default();
-            let Some(delta) =
-                wheel_delta_pixels(event.delta_y(), event.delta_mode(), rect.height())
-            else {
-                return;
-            };
-            let mut next = *viewport;
-            let point = MapPoint {
-                x: f64::from(event.client_x()) - rect.left(),
-                y: f64::from(event.client_y()) - rect.top(),
-            };
-            let Some(cursor) = next.cursor_in_viewbox(point, rect.width(), rect.height()) else {
-                return;
-            };
-            next.zoom_at((-delta * 0.0012).exp(), cursor);
-            viewport.set(next);
+            drop(drag);
         })
     };
+    let on_pointer_end = end_pointer(false);
+    let on_pointer_cancel = end_pointer(true);
+    {
+        let camera = camera.clone();
+        let svg = svg.clone();
+        let limits = limits.clone();
+        use_effect_with((), move |_| {
+            let listener = svg.cast::<Element>().map(|element| {
+                EventListener::new_with_options(
+                    &element,
+                    "wheel",
+                    EventListenerOptions::enable_prevent_default(),
+                    move |event| {
+                        let Some(event) = event.dyn_ref::<WheelEvent>() else {
+                            return;
+                        };
+                        let Some(element) = svg.cast::<Element>() else {
+                            return;
+                        };
+                        let rect = element.get_bounding_client_rect();
+                        if rect.width() <= 0.0 || rect.height() <= 0.0 {
+                            return;
+                        }
+                        event.prevent_default();
+                        let Some(delta) = wheel_delta_pixels(event.delta_y(), event.delta_mode(), rect.height()) else {
+                            return;
+                        };
+                        {
+                            let mut state = camera.borrow_mut();
+                            let point = MapPoint {
+                                x: f64::from(event.client_x()) - rect.left(),
+                                y: f64::from(event.client_y()) - rect.top(),
+                            };
+                            let Some(cursor) = state.viewport.cursor_in_viewbox(point, rect.width(), rect.height()) else {
+                                return;
+                            };
+                            state.viewport.zoom_at((-delta * 0.0012).exp(), cursor);
+                        }
+                        Camera::paint(&camera, &svg, &limits);
+                    },
+                )
+            });
+            move || drop(listener)
+        });
+    }
     let on_click_select = {
-        let on_select = props.on_select.clone();
-        let suppress_click = suppress_click.clone();
-        Callback::from(move |id: String| {
-            let was_suppressed = take(&mut *suppress_click.borrow_mut());
-            if !was_suppressed {
-                on_select.emit(id);
-            }
+        let camera = camera.clone();
+        use_callback(props.on_select.clone(), move |id: String, on_select| {
+            let suppressed = take(&mut camera.borrow_mut().suppress_click);
+            if !suppressed { on_select.emit(id); }
         })
     };
     let indices_by_id: HashMap<&str, usize> = props
@@ -254,15 +320,15 @@ pub fn region_map(props: &RegionMapProps) -> Html {
         })
         .collect::<Html>();
     html! {
-        <section class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface p-2" data-province-map="">
-            <div class="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+        <section class="absolute inset-0 overflow-hidden bg-surface" data-province-map="">
+            <div class="pointer-events-none absolute bottom-4 left-4 z-10">
                 <span class="sr-only">{"Use the mouse wheel to zoom and drag to pan the map."}</span>
-                <div class="flex gap-1" aria-label="Map navigation controls" data-province-map-controls="">
-                    <button type="button" aria-label="Zoom in" title="Zoom in" disabled={viewport.zoom >= 5.0}
+                <div class="pointer-events-auto flex flex-col gap-1" aria-label="Map navigation controls" data-province-map-controls="">
+                    <button type="button" aria-label="Zoom in" title="Zoom in" disabled={limits.0}
                         onclick={on_zoom_in} class="grid size-9 place-items-center rounded-lg border border-line bg-raised text-ink disabled:opacity-40">
                         <Icon data={IconData::LUCIDE_PLUS} width="17px" height="17px" />
                     </button>
-                    <button type="button" aria-label="Zoom out" title="Zoom out" disabled={viewport.zoom <= 1.0}
+                    <button type="button" aria-label="Zoom out" title="Zoom out" disabled={limits.1}
                         onclick={on_zoom_out} class="grid size-9 place-items-center rounded-lg border border-line bg-raised text-ink disabled:opacity-40">
                         <Icon data={IconData::LUCIDE_MINUS} width="17px" height="17px" />
                     </button>
@@ -272,13 +338,12 @@ pub fn region_map(props: &RegionMapProps) -> Html {
                     </button>
                 </div>
             </div>
-            <svg viewBox={view_box} role="group"
+            <svg ref={svg} viewBox={MapViewport::new(base).view_box()} role="group"
                 aria-label={if props.parent_picker { "Select a province to explore its divisions" } else if props.disabled { "Administrative region map" } else { "Select an administrative region on the map" }}
-                class="block min-h-[16rem] w-full flex-1 touch-none select-none cursor-grab active:cursor-grabbing sm:min-h-[20rem] lg:min-h-0"
+                class="block h-full w-full touch-none select-none cursor-grab active:cursor-grabbing"
                 preserveAspectRatio="xMidYMid meet"
-                onwheel={on_wheel}
                 onpointerdown={on_pointer_down} onpointermove={on_pointer_move}
-                onpointerup={on_pointer_end.clone()} onpointercancel={on_pointer_end}>
+                onpointerup={on_pointer_end} onpointercancel={on_pointer_cancel.clone()} onlostpointercapture={on_pointer_cancel}>
                 {paths}
             </svg>
 

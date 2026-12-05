@@ -302,6 +302,7 @@ Static HTML `class="font-semibold tracking-wide"` is valid. Existing typed runti
 - Reducers must be pure. Network requests, browser storage and DOM operations stay
   in effects, callbacks or services; render state transitions are dispatched
   atomically, with stale asynchronous results rejected using request epochs.
+- Refactoring a substantial stateful component must address physical module organisation as well as logical component composition. Extracting multiple components into the same oversized source file does not constitute complete structural refactoring. Place feature-specific state, interaction ownership and substantial presentation components in focused modules within the owning feature directory. Keep the module root limited to declarations and deliberate exports.
 - Place substantial reducer implementations in a feature-local `state.rs` module.
   Do not replace independently managed hooks with a large mutable "controller"
   that merely hides the same coupling.

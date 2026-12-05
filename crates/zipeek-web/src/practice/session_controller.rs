@@ -3,6 +3,8 @@ use super::recall_review::{RecallReviewError, RecallReviewSource, use_recall_rev
 
 use crate::speech::{SpeechError, SpeechService, use_speech_service};
 use thiserror::Error;
+use zipeek_core::practice::ExerciseVariant;
+use crate::shared::randomness::random_seed;
 use zipeek_exercises::definition::needs_generated_content;
 use zipeek_exercises::practice_draft::{
     MatchingColumnOrder, PracticeDraft, SessionLength, TranslationDirection, VocabularySource,
@@ -16,7 +18,7 @@ use yew::prelude::*;
 use super::filter_source::encode;
 use super::options::PracticeExerciseOptions;
 use super::session_store::{
-    ExerciseConfiguration, ExerciseReadiness, PracticeSession, PracticeSessionError,
+    ExerciseConfiguration, PracticeSession, PracticeSessionError,
     PracticeSessionStore, SessionMode,
 };
 
@@ -81,8 +83,8 @@ pub enum SessionLaunchError {
     Preparation(#[source] PracticeSessionError),
     #[error("Cannot prepare exercise formats: {0:?}")]
     QuizFormats(#[source] PracticeSessionError),
-    #[error("Cannot prepare upcoming exercises: {0:?}")]
-    UpcomingExercises(#[source] PracticeSessionError),
+    #[error("{0}")]
+    Randomness(String),
     #[error("Invalid prepared session: {0:?}")]
     InvalidSession(#[source] PracticeSessionError),
     #[error("Cannot save local session: {0:?}")]
@@ -112,6 +114,35 @@ impl SessionController {
         self.store
             .create(&session)
             .map_err(SessionLaunchError::Persistence)?;
+        Ok(session.id)
+    }
+
+    pub async fn replay(&self, saved: &PracticeSession) -> Result<String, SessionLaunchError> {
+        saved.validate().map_err(SessionLaunchError::InvalidSession)?;
+        if !saved.is_completed() {
+            return Err(SessionLaunchError::UnsupportedSession);
+        }
+        let matching = match saved.exercise_configurations.get("matching") {
+            Some(ExerciseConfiguration::Matching(options)) => Some(options),
+            _ => None,
+        };
+        if self.ai.configuration().model.trim().is_empty() {
+            if saved.exercise_configurations.keys().any(|id| needs_generated_content(id)) {
+                return Err(SessionLaunchError::MissingAiModel);
+            }
+            if matching.is_some_and(|options| options.ai_generated) {
+                return Err(SessionLaunchError::MissingMatchingAiModel);
+            }
+        }
+        if matching.is_some_and(|options| options.formats.iter().any(|format| {
+            matches!(ExerciseVariant::from_seed_token(format), Some(ExerciseVariant::MatchingAudioHanzi | ExerciseVariant::MatchingAudioMeaning))
+        })) {
+            self.speech.require_waveform().await.map_err(SessionLaunchError::SpeechPreflight)?;
+        }
+        let seed = random_seed().map_err(SessionLaunchError::Randomness)?;
+        let session = saved.replay(uuid::Uuid::now_v7().to_string(), seed)
+            .map_err(SessionLaunchError::Preparation)?;
+        self.store.create(&session).map_err(SessionLaunchError::Persistence)?;
         Ok(session.id)
     }
 
@@ -328,21 +359,7 @@ impl SessionController {
             options.show_pinyin = exercise_options.matching_show_pinyin;
             options.play_hanzi_audio = exercise_options.matching_play_hanzi_audio;
         }
-        if exercise_options.matching_ai_generated {
-            for step in &mut session.steps {
-                if step.exercise_id == "matching" {
-                    step.readiness = ExerciseReadiness::NeedsGeneration;
-                }
-            }
-            session.queue_generation(2);
-        }
-        session
-            .replenish_endless_steps()
-            .map_err(SessionLaunchError::UpcomingExercises)?;
-        session.queue_generation(3);
-        session
-            .validate()
-            .map_err(SessionLaunchError::InvalidSession)?;
+        session.initialize_schedule().map_err(SessionLaunchError::InvalidSession)?;
         Ok(())
     }
 }

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::rc::Rc;
 
 use yew::prelude::*;
 use yew_router::prelude::Link;
@@ -10,9 +10,10 @@ use crate::practice::session_store::{ExerciseOutcome, ExerciseReadiness};
 use crate::practice::session_ui::preparation::{PreparationFailure, PreparedExercise};
 use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 
-use super::{exercise, summary};
 use super::exercise_surface::{ExerciseSurface, ExerciseSurfaceState};
-use super::frame::ExerciseFrame;
+use super::frame::{ExerciseFrame, ExercisePosition};
+use super::{exercise, summary};
+use super::replay::ReplayControl;
 
 #[derive(Clone, PartialEq)]
 pub struct ExerciseActions {
@@ -23,6 +24,7 @@ pub struct ExerciseActions {
 
 #[derive(Clone, PartialEq)]
 pub struct CompletionFeedback {
+    pub replay: ReplayControl,
     pub result: Option<Result<CompletionDisposition, String>>,
     pub retry: Callback<MouseEvent>,
 }
@@ -31,10 +33,9 @@ pub struct CompletionFeedback {
 pub fn session_restoring() -> Html {
     html! {
         <section role="status" aria-live="polite" data-component="practice-session-restoring"
-            class="mx-auto flex w-full max-w-3xl flex-col items-center gap-4 rounded-2xl border border-line bg-surface/95 p-8 text-center">
+            class="mx-auto flex w-full max-w-3xl min-h-[min(40dvh,22rem)] flex-col items-center justify-center gap-4 rounded-2xl border border-line bg-surface/95 p-8 text-center">
             <span class="loading-spinner" aria-hidden="true" />
-            <h2 class="font-semibold">{"Loading practice"}</h2>
-            <p class="text-sm text-muted">{"Preparing your session..."}</p>
+            <span class="sr-only">{"Preparing practice"}</span>
         </section>
     }
 }
@@ -53,7 +54,11 @@ pub fn preparation_failure_view(props: &PreparationFailureViewProps) -> Html {
         message: error.message().to_owned(),
         code: "practice-preparation",
         details: Some(error.to_string()),
-        recovery: if error.can_retry() { ErrorRecovery::Retry } else { ErrorRecovery::None },
+        recovery: if error.can_retry() {
+            ErrorRecovery::Retry
+        } else {
+            ErrorRecovery::None
+        },
     };
     html! {
         <section data-component="practice-preparation-failure" class="mb-4 rounded-2xl border border-line bg-surface">
@@ -67,54 +72,36 @@ pub fn preparation_failure_view(props: &PreparationFailureViewProps) -> Html {
 
 #[derive(Properties, PartialEq)]
 pub struct SessionContentProps {
-    pub saved: PracticeSession,
+    pub saved: Rc<PracticeSession>,
     pub prepared: PreparedExercise,
     pub actions: ExerciseActions,
     pub completion: CompletionFeedback,
-    pub on_finish_endless: Callback<MouseEvent>,
 }
 
 #[function_component(SessionContent)]
 pub fn session_content(props: &SessionContentProps) -> Html {
     let saved = &props.saved;
     if saved.is_completed() {
-        return summary::render(saved, &props.completion.result, &props.completion.retry);
+        return summary::render(saved, &props.completion);
     }
     let Some(step) = saved.current_step() else {
         return html! { <p role="alert">{"This session has no active exercise."}</p> };
     };
-    let query = saved.exercise_query();
-    let exercise = exercise::render_exercise(
-        saved,
-        &props.prepared,
-        step,
-        &query,
-        &props.actions,
-    );
+    let exercise = exercise::render_exercise(saved, &props.prepared, step, &props.actions);
     let state = match step.readiness {
-        ExerciseReadiness::NeedsGeneration | ExerciseReadiness::Queued | ExerciseReadiness::Generating => ExerciseSurfaceState::Preparing,
+        ExerciseReadiness::NeedsGeneration
+        | ExerciseReadiness::Queued
+        | ExerciseReadiness::Generating => ExerciseSurfaceState::Preparing,
         ExerciseReadiness::Failed(_) => ExerciseSurfaceState::Failed,
         ExerciseReadiness::Ready | ExerciseReadiness::Unavailable(_) => ExerciseSurfaceState::Ready,
     };
-    let on_finish_endless = (saved.session_mode.is_endless() && saved.current > 0).then(|| props.on_finish_endless.clone());
     html! {
         <ExerciseFrame
-            position={saved.current + 1}
-            total={saved.steps.len()}
-            endless={saved.session_mode.is_endless()}
-            {on_finish_endless}
+            position={ExercisePosition::from_session(saved)}
         >
             <ExerciseSurface {state}>
                 {exercise}
             </ExerciseSurface>
         </ExerciseFrame>
-    }
-}
-
-impl PracticeSession {
-    fn exercise_query(&self) -> HashMap<String, String> {
-        let mut query = self.vocabulary.clone().into_iter().collect::<HashMap<_, _>>();
-        query.insert("rounds".to_owned(), "1".to_owned());
-        query
     }
 }

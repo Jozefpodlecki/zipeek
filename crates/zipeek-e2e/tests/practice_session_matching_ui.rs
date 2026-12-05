@@ -51,7 +51,7 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
         .query_single("[data-practice-theme-background] img")
         .await?;
     driver
-        .query_single("[data-creature-progress] [role='progressbar']")
+        .query_single("[data-creature-progress] [role='progressbar'], [data-creature-progress] [role='status']")
         .await?;
     driver
         .query_single("[data-creature-progress] .practice-creature-underlay")
@@ -80,9 +80,9 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
         orientation,
         "Practice must keep creature progress above the exercise"
     );
-    driver.query_single("[data-practice-leave] svg").await?;
+    driver.query_single("[data-practice-exit] svg").await?;
     driver
-        .query_single("[data-practice-leave] .sr-only")
+        .query_single("[data-practice-exit][aria-label]")
         .await?;
     zipeek_e2e::e2e_ensure!(
         driver
@@ -248,7 +248,8 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
             .await?,
         expected_mistakes.to_string()
     );
-    zipeek_e2e::e2e_ensure!(!summary.text().await?.contains("Practice complete"));
+    zipeek_e2e::e2e_ensure_eq!(summary.attr("aria-label").await?.as_deref(), Some("Practice complete"));
+    zipeek_e2e::e2e_ensure!(!summary.text().await?.contains("Practice complete!"));
     zipeek_e2e::e2e_ensure!(!summary.text().await?.contains("Session progress"));
     for (width, height) in [(1280, 720), (1366, 768), (390, 844)] {
         ctx.viewport().viewport(width, height, width < 640).await?;
@@ -268,6 +269,11 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
         ctx.checkpoint(&format!("session-results-{width}x{height}"))
             .await?;
     }
+    let completed_url = driver.current_url().await?;
+    driver.query_single("[data-practice-replay]:not([disabled])").await?.click().await?;
+    driver.query_single("[data-matching-board]").await?;
+    zipeek_e2e::e2e_ensure!(driver.current_url().await? != completed_url, "Replay must create a fresh session route");
+    zipeek_e2e::e2e_ensure_eq!(driver.find_all_css("[aria-label='Prompts'] button").await?.len(), 2);
     Ok(())
 }
 

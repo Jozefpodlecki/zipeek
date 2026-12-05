@@ -173,7 +173,7 @@ pub async fn interact_games(ctx: &ScenarioContext, seed: u64) -> HarnessResult<(
         .await?;
     capture_journey_step(ctx, "games-province-setup", seed, "standard").await?;
     let levels = driver
-        .find_all_css("[data-game-setup='Province Quest'] button[aria-pressed]")
+        .find_all_css("[data-province-difficulty] button, [data-province-support] button")
         .await?;
     if levels.len() != 6 {
         return Err(format!(
@@ -185,7 +185,7 @@ pub async fn interact_games(ctx: &ScenarioContext, seed: u64) -> HarnessResult<(
     levels[0].click().await?;
     levels[4].click().await?;
     driver
-        .query_single("[data-game-setup='Province Quest'] button:not([aria-pressed])")
+        .query_single("[data-province-start]")
         .await?
         .click()
         .await?;
@@ -198,7 +198,7 @@ pub async fn interact_games(ctx: &ScenarioContext, seed: u64) -> HarnessResult<(
                 .await?;
         } else {
             let highlighted = driver
-                .find_all_css("[data-province-map] path[fill='#eab308']")
+                .find_all_css("[data-province-map] path[fill='var(--province-map-hint)']")
                 .await?;
             if highlighted.len() != 1 {
                 return Err(format!(
@@ -235,7 +235,7 @@ pub async fn interact_games(ctx: &ScenarioContext, seed: u64) -> HarnessResult<(
             }
         }
         let review = driver.query_single("[data-province-review]").await?;
-        if round % 2 == 1 && !review.text().await?.contains("Not quite") {
+        if round % 2 == 1 && review.attr("data-correct").await?.as_deref() != Some("false") {
             return Err(format!(
                 "Province Quest did not grade wrong answer in round {}",
                 round + 1
@@ -252,11 +252,11 @@ pub async fn interact_games(ctx: &ScenarioContext, seed: u64) -> HarnessResult<(
         }
     }
     let completed = driver
-        .query_single("[data-province-quest] h1")
+        .query_single("[data-province-results] h1")
         .await?
         .text()
         .await?;
-    if completed != "Province Quest complete" {
+    if completed != "China Map Challenge complete" {
         return Err(format!("Province Quest did not complete: {completed}").into());
     }
     capture_journey_step(ctx, "games-province-scored-complete", seed, "standard").await?;

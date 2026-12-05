@@ -25,6 +25,9 @@
     --color-brand-action: var(--brand-action);
     --color-brand-hover: var(--brand-hover);
     --color-card-tint: var(--card-tint);
+    --color-practice-correct: var(--practice-correct);
+    --color-practice-incorrect: var(--practice-incorrect);
+    --color-practice-partial: var(--practice-partial);
     --font-roboto: "Roboto Variable", "Roboto", sans-serif;
     --font-oswald: "Oswald Variable", "Oswald", sans-serif;
 }
@@ -198,6 +201,9 @@
 :root {
     --matching-mismatch: #a97592;
     --matching-reward: var(--accent);
+    --practice-correct: var(--matching-reward);
+    --practice-incorrect: var(--matching-mismatch);
+    --practice-partial: color-mix(in srgb, var(--accent) 30%, var(--text-tertiary));
 }
 
 :root.dark {

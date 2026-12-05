@@ -39,6 +39,13 @@ For optional recorded Mandarin pronunciation, run `cargo make audio-install` onc
 
 For desktop development, after the initial setup and installation, run `cargo make desktop-dev`. See the [deployment and services documentation](docs/build-deployment/ci.md) for platform-specific details.
 
+When updating a checkpoint with new frontend font dependencies, refresh the npm lockfile from the repository root before the next `cargo make setup`:
+
+```powershell
+npm --prefix crates/zipeek-web install --package-lock-only --ignore-scripts
+cargo make setup
+```
+
 ## Development commands
 
 | Command | Purpose |

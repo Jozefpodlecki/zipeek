@@ -10,8 +10,9 @@ mod service;
 
 pub use hooks::use_speech_service;
 
+pub use components::audio_waveform::{AudioWaveform, WaveformActivity};
 pub use components::listen_button::ListenButton;
 pub use components::speaking_recorder::SpeakingRecorder;
 pub use record::RecordPage;
-pub use service::{MicrophoneStatus, SpeechError};
+pub use service::{MicrophoneStatus, PlaybackTicket, PreparedPronunciation, SpeechError};
 pub use service::{E2E_SETTINGS_KEY, SpeechMode, SpeechService, speech_mode};

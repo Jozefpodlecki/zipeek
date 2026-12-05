@@ -177,7 +177,14 @@ CREATE TABLE grammar_patterns (
     label VARCHAR NOT NULL CHECK (length(label) > 0),
     pinyin VARCHAR,
     explanation VARCHAR NOT NULL CHECK (length(explanation) > 0),
-    provenance VARCHAR NOT NULL
+    provenance VARCHAR NOT NULL,
+    short_label VARCHAR,
+    pattern VARCHAR,
+    "function" VARCHAR,
+    CHECK ((short_label IS NULL AND pattern IS NULL AND "function" IS NULL) OR
+           (short_label IS NOT NULL AND pattern IS NOT NULL AND "function" IS NOT NULL AND
+            length(trim(short_label)) > 0 AND length(trim(pattern)) > 0 AND
+            "function" IN ('ability', 'addition', 'assistance', 'causation', 'cause', 'change', 'comparison', 'completion', 'condition', 'continuing_state', 'contrast', 'degree', 'direction', 'disposal', 'duration', 'emphasis', 'existence', 'experience', 'frequency', 'identity', 'intention', 'interrogative', 'location', 'modification', 'negation', 'nominalization', 'obligation', 'ongoing_action', 'passive', 'permission', 'possession', 'purpose', 'quantity', 'repetition', 'request', 'result', 'sentence_structure', 'sequence', 'simultaneity')))
 );
 
 CREATE TABLE grammar_pattern_categories (

@@ -1,5 +1,8 @@
 # User experience
 
+
+Icon-first presentation is the default: omit labels that repeat familiar icons, state indicators or visual progress. Use accessible names and tooltips, semantic theme tokens, and visible focus. Preserve meaningful exercise names, learning content and explicit errors or destructive confirmations.
+
 Zipeek uses a consistent violet visual system, accessible controls, and a Chinese landscape aesthetic. Current product choices are described in the topic specifications below. Historical implementations and screenshots are not current requirements.
 
 ## Global visual system
@@ -51,3 +54,7 @@ Home prioritizes recoverable Practice sessions, course checkpoints and actual re
 ## Drawer ordering
 
 The default navigation order begins Home, Profile, Stats, Practice, Courses and Browse. Profile → Drawer Menu presents the persisted order with keyboard-accessible move-up and move-down actions, visibility checkboxes and a reset-order action. Reset preserves visibility preferences. Profile and Settings remain required; Debug is development-only and follows the user-configurable destinations. Compact drawer spacing fits ordinary desktop viewports; genuine short-height overflow remains scrollable. The mobile drawer remains off-canvas.
+
+### Grammar autocomplete and selection
+
+Render semantic grammatical-function icons, compact pattern labels, pinyin and descriptive titles in result rows. The active result exposes the authored structural formula and an existing linked course example (Hanzi and translation). Selected badges show the icon, short label and remove icon; retain the descriptive title as a tooltip and accessible name. Use icon-only pagination and actions with accessible names, and a compact numeric result range. Pending editorial entries retain their original title and neutral grammar icon; do not invent metadata. Grammatical structure token styling and highlighted example substrings remain follow-up work.

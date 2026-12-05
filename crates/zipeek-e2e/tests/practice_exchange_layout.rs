@@ -41,6 +41,15 @@ fn assert_exchange(trace: &Value, delayed: bool, reduced: bool) -> HarnessResult
             "Transient document overflow: {frame}"
         );
         zipeek_e2e::e2e_ensure_eq!(frame["scrollY"], baseline["scrollY"]);
+        match frame["state"].as_str() {
+            Some("preparing" | "exchanging") => {
+                zipeek_e2e::e2e_ensure_eq!(frame["inert"], json!(true));
+            }
+            Some("ready" | "waiting-for-generation") => {
+                zipeek_e2e::e2e_ensure_eq!(frame["inert"], json!(false));
+            }
+            _ => {}
+        }
         for surface in ["workspace", "exercise"] {
             for dimension in ["x", "y", "width"] {
                 let before = baseline[surface][dimension]

@@ -1,4 +1,3 @@
-use thirtyfour::prelude::Key;
 use zipeek_e2e::{
     Harness, HarnessResult, ScenarioContext, SuiteKind,
     page_objects::{WebDriverActions, translator},
@@ -54,27 +53,28 @@ async fn direction_switch_updates_input_contract(ctx: ScenarioContext) -> Harnes
     Ok(())
 }
 
-async fn generation_suggestions_dismiss_without_clearing_query(ctx: ScenarioContext) -> HarnessResult<()> {
+async fn generation_tabs_preserve_selection(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/sentences?mode=generate").await?;
     let input = driver.query_single("#sentence-vocabulary").await?;
     input.send_keys("上街").await?;
-    let popup = "[data-sentence-vocabulary-popup]";
-    driver.query_first(format!("{popup}[data-open='true'] [role='option']")).await?;
-    let options = driver.find_all_css(format!("{popup} [role='option']")).await?;
-    zipeek_e2e::e2e_ensure!(!options.is_empty() && options.len() <= 5);
-    input.send_keys(Key::Escape).await?;
-    driver.query_single(format!("{popup}[data-open='false']")).await?;
+    let results = "[data-sentence-vocabulary-results] [data-sentence-word-id]";
+    driver.query_first(results).await?.click().await?;
+    driver.query_single("[data-sentence-selected-word]").await?;
+    driver.query_single("[data-generation-tab='grammar']").await?.click().await?;
+    let card = driver.query_first("[data-sentence-grammar-results] [data-grammar-pattern-id]").await?;
+    let grammar_id = card.attr("data-grammar-pattern-id").await?.expect("Grammar card identity");
+    card.click().await?;
+    driver.query_single(format!("[data-grammar-selected-id='{grammar_id}']")).await?;
+    driver.query_single("[data-generation-tab='generate']").await?.click().await?;
+    driver.query_single("[data-generate-sentence]").await?;
+    driver.query_single("[data-generation-step='generate']").await?;
+    driver.query_single("[data-generation-tab='vocabulary']").await?.click().await?;
     zipeek_e2e::e2e_ensure_eq!(input.prop("value").await?.as_deref(), Some("上街"));
-    input.send_keys(Key::Down).await?;
-    driver.query_single(format!("{popup}[data-open='true']")).await?;
-    driver.query_single("[data-component='translate-sentence-page'] h1").await?.click().await?;
-    driver.query_single(format!("{popup}[data-open='false']")).await?;
-    input.send_keys(Key::Down).await?;
-    driver.query_first(format!("{popup}[data-open='true'] [role='option']")).await?.click().await?;
-    driver.query_single("button[aria-label='Remove target vocabulary']").await?;
-    driver.query_single(format!("{popup}[data-open='false']")).await?;
-    ctx.checkpoint("generation-vocabulary-dismissal").await?;
+    driver.query_single("[data-sentence-selected-word]").await?;
+    driver.query_single("[data-generation-tab='grammar']").await?.click().await?;
+    driver.query_single(format!("[data-grammar-selected-id='{grammar_id}']")).await?;
+    ctx.checkpoint("generation-tabs-selection").await?;
     Ok(())
 }
 
@@ -102,7 +102,7 @@ async fn translator_interactions() -> HarnessResult<()> {
             direction_switch_updates_input_contract,
         )
         .await?;
-    harness.run("generation-vocabulary-dismissal", generation_suggestions_dismiss_without_clearing_query).await?;
+    harness.run("generation-tabs-selection", generation_tabs_preserve_selection).await?;
     harness.run("sentence-limit-disclosure", sentence_limit_discloses_remaining_near_capacity).await?;
     harness.finish().await
 }

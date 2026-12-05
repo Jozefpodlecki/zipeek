@@ -61,7 +61,7 @@ pub const ROUTES: &[RouteCase] = &[
     },
     RouteCase {
         path: "/games/province-quest",
-        marker: "[data-game-setup='Province Quest']",
+        marker: "[data-game-setup='China Map Challenge']",
     },
     RouteCase {
         path: "/games/time-weaver",

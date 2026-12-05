@@ -2,7 +2,7 @@ use super::state::{QuizInteractionAction, QuizInteractionState};
 use crate::dictionary::PartOfSpeechBadges;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::practice::session_ui::feedback::ExerciseReview;
-use crate::practice::session_ui::feedback::FeedbackVerdict;
+use crate::practice::session_ui::feedback::{AnswerState, FeedbackVerdict};
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use zipeek_core::practice::ExerciseVariant;
@@ -45,13 +45,7 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
                     let is_correct_answer = id == question.answer().id;
                     let interaction_for_click = interaction.clone();
                     let on_pick = Callback::from(move |_: MouseEvent| interaction_for_click.dispatch(QuizInteractionAction::Select(id)));
-                    let appearance = match verdict {
-                        Some(_) if is_correct_answer => "border-emerald-500 bg-emerald-500/20 text-ink ring-1 ring-emerald-500/60",
-                        Some(false) if is_selected => "border-rose-500 bg-rose-500/20 text-ink ring-1 ring-rose-500/60",
-                        Some(_) => "border-line bg-raised/60 text-muted",
-                        None if is_selected => "border-brand-action bg-accent-soft text-ink ring-2 ring-brand-action/50",
-                        None => "border-line bg-raised text-ink hover:border-brand-action hover:bg-accent-soft",
-                    };
+                    let appearance = AnswerState::for_choice(verdict, is_selected, is_correct_answer).class();
                     html! {
                         <button type="button" key={id}
                             class={classes!("min-h-20", "rounded-xl", "border-2", "px-5", "py-4", "text-lg", "font-semibold", "transition-[border-color,background-color,box-shadow,transform]", "duration-200", "active:scale-[0.985]", "motion-reduce:transition-none", "focus-visible:outline-2", "focus-visible:outline-accent", appearance)}

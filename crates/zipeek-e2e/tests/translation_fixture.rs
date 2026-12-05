@@ -414,8 +414,13 @@ async fn endless_translation_can_finish_and_clears_temporary_state(
     page.continue_after_feedback().await?;
     context
         .driver
-        .query_single("[data-practice-request-finish]:not([disabled])")
+        .query_single("[data-endless-illumination=\"20\"]")
         .await?;
+    let persistent_illumination = context.driver.execute_async(
+        include_str!("../fixtures/browser_probes/practice/endless_creature_persistent_illumination.js"),
+        vec![],
+    ).await?.convert::<bool>()?;
+    e2e_ensure!(persistent_illumination, "Endless illumination must remain visible after the pulse");
     let state = context.driver.execute(
         zipeek_e2e::js_scripts::translation::TRANSLATION_FIXTURE_ENDLESS_TRANSLATION_CAN_FINISH_AND_CLEARS_TEMPORARY_STATE_01,
         vec![],
@@ -429,7 +434,7 @@ async fn endless_translation_can_finish_and_clears_temporary_state(
     );
     context
         .driver
-        .find_css("[data-practice-request-finish]")
+        .find_css("[data-practice-exit]")
         .await?
         .click()
         .await?;

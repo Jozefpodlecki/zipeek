@@ -39,11 +39,4 @@ impl SummaryTotals {
         self.correct + self.partial + self.incorrect
     }
 
-    pub fn verdict_width(&self, count: usize) -> f64 {
-        if self.assessed() == 0 {
-            0.0
-        } else {
-            100.0 * count as f64 / self.assessed() as f64
-        }
-    }
 }

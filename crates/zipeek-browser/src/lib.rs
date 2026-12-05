@@ -11,7 +11,7 @@ pub mod pedagogy_worker;
 
 pub mod speech_wav;
 
-pub mod recorded_audio;
+pub mod audio;
 
 pub mod local_speech;
 

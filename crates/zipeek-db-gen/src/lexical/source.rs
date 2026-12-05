@@ -34,22 +34,12 @@ impl CompiledDictionary {
         &self,
         inputs: &VerifiedInputs,
     ) -> Result<(), LexicalImportError> {
-        for (name, expected) in [
-            (
-                "vocabulary-categories",
-                &self.dictionary.category_catalogue_sha256,
-            ),
-            (
-                "grammar-patterns",
-                &self.dictionary.grammar_catalogue_sha256,
-            ),
-        ] {
-            let source = inputs
-                .source(name)
-                .ok_or(LexicalImportError::Catalogue(name))?;
-            if sha256_hex(source.file().bytes()) != *expected {
-                return Err(LexicalImportError::Catalogue(name));
-            }
+        let name = "vocabulary-categories";
+        let source = inputs
+            .source(name)
+            .ok_or(LexicalImportError::Catalogue(name))?;
+        if sha256_hex(source.file().bytes()) != self.dictionary.category_catalogue_sha256 {
+            return Err(LexicalImportError::Catalogue(name));
         }
         if self.dictionary.taxonomy_version != crate::reference_data::TAXONOMY_VERSION {
             return Err(LexicalImportError::Catalogue("taxonomy version"));

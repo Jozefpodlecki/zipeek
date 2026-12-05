@@ -40,9 +40,9 @@ impl Drop for Playback {
 }
 
 #[derive(Clone, Default)]
-pub struct RecordedAudioPlayer(Rc<RefCell<Option<Rc<Playback>>>>);
+pub struct AudioPlayer(Rc<RefCell<Option<Rc<Playback>>>>);
 
-impl RecordedAudioPlayer {
+impl AudioPlayer {
     pub fn cancel(&self) {
         if let Some(playback) = self.0.borrow_mut().take() {
             playback.stop();
@@ -100,7 +100,7 @@ async fn wait_for_playback(
             Ok(())
         } else {
             Err(JsValue::from_str(
-                "Recorded audio playback failed or was cancelled",
+                "Audio playback failed or was cancelled",
             ))
         }
     }

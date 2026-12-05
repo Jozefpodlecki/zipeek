@@ -1,41 +1,17 @@
-use crate::practice::session_store::ExerciseConfiguration;
+use std::rc::Rc;
 
-use super::{ExerciseDefinition, ExerciseRenderContext};
-use crate::practice::session_ui::listening_session::ResumableListeningChoice;
 use yew::prelude::*;
 
-pub struct ListeningChoiceDefinition;
+use crate::practice::session_ui::listening_session::{PreparedListening, ResumableListeningChoice};
 
-impl ExerciseDefinition for ListeningChoiceDefinition {
-    fn ids(&self) -> &'static [&'static str] {
-        &["listening-choice"]
-    }
+use super::ExerciseRenderContext;
 
-    fn render(&self, context: &ExerciseRenderContext<'_>) -> Html {
-        let saved = context.saved;
-        let step = context.step;
-        let query = context.query.clone();
-        let on_finish = context.completed_callback();
-        let on_assessed = context.assessment_callback();
-        let Some(options) = saved
-            .exercise_configurations
-            .get(&step.configuration_id)
-            .and_then(|config| match config {
-                ExerciseConfiguration::ListeningChoice(options) => Some(*options),
-                _ => None,
-            })
-        else {
-            return html! { <p role="alert">{"Listening Choice configuration is missing or invalid."}</p> };
-        };
-        html! {
-            <ResumableListeningChoice
-                key={step.id.clone()}
-                options={options}
-                vocabulary={query.clone()}
-                seed={step.instance_seed}
-                on_completed={on_finish.clone()}
-                on_assessed={Some(on_assessed)}
-            />
-        }
+pub fn render(context: &ExerciseRenderContext<'_>, prepared: Rc<PreparedListening>) -> Html {
+    html! {
+        <ResumableListeningChoice
+            key={context.step.id.clone()}
+            {prepared}
+            on_assessed={context.assessment_callback()}
+        />
     }
 }

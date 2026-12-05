@@ -187,6 +187,33 @@ body {
   .practice-creature-reveal { --creature-front: var(--creature-target, -6%); }
 }
 
+.practice-creature-endless {
+  opacity: var(--creature-intensity, 0);
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 65%, transparent));
+  transition: opacity 350ms ease-out;
+}
+
+.practice-creature-endless-pulse {
+  opacity: 0;
+  filter: brightness(1.35) drop-shadow(0 0 18px color-mix(in srgb, var(--accent) 85%, transparent));
+  animation: practice-creature-endless-pulse 1800ms ease-out both;
+}
+
+.practice-creature-endless-pulse[data-endless-milestone="true"] {
+  animation-duration: 2600ms;
+  filter: brightness(1.6) drop-shadow(0 0 25px var(--accent));
+}
+
+@keyframes practice-creature-endless-pulse {
+  0%, 100% { opacity: 0; }
+  25%, 45% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .practice-creature-endless { transition: none; }
+  .practice-creature-endless-pulse { animation: none; }
+}
+
 
 @keyframes practice-translation-tile-enter {
   from { opacity: .45; transform: translateY(7px) scale(.97); }

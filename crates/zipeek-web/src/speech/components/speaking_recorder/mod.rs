@@ -16,7 +16,8 @@ use self::{
     bindings::RecorderBindings,
     state::{RecorderAction, RecorderState, RecordingPhase},
 };
-use super::audio_waveform::AudioWaveform;
+use super::audio_waveform::{AudioWaveform, WaveformActivity};
+use zipeek_browser::audio::WaveformPeaks;
 
 #[derive(Properties, PartialEq)]
 struct RecorderControlsProps {
@@ -261,8 +262,8 @@ pub fn speaking_recorder() -> Html {
         >
             <div class="space-y-4">
                 <AudioWaveform
-                    levels={recorder.levels.clone()}
-                    recording={recording}
+                    peaks={WaveformPeaks::from_levels(&recorder.levels)}
+                    activity={if recording { WaveformActivity::Active } else { WaveformActivity::Quiet }}
                 />
                 <p role="status" aria-live="polite" class="text-sm text-muted">
                     {recorder.phase.status()}

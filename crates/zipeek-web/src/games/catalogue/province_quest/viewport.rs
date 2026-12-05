@@ -54,10 +54,10 @@ impl MapViewport {
     pub fn view_box(self) -> String {
         let width = self.base.width / self.zoom;
         let height = self.base.height / self.zoom;
-        let max_x = (self.base.width - width) / 2.0;
-        let max_y = (self.base.height - height) / 2.0;
-        let x = self.base.x + max_x + self.pan.x.clamp(-max_x, max_x);
-        let y = self.base.y + max_y + self.pan.y.clamp(-max_y, max_y);
+        let center_x = (self.base.width - width) / 2.0;
+        let center_y = (self.base.height - height) / 2.0;
+        let x = self.base.x + center_x + self.pan.x;
+        let y = self.base.y + center_y + self.pan.y;
         format!("{x} {y} {width} {height}")
     }
 
@@ -118,8 +118,8 @@ impl MapViewport {
     }
 
     fn constrain(&mut self) {
-        let max_x = self.base.width * (1.0 - 1.0 / self.zoom) / 2.0;
-        let max_y = self.base.height * (1.0 - 1.0 / self.zoom) / 2.0;
+        let max_x = self.base.width * (0.5 - 0.2 / self.zoom);
+        let max_y = self.base.height * (0.5 - 0.2 / self.zoom);
         self.pan.x = self.pan.x.clamp(-max_x, max_x);
         self.pan.y = self.pan.y.clamp(-max_y, max_y);
     }

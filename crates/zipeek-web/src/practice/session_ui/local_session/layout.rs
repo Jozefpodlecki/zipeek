@@ -2,15 +2,18 @@ use std::collections::HashMap;
 
 use yew::prelude::*;
 
-use super::ambient::PracticeAmbientVocabulary;
-use super::progress::SessionProgress;
 use crate::practice::session_ui::creature_progress::CreatureProgress;
+
+use super::ambient::PracticeAmbientVocabulary;
+use super::lifecycle::TransitionState;
+use super::progress::SessionProgress;
 
 #[derive(Properties, PartialEq)]
 pub struct SessionLayoutProps {
     pub progress: Option<SessionProgress>,
     pub vocabulary: Option<HashMap<String, String>>,
-    pub state: AttrValue,
+    pub state: TransitionState,
+    pub showing_summary: bool,
     pub children: Children,
 }
 
@@ -23,8 +26,8 @@ pub fn session_layout(props: &SessionLayoutProps) -> Html {
             }
             <main
                 data-component="local-practice-session-page"
-                data-state={props.state.clone()}
-                class="relative mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-3 py-4 sm:px-5 sm:py-6"
+                data-state={props.state.as_str()}
+                class={classes!("relative", "mx-auto", "flex", "min-h-dvh", "w-full", "max-w-4xl", "flex-col", "px-3", "py-4", "sm:px-5", "sm:py-6", props.showing_summary.then_some("justify-center"))}
             >
                 <div class="mb-1 flex min-h-24 w-full shrink-0 items-center justify-center" data-practice-session-toolbar="">
                     if let Some(progress) = &props.progress {

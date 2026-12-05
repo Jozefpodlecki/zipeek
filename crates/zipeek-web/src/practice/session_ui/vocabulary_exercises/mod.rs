@@ -47,7 +47,7 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
         PreparedVocabulary::CharacterBuilder { word, pool, seed, options } => html! {
             <CharacterBuilder
                 word={word.clone()}
-                words={pool.as_ref().clone()}
+                words={pool.clone()}
                 seed={*seed}
                 options={*options}
                 on_completed={on_round_completed}
@@ -64,8 +64,8 @@ pub fn vocabulary_exercise_page(props: &VocabularyExercisePageProps) -> Html {
         },
     };
     html! {
-        <main data-component="vocabulary-exercise" data-state="active" class="mx-auto w-full max-w-4xl">
+        <section data-component="vocabulary-exercise" data-state="active" class="mx-auto w-full max-w-4xl">
             {exercise}
-        </main>
+        </section>
     }
 }

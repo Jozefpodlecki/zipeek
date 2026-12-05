@@ -1,35 +1,28 @@
-use std::collections::HashMap;
-use crate::practice::session_ui::preparation::PreparedExercise;
-use super::content::ExerciseActions;
-
-use super::{
-    generation_error::GenerationErrorView, loading_character_hunt::LoadingCharacterHunt, registry,
-};
 use yew::prelude::*;
 
-use crate::practice::session_store::ExerciseConfiguration;
-use crate::practice::session_store::ExerciseReadiness;
-use crate::practice::session_store::PracticeSession;
-use crate::practice::session_store::PracticeStep;
+use crate::practice::session_store::{ExerciseConfiguration, ExerciseReadiness, PracticeSession, PracticeStep};
+use crate::practice::session_ui::preparation::PreparedExercise;
+
+use super::content::ExerciseActions;
+use super::generation_error::GenerationErrorView;
+use super::loading_character_hunt::LoadingCharacterHunt;
+use super::registry::{ExerciseRenderContext, render_registered};
 
 pub fn render_exercise(
     saved: &PracticeSession,
     prepared: &PreparedExercise,
     step: &PracticeStep,
-    query: &HashMap<String, String>,
     actions: &ExerciseActions,
 ) -> Html {
-    let query = query.clone();
+    let context = ExerciseRenderContext {
+        saved,
+        step,
+        on_outcome: &actions.on_outcome,
+        on_retry: &actions.on_retry,
+        on_hanzi_ready_change: &actions.on_ready_change,
+    };
     match &step.readiness {
-        ExerciseReadiness::Ready => registry::render_registered(&registry::ExerciseRenderContext {
-            saved,
-            prepared,
-            step,
-            query: &query,
-            on_outcome: &actions.on_outcome,
-            on_retry: &actions.on_retry,
-            on_hanzi_ready_change: &actions.on_ready_change,
-        }),
+        ExerciseReadiness::Ready => render_registered(&context, prepared),
         ExerciseReadiness::Unavailable(reason) => html! {
             <p role="status" data-component="practice-exercise-unavailable" data-state="unavailable">
                 {format!("{reason}. You may skip this step without recording a score.")}
@@ -45,13 +38,14 @@ pub fn render_exercise(
         },
         ExerciseReadiness::NeedsGeneration
         | ExerciseReadiness::Queued
-        | ExerciseReadiness::Generating => render_generation_status(step, &query),
+        | ExerciseReadiness::Generating => render_generation_status(&context),
     }
 }
 
-fn render_generation_status(step: &PracticeStep, vocabulary: &HashMap<String, String>) -> Html {
-    if step.exercise_id == "image-vocabulary" {
-        html! { <LoadingCharacterHunt key={step.id.clone()} vocabulary={vocabulary.clone()} /> }
+fn render_generation_status(context: &ExerciseRenderContext<'_>) -> Html {
+    let step = context.step;
+    if matches!(context.saved.exercise_configurations.get(&step.configuration_id), Some(ExerciseConfiguration::ImageVocabulary(_))) {
+        html! { <LoadingCharacterHunt key={step.id.clone()} vocabulary={context.vocabulary_query()} /> }
     } else {
         html! {
             <div

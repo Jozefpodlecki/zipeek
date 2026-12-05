@@ -8,7 +8,7 @@ This document states approved target behavior. It does not assert that the curre
 
 A completed scored exercise reports one of three outcomes: **Correct**, **Partially correct**, or **Incorrect**. Keep the meaning of these outcomes explicit for each exercise type. Do not manufacture a percentage, a binary success, or a universal pair-based count for mixed exercises. Not all exercise types can produce partial credit; those types report only meaningful outcomes.
 
-Display individually labelled horizontal bars, distinct icons and textual counts for the three verdicts in the session summary. Derive the fills from the active palette. An empty outcome category has a count of zero. Do not use a Chart.js doughnut or require an additional charting dependency. The summary does not report a single universal percentage. Provide exercise-specific supplementary details only when meaningful, such as matching attempts, writing mistakes and assisted strokes.
+Display one thick segmented horizontal distribution bar with distinct icons and textual counts for the three verdicts in the session summary. Derive the fills from the active palette. An empty outcome category has a count of zero. Do not use a Chart.js doughnut or require an additional charting dependency. The summary does not report a single universal percentage. Provide exercise-specific supplementary details only when meaningful, such as matching attempts, writing mistakes and assisted strokes.
 
 Pair counts and streaks remain available within matching games where they have a clear meaning. Translation uses the three verdicts, and handwriting may record accepted, rejected and assisted strokes. A hint or assistance does not automatically confer independent success or mastery.
 
@@ -28,7 +28,7 @@ If an exercise is retried, previously recorded attempt evidence must not be eras
 
 ## Accessibility and summary content
 
-Use real DOM text for verdict counts and progress. The individual verdict bars are supplementary. Follow the contextual copy policy: clear instructional feedback during exercises and restrained encouragement on achievement screens. Explain why an answer was correct, partially correct or incorrect when the evaluator has defensible reasons. Respect reduced motion, avoid layout jumps, and keep actions operable by keyboard.
+Use real DOM text for verdict counts and progress. The segmented verdict bar is supplementary. Follow the contextual copy policy: clear instructional feedback during exercises and restrained encouragement on achievement screens. Explain why an answer was correct, partially correct or incorrect when the evaluator has defensible reasons. Respect reduced motion, avoid layout jumps, and keep actions operable by keyboard.
 
 See [vocabulary selection](../../dictionary-data/vocabulary/vocabulary-selection.md), [learning evidence](learning-evidence.md), and [acceptance criteria](../../testing-quality/acceptance/approved-behavior-acceptance.md).
 

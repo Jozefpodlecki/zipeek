@@ -328,6 +328,11 @@ async fn interrupted_practice_is_resumable(ctx: ScenarioContext) -> HarnessResul
             .is_empty(),
         "Blocked Practice setup must not offer Start"
     );
+    let cards = driver.find_all_css("[data-practice-overview-exercise]").await?;
+    zipeek_e2e::e2e_ensure!(!cards.is_empty(), "Recovery must render saved exercise cards");
+    driver.query_single("[data-practice-overview-exercise][aria-current='step']").await?;
+    driver.query_single("[data-component='practice-session-progress']").await?;
+    driver.query_single("[data-action='discard-practice-session'][aria-label]").await?;
     driver
         .query_first("[data-practice-session-blocked] a[href*='/practice/session/']")
         .await?

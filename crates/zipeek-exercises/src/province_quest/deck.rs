@@ -16,6 +16,7 @@ pub enum DeckError {
     NoRegions,
     MissingPrefectureMap,
     NotEnoughDistinctRegions,
+    InsufficientQuestions,
 }
 
 fn next_random(rng: &mut u64) -> u64 {
@@ -213,4 +214,31 @@ mod tests {
             Err(DeckError::NotEnoughDistinctRegions)
         );
     }
+
+    #[test]
+    fn endless_session_refills_deterministically_without_immediate_repeat() {
+        use crate::province_quest::{Action, GameConfig, Phase, RoundLimit, Termination};
+        let dataset = fixture();
+        let config = GameConfig { rounds: RoundLimit::Endless, ..GameConfig::default() };
+        let mut session = config.prepare(&dataset, 42).unwrap();
+        let mut replay = session.clone();
+        for _ in 0..25 {
+            for game in [&mut session, &mut replay] {
+                let question = game.current().unwrap().clone();
+                let answer = match question.answer_mode {
+                    AnswerMode::SelectMap => Action::SelectMap(question.region_id.clone()),
+                    AnswerMode::SelectHanzi => Action::SelectHanzi(question.region_id.clone()),
+                };
+                game.apply(answer);
+                game.advance(&dataset).unwrap();
+                assert_eq!(game.phase, Phase::Answering);
+                assert_ne!(question.region_id, game.current().unwrap().region_id);
+            }
+            assert_eq!(session, replay);
+        }
+        session.apply(Action::Finish);
+        assert_eq!(session.round, 25);
+        assert_eq!(session.phase, Phase::Complete(Termination::Manual));
+    }
+
 }

@@ -80,7 +80,7 @@ fn hunt_tile(props: &HuntTileProps) -> Html {
         "focus-visible:outline-offset-2",
         "focus-visible:outline-accent",
         if props.incorrect {
-            "border-red-400 bg-red-500/15 text-ink"
+            "border-practice-incorrect bg-practice-incorrect/15 text-ink"
         } else {
             "border-line bg-surface text-ink hover:border-accent hover:bg-surface/80"
         }

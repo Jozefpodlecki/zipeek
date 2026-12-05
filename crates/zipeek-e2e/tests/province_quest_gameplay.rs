@@ -15,17 +15,31 @@ async fn complete_game(ctx: ScenarioContext, difficulty: usize) -> HarnessResult
     driver.query_single(SETUP).await?;
 
     let difficulty_buttons = driver
-        .find_all_css("[data-game-setup='China Map Challenge'] button[aria-pressed]")
+        .find_all_css("[data-province-difficulty] button, [data-province-support] button")
         .await?;
     zipeek_e2e::e2e_ensure_eq!(difficulty_buttons.len(), 6);
     difficulty_buttons[difficulty].click().await?;
 
     difficulty_buttons[4].click().await?;
     driver
-        .query_single("[data-game-setup='China Map Challenge'] button:not([aria-pressed])")
+        .query_single("[data-province-start]")
         .await?
         .click()
         .await?;
+
+    driver.query_single(MAP).await?;
+    let workspace_fills_viewport = driver.execute(
+        "const map = document.querySelector('[data-province-map]'); const r = map.getBoundingClientRect(); return Math.abs(r.width-innerWidth)<2 && Math.abs(r.height-innerHeight)<2 && !!document.querySelector('[data-province-question-panel]');",
+        vec![],
+    ).await?.convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(workspace_fills_viewport, "Map must fill the immersive viewport");
+    let burst_is_coalesced = driver.execute_async(
+        "const done=arguments[arguments.length-1]; const svg=document.querySelector('[data-province-map] svg'); const path=svg.querySelector('[data-region]'); const box=svg.getBoundingClientRect(); const initial=svg.viewBox.baseVal.width; for(let i=0;i<3;i++) svg.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:box.left+box.width/2,clientY:box.top+box.height/2,bubbles:true,cancelable:true})); requestAnimationFrame(()=>requestAnimationFrame(()=>done(Math.abs(svg.viewBox.baseVal.width-initial/Math.exp(.36))<.1 && path===svg.querySelector('[data-region]'))));",
+        vec![],
+    ).await?.convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(burst_is_coalesced, "Wheel burst must accumulate without replacing region nodes");
+    driver.query_single("[data-province-map] button[aria-label='Reset map view']").await?.click().await?;
+    driver.execute_async("const done=arguments[arguments.length-1]; requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)));", vec![]).await?;
 
     for round in 0..10 {
         if round % 2 == 0 {
@@ -95,7 +109,7 @@ async fn complete_game(ctx: ScenarioContext, difficulty: usize) -> HarnessResult
         let review = driver.query_single(REVIEW).await?;
         if round % 2 == 1 {
             zipeek_e2e::e2e_ensure!(
-                review.text().await?.contains("Not quite"),
+                review.attr("data-correct").await?.as_deref() == Some("false"),
                 "A deliberately wrong answer must be scored as incorrect"
             );
         }
@@ -113,13 +127,13 @@ async fn complete_game(ctx: ScenarioContext, difficulty: usize) -> HarnessResult
             .await?;
     }
     let completed = driver
-        .query_single("[data-province-quest] h1")
+        .query_single("[data-province-results] h1")
         .await?
         .text()
         .await?;
     zipeek_e2e::e2e_ensure_eq!(completed.as_str(), "China Map Challenge complete");
     driver
-        .query_single("[data-province-quest] button")
+        .query_single("[data-province-results] button")
         .await?
         .click()
         .await?;
@@ -140,4 +154,33 @@ async fn province_quest_all_difficulties_complete_both_modes() -> HarnessResult<
         .run("province_quest_hard", |ctx| complete_game(ctx, 2))
         .await?;
     harness.finish().await
+}
+
+async fn endless_manual_finish(ctx: ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.open_route("/games/province-quest").await?;
+    driver.query_single(SETUP).await?;
+    driver.query_single("[data-province-rounds] button[aria-label='Endless locations']").await?.click().await?;
+    driver.query_single("[data-province-start]").await?.click().await?;
+    for round in 0..11 {
+        if round % 2 == 0 {
+            driver.query_first(REGIONS).await?.click().await?;
+        } else {
+            driver.query_first(CHOICES).await?.click().await?;
+        }
+        driver.query_single(REVIEW).await?;
+        driver.query_single("[data-province-review] button").await?.click().await?;
+    }
+    driver.query_single("[data-province-round='12']").await?;
+    driver.query_single("[data-province-finish]").await?.click().await?;
+    driver.query_single("[data-province-result-metrics][data-answered='11']").await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn province_quest_endless_can_finish_after_refill() -> HarnessResult<()> {
+    let mut harness = Harness::start(SuiteKind::Root).await?;
+    let result = harness.run("province_quest_endless_can_finish_after_refill", endless_manual_finish).await;
+    let cleanup = harness.finish().await;
+    result.and(cleanup)
 }

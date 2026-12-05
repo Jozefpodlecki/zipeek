@@ -61,6 +61,7 @@ function sample(time) {
             step: frame?.getAttribute('aria-label'),
             state: region?.dataset.state,
             busy: region?.getAttribute('aria-busy'),
+            inert: region?.firstElementChild?.inert ?? null,
             opacity: region ? getComputedStyle(region).opacity : null,
             transform: region ? getComputedStyle(region).transform : null,
             stages: [...document.querySelectorAll('[data-stage-motion]')].map(element => ({

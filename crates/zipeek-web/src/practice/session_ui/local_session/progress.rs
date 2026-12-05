@@ -48,8 +48,12 @@ pub fn session_progress(
         .then_some(step.id.as_str())
     });
     Some(SessionProgress {
-        completed: preview_progress(saved.current, active_hanzi_id, preview),
+        completed: if saved.session_mode.is_endless() {
+            saved.current
+        } else {
+            preview_progress(saved.current, active_hanzi_id, preview)
+        },
         total: saved.steps.len(),
-        endless: saved.session_mode.is_endless(),
+        endless: saved.session_mode.is_endless() && !saved.is_completed(),
     })
 }

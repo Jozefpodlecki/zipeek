@@ -1,0 +1,42 @@
+use crate::courses::{GrammarPatternRow, grammar_function_icon};
+use yew::prelude::*;
+use yew_icons::{Icon, IconData};
+use zipeek_pedagogy::grammar::catalogue::pattern_by_id;
+
+#[derive(Properties, PartialEq)]
+pub struct GrammarCardProps {
+    pub entry: GrammarPatternRow,
+    pub selected: bool,
+    pub busy: bool,
+    pub on_select: Callback<u16>,
+}
+
+#[function_component(GrammarCard)]
+pub fn grammar_card(props: &GrammarCardProps) -> Html {
+    let entry = &props.entry;
+    let id = entry.id;
+    let onclick = props.on_select.reform(move |_: MouseEvent| id);
+    let short_label = entry.short_label.as_deref().unwrap_or(&entry.label);
+    let class = classes!("flex", "min-w-0", "flex-col", "gap-2", "rounded-lg", "border", "border-line", "p-3", "text-left", "hover:bg-raised", "focus-visible:outline-accent", props.selected.then(|| classes!("bg-accent-soft", "ring-1", "ring-accent")));
+    html! {
+        <button type="button" data-grammar-pattern-id={id.to_string()} aria-pressed={props.selected.to_string()}
+            disabled={props.busy} title={entry.explanation.clone()} {onclick} {class}>
+            <span class="flex w-full items-center gap-2">
+                <Icon data={grammar_function_icon(entry.function)} width="22px" class="shrink-0 text-accent" />
+                <span class="min-w-0 flex-1 font-semibold">{short_label}</span>
+                <Icon data={if props.selected { IconData::LUCIDE_CHECK } else { IconData::LUCIDE_PLUS }} width="18px" class="shrink-0 text-accent" />
+            </span>
+            if !entry.pinyin.is_empty() { <span class="text-xs text-muted">{&entry.pinyin}</span> }
+            if entry.label != short_label { <span class="text-sm text-muted">{&entry.label}</span> }
+            if let Some(pattern) = entry.pattern.as_deref().filter(|pattern| *pattern != short_label) {
+                <span data-grammar-structure="" class="rounded-md bg-canvas px-2 py-1 text-xs text-accent">{pattern}</span>
+            }
+            if let Some((hanzi, translation)) = pattern_by_id(id).and_then(|pattern| pattern.example) {
+                <span data-grammar-example="" class="mt-auto block border-l-2 border-accent pl-2">
+                    <span lang="zh-Hans" class="block text-sm">{hanzi}</span>
+                    <span class="block text-xs text-muted">{translation}</span>
+                </span>
+            }
+        </button>
+    }
+}

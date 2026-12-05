@@ -1,26 +1,39 @@
 use std::cell::{Cell, RefCell};
 
-use futures::channel::oneshot;
+use futures::{channel::oneshot, future::AbortHandle};
 
 use super::SpeechError;
 use crate::shared::notifications::SpeechNotification;
 use crate::shared::notifications::SpeechNotifications;
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PlaybackTicket(u64);
+
+impl PlaybackTicket {
+    fn next(self) -> Self {
+        Self(self.0.wrapping_add(1))
+    }
+}
+
 #[derive(Default)]
 pub struct SpeechState {
     pub(super) retry_after_ms: Cell<f64>,
     pub(super) recorded_retry_after_ms: Cell<f64>,
-    request_id: Cell<u64>,
+    request_id: Cell<PlaybackTicket>,
+    preparation: RefCell<Option<AbortHandle>>,
     completion: RefCell<Option<oneshot::Sender<Result<(), SpeechError>>>>,
     unavailable_notified: Cell<bool>,
 }
 
 impl SpeechState {
-    pub fn next_request(&self) -> u64 {
+    pub fn next_request(&self) -> PlaybackTicket {
+        if let Some(preparation) = self.preparation.borrow_mut().take() {
+            preparation.abort();
+        }
         if let Some(sender) = self.completion.borrow_mut().take() {
             let _ = sender.send(Err(SpeechError::Cancelled));
         }
-        let next = self.request_id.get().wrapping_add(1);
+        let next = self.request_id.get().next();
         self.request_id.set(next);
         next
     }
@@ -28,19 +41,32 @@ impl SpeechState {
     pub fn begin_playback(
         &self,
         completion: Option<oneshot::Sender<Result<(), SpeechError>>>,
-    ) -> u64 {
+    ) -> PlaybackTicket {
         let request = self.next_request();
         *self.completion.borrow_mut() = completion;
         request
     }
 
-    pub fn complete_playback(&self, request: u64, result: Result<(), SpeechError>) {
-        if self.is_current(request) && let Some(sender) = self.completion.borrow_mut().take() {
-            let _ = sender.send(result);
+    pub fn register_preparation(&self, request: PlaybackTicket, abort: AbortHandle) {
+        if self.is_current(request) {
+            if let Some(previous) = self.preparation.borrow_mut().replace(abort) {
+                previous.abort();
+            }
+        } else {
+            abort.abort();
         }
     }
 
-    pub fn is_current(&self, request_id: u64) -> bool {
+    pub fn complete_playback(&self, request: PlaybackTicket, result: Result<(), SpeechError>) {
+        if self.is_current(request) {
+            self.preparation.borrow_mut().take();
+            if let Some(sender) = self.completion.borrow_mut().take() {
+                let _ = sender.send(result);
+            }
+        }
+    }
+
+    pub fn is_current(&self, request_id: PlaybackTicket) -> bool {
         self.request_id.get() == request_id
     }
 

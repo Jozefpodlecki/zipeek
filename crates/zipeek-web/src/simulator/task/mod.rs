@@ -93,8 +93,7 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
     let courses = use_course_repository();
     let state = use_reducer_eq(SimulatorTaskState::default);
     let controller = SimulatorTaskController(state.clone(), use_performance_clock());
-    let cancellation = use_mut_ref(CancellationToken::default);
-    let active = use_mut_ref(|| false);
+    let active = use_mut_ref(|| None::<CancellationToken>);
     let simulator_visible = use_state(|| false);
     let report_open = use_state_eq(|| false);
     let dismissed = use_state_eq(|| false);
@@ -102,7 +101,6 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
     let start = {
         let controller = controller.clone();
         let dismissed = dismissed.clone();
-        let cancellation = cancellation.clone();
         let active = active.clone();
         let queries = queries.clone();
         let courses = courses.clone();
@@ -110,13 +108,12 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
         let notifications = cap_notifications.learning.clone();
         Callback::from(
             move |(configuration, end_at): (ScenarioConfiguration, DateTime<Utc>)| {
-                if *active.borrow() {
+                if active.borrow().is_some() {
                     return;
                 }
-                *active.borrow_mut() = true;
                 dismissed.set(false);
                 let token = CancellationToken::default();
-                *cancellation.borrow_mut() = token.clone();
+                *active.borrow_mut() = Some(token.clone());
                 controller
                     .0
                     .dispatch(TaskAction::Begin(configuration, end_at, controller.1.now_ms() as u64));
@@ -139,17 +136,17 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                     .await;
                     controller.finish(result, token.is_cancelled());
                     notifications.publish();
-                    *active.borrow_mut() = false;
+                    active.borrow_mut().take();
                 });
             },
         )
     };
     let stop = {
-        let cancellation = cancellation.clone();
+        let active = active.clone();
         let controller = controller.clone();
         Callback::from(move |_: ()| {
-            if controller.0.phase == TaskPhase::Running {
-                cancellation.borrow().cancel();
+            if let Some(token) = active.borrow().as_ref().filter(|token| !token.is_cancelled()) {
+                token.cancel();
                 controller.0.dispatch(TaskAction::Stop);
             }
         })

@@ -1,4 +1,5 @@
-use zipeek_browser::local_speech;
+use wasm_bindgen::JsValue;
+use zipeek_browser::{audio::AudioClips, local_speech};
 
 #[derive(Clone, Default)]
 pub struct LocalSpeechService;
@@ -8,12 +9,8 @@ impl LocalSpeechService {
         local_speech::allowed()
     }
 
-    pub async fn play(
-        &self,
-        text: &str,
-        on_started: impl FnOnce(),
-    ) -> Result<(), wasm_bindgen::JsValue> {
-        local_speech::play_trusted_tts(text, on_started).await.map(|_| ())
+    pub async fn prepare(&self, text: &str) -> Result<AudioClips, JsValue> {
+        AudioClips::new(vec![local_speech::synthesize_pronunciation(text).await?])
     }
 
     pub fn cancel(&self) {

@@ -1,19 +1,23 @@
-use crate::platform::service_hooks::use_database_service;
-use crate::platform::storage::use_local_storage;
 use std::rc::Rc;
-use crate::app::{Route, use_required_navigator};
-use crate::practice::session_store::PracticeSessionError;
-use crate::practice::session_ui::session_unavailable::SessionUnavailable;
-use super::content::{CompletionFeedback, ExerciseActions, PreparationFailureView, SessionContent, SessionRestoring};
-use super::controls::SessionControls;
-use super::layout::SessionLayout;
-use super::lifecycle::{LifecycleAction, use_exercise_lifecycle};
-use super::transition::ExerciseTransition;
 
 use yew::prelude::*;
 
+use crate::app::{Route, use_required_navigator};
+use crate::platform::service_hooks::use_database_service;
+use crate::platform::storage::use_local_storage;
 use crate::practice::session_hooks::use_practice_session_store;
+use crate::practice::session_store::PracticeSessionError;
+use crate::practice::session_ui::session_overview::session_timeline;
+use crate::practice::session_ui::session_unavailable::SessionUnavailable;
 
+use super::content::{
+    CompletionFeedback, ExerciseActions, PreparationFailureView, SessionContent, SessionRestoring,
+};
+use super::controls::SessionControls;
+use super::layout::SessionLayout;
+use super::replay::use_replay;
+use super::lifecycle::{LifecycleAction, TransitionState, use_exercise_lifecycle};
+use super::transition::ExerciseTransition;
 use super::{
     LocalPracticeSessionProps, actions, generation_hook, history,
     progress::{self, HanziCompletionPreview},
@@ -21,48 +25,20 @@ use super::{
     state::{SessionAction, SessionState},
 };
 
-fn next_retry_revision(current: u32) -> u32 {
-    current.wrapping_add(1)
-}
-
-#[derive(Clone, Default, PartialEq, Eq)]
-struct RetryState {
-    history: u32,
-    restore: u32,
-}
-
-enum RetryAction {
-    History,
-    Restore,
-}
-
-impl Reducible for RetryState {
-    type Action = RetryAction;
-
-    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
-        let mut next = (*self).clone();
-        match action {
-            RetryAction::History => next.history = next_retry_revision(next.history),
-            RetryAction::Restore => next.restore = next_retry_revision(next.restore),
-        }
-        Rc::new(next)
-    }
-}
-
 #[function_component(LocalPracticeSessionPage)]
 pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
-    let cap_local_storage = use_local_storage();
-    let cap_database_service = use_database_service();
-    let storage = cap_local_storage.clone();
+    let storage = use_local_storage();
+    let database = use_database_service();
     let store = use_practice_session_store();
     let session = use_reducer_eq(SessionState::default);
     let hanzi_ready_preview = use_state(|| None::<HanziCompletionPreview>);
-    let retries = use_reducer_eq(RetryState::default);
+    let history_retry = use_state_eq(|| 0_u32);
+    let restore_retry = use_state_eq(|| 0_u32);
 
     {
         let session = session.clone();
         let store = store.clone();
-        use_effect_with((props.id.clone(), retries.restore), move |(id, _)| {
+        use_effect_with((props.id.clone(), *restore_retry), move |(id, _)| {
             let result = restore::restore_session(&store, id);
             session.dispatch(SessionAction::Replace(Some(result)));
         });
@@ -70,37 +46,51 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
 
     let history_result = history::use_history_finalization(
         session.clone(),
-        retries.history,
+        *history_retry,
         storage.clone(),
-        cap_database_service.clone(),
+        database,
         store.clone(),
     );
     let generation_epoch =
         generation_hook::use_exercise_generation(session.clone(), props.id.clone());
     let retry_restore = {
-        let retries = retries.clone();
+        let restore_retry = restore_retry.clone();
         let session = session.clone();
         let generation_epoch = generation_epoch.clone();
         Callback::from(move |_: MouseEvent| {
             let mut epoch = generation_epoch.borrow_mut();
             *epoch = epoch.wrapping_add(1);
             session.dispatch(SessionAction::Replace(None));
-            retries.dispatch(RetryAction::Restore);
+            restore_retry.set((*restore_retry).wrapping_add(1));
         })
     };
     let retry_history = {
-        let retries = retries.clone();
+        let history_retry = history_retry.clone();
         Callback::from(move |_: MouseEvent| {
-            retries.dispatch(RetryAction::History);
+            history_retry.set((*history_retry).wrapping_add(1));
         })
     };
 
-    let desired = match &session.snapshot {
-        Some(Ok(saved)) => Some(saved.clone()),
+    let desired = use_memo(session.clone(), |session| match &session.snapshot {
+        Some(Ok(saved)) => Some(Rc::new(saved.clone())),
         None | Some(Err(_)) => None,
+    });
+    let lifecycle = use_exercise_lifecycle(desired.as_ref().clone());
+    let state = match &session.snapshot {
+        None => TransitionState::Restoring,
+        Some(Err(_)) => TransitionState::Unavailable,
+        Some(Ok(saved)) => lifecycle.state(saved),
     };
-    let lifecycle = use_exercise_lifecycle(desired.clone());
-    let state = lifecycle.state(desired.as_ref());
+    let exchange = if state == TransitionState::Exchanging {
+        lifecycle.exchange()
+    } else {
+        None
+    };
+    let failure = if state == TransitionState::Failed {
+        lifecycle.failure()
+    } else {
+        None
+    };
     let on_exchange = {
         let lifecycle = lifecycle.clone();
         Callback::from(move |ticket| lifecycle.dispatch(LifecycleAction::Exchange(ticket)))
@@ -129,21 +119,39 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
         })
     };
     let on_finish_endless = actions::finish_endless(session.clone(), store.clone());
-    let completion = CompletionFeedback { result: (*history_result).clone(), retry: retry_history };
-    let presentation = lifecycle.presentation(desired.as_ref());
-    let step_id = presentation.as_ref().and_then(|view| view.saved.current_step()).map(|step| step.id.clone()).unwrap_or_default();
+    let replay = use_replay(desired.as_ref().clone(), matches!(&*history_result, Some(Ok(_))));
+    let completion = CompletionFeedback {
+        replay,
+        result: (*history_result).clone(),
+        retry: retry_history,
+    };
+    let presentation = lifecycle.presentation(desired.as_ref().as_deref());
+    let showing_summary = presentation.as_ref().is_some_and(|view| view.saved.is_completed());
+    let step_id = presentation
+        .as_ref()
+        .and_then(|view| view.saved.current_step())
+        .map(|step| step.id.clone())
+        .unwrap_or_default();
     let content = if let Some(view) = presentation {
-        let step = view.saved.current_step();
-        let commands = actions::step_callbacks(session.clone(), store.clone(), step.map(|step| step.id.clone()).unwrap_or_default());
+        let commands = actions::step_callbacks(session.clone(), store.clone(), step_id.clone());
         let on_ready_change = {
             let hanzi_ready_preview = hanzi_ready_preview.clone();
             let step_id = step_id.clone();
             Callback::from(move |ready| {
-                let next = Some(HanziCompletionPreview { step_id: step_id.clone(), ready });
-                if *hanzi_ready_preview != next { hanzi_ready_preview.set(next); }
+                let next = Some(HanziCompletionPreview {
+                    step_id: step_id.clone(),
+                    ready,
+                });
+                if *hanzi_ready_preview != next {
+                    hanzi_ready_preview.set(next);
+                }
             })
         };
-        let actions = ExerciseActions { on_outcome: commands.on_outcome, on_retry: commands.on_retry, on_ready_change };
+        let actions = ExerciseActions {
+            on_outcome: commands.on_outcome,
+            on_retry: commands.on_retry,
+            on_ready_change,
+        };
         let key = view.key();
         html! {
             <SessionContent
@@ -152,35 +160,48 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
                 prepared={view.prepared}
                 {actions}
                 {completion}
-                {on_finish_endless}
             />
         }
     } else {
         match &session.snapshot {
             Some(Err(error)) => html! { <SessionUnavailable error={error.clone()} on_retry={retry_restore} /> },
-            _ if lifecycle.failure().is_some() => Html::default(),
+            _ if failure.is_some() => Html::default(),
             _ => html! { <SessionRestoring /> },
         }
     };
     let progress = progress::session_progress(&session.snapshot, (*hanzi_ready_preview).as_ref());
-    let vocabulary = desired.as_ref().filter(|saved| !saved.is_completed()).map(|saved| saved.vocabulary.clone().into_iter().collect());
-    let controls = desired.as_ref().is_some_and(|saved| !saved.is_completed());
-    let error = exit_error.as_ref().map(|_| AttrValue::from("Could not exit the session. Try again."));
+    let vocabulary = desired
+        .as_ref()
+        .as_deref()
+        .filter(|saved| !saved.is_completed())
+        .map(|saved| {
+            saved.vocabulary.iter()
+                .map(|(key, value)| (key.clone(), value.clone()))
+                .collect()
+        });
+    let controls = desired.as_ref().as_deref().is_some_and(|saved| !saved.is_completed());
+    let can_finish = desired.as_ref().as_deref().is_some_and(|saved| {
+        saved.session_mode.is_endless() && saved.current > 0 && !saved.is_completed()
+    });
+    let timeline = desired.as_ref().as_deref().map(session_timeline).unwrap_or_default();
+    let error = exit_error
+        .as_ref()
+        .map(|_| AttrValue::from("Could not exit the session. Try again."));
     html! {
-        <SessionLayout {progress} {vocabulary} state={state.as_str()}>
+        <SessionLayout {progress} {vocabulary} {state} {showing_summary}>
             if controls {
-                <SessionControls {on_pause} {on_discard} {error} />
+                <SessionControls {on_pause} {on_discard} {on_finish_endless} {can_finish} {timeline} {error} />
             }
             <ExerciseTransition
                 {state}
-                exchange={lifecycle.exchange()}
+                {exchange}
                 step_id={step_id}
                 {on_exchange}
                 {on_complete}
             >
                 {content}
             </ExerciseTransition>
-            if let Some(failure) = lifecycle.failure() {
+            if let Some(failure) = failure {
                 <PreparationFailureView failure={failure.clone()} on_retry={retry_preparation} />
             }
         </SessionLayout>

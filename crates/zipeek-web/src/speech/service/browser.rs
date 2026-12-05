@@ -6,7 +6,7 @@ use std::{
 use wasm_bindgen::{JsCast, prelude::Closure};
 use web_sys::{Event, SpeechSynthesis, SpeechSynthesisUtterance, SpeechSynthesisVoice, Window};
 
-use super::{SpeechError, state::SpeechState};
+use super::{SpeechError, state::{PlaybackTicket, SpeechState}};
 use crate::shared::notifications::SpeechNotification;
 use crate::shared::notifications::SpeechNotifications;
 use crate::speech::{NoSpeechProvider, SpeechOperation};
@@ -66,7 +66,7 @@ impl BrowserSpeechService {
         &self,
         text: &str,
         language: &str,
-        request_id: u64,
+        request_id: PlaybackTicket,
         fallback: Option<Rc<dyn Fn()>>,
         notifications: &SpeechNotifications,
         state: &Rc<SpeechState>,

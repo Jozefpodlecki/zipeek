@@ -2,6 +2,37 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum AnswerState {
+    Neutral,
+    Selected,
+    Correct,
+    Incorrect,
+    Inactive,
+}
+
+impl AnswerState {
+    pub fn for_choice(verdict: Option<bool>, selected: bool, correct: bool) -> Self {
+        match verdict {
+            Some(_) if correct => Self::Correct,
+            Some(false) if selected => Self::Incorrect,
+            Some(_) => Self::Inactive,
+            None if selected => Self::Selected,
+            None => Self::Neutral,
+        }
+    }
+
+    pub fn class(self) -> &'static str {
+        match self {
+            Self::Neutral => "border-line bg-raised text-ink hover:border-brand-action hover:bg-accent-soft",
+            Self::Selected => "border-brand-action bg-accent-soft text-ink",
+            Self::Correct => "border-practice-correct bg-practice-correct/15 text-ink",
+            Self::Incorrect => "border-practice-incorrect bg-practice-incorrect/15 text-ink",
+            Self::Inactive => "border-line bg-raised/60 text-muted",
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum FeedbackVerdict {
     Correct,
     Partial,
@@ -19,9 +50,9 @@ impl FeedbackVerdict {
 
     fn visual_class(self) -> &'static str {
         match self {
-            Self::Correct => "border-green-500/40",
-            Self::Partial => "border-amber-500/40",
-            Self::Incorrect => "border-red-500/40",
+            Self::Correct => "border-practice-correct/50",
+            Self::Partial => "border-practice-partial/50",
+            Self::Incorrect => "border-practice-incorrect/50",
         }
     }
 

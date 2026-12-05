@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use yew::prelude::*;
 use zipeek_core::Word;
 
@@ -9,7 +11,7 @@ pub struct CharacterBankProps {
     pub bank: Vec<char>,
     pub selected: Vec<usize>,
     pub word: Word,
-    pub words: Vec<Word>,
+    pub words: Rc<Vec<Word>>,
     pub disabled: bool,
     pub capacity: usize,
     pub on_add: Callback<usize>,

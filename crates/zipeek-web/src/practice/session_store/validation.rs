@@ -117,7 +117,6 @@ impl PracticeSession {
                             _ => true,
                         }
                 })
-            || (self.session_mode.is_endless() && self.is_completed())
             || self.vocabulary.len() > 2
             || (self.vocabulary.contains_key("source") == self.vocabulary.contains_key("set_ids"))
             || !self
@@ -127,10 +126,7 @@ impl PracticeSession {
                     "source" | "set_ids" => !value.is_empty() && value.len() <= 16_384,
                     "difficulty" => {
                         Difficulty::parse(value).is_some()
-                            && self
-                                .steps
-                                .iter()
-                                .any(|step| step.exercise_id == "character-hunt")
+                            && self.exercise_configurations.contains_key("character-hunt")
                     }
                     _ => false,
                 })

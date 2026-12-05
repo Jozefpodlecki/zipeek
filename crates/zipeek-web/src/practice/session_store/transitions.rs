@@ -4,7 +4,6 @@ use zipeek_exercises::practice_queue::endless_step;
 
 use chrono::Utc;
 
-use std::collections::BTreeSet;
 use zipeek_exercises::definition::supports_resumable_session_host;
 
 use super::*;
@@ -93,9 +92,6 @@ impl PracticeSession {
     ) {
         self.current = next_current;
         self.steps.extend(upcoming);
-        if self.session_mode.is_endless() && self.current == 1_000 && self.steps.len() == 1_000 {
-            self.session_mode = SessionMode::Fixed;
-        }
         self.queue_generation(3);
         self.revision = next_revision;
     }
@@ -205,35 +201,18 @@ impl PracticeSession {
     }
 
     pub fn replenish_endless_steps(&mut self) -> Result<(), PracticeSessionError> {
+        if self.is_completed() { return Ok(()); }
         let upcoming = self.plan_endless_steps(self.current)?;
         self.steps.extend(upcoming);
-        if self.session_mode.is_endless() && self.current == 1_000 && self.steps.len() == 1_000 {
-            self.session_mode = SessionMode::Fixed;
-        }
         Ok(())
     }
 
     pub fn finish_endless(&mut self) -> Result<(), PracticeSessionError> {
-        if !self.session_mode.is_endless() || self.current == 0 {
+        if !self.session_mode.is_endless() || self.current == 0 || self.is_completed() {
             return Err(PracticeSessionError::NotReady);
         }
         let mut finished = self.clone();
         finished.steps.truncate(finished.current);
-        // A mixed Endless session can finish before every selected exercise
-        // appears. A finite completed snapshot should retain configuration
-        // only for exercise families actually represented in its steps.
-        let completed_exercises: BTreeSet<_> = finished
-            .steps
-            .iter()
-            .map(|step| step.exercise_id.clone())
-            .collect();
-        finished
-            .exercise_configurations
-            .retain(|id, _| completed_exercises.contains(id));
-        if !completed_exercises.contains("character-hunt") {
-            finished.vocabulary.remove("difficulty");
-        }
-        finished.session_mode = SessionMode::Fixed;
         finished.revision = self
             .revision
             .checked_add(1)

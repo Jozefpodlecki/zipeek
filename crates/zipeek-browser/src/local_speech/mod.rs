@@ -15,7 +15,8 @@ use wasm_bindgen_futures::JsFuture;
 
 use browser_api::{assign, decode_audio, invoke, property};
 use error::SpeechError;
-use media::{AudioDecoder, ObjectUrl, stop_tracks, wav_blob};
+use crate::audio::{AudioDecoder, WaveformPeaks};
+use media::{ObjectUrl, stop_tracks, wav_blob};
 use vad::{SpeechStopDetector, VadConfig};
 use web_sys::{
     AbortController, AnalyserNode, AudioContext, Blob, BlobEvent, BlobPropertyBag,
@@ -308,7 +309,7 @@ pub fn recorded_wav_waveform(wav: &[u8]) -> Vec<f32> {
         .chunks_exact(2)
         .map(|bytes| i16::from_le_bytes([bytes[0], bytes[1]]) as f32 / 32768.0)
         .collect();
-    waveform_peaks(&pcm, 32)
+    WaveformPeaks::from_samples(&pcm, 32).as_slice().to_vec()
 }
 
 fn release_audio_meter(generation: SpeechGeneration) {
@@ -487,80 +488,39 @@ async fn playback_blob(
     Ok(())
 }
 
-pub async fn play(text: &str) -> Result<String, JsValue> {
-    play_with_waveform(text, |_| {}).await
+struct SynthesisRequest(AbortController);
+
+impl Drop for SynthesisRequest {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
 }
 
-pub async fn play_trusted_tts(text: &str, on_started: impl FnOnce()) -> Result<String, JsValue> {
-    play_impl(text, |_| {}, on_started).await
-}
-
-pub async fn play_with_waveform(
-    text: &str,
-    on_waveform: impl FnOnce(Vec<f32>),
-) -> Result<String, JsValue> {
+async fn synthesize(text: &str, limit: usize) -> Result<Blob, JsValue> {
     require_available()?;
-    play_impl(text, on_waveform, || {}).await
+    if text.trim().is_empty() || text.len() > limit || text.chars().any(char::is_control) {
+        return Err(rejected("Invalid pronunciation text"));
+    }
+    let request = SynthesisRequest(AbortController::new()?);
+    let response = speech_environment()?
+        .http
+        .fetch(
+            "/v1/tts",
+            "POST",
+            Some("text/plain; charset=utf-8"),
+            Some(&JsValue::from_str(text)),
+            Some(&request.0),
+        )
+        .await?;
+    let blob: Blob = JsFuture::from(response.blob()?).await?.dyn_into()?;
+    if !(44.0..=8_000_000.0).contains(&blob.size()) {
+        return Err(rejected("Invalid WAV response size"));
+    }
+    Ok(blob)
 }
 
-async fn play_impl(
-    text: &str,
-    on_waveform: impl FnOnce(Vec<f32>),
-    on_started: impl FnOnce(),
-) -> Result<String, JsValue> {
-    if !allowed() {
-        return Err(rejected("Local speech synthesis requires a trusted origin"));
-    }
-    if text.trim().is_empty() || text.len() > 4096 {
-        return Err(rejected("Enter a short Mandarin phrase"));
-    }
-    cancel();
-    let (generation, abort) = begin(OperationKind::Playback)?;
-    let result = async {
-        let response = speech_environment()?
-            .http
-            .fetch(
-                "/v1/tts",
-                "POST",
-                Some("text/plain; charset=utf-8"),
-                Some(&JsValue::from_str(text)),
-                Some(&abort),
-            )
-            .await?;
-        let blob: Blob = JsFuture::from(response.blob()?).await?.dyn_into()?;
-        let size = blob.size();
-        if !(44.0..=8_000_000.0).contains(&size) {
-            return Err(rejected("Invalid WAV response size"));
-        }
-        if !active(generation) {
-            return Err(SpeechError::Cancelled.into());
-        }
-        if let Ok(buffer) = JsFuture::from(blob.array_buffer()).await {
-            if let Ok(buffer) = buffer.dyn_into::<ArrayBuffer>() {
-                if let Ok(mut decoder) = AudioDecoder::new() {
-                    let peaks = async {
-                        let decoded = decoder.decode(&buffer).await?;
-                        let channel = decoded.get_channel_data(0)?;
-                        Ok::<_, JsValue>(waveform_peaks(&channel.to_vec(), 32))
-                    }
-                    .await;
-                    decoder.close().await;
-                    if active(generation) {
-                        if let Ok(peaks) = peaks {
-                            on_waveform(peaks);
-                        }
-                    }
-                }
-            }
-        }
-        playback_blob(blob, generation, &abort, on_started).await?;
-        Ok("Local Mandarin WAV playback completed".to_owned())
-    }
-    .await;
-    if active(generation) {
-        cancel();
-    }
-    result
+pub async fn synthesize_pronunciation(text: &str) -> Result<Blob, JsValue> {
+    synthesize(text, 4096).await
 }
 
 pub fn download_recorded_wav(wav: &[u8]) -> Result<(), JsValue> {
@@ -941,32 +901,6 @@ fn microphone_rms_peaks(samples: &[f32], columns: usize) -> Vec<f32> {
         .collect()
 }
 
-fn waveform_peaks(samples: &[f32], columns: usize) -> Vec<f32> {
-    if samples.is_empty() || columns == 0 {
-        return Vec::new();
-    }
-    let mut peaks = (0..columns)
-        .map(|column| {
-            let start = column * samples.len() / columns;
-            let end = ((column + 1) * samples.len() / columns)
-                .max(start + 1)
-                .min(samples.len());
-            samples[start..end]
-                .iter()
-                .copied()
-                .filter(|value| value.is_finite())
-                .map(f32::abs)
-                .fold(0.0_f32, f32::max)
-        })
-        .collect::<Vec<_>>();
-    let maximum = peaks.iter().copied().fold(0.0_f32, f32::max);
-    if maximum > 0.0 {
-        for peak in &mut peaks {
-            *peak = (*peak / maximum).clamp(0.0, 1.0);
-        }
-    }
-    peaks
-}
 
 pub async fn prepare_matching_audio(text: &str) -> Result<MatchingAudio, JsValue> {
     prepare_audio_with_limit(text, 256, 30.0).await
@@ -984,24 +918,8 @@ async fn prepare_audio_with_limit(
     limit: usize,
     max_duration: f64,
 ) -> Result<MatchingAudio, JsValue> {
-    require_available()?;
-    if text.trim().is_empty() || text.len() > limit || text.chars().any(char::is_control) {
-        return Err(rejected("Invalid matching audio text"));
-    }
-    let response = speech_environment()?
-        .http
-        .fetch(
-            "/v1/tts",
-            "POST",
-            Some("text/plain; charset=utf-8"),
-            Some(&JsValue::from_str(text)),
-            None,
-        )
-        .await?;
-    let raw: ArrayBuffer = JsFuture::from(response.array_buffer()?).await?.dyn_into()?;
-    if !(44..=8_000_000).contains(&raw.byte_length()) {
-        return Err(rejected("Invalid matching audio size"));
-    }
+    let blob = synthesize(text, limit).await?;
+    let raw: ArrayBuffer = JsFuture::from(blob.array_buffer()).await?.dyn_into()?;
     let mut decoder = AudioDecoder::new()?;
     let decoded = async {
         let copy = raw.slice(0);
@@ -1016,7 +934,7 @@ async fn prepare_audio_with_limit(
             return Err(rejected("Invalid decoded matching audio"));
         }
         let pcm = audio.get_channel_data(0)?;
-        let peaks = waveform_peaks(&pcm, 32);
+        let peaks = WaveformPeaks::from_samples(&pcm, 32).as_slice().to_vec();
         let parts = Array::new();
         parts.push(&raw);
         let options = BlobPropertyBag::new();
@@ -1068,11 +986,12 @@ pub async fn play_matching_audio(audio: &MatchingAudio) -> Result<(), JsValue> {
 
 #[cfg(test)]
 mod matching_waveform_tests {
-    use super::{microphone_rms_peaks, waveform_peaks};
+    use super::microphone_rms_peaks;
+    use crate::audio::WaveformPeaks;
 
     #[test]
     fn peaks_are_normalized_and_bounded() {
-        assert!(waveform_peaks(&[], 32).is_empty());
+        assert!(WaveformPeaks::from_samples(&[], 32).as_slice().is_empty());
         assert!(
             microphone_rms_peaks(&[0.0; 512], 32)
                 .iter()
@@ -1089,14 +1008,14 @@ mod matching_waveform_tests {
                 .all(|value| *value > 0.0)
         );
         assert!(
-            waveform_peaks(&[0.0; 64], 4)
-                .iter()
+            WaveformPeaks::from_samples(&[0.0; 64], 4)
+                .as_slice().iter()
                 .all(|value| *value == 0.0)
         );
-        assert_eq!(waveform_peaks(&[0.0, 0.5, 1.0, -0.25], 2), vec![0.5, 1.0]);
+        assert_eq!(WaveformPeaks::from_samples(&[0.0, 0.5, 1.0, -0.25], 2).as_slice(), &[0.5, 1.0]);
         assert!(
-            waveform_peaks(&[f32::NAN, 0.3], 4)
-                .iter()
+            WaveformPeaks::from_samples(&[f32::NAN, 0.3], 4)
+                .as_slice().iter()
                 .all(|value| value.is_finite())
         );
     }

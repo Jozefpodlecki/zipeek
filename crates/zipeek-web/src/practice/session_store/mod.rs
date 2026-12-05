@@ -108,7 +108,7 @@ impl PracticeSession {
         reverse_matching: bool,
     ) -> Result<(), PracticeSessionError> {
         for (exercise, variants) in [("matching", matching), ("multiple-choice", multiple_choice)] {
-            if self.steps.iter().any(|step| step.exercise_id == exercise)
+            if self.exercise_configurations.contains_key(exercise)
                 && (variants.is_empty()
                     || variants
                         .iter()
@@ -118,16 +118,6 @@ impl PracticeSession {
                     "Invalid selected formats for {exercise}"
                 )));
             }
-        }
-        for step in &mut self.steps {
-            let formats = match step.exercise_id.as_str() {
-                "matching" => matching,
-                "multiple-choice" => multiple_choice,
-                _ => continue,
-            };
-            let chosen = formats[(step.instance_seed as usize) % formats.len()];
-            step.quiz_format = Some(chosen.seed_token().to_owned());
-            step.reverse_matching = step.exercise_id == "matching" && reverse_matching;
         }
         if let Some(ExerciseConfiguration::Matching(options)) =
             self.exercise_configurations.get_mut("matching")
@@ -146,7 +136,50 @@ impl PracticeSession {
                 .map(|variant| variant.seed_token().to_owned())
                 .collect();
         }
+        Ok(())
+    }
+
+    pub fn initialize_schedule(&mut self) -> Result<(), PracticeSessionError> {
+        if self.current != 0 || self.started_at.is_some() {
+            return Err(PracticeSessionError::InvalidStoredSession);
+        }
+        for step in &mut self.steps {
+            let configuration = self.exercise_configurations.get(&step.configuration_id)
+                .ok_or(PracticeSessionError::InvalidStoredSession)?;
+            match configuration {
+                ExerciseConfiguration::Matching(options) => {
+                    step.quiz_format = Some(options.formats.get((step.instance_seed as usize) % options.formats.len().max(1))
+                        .ok_or(PracticeSessionError::InvalidStoredSession)?.clone());
+                    step.reverse_matching = options.reverse_matching;
+                    if options.ai_generated {
+                        step.readiness = ExerciseReadiness::NeedsGeneration;
+                    }
+                }
+                ExerciseConfiguration::MultipleChoice(options) => {
+                    step.quiz_format = Some(options.formats.get((step.instance_seed as usize) % options.formats.len().max(1))
+                        .ok_or(PracticeSessionError::InvalidStoredSession)?.clone());
+                }
+                _ => {}
+            }
+        }
+        self.replenish_endless_steps()?;
+        self.queue_generation(3);
         self.validate()
+    }
+
+    pub fn replay(&self, id: String, seed: u64) -> Result<Self, PracticeSessionError> {
+        self.validate()?;
+        if !self.is_completed() {
+            return Err(PracticeSessionError::NotReady);
+        }
+        let exercises = self.exercise_configurations.keys().cloned().collect();
+        let count = if self.session_mode.is_endless() { 3 } else { self.steps.len() };
+        let mut session = Self::new(id, &exercises, count, seed, self.vocabulary.clone())?;
+        session.exercise_configurations = self.exercise_configurations.clone();
+        session.session_mode = self.session_mode;
+        session.matching_mistake_tolerance = self.matching_mistake_tolerance;
+        session.initialize_schedule()?;
+        Ok(session)
     }
 
     pub fn translation_direction(&self) -> &str {

@@ -50,12 +50,14 @@ fn completed_percent(completed: usize, total: usize, endless: bool) -> f32 {
     }
 }
 
-fn endless_combo_tier(completed: usize) -> u8 {
+fn endless_illumination(completed: usize) -> u8 {
     match completed {
-        0..=2 => 1,
-        3..=4 => 3,
-        5..=9 => 5,
-        _ => 10,
+        0 => 0,
+        1..=2 => 20,
+        3..=4 => 40,
+        5..=9 => 65,
+        10..=24 => 85,
+        _ => 100,
     }
 }
 
@@ -72,14 +74,13 @@ pub fn creature_progress(props: &CreatureProgressProps) -> Html {
     let image_url = creature_asset_path(appearance.preset, hosted);
     let target = completed_percent(props.completed, props.total, props.endless);
     let reveal = use_node_ref();
-    let pulse_surface = use_node_ref();
-    let previous_completion = use_mut_ref(|| props.completed);
 
     let current = use_mut_ref(|| 0.0_f32);
+    let endless = props.endless;
     {
         let reveal = reveal.clone();
         let current = current.clone();
-        use_effect_with((target.to_bits(), appearance.preset.key()), move |_| {
+        use_effect_with((target.to_bits(), appearance.preset.key(), endless), move |_| {
             let initial = *current.borrow();
             if let Some(element) = reveal.cast::<Element>() {
                 let _ = element.remove_attribute("data-illumination-complete");
@@ -95,7 +96,7 @@ pub fn creature_progress(props: &CreatureProgressProps) -> Html {
                 .duration(0.35)
                 .easing(Easing::EaseOutCubic)
                 .build();
-            let interval = Interval::new(16, move || {
+            let interval = (!endless).then(|| Interval::new(16, move || {
                 if tween.is_complete() {
                     return;
                 }
@@ -112,61 +113,7 @@ pub fn creature_progress(props: &CreatureProgressProps) -> Html {
                         let _ = element.set_attribute("data-illumination-complete", "");
                     }
                 }
-            });
-            move || drop(interval)
-        });
-    }
-
-    {
-        let pulse_surface = pulse_surface.clone();
-        let previous_completion = previous_completion.clone();
-        let completed = props.completed;
-        let endless = props.endless;
-        let reduced_motion = cap_window
-            .match_media("(prefers-reduced-motion: reduce)")
-            .ok()
-            .flatten()
-            .is_some_and(|query| query.matches());
-        use_effect_with((completed, endless, reduced_motion), move |_| {
-            let previous = *previous_completion.borrow();
-            *previous_completion.borrow_mut() = completed;
-            let interval = if endless && completed > previous && !reduced_motion {
-                pulse_surface.cast::<Element>().map(|element| {
-                    let combo = endless_combo_tier(completed);
-                    let milestone = matches!(completed, 10 | 25 | 50 | 100);
-                    let mut tween = Tween::new(0.0_f32, 1.0_f32)
-                        .duration(1.05)
-                        .easing(Easing::Linear)
-                        .build();
-                    Interval::new(16, move || {
-                        if tween.is_complete() {
-                            return;
-                        }
-                        tween.update(0.016);
-                        let time = tween.value();
-                        let envelope = if time < 0.32 {
-                            time / 0.32
-                        } else {
-                            ((1.0 - time) / 0.68).max(0.0)
-                        };
-                        let boost = if milestone { 1.25 } else { 1.0 };
-                        let glow = (envelope * (0.30 + combo as f32 * 0.11) * boost).min(1.0);
-                        let sparkles = if time >= 0.25 {
-                            (envelope * (0.30 + combo as f32 * 0.08) * boost).min(1.0)
-                        } else {
-                            0.0
-                        };
-                        let _ = element.set_attribute(
-                            "style",
-                            &format!(
-                                "--creature-aura: {glow:.3}; --creature-sparkle: {sparkles:.3};"
-                            ),
-                        );
-                    })
-                })
-            } else {
-                None
-            };
+            }));
             move || drop(interval)
         });
     }
@@ -177,7 +124,8 @@ pub fn creature_progress(props: &CreatureProgressProps) -> Html {
         format!("{} of {} exercises finished", props.completed, props.total)
     };
     let target_style = format!("--creature-target: {:.3}%;", illumination_position(target));
-    let combo_tier = endless_combo_tier(props.completed);
+    let intensity = endless_illumination(props.completed);
+    let endless_style = format!("--creature-intensity: {:.2};", f32::from(intensity) / 100.0);
     let rail_classes =
         "relative flex h-24 w-full shrink-0 items-center justify-center px-3 sm:h-28";
     let frame_classes =
@@ -194,27 +142,20 @@ pub fn creature_progress(props: &CreatureProgressProps) -> Html {
                     <img class="practice-creature-illuminated h-full w-full object-contain"
                         src={image_url.clone()} data-creature-artwork={artwork} alt="" aria-hidden="true" />
                 </div>
-                {if props.endless {
-                    html! {
-                        <div ref={pulse_surface} class="pointer-events-none absolute inset-0" data-endless-dragon-combo={combo_tier.to_string()}
-                            style="--creature-aura: 0; --creature-sparkle: 0;" aria-hidden="true">
-                            <img src={image_url.clone()} alt="" class="absolute inset-0 h-full w-full object-contain"
-                                style="opacity: var(--creature-aura); filter: brightness(1.7) saturate(1.5) drop-shadow(0 0 18px rgba(232,181,255,.95));" />
-                            {for (0..14).filter(|index| combo_tier >= 3 || index % 3 == 0).map(|index| {
-                                let x = 10 + (index * 29) % 80;
-                                let y = 12 + (index * 37) % 68;
-                                let size = 3 + index % 4;
-                                html! {
-                                    <span key={index} class="absolute rounded-full bg-amber-200 shadow-[0_0_9px_3px_rgba(242,205,153,0.75)]"
-                                        style={format!("left:{x}%;top:{y}%;width:{size}px;height:{size}px;opacity:var(--creature-sparkle);transform:scale(calc(0.6 + var(--creature-sparkle)));")} />
-                                }
-                            })}
-                        </div>
+                if props.endless {
+                    <img src={image_url.clone()} alt="" aria-hidden="true"
+                        class="practice-creature-endless absolute inset-0 h-full w-full object-contain"
+                        data-endless-illumination={intensity.to_string()} style={endless_style} />
+                    if props.completed > 0 {
+                        <img key={props.completed.to_string()} src={image_url.clone()} alt="" aria-hidden="true"
+                            data-endless-milestone={matches!(props.completed, 10 | 25 | 50 | 100).to_string()}
+                            class="practice-creature-endless-pulse pointer-events-none absolute inset-0 h-full w-full object-contain" />
                     }
-                } else { Html::default() }}
+                }
+
             </div>
-            <div class="sr-only" role="progressbar" aria-label="Practice exercises finished"
-                aria-valuemin="0" aria-valuemax="100" aria-valuenow={target.round().to_string()}>
+            <div class="sr-only" role={if props.endless { "status" } else { "progressbar" }} aria-label="Practice exercises finished"
+                aria-valuemin={(!props.endless).then(|| "0")} aria-valuemax={(!props.endless).then(|| "100")} aria-valuenow={(!props.endless).then(|| target.round().to_string())} aria-valuetext={(!props.endless).then(|| description.clone())}>
                 {description}
             </div>
         </aside>

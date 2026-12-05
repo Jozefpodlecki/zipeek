@@ -17,8 +17,13 @@ condition = { platforms = ["windows"] }
 command = "cargo"
 args = ["run", "--quiet", "--release", "--locked", "-p", "zipeek-cli", "--", "duckdb", "prepare"]
 
+[tasks.db-compile]
+description = "Validate authored lexical data and compile or reuse the canonical WIP Protobuf"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "compile", "target/dictionary-wip.pb", "--wip"]
+
 [tasks.db-check]
-dependencies = ["db-generator-build", "prepare-decompositions"]
+dependencies = ["db-compile", "db-generator-build", "prepare-decompositions"]
 description = "Validate pinned inputs and import in memory; write no database"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-check"]
@@ -41,12 +46,12 @@ args = ["run", "--locked", "-p", "zipeek-cli", "--", "hanzi", "prepare-decomposi
 
 [tasks.db-generate]
 description = "Generate and validate a fresh dictionary candidate using native Rust"
-dependencies = ["prepare-decompositions", "db-generator-build"]
+dependencies = ["db-compile", "prepare-decompositions", "db-generator-build"]
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-generate"]
 
 [tasks.db-full]
-description = "Generate, compress and install the curated dictionary"
+description = "Compile, generate, compress and install the curated dictionary"
 dependencies = ["db-generate", "db-compress", "db-install"]
 
 [tasks.db-full-dev]

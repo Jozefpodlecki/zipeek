@@ -2,9 +2,10 @@ use std::{
     fs,
     io::Cursor,
     path::{Path, PathBuf},
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
+use sha2::{Digest, Sha256};
 use zipeek_data_protocol::{
     CategoryId, Dictionary, LexicalEntry, ReviewStatus, SourceKind, ValidationError,
     validate_dictionary,
@@ -189,6 +190,15 @@ fn repository_source_counts_and_catalogues_match_metadata() {
 }
 
 #[test]
+fn repository_vocabulary_hash_matches_compiled_metadata() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../zipeek-db-gen/data");
+    let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
+    let dictionary: Dictionary = jsonl::read_json(&directory.join("metadata.json")).unwrap();
+    let bytes = fs::read(root.join("categories.csv")).unwrap();
+    assert_eq!(format!("{:x}", Sha256::digest(bytes)), dictionary.category_catalogue_sha256);
+}
+
+#[test]
 fn source_verification_ignores_checksum_mismatches_but_rejects_count_mismatches() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../zipeek-db-gen/data");
     let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
@@ -225,6 +235,16 @@ fn compile_replaces_existing_artifact_and_export_refuses_existing_directory() {
     assert!(!first.exists());
     editorial::compile(dictionary.clone(), &first, true).unwrap();
     let expected = fs::read(&first).unwrap();
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&first)
+        .unwrap()
+        .set_modified(UNIX_EPOCH + Duration::from_secs(1_700_000_000))
+        .unwrap();
+    let modified = fs::metadata(&first).unwrap().modified().unwrap();
+    editorial::compile(dictionary.clone(), &first, true).unwrap();
+    assert_eq!(fs::metadata(&first).unwrap().modified().unwrap(), modified);
+    assert_eq!(fs::read(&first).unwrap(), expected);
     fs::write(&first, b"old artifact").unwrap();
     editorial::compile(dictionary.clone(), &first, true).unwrap();
     assert!(matches!(

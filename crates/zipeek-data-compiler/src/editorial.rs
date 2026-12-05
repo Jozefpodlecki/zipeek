@@ -1,4 +1,4 @@
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{collections::BTreeMap, fs, io::ErrorKind, path::Path};
 
 use zipeek_data_protocol::{
     CategoryId, Dictionary, LexicalEntry, ReviewStatus, SourceOmission, ValidationError,
@@ -195,6 +195,16 @@ pub(crate) fn compile(dictionary: Dictionary, output: &Path, wip: bool) -> Resul
         return Err(CompilerError::PublicationBlocked);
     }
     let encoded = encode_dictionary(dictionary)?;
+    match fs::read(output) {
+        Ok(existing) if existing == encoded => {
+            println!("{} bytes reused from {}", encoded.len(), output.display());
+            return Ok(());
+        }
+        Ok(_) => {}
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
+        Err(error) => return Err(io_error(output, error)),
+    }
+    decode_dictionary(&encoded)?;
     replace_binary(output, &encoded)?;
     println!("{} bytes written to {}", encoded.len(), output.display());
     Ok(())

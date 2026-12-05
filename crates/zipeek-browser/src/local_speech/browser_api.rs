@@ -4,7 +4,9 @@ use js_sys::global;
 
 use web_sys::Window;
 
-use super::{error::SpeechError, media::AudioDecoder};
+use crate::audio::AudioDecoder;
+
+use super::error::SpeechError;
 use js_sys::{Array, ArrayBuffer, Function, Object, Promise, Reflect, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;

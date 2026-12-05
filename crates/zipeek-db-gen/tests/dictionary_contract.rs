@@ -127,7 +127,7 @@ fn detail_metadata_preserves_grammar_roles_and_both_relation_directions_and_sens
     session.execute("INSERT INTO lexical_senses (id, entry_id, sense_order) VALUES (11,1,1),(12,1,2),(21,2,1),(22,2,2),(31,3,1)")?;
     session.execute("INSERT INTO grammar_categories VALUES (1,'Fixture','Fixture')")?;
     session.execute(
-        "INSERT INTO grammar_patterns VALUES (9,'\u{5728}',NULL,'Fixture explanation','Fixture')",
+        "INSERT INTO grammar_patterns (id,label,pinyin,explanation,provenance) VALUES (9,'\u{5728}',NULL,'Fixture explanation','Fixture')",
     )?;
     session.execute("INSERT INTO grammar_pattern_categories VALUES (9,1)")?;
     session.execute(

@@ -9,29 +9,33 @@ use crate::app::Route;
 use crate::practice::history::CompletionDisposition;
 use crate::practice::session_store::PracticeSession;
 
+use super::content::CompletionFeedback;
+use super::replay::ReplayState;
+
 pub fn render(
     saved: &PracticeSession,
-    history_result: &Option<Result<CompletionDisposition, String>>,
-    retry_history: &Callback<MouseEvent>,
+    feedback: &CompletionFeedback,
 ) -> Html {
+    let history_result = &feedback.result;
+    let retry_history = &feedback.retry;
+    let replay = &feedback.replay;
     let totals =
         SummaryTotals::from_outcomes(saved.steps.iter().filter_map(|step| step.outcome.as_ref()));
     let unreported = totals.completed - totals.mistake_reports;
     let unassessed = totals.completed - totals.assessed();
     html! {
         <section
-            class="mx-auto flex min-h-[34rem] w-full max-w-3xl flex-col justify-center gap-4 rounded-2xl border border-line bg-surface/95 p-4 shadow-sm sm:p-6"
+            class="mx-auto flex w-full max-w-3xl flex-col gap-4 rounded-2xl border border-line bg-surface/95 p-4 shadow-sm sm:p-6"
             data-practice-local-summary=""
-            aria-labelledby="practice-complete-heading"
+            aria-label="Practice complete"
         >
-            <h1 id="practice-complete-heading" class="text-center text-2xl font-bold tracking-tight text-ink sm:text-3xl">{"Practice complete!"}</h1>
             <dl class="grid grid-cols-2 gap-4 rounded-xl border border-line bg-raised/50 p-4 text-center">
                 <div>
-                    <dt class="text-sm text-muted">{"Exercises completed"}</dt>
+                    <dt class="flex justify-center text-muted" title="Exercises completed"><Icon data={IconData::LUCIDE_CHECK} width="22" height="22" /><span class="sr-only">{"Exercises completed"}</span></dt>
                     <dd class="mt-1 text-3xl font-bold tabular-nums text-ink" data-practice-completion-count=""><span data-practice-completed="">{totals.completed}</span></dd>
                 </div>
                 <div>
-                    <dt class="text-sm text-muted">{if unreported > 0 && totals.mistake_reports > 0 { "Reported mistakes" } else { "Mistakes" }}</dt>
+                    <dt class="flex justify-center text-muted" title={if unreported > 0 && totals.mistake_reports > 0 { "Reported mistakes" } else { "Mistakes" }}><Icon data={IconData::LUCIDE_X} width="22" height="22" /><span class="sr-only">{if unreported > 0 && totals.mistake_reports > 0 { "Reported mistakes" } else { "Mistakes" }}</span></dt>
                     <dd class="mt-1 text-3xl font-bold tabular-nums text-ink" data-practice-mistakes="">
                         {if totals.mistake_reports > 0 { totals.mistakes.to_string() } else { "Unavailable".to_owned() }}
                     </dd>
@@ -42,16 +46,18 @@ pub fn render(
             }
             <section class="space-y-3" aria-label="Exercise verdicts" data-practice-verdicts="">
                 if totals.assessed() > 0 {
-                    <div class="space-y-3" data-practice-verdict-bar="">
-                        {for [("Correct", totals.correct, IconData::LUCIDE_CHECK, "correct", "bg-accent"), ("Partially correct", totals.partial, IconData::LUCIDE_MINUS, "partial", "bg-accent/60"), ("Incorrect", totals.incorrect, IconData::LUCIDE_X, "incorrect", "bg-accent/35")].into_iter().map(|(label, count, icon, key, fill)| html! {
-                            <div class="flex items-center gap-3">
-                                <Icon data={icon} width="18" height="18" class="text-accent" />
-                                <div class="min-w-0 flex-1 space-y-1">
-                                    <div class="flex justify-between gap-2 text-sm"><span>{label}</span><strong class="tabular-nums" data-practice-verdict-correct={(key == "correct").then_some("")} data-practice-verdict-partial={(key == "partial").then_some("")} data-practice-verdict-incorrect={(key == "incorrect").then_some("")}>{count}</strong></div>
-                                    <div class="h-2 overflow-hidden rounded-full bg-raised" role="img" aria-label={format!("{label}: {count} of {} assessed", totals.assessed())}>
-                                        <div class={classes!("h-full", "rounded-full", fill)} style={format!("width: {}%", totals.verdict_width(count))} />
-                                    </div>
-                                </div>
+                    <div class="flex h-5 gap-1 overflow-hidden rounded-lg" data-practice-verdict-bar="" role="img" aria-label={format!("Correct: {}, partially correct: {}, incorrect: {}", totals.correct, totals.partial, totals.incorrect)}>
+                        {for [("Correct", totals.correct, "bg-practice-correct"), ("Partially correct", totals.partial, "bg-practice-partial"), ("Incorrect", totals.incorrect, "bg-practice-incorrect")].into_iter().filter(|(_, count, _)| *count > 0).map(|(label, count, fill)| html! {
+                            <div class={classes!("min-w-0", "rounded-sm", fill)} style={format!("flex: {count} 1 0%")}
+                                title={format!("{label}: {count}")} data-practice-verdict-segment={label} />
+                        })}
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-sm" aria-label="Verdict counts">
+                        {for [("Correct", totals.correct, IconData::LUCIDE_CHECK, "correct", "text-practice-correct"), ("Partially correct", totals.partial, IconData::LUCIDE_MINUS, "partial", "text-practice-partial"), ("Incorrect", totals.incorrect, IconData::LUCIDE_X, "incorrect", "text-practice-incorrect")].into_iter().map(|(label, count, icon, key, color)| html! {
+                            <div class="flex items-center justify-center gap-2" title={label}>
+                                <Icon data={icon} width="18" height="18" class={color} />
+                                <span class="sr-only">{label}</span>
+                                <strong class="tabular-nums" data-practice-verdict-correct={(key == "correct").then_some("")} data-practice-verdict-partial={(key == "partial").then_some("")} data-practice-verdict-incorrect={(key == "incorrect").then_some("")}>{count}</strong>
                             </div>
                         })}
                     </div>
@@ -102,21 +108,37 @@ pub fn render(
                 </div>
             </aside>
             }
-            <nav class="flex w-full flex-col gap-3 sm:flex-row" aria-label="After practice">
-                <Link<Route>
-                    to={Route::PracticeSetup}
-                    classes="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand-action px-5 py-3 font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            if replay.state == ReplayState::Failed {
+                <p role="alert" class="text-center text-sm text-muted">{"Could not restart practice. Try again."}</p>
+            }
+            <nav class="flex justify-center gap-3" aria-label="After practice">
+                <button
+                    type="button"
+                    class="grid size-12 place-items-center rounded-xl bg-brand-action text-white hover:bg-brand-hover disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent"
+                    aria-label="Practice again"
+                    title="Practice again"
+                    data-practice-replay=""
+                    disabled={matches!(replay.state, ReplayState::Unavailable | ReplayState::Launching)}
+                    onclick={replay.on_replay.clone()}
                 >
-                    <Icon data={IconData::LUCIDE_ROTATE_CCW} width="18" height="18" />
-                    {"Practice again"}
-                </Link<Route>>
-                <Link<Route>
-                    to={Route::Browse}
-                    classes="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-5 py-3 font-semibold text-ink transition-colors hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
-                >
-                    <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18" height="18" />
-                    {"Explore vocabulary"}
-                </Link<Route>>
+                    if replay.state == ReplayState::Launching {
+                        <span class="loading-spinner" aria-hidden="true" />
+                    } else {
+                        <Icon data={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" />
+                    }
+                </button>
+                <span title="Explore vocabulary">
+                    <Link<Route> to={Route::Browse} classes="grid size-12 place-items-center rounded-xl border border-line hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
+                        <Icon data={IconData::LUCIDE_BOOK_OPEN} width="20" height="20" />
+                        <span class="sr-only">{"Explore vocabulary"}</span>
+                    </Link<Route>>
+                </span>
+                <span title="Home">
+                    <Link<Route> to={Route::Home} classes="grid size-12 place-items-center rounded-xl border border-line hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
+                        <Icon data={IconData::LUCIDE_HOME} width="20" height="20" />
+                        <span class="sr-only">{"Home"}</span>
+                    </Link<Route>>
+                </span>
             </nav>
         </section>
     }

@@ -8,9 +8,10 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
-use crate::app::Route;
+use crate::app::{Route, use_required_navigator};
+use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog};
 use zipeek_exercises::province_quest::{
-    Action, AnswerMode, Difficulty, Phase, ROUND_LIMIT, Session, build_deck,
+    Action, AnswerMode, Difficulty, Phase, Session, Termination,
 };
 
 use super::{
@@ -23,10 +24,54 @@ use super::{
     state::{GameError, GamePhase, ProvinceQuestAction, ProvinceQuestState},
 };
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum AbandonDestination {
+    Gallery,
+    Setup,
+}
+
 #[function_component(ProvinceQuestPage)]
 pub fn province_quest_page() -> Html {
     let state = use_reducer(ProvinceQuestState::default);
     let mounted = use_mut_ref(|| true);
+    let navigator = use_required_navigator();
+    let abandon = use_state(|| None::<AbandonDestination>);
+    let on_abandon = {
+        let abandon = abandon.clone();
+        Callback::from(move |_: MouseEvent| abandon.set(Some(AbandonDestination::Gallery)))
+    };
+    let on_settings = {
+        let abandon = abandon.clone();
+        Callback::from(move |_: MouseEvent| abandon.set(Some(AbandonDestination::Setup)))
+    };
+    let cancel_abandon = {
+        let abandon = abandon.clone();
+        Callback::from(move |()| abandon.set(None))
+    };
+    let confirm_abandon = {
+        let abandon = abandon.clone();
+        let state = state.clone();
+        Callback::from(move |()| {
+            match *abandon {
+                Some(AbandonDestination::Gallery) => navigator.push(&Route::Games),
+                Some(AbandonDestination::Setup) => state.dispatch(ProvinceQuestAction::BackToSetup),
+                None => {}
+            }
+            abandon.set(None);
+        })
+    };
+    let on_rounds = {
+        let state = state.clone();
+        Callback::from(move |value| state.dispatch(ProvinceQuestAction::SetRounds(value)))
+    };
+    let on_mistakes = {
+        let state = state.clone();
+        Callback::from(move |value| state.dispatch(ProvinceQuestAction::SetMistakes(value)))
+    };
+    let on_finish = {
+        let state = state.clone();
+        Callback::from(move |_: MouseEvent| state.dispatch(ProvinceQuestAction::Session(Action::Finish)))
+    };
     {
         let mounted = mounted.clone();
         use_effect_with((), move |_| move || *mounted.borrow_mut() = false);
@@ -41,53 +86,38 @@ pub fn province_quest_page() -> Html {
     };
     let on_start = {
         let state = state.clone();
-        let mounted = mounted.clone();
-        Callback::from(move |_: MouseEvent| {
-            if matches!(&state.phase, GamePhase::Loading { .. }) {
-                return;
-            }
-            let request = state.request_generation().wrapping_add(1);
-            let difficulty = state.difficulty;
-            let support = state.support;
-            state.dispatch(ProvinceQuestAction::Start);
-            let state = state.clone();
-            let mounted = mounted.clone();
-            spawn_local(async move {
-                let result = async {
-                    let loaded = load_map(difficulty == Difficulty::Hard)
-                        .await
-                        .map_err(GameError::Map)?;
-                    let mut seed = [0u8; 8];
-                    getrandom::fill(&mut seed).map_err(|failure| {
-                        GameError::Seed(format!("Random seed unavailable: {failure}"))
-                    })?;
-                    let questions =
-                        build_deck(&loaded, difficulty, u64::from_le_bytes(seed), ROUND_LIMIT)
-                            .map_err(|failure| {
-                                GameError::Deck(format!("No usable map questions: {failure:?}"))
-                            })?;
-                    Ok::<_, GameError>((
-                        Rc::new(loaded),
-                        Session::new(difficulty, support, questions),
-                    ))
-                }
-                .await;
-                if !*mounted.borrow() {
-                    return;
-                }
-                match result {
-                    Ok((dataset, session)) => state.dispatch(ProvinceQuestAction::Loaded {
-                        request,
-                        dataset,
-                        session,
-                    }),
-                    Err(error) => {
-                        state.dispatch(ProvinceQuestAction::LoadFailed { request, error })
-                    }
-                }
-            });
-        })
+        Callback::from(move |_: MouseEvent| state.dispatch(ProvinceQuestAction::Start))
     };
+    {
+        let state = state.clone();
+        let mounted = mounted.clone();
+        let preparation = match &state.phase {
+            GamePhase::Loading { request } => Some((*request, state.config)),
+            _ => None,
+        };
+        use_effect_with(preparation, move |preparation| {
+            if let Some((request, config)) = *preparation {
+                spawn_local(async move {
+                    let result = async {
+                        let loaded = load_map(config.difficulty == Difficulty::Hard)
+                            .await.map_err(GameError::Map)?;
+                        let mut seed = [0u8; 8];
+                        getrandom::fill(&mut seed).map_err(|failure| {
+                            GameError::Seed(format!("Random seed unavailable: {failure}"))
+                        })?;
+                        let session = config.prepare(&loaded, u64::from_le_bytes(seed))
+                            .map_err(|failure| GameError::Deck(format!("No usable map questions: {failure:?}")))?;
+                        Ok::<_, GameError>((Rc::new(loaded), session))
+                    }.await;
+                    if !*mounted.borrow() { return; }
+                    match result {
+                        Ok((dataset, session)) => state.dispatch(ProvinceQuestAction::Loaded { request, dataset, session }),
+                        Err(error) => state.dispatch(ProvinceQuestAction::LoadFailed { request, error }),
+                    }
+                });
+            }
+        });
+    }
     let on_setup = {
         let state = state.clone();
         Callback::from(move |_: MouseEvent| state.dispatch(ProvinceQuestAction::BackToSetup))
@@ -113,7 +143,7 @@ pub fn province_quest_page() -> Html {
     let on_continue = {
         let state = state.clone();
         Callback::from(move |_: MouseEvent| {
-            state.dispatch(ProvinceQuestAction::Session(Action::Continue))
+            state.dispatch(ProvinceQuestAction::Continue)
         })
     };
     let on_pick_parent = {
@@ -132,7 +162,7 @@ pub fn province_quest_page() -> Html {
             ));
         })
     };
-    let empty_session = Session::new(state.difficulty, state.support, Vec::new());
+    let empty_session = Session::new(state.config, 0, Vec::new());
     let (map, game) = match &state.phase {
         GamePhase::Playing { dataset, session } => (Some(dataset), session),
         _ => (None, &empty_session),
@@ -140,10 +170,11 @@ pub fn province_quest_page() -> Html {
     let playing = matches!(&state.phase, GamePhase::Playing { .. });
     let recording = use_game_recording(
         playing,
-        matches!(game.phase, Phase::Complete).then(|| RecordedGameDetails::ProvinceQuest {
+        (playing && game.round > 0 && matches!(game.phase, Phase::Complete(_))).then(|| RecordedGameDetails::ProvinceQuest {
             region_ids: game
                 .questions
                 .iter()
+                .take(game.round)
                 .map(|question| question.region_id.clone())
                 .collect(),
             correct: game.round.saturating_sub(game.mistakes),
@@ -173,63 +204,72 @@ pub fn province_quest_page() -> Html {
         None
     };
     html! {
-        <main class="mx-auto flex h-full min-h-0 w-full max-w-7xl flex-col gap-2 overflow-y-auto lg:overflow-hidden" data-province-quest="">
+        <main class={if playing && !matches!(&game.phase, Phase::Complete(_)) { "relative h-full min-h-0 w-full overflow-hidden" } else { "mx-auto flex h-full min-h-0 w-full max-w-7xl flex-col gap-2 overflow-y-auto p-3" }} data-province-quest="">
             {recording}
-            <nav class="flex shrink-0 justify-end" aria-label="Game navigation">
-                <Link<Route> to={Route::Games} classes="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-accent" >
-                    <Icon data={IconData::LUCIDE_ARROW_LEFT} width="18px" height="18px" />
-                    {"Exit"}
-                </Link<Route>>
-            </nav>
             if !playing {
-                <ProvinceSetup
-                    difficulty={state.difficulty}
-                    support={state.support}
-                    on_difficulty={on_difficulty}
-                    on_support={on_support}
-                    on_start={on_start}
-                    error={error}
-                    loading={loading}
-                />
-                if loading {<p role="status" class="mt-3 text-muted">{"Loading geographic data…"}</p>}
-            } else if matches!(&game.phase, Phase::Complete) {
-                <section class="space-y-4 rounded-2xl border border-line bg-surface p-6">
-                    <h1 class="text-2xl font-bold">{"China Map Challenge complete"}</h1>
-                    <p>{format!("{} locations · {} mistakes · {} assisted answers",game.questions.len(),game.mistakes,game.assisted_answers)}</p>
-                    <button class="rounded-xl bg-brand-action px-5 py-3 text-white" onclick={on_setup.clone()}> {"Back to setup"} </button>
+                <ProvinceSetup config={state.config} {on_difficulty} {on_support} {on_rounds} {on_mistakes} {on_start} {error} {loading} />
+            } else if let Phase::Complete(reason) = &game.phase {
+                <section class="m-auto w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-6" data-province-results="">
+                    <h1 class="text-xl font-bold text-center">{"China Map Challenge complete"}</h1>
+                    <p class="text-center text-sm text-muted">{match reason {
+                        Termination::RoundLimit => "All locations answered",
+                        Termination::MistakeLimit => "Mistake limit exceeded",
+                        Termination::Manual => "Finished manually",
+                        Termination::DeckUnavailable => "Unable to continue",
+                    }}</p>
+                    <div class="flex justify-center gap-6" data-province-result-metrics="" data-answered={game.round.to_string()} data-mistakes={game.mistakes.to_string()}>
+                        <span class="flex items-center gap-2" title="Locations answered"><Icon data={IconData::LUCIDE_TARGET} width="22px" height="22px" />{game.round}</span>
+                        <span class="flex items-center gap-2" title="Mistakes"><Icon data={IconData::LUCIDE_X} width="22px" height="22px" class="text-danger" />{game.mistakes}</span>
+                        <span class="flex items-center gap-2" title="Assisted answers"><Icon data={IconData::LUCIDE_EYE} width="22px" height="22px" />{game.assisted_answers}</span>
+                    </div>
+                    if let Some(error) = &state.continuation_error { <p role="alert" class="text-sm text-danger">{error.to_string()}</p> }
+                    <div class="flex justify-center gap-2">
+                        <button type="button" aria-label="Back to setup" title="Back to setup" class="grid size-11 place-items-center rounded-lg bg-brand-action text-white" onclick={on_setup.clone()}><Icon data={IconData::LUCIDE_SETTINGS} width="20px" height="20px" /></button>
+                        <Link<Route> to={Route::Games} classes="grid size-11 place-items-center rounded-lg border border-line"><Icon data={IconData::LUCIDE_LOG_OUT} width="20px" height="20px" /><span class="sr-only">{"Exit"}</span></Link<Route>>
+                    </div>
                 </section>
             } else if let (Some(dataset),Some(region),Some(question)) = (map,current_region,question) {
-                <section class="flex min-h-0 flex-1 flex-col gap-2 rounded-2xl border border-line bg-surface p-2 sm:p-3" data-province-gameplay="">
-                    <header class="flex shrink-0 items-center justify-between gap-3">
-                        <div><h1 class="text-base font-bold sm:text-lg">{"China Map Challenge"}</h1><p class="text-xs text-muted">{format!("{} / {} · {} mistakes", game.round+1,game.questions.len(),game.mistakes)}</p></div>
-                        <div class="flex items-center gap-2">
-                            <button type="button" aria-label="Game settings" title="Game settings" class="grid size-10 place-items-center rounded-lg border border-line text-ink focus-visible:outline-2 focus-visible:outline-accent" onclick={on_setup}>
+                <section class="relative isolate h-full w-full overflow-hidden" data-province-gameplay="">
+                    <header class="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-2 sm:p-4">
+                        <div class="pointer-events-auto flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-2">
+                            <span class="flex items-center gap-1" title="Current location" data-province-round={(game.round + 1).to_string()}><Icon data={IconData::LUCIDE_TARGET} width="19px" height="19px" />{game.round + 1}{" / "}
+                                if let Some(limit) = game.config.rounds.count() { {limit} } else { <Icon data={IconData::LUCIDE_INFINITY} width="17px" height="17px" /> }
+                            </span>
+                            <span class="flex items-center gap-1" title="Mistakes / allowance"><Icon data={IconData::LUCIDE_X} width="19px" height="19px" class="text-danger" />{game.mistakes}{" / "}
+                                if let Some(limit) = game.config.mistakes.count() { {limit} } else { <Icon data={IconData::LUCIDE_INFINITY} width="17px" height="17px" /> }
+                            </span>
+                        </div>
+                        <div class="pointer-events-auto flex items-center gap-2 rounded-xl border border-line bg-surface p-1">
+                            <button type="button" aria-label="Game settings" title="Game settings" class="grid size-10 place-items-center rounded-lg border border-line text-ink focus-visible:outline-2 focus-visible:outline-accent" onclick={on_settings}>
                                 <Icon data={IconData::LUCIDE_SETTINGS} width="19px" height="19px" />
                             </button>
+                            <button type="button" data-province-finish="" aria-label="Finish game" title="Finish game" class="grid size-10 place-items-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent" onclick={on_finish}><Icon data={IconData::LUCIDE_SQUARE} width="19px" height="19px" /></button>
+                            <button type="button" aria-label="Exit without results" title="Exit without results" class="grid size-10 place-items-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent" onclick={on_abandon}><Icon data={IconData::LUCIDE_LOG_OUT} width="19px" height="19px" /></button>
                         </div>
                     </header>
-                    <ProvincePrompt region={region.clone()} kind={question.kind} answer_mode={question.answer_mode} support={game.support} revealed={game.hint_revealed} reviewing={is_review} on_reveal={on_reveal}/>
-                    if game.difficulty == Difficulty::Hard && !choice_round && !is_review {
-                        <label class="block space-y-2 text-sm"> <span>{"Zoom to province"}</span>
+                    <RegionMap
+                        map={Rc::clone(dataset)}
+                        parent_id={if game.config.difficulty==Difficulty::Hard {
+                            if choice_round || is_review { question.parent_id.clone() } else { state.active_province.clone() }
+                        } else { None }}
+                        parent_picker={game.config.difficulty == Difficulty::Hard && !choice_round && !is_review && state.active_province.is_none()}
+                        selected_id={selected_id.clone()}
+                        correct_id={if is_review || choice_round {Some(question.region_id.clone())} else {None}}
+                        highlighted={choice_round}
+                        reveal_names={is_review}
+                        on_select={if game.config.difficulty == Difficulty::Hard && !choice_round && !is_review && state.active_province.is_none() { on_pick_parent } else { on_answer }}
+                        disabled={is_review || choice_round}
+                    />
+                    <aside class="absolute bottom-3 left-16 right-3 z-10 max-h-[55%] overflow-y-auto rounded-xl border border-line bg-surface p-2 shadow-lg sm:left-auto sm:w-80 sm:p-3" aria-label="Question" data-province-question-panel="">
+                    <ProvincePrompt region={region.clone()} kind={question.kind} answer_mode={question.answer_mode} support={game.config.support} revealed={game.hint_revealed} reviewing={is_review} on_reveal={on_reveal}/>
+                    if game.config.difficulty == Difficulty::Hard && !choice_round && !is_review {
+                        <label class="block text-sm"><span class="sr-only">{"Zoom to province"}</span>
                             <select class="w-full rounded-lg border border-line bg-raised p-3" onchange={on_parent}>
                                 <option value="">{"Choose province"}</option>
                                 {for eligible_parent_regions(dataset).into_iter().map(|parent| html! { <option value={parent.id.clone()} selected={state.active_province.as_deref()==Some(parent.id.as_str())}>{&parent.hanzi}</option> })}
                             </select>
                         </label>
                     }
-                    <RegionMap
-                        map={Rc::clone(dataset)}
-                        parent_id={if game.difficulty==Difficulty::Hard {
-                            if choice_round || is_review { question.parent_id.clone() } else { state.active_province.clone() }
-                        } else { None }}
-                        parent_picker={game.difficulty == Difficulty::Hard && !choice_round && !is_review && state.active_province.is_none()}
-                        selected_id={selected_id.clone()}
-                        correct_id={if is_review || choice_round {Some(question.region_id.clone())} else {None}}
-                        highlighted={choice_round}
-                        reveal_names={is_review}
-                        on_select={if game.difficulty == Difficulty::Hard && !choice_round && !is_review && state.active_province.is_none() { on_pick_parent } else { on_answer }}
-                        disabled={is_review || choice_round}
-                    />
                     if choice_round {
                         <HanziChoices
                             map={Rc::clone(dataset)}
@@ -237,7 +277,7 @@ pub fn province_quest_page() -> Html {
                             selected_id={selected_id.clone()}
                             correct_id={if is_review { Some(question.region_id.clone()) } else { None }}
                             disabled={is_review}
-                            support={game.support}
+                            support={game.config.support}
                             revealed={game.hint_revealed}
                             on_select={on_hanzi}
                         />
@@ -245,7 +285,11 @@ pub fn province_quest_page() -> Html {
                     if let Phase::Reviewing {correct,..} = &game.phase {
                         <ProvinceReview correct={*correct} region={region.clone()} on_continue={on_continue}/>
                     }
+                    </aside>
                 </section>
+            }
+            if abandon.is_some() {
+                <ConfirmationDialog title="Abandon game?" description="This run will not be recorded. Finish the game instead to keep your results." confirm_label="Abandon game" action_presentation={ConfirmationActionPresentation::Icons} on_cancel={cancel_abandon} on_confirm={confirm_abandon} />
             }
         </main>
     }

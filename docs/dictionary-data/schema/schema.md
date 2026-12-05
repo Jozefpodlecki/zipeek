@@ -18,6 +18,10 @@ The authoritative DDL is `crates/zipeek-db/src/dictionary/schema.sql`. The curre
 
 Numeric lexical and sense IDs are stable positive identifiers. Category IDs are explicit in `categories.csv`; `category_ancestry` resolves hierarchical membership. Grammar pattern IDs may include zero.
 
+## Grammar catalogue presentation metadata
+
+Physical dictionary schema version 2 extends `grammar_patterns` with `short_label`, `pattern` and `function`. The descriptive `label`, pinyin, explanation and provenance remain authoritative and unchanged. The three new columns are either all present and nonblank (with a recognised grammatical function) or all null for editorial work not yet completed. The first enrichment tranche covers 111 of 543 stable pattern IDs; the remaining 432 are explicitly pending. Null metadata is not a legacy schema fallback. Regenerate and install the dictionary; version 1 is rejected by the shared physical schema contract. The authored CSV and compiled pedagogy projection must agree with database rows on all three fields. No personal-data migration is required.
+
 ## Authored course content
 
 | Table | Purpose |

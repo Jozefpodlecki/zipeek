@@ -2,6 +2,8 @@ use super::*;
 use crate::{
     database::GeneratorDatabase, reference_data::import_catalogue, schema::create_schema, search,
 };
+use std::path::Path;
+use zipeek_assets::inputs::verify;
 use zipeek_data_protocol::{Dictionary, decode_dictionary, encode_dictionary};
 use zipeek_db::native::{Connection, Parameters};
 
@@ -35,7 +37,7 @@ fn curated_dictionary_preserves_identity_forms_classifiers_and_grammar()
     import_catalogue(connection, include_bytes!("../../data/categories.csv"))?;
     for pattern in &dictionary.grammar_pattern_ids {
         connection.execute(
-            "INSERT INTO grammar_patterns VALUES ($1,'Fixture',NULL,'Fixture','Fixture')",
+            "INSERT INTO grammar_patterns (id,label,pinyin,explanation,provenance) VALUES ($1,'Fixture',NULL,'Fixture','Fixture')",
             Parameters::Positional(&[&(pattern.get() as i32)]),
         )?;
     }
@@ -114,4 +116,27 @@ fn curated_dictionary_preserves_identity_forms_classifiers_and_grammar()
 #[test]
 fn corrupt_protobuf_is_rejected_before_database_insertion() {
     assert!(decode_dictionary(&[255, 255, 255]).is_err());
+}
+
+#[test]
+fn grammar_fingerprint_is_informational_during_wip()
+-> Result<(), Box<dyn std::error::Error>> {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/MANIFEST.toml");
+    let inputs = verify(&manifest)?;
+    let mut dictionary: Dictionary = serde_json::from_str(include_str!(
+        "../../../zipeek-data-compiler/data/metadata.json"
+    ))?;
+    dictionary.grammar_catalogue_sha256 = "0".repeat(64);
+    let mut compiled = CompiledDictionary {
+        dictionary,
+        sha256: String::new(),
+        size_bytes: 0,
+    };
+    compiled.verify_catalogues(&inputs)?;
+    compiled.dictionary.category_catalogue_sha256 = "0".repeat(64);
+    assert!(matches!(
+        compiled.verify_catalogues(&inputs),
+        Err(LexicalImportError::Catalogue("vocabulary-categories"))
+    ));
+    Ok(())
 }

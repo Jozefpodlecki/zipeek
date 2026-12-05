@@ -1,4 +1,6 @@
 mod grammar_hooks;
+mod grammar_presentation;
+pub use grammar_presentation::grammar_function_icon;
 mod lessons;
 mod progress_ui;
 

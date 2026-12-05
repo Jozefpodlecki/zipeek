@@ -12,7 +12,7 @@ cargo run --release -p zipeek-data-compiler -- audit
 cargo run --release -p zipeek-data-compiler -- compile target/dictionary-wip.pb --wip
 ```
 
-Compilation replaces an existing Protobuf artifact only after the new bytes have been written and synchronized to a temporary sibling file. WIP compilation allows incomplete editorial coverage and is not permission to redistribute unlicensed sources.
+Compilation validates current inputs and compares canonical encoded bytes with existing output. Identical bytes are reused without rewriting the file. Changed output is decoded and validated, then replaces the existing Protobuf artifact only after the new bytes have been written and synchronized to a temporary sibling file. WIP compilation allows incomplete editorial coverage and is not permission to redistribute unlicensed sources.
 
 ## Generate and install
 
@@ -25,7 +25,16 @@ cargo run --release -p zipeek-db-gen -- generate --dictionary target/dictionary-
 
 Choose a new bundle directory. The generator acquires missing Hanzi Writer objects automatically and validates checksums while importing. `cargo make prepare-decompositions` explicitly acquires the pinned decomposition corpus if required. The `db-generate` Makefile task prepares the decomposition source and uses the default compiled dictionary path.
 
-For the standard Makefile workflow, once `target/dictionary-wip.pb` is available:
+For the complete standard Makefile workflow:
+
+```powershell
+cargo make db-full
+cargo make db-browse-check
+```
+
+`db-generate` and `db-check` depend on `db-compile`; the initial `install` task also reaches it through `db-generate`. No manual Protobuf prerequisite is necessary. Compilation always validates and encodes the current authored inputs before checking byte equality; it does not skip validation based on timestamps. A failed compilation prevents generation. A failed generation does not install a new bundle.
+
+The separate stages remain available:
 
 ```powershell
 cargo make db-generate
@@ -40,4 +49,4 @@ Do not manually edit the generated DuckDB file. A successful generation verifies
 
 `db-install` publishes the verified dictionary bundle and renders `crates/zipeek-web/index.web.html` in the same installation transaction. The canonical `index.html` retains its empty dictionary preload placeholder. `cargo make web-frontend` regenerates the browser entry using the installed `static/hanzi.manifest.json` and verifies the referenced artifacts. The desktop entry omits both dictionary preload links.
 
-If generation and compression succeeded but installation failed, fix the cause and rerun `cargo make db-install`; generation need not be repeated. The reported entry count is the number imported from the compiled Protobuf, not the number currently in JSONL. Recompile `target/dictionary-wip.pb` after editorial changes before running `cargo make db-full`.
+If generation and compression succeeded but installation failed, fix the cause and rerun `cargo make db-install`; generation need not be repeated. The reported entry count is the number imported from the compiled Protobuf, not the number currently in JSONL. `cargo make db-full` automatically compiles the current editorial inputs.

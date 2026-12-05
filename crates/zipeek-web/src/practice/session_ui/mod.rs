@@ -14,6 +14,7 @@ mod sentence_builder;
 mod sentence_presentation;
 mod sentence_transformation;
 mod session_unavailable;
+mod session_overview;
 pub mod setup;
 mod spot_mistake;
 pub mod surface;

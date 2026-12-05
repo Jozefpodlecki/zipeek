@@ -16,10 +16,11 @@ pub struct SessionReminderProps {
     pub drawer_expanded: bool,
 }
 
-fn reminder_identity(session_id: Option<&str>, has_warning: bool) -> Option<String> {
-    session_id
-        .map(|id| format!("session:{id}"))
-        .or_else(|| has_warning.then(|| "invalid-records".to_owned()))
+#[derive(Clone, PartialEq, Eq)]
+enum ReminderIdentity {
+    Session(String),
+    InvalidRecords,
+    InventoryFailure,
 }
 
 #[derive(Clone, Default, PartialEq)]
@@ -27,6 +28,20 @@ struct ReminderInventory {
     stored: Option<PracticeSession>,
     warning: Option<String>,
     invalid_records: usize,
+}
+
+impl ReminderInventory {
+    fn identity(&self) -> Option<ReminderIdentity> {
+        if let Some(session) = &self.stored {
+            Some(ReminderIdentity::Session(session.id.clone()))
+        } else if self.invalid_records > 0 {
+            Some(ReminderIdentity::InvalidRecords)
+        } else if self.warning.is_some() {
+            Some(ReminderIdentity::InventoryFailure)
+        } else {
+            None
+        }
+    }
 }
 
 fn reminder_inventory(
@@ -63,13 +78,10 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
     let store = use_practice_session_store();
     let inventory_snapshot = use_practice_session_inventory();
     let inventory = reminder_inventory(inventory_snapshot.result.as_ref());
-    let dismissed = use_state(|| None::<String>);
+    let dismissed = use_state(|| None::<ReminderIdentity>);
     let error = use_state(|| None::<String>);
 
-    let current_reminder = reminder_identity(
-        inventory.stored.as_ref().map(|session| session.id.as_str()),
-        inventory.warning.is_some(),
-    );
+    let current_reminder = inventory.identity();
     let in_session = matches!(
         props.route.as_ref(),
         Some(Route::LocalPracticeSession { .. })

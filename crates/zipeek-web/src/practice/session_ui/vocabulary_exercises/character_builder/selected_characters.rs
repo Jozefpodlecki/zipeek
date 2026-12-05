@@ -16,7 +16,7 @@ pub struct SelectedCharactersProps {
     pub state: UseReducerHandle<BuilderState>,
     pub bank: Vec<char>,
     pub word: Word,
-    pub words: Vec<Word>,
+    pub words: Rc<Vec<Word>>,
     pub dragged_tile: UseStateHandle<Option<usize>>,
     pub pointer_drag: Rc<RefCell<Option<PointerDrag>>>,
     pub suppress_click: Rc<RefCell<ClickSuppression>>,

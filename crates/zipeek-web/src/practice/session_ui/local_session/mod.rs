@@ -3,6 +3,7 @@ mod ambient;
 mod content;
 mod exercise;
 mod exercise_surface;
+mod exit_dialog;
 mod frame;
 mod generation;
 mod generation_error;
@@ -17,6 +18,7 @@ mod persistence;
 mod progress;
 mod registry;
 mod restore;
+mod replay;
 mod state;
 mod summary;
 #[cfg(debug_assertions)]

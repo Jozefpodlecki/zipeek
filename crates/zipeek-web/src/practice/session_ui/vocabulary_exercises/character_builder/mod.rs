@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use crate::practice::session_ui::instruction::InstructionIcon;
 
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
@@ -24,7 +26,8 @@ mod timing;
 mod validation;
 
 use character_bank::CharacterBank;
-use controller::use_builder;
+use controller::{BuilderController, use_builder};
+use selected_characters::SelectedCharacters;
 use state::BuilderPhase;
 
 use super::{progress::VocabularyRoundResult, vocabulary::concise_prompt_meaning};
@@ -32,7 +35,7 @@ use super::{progress::VocabularyRoundResult, vocabulary::concise_prompt_meaning}
 #[derive(Properties, PartialEq)]
 pub struct CharacterBuilderProps {
     pub word: Word,
-    pub words: Vec<Word>,
+    pub words: Rc<Vec<Word>>,
     pub seed: u64,
     pub options: CharacterBuilderOptions,
     pub on_completed: Callback<VocabularyRoundResult>,
@@ -44,7 +47,7 @@ pub struct CharacterBuilderProps {
 
 #[function_component(CharacterBuilder)]
 pub fn character_builder(props: &CharacterBuilderProps) -> Html {
-    let controller::BuilderController {
+    let BuilderController {
         state,
         bank,
         dragged_tile,
@@ -77,7 +80,7 @@ pub fn character_builder(props: &CharacterBuilderProps) -> Html {
         <div class={element_classes_1} data-exercise="character-builder" data-auto-check={props.options.automatic_check.to_string()}>
             <ExerciseSurface icon={InstructionIcon::Exercise("character-builder")} instruction="">
             <h2 class="text-3xl font-bold">{concise_prompt_meaning(&props.word).unwrap_or_default()}</h2>
-            <selected_characters::SelectedCharacters
+            <SelectedCharacters
                 state={state.clone()} bank={bank.clone()} word={props.word.clone()} words={props.words.clone()}
                 dragged_tile={dragged_tile} pointer_drag={pointer_drag} suppress_click={suppress_click}
                 on_drop={on_drop_tile}

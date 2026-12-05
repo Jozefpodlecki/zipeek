@@ -1,23 +1,30 @@
 use std::collections::HashMap;
-use crate::practice::session_ui::preparation::PreparedExercise;
+
 use yew::prelude::*;
 
-use crate::practice::session_store::ExerciseAssessment;
-use crate::practice::session_store::ExerciseOutcome;
-use crate::practice::session_store::PracticeSession;
-use crate::practice::session_store::PracticeStep;
+use crate::practice::session_store::{
+    ExerciseAssessment, ExerciseOutcome, PracticeSession, PracticeStep,
+};
+use crate::practice::session_ui::preparation::{DirectExercise, PreparedExercise};
 
 pub struct ExerciseRenderContext<'a> {
     pub saved: &'a PracticeSession,
     pub step: &'a PracticeStep,
-    pub prepared: &'a PreparedExercise,
-    pub query: &'a HashMap<String, String>,
     pub on_outcome: &'a Callback<ExerciseOutcome>,
     pub on_retry: &'a Callback<MouseEvent>,
     pub on_hanzi_ready_change: &'a Callback<bool>,
 }
 
 impl ExerciseRenderContext<'_> {
+    pub fn vocabulary_query(&self) -> HashMap<String, String> {
+        let mut query = self.saved.vocabulary
+            .iter()
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect::<HashMap<_, _>>();
+        query.insert("rounds".to_owned(), "1".to_owned());
+        query
+    }
+
     pub fn completed_callback(&self) -> Callback<()> {
         let on_outcome = self.on_outcome.clone();
         Callback::from(move |()| on_outcome.emit(ExerciseOutcome::Completed))
@@ -32,11 +39,6 @@ impl ExerciseRenderContext<'_> {
         let on_assessment = self.assessment_callback();
         Callback::from(move |correct| on_assessment.emit(ExerciseAssessment::binary(correct)))
     }
-}
-
-pub trait ExerciseDefinition: Sync {
-    fn ids(&self) -> &'static [&'static str];
-    fn render(&self, context: &ExerciseRenderContext<'_>) -> Html;
 }
 
 mod authored;
@@ -54,50 +56,29 @@ mod test_exercise;
 mod vocabulary;
 mod write_hanzi;
 
-use authored::AuthoredDefinition;
-use build_hanzi::BuildHanziDefinition;
-use character_hunt::CharacterHuntDefinition;
-use generated::GeneratedDefinition;
-use listening_choice::ListeningChoiceDefinition;
-use sentence_builder::SentenceBuilderDefinition;
-use sentence_transformation::SentenceTransformationDefinition;
-use speaking::SpeakingDefinition;
-use spot_mistake::SpotMistakeDefinition;
-#[cfg(debug_assertions)]
-use test_exercise::TestExerciseDefinition;
-use write_hanzi::WriteHanziDefinition;
-
-static DEFINITIONS: &[&dyn ExerciseDefinition] = &[
-    #[cfg(debug_assertions)]
-    &TestExerciseDefinition,
-    &GeneratedDefinition,
-    &CharacterHuntDefinition,
-    &ListeningChoiceDefinition,
-    &SpeakingDefinition,
-    &WriteHanziDefinition,
-    &BuildHanziDefinition,
-    &SpotMistakeDefinition,
-    &SentenceTransformationDefinition,
-    &SentenceBuilderDefinition,
-    &AuthoredDefinition,
-];
-
-pub fn render_registered(context: &ExerciseRenderContext<'_>) -> Html {
-    match context.prepared {
-        PreparedExercise::Quiz(round) => return quiz::render(context, round.clone()),
-        PreparedExercise::Vocabulary(exercise) => return vocabulary::render(context, exercise.clone()),
-        PreparedExercise::Registered => {}
-    }
-    let id = context.step.exercise_id.as_str();
-    match DEFINITIONS
-        .iter()
-        .find(|definition| definition.ids().contains(&id))
-    {
-        Some(definition) => definition.render(context),
-        None => html! {
-            <p role="status" class="text-sm text-muted">
-                {"This exercise cannot run in the resumable session yet. You may skip it without earning a score, or return to setup to choose a supported exercise."}
-            </p>
+pub fn render_registered(
+    context: &ExerciseRenderContext<'_>,
+    prepared: &PreparedExercise,
+) -> Html {
+    match prepared {
+        PreparedExercise::Quiz(round) => quiz::render(context, round.clone()),
+        PreparedExercise::Vocabulary(exercise) => vocabulary::render(context, exercise.clone()),
+        PreparedExercise::Listening(exercise) => listening_choice::render(context, exercise.clone()),
+        PreparedExercise::Direct(exercise) => match exercise {
+            DirectExercise::Authored => authored::render(context),
+            DirectExercise::BuildHanzi => build_hanzi::render(context),
+            DirectExercise::CharacterHunt => character_hunt::render(context),
+            DirectExercise::Generated => generated::render(context),
+            DirectExercise::SentenceBuilder => sentence_builder::render(context),
+            DirectExercise::SentenceTransformation => sentence_transformation::render(context),
+            DirectExercise::Speaking => speaking::render(context),
+            DirectExercise::SpotMistake => spot_mistake::render(context),
+            #[cfg(debug_assertions)]
+            DirectExercise::Test => test_exercise::render(context),
+            DirectExercise::WriteHanzi => write_hanzi::render(context),
+        },
+        PreparedExercise::Inactive => html! {
+            <p role="alert">{"Exercise preparation is missing. Return to Practice to restart the session."}</p>
         },
     }
 }

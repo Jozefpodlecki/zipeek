@@ -1,0 +1,31 @@
+use super::super::model::{TargetWord, display_meaning};
+use yew::prelude::*;
+use yew_icons::{Icon, IconData};
+use zipeek_core::Word;
+
+#[derive(Properties, PartialEq)]
+pub struct VocabularyCardProps {
+    pub word: Word,
+    pub selected: bool,
+    pub busy: bool,
+    pub on_select: Callback<TargetWord>,
+}
+
+#[function_component(VocabularyCard)]
+pub fn vocabulary_card(props: &VocabularyCardProps) -> Html {
+    let target = TargetWord::from(props.word.clone());
+    let onclick = props.on_select.reform(move |_: MouseEvent| target.clone());
+    let class = classes!("w-full", "min-w-0", "rounded-lg", "border", "border-line", "p-3", "text-left", "hover:bg-raised", "focus-visible:outline-accent", props.selected.then(|| classes!("bg-accent-soft", "ring-1", "ring-accent")));
+    html! {
+        <button type="button" data-sentence-word-id={props.word.id.to_string()} id={format!("sentence-word-{}", props.word.id)}
+            aria-pressed={props.selected.to_string()} disabled={props.busy} {onclick} {class}>
+            <span class="flex items-center gap-2">
+                <strong lang="zh-Hans" class="text-lg">{&props.word.simplified}</strong>
+                <span class="text-xs text-muted">{&props.word.pinyin}</span>
+                <span class="flex-1" />
+                <Icon data={if props.selected { IconData::LUCIDE_CHECK } else { IconData::LUCIDE_PLUS }} width="18px" class="text-accent" />
+            </span>
+            <span class="mt-1 block text-sm text-muted">{display_meaning(props.word.english.as_deref().unwrap_or_default())}</span>
+        </button>
+    }
+}

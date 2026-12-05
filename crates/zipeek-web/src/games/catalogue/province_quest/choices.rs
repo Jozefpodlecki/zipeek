@@ -51,7 +51,7 @@ pub fn hanzi_choices(props: &HanziChoicesProps) -> Html {
                 type="button"
                 disabled={props.disabled}
                 data-province-choice={id.clone()}
-                class={format!("rounded-xl border px-4 py-4 text-xl font-semibold transition-colors disabled:cursor-default {status_class}")}
+                class={format!("rounded-xl border px-3 py-2 text-lg font-semibold transition-colors disabled:cursor-default {status_class}")}
                 onclick={onclick}
             >
                 <span class="block">{&region.hanzi}</span>
@@ -62,9 +62,9 @@ pub fn hanzi_choices(props: &HanziChoicesProps) -> Html {
         })
     }).collect::<Html>();
     html! {
-        <fieldset class="space-y-3" data-province-choices="">
-            <legend class="mb-2 text-base font-semibold">{"Which Hanzi names the highlighted region?"}</legend>
-            <div class="grid gap-3 sm:grid-cols-3">{buttons}</div>
+        <fieldset class="mt-2" data-province-choices="">
+            <legend class="sr-only">{"Which Hanzi names the highlighted region?"}</legend>
+            <div class="grid gap-2">{buttons}</div>
         </fieldset>
     }
 }

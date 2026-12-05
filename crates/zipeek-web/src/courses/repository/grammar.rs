@@ -1,6 +1,7 @@
 use crate::platform::database::queries::DbError;
 use crate::practice::grammar_entries;
 use serde::Deserialize;
+use zipeek_pedagogy::grammar::catalogue::GrammarFunction;
 
 use super::CourseRepository;
 
@@ -12,6 +13,9 @@ pub struct GrammarPatternRow {
     pub label: String,
     pub pinyin: String,
     pub explanation: String,
+    pub short_label: Option<String>,
+    pub pattern: Option<String>,
+    pub function: Option<GrammarFunction>,
 }
 
 impl GrammarPatternRow {
@@ -21,9 +25,13 @@ impl GrammarPatternRow {
             self.explanation.as_str(),
             self.topic.as_str(),
             self.pinyin.as_str(),
+            self.short_label.as_deref().unwrap_or_default(),
+            self.pattern.as_deref().unwrap_or_default(),
+            self.function.map(GrammarFunction::key).unwrap_or_default(),
         ]
         .iter()
         .any(|text| text.to_lowercase().contains(needle))
+            || self.function.is_some_and(|function| function.key().replace('_', " ").contains(needle))
             || (!self.pinyin.is_empty()
                 && !needle.is_empty()
                 && pinyin_search_key(&self.pinyin).contains(&pinyin_search_key(needle))
@@ -46,7 +54,7 @@ impl CourseRepository {
                 r#"
 SELECT
     p.id, c.id AS region, c.name AS topic, p.label,
-    coalesce(p.pinyin, '') AS pinyin, p.explanation
+    coalesce(p.pinyin, '') AS pinyin, p.explanation, p.short_label, p.pattern, p."function"
 FROM grammar_patterns p
 JOIN grammar_pattern_categories m ON m.pattern_id = p.id
 JOIN grammar_categories c ON c.id = m.category_id
@@ -64,6 +72,9 @@ ORDER BY p.id
                     || row.topic != expected.category
                     || row.explanation != expected.explanation
                     || row.pinyin != expected.pinyin
+                    || row.short_label.as_deref() != expected.short_label
+                    || row.pattern.as_deref() != expected.pattern
+                    || row.function != expected.function
             })
         {
             return Err(DbError::Decode(

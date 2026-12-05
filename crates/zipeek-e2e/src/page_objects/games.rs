@@ -108,7 +108,7 @@ pub async fn assert_mini_game_source(driver: &WebDriver, name: &str) -> HarnessR
 
 pub const PROVINCE_FEATURED_CARD: &str = "[data-game-featured='Province Quest']";
 pub const SENTENCE_FEATURED_CARD: &str = "[data-game-featured='Sentence Relay']";
-pub const PROVINCE_SETUP: &str = "[data-game-setup='Province Quest']";
+pub const PROVINCE_SETUP: &str = "[data-game-setup='China Map Challenge']";
 pub const PROVINCE_MAP: &str = "[data-province-map]";
 pub const PROVINCE_PROMPT: &str = "[data-province-prompt]";
 pub const PROVINCE_REVIEW: &str = "[data-province-review]";

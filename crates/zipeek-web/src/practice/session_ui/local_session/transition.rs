@@ -1,4 +1,4 @@
-use web_sys::HtmlElement;
+use web_sys::{FocusOptions, HtmlElement};
 use yew::prelude::*;
 
 use crate::app::{StageAnimation, StageAnimator};
@@ -41,9 +41,9 @@ pub fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
     {
         let region = region.clone();
         use_effect_with((props.state, props.step_id.clone()), move |(state, _)| {
-            if *state == TransitionState::Ready {
+            if matches!(*state, TransitionState::Ready | TransitionState::Unavailable) {
                 if let Some(element) = region.cast::<HtmlElement>() {
-                    let options = web_sys::FocusOptions::new();
+                    let options = FocusOptions::new();
                     options.set_prevent_scroll(true);
                     if let Err(error) = element.focus_with_options(&options) {
                         log::warn!("Could not focus exercise content: {error:?}");
@@ -52,9 +52,11 @@ pub fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
             }
         });
     }
-    let busy = props.state != TransitionState::Ready;
+    let busy = props.state.is_busy();
+    let inert = !props.state.allows_interaction();
     html! {
         <div
+            class="relative"
             ref={region}
             tabindex="-1"
             role="region"
@@ -65,7 +67,13 @@ pub fn exercise_transition(props: &ExerciseTransitionProps) -> Html {
             data-stage-motion="fade"
             aria-busy={busy.to_string()}
         >
-            <div inert={busy}>
+            if props.state == TransitionState::Preparing && !props.step_id.is_empty() {
+                <div role="status" class="pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2">
+                    <span class="loading-spinner" aria-hidden="true" />
+                    <span class="sr-only">{"Preparing next exercise"}</span>
+                </div>
+            }
+            <div inert={inert}>
                 {for props.children.iter()}
             </div>
         </div>

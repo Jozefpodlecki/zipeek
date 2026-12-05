@@ -96,7 +96,7 @@ pub fn app_shell(props: &AppShellProps) -> Html {
                 class="relative isolate h-dvh min-h-0 overflow-hidden bg-canvas text-ink"
                 id="main-content" tabindex="-1" ref={content}>
                 <SessionBackground />
-                <div class="relative z-10 h-full min-h-0 overflow-hidden px-2 py-2 sm:px-4 sm:py-3">
+                <div class="relative z-10 h-full min-h-0 overflow-hidden">
                     {props.children.clone()}
                 </div>
             </div>

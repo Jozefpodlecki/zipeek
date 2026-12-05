@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use yew::Reducible;
 use zipeek_exercises::province_quest::{
-    Action as SessionAction, Difficulty, GeoDataset, LearningSupport, Session,
+    Action as SessionAction, Difficulty, GameConfig, GeoDataset, LearningSupport, MistakeAllowance, RoundLimit, Session,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,8 +39,8 @@ pub enum GamePhase {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProvinceQuestState {
-    pub difficulty: Difficulty,
-    pub support: LearningSupport,
+    pub config: GameConfig,
+    pub continuation_error: Option<GameError>,
     pub phase: GamePhase,
     pub active_province: Option<String>,
     next_request: u64,
@@ -49,8 +49,8 @@ pub struct ProvinceQuestState {
 impl Default for ProvinceQuestState {
     fn default() -> Self {
         Self {
-            difficulty: Difficulty::Easy,
-            support: LearningSupport::Guided,
+            config: GameConfig::default(),
+            continuation_error: None,
             phase: GamePhase::Setup,
             active_province: None,
             next_request: 0,
@@ -61,7 +61,10 @@ impl Default for ProvinceQuestState {
 pub enum ProvinceQuestAction {
     SetDifficulty(Difficulty),
     SetSupport(LearningSupport),
+    SetRounds(RoundLimit),
+    SetMistakes(MistakeAllowance),
     Start,
+    Continue,
     Loaded {
         request: u64,
         dataset: Rc<GeoDataset>,
@@ -76,12 +79,6 @@ pub enum ProvinceQuestAction {
     Session(SessionAction),
 }
 
-impl ProvinceQuestState {
-    pub fn request_generation(&self) -> u64 {
-        self.next_request
-    }
-}
-
 impl Reducible for ProvinceQuestState {
     type Action = ProvinceQuestAction;
 
@@ -91,14 +88,21 @@ impl Reducible for ProvinceQuestState {
             ProvinceQuestAction::SetDifficulty(value)
                 if matches!(&state.phase, GamePhase::Setup | GamePhase::Failed(_)) =>
             {
-                state.difficulty = value;
+                state.config.difficulty = value;
             }
             ProvinceQuestAction::SetSupport(value)
                 if matches!(&state.phase, GamePhase::Setup | GamePhase::Failed(_)) =>
             {
-                state.support = value;
+                state.config.support = value;
             }
-            ProvinceQuestAction::Start if !matches!(&state.phase, GamePhase::Loading { .. }) => {
+            ProvinceQuestAction::SetRounds(value) if matches!(&state.phase, GamePhase::Setup | GamePhase::Failed(_)) => {
+                state.config.rounds = value;
+            }
+            ProvinceQuestAction::SetMistakes(value) if matches!(&state.phase, GamePhase::Setup | GamePhase::Failed(_)) => {
+                state.config.mistakes = value;
+            }
+            ProvinceQuestAction::Start if matches!(&state.phase, GamePhase::Setup | GamePhase::Failed(_)) => {
+                state.continuation_error = None;
                 state.next_request = state.next_request.wrapping_add(1);
                 state.active_province = None;
                 state.phase = GamePhase::Loading {
@@ -121,6 +125,7 @@ impl Reducible for ProvinceQuestState {
             ProvinceQuestAction::BackToSetup => {
                 state.next_request = state.next_request.wrapping_add(1);
                 state.phase = GamePhase::Setup;
+                state.continuation_error = None;
                 state.active_province = None;
             }
             ProvinceQuestAction::SetActiveProvince(value)
@@ -130,11 +135,15 @@ impl Reducible for ProvinceQuestState {
             }
             ProvinceQuestAction::Session(action) => {
                 if let GamePhase::Playing { session, .. } = &mut state.phase {
-                    let continuing = matches!(action, SessionAction::Continue);
                     session.apply(action);
-                    if continuing {
-                        state.active_province = None;
+                }
+            }
+            ProvinceQuestAction::Continue => {
+                if let GamePhase::Playing { dataset, session } = &mut state.phase {
+                    if let Err(error) = session.advance(dataset) {
+                        state.continuation_error = Some(GameError::Deck(format!("Unable to replenish map questions: {error:?}")));
                     }
+                    state.active_province = None;
                 }
             }
             _ => {}

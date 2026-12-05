@@ -1,7 +1,7 @@
 use thiserror::Error;
 
 pub const SCHEMA_SQL: &str = include_str!("schema.sql");
-pub const DICTIONARY_SCHEMA_VERSION: u32 = 1;
+pub const DICTIONARY_SCHEMA_VERSION: u32 = 2;
 
 const REQUIRED_TABLES: &[&str] = &[
     "categories",
@@ -100,6 +100,9 @@ const REQUIRED_COLUMNS: &str = r#"
     ('lexical_forms', 'pinyin', 'VARCHAR', 'NO'),
     ('lexical_forms', 'hsk2_level', 'UTINYINT', 'YES'),
     ('lexical_forms', 'hsk3_level', 'UTINYINT', 'YES'),
+    ('grammar_patterns', 'short_label', 'VARCHAR', 'YES'),
+    ('grammar_patterns', 'pattern', 'VARCHAR', 'YES'),
+    ('grammar_patterns', 'function', 'VARCHAR', 'YES'),
     ('dictionary_schema', 'version', 'UINTEGER', 'NO')
 "#;
 

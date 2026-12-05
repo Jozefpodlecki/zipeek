@@ -2,10 +2,9 @@ use web_sys::MediaStreamTrack;
 
 use js_sys::Function;
 
-use js_sys::{Array, ArrayBuffer, Uint8Array};
+use js_sys::{Array, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue};
-use wasm_bindgen_futures::JsFuture;
-use web_sys::{AudioBuffer, AudioContext, Blob, BlobPropertyBag, MediaStream, Url, Window};
+use web_sys::{Blob, BlobPropertyBag, MediaStream, Url, Window};
 
 pub(super) struct RecordingDeadline {
     window: Window,
@@ -69,38 +68,3 @@ impl Drop for ObjectUrl {
     }
 }
 
-pub(super) struct AudioDecoder {
-    context: AudioContext,
-    closed: bool,
-}
-
-impl AudioDecoder {
-    pub(super) fn new() -> Result<Self, JsValue> {
-        Ok(Self {
-            context: AudioContext::new()?,
-            closed: false,
-        })
-    }
-
-    pub(super) async fn decode(&self, bytes: &ArrayBuffer) -> Result<AudioBuffer, JsValue> {
-        let promise = self.context.decode_audio_data(bytes)?;
-        JsFuture::from(promise).await?.dyn_into::<AudioBuffer>()
-    }
-
-    pub(super) async fn close(&mut self) {
-        if !self.closed {
-            self.closed = true;
-            if let Ok(promise) = self.context.close() {
-                let _ = JsFuture::from(promise).await;
-            }
-        }
-    }
-}
-
-impl Drop for AudioDecoder {
-    fn drop(&mut self) {
-        if !self.closed {
-            let _ = self.context.close();
-        }
-    }
-}

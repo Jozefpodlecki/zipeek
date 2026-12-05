@@ -1,72 +1,101 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_exercises::province_quest::{Difficulty, LearningSupport};
+use yew_router::prelude::Link;
+use zipeek_exercises::province_quest::{Difficulty, GameConfig, LearningSupport, MistakeAllowance, RoundLimit};
+
+use crate::app::Route;
 
 #[derive(Properties, PartialEq)]
 pub struct ProvinceSetupProps {
-    pub difficulty: Difficulty,
-    pub support: LearningSupport,
+    pub config: GameConfig,
     pub on_difficulty: Callback<Difficulty>,
     pub on_support: Callback<LearningSupport>,
+    pub on_rounds: Callback<RoundLimit>,
+    pub on_mistakes: Callback<MistakeAllowance>,
     pub on_start: Callback<MouseEvent>,
     pub error: Option<String>,
     pub loading: bool,
 }
 
+fn choice_classes(selected: bool) -> String {
+    format!("flex flex-col items-center gap-1 rounded-xl border p-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 {}", if selected { "border-accent bg-raised" } else { "border-line hover:border-accent" })
+}
+
+fn limit_classes(selected: bool) -> String {
+    format!("grid size-10 place-items-center rounded-lg border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50 {}", if selected { "border-accent bg-raised text-accent" } else { "border-line hover:border-accent" })
+}
+
+fn limit_content(count: Option<usize>) -> Html {
+    match count {
+        Some(value) => html! { {value} },
+        None => html! { <Icon data={IconData::LUCIDE_INFINITY} width="19px" height="19px" /> },
+    }
+}
+
 #[function_component(ProvinceSetup)]
 pub fn province_setup(props: &ProvinceSetupProps) -> Html {
     let difficulty_buttons = [
-        (Difficulty::Easy, "Easy", "Identify provincial-level regions by Hanzi"),
-        (Difficulty::Medium, "Medium", "Regions, capitals and outlines"),
-        (Difficulty::Hard, "Hard", "Find prefecture-level divisions within provinces"),
-    ].into_iter().map(|(difficulty,title,description)| {
-        let selected = props.difficulty == difficulty;
+        (Difficulty::Easy, "Easy", "Provinces", IconData::LUCIDE_MAP),
+        (Difficulty::Medium, "Medium", "Capitals & outlines", IconData::LUCIDE_MAP_PIN),
+        (Difficulty::Hard, "Hard", "Prefectures", IconData::LUCIDE_LAYERS),
+    ].into_iter().map(|(difficulty, title, description, icon)| {
+        let selected = props.config.difficulty == difficulty;
         let onclick = props.on_difficulty.reform(move |_: MouseEvent| difficulty);
-        let classes = format!("rounded-xl border p-4 text-left transition-colors {}",if selected {"border-accent bg-raised"} else {"border-line hover:border-accent"});
-        html! {<button type="button" key={title} class={classes} aria-pressed={selected.to_string()} onclick={onclick}>
-            <strong class="block">{title}</strong><span class="text-sm text-muted">{description}</span>
+        html! {<button type="button" key={title} class={choice_classes(selected)} aria-pressed={selected.to_string()} disabled={props.loading} onclick={onclick}>
+            <Icon data={icon} width="24px" height="24px" class="text-accent" />
+            <strong class="text-sm">{title}</strong><span class="text-xs text-muted">{description}</span>
         </button>}
     }).collect::<Html>();
     let support_buttons = [
-        (LearningSupport::Guided,"Guided","Hanzi, Pinyin and English"),
-        (LearningSupport::Reading,"Reading","Hanzi; reveal pronunciation"),
-        (LearningSupport::Challenge,"Challenge","Hanzi only until review"),
-    ].into_iter().map(|(support,title,description)| {
-        let selected = props.support == support;
+        (LearningSupport::Guided, "Guided", "汉字 · Pīnyīn · EN", IconData::LUCIDE_GRADUATION_CAP),
+        (LearningSupport::Reading, "Reading", "Pinyin on demand", IconData::LUCIDE_BOOK_OPEN),
+        (LearningSupport::Challenge, "Challenge", "汉字", IconData::LUCIDE_EYE_OFF),
+    ].into_iter().map(|(support, title, description, icon)| {
+        let selected = props.config.support == support;
         let onclick = props.on_support.reform(move |_: MouseEvent| support);
-        let classes = format!("rounded-xl border p-4 text-left transition-colors {}",if selected {"border-accent bg-raised"} else {"border-line hover:border-accent"});
-        html! {<button type="button" key={title} class={classes} aria-pressed={selected.to_string()} onclick={onclick}>
-            <strong class="block">{title}</strong><span class="text-sm text-muted">{description}</span>
+        html! {<button type="button" key={title} class={choice_classes(selected)} aria-pressed={selected.to_string()} disabled={props.loading} onclick={onclick}>
+            <Icon data={icon} width="24px" height="24px" class="text-accent" />
+            <strong class="text-sm">{title}</strong><span class="text-xs text-muted">{description}</span>
         </button>}
     }).collect::<Html>();
     html! {
-        <section class="space-y-6 rounded-2xl border border-line bg-surface p-5 sm:p-8" data-game-setup="China Map Challenge">
-            <header class="space-y-2">
-                <p class="text-sm font-semibold text-accent">{"Learn through play"}</p>
-                <h1 class="text-3xl font-bold">{"China Map Challenge"}</h1>
-                <p class="text-muted">{"Find China's administrative regions on an interactive map."}</p>
+        <section class="m-auto w-full max-w-3xl space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-6" data-game-setup="China Map Challenge">
+            <header class="flex items-center gap-3">
+                <Icon data={IconData::LUCIDE_MAP} width="26px" height="26px" class="text-accent" />
+                <h1 class="flex-1 text-xl font-bold sm:text-2xl">{"China Map Challenge"}</h1>
+                <Link<Route> to={Route::Games} classes="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-ink focus-visible:outline-2 focus-visible:outline-accent">
+                    <Icon data={IconData::LUCIDE_LOG_OUT} width="19px" height="19px" />
+                    <span class="sr-only">{"Exit"}</span>
+                </Link<Route>>
             </header>
-            <fieldset class="space-y-3">
-                <legend class="text-lg font-semibold">{"Map difficulty"}</legend>
-                <div class="grid gap-3 sm:grid-cols-3">{difficulty_buttons}</div>
+            <fieldset class="space-y-2 border-t border-line pt-2" data-province-difficulty="">
+                <legend class="text-sm text-muted">{"Difficulty"}</legend>
+                <div class="grid grid-cols-3 gap-2">{difficulty_buttons}</div>
             </fieldset>
-            <fieldset class="space-y-3">
-                <legend class="text-lg font-semibold">{"Learning support"}</legend>
-                <div class="grid gap-3 sm:grid-cols-3">{support_buttons}</div>
+            <fieldset class="space-y-2" data-province-support="">
+                <legend class="text-sm text-muted">{"Learning support"}</legend>
+                <div class="grid grid-cols-3 gap-2">{support_buttons}</div>
             </fieldset>
             if let Some(error) = &props.error {
-                <p role="alert" class="rounded-lg border border-red-600 p-3 text-sm text-red-400">{error}</p>
+                <p role="alert" class="rounded-lg border border-line p-3 text-sm text-danger">{error}</p>
             }
-            <div class="flex items-center justify-between gap-4 rounded-xl bg-raised p-4">
-                <span class="text-sm text-muted">{"10 randomized locations per game"}</span>
-                <button type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-action px-5 py-3 font-semibold text-white disabled:opacity-50" disabled={props.loading} onclick={props.on_start.clone()}>
-                    if props.loading {
-                        <Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" class="animate-spin motion-reduce:animate-none" />
-                        {"Loading"}
-                    } else {
-                        <Icon data={IconData::LUCIDE_PLAY} width="18px" height="18px" />
-                        {"Start"}
-                    }
+            <div class="flex flex-wrap items-center gap-3 border-t border-line pt-3">
+                <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Number of locations" data-province-rounds="">
+                    <span title="Number of locations" class="mr-1 text-muted"><Icon data={IconData::LUCIDE_TARGET} width="22px" height="22px" /></span>
+                    {for [RoundLimit::Five, RoundLimit::Ten, RoundLimit::Twenty, RoundLimit::Endless].into_iter().map(|limit| {
+                        let label = limit.count().map_or_else(|| "Endless locations".into(), |count| format!("{count} locations"));
+                        html! { <button type="button" aria-label={label.clone()} title={label} aria-pressed={(props.config.rounds == limit).to_string()} class={limit_classes(props.config.rounds == limit)} disabled={props.loading} onclick={props.on_rounds.reform(move |_: MouseEvent| limit)}>{limit_content(limit.count())}</button> }
+                    })}
+                </div>
+                <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Allowed mistakes" data-province-mistakes="">
+                    <span title="Allowed mistakes" class="mr-1 text-muted"><Icon data={IconData::LUCIDE_X} width="22px" height="22px" /></span>
+                    {for [MistakeAllowance::Zero, MistakeAllowance::One, MistakeAllowance::Two, MistakeAllowance::Unlimited].into_iter().map(|limit| {
+                        let label = limit.count().map_or_else(|| "Unlimited mistakes".into(), |count| format!("{count} allowed mistakes"));
+                        html! { <button type="button" aria-label={label.clone()} title={label} aria-pressed={(props.config.mistakes == limit).to_string()} class={limit_classes(props.config.mistakes == limit)} disabled={props.loading} onclick={props.on_mistakes.reform(move |_: MouseEvent| limit)}>{limit_content(limit.count())}</button> }
+                    })}
+                </div>
+                <button type="button" data-province-start="" aria-label={if props.loading {"Loading geographic data"} else {"Start"}} title="Start" class="ml-auto grid h-10 w-14 place-items-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" disabled={props.loading} onclick={props.on_start.clone()}>
+                    <Icon data={if props.loading {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_PLAY}} width="21px" height="21px" class={if props.loading {"animate-spin motion-reduce:animate-none"} else {""}} />
                 </button>
             </div>
         </section>

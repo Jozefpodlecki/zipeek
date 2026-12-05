@@ -58,7 +58,7 @@ pub fn recovery_controller(props: &RecoveryControllerProps) -> Html {
         let refresh = props.on_refresh.clone();
         let blocked_feedback = blocked_feedback.clone();
         let session_id = existing.map(|session| session.id.clone());
-        Callback::from(move |_: MouseEvent| {
+        Callback::from(move |(): ()| {
             let Some(id) = &session_id else {
                 return;
             };

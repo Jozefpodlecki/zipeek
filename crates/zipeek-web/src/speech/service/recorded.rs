@@ -5,9 +5,9 @@ use gloo::net::http::Request;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{Blob, Response, Url, Window};
-use zipeek_browser::recorded_audio::RecordedAudioPlayer;
+use zipeek_browser::audio::AudioClips;
 
-use super::{audio_index::AudioIndex, state::SpeechState};
+use super::audio_index::AudioIndex;
 
 type Cached<T> = Rc<RefCell<Option<Shared<LocalBoxFuture<'static, Result<Rc<T>, String>>>>>>;
 
@@ -16,7 +16,6 @@ pub struct RecordedSpeechService {
     window: Window,
     index: Cached<AudioIndex>,
     archive: Cached<Blob>,
-    player: RecordedAudioPlayer,
 }
 
 impl RecordedSpeechService {
@@ -25,12 +24,7 @@ impl RecordedSpeechService {
             window: window.clone(),
             index: Default::default(),
             archive: Default::default(),
-            player: RecordedAudioPlayer::default(),
         }
-    }
-
-    pub fn cancel(&self) {
-        self.player.cancel();
     }
 
     pub fn clear_failed_loads(&self) {
@@ -95,37 +89,25 @@ impl RecordedSpeechService {
         .await
     }
 
-    pub async fn play(
+    pub async fn prepare(
         &self,
         text: &str,
         reading: Option<&str>,
-        request_id: u64,
-        state: &SpeechState,
-        on_started: impl Fn(),
-    ) -> Result<bool, String> {
+    ) -> Result<Option<AudioClips>, String> {
         let index = self.load_index().await?;
-        if !state.is_current(request_id) {
-            return Ok(false);
-        }
         let Some(clips) = index.clips(text, reading) else {
-            return Ok(false);
+            return Ok(None);
         };
         let archive = self.load_archive(&index).await?;
-        for [start, length] in clips {
-            if !state.is_current(request_id) {
-                return Ok(false);
-            }
+        let clips = clips.into_iter().map(|[start, length]| {
             let end = start.checked_add(length).ok_or("Audio clip overflow")?;
-            let clip = archive
+            archive
                 .slice_with_f64_and_f64_and_content_type(start as f64, end as f64, "audio/mpeg")
-                .map_err(|error| format!("Cannot slice audio: {error:?}"))?;
-            self.player
-                .play(&clip, &on_started)
-                .await
-                .map_err(|error| format!("Recorded audio playback: {error:?}"))?;
-        }
-        Ok(true)
+                .map_err(|error| format!("Cannot slice audio: {error:?}"))
+        }).collect::<Result<Vec<_>, _>>()?;
+        AudioClips::new(clips).map(Some).map_err(|error| format!("Invalid recorded audio: {error:?}"))
     }
+
 }
 
 async fn cached<T: 'static>(
