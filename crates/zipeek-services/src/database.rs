@@ -9,6 +9,7 @@ use zipeek_db::wasm::{
     PrivateStorage, PrivateStorageError,
 };
 use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
+use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, SentenceBankResponse};
 
 use crate::{
     AppServices, RuntimeKind, ServiceError,
@@ -229,6 +230,27 @@ impl DatabaseService {
             })
             .await
             .map_err(ServiceError::from)
+    }
+
+    /// Personal learning material is explicitly saved, independent of recording consent.
+    pub async fn sentence_bank_query(&self, query: SentenceBankQuery) -> Result<SentenceBankResponse, ServiceError> {
+        #[cfg(target_arch = "wasm32")]
+        if self.runtime() == RuntimeKind::Browser {
+            return Ok(zipeek_db::wasm::PersonalSentenceBank::new(self.personal_database()?).query(query).await?);
+        }
+        self.0.native()?.execute::<commands::SentenceBankQueryCommand>(
+            &commands::SentenceBankQueryArguments { query },
+        ).await.map_err(ServiceError::from)
+    }
+
+    pub async fn sentence_bank_mutate(&self, change: SentenceBankMutation) -> Result<(), ServiceError> {
+        #[cfg(target_arch = "wasm32")]
+        if self.runtime() == RuntimeKind::Browser {
+            return Ok(zipeek_db::wasm::PersonalSentenceBank::new(self.personal_database()?).mutate(change).await?);
+        }
+        self.0.native()?.execute::<commands::SentenceBankMutationCommand>(
+            &commands::SentenceBankMutationArguments { change },
+        ).await.map_err(ServiceError::from)
     }
 
     pub async fn reset_personal_data(&self) -> Result<(), ServiceError> {

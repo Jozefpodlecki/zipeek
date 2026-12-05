@@ -71,7 +71,10 @@ pub fn choose_tile(
     if matched.contains(&other.pair) {
         return MosaicChoice::Selected(clicked);
     }
-    if other.pair == current.pair && other.is_english != current.is_english {
+    if other.is_english == current.is_english {
+        return MosaicChoice::Selected(clicked);
+    }
+    if other.pair == current.pair {
         MosaicChoice::Matched(current.pair)
     } else {
         MosaicChoice::Incorrect

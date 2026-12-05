@@ -85,7 +85,8 @@ pub fn session_exit_dialog(props: &SessionExitDialogProps) -> Html {
                     disabled={!props.can_finish} data-practice-finish-endless="" class={action}>
                     <Icon data={IconData::LUCIDE_SQUARE} width="24px" height="24px" />
                 </button>
-                <button type="button" onclick={discard} title="Discard unfinished session" aria-label="Discard unfinished session"
+                <button type="button" onclick={discard} title="Discard unfinished session; completed learning history is kept" aria-label="Discard unfinished session; completed learning history is kept"
+                    data-practice-discard=""
                     class={classes!(action, "text-danger")}>
                     <Icon data={IconData::LUCIDE_TRASH_2} width="24px" height="24px" />
                 </button>

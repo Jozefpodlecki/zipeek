@@ -12,6 +12,7 @@ mod manifest;
 mod persistence_simulator;
 mod personal_history;
 mod personal_storage;
+mod sentence_bank;
 mod private_storage;
 mod probe;
 mod recognition_history;
@@ -37,3 +38,5 @@ pub use transport::{AssetIntegrityError, DecompressionError, DictionaryTransport
 
 pub use manifest::DictionaryManifestError;
 pub use personal_storage::{PersonalDatabase, PersonalDatabaseError};
+
+pub use sentence_bank::PersonalSentenceBank;

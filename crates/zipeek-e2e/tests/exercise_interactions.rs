@@ -15,12 +15,12 @@ async fn character_hunt_hint_progress(ctx: ScenarioContext) -> HarnessResult<()>
     PracticeSetup::new(&ctx)
         .launch(ExerciseId::CharacterHunt, exercises::HUNT_SESSION)
         .await?;
-    driver.element(exercises::HUNT_PAGE).await?;
+    driver.query_single("[data-resumable-character-hunt]").await?;
     let game = driver.element(exercises::HUNT_SESSION).await?;
     zipeek_e2e::e2e_ensure!(game.is_displayed().await?);
     let size = exercises::hunt_dimension(driver).await?;
     zipeek_e2e::e2e_ensure!(
-        (3..=12).contains(&size),
+        (2..=5).contains(&size),
         "Invalid hunt board dimension: {size}"
     );
     let hint = driver.element(exercises::HUNT_HINT).await?;
@@ -28,6 +28,16 @@ async fn character_hunt_hint_progress(ctx: ScenarioContext) -> HarnessResult<()>
         hint.is_enabled().await?,
         "Initial Character Hunt should offer a hint"
     );
+    hint.click().await?;
+    driver.query_single("[data-hunt-hint-message]").await?;
+    let highlighted = driver.find_all_css("[data-hunt-hinted='true']").await?;
+    zipeek_e2e::e2e_ensure!(!highlighted.is_empty(), "Manual hint must highlight playable tiles");
+    highlighted[0].click().await?;
+    driver.query_single("[data-hunt-tile][aria-pressed='true']").await?;
+    zipeek_e2e::e2e_ensure!(!hint.is_enabled().await?, "Hint must be disabled during selection");
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-hunt-hinted='true']").await?.is_empty());
+    driver.query_single("[data-hunt-tile][aria-pressed='true']").await?.click().await?;
+    zipeek_e2e::e2e_ensure!(hint.is_enabled().await?, "Deselecting restores hint access");
     hint.click().await?;
     driver.query_single("[data-hunt-progress-panel]").await?;
     ctx.checkpoint("character-hunt-hint").await?;

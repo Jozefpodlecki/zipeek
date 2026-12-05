@@ -9,8 +9,9 @@ The root Cargo workspace contains:
 | Package | Role |
 | --- | --- |
 | `zipeek-web` | Yew CSR application, router, shell, components, browser services and orchestration |
-| `zipeek-core` | Shared vocabulary types and deterministic round-domain primitives |
-| `zipeek-exercises` | Practice definitions, validated setup drafts and pure exercise/session domains |
+| `zipeek-games` | Game feature Yew components, game engines and semantic icon catalogues; application services injected through typed adapters |
+| `zipeek-core` | Shared vocabulary and learning-material types, validated sentence content, revisioned collections and deterministic round-domain primitives |
+| `zipeek-exercises` | Practice definitions, material capabilities and planning, validated setup drafts and pure exercise/session domains |
 | `zipeek-ai-protocol` | Authored prompts and validation of model responses, including sentence analysis and generated exercise contracts |
 | `zipeek-ai-core` | Provider-neutral generation request, validation and streamed event contract |
 | `zipeek-ai-server` | Injectable local GGUF chat-completion server with HTTP JSON/SSE and binary realtime WebSocket endpoint; restricted browser origins and bounded generation concurrency |

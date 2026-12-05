@@ -101,6 +101,8 @@ The root `NotificationProvider` owns a reducer-backed bounded queue (24 total, f
 
 ## Query export and cell interaction
 
+The SQL terminal is a viewport-bounded workspace with an independently scrolling, collapsible table explorer, sticky result headers and a persistent pagination footer. Table previews query the full sorted table using SQL LIMIT/OFFSET with 10 rows by default and selectable 10, 25, 50 or 100 rows. Manual SQL results paginate the returned bounded preview without changing the existing query safety limit or export semantics. The explorer spans the workspace height on desktop. Data and Structure modes hide the SQL editor and results without unmounting their controller; SQL mode places the bounded, vertically resizable editor above its results. Query tabs, drafts and results survive these mode changes. Ctrl+Enter or the execute action submits selected SQL when a selection exists, otherwise the complete draft; result exports use the exact submitted statement. Structure mode reads actual DuckDB columns, row count, constraints, indexes and DDL, not inferred relationships. A single export menu exposes the existing CSV and JSON actions. Page size, sorting and page changes are inspector reducer transitions; obsolete preview responses cannot replace the current request.
+
 The SQL terminal shares cell selection, copy, context actions and explicit inspection across result grids. Desktop exports stream native query chunks independently of preview pagination; browser exports are bounded. SQL exports re-execute the statement and respect explicit LIMIT. Timestamped filenames and file receipts are handled by the shared export service.
 
 ### Required notifications and model maintenance
@@ -118,3 +120,7 @@ Ordinary route changes animate the incoming workspace through the existing Anima
 ## Workspace entrance motion
 
 Workspace route entrance uses opacity-only motion to avoid translated layout overflow. Practice setup and Courses participate; game-specific motion remains separate. Route focus avoids unintended scrolling. The mobile drawer has independent scrolling and closes on navigation, outside click or Escape. Browser verification remains outstanding.
+
+## Game feature crate
+
+`zipeek-games` owns game-specific Yew components, icon catalogue, setup and game engines. The application supplies the themed shell, routing and dictionary, speech and history capabilities through typed adapters. No reverse dependency on `zipeek-web`. See [Icon Pairs](../games/icon-pairs.md).

@@ -7,6 +7,7 @@ Zipeek is a Mandarin Chinese dictionary and learning application. These pages de
 | Topic | Guide |
 | --- | --- |
 | First steps | [Getting started](getting-started/README.md) |
+| Icon Pairs | [Icon Pairs](games/icon-pairs.md) |
 | Find and hear words | [Dictionary Browse](dictionary-data/dictionary-browse.md) |
 | Build a practice session | [Practice overview](learning-practice/practice/practice-overview.md) |
 | Study grammar and vocabulary | [Themes and courses](learning-practice/courses/themes-and-courses.md) |

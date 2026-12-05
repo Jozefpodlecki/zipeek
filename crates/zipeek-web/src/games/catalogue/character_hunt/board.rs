@@ -1,16 +1,15 @@
 use yew::prelude::*;
 use zipeek_exercises::character_hunt::Difficulty;
 
-use super::{state::use_hunt_session, tile::HuntTile};
+use super::{context::use_hunt_session, tile::HuntTile};
 
 #[function_component(HuntBoard)]
 pub fn hunt_board() -> Html {
     let context = use_hunt_session();
-    let session = &context.0;
-    let Some(board) = session.board.as_ref() else {
+    let Some(board) = context.board() else {
         return Html::default();
     };
-    let columns = match session.difficulty {
+    let columns = match context.difficulty() {
         Difficulty::Easy => "grid-cols-2",
         Difficulty::Medium => "grid-cols-3",
         Difficulty::Difficult => "grid-cols-4",
@@ -21,39 +20,38 @@ pub fn hunt_board() -> Html {
         "grid",
         columns,
         "w-full",
-        "max-w-[min(100%,58vh)]",
+        "max-w-[min(100%,42dvh)]",
         "gap-2",
-        "rounded-2xl",
-        "border",
-        "border-line",
-        "bg-surface",
-        "p-3",
         "sm:gap-3",
-        "sm:p-4",
     );
     html! {
         <div
-            class="flex w-full flex-col items-center gap-2"
+            class="flex w-full flex-col items-center"
         >
-        <p
-            role="status"
-            aria-live="polite"
-            data-hunt-progress=""
-            class="text-sm text-muted"
-        >
-            {format!("{} of {} words found", board.found.len(), board.total_words())}
-        </p>
         <div
             class={element_classes_1}
             role="group"
-            aria-label={format!("Character Hunt {} by {} board, {} of {} words found", session.difficulty.size(), session.difficulty.size(), board.found.len(), board.total_words())}
-            data-hunt-grid-size={session.difficulty.size().to_string()}
+            aria-label={format!("Character Hunt {} by {} board, {} of {} words found", context.difficulty().size(), context.difficulty().size(), board.found.len(), board.total_words())}
+            data-hunt-grid-size={context.difficulty().size().to_string()}
         >
-            {for (0..board.tiles.len()).map(|index| html! {
-                <HuntTile
-                    key={index}
-                    index={index}
-                />
+            {for board.tiles.iter().enumerate().map(|(index, tile)| {
+                let on_tap = {
+                    let context = context.clone();
+                    Callback::from(move |_: MouseEvent| context.select_tile(index))
+                };
+                html! {
+                    <HuntTile
+                        key={index}
+                        index={index}
+                        tile={tile.clone()}
+                        difficulty={context.difficulty()}
+                        selected={board.selected.contains(&index)}
+                        incorrect={context.incorrect(index)}
+                        hinted={context.hinted(index)}
+                        finished={board.complete()}
+                        {on_tap}
+                    />
+                }
             })}
         </div>
         </div>

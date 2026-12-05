@@ -1,6 +1,7 @@
 mod board;
 mod config;
 mod controls;
+mod context;
 mod exit;
 mod page;
 mod progress;

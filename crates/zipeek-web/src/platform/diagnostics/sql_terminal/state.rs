@@ -18,6 +18,7 @@ pub struct QueryTab {
     pub(super) id: u64,
     pub(super) statement: String,
     pub(super) result: Option<QueryResult>,
+    pub(super) submitted: Option<String>,
     pub(super) generation: u64,
 }
 
@@ -35,6 +36,7 @@ impl Default for WorkspaceState {
                 id: 1,
                 statement: INITIAL_QUERY.to_owned(),
                 result: None,
+                submitted: None,
                 generation: 0,
             }],
         }
@@ -46,7 +48,7 @@ pub enum WorkspaceAction {
     Select(u64),
     Close(u64),
     Edit(u64, String),
-    Begin(u64),
+    Begin(u64, String),
     Complete(u64, u64, String, Result<Vec<Map<String, Value>>, String>),
 }
 
@@ -64,6 +66,7 @@ impl Reducible for WorkspaceState {
                     id,
                     statement: String::new(),
                     result: None,
+                    submitted: None,
                     generation: 0,
                 });
                 next.selected = id;
@@ -85,17 +88,19 @@ impl Reducible for WorkspaceState {
                 if let Some(tab) = next.tabs.iter_mut().find(|tab| tab.id == id) {
                     tab.statement = statement;
                     tab.result = None;
+                    tab.submitted = None;
                 }
             }
-            WorkspaceAction::Begin(id) => {
+            WorkspaceAction::Begin(id, statement) => {
                 if let Some(tab) = next.tabs.iter_mut().find(|tab| tab.id == id) {
                     tab.generation = tab.generation.saturating_add(1);
+                    tab.submitted = Some(statement);
                     tab.result = Some(QueryResult::Running);
                 }
             }
             WorkspaceAction::Complete(id, generation, submitted, outcome) => {
                 if let Some(tab) = next.tabs.iter_mut().find(|tab| tab.id == id) {
-                    if tab.statement == submitted
+                    if tab.submitted.as_ref() == Some(&submitted)
                         && tab.generation == generation
                         && matches!(&tab.result, Some(QueryResult::Running))
                     {

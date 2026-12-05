@@ -228,24 +228,5 @@ fn decode<T: DeserializeOwned>(rows: Vec<Value>) -> Result<Vec<T>, LearningStora
 fn owned_parameters(
     values: &[Value],
 ) -> Result<Vec<Box<dyn QueryParameter>>, LearningStorageError> {
-    values
-        .iter()
-        .map(|value| {
-            let parameter: Box<dyn QueryParameter> = match value {
-                Value::Null => Box::new(None::<String>),
-                Value::Bool(value) => Box::new(*value),
-                Value::String(value) => Box::new(value.clone()),
-                Value::Number(value) => match value.as_i64() {
-                    Some(integer) => Box::new(integer),
-                    None => Box::new(
-                        value
-                            .as_f64()
-                            .ok_or(LearningStorageError::InvalidParameter)?,
-                    ),
-                },
-                _ => return Err(LearningStorageError::InvalidParameter),
-            };
-            Ok(parameter)
-        })
-        .collect()
+    super::personal_parameters::owned_parameters(values).ok_or(LearningStorageError::InvalidParameter)
 }

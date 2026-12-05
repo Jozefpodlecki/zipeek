@@ -3,7 +3,7 @@ use std::rc::Rc;
 use yew::Reducible;
 
 use crate::platform::diagnostics::CatalogTable;
-use crate::platform::diagnostics::TableSort;
+use crate::platform::diagnostics::{TablePageSize, TableSort};
 
 use super::catalog::{InspectorMode, InspectorResult};
 
@@ -20,6 +20,8 @@ pub struct InspectorState {
     pub(super) selected: Option<String>,
     pub(super) mode: InspectorMode,
     pub(super) page: usize,
+    pub(super) page_size: TablePageSize,
+    pub(super) displayed_page_size: TablePageSize,
     pub(super) sort: Option<TableSort>,
     pub(super) refresh: u64,
     pub(super) result: InspectorResult,
@@ -35,6 +37,8 @@ impl Default for InspectorState {
             selected: None,
             mode: InspectorMode::Data,
             page: 0,
+            page_size: TablePageSize::default(),
+            displayed_page_size: TablePageSize::default(),
             sort: None,
             refresh: 0,
             result: InspectorResult::Loading,
@@ -45,15 +49,39 @@ impl Default for InspectorState {
     }
 }
 
+#[derive(Clone, PartialEq)]
+pub struct PreviewRequest {
+    pub table: Option<String>,
+    pub page: usize,
+    pub size: TablePageSize,
+    pub mode: InspectorMode,
+    pub sort: Option<TableSort>,
+    pub refresh: u64,
+}
+
+impl InspectorState {
+    pub fn request(&self) -> PreviewRequest {
+        PreviewRequest {
+            table: self.selected.clone(),
+            page: self.page,
+            size: self.page_size,
+            mode: self.mode,
+            sort: self.sort.clone(),
+            refresh: self.refresh,
+        }
+    }
+}
+
 pub enum InspectorAction {
     CatalogLoaded(Result<Vec<CatalogTable>, String>),
     Select(String),
     Mode(InspectorMode),
     Page(usize),
+    PageSize(TablePageSize),
     Sort(String),
     Refresh,
-    Loading,
-    Loaded(InspectorResult),
+    Loading(PreviewRequest),
+    Loaded(PreviewRequest, InspectorResult),
 }
 
 impl Reducible for InspectorState {
@@ -95,9 +123,18 @@ impl Reducible for InspectorState {
                     next.loading = true;
                 }
                 next.mode = mode;
-                next.page = 0;
             }
-            InspectorAction::Page(page) => next.page = page,
+            InspectorAction::Page(page) => {
+                if next.page == page { return self; }
+                next.page = page;
+                next.loading = true;
+            }
+            InspectorAction::PageSize(size) => {
+                if next.page_size == size { return self; }
+                next.page_size = size;
+                next.page = 0;
+                next.loading = true;
+            }
             InspectorAction::Sort(column) => {
                 next.sort = match &next.sort {
                     Some(current) if current.column == column => Some(TableSort {
@@ -110,6 +147,7 @@ impl Reducible for InspectorState {
                     }),
                 };
                 next.page = 0;
+                next.loading = true;
             }
             InspectorAction::Refresh => {
                 next.refresh = next.refresh.saturating_add(1);
@@ -117,7 +155,8 @@ impl Reducible for InspectorState {
                 next.result = InspectorResult::Loading;
                 next.loading = true;
             }
-            InspectorAction::Loading => {
+            InspectorAction::Loading(request) => {
+                if request != next.request() { return self; }
                 next.loading = true;
                 let compatible = matches!(
                     (&next.mode, &next.result),
@@ -128,8 +167,10 @@ impl Reducible for InspectorState {
                     next.result = InspectorResult::Loading;
                 }
             }
-            InspectorAction::Loaded(result) => {
+            InspectorAction::Loaded(request, result) => {
+                if request != next.request() { return self; }
                 next.displayed_page = next.page;
+                next.displayed_page_size = next.page_size;
                 next.displayed_sort = next.sort.clone();
                 next.result = result;
                 next.loading = false;

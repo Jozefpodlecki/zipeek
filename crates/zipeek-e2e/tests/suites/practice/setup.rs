@@ -50,8 +50,8 @@ pub async fn setup_progress_mode_and_responsive_layout(ctx: ScenarioContext) -> 
     current(driver, "exercises").await?;
     choose_stage(driver, "choose").await?;
     zipeek_e2e::e2e_ensure_eq!(
-        driver.find_all_css("[data-practice-exercise]").await?.len(),
-        8
+        driver.find_all_css("[data-practice-exercise]:not([data-practice-exercise='test-exercise'])").await?.len(),
+        10
     );
     driver
         .query_single("[data-practice-exercise='write-hanzi']")
@@ -59,6 +59,7 @@ pub async fn setup_progress_mode_and_responsive_layout(ctx: ScenarioContext) -> 
     driver
         .query_single("[data-practice-exercise='listening-choice']")
         .await?;
+    driver.query_single("[data-practice-exercise='speaking']").await?;
     zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-practice-exercise='sentence-translation'], [data-practice-exercise='spot-mistake']").await?.is_empty(),
         "Quick Practice must not expose AI or advanced grammar exercises");
     zipeek_e2e::e2e_ensure!(driver.execute(

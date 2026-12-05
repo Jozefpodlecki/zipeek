@@ -1,3 +1,5 @@
+mod formatting;
+pub use formatting::{PinyinTone, format_pinyin_syllable, pinyin_candidates};
 mod syllables;
 
 #[derive(Clone, Copy)]

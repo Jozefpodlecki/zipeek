@@ -89,6 +89,7 @@ pub async fn adapter_reads_all_rows_and_rejects_writes(ctx: ScenarioContext) -> 
     let driver = &ctx.driver;
     ctx.open_route("/debug").await?;
     sql_terminal::open(driver).await?;
+    sql_terminal::assert_pagination(driver).await?;
     let manifest: serde_json::Value = serde_json::from_str(include_str!(
         "../../../../zipeek-web/static/hanzi.manifest.json"
     ))

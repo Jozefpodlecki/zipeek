@@ -25,7 +25,6 @@ Install [Rustup](https://rustup.rs/), [Node.js](https://nodejs.org/), [cargo-mak
 ```powershell
 git clone https://github.com/Jozefpodlecki/zipeek.git
 cd zipeek
-cargo run --release -p zipeek-data-compiler -- compile target/dictionary-wip.pb --wip
 cargo make install
 cargo make trust-certificates
 cargo make web-dev
@@ -56,7 +55,8 @@ cargo make setup
 | `cargo make remove-certificate-trust` | Remove the exact local CA from the current Windows user’s trusted roots. |
 | `cargo make desktop-dev` | Run the Tauri desktop development workflow. |
 | `cargo make web-frontend` | Render `index.web.html` from the template and installed dictionary manifest. |
-| `cargo make db-full` | Generate, compress and install the compiled dictionary. |
+| `cargo make db-compile` | Validate curated data and compile or reuse the canonical WIP Protobuf. |
+| `cargo make db-full` | Compile, generate, compress and install the dictionary. |
 | `cargo make audio-install` | Fetch, pack and install optional recorded Mandarin audio. |
 | `cargo make audio-build` | Acquire missing recordings and build the indexed archive. |
 | `cargo make docs` | Generate the documentation index. |
@@ -65,13 +65,14 @@ cargo make setup
 | `cargo make e2e-full` | Run the managed browser integration suites. |
 | `cargo make pack` | Package source files for handoff. |
 
-Recompile the curated dictionary to `target/dictionary-wip.pb` before rebuilding the database when JSONL changes. The compiler does not overwrite existing output; move or remove the old generated Protobuf first. Normal frontend development does not regenerate the dictionary.
+`db-full`, `db-generate`, `db-check` and the initial installation automatically invoke `db-compile`. The compiler validates current authored data on every invocation and reuses byte-identical output; changed output replaces the old artifact through a synchronized temporary sibling. Normal frontend development does not regenerate the dictionary.
 
 ## Project structure
 
 | Package | Responsibility |
 | --- | --- |
 | `zipeek-web` | Yew web application |
+| `zipeek-games` | Standalone game feature components, engines and catalogues |
 | `zipeek-app` | Tauri desktop host |
 | `zipeek-db` | Dictionary query and transport layer |
 | `zipeek-db-gen` | Native DuckDB generation |

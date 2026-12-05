@@ -12680,6 +12680,7 @@ dependencies = [
  "postcard",
  "serde",
  "serde_json",
+ "zipeek-core",
  "zipeek-exercises",
 ]
 
@@ -12787,6 +12788,7 @@ name = "zipeek-core"
 version = "0.1.0"
 dependencies = [
  "rand 0.10.4",
+ "serde",
 ]
 
 [[package]]
@@ -12826,6 +12828,7 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "zipeek-core",
  "zipeek-pedagogy",
 ]
 
@@ -12882,6 +12885,16 @@ name = "zipeek-exercises"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "zipeek-core",
+]
+
+[[package]]
+name = "zipeek-games"
+version = "0.1.0"
+dependencies = [
+ "gloo 0.12.0",
+ "yew",
+ "yew_icons",
  "zipeek-core",
 ]
 
@@ -13054,6 +13067,7 @@ dependencies = [
  "zipeek-db",
  "zipeek-docs",
  "zipeek-exercises",
+ "zipeek-games",
  "zipeek-hanzi-writing",
  "zipeek-pedagogy",
  "zipeek-services",

@@ -33,7 +33,7 @@ pub mod word_mosaics {
     }
 
     pub fn matched_tiles(pair: usize) -> String {
-        format!("[data-mosaic-tile][data-pair='{pair}']:disabled")
+        format!("[data-mosaic-tile][data-pair='{pair}'][data-matched='true']")
     }
 }
 

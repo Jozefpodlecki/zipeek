@@ -85,16 +85,20 @@ pub fn debug_page() -> Html {
             data-component="debug-page"
             class={classes!(
                 "mx-auto", "w-full", "rounded-xl", "border",
-                "border-line", "bg-surface", "p-4", "md:p-6",
-                "max-w-[90rem]", "flex", "flex-col", "gap-3",
+                "border-line", "bg-surface",
+                "flex", "flex-col",
+                if *tab == DebugTab::Sql { "p-2 gap-2" } else { "p-4 md:p-6 max-w-[90rem] gap-3" },
+                (*tab == DebugTab::Sql).then_some("h-[calc(100dvh-var(--topbar-height)-3rem)]"),
+                (*tab == DebugTab::Sql).then_some("min-h-0"),
+                (*tab == DebugTab::Sql).then_some("overflow-hidden"),
             )}
         >
             <h2
-                class="text-xl font-semibold"
+                class="shrink-0 text-xl font-semibold"
             >
                 {"Development diagnostics"}
             </h2>
-            <nav aria-label="Debug sections" role="tablist" data-debug-tabs="" class="flex flex-wrap gap-2 border-b border-line">
+            <nav aria-label="Debug sections" role="tablist" data-debug-tabs="" class="flex shrink-0 flex-wrap gap-2 border-b border-line">
                 {for DEBUG_TABS.into_iter().map(|choice| {
                     let label = choice.label();
                     let active = *tab == choice;

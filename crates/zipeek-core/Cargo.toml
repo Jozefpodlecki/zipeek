@@ -9,3 +9,4 @@ license.workspace = true
 
 [dependencies]
 rand = { version = "0.10.3", features = ["chacha"] }
+serde = { workspace = true }

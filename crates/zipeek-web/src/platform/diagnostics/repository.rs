@@ -5,7 +5,27 @@ use serde_json::{Map, Value};
 
 use crate::platform::database::queries::{Database, DbError};
 
-pub const TABLE_PAGE_SIZE: usize = 50;
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TablePageSize {
+    #[default]
+    Ten,
+    TwentyFive,
+    Fifty,
+    Hundred,
+}
+
+impl TablePageSize {
+    pub const ALL: [Self; 4] = [Self::Ten, Self::TwentyFive, Self::Fifty, Self::Hundred];
+
+    pub const fn rows(self) -> usize {
+        match self {
+            Self::Ten => 10,
+            Self::TwentyFive => 25,
+            Self::Fifty => 50,
+            Self::Hundred => 100,
+        }
+    }
+}
 pub const MAX_ROWS: usize = 100;
 use zipeek_db::query_export::{
     ExportRequest, ExportSource, MAX_QUERY_EXPORT_BYTES, QueryExportError, QueryExportWriter,
@@ -59,12 +79,20 @@ pub struct TableColumn {
     pub ordinal: usize,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TableStructureDetails {
+    pub columns: Vec<TableColumn>,
+    pub total_rows: u64,
+    pub ddl: Option<String>,
+    pub constraints: Vec<String>,
+    pub indexes: Vec<String>,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct TablePreview {
     pub total_rows: u64,
     pub columns: Vec<String>,
     pub rows: Vec<Map<String, Value>>,
-    pub has_more: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -228,37 +256,74 @@ impl DatabaseDebugService {
             .collect()
     }
 
+    pub async fn table_structure(&self, table: &str) -> Result<TableStructureDetails, DiagnosticsError> {
+        let table = safe_table_name(table)?;
+        let columns = self.table_columns(table).await?;
+        let total_rows = self.table_row_count(table).await?;
+        let ddl_rows = self.query_rows(&format!(
+            "SELECT sql FROM duckdb_tables() WHERE database_name = current_database() AND schema_name = 'main' AND table_name = '{table}' \
+             UNION ALL SELECT sql FROM duckdb_views() WHERE database_name = current_database() AND schema_name = 'main' AND view_name = '{table}'"
+        )).await?;
+        let ddl = match ddl_rows.as_slice() {
+            [] => None,
+            [row] => match row.get("sql") {
+                Some(Value::String(sql)) => Some(sql.clone()),
+                Some(Value::Null) => None,
+                _ => return Err(DiagnosticsError::Decode("Invalid catalogue DDL".to_owned())),
+            },
+            _ => return Err(DiagnosticsError::Decode("Ambiguous catalogue DDL".to_owned())),
+        };
+        let constraint_rows = self.query_rows(&format!(
+            "SELECT constraint_text FROM duckdb_constraints() WHERE database_name = current_database() AND schema_name = 'main' \
+             AND table_name = '{table}' ORDER BY constraint_type, constraint_text"
+        )).await?;
+        let constraints = constraint_rows.iter()
+            .map(|row| field(row, "constraint_text").map(str::to_owned))
+            .collect::<Result<Vec<_>, _>>()?;
+        let index_rows = self.query_rows(&format!(
+            "SELECT sql FROM duckdb_indexes() WHERE database_name = current_database() AND schema_name = 'main' \
+             AND table_name = '{table}' ORDER BY index_name"
+        )).await?;
+        let indexes = index_rows.iter()
+            .map(|row| field(row, "sql").map(str::to_owned))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(TableStructureDetails { columns, total_rows, ddl, constraints, indexes })
+    }
+
+    async fn table_row_count(&self, table: &str) -> Result<u64, DiagnosticsError> {
+        let table = safe_table_name(table)?;
+        let count_sql = format!("SELECT COUNT(*) AS total_rows FROM \"{table}\"");
+        let count_rows = self.query_rows(&count_sql).await?;
+        count_rows.first()
+            .and_then(|row| row.get("total_rows"))
+            .and_then(Value::as_u64)
+            .ok_or_else(|| DiagnosticsError::Decode("Missing table row count".into()))
+    }
+
     pub async fn preview_table(
         &self,
         table: &str,
         page: usize,
+        page_size: TablePageSize,
         sort: Option<&TableSort>,
     ) -> Result<TablePreview, DiagnosticsError> {
         let table = safe_table_name(table)?;
         let columns = self.table_columns(table).await?;
         let order_clause = table_order_clause(&columns, sort)?;
+        let page_size = page_size.rows();
         let offset = page
-            .checked_mul(TABLE_PAGE_SIZE)
+            .checked_mul(page_size)
             .ok_or_else(|| DiagnosticsError::Decode("Invalid page".into()))?;
         let sql = format!(
             "SELECT * FROM \"{table}\"{order_clause} LIMIT {} OFFSET {offset}",
-            TABLE_PAGE_SIZE + 1,
+            page_size,
         );
-        let count_sql = format!("SELECT COUNT(*) AS total_rows FROM \"{table}\"");
-        let count_rows = self.query_rows(&count_sql).await?;
-        let total_rows = count_rows
-            .first()
-            .and_then(|row| row.get("total_rows"))
-            .and_then(Value::as_u64)
-            .ok_or_else(|| DiagnosticsError::Decode("Missing table row count".into()))?;
-        let mut rows = self.query_rows(&sql).await?;
-        let has_more = rows.len() > TABLE_PAGE_SIZE;
-        rows.truncate(TABLE_PAGE_SIZE);
+        let total_rows = self.table_row_count(table).await?;
+        let rows = self.query_rows(&sql).await?;
         Ok(TablePreview {
             total_rows,
             columns: columns.into_iter().map(|column| column.name).collect(),
             rows,
-            has_more,
         })
     }
 

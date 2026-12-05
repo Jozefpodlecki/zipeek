@@ -25,18 +25,10 @@ Dictionary selection now supports one or more HSK bands, category-only sources, 
 
 Unit tests cover grid sizes, default difficulty, reproducibility, word completion, three-character words, invalid combinations and insufficient vocabulary. A Chrome journey checks Quick Practice setup, choosing Easy, selecting an additional HSK band, preserving both filters in the URL, then solving five 2×2 boards using only visible tile controls and checking the cumulative Fixed 5 summary. Database SQL tests assert shared filtering semantics for multiple HSK bands, category and part-of-speech intersections, and category-only sources. The browser tests and Rust/WASM compilation require execution on a machine with Cargo and Chrome; Node source regression tests alone are not sufficient.
 
-## interaction and layout refinement
+## Interaction and layout refinement
 
-Gameplay has one bottom action bar: Hint/Reveal on the left and confirmed
-Exit practice / Continue on the right. There is no Clear selection button:
-re-tapping an already selected Hanzi deselects it, and invalid combinations
-clear automatically. The practice round header shows the round and selected
-difficulty without restating the grid dimensions.
+The embedded Practice board has no round or difficulty label, duplicate word count, progress bar, visible mistake count, or verdict panel. Assessment eligibility is disclosed in setup. The standalone multi-round mode retains one compact round count and its final summary. A permanently allocated, internally scrolling vocabulary panel shows one word count and discovered dictionary entries. The board does not change dimensions as words accumulate. Hint and reveal use icon-only buttons with accessible names; the existing hint escalation and assisted-word accounting remain unchanged. Matched characters use the shared Matching success glow and muted settled state; incorrect attempted characters use the shared mismatch styling and shake with an owned cancellable timeout. Reduced motion retains semantic colours. Status announcements remain available to assistive technology; actual preparation errors remain visible. Embedded completion uses the existing right-aligned Continue action. No session-level creature or toolbar changes. Browser viewport and animation verification pending.
 
-The completed-word panel displays the exact dictionary-backed Hanzi, contextual
-pinyin when available, English definitions and the shared Listen button for
-audio playback. The completed-word list scrolls inside its panel on desktop,
-without pushing the board or bottom actions offscreen. Progress is displayed
-with a blue accessible determinate bar rather than native browser styling.
-Both the game board and controls remain accessible by keyboard. Browser
-viewport validation is pending.
+## Session ownership
+
+Character Hunt encapsulated context queries/commands, typed round lifecycle and preparation errors, revision-bound hint/mismatch cleanup, prop-driven tiles, shared source/service-bound vocabulary loader with typed failures, and keyed session identity. Automatic hints may overlap mismatch feedback as before. Embedded hint/selection regression assertions extended; domain engine and gameplay presentation unchanged. Cargo, Rustfmt, Clippy, browser E2E and Docs index checks not run (toolchain unavailable). Existing standalone page source retained; standalone routing not verified.

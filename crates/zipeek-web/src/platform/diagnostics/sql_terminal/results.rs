@@ -9,6 +9,8 @@ use crate::platform::diagnostics::sql::MAX_ROWS;
 use zipeek_services::file_export::ExportSource;
 
 use super::state::QueryResult;
+use super::pagination::Pagination;
+use crate::platform::diagnostics::TablePageSize;
 
 pub fn render_result(result: &QueryResult, statement: &str, query_id: u64) -> Html {
     match result {
@@ -24,8 +26,8 @@ pub fn render_result(result: &QueryResult, statement: &str, query_id: u64) -> Ht
         QueryResult::Ready(rows) => {
             let columns: Vec<String> = rows[0].keys().cloned().collect();
             html! {
-                <div data-debug-sql-results="" class="space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
+                <div data-debug-sql-results="" class="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+                    <div class="flex shrink-0 flex-wrap items-center justify-between gap-2">
                         <span role="status" class="text-xs text-muted">{format!("{} rows (limit {MAX_ROWS})", rows.len())}</span>
                         <ExportButtons statement={statement.to_owned()} name={format!("query-{query_id}")} columns={columns.clone()} source={ExportSource::QueryResults} />
                     </div>
@@ -46,18 +48,31 @@ struct QueryResultGridProps {
 fn query_result_grid(props: &QueryResultGridProps) -> Html {
     let state = use_reducer_eq(CellInteractionState::default);
     let copy = use_cell_copy();
+    let pagination = use_state(|| (0_usize, TablePageSize::default()));
+    let (page, size) = *pagination;
+    let last = props.rows.len().saturating_sub(1) / size.rows();
+    let page = page.min(last);
+    let start = page * size.rows();
+    let on_page = {
+        let pagination = pagination.clone();
+        Callback::from(move |page: usize| pagination.set((page.min(last), size)))
+    };
+    let on_size = {
+        let pagination = pagination.clone();
+        Callback::from(move |size: TablePageSize| pagination.set((0, size)))
+    };
     {
         let dispatcher = state.dispatcher();
-        use_effect_with(props.rows.clone(), move |_| {
+        use_effect_with((props.rows.clone(), page, size), move |_| {
             dispatcher.dispatch(super::cell_interactions::CellAction::Clear)
         });
     }
     html! {
         <>
-            <div class="overflow-x-auto rounded-md border border-line">
+            <div class="min-h-0 flex-1 overflow-auto border border-line">
                 <table class="w-full border-collapse text-left text-xs">
                     <thead class="sticky top-0 bg-raised"><tr>{for props.columns.iter().map(|column| html! { <th key={column.clone()} class="whitespace-nowrap border-b border-line p-2">{column}</th> })}</tr></thead>
-                    <tbody>{for props.rows.iter().enumerate().map(|(index, row)| {
+                    <tbody>{for props.rows.iter().skip(start).take(size.rows()).enumerate().map(|(index, row)| {
                         let row = Rc::new(row.clone());
                         html! {
                             <tr key={index} class="hover:bg-raised">{for props.columns.iter().map(|column| html! {
@@ -67,6 +82,7 @@ fn query_result_grid(props: &QueryResultGridProps) -> Html {
                     })}</tbody>
                 </table>
             </div>
+            <Pagination {page} {size} total={props.rows.len() as u64} {on_page} {on_size} />
             <CellOverlay {state} {copy} />
         </>
     }

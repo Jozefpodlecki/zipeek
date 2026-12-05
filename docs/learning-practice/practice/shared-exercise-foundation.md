@@ -26,7 +26,7 @@ Use composition and typed props/actions rather than a large conditional componen
 - Centre the animal progress horizontally within the shared toolbar. Keep the exercise workspace top-anchored at a consistent width; do not recenter it vertically as exercise content changes height. Allow natural document scrolling for taller activities.
 - Display session position, such as `Exercise 2 of 5`, consistently. Distinguish it from exercise-local `3 of 8 pairs matched` or `Stroke 4 of 7`.
 - Display instructions close to the activity; show mistake counts only when meaningful and comprehensible.
-- The shared session toolbar provides Pause to save progress for resumption and a separate confirmed Exit action to discard the unfinished session.
+- The shared session toolbar provides one leave dialog with save-and-leave, eligible early finish and immediate discard choices; completed learning history is retained.
 - Use shared rules for selected, incorrect, partial, correct, assisted, waiting, completed and disabled states. Each state needs text or shape signals in addition to color.
 - Preserve current Zipeek dark-violet visual identity and scenic immersive Practice layout; responsive and reduced-motion modes must remain operable.
 
@@ -97,7 +97,7 @@ The session toolbar shares the exercise workspace width. Back is an icon control
 
 Shared Continue actions use a right-aligned Play icon with an accessible name, tooltip, visible keyboard focus and the exercise's existing completion gating. Check, Reply, Finish and other gameplay actions retain their specific semantics. Hosted Character Hunt uses the same Continue component. Matching retains progress and mistake accounting for accessible announcements and results, with no visible numeric counter below the board.
 
-Matching columns share row geometry while keeping independently shuffled answer order. Selected tiles use a single thin outline, restrained theme fill and a selection symbol. Matching and Word Mosaics matched tiles retain readable text on a neutral surface with disabled semantics and an accessible matched description, without check icons; incorrect attempts use a cross as well as error color. These states never depend on color alone.
+Matching columns share row geometry while keeping independently shuffled answer order. Selected tiles use a single thin outline, restrained theme fill and a selection symbol. Matching and Word Mosaics matched tiles use the shared theme-aware success glow and settle to muted readable text with disabled semantics and an accessible matched description. Matching retains its existing selection and error symbols; Word Mosaics uses tile-local outline, glow, shake and muted disabled appearance without additional state icons. Accessible state descriptions and announcements remain.
 
 Browser acceptance checks toolbar proximity, responsive overflow, matching row geometry, selected/matched semantics, hidden counters, icon-only actions and completion on both root and Pages paths. Shared layout applies across registered exercise types; representative browser runs do not establish full acceptance of every exercise family.
 
@@ -117,3 +117,7 @@ Translate Sentence and Transform Sentence share SentencePrompt, SentenceWordBank
 Global exercise typography uses the size and character spacing preferences in Settings > Exercises. The paused-session reminder uses a compact bottom-left layout and separates its progress counter from the fill. Dismissal distinguishes a saved session identity, invalid records and an inventory failure; a dismissed inventory failure does not suppress a subsequent invalid-record warning.
 
 Listening uses one generic instruction, provider-resolved playback and an optional genuine waveform. Quiz and Listening answer tiles share semantic theme tokens for correct, incorrect and inactive choices. Completion actions are compact and accessible; replay uses the saved session configuration rather than returning to setup. The initial preparation surface uses the shared spinner and pending exchanges retain the outgoing exercise.
+
+Word Mosaics uses compact shuffled tiles, a concise first dictionary gloss when distinct, and a permanently allocated meaning inspector (right on desktop, below on narrow screens). Selecting an unmatched English tile discloses only English glosses; clicking matched tiles reveals full vocabulary details. No tile inspection icons. Selecting another tile of the same language replaces selection without a mistake; only opposite-language mismatches count. The inspector has no close action, verdict icon or nested card; meanings are listed separately and overflow scrolls internally. Match status is communicated on tiles and through accessible announcements, without visible pair-count or pair-matched labels. The session creature remains the only session progress indicator.
+
+Word Mosaics uses tile-local success glow, mismatch shake and persistent semantic states rather than a separate verdict panel. Only the right-aligned Continue action appears after all pairs are matched. Reduced motion retains static feedback.

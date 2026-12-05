@@ -43,8 +43,6 @@ pub fn type_settings(props: &TypeSettingsProps) -> Html {
     ];
     html! {
         <ConfigPanel marker={PanelMarker::Typing}>
-
-            <p class="text-sm text-muted">{"Choose the displayed cue and the required written answer. Chinese meaning uses the selected dictionary word, not free-form semantic grading."}</p>
             <fieldset class="space-y-2" data-type-answer-options="">
                 <legend class="font-semibold">{"Required answer"}</legend>
                 <ConfigOptionGroup layout={ConfigLayout::Segments}>{for answer_kinds.into_iter().map(|kind| {

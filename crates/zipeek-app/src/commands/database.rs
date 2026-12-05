@@ -117,3 +117,19 @@ pub async fn replace_word_sets(
 ) -> Result<(), CommandError> {
     Ok(state.replace_word_sets(change).await?)
 }
+
+#[command]
+pub async fn sentence_bank_query(
+    query: zipeek_db::sentence_bank::SentenceBankQuery,
+    state: State<'_, NativeDatabase>,
+) -> Result<zipeek_db::sentence_bank::SentenceBankResponse, CommandError> {
+    Ok(state.sentence_bank_query(query).await?)
+}
+
+#[command]
+pub async fn sentence_bank_mutate(
+    change: zipeek_db::sentence_bank::SentenceBankMutation,
+    state: State<'_, NativeDatabase>,
+) -> Result<(), CommandError> {
+    Ok(state.sentence_bank_mutate(change).await?)
+}

@@ -31,3 +31,5 @@ Provide enough curated pairs or clearly disable unsupported levels with counts a
 ## Resolution
 
 Unresolved. No passing browser evidence recorded.
+
+R816 WIP: Expanded catalogue and compatible-board availability checks implemented; actual HSK coverage remains limited by the installed dictionary. Compiler and browser acceptance pending.

@@ -342,6 +342,11 @@ async fn interrupted_practice_is_resumable(ctx: ScenarioContext) -> HarnessResul
         .query_single("[data-exercise='character-builder']")
         .await?;
 
+    zipeek_e2e::e2e_ensure!(
+        driver.find_all_css("[data-component='practice-session-progress']").await?.is_empty(),
+        "Active Practice must use creature progress without a redundant timeline"
+    );
+
     ctx.open_route("/settings").await?;
     let reminder = page_objects::session::reminder(driver).await?;
     zipeek_e2e::e2e_ensure!(reminder.text().await?.contains("Practice paused"));
@@ -364,7 +369,9 @@ async fn interrupted_practice_is_resumable(ctx: ScenarioContext) -> HarnessResul
     driver
         .query_single("[data-practice-session-blocked]")
         .await?;
-    page_objects::session::end(driver).await?;
+    page_objects::session::resume(driver).await?;
+    driver.query_single("[data-practice-exit]").await?.click().await?;
+    driver.query_single("[data-practice-discard]").await?.click().await?;
     driver.query_single("[data-practice-setup]").await?;
     zipeek_e2e::e2e_ensure!(
         driver

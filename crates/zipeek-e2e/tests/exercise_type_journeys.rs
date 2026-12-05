@@ -146,13 +146,14 @@ async fn quick_mode_hides_advanced_exercises(ctx: ScenarioContext) -> HarnessRes
         "matching",
         "multiple-choice",
         "listening-choice",
+        "speaking",
         "type",
         "character-builder",
         "word-mosaics",
         "character-hunt",
     ];
     zipeek_e2e::e2e_ensure_eq!(
-        driver.find_all_css("[data-practice-exercise]").await?.len(),
+        driver.find_all_css("[data-practice-exercise]:not([data-practice-exercise='test-exercise'])").await?.len(),
         quick.len()
     );
     for exercise in ExerciseId::ALL {
@@ -167,7 +168,7 @@ async fn quick_mode_hides_advanced_exercises(ctx: ScenarioContext) -> HarnessRes
             "Quick mode visibility mismatch for {id}"
         );
     }
-    ctx.checkpoint("quick-mode-eight-exercise-types").await?;
+    ctx.checkpoint("quick-mode-local-exercise-types").await?;
     Ok(())
 }
 

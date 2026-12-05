@@ -209,6 +209,26 @@ command!(
     ReplaceWordSetsArguments,
     ()
 );
+#[derive(Serialize)]
+pub struct SentenceBankQueryArguments {
+    pub query: zipeek_db::sentence_bank::SentenceBankQuery,
+}
+#[derive(Serialize)]
+pub struct SentenceBankMutationArguments {
+    pub change: zipeek_db::sentence_bank::SentenceBankMutation,
+}
+command!(
+    SentenceBankQueryCommand,
+    "sentence_bank_query",
+    SentenceBankQueryArguments,
+    zipeek_db::sentence_bank::SentenceBankResponse
+);
+command!(
+    SentenceBankMutationCommand,
+    "sentence_bank_mutate",
+    SentenceBankMutationArguments,
+    ()
+);
 command!(
     LearningDatabaseExport,
     "learning_database_export",

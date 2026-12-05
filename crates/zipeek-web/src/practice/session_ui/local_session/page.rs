@@ -7,7 +7,6 @@ use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::use_local_storage;
 use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::session_store::PracticeSessionError;
-use crate::practice::session_ui::session_overview::session_timeline;
 use crate::practice::session_ui::session_unavailable::SessionUnavailable;
 
 use super::content::{
@@ -183,14 +182,13 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     let can_finish = desired.as_ref().as_deref().is_some_and(|saved| {
         saved.session_mode.is_endless() && saved.current > 0 && !saved.is_completed()
     });
-    let timeline = desired.as_ref().as_deref().map(session_timeline).unwrap_or_default();
     let error = exit_error
         .as_ref()
         .map(|_| AttrValue::from("Could not exit the session. Try again."));
     html! {
         <SessionLayout {progress} {vocabulary} {state} {showing_summary}>
             if controls {
-                <SessionControls {on_pause} {on_discard} {on_finish_endless} {can_finish} {timeline} {error} />
+                <SessionControls {on_pause} {on_discard} {on_finish_endless} {can_finish} {error} />
             }
             <ExerciseTransition
                 {state}

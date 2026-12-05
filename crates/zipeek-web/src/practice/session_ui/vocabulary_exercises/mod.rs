@@ -5,6 +5,7 @@ use yew::prelude::*;
 use crate::practice::session_store::ExerciseAssessment;
 
 mod answer;
+mod answer_review;
 mod character;
 mod character_builder;
 mod mosaic;

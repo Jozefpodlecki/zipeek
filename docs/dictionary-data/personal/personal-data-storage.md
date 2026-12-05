@@ -1,5 +1,26 @@
 # Personal learner data and storage
 
+## Sentence Bank persistence (R816 WIP)
+
+The shared additive schema lives in `zipeek-db/src/sentence_bank/schema.sql`. Personal database initialization now creates the six relational tables below without dropping or rewriting existing history or collections. Browser access also initializes these tables on demand. No dictionary database changes are required.
+
+| Table | Ownership |
+| --- | --- |
+| `sentences` | Canonical text, conservative duplicate key, intended meaning, origin, revision and timestamps |
+| `sentence_sets` | Named revisioned collections |
+| `sentence_set_members` | Ordered many-to-many membership |
+| `sentence_analyses` | Revision- and schema-bound assessment, Pinyin, translation, difficulty and other analysis fields |
+| `sentence_vocabulary` | Ordered lexical observations from the existing analysis contract |
+| `sentence_grammar` | Ordered grammar observations and source evidence |
+
+The common typed query/mutation plans, SQL and checked wire conversions live under `zipeek-db::sentence_bank`. Browser `PersonalSentenceBank` uses the same personal database, exclusive storage lock, checked transaction, checkpoint and reopened read-back as existing learning persistence. Native `NativeSentenceBank` runs guarded transactions on the existing serialized desktop personal connection, with transactional and post-commit read-back. `DatabaseService::sentence_bank_query` and `sentence_bank_mutate` select the runtime-specific adapter; the Tauri commands accept typed requests, never caller-supplied SQL. Each record is structurally revalidated against the shared core material contracts at write and read boundaries. AI transport and assessment provenance are not yet wired, and structural validation alone cannot prove that a sentence has been reviewed by AI.
+
+Insert and optional initial set membership are atomic. Set updates require the expected revision, an exact next revision and existing unique member IDs; membership is ordered, with at most 1,000 members per set and 250 sets. A canonical sentence may belong to multiple sets. Removing a set retains the sentences; deleting a sentence removes its analysis, observations and memberships, advancing affected collection revisions. The repository enforces references with transaction guards and checked read-back rather than introducing physical foreign keys into the existing DuckDB mutation pattern. Duplicate detection collapses runs of whitespace and normalizes equivalent terminal ASCII/Chinese sentence punctuation, retaining the actual submitted text. Different intended meanings of the same canonical sentence do not create duplicate records. Sentence search is bounded and supports Hanzi, Pinyin and English translation; set reads are ordered. The current analysis contract has unique lexical observations, not character-offset occurrences. Only variable-length insight lists use serialized structured values within the analysis row; vocabulary and grammar are relational.
+
+Sentence saving is independent of learning-history recording consent. History and progress erase statements are unchanged and retain Sentence Bank rows. Full personal data reset removes them with the existing personal database. Whole-database snapshot exports naturally contain these tables after initialization; the separate Word Sets backup format and Sentence Bank import/restore are not yet extended. Cached transformations, occurrence-indexed segmentation, provider/model provenance, runtime AI assessment, editor, Profile sets, saving from Sentences and Practice integration are outstanding. Native regression cases cover schema idempotence, round-trip, shared membership, stale edits, duplicate prevention, search, delete semantics, rollback and history preservation; Rust, native DuckDB, browser and desktop runtime tests remain unexecuted in this packaging environment.
+
+See [sentence exercise architecture](../../architecture/modules/sentence-exercises.md#material-centric-practice-and-sentence-bank-foundation-r816-wip).
+
 ## Existing browser storage
 
 Zipeek uses a generated read-only DuckDB dictionary and separate learner-owned browser storage. The dictionary must not be described as the writable destination for learning results.

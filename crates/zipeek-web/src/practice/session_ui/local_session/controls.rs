@@ -1,15 +1,12 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog};
-
 use super::exit_dialog::{SessionExitDialog, SessionExitIntent};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ExitPrompt {
     Hidden,
     Choose,
-    ConfirmDiscard,
 }
 
 #[derive(Properties, PartialEq)]
@@ -18,7 +15,6 @@ pub struct SessionControlsProps {
     pub on_discard: Callback<()>,
     pub on_finish_endless: Callback<MouseEvent>,
     pub can_finish: bool,
-    pub timeline: Html,
     pub error: Option<AttrValue>,
 }
 
@@ -37,6 +33,7 @@ pub fn session_controls(props: &SessionControlsProps) -> Html {
         let prompt = prompt.clone();
         let save = props.on_pause.clone();
         let finish = props.on_finish_endless.clone();
+        let discard = props.on_discard.clone();
         let can_finish = props.can_finish;
         Callback::from(move |(intent, event): (SessionExitIntent, MouseEvent)| {
             match intent {
@@ -48,23 +45,17 @@ pub fn session_controls(props: &SessionControlsProps) -> Html {
                     prompt.set(ExitPrompt::Hidden);
                     finish.emit(event);
                 }
-                SessionExitIntent::Discard => prompt.set(ExitPrompt::ConfirmDiscard),
+                SessionExitIntent::Discard => {
+                    prompt.set(ExitPrompt::Hidden);
+                    discard.emit(());
+                }
                 SessionExitIntent::Finish => {}
             }
         })
     };
-    let on_confirm = {
-        let prompt = prompt.clone();
-        let discard = props.on_discard.clone();
-        Callback::from(move |()| {
-            prompt.set(ExitPrompt::Hidden);
-            discard.emit(());
-        })
-    };
     html! {
         <>
-            <div class="absolute left-3 right-3 top-3 z-40 flex items-center gap-3" data-practice-session-controls="">
-                <div class="min-w-0 flex-1">{props.timeline.clone()}</div>
+            <div class="absolute left-3 right-3 top-3 z-40 flex items-center justify-end" data-practice-session-controls="">
                 <button type="button" title="Leave practice" aria-label="Leave practice"
                     data-practice-exit="" onclick={on_exit}
                     class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
@@ -78,13 +69,6 @@ pub fn session_controls(props: &SessionControlsProps) -> Html {
                 ExitPrompt::Hidden => Html::default(),
                 ExitPrompt::Choose => html! {
                     <SessionExitDialog can_finish={props.can_finish} {on_choose} on_cancel={on_cancel.clone()} />
-                },
-                ExitPrompt::ConfirmDiscard => html! {
-                    <ConfirmationDialog title="Discard practice?"
-                        description="Discard this unfinished session? Completed learning history is kept."
-                        confirm_label="Discard session"
-                        action_presentation={ConfirmationActionPresentation::Icons}
-                        {on_cancel} {on_confirm} />
                 },
             }}
         </>

@@ -2,7 +2,7 @@ use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::use_local_storage;
 use crate::practice::RecordingPreference;
 use crate::practice::recording_preference;
-use crate::shared::notifications::use_notification_bus;
+use crate::shared::notifications::{use_notification_bus, use_notification_service};
 use crate::shared::randomness;
 use crate::statistics::LearningClock;
 use crate::statistics::LearningHistoryRepository;
@@ -28,23 +28,23 @@ pub fn use_game_recording(active: bool, details: Option<RecordedGameDetails>) ->
     let cap_database_service = use_database_service();
     let cap_notifications = use_notification_bus();
     let session = use_mut_ref(RecordingSession::default);
-    let status = use_state(|| None::<Result<(), String>>);
-    let retry = use_state(|| 0u32);
+    let saved = use_state_eq(|| false);
+    let notification_service = use_notification_service();
     {
         let session = session.clone();
-        let status = status.clone();
+        let saved = saved.clone();
         let database = cap_database_service.clone();
         let storage = cap_local_storage.clone();
         let notifications = cap_notifications.learning.clone();
-        use_effect_with((active, details, *retry), move |(active, details, _)| {
+        use_effect_with((active, details), move |(active, details)| {
             let alive = Rc::new(Cell::new(true));
             if !*active {
                 *session.borrow_mut() = RecordingSession::default();
-                status.set(None);
+                saved.set(false);
             } else {
                 if details.is_none() && session.borrow().event.is_some() {
                     *session.borrow_mut() = RecordingSession::default();
-                    status.set(None);
+                    saved.set(false);
                 }
                 if session.borrow().started.is_none() {
                     let now = Utc::now().timestamp_millis();
@@ -55,11 +55,11 @@ pub fn use_game_recording(active: bool, details: Option<RecordedGameDetails>) ->
                                 details.is_none().then_some(now),
                             ))
                         }
-                        Err(error) => status.set(Some(Err(error))),
+                        Err(error) => log::warn!("Game recording identity unavailable: {error}"),
                     }
                 }
                 if let Some(details) = details {
-                    let result = (|| {
+                    let result: Result<Option<LearningEvent>, String> = (|| {
                         if recording_preference(&storage)? == RecordingPreference::Disabled {
                             return Ok(None);
                         }
@@ -102,8 +102,9 @@ pub fn use_game_recording(active: bool, details: Option<RecordedGameDetails>) ->
                     })();
                     match result {
                         Ok(Some(event)) => {
-                            status.set(None);
+                            saved.set(false);
                             let alive = alive.clone();
+                            let notification_service = notification_service.clone();
                             spawn_local(async move {
                                 let result = match event.encode() {
                                     Ok(json) => LearningHistoryRepository::new(database.clone())
@@ -115,32 +116,28 @@ pub fn use_game_recording(active: bool, details: Option<RecordedGameDetails>) ->
                                 if result.is_ok() {
                                     notifications.publish();
                                 }
+                                if let Err(error) = &result {
+                                    notification_service.error(format!("Could not save game history: {error}"));
+                                }
                                 if alive.get() {
-                                    status.set(Some(result));
+                                    saved.set(result.is_ok());
                                 }
                             });
                         }
-                        Ok(None) => status.set(Some(Err(
-                            "Game history recording is disabled in Settings".into(),
-                        ))),
-                        Err(error) => status.set(Some(Err(error))),
+                        Ok(None) => saved.set(false),
+                        Err(error) => {
+                            notification_service.error(format!("Could not save game history: {error}"));
+                            saved.set(false);
+                        }
                     }
                 }
             }
             move || alive.set(false)
         });
     }
-    let retry_recording = {
-        let retry = retry.clone();
-        Callback::from(move |_: MouseEvent| retry.set(retry.wrapping_add(1)))
-    };
-    match &*status {
-        Some(Err(error)) => {
-            html! {<div class="rounded-lg border border-line bg-surface p-3 text-sm text-muted" role="status" data-game-recording="failed"><p>{error}</p><button type="button" class="mt-2 rounded border border-line px-3 py-2" onclick={retry_recording}>{"Retry recording"}</button></div>}
-        }
-        Some(Ok(())) => {
-            html! {<span class="sr-only" role="status" data-game-recording="saved">{"Game result saved"}</span>}
-        }
-        None => Html::default(),
+    if *saved {
+        html! { <span class="sr-only" role="status" data-game-recording="saved">{"Game result saved"}</span> }
+    } else {
+        Html::default()
     }
 }

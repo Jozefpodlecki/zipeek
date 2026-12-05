@@ -1,4 +1,4 @@
-use zipeek_exercises::definition::needs_generated_content;
+use zipeek_exercises::material::MaterialPlan;
 
 use super::ai_readiness::AiReadiness;
 use crate::platform::service_management::ServiceAvailability;
@@ -52,12 +52,10 @@ pub fn evaluate(
         VocabularySource::Dictionary(_) => dictionary_filters_valid,
         VocabularySource::RecallReview => review_count.is_some_and(|count| count >= word_sets::MIN_PRACTICE_WORDS),
     };
+    let material = MaterialPlan::from_draft(draft);
     let missing_ai_model = !matches!(ai_readiness, AiReadiness::Ready)
-        && draft
-            .exercise_ids
-            .iter()
-            .any(|id| needs_generated_content(id));
-    let needs_image = draft.has_exercise("image-vocabulary");
+        && material.as_ref().is_ok_and(|plan| plan.requires_preparation_service(ExternalService::AiText));
+    let needs_image = material.as_ref().is_ok_and(|plan| plan.requires_preparation_service(ExternalService::ImageGeneration));
     let missing_image = needs_image && *image_readiness != ServiceAvailability::Available;
     let supported = draft.supports_local_vocabulary_session();
     let review_exercises_valid = !matches!(draft.vocabulary, VocabularySource::RecallReview)
@@ -70,6 +68,7 @@ pub fn evaluate(
         && exclusions_ready
         && snapshot_valid
         && vocabulary_ready
+        && material.is_ok()
         && draft.validate().is_ok();
     let (message, missing_service) = if session_blocked {
         (

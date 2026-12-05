@@ -14,6 +14,8 @@ pub mod matching;
 pub mod prompts;
 pub mod realtime_response;
 pub mod sentence_analysis;
+pub mod sentence_assessment;
+pub mod saved_sentence_exercises;
 pub mod sentence_insights;
 pub mod structured_schema;
 

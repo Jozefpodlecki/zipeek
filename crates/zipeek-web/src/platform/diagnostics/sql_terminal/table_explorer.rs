@@ -15,6 +15,22 @@ pub struct TableExplorerProps {
 #[function_component(TableExplorer)]
 pub fn table_explorer(props: &TableExplorerProps) -> Html {
     let filter = use_state(String::new);
+    let collapsed = use_state(|| false);
+    let selected_node = use_node_ref();
+    {
+        let node = selected_node.clone();
+        use_effect_with((props.selected.clone(), *collapsed), move |(_, collapsed)| {
+            if !*collapsed {
+                if let Some(element) = node.cast::<web_sys::HtmlElement>() {
+                    element.scroll_into_view();
+                }
+            }
+        });
+    }
+    let toggle = {
+        let collapsed = collapsed.clone();
+        Callback::from(move |_: MouseEvent| collapsed.set(!*collapsed))
+    };
     let filtered = matching_tables(&props.tables, &filter);
     let has_matches = !filtered.is_empty();
     let on_filter = {
@@ -27,15 +43,24 @@ pub fn table_explorer(props: &TableExplorerProps) -> Html {
     };
 
     html! {
-        <aside aria-label="Database tables" class="flex min-h-0 flex-col gap-3 border-b border-line p-3 lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
-            <h3 class="flex items-center gap-2 text-sm font-semibold">
-                <Icon data={IconData::LUCIDE_DATABASE} width="18" height="18" />
-                {"Database tables"}
-            </h3>
+        <aside aria-label="Database tables" class={classes!("flex", "min-h-0", "shrink-0", "flex-col", "gap-2", "border-b", "border-line", "p-2", "lg:border-b-0", "lg:border-r", if *collapsed { "lg:w-12" } else { "max-h-[30%] lg:max-h-none lg:w-64" })}>
+            <div class="flex shrink-0 items-center gap-2 text-sm font-semibold">
+                if !*collapsed {
+                    <Icon data={IconData::LUCIDE_DATABASE} width="18" height="18" />
+                    <span class="flex-1">{"Tables"}</span>
+                }
+                <button type="button" onclick={toggle} aria-expanded={(!*collapsed).to_string()}
+                    aria-label={if *collapsed { "Expand tables" } else { "Collapse tables" }}
+                    title={if *collapsed { "Expand tables" } else { "Collapse tables" }}
+                    class="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
+                    <Icon data={if *collapsed { IconData::LUCIDE_CHEVRON_RIGHT } else { IconData::LUCIDE_CHEVRON_LEFT }} width="16" height="16" />
+                </button>
+            </div>
+            <div class={if *collapsed { "hidden" } else { "flex min-h-0 flex-1 flex-col gap-2" }}>
             <input aria-label="Filter database tables" value={(*filter).clone()} oninput={on_filter}
                 placeholder="Filter tables..."
-                class="min-h-9 w-full rounded-lg border border-line bg-surface px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent" />
-            <nav aria-label="Tables" class="max-h-48 space-y-1 overflow-y-auto lg:max-h-none lg:min-h-0 lg:flex-1">
+                class="min-h-9 shrink-0 w-full rounded-lg border border-line bg-surface px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent" />
+            <nav aria-label="Tables" data-debug-table-list="" class="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain">
                 {for filtered.into_iter().map(|table| {
                     let name = table.name;
                     let kind = table.kind;
@@ -45,10 +70,10 @@ pub fn table_explorer(props: &TableExplorerProps) -> Html {
                     let onclick = Callback::from(move |_: MouseEvent| on_select.emit(chosen.clone()));
                     html! {
                         <button key={name.clone()} type="button" data-debug-table={name.clone()}
-                            title={kind} {onclick} aria-current={active.then_some("true")}
+                            ref={if active { selected_node.clone() } else { NodeRef::default() }} title={format!("{name} · {kind}")} {onclick} aria-current={active.then_some("true")}
                             class={classes!(
-                                "flex", "min-h-9", "w-full", "items-center", "gap-2",
-                                "rounded-lg", "px-3", "text-left", "text-sm",
+                                "flex", "min-h-7", "w-full", "items-center", "gap-2",
+                                "rounded-md", "px-2", "text-left", "text-xs",
                                 "focus-visible:outline-2", "focus-visible:outline-accent",
                                 if active { "bg-brand-action text-white" } else { "hover:bg-accent-soft" },
                             )}>
@@ -63,6 +88,7 @@ pub fn table_explorer(props: &TableExplorerProps) -> Html {
                     Html::default()
                 }}
             </nav>
+            </div>
         </aside>
     }
 }

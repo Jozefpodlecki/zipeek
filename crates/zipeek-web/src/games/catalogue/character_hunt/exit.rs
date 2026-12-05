@@ -1,13 +1,12 @@
 use yew::prelude::*;
 
-use super::state::use_hunt_session;
+use super::context::use_hunt_session;
 
 #[function_component(HuntExit)]
 pub fn hunt_exit() -> Html {
     let context = use_hunt_session();
-    let session = &context.0;
     let finished =
-        session.is_last_round() && session.board.as_ref().is_some_and(|board| board.complete());
+        context.is_last_round() && context.board().is_some_and(|board| board.complete());
     let confirming = use_state(|| false);
     let show = {
         let confirming = confirming.clone();

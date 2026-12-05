@@ -43,7 +43,7 @@ fn available_games() -> Vec<GameEntry> {
         },
         GameEntry {
             title: "Icon Pairs",
-            description: "Match meaningful icons to related Chinese words in six-pair rounds.",
+            description: "Match meaningful icons to related Chinese words in configurable rounds.",
             icon: IconData::LUCIDE_GRID,
             layout: GameCardLayout::Regular,
             route: GameId::IconPairs.route(),

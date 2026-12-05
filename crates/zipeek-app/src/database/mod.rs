@@ -22,6 +22,8 @@ use tauri::{Manager, Runtime};
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow, validate_learning_snapshot_size};
 use zipeek_db::native::{Connection, Environment, Parameters, StorageLocation};
 use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
+use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, SentenceBankResponse};
+use zipeek_db::native::sentence_bank::NativeSentenceBank;
 
 mod reset;
 use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery, schema};
@@ -61,6 +63,8 @@ enum Request {
     ExportLearningDatabase(mpsc::Sender<Result<Vec<u8>, String>>),
     ReadWordSets(mpsc::Sender<Result<Option<Vec<UserWordSet>>, String>>),
     ReplaceWordSets(ReplaceWordSets, mpsc::Sender<Result<(), String>>),
+    SentenceBankQuery(SentenceBankQuery, mpsc::Sender<Result<SentenceBankResponse, String>>),
+    SentenceBankMutate(SentenceBankMutation, mpsc::Sender<Result<(), String>>),
     ResetPersonal(mpsc::Sender<Result<(), String>>),
 }
 
@@ -304,6 +308,28 @@ impl NativeDatabase {
             .map_err(DatabaseError::Operation)
     }
 
+    pub async fn sentence_bank_query(&self, query: SentenceBankQuery) -> Result<SentenceBankResponse, DatabaseError> {
+        let (tx, rx) = mpsc::channel();
+        self.tx.send(Request::SentenceBankQuery(query, tx))
+            .map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv())
+            .await
+            .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+            .map_err(|_| DatabaseError::WorkerUnavailable)?
+            .map_err(DatabaseError::Operation)
+    }
+
+    pub async fn sentence_bank_mutate(&self, change: SentenceBankMutation) -> Result<(), DatabaseError> {
+        let (tx, rx) = mpsc::channel();
+        self.tx.send(Request::SentenceBankMutate(change, tx))
+            .map_err(|_| DatabaseError::WorkerUnavailable)?;
+        tauri::async_runtime::spawn_blocking(move || rx.recv())
+            .await
+            .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+            .map_err(|_| DatabaseError::WorkerUnavailable)?
+            .map_err(DatabaseError::Operation)
+    }
+
     pub async fn export_query(
         &self,
         request: QueryFileRequest,
@@ -511,6 +537,19 @@ fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Opti
                         .execute("CHECKPOINT personal", Parameters::None)
                         .map_err(|error| error.to_string())?;
                     Ok(())
+                });
+                let _ = reply.send(result);
+            }
+            Request::SentenceBankQuery(query, reply) => {
+                let result = personal_connection(connections.as_ref()).and_then(|connection| {
+                    NativeSentenceBank::new(connection).query(query).map_err(|error| error.to_string())
+                });
+                let _ = reply.send(result);
+            }
+            Request::SentenceBankMutate(change, reply) => {
+                let result = personal_connection(connections.as_ref()).and_then(|connection| {
+                    NativeSentenceBank::new(connection).mutate(change).map_err(|error| error.to_string())?;
+                    checkpoint_personal(connection)
                 });
                 let _ = reply.send(result);
             }

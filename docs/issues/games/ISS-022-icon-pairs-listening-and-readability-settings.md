@@ -31,3 +31,5 @@ Provide per-game audio, Pinyin and tile text-size controls.
 ## Resolution
 
 Unresolved. No passing browser evidence recorded.
+
+R816 WIP: Pinyin, click-to-pronounce and Hanzi size configuration implemented in the new game feature crate. Compiler and browser acceptance pending.

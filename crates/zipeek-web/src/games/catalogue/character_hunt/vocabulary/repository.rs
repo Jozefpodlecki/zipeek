@@ -2,30 +2,38 @@ use crate::practice::PracticeRepository;
 use zipeek_core::Word;
 use zipeek_exercises::character_hunt::Candidate;
 
-use super::config::VocabularySource;
-use crate::dictionary::WordQueryService;
+use super::super::config::VocabularySource;
+use crate::dictionary::{WordQueryService, WordLookupError};
+use crate::platform::database::queries::DbError;
 use crate::practice::decode_vocabulary_filter;
+
+#[derive(Debug, thiserror::Error)]
+pub enum VocabularyError {
+    #[error(transparent)]
+    Lookup(#[from] WordLookupError),
+    #[error(transparent)]
+    Database(#[from] DbError),
+    #[error("Invalid vocabulary filter: {0}")]
+    Filter(String),
+}
 
 pub async fn load_candidates(
     words: &WordQueryService,
     practice: &PracticeRepository,
     source: &VocabularySource,
-) -> Result<Vec<Candidate>, String> {
+) -> Result<Vec<Candidate>, VocabularyError> {
     let words = match source {
         VocabularySource::WordSet(ids) => words
             .by_ids(ids.iter().copied())
-            .await
-            .map_err(|error| error.to_string())?,
+            .await?,
         VocabularySource::Hsk { standard, level } => words
             .game_words_for_hsk(*standard, *level)
-            .await
-            .map_err(|error| error.to_string())?,
+            .await?,
         VocabularySource::Filters(encoded) => {
-            let filters = decode_vocabulary_filter(encoded)?;
+            let filters = decode_vocabulary_filter(encoded).map_err(VocabularyError::Filter)?;
             practice
                 .character_hunt_words_for_filters(&filters)
-                .await
-                .map_err(|error| error.to_string())?
+                .await?
         }
     };
     Ok(words.into_iter().filter_map(candidate).collect())

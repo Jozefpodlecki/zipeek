@@ -19,7 +19,7 @@ pub fn query_tabs(props: &QueryTabsProps) -> Html {
         Callback::from(move |_: MouseEvent| callback.emit(()))
     };
     html! {
-        <div role="tablist" aria-label="SQL query tabs" class="flex min-h-10 items-center gap-1 overflow-x-auto border-b border-line pb-2">
+        <div role="tablist" aria-label="SQL query tabs" class="flex min-h-10 shrink-0 items-center gap-1 overflow-x-auto">
             {for props.tabs.iter().map(|tab| {
                 let id = tab.id;
                 let active = props.selected == id;

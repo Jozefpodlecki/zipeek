@@ -515,6 +515,8 @@ pub async fn character_hunt_easy_session_launch(ctx: ScenarioContext) -> Harness
         "Hunt controls should dispatch typed actions, not DOM action strings"
     );
     driver.query_single("[data-hunt-progress]").await?;
+    zipeek_e2e::e2e_ensure_eq!(driver.find_all_css("[data-hunt-progress]").await?.len(), 1);
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-hunt-progress-panel] [role='progressbar']").await?.is_empty());
 
     let tile_labels = driver.find_all_css("[data-hunt-tile][aria-label]").await?;
     zipeek_e2e::e2e_ensure_eq!(tile_labels.len(), 4);
@@ -623,6 +625,7 @@ async fn complete_easy_hunt_round(driver: &WebDriver) -> HarnessResult<()> {
                         .await?
                         .len();
                     if found > previous {
+                        zipeek_e2e::e2e_ensure_eq!(driver.find_all_css("[data-hunt-tile][data-completed='true'].matching-tile--matched").await?.len(), found);
                         let word_count = driver.find_all_css("[data-hunt-found-word]").await?.len();
                         let meaning_count = driver
                             .find_all_css("[data-hunt-found-meaning]")

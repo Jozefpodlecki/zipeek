@@ -55,6 +55,8 @@ pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + 
         database::learning_database_export,
         database::read_word_sets,
         database::replace_word_sets,
+        database::sentence_bank_query,
+        database::sentence_bank_mutate,
         database::personal_data_reset,
     ]
 }

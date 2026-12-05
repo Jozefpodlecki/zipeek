@@ -1,35 +1,30 @@
 use yew::prelude::*;
-use zipeek_exercises::character_hunt::Difficulty;
+use zipeek_exercises::character_hunt::{Difficulty, Tile};
 
-use super::state::{HuntAction, use_hunt_session};
 
 #[derive(Properties, PartialEq)]
 pub struct HuntTileProps {
     pub index: usize,
+    pub tile: Tile,
+    pub difficulty: Difficulty,
+    pub selected: bool,
+    pub incorrect: bool,
+    pub hinted: bool,
+    pub finished: bool,
+    pub on_tap: Callback<MouseEvent>,
 }
 
 #[function_component(HuntTile)]
 pub fn hunt_tile(props: &HuntTileProps) -> Html {
-    let context = use_hunt_session();
-    let session = &context.0;
-    let Some(board) = session.board.as_ref() else {
-        return Html::default();
-    };
-    let Some(tile) = board.tiles.get(props.index) else {
-        return Html::default();
-    };
-    let selected = board.selected.contains(&props.index);
-    let hinted = session.highlighted.contains(&props.index);
-    let font_class = match session.difficulty {
-        Difficulty::Easy => "text-5xl sm:text-7xl",
-        Difficulty::Medium => "text-4xl sm:text-6xl",
-        Difficulty::Difficult => "text-3xl sm:text-5xl",
+    let tile = &props.tile;
+    let selected = props.selected;
+    let incorrect = props.incorrect;
+    let hinted = props.hinted;
+    let font_class = match props.difficulty {
+        Difficulty::Easy => "text-4xl sm:text-6xl",
+        Difficulty::Medium => "text-3xl sm:text-5xl",
+        Difficulty::Difficult => "text-2xl sm:text-4xl",
         Difficulty::Hardcore => "text-xl sm:text-3xl",
-    };
-    let on_tap = {
-        let session = session.clone();
-        let index = props.index;
-        Callback::from(move |_| session.dispatch(HuntAction::Tap(index)))
     };
     let state_label = if tile.completed {
         "found"
@@ -75,11 +70,13 @@ pub fn hunt_tile(props: &HuntTileProps) -> Html {
         "focus-visible:outline-2",
         "focus-visible:outline-accent",
         if tile.completed {
-            "border-line bg-raised text-muted opacity-40"
+            "matching-tile--matched"
         } else if tile.filler {
             "border-line bg-raised text-muted opacity-25"
+        } else if incorrect {
+            "matching-tile--incorrect motion-safe:animate-match-shake"
         } else if selected {
-            "border-accent bg-brand-action text-white ring-2 ring-accent"
+            "matching-tile--selected border-accent bg-brand-action text-white ring-2 ring-accent"
         } else if hinted {
             "border-accent bg-accent-soft text-ink ring-2 ring-accent"
         } else {
@@ -92,10 +89,11 @@ pub fn hunt_tile(props: &HuntTileProps) -> Html {
             data-hunt-tile={props.index.to_string()}
             data-completed={tile.completed.to_string()}
             data-hunt-hinted={hinted.to_string()}
+            data-hunt-incorrect={incorrect.to_string()}
             aria-pressed={selected.to_string()}
             aria-label={label}
-            disabled={tile.completed || tile.filler || board.complete()}
-            onclick={on_tap}
+            disabled={tile.completed || tile.filler || props.finished}
+            onclick={props.on_tap.clone()}
             class={element_classes_1}
         >
             <span

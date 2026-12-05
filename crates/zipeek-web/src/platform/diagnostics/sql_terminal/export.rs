@@ -2,6 +2,7 @@ use crate::platform::browser::use_browser_document;
 use crate::platform::diagnostics::use_database_debug_service;
 use crate::platform::service_hooks::{use_is_desktop, use_native_file_export};
 use wasm_bindgen_futures::spawn_local;
+use web_sys::Element;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::file_export::{ExportFormat, ExportSource, QueryFileRequest};
@@ -27,6 +28,7 @@ pub fn export_buttons(props: &ExportButtonsProps) -> Html {
     let cap_native_file_export = use_native_file_export();
     let notifications = use_notification_service();
     let busy = use_state_eq(|| false);
+    let menu = use_node_ref();
     let queries = use_database_debug_service();
     let export = {
         let service = FileExportService::new(cap_document, cap_native_file_export.clone());
@@ -100,20 +102,36 @@ pub fn export_buttons(props: &ExportButtonsProps) -> Html {
             });
         })
     };
+    let menu_position = match props.source {
+        ExportSource::TablePreview => "bottom-full mb-1",
+        ExportSource::QueryResults => "top-full mt-1",
+    };
     html! {
-        <div class="flex items-center gap-1">
-            {for [ExportFormat::Csv, ExportFormat::Json].into_iter().map(|format| {
-                let export = export.clone();
-                let onclick = Callback::from(move |_: MouseEvent| export.emit(format));
-                let label = format!("Export full result as {}", format.label());
-                html! {
-                    <button type="button" key={format.label()} data-debug-sql-export={format.extension()} title={label.clone()} aria-label={label} disabled={*busy} {onclick}
-                        class="relative grid size-9 shrink-0 place-items-center rounded-lg border border-line pt-0 pb-2 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
-                        <Icon data={IconData::LUCIDE_DOWNLOAD} width="15" height="15" />
-                        <span aria-hidden="true" class="absolute inset-x-0 bottom-0.5 text-center text-[8px] font-semibold leading-none">{format.label()}</span>
-                    </button>
-                }
-            })}
-        </div>
+        <details ref={menu.clone()} class="relative z-20 shrink-0">
+            <summary data-debug-sql-export-menu="" aria-label="Export results" title="Export results"
+                class="grid size-8 cursor-pointer list-none place-items-center rounded-md border border-line hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
+                <Icon data={IconData::LUCIDE_DOWNLOAD} width="16" height="16" />
+            </summary>
+            <div class={classes!("absolute", "right-0", "min-w-28", "rounded-md", "border", "border-line", "bg-raised", "p-1", "shadow-lg", menu_position)}>
+                {for [ExportFormat::Csv, ExportFormat::Json].into_iter().map(|format| {
+                    let export = export.clone();
+                    let menu = menu.clone();
+                    let onclick = Callback::from(move |_: MouseEvent| {
+                        if let Some(element) = menu.cast::<Element>() {
+                            let _ = element.remove_attribute("open");
+                        }
+                        export.emit(format);
+                    });
+                    let label = format!("Export full result as {}", format.label());
+                    html! {
+                        <button type="button" key={format.label()} data-debug-sql-export={format.extension()}
+                            title={label.clone()} aria-label={label} disabled={*busy} {onclick}
+                            class="block min-h-8 w-full rounded-sm px-2 text-left text-sm hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
+                            {format.label()}
+                        </button>
+                    }
+                })}
+            </div>
+        </details>
     }
 }

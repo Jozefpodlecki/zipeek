@@ -8,6 +8,7 @@
 
 @source "../src";
 @source "../../zipeek-ui/src";
+@source "../../zipeek-games/src";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @custom-variant writing-desktop {

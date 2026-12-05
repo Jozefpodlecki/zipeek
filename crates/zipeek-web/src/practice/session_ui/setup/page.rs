@@ -16,7 +16,7 @@ use super::speech_readiness::use_speech_readiness;
 use super::validation::evaluate;
 use super::validation::needs_local_tts;
 
-use zipeek_exercises::definition::needs_generated_content;
+use zipeek_exercises::{definition::ExternalService, material::MaterialPlan};
 
 use zipeek_exercises::practice_draft::HskBand;
 
@@ -151,7 +151,8 @@ pub fn practice_setup() -> Html {
         cap_preferences.image_server_url(),
         cap_native_image.clone(),
     );
-    let needs_ai = draft.exercise_ids.iter().any(|id| needs_generated_content(id));
+    let needs_ai = MaterialPlan::from_draft(draft)
+        .is_ok_and(|plan| plan.requires_preparation_service(ExternalService::AiText));
     let ai_handle = use_ai_service(needs_ai && cap_ai.enabled());
     let ai_readiness = use_ai_readiness(
         needs_ai,

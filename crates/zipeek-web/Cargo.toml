@@ -32,6 +32,7 @@ animato = { version = "1.7.3", features = ["path", "physics", "color"] }
 zipeek-core = { path = "../zipeek-core" }
 zipeek-simulator = { path = "../zipeek-simulator" }
 zipeek-exercises = { path = "../zipeek-exercises" }
+zipeek-games = { path = "../zipeek-games" }
 zipeek-docs = { path = "../zipeek-docs" }
 zipeek-pedagogy = { path = "../zipeek-pedagogy" }
 zipeek-hanzi-writing = { path = "../zipeek-hanzi-writing" }

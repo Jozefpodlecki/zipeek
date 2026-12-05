@@ -190,7 +190,7 @@ For dependencies with substantial feature lists, use a dedicated dependency tabl
   otherwise local to its crate.
 - WASM-specific browser access (DOM, `js_sys`, `web_sys`) belongs in
   `zipeek-browser` or the `zipeek-db/wasm` adapter when it is not Yew-specific.
-  Yew rendering stays in `zipeek-web`. `zipeek-core` must compile natively.
+  Yew rendering belongs to its owning UI feature crate (`zipeek-web`, `zipeek-ui` or `zipeek-games`). `zipeek-games` may depend directly on Yew and `yew_icons`; it must not depend on `zipeek-web`. `zipeek-core` must compile natively.
 - **Rust/WASM-first browser implementation:** Implement Zipeek-owned application behavior,
   state, validation, async orchestration, resource lifetime and cleanup in Rust.
   Prefer typed `web-sys`/`js-sys` APIs. If a browser feature or third-party

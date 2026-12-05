@@ -1,23 +1,22 @@
 use yew::prelude::*;
+use yew_icons::{Icon, IconData};
 
-use super::{state::use_hunt_session, summary::HuntSummary};
+use super::{context::use_hunt_session, summary::HuntSummary};
 use crate::speech::ListenButton;
 
 #[function_component(HuntProgress)]
 pub fn hunt_progress() -> Html {
     let context = use_hunt_session();
-    let session = &context.0;
-    let Some(board) = session.board.as_ref() else {
+    let Some(board) = context.board() else {
         return Html::default();
     };
     let found = board.found.len();
     let total = board.total_words();
-    let percentage = if total == 0 { 0 } else { found * 100 / total };
 
     let assistance_message = {
-        if session.consecutive_misses >= 3 {
+        if context.consecutive_misses() >= 3 {
             let assistance_warning = {
-                if session.consecutive_misses >= 7 {
+                if context.consecutive_misses() >= 7 {
                     "Reveal word is available."
                 } else {
                     "Use Hint to highlight an unfinished word."
@@ -25,7 +24,7 @@ pub fn hunt_progress() -> Html {
             };
             html! { <p
                 data-hunt-assistance=""
-                class="text-xs text-accent"
+                class="sr-only"
             >
                 {assistance_warning}
             </p> }
@@ -35,14 +34,14 @@ pub fn hunt_progress() -> Html {
     };
 
     let hint_content = {
-        if session.hint_visible {
+        if context.hint_visible() {
             board
                 .hint()
                 .map(|(first, count)| {
                     html! {
                         <p
-                            data-hunt-hint=""
-                            class="text-xs text-accent"
+                            data-hunt-hint-message=""
+                            class="sr-only"
                         >
                             {format!("Try a {count}-character word beginning with {first}.")}
                         </p>
@@ -54,7 +53,7 @@ pub fn hunt_progress() -> Html {
         }
     };
     let final_hunt_round_notice =
-        if context.1.is_none() && board.complete() && session.is_last_round() {
+        if !context.hosted() && board.complete() && context.is_last_round() {
             html! {<div
                 class="mt-4"
             >
@@ -66,65 +65,40 @@ pub fn hunt_progress() -> Html {
     html! {
         <aside
             data-hunt-progress-panel=""
-            class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface lg:h-full"
+            class="flex h-36 min-h-0 flex-col overflow-hidden rounded-xl border border-line bg-surface sm:h-[min(42dvh,100vw)]"
         >
             <div
-                class="shrink-0 space-y-3 border-b border-line p-4"
+                class="shrink-0 border-b border-line px-3 py-2"
             >
                 <div
                     class="flex items-center justify-between gap-3"
                 >
-                    <h2
-                        class="font-semibold"
-                    >
-                        {"Words found"}
-                    </h2>
+                    <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
                     <span
                         class="text-sm tabular-nums"
                         data-hunt-progress=""
+                        role="status"
+                        aria-label={format!("{found} of {total} words found")}
                     >
                         {format!("{found} / {total}")}
                     </span>
                 </div>
-                <div
-                    role="progressbar"
-                    aria-label="Words found"
-                    aria-valuemin="0"
-                    aria-valuemax={total.to_string()}
-                    aria-valuenow={found.to_string()}
-                    class="h-2 overflow-hidden rounded-full bg-raised"
-                >
-                    <div
-                        class="h-full rounded-full bg-brand-action transition-[width] duration-150"
-                        style={format!("width: {percentage}%")}
-                    >
-                    </div>
-                </div>
-                <p
-                    class="text-xs text-muted"
-                >
-                    {format!("{} incorrect attempts", board.mistakes)}
-                </p>
                 {assistance_message}
                 <p
                     data-hunt-feedback=""
                     role="status"
                     aria-live="polite"
-                    class="text-sm"
+                    class="sr-only"
                 >
-                    {session.feedback.clone()}
+                    {context.feedback().to_owned()}
                 </p>
                 {hint_content}
             </div>
             <div
                 data-hunt-completed-scroll=""
-                class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4"
+                class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3"
             >
-                <h3
-                    class="mb-3 font-semibold"
-                >
-                    {"Completed words"}
-                </h3>
+
                 <ul
                     class="grid gap-2"
                     data-hunt-found=""
@@ -132,7 +106,7 @@ pub fn hunt_progress() -> Html {
                     {for board.completed_words().into_iter().map(|word| html! {
                         <li
                             key={word.hanzi.clone()}
-                            class="flex items-center justify-between gap-2 rounded-xl border border-line bg-raised px-3 py-2"
+                            class="flex items-start justify-between gap-2 border-b border-line pb-2 last:border-b-0"
                         >
                             <div
                                 class="min-w-0 flex-1"

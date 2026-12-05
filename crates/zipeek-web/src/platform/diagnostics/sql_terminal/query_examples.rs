@@ -63,12 +63,11 @@ pub fn query_examples(props: &QueryExamplesProps) -> Html {
 
     html! {
         <details ref={element.clone()} data-debug-sql-examples-menu="" class="group relative z-10">
-            <summary data-debug-sql-examples="" class="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:border-accent focus-visible:outline-2 focus-visible:outline-accent">
+            <summary data-debug-sql-examples="" aria-label="SQL examples" title="SQL examples" class="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:border-accent focus-visible:outline-2 focus-visible:outline-accent">
                 <Icon data={IconData::LUCIDE_BOOK_OPEN} width="16" height="16" />
-                {"Examples"}
                 <Icon data={IconData::LUCIDE_CHEVRON_DOWN} width="14" height="14" class="transition-transform group-open:rotate-180" />
             </summary>
-            <div class="absolute left-0 top-full mt-2 max-h-80 w-[min(36rem,82vw)] overflow-auto rounded-xl border border-line bg-raised p-3 shadow-xl">
+            <div class="absolute right-0 top-full mt-2 max-h-80 w-[min(36rem,82vw)] overflow-auto rounded-xl border border-line bg-raised p-3 shadow-xl">
                 {for [
                     ("Explore", 0_usize, 5_usize),
                     ("HSK and vocabulary", 5, 15),

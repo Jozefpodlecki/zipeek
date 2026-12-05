@@ -27,6 +27,8 @@ pub enum DuckDbError {
 #[derive(Debug, Error)]
 pub enum DbError {
     #[error(transparent)]
+    SentenceBank(#[from] crate::sentence_bank::SentenceBankError),
+    #[error(transparent)]
     BrowserLock(#[from] super::browser_lock::BrowserLockError),
     #[error(transparent)]
     PersonalDatabase(#[from] super::personal_storage::PersonalDatabaseError),

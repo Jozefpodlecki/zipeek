@@ -24,7 +24,6 @@ pub use components::session::planned_session_provider::PlannedSessionProvider;
 pub use components::session::quiz_session_provider::{
     QuizSessionContext, QuizSessionProvider, use_quiz_session,
 };
-pub use components::setup::exercise_settings::grammar_picker::GrammarPatternPicker;
 pub use filter_source::decode as decode_vocabulary_filter;
 pub use grammar_selection::{GrammarSelection, grammar_entries};
 pub use history::{RecordingPreference, recording_preference};

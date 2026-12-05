@@ -1,5 +1,5 @@
 use crate::platform::diagnostics::CatalogTable;
-use crate::platform::diagnostics::TableColumn;
+use crate::platform::diagnostics::TableStructureDetails;
 use crate::platform::diagnostics::TablePreview;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -13,7 +13,7 @@ pub enum InspectorMode {
 pub enum InspectorResult {
     Loading,
     Preview(TablePreview),
-    Structure(Vec<TableColumn>),
+    Structure(TableStructureDetails),
     Failed(String),
 }
 

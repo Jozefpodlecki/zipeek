@@ -43,6 +43,7 @@ pub use js_bridge::load_module;
 pub mod learning;
 
 pub mod word_sets;
+pub mod sentence_bank;
 
 mod sql_builder;
 pub use sql_builder::*;

@@ -43,36 +43,28 @@ pub fn inspector_panel(props: &InspectorProps) -> Html {
     {
         let queries = queries.clone();
         let inspector = inspector.clone();
-        let dependencies = (
-            inspector.selected.clone(),
-            inspector.page,
-            inspector.mode,
-            inspector.sort.clone(),
-            inspector.refresh,
-        );
-        use_effect_with(dependencies, move |(selected, page, mode, sort, _)| {
+        let dependencies = inspector.request();
+        use_effect_with(dependencies, move |request| {
             let active = Rc::new(Cell::new(true));
-            if *mode != InspectorMode::Sql {
-                inspector.dispatch(InspectorAction::Loading);
-                if let Some(table) = selected.clone() {
+            if request.mode != InspectorMode::Sql {
+                inspector.dispatch(InspectorAction::Loading(request.clone()));
+                if let Some(table) = request.table.clone() {
                     let pending = active.clone();
-                    let page = *page;
-                    let mode = *mode;
-                    let sort = sort.clone();
+                    let request = request.clone();
                     spawn_local(async move {
-                        let result = match mode {
+                        let result = match request.mode {
                             InspectorMode::Data => queries
-                                .preview_table(&table, page, sort.as_ref())
+                                .preview_table(&table, request.page, request.size, request.sort.as_ref())
                                 .await
                                 .map(InspectorResult::Preview),
                             InspectorMode::Structure => queries
-                                .table_columns(&table)
+                                .table_structure(&table)
                                 .await
                                 .map(InspectorResult::Structure),
                             InspectorMode::Sql => return,
                         };
                         if pending.get() {
-                            inspector.dispatch(InspectorAction::Loaded(result.unwrap_or_else(
+                            inspector.dispatch(InspectorAction::Loaded(request, result.unwrap_or_else(
                                 |error| InspectorResult::Failed(error.to_string()),
                             )));
                         }

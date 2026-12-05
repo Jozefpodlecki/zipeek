@@ -3,16 +3,15 @@ use yew_router::prelude::Link;
 
 use crate::app::Route;
 
-use super::state::use_hunt_session;
+use super::context::use_hunt_session;
 
 #[function_component(HuntSummary)]
 pub fn hunt_summary() -> Html {
     let context = use_hunt_session();
-    let session = &context.0;
-    let Some(board) = session.board.as_ref() else {
+    let Some(board) = context.board() else {
         return Html::default();
     };
-    let Some(summary) = session.stats.with_completed_round(board) else {
+    let Some(summary) = context.stats().with_completed_round(board) else {
         return Html::default();
     };
 
@@ -41,7 +40,7 @@ pub fn hunt_summary() -> Html {
                     {format!("{} incorrect attempts", summary.mistakes)}
                 </p>
                 <p>
-                    {format!("{} words revealed with assistance", session.revealed_words)}
+                    {format!("{} words revealed with assistance", context.revealed_words())}
                 </p>
             </div>
             <Link<Route>

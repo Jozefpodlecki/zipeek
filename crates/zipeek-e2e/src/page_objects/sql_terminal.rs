@@ -16,15 +16,43 @@ const ERROR: &str = "[data-debug-sql-error]";
 
 pub async fn open(driver: &WebDriver) -> HarnessResult<()> {
     driver.click("[data-debug-tab='SQL terminal']").await?;
+    driver.click("[role=tab][aria-label=SQL]").await?;
     driver.query_single(INPUT).await?;
     Ok(())
 }
 
 async fn submit(driver: &WebDriver, sql: &str) -> HarnessResult<()> {
+    driver.click("[role=tab][aria-label=SQL]").await?;
     let input = driver.query_single(INPUT).await?;
     input.clear().await?;
     input.send_keys(sql).await?;
     driver.click(RUN).await?;
+    Ok(())
+}
+
+pub async fn assert_pagination(driver: &WebDriver) -> HarnessResult<()> {
+    driver.click("[data-debug-table='categories']").await?;
+    let preview = driver.query_single("[data-debug-table-preview]").await?;
+    e2e_ensure_eq!(preview.find_all_css("tbody tr").await?.len(), 10);
+    e2e_ensure!(!driver.query_single("[data-debug-sql-editor]").await?.is_displayed().await?);
+    driver.click("[role=tab][aria-label=Structure]").await?;
+    driver.query_single("[data-debug-table-structure]").await?;
+    driver.query_single("[data-debug-table-ddl]").await?;
+    e2e_ensure!(!driver.query_single("[data-debug-sql-editor]").await?.is_displayed().await?);
+    driver.click("[role=tab][aria-label=Data]").await?;
+    driver.query_single("[data-debug-table-list]").await?;
+    driver.click("[aria-label='Collapse tables']").await?;
+    driver.click("[aria-label='Expand tables']").await?;
+    submit(driver, "SELECT * FROM range(23)").await?;
+    let result = driver.query_single(RESULTS).await?;
+    e2e_ensure_eq!(result.find_all_css("tbody tr").await?.len(), 10);
+    driver.click("[data-debug-sql-results] [aria-label='Last page']").await?;
+    let result = driver.query_single(RESULTS).await?;
+    e2e_ensure_eq!(result.find_all_css("tbody tr").await?.len(), 3);
+    driver.click("[role=tab][aria-label=Data]").await?;
+    driver.click("[role=tab][aria-label=SQL]").await?;
+    let result = driver.query_single(RESULTS).await?;
+    e2e_ensure_eq!(result.find_all_css("tbody tr").await?.len(), 3);
     Ok(())
 }
 

@@ -31,3 +31,7 @@ pub(super) fn is_syllable(value: &str) -> bool {
                     .any(|syllable| syllable == base)
         })
 }
+
+pub(super) fn inventory() -> impl Iterator<Item = &'static str> {
+    SYLLABLES.split_ascii_whitespace()
+}

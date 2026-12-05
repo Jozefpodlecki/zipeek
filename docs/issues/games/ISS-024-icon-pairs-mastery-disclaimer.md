@@ -31,3 +31,5 @@ Reduce visual noise without falsely implying that curated associations provide m
 ## Resolution
 
 Unresolved. No passing browser evidence recorded.
+
+R816 WIP: Removed the visible gameplay mastery disclaimer; existing completed-round history policy retained. Compiler and browser acceptance pending.

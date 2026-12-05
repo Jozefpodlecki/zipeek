@@ -8,7 +8,8 @@ use super::{
     board::HuntBoard,
     controls::HuntControls,
     progress::HuntProgress,
-    state::{HuntAction, HuntSessionContext, HuntState},
+    state::{HuntAction, HuntPhase, HuntState},
+    context::HuntSessionContext,
 };
 
 #[derive(Properties, PartialEq)]
@@ -24,6 +25,29 @@ pub struct HuntSessionProps {
 
 #[function_component(HuntSession)]
 pub fn hunt_session(props: &HuntSessionProps) -> Html {
+    let sequence = use_mut_ref(|| 0_u64);
+    let identity = use_memo(
+        (props.candidates.clone(), props.difficulty, props.rounds, props.instance_seed),
+        move |_| {
+            let mut revision = sequence.borrow_mut();
+            *revision = revision.wrapping_add(1);
+            *revision
+        },
+    );
+    html! {
+        <HuntSessionInstance
+            key={(*identity).to_string()}
+            candidates={props.candidates.clone()}
+            difficulty={props.difficulty}
+            rounds={props.rounds}
+            instance_seed={props.instance_seed}
+            on_completed={props.on_completed.clone()}
+        />
+    }
+}
+
+#[function_component(HuntSessionInstance)]
+fn hunt_session_instance(props: &HuntSessionProps) -> Html {
     let candidates = props.candidates.clone();
     let difficulty = props.difficulty;
     let rounds = props.rounds;
@@ -34,30 +58,27 @@ pub fn hunt_session(props: &HuntSessionProps) -> Html {
 
     {
         let session = session.clone();
-        use_effect_with(
-            (session.highlighted.clone(), session.round),
-            move |(highlighted, _)| {
-                let timeout = if highlighted.is_empty() {
-                    None
-                } else {
-                    let session = session.clone();
-                    Some(Timeout::new(950, move || {
-                        session.dispatch(HuntAction::ClearHint);
-                    }))
-                };
-                move || drop(timeout)
-            },
-        );
+        use_effect_with(session.hint.as_ref().map(|hint| hint.revision), move |revision| {
+            let timeout = (*revision).map(|revision| Timeout::new(950, move || session.dispatch(HuntAction::ClearHint(revision))));
+            move || drop(timeout)
+        });
+    }
+    {
+        let session = session.clone();
+        use_effect_with(session.incorrect.as_ref().map(|feedback| feedback.revision), move |revision| {
+            let timeout = (*revision).map(|revision| Timeout::new(450, move || session.dispatch(HuntAction::ClearIncorrect(revision))));
+            move || drop(timeout)
+        });
     }
 
     let hunt_board_content = {
-        if session.board.is_some() {
+        if session.board().is_some() {
             html! {
                 <div
-                    class="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.72fr)]"
+                    class="grid min-h-0 items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.72fr)]"
                 >
                     <div
-                        class="flex min-h-0 items-start justify-center overflow-hidden"
+                        class="flex min-h-0 items-start justify-center"
                     >
                         <HuntBoard />
                     </div>
@@ -69,33 +90,30 @@ pub fn hunt_session(props: &HuntSessionProps) -> Html {
                 role="alert"
                 class="rounded-xl border border-line bg-surface p-5"
             >
-                {session.feedback.clone()}
+                {match &session.phase {
+                    HuntPhase::Failed(error) => {
+                        let size = session.difficulty.size();
+                        format!("Cannot build a solvable {size} × {size} board from this vocabulary: {error:?}. Choose an easier difficulty or a larger vocabulary source.")
+                    }
+                    _ => String::new(),
+                }}
             </p>}
         }
     };
     html! {
-        <ContextProvider<HuntSessionContext> context={HuntSessionContext(session.clone(), props.on_completed.clone())}>
+        <ContextProvider<HuntSessionContext> context={HuntSessionContext::new(session.clone(), props.on_completed.clone())}>
             <div
                 data-hunt-session=""
-                class="flex min-h-0 flex-col gap-3 lg:h-[calc(100dvh-12rem)]"
+                class="flex min-h-0 flex-col gap-3"
             >
-                <div
-                    data-hunt-session-info=""
-                    class="flex shrink-0 items-center justify-between gap-3 text-sm text-muted"
-                >
-                    <span>
-                        {format!(
-                        "Round {}{}",
-                        session.round,
-                        session.total_rounds.map(|count| format!(" / {count}")).unwrap_or_default(),
-                    )}
-                    </span>
-                    <span>
-                        {session.difficulty.label()}
-                    </span>
-                </div>
+                {if props.rounds != Some(1) {
+                    html! { <div data-hunt-session-info="" class="text-right text-xs text-muted tabular-nums" aria-label="Round">
+                        {format!("{} / {}", session.round, session.total_rounds.map(|count| count.to_string()).unwrap_or_else(|| "∞".to_owned()))}
+                    </div> }
+                } else { Html::default() }}
                 {hunt_board_content}
-                {if session.board.is_some() {
+                {if let Some(error) = &session.next_error { html! { <p role="alert" class="text-sm text-muted">{format!("Could not prepare the next board ({error:?}). Try Next round again.")}</p> } } else { Html::default() }}
+                {if session.board().is_some() {
                     html! {<HuntControls />}
                 } else { Html::default() }}
             </div>

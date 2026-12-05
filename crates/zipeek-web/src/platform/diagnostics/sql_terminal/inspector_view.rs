@@ -1,12 +1,16 @@
+use super::query_editor::SqlQueryEditor;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+
+use crate::platform::diagnostics::TablePageSize;
 
 use super::catalog::{InspectorMode, InspectorResult};
 use super::inspector_state::{CatalogStatus, InspectorAction, InspectorState};
 use super::results::render_result;
 use super::state::WorkspaceState;
 use super::table_explorer::TableExplorer;
-use super::table_preview::{TablePreviewGrid, TableStructure};
+use super::table_preview::TablePreviewGrid;
+use super::structure::TableStructure;
 
 #[derive(Properties, PartialEq)]
 pub struct InspectorViewProps {
@@ -27,6 +31,10 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
         let inspector = inspector.clone();
         Callback::from(move |page: usize| inspector.dispatch(InspectorAction::Page(page)))
     };
+    let on_page_size = {
+        let inspector = inspector.clone();
+        Callback::from(move |size: TablePageSize| inspector.dispatch(InspectorAction::PageSize(size)))
+    };
     let on_sort = {
         let inspector = inspector.clone();
         Callback::from(move |column: String| inspector.dispatch(InspectorAction::Sort(column)))
@@ -45,15 +53,15 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
 
     html! {
         <>
-            <div class="flex min-h-0 flex-1 flex-col lg:flex-row">
+            <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row">
                 <TableExplorer tables={tables} selected={chosen.clone()} on_select={on_select} />
-                <section aria-label="Database inspector" class="flex min-h-60 min-w-0 flex-1 flex-col gap-3 p-3">
-                    <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+                <section aria-label="Database inspector" class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden p-2">
+                    <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
                         <div class="flex min-w-0 items-center gap-2">
                             <Icon data={IconData::LUCIDE_TABLE} width="18" height="18" />
                             <h3 class="truncate font-semibold">
                                 {if inspector.mode == InspectorMode::Sql {
-                                    "Query results"
+                                    "SQL"
                                 } else {
                                     chosen.as_deref().unwrap_or("Database inspector")
                                 }}
@@ -71,7 +79,7 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                                 });
                                 html! {
                                     <button key={label} type="button" role="tab"
-                                        aria-selected={(inspector.mode == choice).to_string()} {onclick}
+                                        aria-selected={(inspector.mode == choice).to_string()} aria-label={label} title={label} {onclick}
                                         class={classes!(
                                             "inline-flex", "min-h-9", "items-center", "gap-2",
                                             "rounded-lg", "border", "px-3", "text-xs", "font-medium",
@@ -79,25 +87,25 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                                             if inspector.mode == choice { "border-accent bg-accent-soft" } else { "border-line hover:bg-surface" },
                                         )}>
                                         <Icon data={icon} width="15" height="15" />
-                                        {label}
                                     </button>
                                 }
                             })}
                         </div>
                     </div>
-                    {match (&inspector.catalog, inspector.mode, &inspector.result) {
-                        (_, InspectorMode::Sql, _) => {
-                            let query = workspace.tabs.iter().find(|tab| tab.id == workspace.selected);
-                            if let Some(result) = query.and_then(|tab| tab.result.as_ref()) {
-                                html! {
-                                    <div class="min-h-0 flex-1 overflow-auto rounded-lg border border-line bg-surface p-3">
-                                        {render_result(result, &query.map(|tab| tab.statement.as_str()).unwrap_or_default(), workspace.selected)}
-                                    </div>
-                                }
+                    <SqlQueryEditor workspace={props.workspace.clone()} visible={inspector.mode == InspectorMode::Sql} />
+                    <div class={if inspector.mode == InspectorMode::Sql { "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" } else { "hidden" }}>
+                        {if let Some(tab) = workspace.tabs.iter().find(|tab| tab.id == workspace.selected) {
+                            if let (Some(result), Some(submitted)) = (&tab.result, &tab.submitted) {
+                                render_result(result, submitted, tab.id)
                             } else {
-                                html! { <div class="min-h-0 flex-1" /> }
+                                Html::default()
                             }
-                        }
+                        } else {
+                            Html::default()
+                        }}
+                    </div>
+                    {match (&inspector.catalog, inspector.mode, &inspector.result) {
+                        (_, InspectorMode::Sql, _) => Html::default(),
                         (CatalogStatus::Loading, _, _) => html! {
                             <p role="status" class="text-sm text-muted">{"Loading database tables"}</p>
                         },
@@ -139,6 +147,9 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                                     table={chosen.clone().unwrap_or_default()}
                                     page={inspector.displayed_page}
                                     sort={displayed_sort.clone()}
+                                    page_size={inspector.displayed_page_size}
+                                    busy={inspector.loading}
+                                    on_page_size={on_page_size}
                                     on_page={on_page}
                                     on_sort={on_sort}
                                 />
@@ -155,8 +166,8 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                                 }}
                             </div>
                         },
-                        (_, InspectorMode::Structure, InspectorResult::Structure(columns)) => html! {
-                            <TableStructure columns={columns.clone()} />
+                        (_, InspectorMode::Structure, InspectorResult::Structure(details)) => html! {
+                            <TableStructure details={details.clone()} />
                         },
                         _ => Html::default(),
                     }}

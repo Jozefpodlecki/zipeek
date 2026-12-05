@@ -1,0 +1,33 @@
+[package]
+name = "zipeek-games"
+description.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[dependencies]
+yew = { workspace = true }
+gloo = "0.12"
+zipeek-core = { path = "../zipeek-core" }
+
+[dependencies.yew_icons]
+version = "0.11.0"
+default-features = false
+features = [
+    "yew",
+    "bootstrap",
+    "extra",
+    "feather",
+    "font_awesome_regular",
+    "font_awesome_solid",
+    "heroicons_mini_solid",
+    "heroicons_outline",
+    "heroicons_solid",
+    "lipis_flag_icons_1_x_1",
+    "lipis_flag_icons_4_x_3",
+    "lucide",
+    "octicons",
+    "simple_icons",
+]

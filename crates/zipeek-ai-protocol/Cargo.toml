@@ -11,4 +11,5 @@ license.workspace = true
 postcard = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
+zipeek-core = { path = "../zipeek-core" }
 zipeek-exercises = { path = "../zipeek-exercises" }

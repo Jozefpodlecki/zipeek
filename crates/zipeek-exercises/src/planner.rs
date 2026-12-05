@@ -1,4 +1,4 @@
-use crate::definition::DEFINITIONS;
+use crate::material::{MaterialPlan, MaterialPlanError};
 use crate::practice_draft::{DraftError, PracticeDraft, SessionLength};
 use crate::session::ExerciseResult;
 
@@ -19,6 +19,7 @@ pub enum PlanStatus {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PlanError {
     Draft(DraftError),
+    Material(MaterialPlanError),
     EndlessRequiresIncrementalScheduling,
     NoCurrentExercise,
     AlreadySubmitted,
@@ -30,6 +31,7 @@ pub enum PlanError {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SessionPlan {
     pub steps: Vec<PlannedExercise>,
+    pub material: MaterialPlan,
     pub cursor: usize,
     pub status: PlanStatus,
     pending_result: Option<ExerciseResult>,
@@ -40,14 +42,13 @@ impl SessionPlan {
         draft
             .validate_for_scored_session()
             .map_err(PlanError::Draft)?;
+        let material = MaterialPlan::from_draft(draft).map_err(PlanError::Material)?;
         let count = match draft.length {
             SessionLength::Fixed(count) => count,
             SessionLength::Endless => return Err(PlanError::EndlessRequiresIncrementalScheduling),
         };
-        let selected: Vec<&'static str> = DEFINITIONS
-            .iter()
-            .filter(|definition| draft.exercise_ids.contains(definition.id))
-            .map(|definition| definition.id)
+        let selected: Vec<&'static str> = material.exercises.iter()
+            .map(|entry| entry.exercise_id)
             .collect();
         let steps = (0..count)
             .map(|index| {
@@ -61,6 +62,7 @@ impl SessionPlan {
             .collect();
         Ok(Self {
             steps,
+            material,
             cursor: 0,
             status: PlanStatus::Ready,
             pending_result: None,

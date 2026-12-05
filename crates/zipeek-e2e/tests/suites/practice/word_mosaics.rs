@@ -16,6 +16,15 @@ pub async fn complete_word_mosaics_round(ctx: ScenarioContext) -> HarnessResult<
     let tiles = driver.elements(mosaic::TILE).await?;
     zipeek_e2e::e2e_ensure_eq!(tiles.len(), 16, "Word Mosaics should show eight pairs");
 
+    driver.element("[data-mosaic-inspector]").await?;
+    driver.click(&mosaic::tile(0, true)).await?;
+    driver.click(&mosaic::tile(1, true)).await?;
+    driver.query_single(format!("{}[aria-pressed='true']", mosaic::tile(1, true))).await?;
+    zipeek_e2e::e2e_ensure!(driver.elements("[data-mosaic-tile].matching-tile--incorrect").await?.is_empty(), "Same-kind selection must not be a mistake");
+    zipeek_e2e::e2e_ensure!(driver.elements("[data-mosaic-inspect]").await?.is_empty(), "No tile inspection icons");
+    driver.element("[data-mosaic-inspector] [data-vocabulary-review-meaning] li").await?;
+    zipeek_e2e::e2e_ensure!(driver.elements("[data-mosaic-inspector-word]").await?.is_empty(), "Unmatched meaning must not reveal the answer");
+    driver.click(&mosaic::tile(1, true)).await?;
     ctx.checkpoint("word-mosaics-initial").await?;
     driver.click(&mosaic::tile(0, false)).await?;
     driver
@@ -24,9 +33,8 @@ pub async fn complete_word_mosaics_round(ctx: ScenarioContext) -> HarnessResult<
     ctx.checkpoint("word-mosaics-first-selection").await?;
     driver.click(&mosaic::tile(1, true)).await?;
     ctx.checkpoint("word-mosaics-incorrect-pair").await?;
-    let feedback = driver.element(mosaic::FEEDBACK).await?;
     zipeek_e2e::e2e_ensure!(
-        feedback.text().await?.contains("Not a match"),
+        !driver.elements("[data-mosaic-feedback] .sr-only").await?.is_empty(),
         "Mismatched tiles must provide feedback"
     );
     zipeek_e2e::e2e_ensure!(
@@ -47,6 +55,11 @@ pub async fn complete_word_mosaics_round(ctx: ScenarioContext) -> HarnessResult<
         0,
         "An incorrect pair must not remove choices"
     );
+    zipeek_e2e::e2e_ensure_eq!(
+        driver.elements("[data-mosaic-tile].matching-tile--incorrect").await?.len(),
+        2,
+        "Both incorrect tiles must use the shared mismatch feedback"
+    );
     for pair in 0..8 {
         for meaning in [false, true] {
             driver.click(&mosaic::tile(pair, meaning)).await?;
@@ -54,22 +67,29 @@ pub async fn complete_word_mosaics_round(ctx: ScenarioContext) -> HarnessResult<
         if pair == 0 {
             ctx.checkpoint("word-mosaics-first-correct-pair").await?;
         }
-        let disabled = driver.elements(&mosaic::matched_tiles(pair)).await?;
-        zipeek_e2e::e2e_ensure_eq!(disabled.len(), 2, "Matched pair {pair} must be disabled");
+        let matched = driver.elements(&mosaic::matched_tiles(pair)).await?;
+        zipeek_e2e::e2e_ensure_eq!(matched.len(), 2, "Matched pair {pair} must be marked");
     }
 
+    driver.click(&mosaic::tile(0, false)).await?;
+    driver.element("[data-mosaic-inspector-word]").await?;
+    zipeek_e2e::e2e_ensure!(driver.elements("[data-mosaic-inspect]").await?.is_empty(), "Matched tiles need no separate inspection icon");
+    driver.element("[data-mosaic-progress][data-matched-count='8']").await?;
+    zipeek_e2e::e2e_ensure_eq!(
+        driver.elements("[data-mosaic-tile].matching-tile--matched").await?.len(),
+        16,
+        "Matched tiles must use the shared success glow class"
+    );
     zipeek_e2e::e2e_ensure!(
-        driver
-            .element(mosaic::PROGRESS)
-            .await?
-            .text()
-            .await?
-            .contains("8 of 8 pairs matched")
+        driver.elements("[data-exercise='word-mosaics'] [data-practice-feedback]").await?.is_empty(),
+        "Mosaics must not render a redundant verdict panel"
+    );
+    zipeek_e2e::e2e_ensure!(
+        driver.elements("[data-mosaic-tile] svg").await?.is_empty(),
+        "Mosaic tiles must not render redundant state icons"
     );
     driver.click(mosaic::CONTINUE).await?;
-    driver
-        .query_with_text(mosaic::PROGRESS, "0 of 8 pairs matched")
-        .await?;
+    driver.element("[data-mosaic-progress][data-matched-count='0']").await?;
     zipeek_e2e::e2e_ensure_eq!(
         session::current_position(driver).await?,
         before + 1,

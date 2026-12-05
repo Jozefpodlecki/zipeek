@@ -23,6 +23,7 @@ wasm = [
 ]
 
 [dependencies]
+zipeek-core = { path = "../zipeek-core" }
 zipeek-pedagogy = { path = "../zipeek-pedagogy" }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

@@ -9,7 +9,8 @@ use yew::prelude::*;
 pub struct MosaicState {
     pub(super) selected: Option<usize>,
     pub(super) matched: BTreeSet<usize>,
-    pub(super) feedback: String,
+    pub(super) incorrect: Vec<usize>,
+    pub(super) inspected: Option<usize>,
     pub(super) mistakes: u32,
     pub(super) pair_mistakes: BTreeMap<usize, u32>,
 }
@@ -30,13 +31,14 @@ impl Reducible for MosaicState {
             MosaicAction::Reset => Rc::new(Self::default()),
             MosaicAction::Select { index, tiles } => {
                 let mut next = (*self).clone();
+                next.incorrect.clear();
+                next.inspected = Some(index);
                 match choose_tile(&tiles, &self.matched, self.selected, index) {
                     MosaicChoice::Selected(index) => next.selected = Some(index),
                     MosaicChoice::Deselected => next.selected = None,
                     MosaicChoice::Matched(pair) => {
                         next.matched.insert(pair);
                         next.selected = None;
-                        next.feedback = "Pair matched".into();
                     }
                     MosaicChoice::Incorrect => {
                         next.mistakes = next.mistakes.saturating_add(1);
@@ -49,7 +51,7 @@ impl Reducible for MosaicState {
                             }
                         }
                         next.selected = None;
-                        next.feedback = "Not a match. Try again.".into();
+                        next.incorrect = self.selected.into_iter().chain(std::iter::once(index)).collect();
                     }
                     MosaicChoice::Unavailable => {}
                 }

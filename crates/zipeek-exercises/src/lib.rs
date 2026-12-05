@@ -5,6 +5,7 @@
 pub mod build_hanzi;
 
 pub mod definition;
+pub mod material;
 pub mod session;
 
 pub mod evidence;

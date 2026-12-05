@@ -13,6 +13,8 @@ pub struct PracticeExerciseStageTabsProps {
     pub total_count: usize,
     pub on_select: Callback<ExerciseStage>,
     pub on_bulk: Callback<bool>,
+    pub can_select_all: bool,
+    pub can_clear: bool,
 }
 
 #[function_component(PracticeExerciseStageTabs)]
@@ -60,11 +62,11 @@ pub fn exercise_stage_tabs(props: &PracticeExerciseStageTabsProps) -> Html {
             </button>
             {if props.selected == ExerciseStage::Choose {
                 html! { <div class="ml-auto flex shrink-0 items-center gap-1">
-                    <button type="button" class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40" title="Select all in this category" aria-label="Select all in this category" onclick={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(true))}}>
-                        <Icon data={IconData::LUCIDE_LAYOUT_GRID} width="18px" height="18px" />
+                    <button type="button" class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40" title="Select all in this category" aria-label="Select all in this category" disabled={!props.can_select_all} onclick={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(true))}}>
+                        <Icon data={IconData::LUCIDE_CHECK_CIRCLE} width="18px" height="18px" />
                     </button>
-                    <button type="button" class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40" title="Clear selection in this category" aria-label="Clear selection in this category" onclick={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(false))}}>
-                        <Icon data={IconData::LUCIDE_SQUARE} width="18px" height="18px" />
+                    <button type="button" class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40" title="Clear selection in this category" aria-label="Clear selection in this category" disabled={!props.can_clear} onclick={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(false))}}>
+                        <Icon data={IconData::LUCIDE_X} width="18px" height="18px" />
                     </button>
                 </div> }
             } else { Html::default() }}
@@ -75,7 +77,6 @@ pub fn exercise_stage_tabs(props: &PracticeExerciseStageTabsProps) -> Html {
             >
                 <span class="tabular-nums">{props.selected_count}</span>
                 <span class="text-muted">{format!(" / {}", props.total_count)}</span>
-                <span class="ml-2 h-1.5 w-10 overflow-hidden rounded-full bg-raised" aria-hidden="true"><span class="block h-full rounded-full bg-accent" style={format!("width:{}%", props.selected_count.saturating_mul(100) / props.total_count.max(1))}/></span>
             </span>
         </nav>
     }

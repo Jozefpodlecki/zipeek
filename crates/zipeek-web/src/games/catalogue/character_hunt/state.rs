@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use yew::prelude::*;
 use zipeek_exercises::character_hunt::{
-    Candidate, CharacterHunt, Difficulty, HuntSessionStats, TapResult,
+    Candidate, CharacterHunt, Difficulty, HuntSessionStats, TapResult, HuntError,
 };
 
 #[derive(Clone, PartialEq)]
@@ -11,11 +11,13 @@ pub struct HuntState {
     pub difficulty: Difficulty,
     pub total_rounds: Option<u16>,
     pub round: u16,
-    pub board: Option<CharacterHunt>,
+    pub phase: HuntPhase,
     pub feedback: String,
-    pub hint_visible: bool,
+    pub next_error: Option<HuntError>,
+    pub hint: Option<HintFeedback>,
     pub consecutive_misses: u32,
-    pub highlighted: Vec<usize>,
+    pub incorrect: Option<IncorrectFeedback>,
+    revision: u64,
     pub revealed_words: u32,
     pub stats: HuntSessionStats,
 }
@@ -23,12 +25,41 @@ pub struct HuntState {
 pub enum HuntAction {
     Tap(usize),
     ShowHint,
-    ClearHint,
+    ClearHint(u64),
+    ClearIncorrect(u64),
     RevealWord,
     NextRound(u64),
 }
 
+#[derive(Clone, PartialEq)]
+pub enum HuntPhase {
+    Preparing,
+    Playing(CharacterHunt),
+    Completed(CharacterHunt),
+    Failed(HuntError),
+}
+
+#[derive(Clone, PartialEq)]
+pub struct HintFeedback {
+    pub revision: u64,
+    pub manual: bool,
+    pub indices: Vec<usize>,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct IncorrectFeedback {
+    pub revision: u64,
+    pub indices: Vec<usize>,
+}
+
 impl HuntState {
+    pub fn board(&self) -> Option<&CharacterHunt> {
+        match &self.phase {
+            HuntPhase::Playing(board) | HuntPhase::Completed(board) => Some(board),
+            _ => None,
+        }
+    }
+
     pub fn new(
         candidates: Vec<Candidate>,
         difficulty: Difficulty,
@@ -40,11 +71,13 @@ impl HuntState {
             difficulty,
             total_rounds,
             round: 1,
-            board: None,
+            phase: HuntPhase::Preparing,
             feedback: String::new(),
-            hint_visible: false,
+            next_error: None,
+            hint: None,
             consecutive_misses: 0,
-            highlighted: Vec::new(),
+            incorrect: None,
+            revision: 0,
             revealed_words: 0,
             stats: HuntSessionStats::default(),
         };
@@ -59,21 +92,17 @@ impl HuntState {
     fn generate_board(&mut self, seed: u64) {
         match CharacterHunt::generate(&self.candidates, self.difficulty, seed) {
             Ok(board) => {
-                self.board = Some(board);
+                self.phase = HuntPhase::Playing(board);
                 self.feedback.clear();
             }
             Err(error) => {
-                self.board = None;
-                let size = self.difficulty.size();
-                self.feedback = format!(
-                    "Cannot build a solvable {size} × {size} board from this vocabulary: \
-                     {error:?}. Choose an easier difficulty or a larger vocabulary source."
-                );
+                self.phase = HuntPhase::Failed(error);
+                self.feedback.clear();
             }
         }
-        self.hint_visible = false;
+        self.hint = None;
         self.consecutive_misses = 0;
-        self.highlighted.clear();
+        self.incorrect = None;
     }
 }
 
@@ -82,11 +111,17 @@ impl Reducible for HuntState {
 
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         let mut next = (*self).clone();
+        next.revision = next.revision.wrapping_add(1);
+        let revision = next.revision;
         match action {
             HuntAction::Tap(index) => {
-                next.highlighted.clear();
-                next.hint_visible = false;
-                if let Some(board) = &mut next.board {
+                next.hint = None;
+                next.incorrect = None;
+
+                let HuntPhase::Playing(board) = &mut next.phase else { return self; };
+                {
+                    let mut attempted = board.selected.clone();
+                    attempted.push(index);
                     match board.tap(index) {
                         Ok(TapResult::Found) => {
                             next.feedback = board
@@ -100,54 +135,56 @@ impl Reducible for HuntState {
                             next.consecutive_misses = 0;
                         }
                         Ok(TapResult::Incorrect) => {
+                            next.incorrect = Some(IncorrectFeedback { revision, indices: attempted });
                             next.consecutive_misses = next.consecutive_misses.saturating_add(1);
                             next.feedback = "Not a word on this board. Try again.".to_owned();
                             if matches!(next.consecutive_misses, 3 | 5) {
                                 if let Some(indices) = board.hint_indices() {
-                                    next.highlighted = if next.consecutive_misses == 3 {
-                                        indices.into_iter().take(1).collect()
-                                    } else {
-                                        indices
-                                    };
+                                    next.hint = Some(HintFeedback { revision, manual: false, indices: if next.consecutive_misses == 3 { indices.into_iter().take(1).collect() } else { indices } });
                                 }
                             }
                         }
                         Ok(TapResult::Selected) => next.feedback.clear(),
-                        Ok(TapResult::Ignored) | Err(_) => return self,
+                        Ok(TapResult::Ignored) => return self,
+                        Err(error) => {
+                            next.feedback = format!("Character Hunt interaction failed: {error:?}");
+                            return Rc::new(next);
+                        }
                     }
                     if board.complete() {
-                        next.highlighted.clear();
+                        next.hint = None;
+                        next.phase = HuntPhase::Completed(board.clone());
                     }
                 }
             }
             HuntAction::ShowHint => {
-                if next
-                    .board
-                    .as_ref()
-                    .is_some_and(|board| !board.complete() && board.selected.is_empty())
-                {
-                    next.hint_visible = true;
-                    next.highlighted = next
-                        .board
-                        .as_ref()
-                        .and_then(CharacterHunt::hint_indices)
-                        .unwrap_or_default();
-                }
+                let HuntPhase::Playing(board) = &next.phase else { return self; };
+                if !board.selected.is_empty() { return self; }
+                next.hint = board.hint_indices().map(|indices| HintFeedback { revision, manual: true, indices });
             }
-            HuntAction::ClearHint => {
-                next.highlighted.clear();
+            HuntAction::ClearHint(revision) => {
+                if next.hint.as_ref().is_some_and(|hint| hint.revision == revision) {
+                    next.hint = None;
+                } else { return self; }
+            }
+            HuntAction::ClearIncorrect(revision) => {
+                if next.incorrect.as_ref().is_some_and(|feedback| feedback.revision == revision) {
+                    next.incorrect = None;
+                } else { return self; }
             }
             HuntAction::RevealWord => {
                 if next.consecutive_misses < 7 {
                     return self;
                 }
-                if let Some(board) = &mut next.board {
+                if let HuntPhase::Playing(board) = &mut next.phase {
                     if let Some(word) = board.reveal_word() {
                         next.revealed_words = next.revealed_words.saturating_add(1);
                         next.consecutive_misses = 0;
-                        next.highlighted.clear();
-                        next.hint_visible = false;
+                        next.hint = None;
+                        next.incorrect = None;
+
                         next.feedback = format!("Revealed: {word}");
+                        if board.complete() { next.phase = HuntPhase::Completed(board.clone()); }
                     }
                 }
             }
@@ -155,7 +192,7 @@ impl Reducible for HuntState {
                 if next.is_last_round() {
                     return self;
                 }
-                let Some(board) = &next.board else {
+                let HuntPhase::Completed(board) = &next.phase else {
                     return self;
                 };
                 let Some(stats) = next.stats.with_completed_round(board) else {
@@ -164,18 +201,18 @@ impl Reducible for HuntState {
 
                 match CharacterHunt::generate(&next.candidates, next.difficulty, seed) {
                     Ok(new_board) => {
+                        next.next_error = None;
                         next.stats = stats;
                         next.round = next.round.saturating_add(1);
-                        next.board = Some(new_board);
+                        next.phase = HuntPhase::Playing(new_board);
                         next.feedback.clear();
-                        next.hint_visible = false;
+
                         next.consecutive_misses = 0;
-                        next.highlighted.clear();
+                        next.hint = None;
+                        next.incorrect = None;
                     }
                     Err(error) => {
-                        next.feedback = format!(
-                            "Could not prepare the next board ({error:?}). Try Next round again."
-                        );
+                        next.next_error = Some(error);
                     }
                 }
             }
@@ -184,10 +221,3 @@ impl Reducible for HuntState {
     }
 }
 
-#[derive(Clone, PartialEq)]
-pub struct HuntSessionContext(pub UseReducerHandle<HuntState>, pub Option<Callback<()>>);
-
-#[hook]
-pub fn use_hunt_session() -> HuntSessionContext {
-    use_context::<HuntSessionContext>().expect("HuntSession must wrap Character Hunt consumers")
-}
