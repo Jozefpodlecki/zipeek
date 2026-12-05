@@ -34,13 +34,13 @@ pub fn flow_navigation(props: &PracticeFlowNavigationProps) -> Html {
         Callback::from(move |_: MouseEvent| action.emit(()))
     };
     let back_label = if props.current == PracticeStep::Summary {
-        "Back to vocabulary"
+        "Back to material"
     } else {
         "Back"
     };
     let continue_label = match props.current {
         PracticeStep::Path => "Choose a practice path",
-        PracticeStep::Exercises => "Continue to vocabulary",
+        PracticeStep::Exercises => "Continue to material",
         _ => "Continue to summary",
     };
     html! {
@@ -89,7 +89,7 @@ pub fn flow_navigation(props: &PracticeFlowNavigationProps) -> Html {
                             let step_description = match step {
                                 PracticeStep::Path => "Choose path",
                                 PracticeStep::Exercises => "Select & configure",
-                                PracticeStep::Vocabulary => "Choose vocabulary",
+                                PracticeStep::Vocabulary => "Choose material",
                                 PracticeStep::Summary => "Review & start",
                             };
                             let element_classes_1 = classes!(

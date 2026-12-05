@@ -9,6 +9,7 @@ use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{HtmlTextAreaElement, KeyboardEvent};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_core::material::SentenceOrigin;
 
 use super::SentenceMode;
 use super::controls::TranslatorControls;
@@ -408,6 +409,7 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
             {translation_error_message}
             {translation_progress_indicator}
             <TranslationResults
+                origin={match *mode { SentenceMode::Generate => SentenceOrigin::Generated, SentenceMode::Translate => SentenceOrigin::Translation, SentenceMode::Analyse => SentenceOrigin::Manual }}
                 direction={state.direction.clone()}
                 source={state.source.clone()}
                 result={state.result.clone()}

@@ -748,13 +748,17 @@ mod tests {
         assert_eq!(game.tap(CloudSide::Left, ids[0]), TapResult::Selected);
         assert_eq!(game.tap(CloudSide::Right, ids[1]), TapResult::Incorrect);
         assert_eq!(game.mistakes, 1);
-        assert_eq!(game.lives, 3);
-        while !game.finished {
+        assert!(game.infinite_lives);
+        assert_eq!(game.lives, 0);
+        for _ in 0..game.pairs.len().div_ceil(WAVE_SIZE) {
             for _ in 0..game.difficulty.seconds_per_wave() {
                 game.tick();
             }
         }
-        assert_eq!(game.lives, 3);
+        assert!(game.infinite_lives);
+        assert_eq!(game.lives, 0);
+        assert!(game.finished);
+        assert_eq!(game.mistakes, 1);
         assert!(game.timed_out_waves > 0);
         assert!(!game.completed_all_pairs());
     }

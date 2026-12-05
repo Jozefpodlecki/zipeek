@@ -190,6 +190,9 @@ pub enum RadioMarker {
     None,
     Listening,
     WritingGuidance,
+    WritingCharacterPolicy,
+    WritingMode,
+    WritingPrefill,
     WritingAssistance,
     TypedChoice,
 }
@@ -218,6 +221,9 @@ pub fn config_radio(props: &ConfigRadioProps) -> Html {
             <input type="radio" class="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0" name={props.name.clone()} value={props.id.clone()} checked={props.checked} {onchange}
                 data-listening-visibility={marker(RadioMarker::Listening)}
                 data-writing-guidance-option={marker(RadioMarker::WritingGuidance)}
+                data-writing-mode={marker(RadioMarker::WritingMode)}
+                data-writing-prefill={marker(RadioMarker::WritingPrefill)}
+                data-writing-character-policy={marker(RadioMarker::WritingCharacterPolicy)}
                 data-writing-assistance-option={marker(RadioMarker::WritingAssistance)}
                 data-practice-choice={marker(RadioMarker::TypedChoice)} />
             <span class="min-w-0"><span class="block font-medium">{&props.label}</span>

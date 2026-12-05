@@ -108,6 +108,10 @@ pub fn icon_pairs(props: &IconPairsProps) -> Html {
                 let state = state.clone();
                 Callback::from(move |_: MouseEvent| state.dispatch(Action::Next(identity)))
             };
+            let on_review = {
+                let state = state.clone();
+                Callback::from(move |_: MouseEvent| state.dispatch(Action::Review(identity)))
+            };
             let on_finish = {
                 let state = state.clone();
                 Callback::from(move |_: MouseEvent| state.dispatch(Action::Finish(identity)))
@@ -148,15 +152,22 @@ pub fn icon_pairs(props: &IconPairsProps) -> Html {
             html! {
                 <>
                     <SessionWorkspace session={session.clone()} disabled={matches!(&state.phase, Phase::Confirm(_, _))}
-                        {on_choose} {on_next} {on_finish} {on_settings} {on_exit} on_audio={props.on_audio.clone()} />
+                        {on_choose} {on_next} {on_review} {on_finish} {on_settings} {on_exit} on_audio={props.on_audio.clone()} />
                     {confirmation}
                 </>
             }
         }
-        Phase::Finished(session, reason) => html! {
-            <div class="flex min-h-0 flex-1 overflow-y-auto p-3">
-                <SessionSummary totals={session.totals()} reason={*reason} {on_setup} on_exit={props.on_exit.reform(|_: MouseEvent| ())} />
-            </div>
+        Phase::Finished(session, reason) => {
+            let identity = session.board_identity();
+            let on_review = {
+                let state = state.clone();
+                Callback::from(move |_: MouseEvent| state.dispatch(Action::Review(identity)))
+            };
+            html! {
+                <div class="flex min-h-0 flex-1 overflow-y-auto p-3">
+                    <SessionSummary totals={session.totals()} reason={*reason} can_review={session.can_review()} {on_review} {on_setup} on_exit={props.on_exit.reform(|_: MouseEvent| ())} />
+                </div>
+            }
         },
     };
     html! {

@@ -11,3 +11,9 @@
 
 
 .browse-fade { opacity: var(--zipeek-stage-opacity, 1); }
+
+.practice-writing-board-size { width: min(100%, 360px); }
+
+@media (min-width: 768px) {
+  .practice-writing-board-size { width: min(100%, clamp(160px, calc(100dvh - 392px), 400px)); }
+}

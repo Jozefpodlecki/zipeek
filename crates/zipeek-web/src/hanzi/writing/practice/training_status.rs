@@ -27,7 +27,7 @@ pub fn hanzi_training_status(props: &HanziTrainingStatusProps) -> Html {
     };
     html! {
         <div
-            class="min-h-5"
+            class={if matches!(&props.study, Some(Err(_))) { "text-sm" } else { "sr-only" }}
             data-component="hanzi-training-status"
             data-state={status}
             data-hanzi-training-status-slot=""

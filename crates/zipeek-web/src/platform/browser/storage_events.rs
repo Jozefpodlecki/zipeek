@@ -44,6 +44,7 @@ fn publish_storage_change(notifications: &AppNotifications, key: Option<&str>) {
     }
     if key.is_none() || key.is_some_and(|key| key.starts_with(SESSION_KEY_PREFIX)) {
         notifications.sessions.publish();
+        notifications.external_sessions.publish();
     }
     if key.is_none()
         || matches!(

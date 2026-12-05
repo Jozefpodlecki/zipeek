@@ -69,7 +69,7 @@ pub fn paint(canvas: &HtmlCanvasElement, ink: &InkCapture) {
     context.stroke();
     context.set_line_dash(&Array::new()).ok();
     context.set_stroke_style_str(&color("--hanzi-board-ink", "#475569"));
-    context.set_line_width((width * 0.013).max(3.0));
+    context.set_line_width((width * 0.025).max(4.0));
     context.set_line_cap("round");
     context.set_line_join("round");
     for Stroke { points } in ink.strokes() {

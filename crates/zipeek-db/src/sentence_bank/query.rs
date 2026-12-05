@@ -25,6 +25,9 @@ pub enum SentenceBankQuery {
         offset: u32,
         limit: u32,
     },
+    PracticeSentences {
+        set_id: Option<String>,
+    },
     GetSet {
         id: String,
     },
@@ -96,6 +99,21 @@ impl SentenceBankQuery {
                     QueryKind::Sentences,
                 )
             }
+            Self::PracticeSentences { set_id: Some(id) } => {
+                set_id(id)?;
+                (
+                    SENTENCES,
+                    "JOIN sentence_set_members m ON m.sentence_id = s.id WHERE m.set_id = ? ORDER BY m.position LIMIT 1001",
+                    vec![json!(id)],
+                    QueryKind::Sentences,
+                )
+            }
+            Self::PracticeSentences { set_id: None } => (
+                SENTENCES,
+                "ORDER BY s.created_at DESC, s.id LIMIT 1001",
+                Vec::new(),
+                QueryKind::Sentences,
+            ),
             Self::GetSet { id } => {
                 set_id(id)?;
                 (SETS, "WHERE t.id = ?", vec![json!(id)], QueryKind::Sets)

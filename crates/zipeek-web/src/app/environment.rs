@@ -248,7 +248,11 @@ impl OperationalCapabilities {
         );
 
         let practice_sessions =
-            PracticeSessionStore::new(local_storage.clone(), notifications.sessions.clone());
+            PracticeSessionStore::new(
+                local_storage.clone(),
+                notifications.sessions.clone(),
+                LockManager::from_navigator(&window.navigator()).map(BrowserLockService::new),
+            );
 
         Self {
             opfs_store,

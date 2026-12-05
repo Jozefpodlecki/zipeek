@@ -20,6 +20,10 @@ pub enum SentenceBankMutation {
         sentence: Box<SentenceRecord>,
         add_to: Option<SetTarget>,
     },
+    AttachSentence {
+        sentence: Box<SentenceRecord>,
+        target: SetTarget,
+    },
     ReplaceSentence {
         sentence: Box<SentenceRecord>,
         expected_revision: String,
@@ -123,37 +127,21 @@ impl SentenceBankMutation {
                 ));
                 write_analysis(&mut writes, sentence)?;
                 if let Some(target) = add_to {
-                    set_id(&target.id)?;
-                    let current = revision(&target.expected_revision)?;
-                    let next = next_revision(current)?;
-                    guards.push(set_revision_guard(&target.id, &target.expected_revision));
-                    guards.push(Guard::new(
-                        sql::SET_HAS_CAPACITY,
-                        vec![json!(target.id), json!(SentenceSet::MAX_MEMBERS)],
-                        "Sentence Set is full",
-                    ));
-                    writes.push(Statement::new(
-                        sql::APPEND_MEMBER,
-                        vec![json!(target.id), json!(sentence.id), json!(target.id)],
-                    ));
-                    writes.push(Statement::new(
-                        sql::ADVANCE_SET_REVISION,
-                        vec![json!(next.get().to_string()), json!(target.id)],
-                    ));
-                    postconditions.push(Guard::new(
-                        sql::MEMBERSHIP_AT_REVISION,
-                        vec![
-                            json!(target.id),
-                            json!(sentence.id),
-                            json!(next.get().to_string()),
-                        ],
-                        "Sentence membership read-back failed",
-                    ));
+                    append_member(&mut guards, &mut writes, &mut postconditions, &sentence.id, target)?;
                 }
                 (
                     SentenceBankQuery::GetSentence {
                         id: sentence.id.clone(),
                     },
+                    SentenceBankResponse::Sentences(vec![sentence.as_ref().clone()]),
+                )
+            }
+            Self::AttachSentence { sentence, target } => {
+                sentence.material()?;
+                guards.push(sentence_revision_guard(&sentence.id, &sentence.revision));
+                append_member(&mut guards, &mut writes, &mut postconditions, &sentence.id, target)?;
+                (
+                    SentenceBankQuery::GetSentence { id: sentence.id.clone() },
                     SentenceBankResponse::Sentences(vec![sentence.as_ref().clone()]),
                 )
             }
@@ -343,6 +331,43 @@ fn set_revision_guard(id: &str, revision: &str) -> Guard {
         vec![json!(id), json!(revision)],
         "Sentence Set was changed or removed",
     )
+}
+
+fn append_member(
+    guards: &mut Vec<Guard>,
+    writes: &mut Vec<Statement>,
+    postconditions: &mut Vec<Guard>,
+    sentence: &str,
+    target: &SetTarget,
+) -> Result<(), SentenceBankError> {
+    set_id(&target.id)?;
+    let current = revision(&target.expected_revision)?;
+    let next = next_revision(current)?;
+    guards.push(set_revision_guard(&target.id, &target.expected_revision));
+    guards.push(Guard::new(
+        sql::SET_HAS_CAPACITY,
+        vec![json!(target.id), json!(SentenceSet::MAX_MEMBERS)],
+        "Sentence Set is full",
+    ));
+    guards.push(Guard::new(
+        sql::MEMBERSHIP_AVAILABLE,
+        vec![json!(target.id), json!(sentence)],
+        "Sentence already belongs to the set",
+    ));
+    writes.push(Statement::new(
+        sql::APPEND_MEMBER,
+        vec![json!(target.id), json!(sentence), json!(target.id)],
+    ));
+    writes.push(Statement::new(
+        sql::ADVANCE_SET_REVISION,
+        vec![json!(next.get().to_string()), json!(target.id)],
+    ));
+    postconditions.push(Guard::new(
+        sql::MEMBERSHIP_AT_REVISION,
+        vec![json!(target.id), json!(sentence), json!(next.get().to_string())],
+        "Sentence membership read-back failed",
+    ));
+    Ok(())
 }
 
 fn guard_members(guards: &mut Vec<Guard>, members: &[String]) {

@@ -118,7 +118,19 @@ impl PracticeSession {
                         }
                 })
             || self.vocabulary.len() > 2
-            || (self.vocabulary.contains_key("source") == self.vocabulary.contains_key("set_ids"))
+            || self.sentences.as_ref().is_some_and(|snapshot| {
+                snapshot.validate().is_err()
+                    || !self.exercise_configurations.keys().any(|id| {
+                        exercise_definition(id).is_some_and(|entry| entry.material.accepts_saved_sentences())
+                    })
+            })
+            || (if self.vocabulary.is_empty() {
+                self.sentences.is_none() || self.exercise_configurations.keys().any(|id| {
+                    !exercise_definition(id).is_some_and(|entry| entry.material.accepts_saved_sentences())
+                })
+            } else {
+                self.vocabulary.contains_key("source") == self.vocabulary.contains_key("set_ids")
+            })
             || !self
                 .vocabulary
                 .iter()
@@ -172,6 +184,14 @@ impl PracticeSession {
                     use crate::practice::generated::GeneratedInstance;
                     match GeneratedInstance::decode(instance, &step.exercise_id) {
                         Err(_) => true,
+                        Ok(GeneratedInstance::SentenceTranslation { sentence }) => self
+                            .sentences.as_ref().is_some_and(|snapshot| {
+                                !snapshot.records().iter().any(|record| {
+                                    record.hanzi == sentence.chinese
+                                        && record.pinyin == sentence.pinyin
+                                        && record.analysis.translation == sentence.english
+                                })
+                            }),
                         Ok(GeneratedInstance::SentenceTransformation { content }) => self
                             .exercise_configurations
                             .get(&step.configuration_id)
@@ -181,7 +201,12 @@ impl PracticeSession {
                                     .pick(step.instance_seed)
                                     .ok_or_else(|| "Invalid grammar selection".to_owned())
                                     .and_then(|entry| content.validate_target(entry.label))
-                                    .is_err(),
+                                    .is_err() || self.sentences.as_ref().is_some_and(|snapshot| {
+                                        !snapshot.records().iter().any(|record| {
+                                            record.hanzi == content.original
+                                                && record.pinyin == content.original_pinyin
+                                        })
+                                    }),
                                 _ => true,
                             }),
                         Ok(GeneratedInstance::StoryBuilder { content }) => self

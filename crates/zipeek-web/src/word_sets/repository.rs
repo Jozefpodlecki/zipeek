@@ -26,6 +26,15 @@ pub enum WordSetError {
     Lock(#[from] BrowserLockError),
 }
 
+impl WordSetError {
+    fn display_message(self) -> String {
+        match self {
+            Self::Storage(message) => message,
+            other => other.to_string(),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct WordSetRepository {
     storage: Storage,
@@ -56,12 +65,13 @@ impl WordSetRepository {
         let store = self.clone();
         self.locked(move || async move { store.reconcile().await })
             .await
+            .map_err(WordSetError::display_message)
     }
 
     pub async fn find(&self, id: &WordSetId) -> Result<UserWordSet, WordSetError> {
-        self.read()
-            .await
-            .map_err(WordSetError::Storage)?
+        let store = self.clone();
+        self.locked(move || async move { store.reconcile().await })
+            .await?
             .into_iter()
             .find(|set| &set.id == id)
             .ok_or(WordSetError::NotFound)
@@ -78,6 +88,7 @@ impl WordSetRepository {
                 .map_err(|error| error.to_string())
         })
         .await
+        .map_err(WordSetError::display_message)
     }
 
     pub async fn write(
@@ -103,6 +114,7 @@ impl WordSetRepository {
             Ok(())
         })
         .await
+        .map_err(WordSetError::display_message)
     }
 
     pub async fn set_learning(&self, enabled: bool) -> Result<(), String> {
@@ -137,7 +149,7 @@ impl WordSetRepository {
             .await;
         self.notifications.recording.publish();
         self.notifications.word_sets.publish();
-        result
+        result.map_err(WordSetError::display_message)
     }
 
     pub fn active_dictionary_set(&self) -> Option<WordSetId> {
@@ -152,22 +164,18 @@ impl WordSetRepository {
         self.notifications.word_sets.publish();
     }
 
-    async fn locked<T, F, Fut>(&self, task: F) -> Result<T, String>
+    async fn locked<T, F, Fut>(&self, task: F) -> Result<T, WordSetError>
     where
         T: 'static,
         F: FnOnce() -> Fut + 'static,
         Fut: Future<Output = Result<T, String>> + 'static,
     {
-        let locks = self.locks.as_ref().map_err(|error| error.to_string())?;
+        let locks = self.locks.as_ref().map_err(|error| WordSetError::Lock(error.clone()))?;
         locks
             .exclusive(LOCK_NAME, move || async move {
                 task().await.map_err(WordSetError::Storage)
             })
             .await
-            .map_err(|error| match error {
-                WordSetError::Storage(message) => message,
-                other => other.to_string(),
-            })
     }
 
     async fn reconcile(&self) -> Result<Vec<UserWordSet>, String> {

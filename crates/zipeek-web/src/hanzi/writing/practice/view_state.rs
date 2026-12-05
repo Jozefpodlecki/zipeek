@@ -24,8 +24,10 @@ impl WritingViewState {
             None => (false, "loading", 0, 0),
             Some(Err(_)) => (false, "error", 0, 0),
             Some(Ok(study)) => (
-                study.session.is_complete(),
-                if study.session.is_complete() {
+                study.session.is_complete() && state.animation.is_idle(),
+                if !state.animation.is_idle() {
+                    "animating"
+                } else if study.session.is_complete() {
                     "complete"
                 } else {
                     "ready"
@@ -34,9 +36,7 @@ impl WritingViewState {
                 study.session.assisted_strokes(),
             ),
         };
-        let progress = if current && state.assist_epoch.is_some() {
-            String::new()
-        } else if current && state.replay_epoch.is_some() {
+        let progress = if current && !state.animation.is_idle() {
             String::new()
         } else {
             match &study {

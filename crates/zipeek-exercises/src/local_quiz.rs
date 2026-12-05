@@ -13,6 +13,8 @@ pub struct QuizWord {
     pub sense_id: Option<u32>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub parts_of_speech: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub categories: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

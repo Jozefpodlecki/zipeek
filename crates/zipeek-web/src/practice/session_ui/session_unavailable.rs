@@ -14,28 +14,30 @@ pub struct SessionUnavailableProps {
 fn recovery_message(error: &PracticeSessionError) -> (&'static str, &'static str, bool) {
     match error {
         PracticeSessionError::InvalidStoredSession => (
-            "This saved session can no longer be opened",
-            "Its saved format may have changed, or the session data may be damaged. You can start a new session from Practice setup. Your personal Word Sets are separate from this session.",
+            "Session cannot be restored",
+            "The saved format may have changed or the session data may be damaged. Your Word Sets are stored separately.",
             false,
         ),
         PracticeSessionError::NotFound | PracticeSessionError::InvalidId => (
-            "This session was not found",
-            "The session link may be old, or its browser data may have been cleared. Create a new session from Practice setup.",
+            "Session not found",
+            "The link may be outdated or its browser data may have been cleared.",
             false,
         ),
-        PracticeSessionError::Storage(_) => (
-            "Saved sessions are temporarily unavailable",
-            "The browser could not read or save your practice session. Check that browser storage is available, then try again.",
+        PracticeSessionError::Storage(_)
+        | PracticeSessionError::Lock(_)
+        | PracticeSessionError::BrowserStorage(_) => (
+            "Storage unavailable",
+            "Check that browser storage is available, then retry.",
             true,
         ),
         PracticeSessionError::OutOfDate | PracticeSessionError::WrongSession => (
-            "This session has changed",
-            "Another tab or a newer session revision may have replaced this copy. Try loading it again, or return to Practice setup.",
+            "Session has changed",
+            "Another tab or a newer revision may have replaced this session.",
             true,
         ),
         _ => (
-            "This practice session cannot continue",
-            "The saved session could not be restored safely. Try again, or return to Practice setup to begin a new session.",
+            "Unable to restore session",
+            "The saved session could not be restored safely.",
             true,
         ),
     }
@@ -44,36 +46,39 @@ fn recovery_message(error: &PracticeSessionError) -> (&'static str, &'static str
 #[function_component(SessionUnavailable)]
 pub fn session_unavailable(props: &SessionUnavailableProps) -> Html {
     let (title, detail, retry_recommended) = recovery_message(&props.error);
+    let back_classes = "inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+    let retry_classes = "inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
     html! {
         <section data-component="practice-session-unavailable" data-session-error={match &props.error {
             PracticeSessionError::InvalidStoredSession => "invalid-stored-session",
             PracticeSessionError::NotFound => "not-found",
             PracticeSessionError::InvalidId => "invalid-id",
-            PracticeSessionError::Storage(_) => "storage",
+            PracticeSessionError::Storage(_)
+        | PracticeSessionError::Lock(_)
+        | PracticeSessionError::BrowserStorage(_) => "storage",
             PracticeSessionError::OutOfDate => "out-of-date",
             _ => "other",
-        }} class="mx-auto flex min-h-[34rem] w-full max-w-3xl items-center justify-center rounded-2xl border border-line bg-surface/95 p-6 shadow-lg">
-            <div class="w-full max-w-prose" role="alert" aria-labelledby="session-recovery-heading">
-                <div class="mb-6 flex size-14 items-center justify-center rounded-xl border border-line bg-raised text-accent" aria-hidden="true">
-                    <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="26" height="26" />
+        }} class="mx-auto w-full max-w-md rounded-2xl border border-line bg-surface/95 p-6 shadow-lg sm:p-8">
+            <div class="flex flex-col items-center gap-3 text-center" role="alert" aria-labelledby="session-recovery-heading">
+                <div class="grid size-12 place-items-center rounded-xl border border-line bg-raised text-accent" aria-hidden="true">
+                    <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="24" height="24" />
                 </div>
-                <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">{"Practice session"}</p>
-                <h1 id="session-recovery-heading" class="text-2xl font-bold text-ink sm:text-3xl">{title}</h1>
-                <p class="mt-4 max-w-prose text-sm leading-7 text-muted">{detail}</p>
-                <div class="mt-8 flex flex-wrap items-center gap-3">
-                    <Link<Route> to={Route::PracticeSetup} classes="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-action px-5 py-3 text-sm font-semibold text-white no-underline hover:opacity-90" >
-                        <Icon data={IconData::LUCIDE_ARROW_LEFT} width="17" height="17" />
-                        {"Back to Practice setup"}
+                <h1 id="session-recovery-heading" class="text-xl font-semibold text-ink sm:text-2xl">{title}</h1>
+                <p class="text-sm leading-6 text-muted">{detail}</p>
+                <div class="mt-2 flex flex-wrap items-center justify-center gap-3">
+                    <Link<Route> to={Route::PracticeSetup} classes={back_classes}>
+                        <span title="Back to Practice setup" class="grid size-full place-items-center">
+                            <span aria-hidden="true"><Icon data={IconData::LUCIDE_ARROW_LEFT} width="20" height="20" /></span>
+                            <span class="sr-only">{"Back to Practice setup"}</span>
+                        </span>
                     </Link<Route>>
                     if retry_recommended {
                         <button type="button" onclick={props.on_retry.clone()} data-practice-session-restore-retry=""
-                            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-raised px-5 py-3 text-sm font-semibold text-ink hover:bg-surface">
-                            <Icon data={IconData::LUCIDE_REFRESH_CW} width="17" height="17" />
-                            {"Try again"}
+                            title="Retry session recovery" aria-label="Retry session recovery" class={retry_classes}>
+                            <span aria-hidden="true"><Icon data={IconData::LUCIDE_REFRESH_CW} width="20" height="20" /></span>
                         </button>
                     }
                 </div>
-                <p class="mt-6 border-t border-line pt-4 text-xs text-muted">{"This screen does not delete your saved data."}</p>
             </div>
         </section>
     }

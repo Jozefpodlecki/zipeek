@@ -8,7 +8,7 @@ pub fn render(context: &ExerciseRenderContext<'_>) -> Html {
     let saved = context.saved;
     let step = context.step;
     let query = context.vocabulary_query();
-    let on_finish = context.completed_callback();
+    let on_finish = context.assessment_callback();
     let on_hanzi_ready_change = context.on_hanzi_ready_change.clone();
     let Some(options) = saved
         .exercise_configurations

@@ -23,7 +23,7 @@ impl PracticeStep {
         match self {
             Self::Path => "Path",
             Self::Exercises => "Exercises",
-            Self::Vocabulary => "Vocabulary",
+            Self::Vocabulary => "Material",
             Self::Summary => "Summary",
         }
     }
@@ -32,7 +32,7 @@ impl PracticeStep {
         match self {
             Self::Path => "Choose Quick or Advanced Practice.",
             Self::Exercises => "Choose exercises, then continue. Configuration is optional.",
-            Self::Vocabulary => "Choose Dictionary / HSK or My Word Sets.",
+            Self::Vocabulary => "Choose vocabulary or saved sentences for the selected exercises.",
             Self::Summary => "Review your selections and start practice.",
         }
     }

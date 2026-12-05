@@ -1,6 +1,7 @@
 use crate::practice::session_store::inventory::PracticeSessionInventory;
 use crate::practice::session_store::{PracticeSessionError, PracticeSessionStore};
 use std::rc::Rc;
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use super::session_recovery::PracticeSessionRecovery;
@@ -57,34 +58,45 @@ pub fn recovery_controller(props: &RecoveryControllerProps) -> Html {
         let store = props.store.clone();
         let refresh = props.on_refresh.clone();
         let blocked_feedback = blocked_feedback.clone();
-        let session_id = existing.map(|session| session.id.clone());
+        let expected = existing.cloned();
         Callback::from(move |(): ()| {
-            let Some(id) = &session_id else {
+            let Some(expected) = expected.clone() else {
                 return;
             };
-            match store.discard(id) {
-                Ok(()) => {
-                    blocked_feedback.set(None);
-                    refresh.emit(());
+            let store = store.clone();
+            let refresh = refresh.clone();
+            let blocked_feedback = blocked_feedback.clone();
+            spawn_local(async move {
+                match store.discard(&expected).await {
+                    Ok(()) => {
+                        blocked_feedback.set(None);
+                        }
+                    Err(error) => blocked_feedback.set(Some(format!(
+                        "Could not remove the saved session: {error}"
+                    ))),
                 }
-                Err(error) => blocked_feedback.set(Some(format!(
-                    "Could not remove the saved session: {error:?}"
-                ))),
-            }
+                refresh.emit(());
+            });
         })
     };
     let on_clear_invalid_records = {
         let store = props.store.clone();
         let refresh = props.on_refresh.clone();
         let blocked_feedback = blocked_feedback.clone();
-        Callback::from(move |_: MouseEvent| match store.clear_invalid_sessions() {
-            Ok(_) => {
-                blocked_feedback.set(None);
-                refresh.emit(());
-            }
-            Err(error) => {
-                blocked_feedback.set(Some(format!("Could not discard saved sessions: {error:?}")))
-            }
+        Callback::from(move |_: MouseEvent| {
+            let store = store.clone();
+            let refresh = refresh.clone();
+            let blocked_feedback = blocked_feedback.clone();
+            spawn_local(async move {
+                match store.clear_invalid_sessions().await {
+                Ok(_) => {
+                    blocked_feedback.set(None);
+                    refresh.emit(());
+                }
+                Err(error) => {
+                    blocked_feedback.set(Some(format!("Could not discard saved sessions: {error:?}")))
+                }
+            });
         })
     };
     html! {

@@ -2,7 +2,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::HskSystem;
 
-use super::super::config::{ConfigAction, FontSize, GameConfig, PairCount, RoundLimit, Source};
+use super::super::config::{Assistance, ConfigAction, FontSize, GameConfig, MistakeLimit, PairCount, RoundLimit, Source};
 use super::super::coverage::{CatalogueStatus, Coverage};
 
 #[derive(Properties, PartialEq)]
@@ -163,6 +163,36 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
                     <span class="min-w-20 flex-1 text-sm text-muted">{"Hanzi size"}</span>
                     <div class="flex flex-wrap justify-end gap-1">{font_buttons}</div>
                 </div>
+            </div>
+            <div class="space-y-2 border-t border-line pt-3">
+                <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Mistake limit">
+                    <span class="flex-1 text-sm text-muted">{"Mistakes per pair"}</span>
+                    {for MistakeLimit::ALL.into_iter().map(|value| {
+                        let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::MistakeLimit(value));
+                        let label = value.count().map_or_else(|| "Unlimited".to_owned(), |count| count.to_string());
+                        html! { <button type="button" class={choice_class(config.mistake_limit == value)} aria-pressed={(config.mistake_limit == value).to_string()} {onclick}>{label}</button> }
+                    })}
+                </div>
+                <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Mistake behaviour">
+                    {for [(Assistance::Hint, "Hint"), (Assistance::Fail, "Fail"), (Assistance::HintThenFail, "Hint then fail")].into_iter().map(|(value, label)| {
+                        let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::Assistance(value));
+                        html! { <button type="button" class={choice_class(config.assistance == value)} aria-pressed={(config.assistance == value).to_string()} disabled={config.mistake_limit == MistakeLimit::Unlimited} {onclick}>{label}</button> }
+                    })}
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2 border-t border-line pt-3" role="group" aria-label="Learning review">
+                {for [
+                    (config.reveal_failed, ConfigAction::ToggleRevealFailed, "Reveal failed answer", IconData::LUCIDE_BOOK_OPEN),
+                    (config.review_failed, ConfigAction::ToggleReviewFailed, "Review failed pairs", IconData::LUCIDE_X),
+                    (config.review_assisted, ConfigAction::ToggleReviewAssisted, "Review assisted pairs", IconData::LUCIDE_LIGHTBULB),
+                ].into_iter().map(|(enabled, action, label, icon)| {
+                    let onclick = props.on_config.reform(move |_: MouseEvent| action);
+                    html! {
+                        <button type="button" class={choice_class(enabled)} aria-label={label} title={label} aria-pressed={enabled.to_string()} {onclick}>
+                            <Icon data={icon} width="20px" height="20px" />
+                        </button>
+                    }
+                })}
             </div>
             if let CatalogueStatus::Failed(error) = &props.catalogue {
                 <div role="alert" class="flex items-center gap-2 rounded-lg border border-line p-2 text-sm text-danger">

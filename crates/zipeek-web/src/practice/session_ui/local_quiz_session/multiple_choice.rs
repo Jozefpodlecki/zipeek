@@ -1,5 +1,5 @@
 use super::state::{QuizInteractionAction, QuizInteractionState};
-use crate::dictionary::PartOfSpeechBadges;
+use crate::dictionary::SenseBadges;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::{AnswerState, FeedbackVerdict};
@@ -35,7 +35,7 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
                     class={classes!("font-semibold", "text-ink", if hanzi_prompt { classes!("font-[family-name:var(--hanzi-font)]", typography.prompt()) } else { classes!("text-2xl", "sm:text-3xl") })}
                     data-mcq-prompt="">{prompt}</p>
                 {if matches!(question.format, ExerciseVariant::MultipleChoiceMeaningHanzi | ExerciseVariant::MultipleChoiceMeaningPinyin) {
-                    html! { <PartOfSpeechBadges codes={question.answer().parts_of_speech.clone()} /> }
+                    html! { <SenseBadges codes={question.answer().parts_of_speech.clone()} categories={question.answer().categories.clone()} /> }
                 } else { Html::default() }}
             </div>
             <div role="group" aria-label="Choose the correct answer" class="grid gap-3 sm:grid-cols-2">
@@ -56,7 +56,7 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
                             onclick={on_pick}>
                             <span class={classes!("block", "text-center", if question.format == ExerciseVariant::MultipleChoiceMeaningHanzi { typography.tile() } else { Classes::new() })}>{question.option_for(word)}</span>
                             {if question.format == ExerciseVariant::MultipleChoiceHanziMeaning {
-                                html! { <PartOfSpeechBadges codes={word.parts_of_speech.clone()} /> }
+                                html! { <SenseBadges codes={word.parts_of_speech.clone()} categories={word.categories.clone()} /> }
                             } else { Html::default() }}
                         </button>
                     }

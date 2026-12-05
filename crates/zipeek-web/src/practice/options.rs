@@ -227,6 +227,12 @@ impl StrokeAssistance {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WriteHanziOptions {
+    #[serde(default)]
+    pub character_policy: zipeek_pedagogy::writing::WritingCharacterPolicy,
+    #[serde(default)]
+    pub mode: zipeek_pedagogy::writing::WritingMode,
+    #[serde(default)]
+    pub prefill: zipeek_pedagogy::writing::PrefillAmount,
     pub guidance: WritingGuidance,
     pub animation: bool,
     pub show_pinyin: bool,
@@ -238,6 +244,9 @@ pub struct WriteHanziOptions {
 impl Default for WriteHanziOptions {
     fn default() -> Self {
         Self {
+            character_policy: Default::default(),
+            mode: Default::default(),
+            prefill: Default::default(),
             guidance: WritingGuidance::StartCue,
             animation: true,
             show_pinyin: true,

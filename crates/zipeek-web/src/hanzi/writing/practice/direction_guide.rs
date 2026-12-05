@@ -149,11 +149,11 @@ pub fn direction_guide(props: &DirectionGuideProps) -> Html {
             <circle data-hanzi-next-stroke-start=""
                 cx={(start.x * VIEWBOX_SIDE).to_string()}
                 cy={(start.y * VIEWBOX_SIDE).to_string()}
-                r="15" fill="none" stroke="var(--hanzi-board-cue)"
-                stroke-width="3" class="hanzi-start-ring" />
+                r="22" fill="none" stroke="var(--hanzi-board-cue)"
+                stroke-width="5" class="hanzi-start-ring" />
             <circle cx={(start.x * VIEWBOX_SIDE).to_string()}
                 cy={(start.y * VIEWBOX_SIDE).to_string()}
-                r="7" fill="var(--hanzi-board-cue)" />
+                r="11" fill="var(--hanzi-board-cue)" />
         </g>
     }
 }

@@ -335,9 +335,7 @@ async fn complete(ctx: ScenarioContext, exercise: Exercise) -> HarnessResult<()>
     driver.query_single("[data-practice-mistakes]").await?;
     ctx.checkpoint(&format!("{}-practice-finished", exercise.id()))
         .await?;
-    driver
-        .query_with_text("[data-practice-history-notice]", "History is off")
-        .await?;
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-practice-history-notice]").await?.is_empty());
     driver.refresh().await?;
     driver
         .query_single(
@@ -354,7 +352,7 @@ async fn complete(ctx: ScenarioContext, exercise: Exercise) -> HarnessResult<()>
         "A finalized temporary session must not reappear after history handling removed it"
     );
     driver
-        .click_with_text("a", "Back to Practice setup")
+        .click("[data-component='practice-session-unavailable'] a[href='#/practice']")
         .await?;
     driver
         .query_single("[data-practice-start]:not([disabled])")

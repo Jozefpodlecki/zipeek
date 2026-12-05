@@ -64,7 +64,7 @@ The generated `static/vendor/duckdb/duckdb-browser.mjs` contains the original Du
 
 The six source WebP illustrations live in `crates/zipeek-web/static/practice/` and have stable creature names: `dragon.webp`, `qilin.webp`, `phoenix.webp`, `white-tiger.webp`, `crane.webp`, and `deer.webp`. They are preserved by the CLI source archive unpacker alongside the authored Courses and brand assets. Trunk copies `static/` into the deployed site. The shared Practice progress component renders the corresponding `/practice/<creature>.webp` URL in root development or `/zipeek/practice/<creature>.webp` on GitHub Pages. Image bytes are never embedded in WASM and no Blob URLs are created.
 
-All six progress assets now use a landscape presentation and the existing Animato tween changes a left-to-right reveal. The phoenix and qilin files were rotated 90 degrees clockwise without additional lossy encoding. Asset preflight requires valid WebP headers and files, but does not impose an aspect ratio. Image decoding and asset responses are checked in the focused Chrome scenarios. Unpacker tests verify these authored assets are installed instead of skipped.
+All six progress assets use a landscape presentation and the existing Animato tween changes a left-to-right reveal. Jade uses a regenerated, right-facing Qilin in a low, extended gallop with a long horizontal tail. Its 2172×724 transparent source was exported to lossless WebP with identical alpha. The Jade frame uses a 4:1 presentation, capped at 28rem on mobile and 36rem on desktop, while retaining the existing header heights and contain sizing. The other preset illustrations retain their existing presentation. Asset preflight requires valid WebP headers and files, but does not impose an aspect ratio. Image decoding and asset responses are checked in the focused Chrome scenarios. Unpacker tests verify these authored assets are installed instead of skipped.
 
 ## Chart.js WASM interop
 
@@ -118,3 +118,5 @@ The web-dev task passes `--open` to Trunk; ordinary Trunk invocations retain `op
 ### Local fonts
 
 The pinned Fontsource npm packages provide Inter Variable, Roboto Variable, Oswald Variable, Cormorant Garamond (600) and Ma Shan Zheng. `web prepare` copies the original selected CSS, referenced WOFF2/WOFF files and package licences to `static/vendor/fonts/`. Preparation checks the installed package version and compares source and destination hashes, replacing the directory only when needed. Both browser and desktop verification check those generated assets. Font files are not included in source archives. The canonical HTML references only same-origin font stylesheets. After changing font package dependencies, regenerate the npm lockfile explicitly before `cargo make setup`.
+
+The Jade Practice Qilin is an approved regenerated transparent WebP at 1774×887 (2:1). Its progress frame uses the matching aspect ratio; the rail height and other preset illustrations are unchanged.

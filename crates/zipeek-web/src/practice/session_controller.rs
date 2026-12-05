@@ -6,6 +6,10 @@ use crate::speech::{SpeechError, SpeechService, use_speech_service};
 use thiserror::Error;
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::definition::needs_generated_content;
+use zipeek_exercises::material::{MaterialPlan, SentenceSource};
+use zipeek_db::sentence_bank::{SentenceBankQuery, SentenceBankResponse};
+use zipeek_services::database::DatabaseService;
+use crate::platform::service_hooks::use_database_service;
 use zipeek_exercises::practice_draft::{
     MatchingColumnOrder, PracticeDraft, SessionLength, TranslationDirection, VocabularySource,
 };
@@ -18,7 +22,7 @@ use yew::prelude::*;
 use super::filter_source::encode;
 use super::options::PracticeExerciseOptions;
 use super::session_store::{
-    ExerciseConfiguration, PracticeSession, PracticeSessionError, PracticeSessionStore, SessionMode,
+    ExerciseConfiguration, PracticeSession, PracticeSessionError, PracticeSessionStore, SentenceSnapshot, SessionMode,
 };
 
 fn personal_set_ids<'a>(
@@ -39,6 +43,7 @@ pub struct SessionController {
     speech: SpeechService,
     store: PracticeSessionStore,
     recall_review: RecallReviewSource,
+    database: DatabaseService,
 }
 
 pub struct SessionLaunchRequest<'a> {
@@ -68,6 +73,8 @@ pub enum SessionLaunchError {
     InvalidWordSet(String),
     #[error(transparent)]
     RecallReview(#[from] RecallReviewError),
+    #[error("Sentence material unavailable: {0}")]
+    SentenceMaterial(String),
     #[error("Choose a saved Word Set")]
     MissingWordSet,
     #[error("Choose a valid Picture Vocabulary grid and answer count")]
@@ -96,12 +103,14 @@ impl SessionController {
         store: PracticeSessionStore,
         speech: SpeechService,
         recall_review: RecallReviewSource,
+        database: DatabaseService,
     ) -> Self {
         Self {
             ai,
             store,
             speech,
             recall_review,
+            database,
         }
     }
 
@@ -116,16 +125,66 @@ impl SessionController {
                 .map_err(SessionLaunchError::SpeechPreflight)?;
         }
         self.validate_request(&request)?;
-        let review_ids = if matches!(request.draft.vocabulary, VocabularySource::RecallReview) {
+        let review_ids = if request.draft.requires_vocabulary()
+            && matches!(request.draft.vocabulary, VocabularySource::RecallReview)
+        {
             Some(self.recall_review.snapshot().await?)
         } else {
             None
         };
-        let session = self.prepare(request, review_ids.as_deref())?;
+        let sentences = self.resolve_sentences(request.draft).await?;
+        let session = self.prepare(request, review_ids.as_deref(), sentences)?;
         self.store
             .create(&session)
+            .await
             .map_err(SessionLaunchError::Persistence)?;
         Ok(session.id)
+    }
+
+    async fn resolve_sentences(
+        &self,
+        draft: &PracticeDraft,
+    ) -> Result<Option<SentenceSnapshot>, SessionLaunchError> {
+        if !draft.uses_saved_sentences() {
+            return Ok(None);
+        }
+        let set_id = match &draft.sentence_source {
+            SentenceSource::PersonalSet(id) => Some(id.to_string()),
+            SentenceSource::AllSaved => None,
+            SentenceSource::GeneratedFromVocabulary => return Ok(None),
+        };
+        let response = self.database
+            .sentence_bank_query(SentenceBankQuery::PracticeSentences { set_id })
+            .await
+            .map_err(|error| SessionLaunchError::SentenceMaterial(error.to_string()))?;
+        let SentenceBankResponse::Sentences(records) = response else {
+            return Err(SessionLaunchError::SentenceMaterial("Unexpected database response".to_owned()));
+        };
+        let snapshot = SentenceSnapshot::new(records)
+            .map_err(SessionLaunchError::SentenceMaterial)?;
+        if draft.has_exercise("sentence-translation") {
+            let directions = match draft.translation.direction {
+                TranslationDirection::ChineseToEnglish => &[zipeek_exercises::translation::TranslationDirection::ChineseToEnglish][..],
+                TranslationDirection::EnglishToChinese => &[zipeek_exercises::translation::TranslationDirection::EnglishToChinese][..],
+                TranslationDirection::Mixed => &[
+                    zipeek_exercises::translation::TranslationDirection::ChineseToEnglish,
+                    zipeek_exercises::translation::TranslationDirection::EnglishToChinese,
+                ][..],
+            };
+            for direction in directions {
+                let eligible = snapshot.records().iter().any(|record| {
+                    record.material().is_ok_and(|material| {
+                        zipeek_ai_protocol::saved_sentence_exercises::prepare_translation(material.content(), *direction).is_ok()
+                    })
+                });
+                if !eligible {
+                    return Err(SessionLaunchError::SentenceMaterial(
+                        "No saved sentence fits the selected translation direction and word-bank limits".to_owned(),
+                    ));
+                }
+            }
+        }
+        Ok(Some(snapshot))
     }
 
     pub async fn replay(&self, saved: &PracticeSession) -> Result<String, SessionLaunchError> {
@@ -172,6 +231,7 @@ impl SessionController {
             .map_err(SessionLaunchError::Preparation)?;
         self.store
             .create(&session)
+            .await
             .map_err(SessionLaunchError::Persistence)?;
         Ok(session.id)
     }
@@ -189,7 +249,8 @@ impl SessionController {
         {
             return Err(SessionLaunchError::InvalidExerciseSettings);
         }
-        if matches!(draft.vocabulary, VocabularySource::RecallReview)
+        if draft.requires_vocabulary()
+            && matches!(draft.vocabulary, VocabularySource::RecallReview)
             && (!draft.supports_recall_review()
                 || (draft.has_exercise("matching") && exercise_options.matching_ai_generated))
         {
@@ -198,11 +259,12 @@ impl SessionController {
         if !draft.supports_local_vocabulary_session() {
             return Err(SessionLaunchError::UnsupportedSession);
         }
-        if draft
-            .exercise_ids
-            .iter()
-            .any(|id| needs_generated_content(id))
-            && self.ai.configuration().model.trim().is_empty()
+        let plan = MaterialPlan::from_draft(draft)
+            .map_err(|_| SessionLaunchError::UnsupportedSession)?;
+        if draft.validate().is_err() {
+            return Err(SessionLaunchError::InvalidExerciseSettings);
+        }
+        if plan.requires_text_ai() && self.ai.configuration().model.trim().is_empty()
         {
             return Err(SessionLaunchError::MissingAiModel);
         }
@@ -219,6 +281,7 @@ impl SessionController {
         &self,
         request: SessionLaunchRequest<'_>,
         review_ids: Option<&[i32]>,
+        sentences: Option<SentenceSnapshot>,
     ) -> Result<PracticeSession, SessionLaunchError> {
         let draft = request.draft;
         let endless = matches!(draft.length, SessionLength::Endless);
@@ -230,7 +293,11 @@ impl SessionController {
                 .resumable_rounds()
                 .ok_or(SessionLaunchError::InvalidLength)?
         };
-        let mut vocabulary = session_vocabulary_query(&draft.vocabulary, request.sets, review_ids)?;
+        let mut vocabulary = if draft.requires_vocabulary() {
+            session_vocabulary_query(&draft.vocabulary, request.sets, review_ids)?
+        } else {
+            BTreeMap::new()
+        };
         if draft.has_exercise("character-hunt") {
             vocabulary.insert(
                 "difficulty".to_owned(),
@@ -247,6 +314,7 @@ impl SessionController {
             vocabulary,
         )
         .map_err(SessionLaunchError::Preparation)?;
+        session.sentences = sentences;
         Self::configure_session(&mut session, &request, endless)?;
         Ok(session)
     }
@@ -439,5 +507,6 @@ pub fn use_session_controller() -> SessionController {
     let store = use_practice_session_store();
     let speech = use_speech_service();
     let recall_review = use_recall_review_source();
-    SessionController::new(ai, store, speech, recall_review)
+    let database = use_database_service();
+    SessionController::new(ai, store, speech, recall_review, database)
 }

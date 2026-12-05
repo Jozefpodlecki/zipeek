@@ -91,6 +91,7 @@ features = [
     "Blob",
     "Response",
     "Window",
+    "ResizeObserver",
     "File",
     "FileList",
     "HtmlAnchorElement",

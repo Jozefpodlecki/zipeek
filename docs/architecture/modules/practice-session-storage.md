@@ -14,7 +14,7 @@ Generated Practice isolates translation in `generated_session/translation.rs`, i
 
 `practice_session_store/mod.rs` exposes the store contract. `codec.rs` validates persisted JSON, `inventory.rs` validates recoverable record membership and cleanup, and `persistence.rs` owns browser storage and revisions; other modules own model, transitions, generation and invariants.
 
-The recoverable-session inventory snapshots and sorts storage keys, reads the named records and checks a second key snapshot. This detects **some** concurrent key-set changes. It is **not** atomic cross-tab compare-and-swap: a value can change while the key set remains the same, and load-then-save remains optimistic. Never claim write serializability or collision freedom.
+The WIP repository uses asynchronous exclusive Web Locks for cooperating Practice writers. Creation, save, progress, discard, invalid-record cleanup, restoration and completion finalisation validate authoritative storage inside the repository lock. A separate generation lease serialises generation and permits interrupted-generation recovery only when that lease is available. Storage notifications refresh the active reducer; restoration epochs and session/revision checks reject obsolete results. Read-only inventory snapshots are not atomic, and unrelated writers that bypass the lock are not serialised. Observation reconciliation and session storage are separate writes; crash atomicity is not established. Cross-tab browser tests and compilation remain required.
 
 A completed practice outcome may be finalized into optional personal history. Session-history recording and R608 assessed-knowledge evidence are distinct contracts; one cannot substitute for the other.
 

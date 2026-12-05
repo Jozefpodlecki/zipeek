@@ -27,10 +27,12 @@ async fn profile_keyboard_moves_focus_and_selection(ctx: ScenarioContext) -> Har
     let first = driver.query_single("#profile-tab-word-sets").await?;
     first.send_keys(Key::Left).await?;
     for (key, target) in [
-        (None, "drawer"),
+        (None, "backup"),
         (Some(Key::Right), "word-sets"),
+        (Some(Key::Right), "character-sets"),
+        (Some(Key::Right), "sentence-sets"),
         (Some(Key::Right), "excluded-words"),
-        (Some(Key::End), "drawer"),
+        (Some(Key::End), "backup"),
         (Some(Key::Home), "word-sets"),
     ] {
         if let Some(key) = key {
@@ -220,6 +222,25 @@ async fn missing_session_recovers_without_starting_an_exercise(
             .await?
             .is_empty()
     );
+    e2e_ensure_eq!(
+        unavailable
+            .find(thirtyfour::By::Css("h1"))
+            .await?
+            .text()
+            .await?,
+        "Session not found"
+    );
+    e2e_ensure!(
+        ctx.driver
+            .find_all_css("[data-practice-session-restore-retry]")
+            .await?
+            .is_empty()
+    );
+    unavailable
+        .find(thirtyfour::By::Css(
+            "a[href='#/practice'] span[title='Back to Practice setup'] .sr-only",
+        ))
+        .await?;
     unavailable
         .find(thirtyfour::By::Css("a[href='#/practice']"))
         .await?

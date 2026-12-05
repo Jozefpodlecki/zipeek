@@ -41,6 +41,7 @@ fn same_preparation(current: &PracticeSession, desired: &PracticeSession) -> boo
                 && left.quiz_format == right.quiz_format
                 && left.reverse_matching == right.reverse_matching
                 && current.vocabulary == desired.vocabulary
+                && current.sentences == desired.sentences
                 && current.exercise_configurations.get(&left.configuration_id)
                     == desired.exercise_configurations.get(&right.configuration_id)
         }

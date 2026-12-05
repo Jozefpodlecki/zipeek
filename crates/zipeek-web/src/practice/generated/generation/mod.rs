@@ -3,6 +3,7 @@ mod image;
 mod matching;
 mod narrative;
 mod request;
+mod saved;
 mod transformation;
 mod translation;
 mod vocabulary;
@@ -36,7 +37,9 @@ async fn generate(
 ) -> Result<String, GenerationError> {
     let ai = services.ai_client;
     let config = ai.configuration();
-    if config.model.trim().is_empty() {
+    let local_translation = request.exercise_id == "sentence-translation"
+        && request.saved_sentences.is_some();
+    if !local_translation && config.model.trim().is_empty() {
         return Err(GenerationError::MissingModel);
     }
     let kind = GenerationKind::try_from(request.exercise_id)?;
@@ -73,6 +76,12 @@ async fn generate(
             .await
             .map_err(GenerationError::Workflow)?
         }
+        GenerationKind::SentenceTransformation if request.saved_sentences.is_some() => {
+            saved::transformation(
+                request.saved_sentences.unwrap_or_default(),
+                ai, request.seed, request.transformation_pattern, trace,
+            ).await.map_err(GenerationError::Workflow)?
+        }
         GenerationKind::SentenceTransformation => {
             let words = load_words(services.practice, request.vocabulary, false)
                 .await
@@ -108,6 +117,12 @@ async fn generate(
             )
             .await
             .map_err(GenerationError::Workflow)?
+        }
+        GenerationKind::SentenceTranslation if request.saved_sentences.is_some() => {
+            saved::translation(
+                request.saved_sentences.unwrap_or_default(),
+                request.seed, request.translation_direction, request.translation_ordinal,
+            ).map_err(GenerationError::Workflow)?
         }
         GenerationKind::SentenceTranslation => {
             let words = load_words(services.practice, request.vocabulary, false)

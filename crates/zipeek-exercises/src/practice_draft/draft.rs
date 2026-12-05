@@ -15,6 +15,7 @@ impl Default for PracticeDraft {
         Self {
             exercise_ids: ["multiple-choice".to_owned()].into_iter().collect(),
             vocabulary: VocabularySource::Dictionary(DictionaryFilters::default()),
+            sentence_source: crate::material::SentenceSource::default(),
             length: SessionLength::Fixed(5),
             matching_formats: vec![ExerciseVariant::MatchingHanziMeaning],
             matching_column_order: MatchingColumnOrder::default(),
@@ -154,6 +155,21 @@ impl PracticeDraft {
         tabs
     }
 
+    pub fn accepts_saved_sentences(&self) -> bool {
+        DEFINITIONS.iter().any(|entry| {
+            self.has_exercise(entry.id) && entry.material.accepts_saved_sentences()
+        })
+    }
+
+    pub fn uses_saved_sentences(&self) -> bool {
+        self.accepts_saved_sentences() && self.sentence_source.is_saved()
+    }
+
+    pub fn requires_vocabulary(&self) -> bool {
+        crate::material::MaterialPlan::from_draft(self)
+            .map_or(true, |plan| plan.vocabulary.is_some())
+    }
+
     pub fn supports_recall_review(&self) -> bool {
         !self.exercise_ids.is_empty()
             && self
@@ -171,28 +187,30 @@ impl PracticeDraft {
                 return Err(DraftError::UnknownExercise(id.clone()));
             }
         }
-        if matches!(self.vocabulary, VocabularySource::RecallReview)
-            && !self.supports_recall_review()
-        {
-            return Err(DraftError::UnsupportedRecallReviewExercise);
-        }
-        match &self.vocabulary {
-            VocabularySource::PersonalSet { reference } if reference.trim().is_empty() => {
-                return Err(DraftError::EmptyPersonalSetReference);
-            }
-            VocabularySource::Dictionary(filters)
-                if filters.hsk.is_empty()
-                    && filters.categories.is_empty()
-                    && filters.parts_of_speech.is_empty() =>
+        if self.requires_vocabulary() {
+            if matches!(self.vocabulary, VocabularySource::RecallReview)
+                && !self.supports_recall_review()
             {
-                return Err(DraftError::NoDictionaryFilters);
+                return Err(DraftError::UnsupportedRecallReviewExercise);
             }
-            VocabularySource::Dictionary(filters) => {
-                for band in &filters.hsk {
-                    HskBand::new(band.system, band.level)?;
+            match &self.vocabulary {
+                VocabularySource::PersonalSet { reference } if reference.trim().is_empty() => {
+                    return Err(DraftError::EmptyPersonalSetReference);
                 }
+                VocabularySource::Dictionary(filters)
+                    if filters.hsk.is_empty()
+                        && filters.categories.is_empty()
+                        && filters.parts_of_speech.is_empty() =>
+                {
+                    return Err(DraftError::NoDictionaryFilters);
+                }
+                VocabularySource::Dictionary(filters) => {
+                    for band in &filters.hsk {
+                        HskBand::new(band.system, band.level)?;
+                    }
+                }
+                _ => {}
             }
-            _ => {}
         }
         self.validate_exercise_settings()?;
         if matches!(self.length, SessionLength::Fixed(0))

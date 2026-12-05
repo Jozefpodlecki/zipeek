@@ -8,6 +8,7 @@ use self::{
     hsk::HskSettings,
 };
 use crate::dictionary::WordSetsBackupPage;
+use crate::sentence_bank::SentenceSetsPage;
 use crate::word_sets::WordSetsPage;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement, KeyboardEvent};
@@ -17,6 +18,7 @@ use yew::prelude::*;
 enum ProfileTab {
     WordSets,
     CharacterSets,
+    SentenceSets,
     ExcludedWords,
     Hsk,
     Drawer,
@@ -24,9 +26,10 @@ enum ProfileTab {
 }
 
 impl ProfileTab {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 7] = [
         Self::WordSets,
         Self::CharacterSets,
+        Self::SentenceSets,
         Self::ExcludedWords,
         Self::Hsk,
         Self::Drawer,
@@ -38,6 +41,7 @@ impl ProfileTab {
             Self::WordSets => "Word Sets",
             Self::Backup => "Backup & Restore",
             Self::CharacterSets => "Character Sets",
+            Self::SentenceSets => "Sentence Sets",
             Self::ExcludedWords => "Excluded Words",
             Self::Hsk => "HSK",
             Self::Drawer => "Drawer Menu",
@@ -49,6 +53,7 @@ impl ProfileTab {
             Self::WordSets => "word-sets",
             Self::Backup => "backup",
             Self::CharacterSets => "character-sets",
+            Self::SentenceSets => "sentence-sets",
             Self::ExcludedWords => "excluded-words",
             Self::Hsk => "hsk",
             Self::Drawer => "drawer",
@@ -60,6 +65,7 @@ impl ProfileTab {
             Self::WordSets => "profile-tab-word-sets",
             Self::Backup => "profile-tab-backup",
             Self::CharacterSets => "profile-tab-character-sets",
+            Self::SentenceSets => "profile-tab-sentence-sets",
             Self::ExcludedWords => "profile-tab-excluded-words",
             Self::Hsk => "profile-tab-hsk",
             Self::Drawer => "profile-tab-drawer",
@@ -69,7 +75,8 @@ impl ProfileTab {
     const fn next(self) -> Self {
         match self {
             Self::WordSets => Self::CharacterSets,
-            Self::CharacterSets => Self::ExcludedWords,
+            Self::CharacterSets => Self::SentenceSets,
+            Self::SentenceSets => Self::ExcludedWords,
             Self::ExcludedWords => Self::Hsk,
             Self::Hsk => Self::Drawer,
             Self::Drawer => Self::Backup,
@@ -82,7 +89,8 @@ impl ProfileTab {
             Self::WordSets => Self::Backup,
             Self::Backup => Self::Drawer,
             Self::CharacterSets => Self::WordSets,
-            Self::ExcludedWords => Self::CharacterSets,
+            Self::ExcludedWords => Self::SentenceSets,
+            Self::SentenceSets => Self::CharacterSets,
             Self::Hsk => Self::ExcludedWords,
             Self::Drawer => Self::Hsk,
         }
@@ -197,7 +205,7 @@ pub fn profile_page() -> Html {
             <div
                 role="tablist"
                 aria-label="Profile settings"
-                class="grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1 sm:grid-cols-3 lg:grid-cols-6"
+                class="grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1 sm:grid-cols-3 lg:grid-cols-7"
             >
                 {for ProfileTab::ALL.into_iter().map(|item| html! {
                     <ProfileTabButton
@@ -218,6 +226,7 @@ pub fn profile_page() -> Html {
                     ProfileTab::WordSets => html! { <WordSetsPage /> },
                     ProfileTab::Backup => html! { <WordSetsBackupPage /> },
                     ProfileTab::CharacterSets => html! { <ProfileCharacterSets /> },
+                    ProfileTab::SentenceSets => html! { <SentenceSetsPage /> },
                     ProfileTab::ExcludedWords => html! { <ExcludedWords /> },
                     ProfileTab::Hsk => html! { <HskSettings /> },
                     ProfileTab::Drawer => html! { <DrawerPreferences /> },

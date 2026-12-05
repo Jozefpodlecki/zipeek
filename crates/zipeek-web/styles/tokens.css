@@ -66,8 +66,8 @@
     --main-bg-color: var(--canvas);
     --main-text-color: var(--text);
     --hanzi-board-guide: color-mix(in srgb, var(--text) 16%, transparent);
-    --hanzi-board-ink: var(--text);
-    --hanzi-board-complete: var(--text);
+    --hanzi-board-ink: var(--accent);
+    --hanzi-board-complete: var(--accent);
     --hanzi-board-cue: color-mix(in srgb, var(--accent) 76%, var(--text) 24%);
     --hanzi-board-ghost: var(--muted);
     --font-ui: "Inter Variable", "Inter", "Segoe UI", system-ui, sans-serif;

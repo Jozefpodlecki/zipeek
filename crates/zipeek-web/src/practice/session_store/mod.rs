@@ -10,6 +10,8 @@ mod generation;
 mod model;
 mod transitions;
 mod validation;
+mod sentences;
+pub use sentences::SentenceSnapshot;
 
 pub const SESSION_KEY_PREFIX: &str = "zipeek.practice.session.v1.";
 const MAX_STORED_SESSION_BYTES: usize = 4 * 1024 * 1024;
@@ -85,6 +87,7 @@ impl PracticeSession {
             revision: 0,
             current: 0,
             vocabulary,
+            sentences: None,
             exercise_configurations: exercises
                 .iter()
                 .map(|id| (id.clone(), ExerciseConfiguration::for_exercise(id)))
@@ -192,6 +195,7 @@ impl PracticeSession {
         };
         let mut session = Self::new(id, &exercises, count, seed, self.vocabulary.clone())?;
         session.exercise_configurations = self.exercise_configurations.clone();
+        session.sentences = self.sentences.clone();
         session.session_mode = self.session_mode;
         session.matching_mistake_tolerance = self.matching_mistake_tolerance;
         session.initialize_schedule()?;

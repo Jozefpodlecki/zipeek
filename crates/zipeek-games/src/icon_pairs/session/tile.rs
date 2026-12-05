@@ -1,5 +1,5 @@
 use yew::prelude::*;
-use yew_icons::Icon;
+use yew_icons::{Icon, IconData};
 
 use super::super::config::FontSize;
 use super::super::round::{Candidate, Tile};
@@ -10,6 +10,8 @@ pub enum TileState {
     Selected,
     Incorrect,
     Matched,
+    Failed,
+    Hinted,
 }
 
 #[derive(Properties, PartialEq)]
@@ -36,10 +38,12 @@ pub fn game_tile(props: &GameTileProps) -> Html {
             "matching-tile--selected border-accent bg-accent-soft ring-2 ring-accent"
         }
         TileState::Incorrect => "matching-tile--incorrect motion-safe:animate-match-shake",
+        TileState::Failed => "border-danger text-muted bg-raised opacity-60",
+        TileState::Hinted => "border-accent bg-accent-soft",
         TileState::Matched => "matching-tile--matched",
     };
     let class = format!(
-        "flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-24 {state_class}"
+        "relative flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-24 {state_class}"
     );
     let label = if tile.icon {
         format!(
@@ -54,15 +58,33 @@ pub fn game_tile(props: &GameTileProps) -> Html {
     } else {
         word.hanzi.to_owned()
     };
+    let label = match props.state {
+        TileState::Failed => format!("{label}, failed; review"),
+        TileState::Matched => format!("{label}, matched; review"),
+        _ => label,
+    };
+    let marker = match props.state {
+        TileState::Matched => Some(IconData::LUCIDE_CHECK),
+        TileState::Failed => Some(IconData::LUCIDE_X),
+        TileState::Hinted => Some(IconData::LUCIDE_LIGHTBULB),
+        _ => None,
+    };
     html! {
         <button type="button" {class} data-icon-pairs-tile=""
             data-icon-choice={tile.icon.then(|| tile.word_index.to_string())}
             data-hanzi-choice={(!tile.icon).then(|| tile.word_index.to_string())}
             data-icon-pairs-incorrect={(props.state == TileState::Incorrect).to_string()}
             data-icon-pairs-matched={matched.to_string()}
+            data-icon-pairs-failed={(props.state == TileState::Failed).to_string()}
+            data-icon-pairs-hinted={(props.state == TileState::Hinted).to_string()}
             aria-label={label} aria-pressed={selected.to_string()} disabled={props.disabled} {onclick}>
+            if let Some(data) = marker {
+                <span class="absolute right-2 top-2" aria-hidden="true">
+                    <Icon {data} width="14px" height="14px" />
+                </span>
+            }
             if tile.icon {
-                <Icon data={word.icon} width="38px" height="38px" />
+                <Icon data={word.icon} width="44px" height="44px" />
             } else {
                 <span lang="zh-Hans" class={format!("max-w-full break-words text-center font-semibold leading-tight {}", props.font.classes())}>{word.hanzi}</span>
                 if props.show_pinyin {

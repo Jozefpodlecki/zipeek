@@ -16,6 +16,10 @@ pub struct WritingSettingsProps {
 
 #[function_component(WritingSettings)]
 pub fn writing_settings(props: &WritingSettingsProps) -> Html {
+    use zipeek_pedagogy::writing::{WritingCharacterPolicy, WritingMode, PrefillAmount};
+    let on_mode = props.on_action.reform(PracticeSetupAction::SetWritingMode);
+    let on_prefill = props.on_action.reform(PracticeSetupAction::SetWritingPrefill);
+    let on_policy = props.on_action.reform(PracticeSetupAction::SetWritingCharacterPolicy);
     let on_guidance = props
         .on_action
         .reform(PracticeSetupAction::SetWritingGuidance);
@@ -39,6 +43,34 @@ pub fn writing_settings(props: &WritingSettingsProps) -> Html {
     };
     html! {
         <ConfigPanel marker={PanelMarker::Writing}>
+            <ConfigSection label="Characters">
+                <ConfigOptionGroup layout={ConfigLayout::Cards}>
+                    {for [("skip-trivial", WritingCharacterPolicy::SkipTrivial, "Skip trivial", "Skip basic forms such as 一, 二 and 十"),
+                        ("include-all", WritingCharacterPolicy::IncludeAll, "All characters", "Practise every Hanzi in the word")].into_iter().map(|(id, value, label, description)| {
+                        let on_select = on_policy.reform(move |()| value);
+                        html! { <ConfigRadio key={id} name="write-hanzi-character-policy" id={id} label={label} description={description}
+                            checked={props.options.character_policy == value} marker={RadioMarker::WritingCharacterPolicy} {on_select} /> }
+                    })}
+                </ConfigOptionGroup>
+            </ConfigSection>
+            <ConfigSection label="Writing mode">
+                <ConfigOptionGroup layout={ConfigLayout::Cards}>
+                    {for [("full", WritingMode::Full, "Complete character"), ("remaining", WritingMode::Remaining, "Remaining strokes"), ("mixed", WritingMode::Mixed, "Mixed")].into_iter().map(|(id, value, label)| {
+                        let on_select = on_mode.reform(move |()| value);
+                        html! { <ConfigRadio key={id} name="write-hanzi-mode" id={id} label={label} checked={props.options.mode == value} marker={RadioMarker::WritingMode} {on_select}/> }
+                    })}
+                </ConfigOptionGroup>
+            </ConfigSection>
+            if props.options.mode != WritingMode::Full {
+                <ConfigSection label="Pre-drawn strokes">
+                    <ConfigOptionGroup layout={ConfigLayout::Segments}>
+                        {for [("quarter", PrefillAmount::Quarter, "25%"), ("half", PrefillAmount::Half, "50%"), ("three-quarters", PrefillAmount::ThreeQuarters, "75%"), ("random", PrefillAmount::Random, "Random")].into_iter().map(|(id, value, label)| {
+                            let on_select = on_prefill.reform(move |()| value);
+                            html! { <ConfigRadio key={id} name="write-hanzi-prefill" id={id} label={label} checked={props.options.prefill == value} marker={RadioMarker::WritingPrefill} compact={true} {on_select}/> }
+                        })}
+                    </ConfigOptionGroup>
+                </ConfigSection>
+            }
             <div data-writing-guidance={selected_key}>
                 <ConfigSection label="Guidance">
                     <ConfigOptionGroup layout={ConfigLayout::Cards}>

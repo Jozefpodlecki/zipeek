@@ -122,3 +122,10 @@
   0%, 100% { opacity: 0; transform: translate(-50%, -45%); }
   45%, 55% { opacity: .36; transform: translate(-50%, -55%); }
 }
+
+@keyframes hanzi-demo-fade { from { opacity: 1; } to { opacity: 0; } }
+.hanzi-demo-fade { animation: hanzi-demo-fade var(--hanzi-demo-fade-duration, 350ms) ease-out both; }
+@media (prefers-reduced-motion: reduce) { .hanzi-demo-fade { animation-duration: 1ms; } }
+
+.hanzi-accepted-ink { animation: hanzi-demo-fade var(--hanzi-accept-duration, 220ms) ease-out both; }
+@media (prefers-reduced-motion: reduce) { .hanzi-accepted-ink { animation-duration: 1ms; } }

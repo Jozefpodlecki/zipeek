@@ -5,6 +5,7 @@ mod native_ai;
 mod realtime;
 mod runtime;
 mod scene;
+mod sentence_assessment;
 mod translation;
 
 pub use generation::{MAX_SENTENCE_TARGETS, SentenceComplexity, SentenceTarget};

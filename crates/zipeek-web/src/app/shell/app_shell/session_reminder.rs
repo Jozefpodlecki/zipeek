@@ -1,5 +1,6 @@
 use crate::practice::PracticeSessionInventory;
 
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
@@ -125,20 +126,25 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
         let refresh = inventory_snapshot.refresh.clone();
         let store = store.clone();
         Callback::from(move |_: MouseEvent| {
-            let Some(id) = inventory.stored.as_ref().map(|session| session.id.clone()) else {
+            let Some(expected) = inventory.stored.clone() else {
                 return;
             };
-            match store.discard(&id) {
-                Ok(()) => {
-                    error.set(None);
-                    refresh.emit(());
+            let store = store.clone();
+            let refresh = refresh.clone();
+            let error = error.clone();
+            spawn_local(async move {
+                match store.discard(&expected).await {
+                    Ok(()) => {
+                        error.set(None);
+                        }
+                    Err(failure) => {
+                        error.set(Some(format!(
+                            "Could not remove the saved session: {failure:?}"
+                        )));
+                    }
                 }
-                Err(failure) => {
-                    error.set(Some(format!(
-                        "Could not remove the saved session: {failure:?}"
-                    )));
-                }
-            }
+                refresh.emit(());
+            });
         })
     };
 
@@ -146,16 +152,22 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
         let error = error.clone();
         let refresh = inventory_snapshot.refresh.clone();
         let store = store.clone();
-        Callback::from(move |_: MouseEvent| match store.clear_invalid_sessions() {
-            Ok(_) => {
-                error.set(None);
-                refresh.emit(());
-            }
-            Err(failure) => {
-                error.set(Some(format!(
-                    "Could not remove broken saved sessions: {failure:?}"
-                )));
-            }
+        Callback::from(move |_: MouseEvent| {
+            let store = store.clone();
+            let refresh = refresh.clone();
+            let error = error.clone();
+            spawn_local(async move {
+                match store.clear_invalid_sessions().await {
+                Ok(_) => {
+                    error.set(None);
+                    refresh.emit(());
+                }
+                Err(failure) => {
+                    error.set(Some(format!(
+                        "Could not remove broken saved sessions: {failure:?}"
+                    )));
+                }
+            });
         })
     };
 

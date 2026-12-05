@@ -363,7 +363,8 @@ async fn hanzi_replay_restores_practice_progress(ctx: ScenarioContext) -> Harnes
         .await?
         .click()
         .await?;
-    driver.query_single("[data-hanzi-replay]").await?;
+    let replay = driver.query_single("[data-hanzi-replay]").await?;
+    zipeek_e2e::e2e_ensure_eq!(replay.attr("data-replay-start").await?.as_deref(), Some(progress_before.as_str()), "Replay starts at the next unresolved stroke");
     zipeek_e2e::e2e_ensure_eq!(
         driver
             .query_single("[aria-label='Accepted stroke progress']")
@@ -435,6 +436,84 @@ async fn write_hanzi_is_selectable_as_practice_exercise(ctx: ScenarioContext) ->
     Ok(())
 }
 
+async fn hosted_writing_fits_viewport(ctx: ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.viewport().responsive(1280, 800, false).await?;
+    ctx.open_route("/practice").await?;
+    driver.click("[data-practice-path='quick']").await?;
+    let tile = driver.query_single("[data-practice-exercise='write-hanzi']").await?;
+    if tile.attr("aria-pressed").await?.as_deref() != Some("true") {
+        tile.click().await?;
+    }
+    driver.click("[data-practice-continue]:not([disabled])").await?;
+    driver.click("[data-practice-continue]:not([disabled])").await?;
+    driver.click("[data-practice-start]:not([disabled])").await?;
+    let canvas = driver.query_single("[data-writing-practice-workspace] [data-hanzi-canvas]").await?;
+    let character = canvas.attr("data-hanzi-character").await?.unwrap_or_default();
+    zipeek_e2e::e2e_ensure!(
+        !character.is_empty() && !"一二三十八人入了又刀力卜上下心不大小口工土士干千丁七九山".contains(character.as_str()),
+        "Default writing policy excludes trivial characters"
+    );
+    let strokes = driver.query_single(writing::HANZI_TRAINING).await?.attr("data-hanzi-strokes-completed").await?;
+    let desktop = driver.execute(
+        include_str!("../fixtures/browser_probes/practice/writing_compact_viewport.js"),
+        vec![],
+    ).await?.convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(desktop, "Hosted writing must fit its canvas and controls beside the word reference");
+    ctx.viewport().responsive(1280, 650, false).await?;
+    let compact = driver.execute(
+        include_str!("../fixtures/browser_probes/practice/writing_compact_viewport.js"),
+        vec![],
+    ).await?.convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(compact, "Hosted writing must remain bounded in a shorter desktop viewport");
+    zipeek_e2e::e2e_ensure_eq!(
+        driver.query_single("[data-writing-practice-workspace] [data-hanzi-canvas]").await?.attr("data-hanzi-character").await?.as_deref(),
+        Some(character.as_str()),
+        "Resize must preserve the active target"
+    );
+    zipeek_e2e::e2e_ensure_eq!(
+        driver.query_single(writing::HANZI_TRAINING).await?.attr("data-hanzi-strokes-completed").await?,
+        strokes,
+        "Resize must preserve completed strokes"
+    );
+    ctx.checkpoint("hosted-writing-compact-viewport").await?;
+    Ok(())
+}
+
+async fn hosted_remaining_strokes_preserve_prefix(ctx: ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.open_route("/practice").await?;
+    driver.click("[data-practice-path='advanced']").await?;
+    for tile in driver.find_all_css("[data-practice-exercise]").await? {
+        let target = tile.attr("data-practice-exercise").await?.as_deref() == Some("write-hanzi");
+        let selected = tile.attr("aria-pressed").await?.as_deref() == Some("true");
+        if target != selected { tile.click().await?; }
+    }
+    driver.click("[data-practice-exercise-stage='configure']").await?;
+    driver.click("[data-writing-mode='remaining']").await?;
+    driver.click("[data-writing-prefill='half']").await?;
+    driver.click("[data-practice-continue]:not([disabled])").await?;
+    driver.click("[data-practice-continue]:not([disabled])").await?;
+    driver.click("[data-practice-start]:not([disabled])").await?;
+    zipeek_e2e::e2e_ensure_eq!(writing::assessment_phase(driver).await?, "ready");
+    let board = driver.query_single(writing::HANZI_TRAINING).await?;
+    let total: usize = board.attr("data-hanzi-strokes-total").await?.unwrap_or_default().parse()?;
+    let prefix = if total < 2 { 0 } else { (total / 2).clamp(1, total - 1) };
+    zipeek_e2e::e2e_ensure_eq!(board.attr("data-hanzi-strokes-prefilled").await?.as_deref(), Some(prefix.to_string().as_str()));
+    zipeek_e2e::e2e_ensure_eq!(board.attr("data-hanzi-strokes-completed").await?.as_deref(), Some(prefix.to_string().as_str()));
+    zipeek_e2e::e2e_ensure!(!driver.query_single(writing::HANZI_UNDO).await?.is_enabled().await?);
+    driver.click(writing::HANZI_REPLAY).await?;
+    let replay = driver.query_single("[data-hanzi-replay]").await?;
+    zipeek_e2e::e2e_ensure_eq!(replay.attr("data-replay-start").await?.as_deref(), Some(prefix.to_string().as_str()));
+    writing::wait_for_replay_to_finish(driver).await?;
+    zipeek_e2e::e2e_ensure_eq!(driver.query_single(writing::HANZI_TRAINING).await?.attr("data-hanzi-strokes-completed").await?.as_deref(), Some(prefix.to_string().as_str()));
+    driver.refresh().await?;
+    zipeek_e2e::e2e_ensure_eq!(writing::assessment_phase(driver).await?, "ready");
+    zipeek_e2e::e2e_ensure_eq!(driver.query_single(writing::HANZI_TRAINING).await?.attr("data-hanzi-strokes-prefilled").await?.as_deref(), Some(prefix.to_string().as_str()));
+    ctx.checkpoint("hosted-writing-remaining-prefix").await?;
+    Ok(())
+}
+
 #[tokio::test]
 async fn writing_interactions() -> HarnessResult<()> {
     let mut harness = Harness::start(SuiteKind::Root).await?;
@@ -483,5 +562,7 @@ async fn writing_interactions() -> HarnessResult<()> {
             write_hanzi_is_selectable_as_practice_exercise,
         )
         .await?;
+    harness.run("hosted-writing-compact-viewport", hosted_writing_fits_viewport).await?;
+    harness.run("hosted-writing-remaining-prefix", hosted_remaining_strokes_preserve_prefix).await?;
     harness.finish().await
 }

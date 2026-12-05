@@ -68,7 +68,7 @@ pub fn render(saved: &PracticeSession, feedback: &CompletionFeedback) -> Html {
                     <p class="text-xs text-muted">{"Skipped: "}<span data-practice-skipped="">{totals.skipped}</span></p>
                 }
             </section>
-            if !matches!(history_result, Some(Ok(CompletionDisposition::Recorded))) {
+            if matches!(history_result, Some(Err(_))) {
             <aside
                 class="flex w-full items-start gap-2 px-1 text-left text-xs leading-5 text-muted"
                 role="status"
@@ -80,13 +80,9 @@ pub fn render(saved: &PracticeSession, feedback: &CompletionFeedback) -> Html {
                 <div class="min-w-0 flex-1 space-y-2">
                     {
                         match history_result {
-                            None => html! {
-                                <p>{"Saving results. Your session remains available until saving finishes."}</p>
-                            },
+                            None => Html::default(),
                             Some(Ok(CompletionDisposition::Recorded)) => Html::default(),
-                            Some(Ok(CompletionDisposition::NotRecorded)) => html! {
-                                <p>{"History is off. Results were not saved."}</p>
-                            },
+                            Some(Ok(CompletionDisposition::NotRecorded)) => Html::default(),
                             Some(Err(error)) => html! {
                                 <>
                                     <p role="alert">{format!("Your session is still available for recovery: {error}")}</p>

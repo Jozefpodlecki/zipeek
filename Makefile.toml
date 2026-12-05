@@ -292,9 +292,13 @@ dependencies = ["prepare-native-duckdb"]
 command = "cargo"
 args = ["clippy", "--workspace", "--exclude", "zipeek-web", "--exclude", "zipeek-pedagogy-worker", "--exclude", "zipeek-browser", "--all-targets", "--locked", "--", "-D", "warnings"]
 
+[tasks.release-clippy-wasm]
+command = "cargo"
+args = ["clippy", "--locked", "--target", "wasm32-unknown-unknown", "-p", "zipeek-web", "-p", "zipeek-browser", "-p", "zipeek-pedagogy-worker", "--", "-D", "warnings"]
+
 [tasks.release-check]
 description = "Required Rust formatting, native/WASM compilation, and Clippy checks before packaging"
-dependencies = ["release-format", "release-native", "release-wasm", "release-worker-wasm", "release-clippy"]
+dependencies = ["release-format", "release-native", "release-wasm", "release-worker-wasm", "release-clippy", "release-clippy-wasm"]
 
 [tasks.prepare-backgrounds]
 description = "Validate bundled WebP backgrounds and embed the Lavender first-paint image using the Rust CLI"

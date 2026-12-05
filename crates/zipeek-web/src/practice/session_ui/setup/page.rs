@@ -14,9 +14,12 @@ use super::profiles::use_profile_controls;
 use super::speech_readiness::start_gate_message;
 use super::speech_readiness::use_speech_readiness;
 use super::validation::evaluate;
+use super::sentence_sources::use_sentence_sources;
+use crate::practice::components::setup::sentence_source::PracticeSentenceSource;
+use zipeek_exercises::material::SentenceSource;
 use super::validation::needs_local_tts;
 
-use zipeek_exercises::{definition::ExternalService, material::MaterialPlan};
+use zipeek_exercises::material::MaterialPlan;
 
 use zipeek_exercises::practice_draft::HskBand;
 
@@ -91,6 +94,16 @@ pub fn practice_setup() -> Html {
     };
     let profiles = use_profile_controls(flow.clone());
     let draft = &flow.draft;
+    let sentence_sources = use_sentence_sources(draft.accepts_saved_sentences());
+    let sentence_ready = !draft.uses_saved_sentences() || sentence_sources.as_ref()
+        .and_then(|result| result.as_ref().ok())
+        .is_some_and(|sources| sources.available(&draft.sentence_source));
+    let on_sentence_source = {
+        let flow = flow.clone();
+        Callback::from(move |source: SentenceSource| {
+            flow.dispatch(PracticeSetupAction::SetSentenceSource(source));
+        })
+    };
     let on_path = {
         let flow = flow.clone();
         Callback::from(move |advanced: bool| {
@@ -155,7 +168,8 @@ pub fn practice_setup() -> Html {
         cap_native_image.clone(),
     );
     let needs_ai = MaterialPlan::from_draft(draft)
-        .is_ok_and(|plan| plan.requires_preparation_service(ExternalService::AiText));
+        .is_ok_and(|plan| plan.requires_text_ai())
+        || (draft.has_exercise("matching") && flow.exercise_options.matching_ai_generated);
     let ai_handle = use_ai_service(needs_ai && cap_ai.enabled());
     let ai_readiness = use_ai_readiness(needs_ai, ai_handle, cap_ai.clone());
     let needs_tts = needs_local_tts(&selected_variants);
@@ -188,6 +202,7 @@ pub fn practice_setup() -> Html {
         flow.exercise_options.matching_ai_generated,
         session_creation_blocked,
         &ai_readiness,
+        sentence_ready,
     );
     let speech_ready = !needs_tts || matches!(&**speech_status, Some(Ok(())));
     let can_start = eligibility.can_start && speech_ready;
@@ -260,6 +275,18 @@ pub fn practice_setup() -> Html {
             <PracticeExercisesPanel flow={flow.clone()} />
         },
         PracticeStep::Vocabulary => html! {
+            <div class="space-y-3" data-practice-step-panel={(!draft.requires_vocabulary()).then_some("vocabulary")}>
+                if draft.accepts_saved_sentences() {
+                    <PracticeSentenceSource
+                        source={draft.sentence_source.clone()}
+                        sets={sentence_sources.as_ref().and_then(|result| result.as_ref().ok()).map(|sources| sources.sets.clone()).unwrap_or_default()}
+                        has_saved={sentence_sources.as_ref().and_then(|result| result.as_ref().ok()).is_some_and(|sources| sources.has_saved)}
+                        loading={sentence_sources.is_none()}
+                        error={sentence_sources.as_ref().and_then(|result| result.as_ref().err()).cloned()}
+                        on_change={on_sentence_source.clone()}
+                    />
+                }
+                if draft.requires_vocabulary() {
             <PracticeVocabularyPanel
                 source={draft.vocabulary.clone()}
                 hsk_standard={flow.hsk_standard}
@@ -269,6 +296,8 @@ pub fn practice_setup() -> Html {
                 on_toggle_hsk_band={on_toggle_hsk_band.clone()}
                 on_select_hsk_standard={on_select_hsk_standard.clone()}
             />
+                }
+            </div>
         },
         PracticeStep::Summary => html! {
             <PracticeSetupSummary
@@ -284,6 +313,13 @@ pub fn practice_setup() -> Html {
                     draft: (*draft).clone(),
                     variants: selected_variants.clone(),
                     matching_pairs: flow.exercise_options.matching_pairs,
+                    sentence_source_label: match &draft.sentence_source {
+                        SentenceSource::PersonalSet(id) => sentence_sources.as_ref()
+                            .and_then(|result| result.as_ref().ok())
+                            .and_then(|sources| sources.sets.iter().find(|set| set.id == id.as_str()))
+                            .map(|set| set.name.clone()),
+                        _ => None,
+                    },
                     on_edit_exercises: on_edit_exercises.clone(),
                 }}
                 mode={ModeProps {

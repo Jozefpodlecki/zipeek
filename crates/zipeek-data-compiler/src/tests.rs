@@ -1,4 +1,5 @@
 use std::{
+    fmt::Write,
     fs,
     io::Cursor,
     path::{Path, PathBuf},
@@ -38,6 +39,61 @@ impl Drop for TestDirectory {
 
 fn metadata() -> Dictionary {
     serde_json::from_str(include_str!("../data/metadata.json")).unwrap()
+}
+
+#[test]
+fn surname_glosses_keep_classification_and_origin_when_compiled() {
+    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("data");
+    let dictionary = editorial::load(&directory, None).unwrap();
+    let bytes = zipeek_data_protocol::encode_dictionary(dictionary).unwrap();
+    let decoded = zipeek_data_protocol::decode_dictionary(&bytes).unwrap();
+    let ding = decoded
+        .entries
+        .iter()
+        .find(|entry| entry.id.get() == 1031)
+        .unwrap();
+    let surname = ding
+        .senses
+        .iter()
+        .find(|sense| sense.id.get() == 1519)
+        .unwrap();
+    assert_eq!(surname.glosses, ["Ding"]);
+    assert!(
+        surname
+            .category_ids
+            .iter()
+            .any(|category| category.get() == 242)
+    );
+    let miura = decoded
+        .entries
+        .iter()
+        .find(|entry| entry.id.get() == 1354)
+        .unwrap();
+    let surname = miura
+        .senses
+        .iter()
+        .find(|sense| sense.id.get() == 1898)
+        .unwrap();
+    assert_eq!(surname.glosses, ["Miura"]);
+    assert_eq!(surname.definition.as_deref(), Some("Japanese surname."));
+    assert!(
+        surname
+            .category_ids
+            .iter()
+            .any(|category| category.get() == 243)
+    );
+    let place = miura
+        .senses
+        .iter()
+        .find(|sense| sense.id.get() == 1899)
+        .unwrap();
+    assert_eq!(place.glosses, ["Miura (Japanese place name)"]);
+    assert!(
+        place
+            .category_ids
+            .iter()
+            .all(|category| category.get() != 243)
+    );
 }
 
 #[test]
@@ -195,10 +251,11 @@ fn repository_vocabulary_hash_matches_compiled_metadata() {
     let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("data");
     let dictionary: Dictionary = jsonl::read_json(&directory.join("metadata.json")).unwrap();
     let bytes = fs::read(root.join("categories.csv")).unwrap();
-    assert_eq!(
-        format!("{:x}", Sha256::digest(bytes)),
-        dictionary.category_catalogue_sha256
-    );
+    let mut digest = String::new();
+    for byte in Sha256::digest(bytes) {
+        write!(&mut digest, "{byte:02x}").unwrap();
+    }
+    assert_eq!(digest, dictionary.category_catalogue_sha256);
 }
 
 #[test]

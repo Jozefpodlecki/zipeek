@@ -131,10 +131,16 @@ pub fn creature_progress(props: &CreatureProgressProps) -> Html {
     let target_style = format!("--creature-target: {:.3}%;", illumination_position(target));
     let intensity = endless_illumination(props.completed);
     let endless_style = format!("--creature-intensity: {:.2};", f32::from(intensity) / 100.0);
-    let rail_classes =
-        "relative flex h-24 w-full shrink-0 items-center justify-center px-3 sm:h-28";
-    let frame_classes =
-        "practice-creature-frame relative aspect-[3/1] w-[min(100%,28rem)] sm:w-[36rem]";
+    let rail_classes = if matches!(appearance.preset, Preset::Jade) {
+        "relative flex h-28 w-full shrink-0 items-center justify-center px-3 sm:h-36"
+    } else {
+        "relative flex h-24 w-full shrink-0 items-center justify-center px-3 sm:h-28"
+    };
+    let frame_classes = if matches!(appearance.preset, Preset::Jade) {
+        "practice-creature-frame relative aspect-[4/1] w-[min(100%,28rem)] sm:w-[min(100%,36rem)]"
+    } else {
+        "practice-creature-frame relative aspect-[3/1] w-[min(100%,28rem)] sm:w-[36rem]"
+    };
     html! {
         <aside data-practice-step-progress="" data-creature-progress="" data-progress-creature={creature} data-creature-orientation="horizontal" data-animation-engine="animato"
             class={rail_classes}

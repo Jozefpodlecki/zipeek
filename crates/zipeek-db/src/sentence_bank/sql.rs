@@ -37,6 +37,11 @@ SELECT (SELECT count(*) FROM sentence_set_members
 WHERE set_id = ?) < ? AS ok
 "#;
 
+pub(super) const MEMBERSHIP_AVAILABLE: &str = r#"
+SELECT NOT EXISTS (SELECT 1 FROM sentence_set_members
+WHERE set_id = ? AND sentence_id = ?) AS ok
+"#;
+
 pub(super) const APPEND_MEMBER: &str = r#"
 INSERT INTO sentence_set_members (set_id, sentence_id, position)
 SELECT ?, ?, coalesce(max(position), -1) + 1 FROM sentence_set_members

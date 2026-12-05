@@ -11,6 +11,7 @@ fn words() -> Vec<QuizWord> {
             pinyin: format!("pin{id}"),
             sense_id: None,
             parts_of_speech: Vec::new(),
+            categories: Vec::new(),
         })
         .collect()
 }
@@ -234,4 +235,38 @@ fn gloss_selection_is_stable_and_varies_with_seed() {
         .filter_map(|seed| gloss_index(seed, 12, 3))
         .collect::<std::collections::BTreeSet<_>>();
     assert_eq!(observed.len(), 3);
+}
+
+#[test]
+fn sense_categories_stay_with_their_gloss_during_round_preparation() {
+    let mut candidates = words()[..4].to_vec();
+    candidates[0].meaning = "Ding".to_owned();
+    candidates[0].sense_id = Some(1519);
+    candidates[0].parts_of_speech = vec!["proper_noun".to_owned()];
+    candidates[0].categories = vec!["chinese_surnames".to_owned()];
+    for seed in 1..20 {
+        let round = prepare(&candidates, seed).unwrap();
+        for word in &round.words {
+            if word.id == candidates[0].id {
+                assert_eq!(word.meaning, "Ding");
+                assert_eq!(word.sense_id, Some(1519));
+                assert_eq!(word.categories, ["chinese_surnames"]);
+            } else {
+                assert!(word.categories.is_empty());
+            }
+        }
+    }
+}
+
+#[test]
+fn identical_surname_glosses_cannot_be_distinguished_by_a_badge() {
+    let mut candidates = words()[..4].to_vec();
+    candidates[0].meaning = "Li".to_owned();
+    candidates[1].meaning = "Li".to_owned();
+    candidates[0].categories = vec!["chinese_surnames".to_owned()];
+    candidates[1].categories = vec!["foreign_surnames".to_owned()];
+    assert_eq!(
+        prepare(&candidates, 17),
+        Err(QuizError::InsufficientDistinctWords)
+    );
 }

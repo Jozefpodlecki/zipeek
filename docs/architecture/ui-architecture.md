@@ -124,3 +124,7 @@ Workspace route entrance uses opacity-only motion to avoid translated layout ove
 ## Game feature crate
 
 `zipeek-games` owns game-specific Yew components, icon catalogue, setup and game engines. The application supplies the themed shell, routing and dictionary, speech and history capabilities through typed adapters. No reverse dependency on `zipeek-web`. See [Icon Pairs](../games/icon-pairs.md).
+
+## Shared presentation inventory
+
+Existing `zipeek-ui` owns configuration sections/fields/option groups, status notices and stroke progress. `zipeek-web/src/shared/ui` owns confirmation dialogs, drawers, input, loader, scroller and feedback (empty/error/inline error and technical details). Extend these owners before adding generic controls; game components cannot depend on the web crate. Candidate extraction of icon controls and segmented outcomes requires a separate adoption and accessibility check. No shared UI API changes in this checkpoint.

@@ -6,6 +6,8 @@ use yew_icons::{Icon, IconData};
 pub struct WritingControlsProps {
     pub study: Option<Result<StrokeStudy, String>>,
     pub drawing: bool,
+    pub lock_completed: bool,
+    pub compact: bool,
     pub guide: bool,
     pub replaying: bool,
     pub show_next: bool,
@@ -20,13 +22,13 @@ pub struct WritingControlsProps {
 
 #[function_component(WritingControls)]
 pub fn writing_controls(props: &WritingControlsProps) -> Html {
-    let has_progress = matches!(&props.study, Some(Ok(current)) if current.session.completed() > 0);
-    let has_attempts = matches!(&props.study, Some(Ok(current)) if current.session.completed() > 0 || current.session.mistakes() > 0);
+    let has_progress = matches!(&props.study, Some(Ok(current)) if current.session.learner_completed() > 0);
+    let has_attempts = matches!(&props.study, Some(Ok(current)) if current.session.learner_completed() > 0 || current.session.last_rejection().is_some());
     let has_reference = matches!(&props.study, Some(Ok(_)));
 
     html! {
         <div
-            class="mx-auto flex w-full max-w-[560px] flex-wrap items-center justify-center gap-2"
+            class={if props.compact { "flex min-w-0 flex-1 flex-wrap items-center justify-start gap-2" } else { "mx-auto flex w-full max-w-[560px] flex-wrap items-center justify-center gap-2" }}
             data-component="hanzi-writing-controls"
             data-hanzi-writing-controls=""
             data-hanzi-watch-enabled={props.allow_animation.to_string()}
@@ -35,7 +37,7 @@ pub fn writing_controls(props: &WritingControlsProps) -> Html {
                 type="button"
                 data-action="undo-stroke"
                 onclick={props.on_undo.clone()}
-                disabled={!has_progress || props.replaying}
+                disabled={props.lock_completed || !has_progress || props.replaying || props.drawing}
                 aria-label="Undo stroke"
                 title="Undo stroke"
                 class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:opacity-40"
@@ -46,7 +48,7 @@ pub fn writing_controls(props: &WritingControlsProps) -> Html {
                 type="button"
                 data-action="reset-character"
                 onclick={props.on_clear.clone()}
-                disabled={!has_attempts && !props.drawing && !props.replaying}
+                disabled={props.lock_completed || (!has_attempts && !props.drawing && !props.replaying)}
                 aria-label="Reset character"
                 title="Reset character"
                 class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:opacity-40"
@@ -58,7 +60,7 @@ pub fn writing_controls(props: &WritingControlsProps) -> Html {
                     type="button"
                     data-action="replay-hanzi-strokes"
                     onclick={props.on_replay.clone()}
-                    disabled={!has_reference}
+                    disabled={props.lock_completed || !has_reference || props.replaying || props.drawing}
                     aria-label="Watch character stroke animation"
                     title="Watch character stroke animation"
                     class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:opacity-40"
@@ -74,6 +76,7 @@ pub fn writing_controls(props: &WritingControlsProps) -> Html {
                     aria-label={if props.guide { "Hide guide" } else { "Show guide" }}
                     title={if props.guide { "Hide guide" } else { "Show guide" }}
                     onclick={props.on_toggle_guide.clone()}
+                    disabled={props.lock_completed}
                     class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
                 >
                     <Icon data={if props.guide { IconData::LUCIDE_EYE_OFF } else { IconData::LUCIDE_EYE }} width="16" height="16" />

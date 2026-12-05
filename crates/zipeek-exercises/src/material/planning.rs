@@ -7,11 +7,18 @@ use crate::practice_draft::{PracticeDraft, VocabularySource};
 
 use super::PreparationKind;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum SentenceSource {
     PersonalSet(SentenceSetId),
     AllSaved,
+    #[default]
     GeneratedFromVocabulary,
+}
+
+impl SentenceSource {
+    pub fn is_saved(&self) -> bool {
+        !matches!(self, Self::GeneratedFromVocabulary)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,7 +35,7 @@ impl MaterialConfig {
         });
         Self {
             vocabulary: Some(draft.vocabulary.clone()),
-            sentences: accepts_sentences.then_some(SentenceSource::GeneratedFromVocabulary),
+            sentences: accepts_sentences.then(|| draft.sentence_source.clone()),
         }
     }
 }
@@ -123,6 +130,13 @@ impl MaterialPlan {
             .any(|entry| entry.preparation_services.contains(&service))
     }
 
+    pub fn requires_text_ai(&self) -> bool {
+        self.requires_preparation_service(ExternalService::AiText)
+            || self.exercises.iter().any(|entry| {
+                entry.assessment_authority == VerdictAuthority::TranslationEvaluator
+            })
+    }
+
     pub fn from_draft(draft: &PracticeDraft) -> Result<Self, MaterialPlanError> {
         Self::build(&draft.exercise_ids, &MaterialConfig::from_draft(draft))
     }
@@ -198,6 +212,28 @@ mod tests {
                 .iter()
                 .all(|entry| entry.preparation == PreparationKind::Vocabulary)
         );
+    }
+
+    #[test]
+    fn saved_sentence_draft_does_not_require_dictionary_filters() {
+        let mut draft = PracticeDraft::default();
+        draft.exercise_ids = selection(&["sentence-translation"]);
+        draft.vocabulary = VocabularySource::Dictionary(DictionaryFilters {
+            hsk: Default::default(),
+            categories: Default::default(),
+            parts_of_speech: Default::default(),
+        });
+        draft.sentence_source = SentenceSource::AllSaved;
+        assert!(draft.validate().is_ok());
+        assert!(!draft.requires_vocabulary());
+        assert!(MaterialPlan::from_draft(&draft).unwrap().requires_text_ai());
+        draft.exercise_ids.insert("matching".to_owned());
+        assert!(draft.requires_vocabulary());
+        assert!(draft.validate().is_err());
+        draft.exercise_ids.remove("matching");
+        draft.sentence_source = SentenceSource::GeneratedFromVocabulary;
+        assert!(draft.requires_vocabulary());
+        assert!(draft.validate().is_err());
     }
 
     #[test]

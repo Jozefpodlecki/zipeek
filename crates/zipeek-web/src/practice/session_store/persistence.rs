@@ -1,6 +1,8 @@
 use crate::practice::observations::reconcile;
 use crate::practice::observations::reconcile_progress;
 use js_sys::Object;
+use std::future::Future;
+use zipeek_db::wasm::{BrowserLockError, BrowserLockService, JsInteropError};
 
 use crate::shared::notifications::Notifications;
 use std::fmt::Debug;
@@ -18,16 +20,27 @@ use super::{
 };
 use web_sys::Storage;
 
+const LOCK_NAME: &str = "zipeek-practice-session-repository";
+const GENERATION_LOCK_NAME: &str = "zipeek-practice-generation";
+
+#[derive(Clone, Copy)]
+enum MutationKind {
+    Save,
+    Progress,
+}
+
 #[derive(Clone)]
 pub struct PracticeSessionStore {
     storage: Storage,
     notifications: Notifications,
+    locks: Result<BrowserLockService, BrowserLockError>,
 }
 
 impl PartialEq for PracticeSessionStore {
     fn eq(&self, other: &Self) -> bool {
         Object::is(self.storage.as_ref(), other.storage.as_ref())
             && self.notifications == other.notifications
+            && self.locks == other.locks
     }
 }
 
@@ -40,24 +53,157 @@ impl Debug for PracticeSessionStore {
 }
 
 impl PracticeSessionStore {
-    pub fn new(storage: Storage, notifications: Notifications) -> Self {
+    pub fn new(
+        storage: Storage,
+        notifications: Notifications,
+        locks: Result<BrowserLockService, BrowserLockError>,
+    ) -> Self {
         Self {
             storage,
             notifications,
+            locks,
         }
+    }
+
+    async fn locked<T, F, Fut>(&self, operation: F) -> Result<T, PracticeSessionError>
+    where
+        T: 'static,
+        F: FnOnce() -> Fut + 'static,
+        Fut: Future<Output = Result<T, PracticeSessionError>> + 'static,
+    {
+        let locks = self.lock_service()?;
+        locks.exclusive(LOCK_NAME, operation).await
+    }
+
+    fn lock_service(&self) -> Result<&BrowserLockService, PracticeSessionError> {
+        self.locks.as_ref().map_err(|error| PracticeSessionError::Lock(error.clone()))
+    }
+
+    pub async fn with_generation<T, F, Fut>(&self, operation: F) -> Result<T, PracticeSessionError>
+    where
+        T: 'static,
+        F: FnOnce() -> Fut + 'static,
+        Fut: Future<Output = Result<T, PracticeSessionError>> + 'static,
+    {
+        self.lock_service()?.exclusive(GENERATION_LOCK_NAME, operation).await
+    }
+
+    pub async fn create(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
+        let store = self.clone();
+        let session = session.clone();
+        self.locked(move || async move { store.create_locked(&session) }).await
+    }
+
+    pub async fn save(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
+        let store = self.clone();
+        let session = session.clone();
+        self.locked(move || async move { store.save_locked(&session) }).await
+    }
+
+    pub async fn discard(&self, expected: &PracticeSession) -> Result<(), PracticeSessionError> {
+        let store = self.clone();
+        let expected = expected.clone();
+        self.locked(move || async move { store.discard_locked(&expected) }).await
+    }
+
+    pub async fn clear_invalid_sessions(&self) -> Result<usize, PracticeSessionError> {
+        let store = self.clone();
+        self.locked(move || async move { store.clear_invalid_sessions_locked() }).await
+    }
+
+    pub async fn restore(&self, id: &str) -> Result<PracticeSession, PracticeSessionError> {
+        let store = self.clone();
+        let owned_id = id.to_owned();
+        let recovery = self.lock_service()?.try_exclusive(GENERATION_LOCK_NAME, move || async move {
+            store.restore_locked(&owned_id, true).await
+        }).await;
+        match recovery {
+            Err(PracticeSessionError::Lock(BrowserLockError::Busy)) => self.restore_locked(id, false).await,
+            result => result,
+        }
+    }
+
+    async fn restore_locked(&self, id: &str, recover_generation: bool) -> Result<PracticeSession, PracticeSessionError> {
+        let store = self.clone();
+        let id = id.to_owned();
+        self.locked(move || async move {
+            let mut session = store.load(&id)?;
+            store.reconcile_observations(&session)?;
+            if session.is_completed() {
+                return Ok(session);
+            }
+            if recover_generation && session.recover_interrupted_generation() {
+                store.save_locked(&session)?;
+            }
+            if session.start_current()? {
+                session.revision = session.revision.checked_add(1)
+                    .ok_or(PracticeSessionError::OutOfDate)?;
+                store.save_locked(&session)?;
+            }
+            Ok(session)
+        }).await
+    }
+
+    pub async fn update<F>(&self, id: &str, operation: F) -> Result<PracticeSession, PracticeSessionError>
+    where
+        F: FnOnce(&mut PracticeSession) -> Result<bool, PracticeSessionError> + 'static,
+    {
+        self.update_with(id, operation, MutationKind::Save).await
+    }
+
+    pub async fn update_progress<F>(&self, id: &str, operation: F) -> Result<PracticeSession, PracticeSessionError>
+    where
+        F: FnOnce(&mut PracticeSession) -> Result<bool, PracticeSessionError> + 'static,
+    {
+        self.update_with(id, operation, MutationKind::Progress).await
+    }
+
+    async fn update_with<F>(&self, id: &str, operation: F, kind: MutationKind) -> Result<PracticeSession, PracticeSessionError>
+    where
+        F: FnOnce(&mut PracticeSession) -> Result<bool, PracticeSessionError> + 'static,
+    {
+        let store = self.clone();
+        let id = id.to_owned();
+        self.locked(move || async move {
+            let mut session = store.load(&id)?;
+            if operation(&mut session)? {
+                match kind {
+                    MutationKind::Save => store.save_locked(&session)?,
+                    MutationKind::Progress => store.record_progress_locked(&session)?,
+                }
+            }
+            Ok(session)
+        }).await
+    }
+
+    pub async fn finalize<T, F, Fut>(&self, expected: &PracticeSession, commit: F) -> Result<T, PracticeSessionError>
+    where
+        T: 'static,
+        F: FnOnce() -> Fut + 'static,
+        Fut: Future<Output = Result<T, PracticeSessionError>> + 'static,
+    {
+        let store = self.clone();
+        let expected = expected.clone();
+        self.locked(move || async move {
+            let stored = store.load(&expected.id)?;
+            completed_removal_allowed(&stored, &expected)?;
+            let result = commit().await?;
+            store.remove_completed_locked(&expected)?;
+            Ok(result)
+        }).await
     }
 
     fn inventory_keys(&self) -> Result<Vec<String>, PracticeSessionError> {
         let count = self
             .storage
             .length()
-            .map_err(|error| PracticeSessionError::Storage(format!("{error:?}")))?;
+            .map_err(|error| JsInteropError::new("Enumerating Practice sessions", error))?;
         let mut keys = Vec::with_capacity(count as usize);
         for index in 0..count {
             let key = self
                 .storage
                 .key(index)
-                .map_err(|error| PracticeSessionError::Storage(format!("{error:?}")))?
+                .map_err(|error| JsInteropError::new("Reading Practice session key", error))?
                 .ok_or(PracticeSessionError::OutOfDate)?;
             keys.push(key);
         }
@@ -79,7 +225,7 @@ impl PracticeSessionStore {
             let raw = self
                 .storage
                 .get_item(key)
-                .map_err(|error| PracticeSessionError::Storage(format!("{error:?}")))?
+                .map_err(|error| JsInteropError::new("Reading Practice session", error))?
                 .ok_or(PracticeSessionError::OutOfDate)?;
             match decode_stored_session(id, &raw) {
                 Ok(session) => inventory.sessions.push(session),
@@ -104,18 +250,18 @@ impl PracticeSessionStore {
         let raw = self
             .storage
             .get_item(&key)
-            .map_err(|error| PracticeSessionError::Storage(format!("{error:?}")))?
+            .map_err(|error| JsInteropError::new("Reading Practice session", error))?
             .ok_or(PracticeSessionError::NotFound)?;
         decode_stored_session(id, &raw)
     }
 
-    pub fn create(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
+    fn create_locked(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
         session.validate()?;
         let key = session_storage_key(&session.id)?;
         if self
             .storage
             .get_item(&key)
-            .map_err(|error| PracticeSessionError::Storage(format!("{error:?}")))?
+            .map_err(|error| JsInteropError::new("Reading Practice session", error))?
             .is_some()
         {
             return Err(PracticeSessionError::OutOfDate);
@@ -125,34 +271,36 @@ impl PracticeSessionStore {
         self.write(session)
     }
 
-    pub fn save(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
+    fn save_locked(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
         session.validate()?;
         let stored = self.load(&session.id)?;
-        if stored.revision.checked_add(1) != Some(session.revision) {
+        if stored.revision.checked_add(1) != Some(session.revision)
+            || stored.sentences != session.sentences
+        {
             return Err(PracticeSessionError::OutOfDate);
         }
         self.write(session)
     }
 
-    pub fn reconcile_observations(
+    fn reconcile_observations(
         &self,
         session: &PracticeSession,
     ) -> Result<(), PracticeSessionError> {
         reconcile(&self.storage, session).map_err(PracticeSessionError::Storage)
     }
 
-    pub fn record_progress(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
-        self.save(session)?;
+    fn record_progress_locked(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
+        self.save_locked(session)?;
         reconcile_progress(&self.storage, session)
     }
 
-    pub fn remove_completed(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
+    fn remove_completed_locked(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
         session.validate()?;
         let stored = self.load(&session.id)?;
         completed_removal_allowed(&stored, session)?;
         self.storage
             .remove_item(&session_storage_key(&session.id)?)
-            .map_err(|error| PracticeSessionError::Storage(format!("{error:?}")))?;
+            .map_err(|error| JsInteropError::new("Removing Practice session", error))?;
         self.notifications.publish();
         Ok(())
     }
@@ -166,22 +314,25 @@ impl PracticeSessionStore {
         }
         self.storage
             .set_item(&key, &json)
-            .map_err(|error| PracticeSessionError::Storage(format!("{error:?}")))?;
+            .map_err(|error| JsInteropError::new("Saving Practice session", error))?;
         self.notifications.publish();
         Ok(())
     }
 
-    pub fn discard(&self, id: &str) -> Result<(), PracticeSessionError> {
-        self.load(id)?;
-        let key = session_storage_key(id)?;
+    fn discard_locked(&self, expected: &PracticeSession) -> Result<(), PracticeSessionError> {
+        let stored = self.load(&expected.id)?;
+        if &stored != expected {
+            return Err(PracticeSessionError::OutOfDate);
+        }
+        let key = session_storage_key(&expected.id)?;
         self.storage
             .remove_item(&key)
-            .map_err(|error| PracticeSessionError::Storage(format!("{error:?}")))?;
+            .map_err(|error| JsInteropError::new("Removing Practice session", error))?;
         self.notifications.publish();
         Ok(())
     }
 
-    pub fn clear_invalid_sessions(&self) -> Result<usize, PracticeSessionError> {
+    fn clear_invalid_sessions_locked(&self) -> Result<usize, PracticeSessionError> {
         let inventory = self.recoverable_sessions()?;
         for id in &inventory.invalid_ids {
             self.clear_invalid_record_key(id)?;
@@ -189,17 +340,12 @@ impl PracticeSessionStore {
         Ok(inventory.invalid_ids.len())
     }
 
-    pub fn clear_invalid_session(&self, id: &str) -> Result<(), PracticeSessionError> {
-        session_storage_key(id)?;
-        self.clear_invalid_record_key(id)
-    }
-
     fn clear_invalid_record_key(&self, id: &str) -> Result<(), PracticeSessionError> {
         let key = format!("{SESSION_KEY_PREFIX}{id}");
         match self
             .storage
             .get_item(&key)
-            .map_err(|error| PracticeSessionError::Storage(format!("{error:?}")))?
+            .map_err(|error| JsInteropError::new("Reading Practice session", error))?
         {
             None => Ok(()),
             Some(raw) if decode_stored_session(id, &raw).is_ok() => {
@@ -208,7 +354,7 @@ impl PracticeSessionStore {
             Some(_) => {
                 self.storage
                     .remove_item(&key)
-                    .map_err(|error| PracticeSessionError::Storage(format!("{error:?}")))?;
+                    .map_err(|error| JsInteropError::new("Removing Practice session", error))?;
                 self.notifications.publish();
                 Ok(())
             }

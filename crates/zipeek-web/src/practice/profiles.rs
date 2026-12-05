@@ -1,4 +1,5 @@
 use zipeek_exercises::definition::definition as exercise_definition;
+use zipeek_exercises::material::SentenceSource;
 
 use crate::word_sets::WordSetId;
 use zipeek_exercises::definition::is_quick_exercise;
@@ -29,6 +30,8 @@ pub struct PracticeProfile {
     personal_set: Option<String>,
     #[serde(default)]
     recall_review: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sentence_source: Option<String>,
     hsk: Vec<(u8, u8)>,
     categories: Vec<String>,
     parts_of_speech: Vec<String>,
@@ -75,6 +78,11 @@ impl PracticeProfile {
             exercises: draft.exercise_ids.iter().cloned().collect(),
             personal_set,
             recall_review: matches!(draft.vocabulary, VocabularySource::RecallReview),
+            sentence_source: match &draft.sentence_source {
+                SentenceSource::GeneratedFromVocabulary => None,
+                SentenceSource::AllSaved => Some("all".to_owned()),
+                SentenceSource::PersonalSet(id) => Some(id.to_string()),
+            },
             hsk,
             categories,
             parts_of_speech,
@@ -149,6 +157,13 @@ impl PracticeProfile {
                 categories: self.categories.iter().cloned().collect(),
                 parts_of_speech: self.parts_of_speech.iter().cloned().collect(),
             })
+        };
+        draft.sentence_source = match self.sentence_source.as_deref() {
+            None => SentenceSource::GeneratedFromVocabulary,
+            Some("all") => SentenceSource::AllSaved,
+            Some(id) => SentenceSource::PersonalSet(id.parse().map_err(|_| {
+                "Saved profile references an invalid Sentence Set".to_owned()
+            })?),
         };
         draft.length = self
             .fixed_rounds

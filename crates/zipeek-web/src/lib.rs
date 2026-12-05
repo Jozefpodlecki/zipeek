@@ -10,6 +10,7 @@ mod home;
 mod platform;
 mod practice;
 mod profile;
+mod sentence_bank;
 mod settings;
 mod shared;
 mod simulator;

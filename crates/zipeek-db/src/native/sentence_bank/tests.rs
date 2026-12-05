@@ -175,6 +175,24 @@ fn sentence_bank_round_trip_membership_revisions_and_history_independence() {
         SentenceBankResponse::Sentences(vec![second.clone(), original.clone()])
     );
 
+    assert_eq!(
+        repository
+            .query(SentenceBankQuery::PracticeSentences {
+                set_id: Some(DAILY.into()),
+            })
+            .unwrap(),
+        SentenceBankResponse::Sentences(vec![second.clone(), original.clone()])
+    );
+    let SentenceBankResponse::Sentences(snapshot) = repository
+        .query(SentenceBankQuery::PracticeSentences { set_id: None })
+        .unwrap()
+    else {
+        panic!("expected sentence snapshot");
+    };
+    assert_eq!(snapshot.len(), 2);
+    assert!(snapshot.contains(&original));
+    assert!(snapshot.contains(&second));
+
     let mut duplicate = original.clone();
     duplicate.id = MISSING.into();
     duplicate.hanzi = "我去学校.".into();
@@ -336,4 +354,41 @@ fn malformed_analysis_never_produces_a_write_plan() {
         .plan()
         .is_err()
     );
+}
+
+#[test]
+fn attaching_an_assessed_sentence_checks_both_revisions_without_copying_content() {
+    let environment = Environment::new().unwrap();
+    let database = environment.open(StorageLocation::InMemory).unwrap();
+    let connection = database.connect().unwrap();
+    NativeLearningRepository::new(&connection).initialize().unwrap();
+    let repository = NativeSentenceBank::new(&connection);
+    let original = sentence(FIRST);
+    repository.mutate(SentenceBankMutation::InsertSentence {
+        sentence: Box::new(original.clone()),
+        add_to: None,
+    }).unwrap();
+    repository.mutate(SentenceBankMutation::CreateSet {
+        set: set(TRAVEL, "Travel", Vec::new()),
+    }).unwrap();
+    let mut stale = original.clone();
+    stale.revision = "2".into();
+    let target = SetTarget { id: TRAVEL.into(), expected_revision: "1".into() };
+    assert!(repository.mutate(SentenceBankMutation::AttachSentence {
+        sentence: Box::new(stale), target: target.clone(),
+    }).is_err());
+    let attach = SentenceBankMutation::AttachSentence {
+        sentence: Box::new(original.clone()), target,
+    };
+    repository.mutate(attach.clone()).unwrap();
+    assert!(repository.mutate(attach).is_err());
+    assert_eq!(get_sentence(&repository, FIRST), vec![original.clone()]);
+    let saved = get_set(&repository, TRAVEL);
+    assert_eq!(saved[0].members, vec![FIRST.to_owned()]);
+    assert_eq!(saved[0].revision, "2");
+    assert!(repository.mutate(SentenceBankMutation::AttachSentence {
+        sentence: Box::new(original),
+        target: SetTarget { id: TRAVEL.into(), expected_revision: "2".into() },
+    }).is_err());
+    assert_eq!(get_set(&repository, TRAVEL), saved);
 }

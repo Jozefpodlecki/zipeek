@@ -408,6 +408,32 @@ fn game_dialogues() -> Value {
     })).collect::<Vec<_>>()})
 }
 
+fn assess_sentence(body: &Value) -> Result<Value, String> {
+    let request: Value = serde_json::from_str(message(body, "user"))
+        .map_err(|error| error.to_string())?;
+    let source = request["hanzi"].as_str().ok_or("Missing sentence")?;
+    let context = &request["intended_meaning"];
+    match source {
+        "我学校去。" => Ok(json!({
+            "source": source, "intended_meaning": context,
+            "verdict": "needs_correction", "explanation": "Put the destination after the verb.",
+            "suggested_revision": "我去学校。", "pinyin": null, "analysis": null
+        })),
+        "我去学校。" => Ok(json!({
+            "source": source, "intended_meaning": context,
+            "verdict": "natural", "explanation": "Natural statement.",
+            "suggested_revision": null, "pinyin": "Wǒ qù xuéxiào.",
+            "analysis": {"translation": "I go to school.", "alternatives": [], "features": [],
+                "nuance": [], "difficulty": "beginner", "estimated_hsk": 1,
+                "rationale": "Basic verb phrase.", "vocabulary": [
+                    {"hanzi": "学校", "meaning": "school", "pinyin": "xuéxiào"}
+                ], "grammar": [{"pattern": "去 + destination", "explanation": "The destination follows the verb.",
+                    "example_fragment": "去学校"}], "notes": []}
+        })),
+        _ => Err("Unexpected fixture sentence".to_owned()),
+    }
+}
+
 fn generate(body: &Value) -> Result<Value, String> {
     let user = message(body, "user");
     field(user, "Translation direction (authoritative): ")
@@ -487,6 +513,7 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
             }
             let system = message(&body, "system");
             let narrative = super::narrative_fixture::NarrativeKind::detect(&system);
+            let assessment = system.contains("Assess the submitted Mandarin sentence for a personal language-learning library");
             let analysis = system.contains("provide useful language-learning analysis");
             let translator = system.contains("You are a careful Mandarin-English translator");
             let generation = system.contains(
@@ -515,6 +542,8 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
                 "dialogue-quest"
             } else if scene {
                 "image-scene"
+            } else if assessment {
+                "sentence-assessment"
             } else if analysis {
                 "translator-analysis"
             } else if translator {
@@ -602,6 +631,18 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
                     Err(error) => {
                         return respond(stream, 400, json!({"error": error}))
                             .map_err(|error| error.to_string());
+                    }
+                }
+            } else if assessment {
+                if scenario == "malformed-generation" {
+                    "{invalid-assessment-json".to_owned()
+                } else {
+                    match assess_sentence(&body) {
+                        Ok(result) => result.to_string(),
+                        Err(error) => {
+                            return respond(stream, 400, json!({"error": error}))
+                                .map_err(|error| error.to_string());
+                        }
                     }
                 }
             } else if analysis || translator {

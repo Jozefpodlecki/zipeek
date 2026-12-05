@@ -14,7 +14,7 @@ pub struct BoardProps {
 
 #[function_component(Board)]
 pub fn board(props: &BoardProps) -> Html {
-    let columns = if props.config.pairs.count() == 12 {
+    let columns = if props.round.words().len() == 12 {
         "grid-cols-3 sm:grid-cols-4 lg:grid-cols-6"
     } else {
         "grid-cols-2 sm:grid-cols-4"
@@ -22,12 +22,15 @@ pub fn board(props: &BoardProps) -> Html {
     let class = format!("grid w-full min-w-0 gap-2 sm:gap-3 {columns}");
     let tiles = props.round.tiles().iter().copied().map(|tile| {
         let candidate = props.round.words()[tile.word_index].clone();
-        let state = if props.round.matched(tile.word_index) {
+        let state = if props.round.failed(tile.word_index) {
+            TileState::Failed
+        } else if props.round.matched(tile.word_index) {
             TileState::Matched
         } else {
             match props.round.selection() {
                 Selection::Selected(selected) if selected == tile => TileState::Selected,
                 Selection::Incorrect { first, second, .. } if first == tile || second == tile => TileState::Incorrect,
+                _ if props.round.hinted(tile.word_index) => TileState::Hinted,
                 _ => TileState::Available,
             }
         };

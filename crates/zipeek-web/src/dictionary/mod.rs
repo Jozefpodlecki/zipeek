@@ -36,3 +36,5 @@ pub use spotlight::*;
 
 mod part_of_speech_badge;
 pub use part_of_speech_badge::*;
+mod sense_badges;
+pub use sense_badges::SenseBadges;

@@ -1,4 +1,6 @@
-use std::rc::Rc;
+use std::{cell::Cell, rc::Rc};
+
+use wasm_bindgen_futures::spawn_local;
 
 use yew::prelude::*;
 
@@ -7,6 +9,7 @@ use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::use_local_storage;
 use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::session_store::PracticeSessionError;
+use crate::shared::notifications::use_notification_bus;
 use crate::practice::session_ui::session_unavailable::SessionUnavailable;
 
 use super::content::{
@@ -20,7 +23,6 @@ use super::transition::ExerciseTransition;
 use super::{
     LocalPracticeSessionProps, actions, generation_hook, history,
     progress::{self, HanziCompletionPreview},
-    restore,
     state::{SessionAction, SessionState},
 };
 
@@ -33,13 +35,45 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     let hanzi_ready_preview = use_state(|| None::<HanziCompletionPreview>);
     let history_retry = use_state_eq(|| 0_u32);
     let restore_retry = use_state_eq(|| 0_u32);
+    let external_sessions = use_notification_bus().external_sessions;
 
     {
         let session = session.clone();
         let store = store.clone();
-        use_effect_with((props.id.clone(), *restore_retry), move |(id, _)| {
-            let result = restore::restore_session(&store, id);
-            session.dispatch(SessionAction::Replace(Some(result)));
+        let id = props.id.clone();
+        use_effect_with(session.clone(), move |state| {
+            let subscription = if let Some(Ok(saved)) = &state.snapshot {
+                let identity = state.operation(saved);
+                Some(external_sessions.subscribe(move || {
+                    let result = store.load(&id);
+                    session.dispatch(SessionAction::Observed {
+                        identity: identity.clone(),
+                        result,
+                    });
+                }))
+            } else {
+                None
+            };
+            move || drop(subscription)
+        });
+    }
+
+    {
+        let session = session.clone();
+        let store = store.clone();
+        use_effect_with((props.id.clone(), *restore_retry), move |(id, epoch)| {
+            let id = id.clone();
+            let epoch = *epoch;
+            let active = Rc::new(Cell::new(true));
+            let active_for_result = active.clone();
+            session.dispatch(SessionAction::BeginRestore(epoch));
+            spawn_local(async move {
+                let result = store.restore(&id).await;
+                if active_for_result.get() {
+                    session.dispatch(SessionAction::Restored { epoch, result });
+                }
+            });
+            move || active.set(false)
         });
     }
 
@@ -59,8 +93,9 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
         Callback::from(move |_: MouseEvent| {
             let mut epoch = generation_epoch.borrow_mut();
             *epoch = epoch.wrapping_add(1);
-            session.dispatch(SessionAction::Replace(None));
-            restore_retry.set((*restore_retry).wrapping_add(1));
+            let next = (*restore_retry).wrapping_add(1);
+            session.dispatch(SessionAction::BeginRestore(next));
+            restore_retry.set(next);
         })
     };
     let retry_history = {
@@ -108,13 +143,44 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
         let navigator = navigator.clone();
         Callback::from(move |_: MouseEvent| navigator.push(&Route::PracticeSetup))
     };
+    let mounted = use_mut_ref(|| true);
+    {
+        let mounted = mounted.clone();
+        use_effect_with((), move |_| {
+            *mounted.borrow_mut() = true;
+            move || *mounted.borrow_mut() = false
+        });
+    }
     let on_discard = {
         let store = store.clone();
-        let id = props.id.clone();
+        let session = session.clone();
         let exit_error = exit_error.clone();
-        Callback::from(move |()| match store.discard(&id) {
-            Ok(()) => navigator.push(&Route::PracticeSetup),
-            Err(error) => exit_error.set(Some(error)),
+        Callback::from(move |()| {
+            let Some(Ok(current)) = &session.snapshot else {
+                return;
+            };
+            let current = current.clone();
+            let store = store.clone();
+            let navigator = navigator.clone();
+            let exit_error = exit_error.clone();
+            let mounted = mounted.clone();
+            let session = session.clone();
+            let identity = session.operation(&current);
+            spawn_local(async move {
+                let result = store.discard(&current).await;
+                if !*mounted.borrow() {
+                    return;
+                }
+                match result {
+                    Ok(()) => navigator.push(&Route::PracticeSetup),
+                    Err(PracticeSessionError::OutOfDate) => {
+                        let result = store.load(&current.id);
+                        session.dispatch(SessionAction::Applied { identity, result });
+                        exit_error.set(Some(PracticeSessionError::OutOfDate));
+                    }
+                    Err(error) => exit_error.set(Some(error)),
+                }
+            });
         })
     };
     let on_finish_endless = actions::finish_endless(session.clone(), store.clone());
@@ -179,7 +245,7 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     let vocabulary = desired
         .as_ref()
         .as_deref()
-        .filter(|saved| !saved.is_completed())
+        .filter(|saved| !saved.is_completed() && !saved.vocabulary.is_empty())
         .map(|saved| {
             saved
                 .vocabulary
@@ -196,7 +262,7 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     });
     let error = exit_error
         .as_ref()
-        .map(|_| AttrValue::from("Could not exit the session. Try again."));
+        .map(|error| AttrValue::from(error.to_string()));
     html! {
         <SessionLayout {progress} {vocabulary} {state} {showing_summary}>
             if controls {

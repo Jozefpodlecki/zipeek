@@ -277,7 +277,7 @@ fn all_exercises_can_coexist_in_a_draft() {
 }
 
 #[test]
-fn local_vocabulary_session_support_requires_fixed_count_and_hosted_types() {
+fn local_vocabulary_session_supports_mixed_hosted_types_and_valid_lengths() {
     let mut draft = PracticeDraft::default();
     draft.exercise_ids = [
         "type".to_owned(),
@@ -291,6 +291,10 @@ fn local_vocabulary_session_support_requires_fixed_count_and_hosted_types() {
     assert!(draft.supports_local_vocabulary_session());
     draft.length = SessionLength::Fixed(5);
     draft.exercise_ids.insert("sentence-translation".into());
+    assert!(draft.supports_local_vocabulary_session());
+    draft.length = SessionLength::Fixed(0);
+    assert!(!draft.supports_local_vocabulary_session());
+    draft.length = SessionLength::Fixed(21);
     assert!(!draft.supports_local_vocabulary_session());
 }
 

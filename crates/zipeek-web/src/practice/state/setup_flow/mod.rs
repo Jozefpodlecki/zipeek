@@ -74,6 +74,7 @@ pub enum PracticeSetupAction {
     SetDebugLoadMs(u32),
     SelectTab(&'static str),
     SetVocabulary(VocabularySource),
+    SetSentenceSource(zipeek_exercises::material::SentenceSource),
     ToggleHskBand(HskBand),
     SelectHskStandard(u8),
     ToggleFormat(ExerciseVariant),
@@ -95,6 +96,9 @@ pub enum PracticeSetupAction {
     SetMatchingShowPinyin(bool),
     SetMatchingPlayHanziAudio(bool),
     SetWritingGuidance(WritingGuidance),
+    SetWritingMode(zipeek_pedagogy::writing::WritingMode),
+    SetWritingPrefill(zipeek_pedagogy::writing::PrefillAmount),
+    SetWritingCharacterPolicy(zipeek_pedagogy::writing::WritingCharacterPolicy),
     SetWritingAnimation(bool),
     SetWritingAssistance(StrokeAssistance),
     SetWritingPinyin(bool),
@@ -307,6 +311,7 @@ impl Reducible for PracticeSetupFlow {
                 }
             }
             PracticeSetupAction::SetVocabulary(source) => next.draft.vocabulary = source,
+            PracticeSetupAction::SetSentenceSource(source) => next.draft.sentence_source = source,
             PracticeSetupAction::ToggleHskBand(band) => {
                 vocabulary::toggle_hsk_band(&mut next.draft, band);
             }
@@ -401,6 +406,11 @@ impl Reducible for PracticeSetupFlow {
                 if (2..=7).contains(&count) {
                     next.exercise_options.matching_pairs = count;
                 }
+            }
+            PracticeSetupAction::SetWritingMode(mode) => next.exercise_options.write_hanzi.mode = mode,
+            PracticeSetupAction::SetWritingPrefill(amount) => next.exercise_options.write_hanzi.prefill = amount,
+            PracticeSetupAction::SetWritingCharacterPolicy(policy) => {
+                next.exercise_options.write_hanzi.character_policy = policy;
             }
             PracticeSetupAction::SetWritingGuidance(guidance) => {
                 next.exercise_options.write_hanzi.guidance = guidance;

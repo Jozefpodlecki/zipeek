@@ -164,7 +164,8 @@ pub fn move_tile(order: &[usize], from: usize, to: usize) -> Option<Vec<usize>> 
 }
 
 pub fn prompt_index_for_session(session_seed: u64, ordinal: usize) -> usize {
-    (session_seed as usize).wrapping_add(ordinal) % PROMPTS.len()
+    let start = (session_seed % PROMPTS.len() as u64) as usize;
+    (start + ordinal % PROMPTS.len()) % PROMPTS.len()
 }
 
 pub fn validate(prompt: &SentencePrompt) -> bool {
@@ -241,12 +242,31 @@ mod tests {
     #[test]
     fn session_uses_distinct_prompts_for_twenty_steps() {
         assert!(PROMPTS.len() >= 20);
-        for seed in [0, 7, u64::MAX] {
+        for seed in [
+            0,
+            7,
+            u32::MAX as u64,
+            u32::MAX as u64 + 1,
+            u64::MAX - 1,
+            u64::MAX,
+        ] {
             let indices = (0..20)
                 .map(|step| prompt_index_for_session(seed, step))
                 .collect::<HashSet<_>>();
             assert_eq!(indices.len(), 20);
         }
+    }
+
+    #[test]
+    fn prompt_indices_wrap_only_at_corpus_boundary() {
+        let count = PROMPTS.len();
+        let seed = u64::MAX;
+        let start = (seed % count as u64) as usize;
+        assert_eq!(prompt_index_for_session(seed, count), start);
+        assert_eq!(
+            prompt_index_for_session(seed, usize::MAX),
+            (start + usize::MAX % count) % count
+        );
     }
 
     #[test]

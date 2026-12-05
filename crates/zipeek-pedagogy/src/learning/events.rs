@@ -265,6 +265,7 @@ impl LearningEvent {
 
 pub fn capability_key(capability: AssessmentCapability) -> &'static str {
     match capability {
+        AssessmentCapability::HandwritingStrokeCompletion => "handwriting_stroke_completion",
         AssessmentCapability::CharacterSequenceConstruction => "character_sequence_construction",
         AssessmentCapability::PinyinReading => "pinyin_reading",
         AssessmentCapability::HanziTyping => "hanzi_typing",

@@ -1,3 +1,4 @@
+use crate::sentence_bank::SaveSentenceButton;
 use crate::settings::use_preferences_service;
 use crate::speech::ListenButton;
 use std::iter::once;
@@ -5,12 +6,14 @@ use std::iter::once;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ai_protocol::sentence_analysis::SentenceAnalysis;
+use zipeek_core::material::SentenceOrigin;
 
 use super::state::TranslationDirection;
 
 #[derive(Properties, PartialEq)]
 pub struct TranslationResultsProps {
     pub direction: TranslationDirection,
+    pub origin: SentenceOrigin,
     pub source: String,
     pub result: String,
     pub analysis: Option<SentenceAnalysis>,
@@ -141,6 +144,7 @@ pub fn translation_results(props: &TranslationResultsProps) -> Html {
                         <p lang="zh-Hans" class={classes!(typography.prompt(), "font-semibold", "break-words")}>{chinese}</p>
                         <ListenButton hanzi={chinese.to_owned()} compact=true />
                         <button type="button" onclick={copy_sentence} aria-label="Copy Chinese sentence" title="Copy Chinese sentence" class="rounded-lg p-2 text-muted hover:bg-surface"><Icon data={IconData::LUCIDE_COPY} width="17px" /></button>
+                        <SaveSentenceButton key={format!("{:?}:{chinese}", props.origin)} hanzi={chinese.to_owned()} origin={props.origin} />
                     </div>
                     if let Some(pinyin) = pinyin { <p lang="zh-Latn" class="text-sm text-muted">{pinyin}</p> }
                     <p class="text-sm text-muted">{if props.direction == TranslationDirection::ChineseToEnglish { &props.result } else { &props.source }}</p>

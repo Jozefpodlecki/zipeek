@@ -18,7 +18,6 @@ mod persistence;
 mod progress;
 mod registry;
 mod replay;
-mod restore;
 mod state;
 mod summary;
 #[cfg(debug_assertions)]

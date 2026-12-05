@@ -14,6 +14,7 @@ use crate::settings::PreferencesService;
 pub struct GenerationRequest<'a> {
     pub exercise_id: &'a str,
     pub vocabulary: &'a HashMap<String, String>,
+    pub saved_sentences: Option<&'a [zipeek_db::sentence_bank::SentenceRecord]>,
     pub seed: u64,
     pub translation_direction: &'a str,
     pub translation_ordinal: usize,

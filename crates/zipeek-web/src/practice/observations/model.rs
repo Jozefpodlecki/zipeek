@@ -90,6 +90,7 @@ impl PracticeObservation {
                         matches!(
                             item.capability,
                             AssessmentCapability::CharacterSequenceConstruction
+                                | AssessmentCapability::HandwritingStrokeCompletion
                                 | AssessmentCapability::PinyinReading
                                 | AssessmentCapability::HanziTyping
                                 | AssessmentCapability::EnglishGlossRecall

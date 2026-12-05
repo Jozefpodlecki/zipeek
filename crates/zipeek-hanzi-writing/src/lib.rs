@@ -8,7 +8,7 @@ pub mod comparison;
 pub mod geometry;
 pub mod input;
 
-pub use characters::hanzi_characters;
+pub use characters::{hanzi_characters, is_hanzi_character};
 pub use comparison::{ComparisonError, StrokeComparison, compare_strokes};
 pub use geometry::{Bounds, CanvasTransform, GeometryError, Point, Stroke, normalize, resample};
 pub use input::{CaptureError, InkCapture};

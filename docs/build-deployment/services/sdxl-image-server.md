@@ -114,3 +114,11 @@ if ($status.status -eq "completed") {
   persist in `ZIPEEK_IMAGE_DATA_DIR` as `.png` or `.svg` plus `.json`.
 - Prompts and images are local. No remote model/API calls occur.
 - Image exercise answer correctness and visual validation are separate work.
+
+## Stored image publication
+
+Image and metadata are staged in a per-image `.pending-image-<uuid>` directory on the same filesystem. Both files are flushed before writing and flushing the readiness marker. Fresh writes and startup recovery acquire the same exclusive OS file lock (`.publication.lock`); the lock is held for the full synchronous publication operation in a blocking worker. Independent cooperating server instances cannot race the duplicate-ID check or publication. Published `.png`/`.svg` and `.json` paths and metadata encoding remain unchanged. No-overwrite hard links publish the image first and metadata last; readers use metadata as the commit marker. Duplicate IDs across media types are rejected, and an ordinary metadata-link failure rolls back the newly created image link.
+
+Startup examines only the current per-image staging namespace. Recovery requires a valid readiness marker, regular staged files, a decodable metadata record and matching directory/metadata identity. A ready stage without final files can be published; an existing image can be adopted only if its bytes exactly match the staged image. An already published record is accepted for cleanup only if both final files exactly match the staged files. Incomplete or conflicting stages are retained and logged without overwriting committed data. Cleanup removes only the three known staging files and then the empty directory. Earlier `.pending-<uuid>` directories and orphaned images without a valid current stage are left untouched for inspection.
+
+The store requires hard-link and OS file-lock support. This is process-interruption recovery for cooperating writers, not a guarantee of power-loss durability: directory entry persistence is not explicitly flushed on every platform. Noncooperating file modifications and failed filesystem rollback/cleanup still require operator inspection. A recovered image does not reconstruct its previous in-memory job status. Native regression tests for recovery, conflicts, rollback and concurrent writers are authored but not executed in the handoff environment.

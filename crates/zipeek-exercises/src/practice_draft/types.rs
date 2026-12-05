@@ -142,6 +142,7 @@ impl MatchingColumnOrder {
 pub struct PracticeDraft {
     pub exercise_ids: BTreeSet<String>,
     pub vocabulary: VocabularySource,
+    pub sentence_source: crate::material::SentenceSource,
     pub length: SessionLength,
     pub translation: TranslationOptions,
     pub matching_formats: Vec<ExerciseVariant>,

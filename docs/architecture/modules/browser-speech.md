@@ -57,3 +57,7 @@ The application speech service resolves pronunciation independently of playback.
 Prepared Listening exercises reuse the same audio on replay. Source fallback occurs during preparation; a playback failure after preparation is reported rather than silently changing the source represented by the waveform. Playback tickets scope cancellation and prevent obsolete results; aborting a future does not guarantee cancellation of native service work. Recorded archive acquisition remains a shared full-archive cache.
 
 Live recognition enables Finish only after both the Ready event and connection ownership are established. Terminal events schedule connection disposal outside the event callback; request generations prevent obsolete disposal from affecting a later session. Live microphone levels use validated waveform peaks and the shared semantic waveform presentation. Pending browser permission acquisition is not actively aborted by this checkpoint.
+
+## Lifecycle audit follow-up
+
+Source inspection confirms generation invalidation, AbortController cancellation, microphone track stopping, audio context closure, playback detachment, object URL revocation and existing media RAII helpers. Do not duplicate these mechanisms. Follow-up acceptance should exercise cancellation during permission requests, capture teardown and playback, matching-audio disposal, and asynchronous context closure. No speech runtime changes or leak measurements were made in this checkpoint.

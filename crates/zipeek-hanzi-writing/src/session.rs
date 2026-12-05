@@ -7,6 +7,9 @@ use crate::{
 pub struct WritingSession {
     reference: Vec<Stroke>,
     scores: Vec<Option<StrokeScore>>,
+    prefilled: usize,
+    accepted_attempts: usize,
+    assistance_used: usize,
     mistakes: usize,
     mistakes_per_stroke: Vec<usize>,
     last_rejection: Option<StrokeRejection>,
@@ -37,10 +40,23 @@ impl WritingSession {
             mistakes_per_stroke: vec![0; total],
             reference,
             scores: Vec::new(),
+            prefilled: 0,
+            accepted_attempts: 0,
+            assistance_used: 0,
             mistakes: 0,
             last_rejection: None,
         })
     }
+    /// Initialise an immutable challenge prefix before learner interaction.
+    pub fn with_prefilled(mut self, count: usize) -> Self {
+        self.prefilled = count.min(self.total().saturating_sub(1));
+        self.scores = vec![None; self.prefilled];
+        self
+    }
+    pub fn accepted_attempts(&self) -> usize { self.accepted_attempts }
+    pub fn assistance_used(&self) -> usize { self.assistance_used }
+    pub fn prefilled(&self) -> usize { self.prefilled }
+    pub fn learner_completed(&self) -> usize { self.completed() - self.prefilled }
     pub fn total(&self) -> usize {
         self.reference.len()
     }
@@ -51,7 +67,7 @@ impl WritingSession {
         self.completed() == self.total()
     }
     pub fn assisted_strokes(&self) -> usize {
-        self.scores.iter().filter(|score| score.is_none()).count()
+        self.scores.iter().skip(self.prefilled).filter(|score| score.is_none()).count()
     }
     pub fn mistakes(&self) -> usize {
         self.mistakes
@@ -94,6 +110,7 @@ impl WritingSession {
                     return StrokeOutcome::Rejected(StrokeRejection::WrongOrder);
                 }
                 self.scores.push(Some(score));
+                self.accepted_attempts = self.accepted_attempts.saturating_add(1);
                 self.last_rejection = None;
                 StrokeOutcome::Accepted {
                     completed: self.completed(),
@@ -123,21 +140,28 @@ impl WritingSession {
             return false;
         }
         self.scores.push(None);
+        self.assistance_used = self.assistance_used.saturating_add(1);
         self.last_rejection = None;
         true
     }
     pub fn undo(&mut self) -> bool {
-        if self.scores.pop().is_some() {
+        if self.completed() > self.prefilled && self.scores.pop().is_some() {
             self.last_rejection = None;
             true
         } else {
             false
         }
     }
+    pub fn reset_preserving_mistakes(&mut self) {
+        self.scores.truncate(self.prefilled);
+        self.last_rejection = None;
+    }
     pub fn reset(&mut self) {
-        self.scores.clear();
+        self.scores.truncate(self.prefilled);
         self.last_rejection = None;
         self.mistakes = 0;
+        self.accepted_attempts = 0;
+        self.assistance_used = 0;
         self.mistakes_per_stroke.fill(0);
     }
 }
@@ -153,6 +177,29 @@ mod tests {
         ])
         .unwrap()
     }
+    #[test]
+    fn prefix_is_not_learner_credit_and_survives_undo_and_reset() {
+        let a = stroke((0.1, 0.2), (0.9, 0.2));
+        let mut session = WritingSession::new(vec![a.clone(); 10]).unwrap().with_prefilled(5);
+        assert_eq!(session.prefilled(), 5);
+        assert_eq!(session.completed(), 5);
+        assert_eq!(session.accepted_attempts(), 0);
+        assert_eq!(session.assisted_strokes(), 0);
+        assert!(!session.undo());
+        assert!(matches!(session.apply(&a, MatchConfig::default()), StrokeOutcome::Accepted { .. }));
+        assert_eq!(session.accepted_attempts(), 1);
+        assert!(session.undo());
+        assert!(!session.undo());
+        assert!(session.assist_next());
+        session.reset_preserving_mistakes();
+        assert_eq!(session.completed(), 5);
+        assert_eq!(session.assistance_used(), 1);
+        assert_eq!(session.accepted_attempts(), 1);
+        session.reset();
+        assert_eq!(session.completed(), 5);
+        assert_eq!(session.accepted_attempts(), 0);
+    }
+
     #[test]
     fn checks_order_and_only_advances_for_accepted_strokes() {
         let horizontal = stroke((0.2, 0.2), (0.8, 0.2));

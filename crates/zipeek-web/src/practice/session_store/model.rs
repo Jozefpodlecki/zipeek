@@ -17,6 +17,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use thiserror::Error;
+use zipeek_db::wasm::{BrowserLockError, JsInteropError};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -255,6 +256,8 @@ pub struct PracticeSession {
     pub revision: u64,
     pub current: usize,
     pub vocabulary: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sentences: Option<super::SentenceSnapshot>,
     pub exercise_configurations: BTreeMap<String, ExerciseConfiguration>,
     pub created_at: DateTime<Utc>,
     pub started_at: Option<DateTime<Utc>>,
@@ -293,6 +296,10 @@ pub enum PracticeSessionError {
     InvalidResult,
     #[error("Stale Practice generation response")]
     StaleGeneration,
+    #[error(transparent)]
+    Lock(#[from] BrowserLockError),
+    #[error(transparent)]
+    BrowserStorage(#[from] JsInteropError),
     #[error("Practice session storage failed: {0}")]
     Storage(String),
 }
@@ -324,5 +331,6 @@ pub(super) fn resumable_scores_supported(exercise_id: &str) -> bool {
             | "character-builder"
             | "build-hanzi"
             | "word-mosaics"
+            | "write-hanzi"
     )
 }

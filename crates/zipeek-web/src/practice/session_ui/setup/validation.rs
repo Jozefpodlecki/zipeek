@@ -34,6 +34,7 @@ pub fn evaluate(
     matching_ai_generated: bool,
     session_blocked: bool,
     ai_readiness: &AiReadiness,
+    sentence_ready: bool,
 ) -> StartEligibility {
     let dictionary_filters_valid = match &draft.vocabulary {
         VocabularySource::Dictionary(filters) => {
@@ -43,7 +44,7 @@ pub fn evaluate(
         }
         VocabularySource::PersonalSet { .. } | VocabularySource::RecallReview => true,
     };
-    let vocabulary_ready = match &draft.vocabulary {
+    let vocabulary_ready = !draft.requires_vocabulary() || match &draft.vocabulary {
         VocabularySource::PersonalSet { reference } => personal_sets
             .as_ref()
             .ok()
@@ -58,13 +59,15 @@ pub fn evaluate(
     let missing_ai_model = !matches!(ai_readiness, AiReadiness::Ready)
         && material
             .as_ref()
-            .is_ok_and(|plan| plan.requires_preparation_service(ExternalService::AiText));
+            .is_ok_and(|plan| plan.requires_text_ai()
+                || (draft.has_exercise("matching") && matching_ai_generated));
     let needs_image = material
         .as_ref()
         .is_ok_and(|plan| plan.requires_preparation_service(ExternalService::ImageGeneration));
     let missing_image = needs_image && *image_readiness != ServiceAvailability::Available;
     let supported = draft.supports_local_vocabulary_session();
-    let review_exercises_valid = !matches!(draft.vocabulary, VocabularySource::RecallReview)
+    let review_exercises_valid = !draft.requires_vocabulary()
+        || !matches!(draft.vocabulary, VocabularySource::RecallReview)
         || (draft.supports_recall_review()
             && !(draft.has_exercise("matching") && matching_ai_generated));
     let can_start = !session_blocked
@@ -72,9 +75,9 @@ pub fn evaluate(
         && !missing_ai_model
         && !missing_image
         && supported
-        && exclusions_ready
-        && snapshot_valid
+        && (!draft.requires_vocabulary() || (exclusions_ready && snapshot_valid))
         && vocabulary_ready
+        && sentence_ready
         && material.is_ok()
         && draft.validate().is_ok();
     let (message, missing_service) = if session_blocked {
@@ -83,6 +86,8 @@ pub fn evaluate(
                 .to_owned(),
             None,
         )
+    } else if !sentence_ready {
+        ("Choose an available, nonempty Sentence Set or all saved sentences.".to_owned(), None)
     } else if !review_exercises_valid {
         ("Recall review supports Multiple Choice and dictionary-based Matching. Choose those exercises or change vocabulary source.".to_owned(), None)
     } else if matches!(draft.vocabulary, VocabularySource::RecallReview) && !vocabulary_ready {
@@ -97,7 +102,7 @@ pub fn evaluate(
         let message = match ai_readiness {
             AiReadiness::Checking => "Discovering the available local AI model...".to_owned(),
             AiReadiness::Unavailable(error) => {
-                format!("A text AI model is required for generated exercises. {error}")
+                format!("A text AI model is required for preparation or answer assessment. {error}")
             }
             AiReadiness::Ready => String::new(),
         };
@@ -116,7 +121,7 @@ pub fn evaluate(
         )
     } else {
         (
-            "Choose valid vocabulary and exercise settings before starting.".to_owned(),
+            "Choose valid learning material and exercise settings before starting.".to_owned(),
             None,
         )
     };

@@ -88,22 +88,21 @@ pub async fn finalize_completed(
 ) -> Result<CompletionDisposition, String> {
     let evidence = encode_evidence(&session)
         .map_err(|error| format!("Invalid completed session: {error:?}"))?;
-    let preference = recording_preference(&storage)?;
-    if preference == RecordingPreference::Enabled {
-        LearningHistoryRepository::new(database.clone())
-            .commit(&session.id, &evidence)
-            .await
-            .map_err(|error| format!("Learning history was not committed: {error}"))?;
-        notifications.publish();
-    }
-    store.remove_completed(&session).map_err(|error| {
-        format!(
-            "Learning history handling finished but temporary session cleanup failed: {error:?}"
-        )
-    })?;
-    Ok(if preference == RecordingPreference::Enabled {
-        CompletionDisposition::Recorded
-    } else {
-        CompletionDisposition::NotRecorded
-    })
+    let id = session.id.clone();
+    let notifications = notifications.clone();
+    store.finalize(&session, move || async move {
+        let preference = recording_preference(&storage).map_err(PracticeSessionError::Storage)?;
+        if preference == RecordingPreference::Enabled {
+            LearningHistoryRepository::new(database)
+                .commit(&id, &evidence)
+                .await
+                .map_err(|error| PracticeSessionError::Storage(error.to_string()))?;
+            notifications.publish();
+        }
+        Ok(if preference == RecordingPreference::Enabled {
+            CompletionDisposition::Recorded
+        } else {
+            CompletionDisposition::NotRecorded
+        })
+    }).await.map_err(|error| error.to_string())
 }

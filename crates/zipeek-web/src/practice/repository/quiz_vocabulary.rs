@@ -20,7 +20,13 @@ const PROJECTION: &str = r#"
         SELECT string_agg(p.code, ',' ORDER BY p.code)
         FROM lexical_sense_pos p
         WHERE p.sense_id = s.id
-    ) AS parts_of_speech"#;
+    ) AS parts_of_speech,
+    (
+        SELECT string_agg(c.slug, ',' ORDER BY c.slug)
+        FROM lexical_sense_categories sc
+        JOIN categories c ON c.id = sc.category_id
+        WHERE sc.sense_id = s.id
+    ) AS categories"#;
 
 #[derive(Deserialize)]
 struct GlossRow {
@@ -28,6 +34,7 @@ struct GlossRow {
     sense_id: u32,
     gloss: String,
     parts_of_speech: Option<String>,
+    categories: Option<String>,
 }
 
 impl GlossRow {
@@ -52,6 +59,14 @@ impl GlossRow {
             meaning: self.gloss.trim().to_owned(),
             sense_id: Some(self.sense_id),
             parts_of_speech,
+            categories: self
+                .categories
+                .as_deref()
+                .unwrap_or_default()
+                .split(',')
+                .filter(|slug| !slug.is_empty())
+                .map(str::to_owned)
+                .collect(),
         }
     }
 }

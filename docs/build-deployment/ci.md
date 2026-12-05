@@ -25,7 +25,7 @@ HTTP and HTTPS are distinct origins. Existing OPFS, IndexedDB and localStorage f
 ## Entry points and validation
 
 .github/workflows/ci.yml handles pushes to master, pull requests and manual runs.
-Its Windows validate job selects Rust 1.97.1 with rustfmt, Clippy and the wasm32
+Its Windows validate job selects Rust 1.100.1 with rustfmt, Clippy and the wasm32
 target, Node 22 and the existing Trunk installation action. It verifies installed
 Chrome, prints tool versions and installs web assets from crates/zipeek-web/ using
 npm ci --ignore-scripts, then runs explicit Rust CLI vendor preparation before any Trunk build or browser test.
@@ -67,7 +67,7 @@ workflow_call trigger, preventing an independent push/manual path from bypassing
 validation or testing a different commit. Local reusable calls use the caller's
 checkout context; see [GitHub reusable workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows).
 
-The reusable Ubuntu build installs Rust 1.97.1/wasm32, matching wasm-bindgen-cli
+The reusable Ubuntu build installs Rust 1.100.1/wasm32, matching wasm-bindgen-cli
 0.2.130, the existing Trunk selection and Node 22. It installs locked npm assets
 from crates/zipeek-web/, then runs:
 
@@ -95,7 +95,7 @@ pending-run handling.
 
 ## Caches and tool selections
 
-Cargo caches registry/Git sources and target/, keyed by OS, Rust 1.97.1, the
+Cargo caches registry/Git sources and target/, keyed by OS, Rust 1.100.1, the
 root Cargo.lock, workspace manifests, rust-toolchain.toml, crates/zipeek-web/Trunk.toml and web
 package lock. Pages release uses a separate key. Cargo executables are not cached:
 restoring old binaries must not replace selected tools. setup-node caches npm's
@@ -105,9 +105,7 @@ dist output is rebuilt by Trunk.
 Existing action versions are retained: checkout v6, CI cache v5, Pages cache v4,
 setup-node v4, trunk-action v0.5.0, upload-pages-artifact v3 and deploy-pages v4.
 No new package, Cargo feature or action version is introduced. Rust is corrected
-to the already-approved 1.97.1. Trunk remains latest as in the previous deployment
-workflow: no exact version is approved by A16, and this remains an explicit
-reproducibility limitation. Local evidence uses installed Trunk 0.22.0.
+to the approved 1.100.1. Trunk is pinned to 0.22.0, the previously documented local version. CI and the local release gate additionally lint the three browser-targeted packages together on wasm32 with warnings denied. Execution of the new gate remains unverified.
 
 ## Tooling advisory review
 

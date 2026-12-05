@@ -3,6 +3,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::practice_draft::{MatchingColumnOrder, PracticeDraft, VocabularySource};
+use zipeek_exercises::material::SentenceSource;
 
 use super::{exercise_label, format_label, vocabulary_label};
 
@@ -11,6 +12,7 @@ pub struct ReviewProps {
     pub draft: PracticeDraft,
     pub variants: Vec<ExerciseVariant>,
     pub matching_pairs: u8,
+    pub sentence_source_label: Option<String>,
     pub on_edit_exercises: Callback<MouseEvent>,
 }
 
@@ -84,8 +86,18 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
             <section class="min-w-0 rounded-xl border border-line bg-raised p-3 sm:p-4" data-practice-vocabulary-validation="on-launch">
                 <h3 class="flex items-center gap-2 font-semibold">
                     <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
-                    {"Vocabulary"}
+                    {"Learning material"}
                 </h3>
+                if props.draft.accepts_saved_sentences() {
+                    <p class="mt-2 text-sm font-medium text-ink" data-practice-summary-sentence-source="">
+                        {match &props.draft.sentence_source {
+                            SentenceSource::GeneratedFromVocabulary => "AI generated sentences".to_owned(),
+                            SentenceSource::AllSaved => "All saved sentences".to_owned(),
+                            SentenceSource::PersonalSet(_) => props.sentence_source_label.clone().unwrap_or_else(|| "Unavailable Sentence Set".to_owned()),
+                        }}
+                    </p>
+                }
+                if props.draft.requires_vocabulary() {
                 <p class="mt-2 text-sm font-medium text-ink">{vocabulary_label(&props.draft.vocabulary)}</p>
                 {match &props.draft.vocabulary {
                     VocabularySource::Dictionary(filters) => html! {
@@ -107,6 +119,7 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                         <p class="mt-1 text-xs text-muted">{format!("Saved Word Set: {reference}")}</p>
                     },
                 }}
+                }
                 {(props.draft.has_exercise("fill-blank") || props.draft.has_exercise("audio-dictation") || props.draft.has_exercise("sentence-builder") || props.draft.has_exercise("spot-mistake")).then(|| html! {
                     <p class="mt-2 text-xs text-muted" data-practice-authored-note="">
                         {"Some selected exercises use authored examples rather than the vocabulary filters."}

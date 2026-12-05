@@ -77,6 +77,11 @@ impl FontSize {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GameConfig {
+    pub mistake_limit: MistakeLimit,
+    pub assistance: Assistance,
+    pub reveal_failed: bool,
+    pub review_failed: bool,
+    pub review_assisted: bool,
     pub source: Source,
     pub pairs: PairCount,
     pub rounds: RoundLimit,
@@ -88,6 +93,11 @@ pub struct GameConfig {
 impl Default for GameConfig {
     fn default() -> Self {
         Self {
+            mistake_limit: MistakeLimit::Two,
+            assistance: Assistance::HintThenFail,
+            reveal_failed: true,
+            review_failed: true,
+            review_assisted: true,
             source: Source::Curated,
             pairs: PairCount::Six,
             rounds: RoundLimit::Endless,
@@ -100,23 +110,63 @@ impl Default for GameConfig {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ConfigAction {
+    MistakeLimit(MistakeLimit),
+    Assistance(Assistance),
     Source(Source),
     Pairs(PairCount),
     Rounds(RoundLimit),
     Font(FontSize),
     TogglePinyin,
     ToggleAudio,
+    ToggleRevealFailed,
+    ToggleReviewFailed,
+    ToggleReviewAssisted,
 }
 
 impl GameConfig {
     pub fn apply(&mut self, action: ConfigAction) {
         match action {
+            ConfigAction::MistakeLimit(value) => self.mistake_limit = value,
+            ConfigAction::Assistance(value) => self.assistance = value,
             ConfigAction::Source(value) => self.source = value,
             ConfigAction::Pairs(value) => self.pairs = value,
             ConfigAction::Rounds(value) => self.rounds = value,
             ConfigAction::Font(value) => self.font = value,
             ConfigAction::TogglePinyin => self.pinyin = !self.pinyin,
             ConfigAction::ToggleAudio => self.audio = !self.audio,
+            ConfigAction::ToggleRevealFailed => self.reveal_failed = !self.reveal_failed,
+            ConfigAction::ToggleReviewFailed => self.review_failed = !self.review_failed,
+            ConfigAction::ToggleReviewAssisted => self.review_assisted = !self.review_assisted,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Assistance {
+    Hint,
+    Fail,
+    HintThenFail,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MistakeLimit {
+    Unlimited,
+    One,
+    Two,
+    Three,
+    Four,
+}
+
+impl MistakeLimit {
+    pub const ALL: [Self; 5] = [Self::Unlimited, Self::One, Self::Two, Self::Three, Self::Four];
+
+    pub const fn count(self) -> Option<usize> {
+        match self {
+            Self::Unlimited => None,
+            Self::One => Some(1),
+            Self::Two => Some(2),
+            Self::Three => Some(3),
+            Self::Four => Some(4),
         }
     }
 }
