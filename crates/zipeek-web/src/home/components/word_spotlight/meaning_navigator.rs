@@ -51,7 +51,7 @@ pub fn meaning_navigator(props: &MeaningNavigatorProps) -> Html {
                         title="Previous meaning"
                         disabled={selected == 0}
                         onclick={previous}
-                        class="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-accent transition-[border-color,background-color] duration-200 hover:border-accent motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent"
+                        class="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-accent transition-[border-color,background-color] duration-200 hover:border-accent motion-reduce:transition-none disabled:cursor-theme-disabled disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent"
                     >
                         <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="16px" height="16px" />
                     </button>
@@ -77,7 +77,7 @@ pub fn meaning_navigator(props: &MeaningNavigatorProps) -> Html {
                         title="Next meaning"
                         disabled={selected + 1 >= count}
                         onclick={next}
-                        class="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-accent transition-[border-color,background-color] duration-200 hover:border-accent motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent"
+                        class="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-accent transition-[border-color,background-color] duration-200 hover:border-accent motion-reduce:transition-none disabled:cursor-theme-disabled disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent"
                     >
                         <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="16px" height="16px" />
                     </button>

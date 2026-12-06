@@ -104,6 +104,7 @@ pub struct SimulatorTaskState {
     pub milestones: Vec<RunMilestone>,
     pub timings: Vec<StageTiming>,
     pub elapsed_ms: u64,
+    pub batch_statements: Option<(usize, usize)>,
     last_sample_ms: u64,
 }
 
@@ -125,6 +126,7 @@ impl Default for SimulatorTaskState {
             milestones: Vec::new(),
             timings: Vec::new(),
             elapsed_ms: 0,
+            batch_statements: None,
             last_sample_ms: 0,
         }
     }
@@ -146,6 +148,14 @@ impl SimulatorTaskState {
                 stage: self.stage,
                 elapsed_ms: delta,
             });
+        }
+    }
+
+    pub fn live_delta_ms(&self, now_ms: u64) -> u64 {
+        if self.running() {
+            now_ms.saturating_sub(self.last_sample_ms)
+        } else {
+            0
         }
     }
 
@@ -195,7 +205,9 @@ impl SimulatorTaskState {
                 "Previous history was cleared. Partial replacement records remain if this run stops or fails."
             }
             StoragePhase::Verifying => "Batches committed; verifying replacement evidence.",
-            StoragePhase::Interrupted => "Replacement interrupted. Partial records may remain. A confirmed rerun can replace them; previous history is not automatically restored.",
+            StoragePhase::Interrupted => {
+                "Replacement interrupted. Partial records may remain. A confirmed rerun can replace them; previous history is not automatically restored."
+            }
             StoragePhase::Verified => {
                 "Replacement records and recognition projections were verified."
             }
@@ -217,6 +229,7 @@ pub enum TaskAction {
     },
     Storage(StoragePhase),
     Recorded(RecordingAudit),
+    BatchStatements(usize, usize),
     Stop,
     Finish {
         result: Result<Option<RecordingAudit>, SimulatorFailure>,
@@ -296,12 +309,14 @@ impl Reducible for SimulatorTaskState {
                 if !self.running() {
                     return self;
                 }
-                if self.mode != RunMode::Replace || !matches!(
-                    (self.storage_phase, phase),
-                    (StoragePhase::Untouched, StoragePhase::Replacing)
-                        | (StoragePhase::Replacing, StoragePhase::Recording)
-                        | (StoragePhase::Recording, StoragePhase::Verifying)
-                ) {
+                if self.mode != RunMode::Replace
+                    || !matches!(
+                        (self.storage_phase, phase),
+                        (StoragePhase::Untouched, StoragePhase::Replacing)
+                            | (StoragePhase::Replacing, StoragePhase::Recording)
+                            | (StoragePhase::Recording, StoragePhase::Verifying)
+                    )
+                {
                     return self;
                 }
                 next.storage_phase = phase;
@@ -310,10 +325,22 @@ impl Reducible for SimulatorTaskState {
                 if !self.running() {
                     return self;
                 }
-                if self.mode != RunMode::Replace || !matches!(self.storage_phase, StoragePhase::Recording | StoragePhase::Verifying) {
+                if self.mode != RunMode::Replace
+                    || !matches!(
+                        self.storage_phase,
+                        StoragePhase::Recording | StoragePhase::Verifying
+                    )
+                {
                     return self;
                 }
                 next.recording_audit = Some(audit);
+                next.batch_statements = None;
+            }
+            TaskAction::BatchStatements(completed, total) => {
+                if self.stage != SimulatorStage::Recording || completed > total || total == 0 {
+                    return self;
+                }
+                next.batch_statements = Some((completed, total));
             }
             TaskAction::Stop => {
                 if self.phase != TaskPhase::Running {
@@ -327,19 +354,26 @@ impl Reducible for SimulatorTaskState {
                 now_ms,
             } => {
                 next.sample(now_ms);
+                next.batch_statements = None;
                 if cancelled || self.phase == TaskPhase::Stopping {
                     next.phase = TaskPhase::Stopped;
                 } else {
                     match result {
-                        Ok(None) if self.mode == RunMode::Preview
-                            && self.storage_phase == StoragePhase::Untouched
-                            && self.scenario.is_some() && self.report.is_some() => {
+                        Ok(None)
+                            if self.mode == RunMode::Preview
+                                && self.storage_phase == StoragePhase::Untouched
+                                && self.scenario.is_some()
+                                && self.report.is_some() =>
+                        {
                             next.phase = TaskPhase::Complete;
                         }
-                        Ok(Some(audit)) if self.mode == RunMode::Replace
-                            && self.storage_phase == StoragePhase::Verifying
-                            && self.scenario.is_some() && self.report.is_some()
-                            && !audit.has_discrepancies() => {
+                        Ok(Some(audit))
+                            if self.mode == RunMode::Replace
+                                && self.storage_phase == StoragePhase::Verifying
+                                && self.scenario.is_some()
+                                && self.report.is_some()
+                                && !audit.has_discrepancies() =>
+                        {
                             next.recording_audit = Some(audit);
                             next.storage_phase = StoragePhase::Verified;
                             next.phase = TaskPhase::Complete;
@@ -349,9 +383,8 @@ impl Reducible for SimulatorTaskState {
                                 next.recording_audit = audit;
                             }
                             next.phase = TaskPhase::Failed;
-                            next.error = Some(SimulatorFailure::new(
-                                SimulatorTaskError::InvalidCompletion,
-                            ));
+                            next.error =
+                                Some(SimulatorFailure::new(SimulatorTaskError::InvalidCompletion));
                         }
                         Err(error) => {
                             next.phase = TaskPhase::Failed;

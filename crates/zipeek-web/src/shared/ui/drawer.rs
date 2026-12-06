@@ -10,6 +10,8 @@ pub struct DrawerProps {
     pub title: AttrValue,
     pub on_close: Callback<()>,
     pub children: Children,
+    #[prop_or_default]
+    pub wide: bool,
 }
 
 #[function_component(Drawer)]
@@ -61,7 +63,7 @@ pub fn drawer(props: &DrawerProps) -> Html {
             ref={panel}
             aria-modal="true"
             aria-label={props.title.clone()}
-            class="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-full max-w-full overflow-hidden border-l border-line bg-surface p-0 text-ink shadow-xl sm:w-[min(38rem,100vw)] backdrop:bg-black/45"
+            class={classes!("fixed", "inset-y-0", "left-auto", "right-0", "m-0", "h-dvh", "max-h-none", "w-full", "max-w-full", "overflow-hidden", "border-l", "border-line", "bg-surface", "p-0", "text-ink", "shadow-xl", "backdrop:bg-black/45", if props.wide { "lg:w-[75vw]" } else { "sm:w-[min(38rem,100vw)]" })}
             data-context-drawer=""
         >
             <div class="flex h-full min-h-0 flex-col">

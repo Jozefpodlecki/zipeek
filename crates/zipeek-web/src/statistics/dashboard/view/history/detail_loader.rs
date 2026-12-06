@@ -24,27 +24,30 @@ pub fn use_history_detail(
     {
         let snapshot = snapshot.clone();
         let source = RecordedStatisticsSource::new(database);
-        use_effect_with((entry.clone(), revision, refresh), move |(entry, revision, refresh)| {
-            let active = Rc::new(Cell::new(true));
-            if let Some(entry) = entry.clone() {
-                let pending = active.clone();
-                let (revision, refresh) = (*revision, *refresh);
-                LatestRequestQueue::submit(queue, async move {
-                    if !pending.get() {
-                        return;
-                    }
-                    let result = source.load_history_detail(&entry).await;
-                    if pending.get() {
-                        let state = match result {
-                            Ok(event) => DetailLoadState::Ready(event),
-                            Err(error) => DetailLoadState::Failed(error),
-                        };
-                        snapshot.set(Some((entry, revision, refresh, state)));
-                    }
-                });
-            }
-            move || active.set(false)
-        });
+        use_effect_with(
+            (entry.clone(), revision, refresh),
+            move |(entry, revision, refresh)| {
+                let active = Rc::new(Cell::new(true));
+                if let Some(entry) = entry.clone() {
+                    let pending = active.clone();
+                    let (revision, refresh) = (*revision, *refresh);
+                    LatestRequestQueue::submit(queue, async move {
+                        if !pending.get() {
+                            return;
+                        }
+                        let result = source.load_history_detail(&entry).await;
+                        if pending.get() {
+                            let state = match result {
+                                Ok(event) => DetailLoadState::Ready(event),
+                                Err(error) => DetailLoadState::Failed(error),
+                            };
+                            snapshot.set(Some((entry, revision, refresh, state)));
+                        }
+                    });
+                }
+                move || active.set(false)
+            },
+        );
     }
     match (snapshot.as_ref(), entry.as_ref()) {
         (Some((loaded, loaded_revision, loaded_refresh, state)), Some(entry))

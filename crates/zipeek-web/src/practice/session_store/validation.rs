@@ -87,7 +87,9 @@ impl PracticeSession {
                                 "conversation-practice",
                                 ExerciseConfiguration::ConversationPractice(options),
                             ) => options.0.validate().is_err() || !options.1.valid(),
-                            ("phrase-builder", ExerciseConfiguration::PhraseBuilder(options)) => !options.valid(),
+                            ("phrase-builder", ExerciseConfiguration::PhraseBuilder(options)) => {
+                                !options.valid()
+                            }
                             (
                                 "sentence-translation",
                                 ExerciseConfiguration::SentenceTranslation(options),
@@ -122,13 +124,16 @@ impl PracticeSession {
             || self.sentences.as_ref().is_some_and(|snapshot| {
                 snapshot.validate().is_err()
                     || !self.exercise_configurations.keys().any(|id| {
-                        exercise_definition(id).is_some_and(|entry| entry.material.accepts_saved_sentences())
+                        exercise_definition(id)
+                            .is_some_and(|entry| entry.material.accepts_saved_sentences())
                     })
             })
             || (if self.vocabulary.is_empty() {
-                self.sentences.is_none() || self.exercise_configurations.keys().any(|id| {
-                    !exercise_definition(id).is_some_and(|entry| entry.material.accepts_saved_sentences())
-                })
+                self.sentences.is_none()
+                    || self.exercise_configurations.keys().any(|id| {
+                        !exercise_definition(id)
+                            .is_some_and(|entry| entry.material.accepts_saved_sentences())
+                    })
             } else {
                 self.vocabulary.contains_key("source") == self.vocabulary.contains_key("set_ids")
             })
@@ -189,32 +194,38 @@ impl PracticeSession {
                             .exercise_configurations
                             .get(&step.configuration_id)
                             .is_none_or(|config| match config {
-                                ExerciseConfiguration::PhraseBuilder(options) => *options != content.options,
+                                ExerciseConfiguration::PhraseBuilder(options) => {
+                                    *options != content.options
+                                }
                                 _ => true,
                             }),
-                        Ok(GeneratedInstance::SentenceTranslation { sentence }) => self
-                            .sentences.as_ref().is_some_and(|snapshot| {
+                        Ok(GeneratedInstance::SentenceTranslation { sentence }) => {
+                            self.sentences.as_ref().is_some_and(|snapshot| {
                                 !snapshot.records().iter().any(|record| {
                                     record.hanzi == sentence.chinese
                                         && record.pinyin == sentence.pinyin
                                         && record.analysis.translation == sentence.english
                                 })
-                            }),
+                            })
+                        }
                         Ok(GeneratedInstance::SentenceTransformation { content }) => self
                             .exercise_configurations
                             .get(&step.configuration_id)
                             .is_none_or(|config| match config {
-                                ExerciseConfiguration::SentenceTransformation(options) => options
-                                    .patterns
-                                    .pick(step.instance_seed)
-                                    .ok_or_else(|| "Invalid grammar selection".to_owned())
-                                    .and_then(|entry| content.validate_target(entry.label))
-                                    .is_err() || self.sentences.as_ref().is_some_and(|snapshot| {
-                                        !snapshot.records().iter().any(|record| {
-                                            record.hanzi == content.original
-                                                && record.pinyin == content.original_pinyin
+                                ExerciseConfiguration::SentenceTransformation(options) => {
+                                    options
+                                        .patterns
+                                        .pick(step.instance_seed)
+                                        .ok_or_else(|| "Invalid grammar selection".to_owned())
+                                        .and_then(|entry| content.validate_target(entry.label))
+                                        .is_err()
+                                        || self.sentences.as_ref().is_some_and(|snapshot| {
+                                            !snapshot.records().iter().any(|record| {
+                                                record.hanzi == content.original
+                                                    && record.pinyin == content.original_pinyin
+                                            })
                                         })
-                                    }),
+                                }
                                 _ => true,
                             }),
                         Ok(GeneratedInstance::StoryBuilder { content }) => self

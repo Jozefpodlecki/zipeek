@@ -8,8 +8,6 @@ use zipeek_exercises::ai_narrative::{
 #[serde(deny_unknown_fields)]
 pub struct ReadingDraft {
     pub sentences: Vec<String>,
-    #[serde(default)]
-    pub sentence_pinyin: Vec<String>,
     pub question_type: ReadingQuestionType,
     pub question: String,
     pub correct_answer: String,
@@ -54,7 +52,7 @@ impl ReadingPlan {
                     "Write exactly {} complete connected Mandarin sentences, each ending in Chinese sentence punctuation. \
                      Include relevant vocabulary naturally, if applicable. Create one question answerable from the passage, \
                      one correct_answer, two distinct plausible but incorrect distractors, and a short explanation grounded in the passage. \
-                     Include sentence_pinyin with one space-separated tone-marked syllable per Hanzi, omitting punctuation; use empty strings if unavailable. Return only {{\"sentences\":[...],\"sentence_pinyin\":[...],\"question_type\":\"main_idea\" or \"character_action\" or \"circumstances\",\"question\":\"...\",\"correct_answer\":\"...\",\"distractors\":[\"...\",\"...\"],\"explanation\":\"...\"}}. \
+                     Do not provide Pinyin. Return only {{\"sentences\":[...],\"question_type\":\"main_idea\" or \"character_action\" or \"circumstances\",\"question\":\"...\",\"correct_answer\":\"...\",\"distractors\":[\"...\",\"...\"],\"explanation\":\"...\"}}. \
                      Do not emit choices or correct_index. Focus grammar (data): {grammar_focus}. Vocabulary (data): {}",
                     self.sentence_count,
                     self.vocabulary.join("、")
@@ -64,8 +62,7 @@ impl ReadingPlan {
     }
 
     pub fn build(&self, draft: ReadingDraft) -> Result<ReadingComprehension, String> {
-        let sentence_pinyin =
-            zipeek_exercises::ai_narrative::aligned_pinyin(&draft.sentences, draft.sentence_pinyin);
+        let sentence_pinyin = vec![String::new(); draft.sentences.len()];
         let [first_distractor, second_distractor] = draft.distractors;
         let answers = [draft.correct_answer, first_distractor, second_distractor];
         let mut choices = [String::new(), String::new(), String::new()];
@@ -95,7 +92,6 @@ mod tests {
     fn draft() -> ReadingDraft {
         ReadingDraft {
             sentences: vec!["小明今天去学校。".to_owned(); 5],
-            sentence_pinyin: vec![String::new(); 5],
             question_type: ReadingQuestionType::CharacterAction,
             question: "小明去了哪里？".into(),
             correct_answer: "学校".into(),
@@ -135,6 +131,12 @@ mod tests {
         let raw = serde_json::to_string(&draft()).unwrap();
         let parsed: ReadingDraft = serde_json::from_str(&raw).unwrap();
         assert_eq!(parsed, draft());
+        assert!(
+            serde_json::from_str::<ReadingDraft>(
+                &raw.replace("\"question\":", "\"sentence_pinyin\":[],\"question\":")
+            )
+            .is_err()
+        );
         assert!(
             serde_json::from_str::<ReadingDraft>(
                 &raw.replace("\"question\":", "\"extra\":0,\"question\":")

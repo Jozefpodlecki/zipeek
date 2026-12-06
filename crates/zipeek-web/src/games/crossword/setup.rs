@@ -160,7 +160,7 @@ pub fn crossword_setup(props: &CrosswordSetupProps) -> Html {
                     data-testid="crossword-start"
                     type="button"
                     disabled={props.loading || props.selected_bands.is_empty()}
-                    class="mt-5 rounded-xl bg-brand-action px-6 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    class="mt-5 rounded-xl bg-brand-action px-6 py-3 font-semibold text-white disabled:cursor-theme-disabled disabled:opacity-50"
                     onclick={props.on_start.clone()}
                 >
                     {start_button_label}

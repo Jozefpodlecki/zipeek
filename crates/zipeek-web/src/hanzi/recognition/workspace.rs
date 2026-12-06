@@ -30,10 +30,10 @@ pub fn workspace_panel(props: &WorkspacePanelProps) -> Html {
                     </button>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="button" title="Undo last stroke" aria-label="Undo last stroke" onclick={props.on_undo.clone()} disabled={!props.can_undo || props.busy} class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-not-allowed disabled:opacity-40">
+                    <button type="button" title="Undo last stroke" aria-label="Undo last stroke" onclick={props.on_undo.clone()} disabled={!props.can_undo || props.busy} class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-theme-disabled disabled:opacity-40">
                         <Icon data={IconData::LUCIDE_UNDO_2} width="19px" height="19px" />
                     </button>
-                    <button type="button" title="Clear drawing or image" aria-label="Clear drawing or image" onclick={props.on_clear.clone()} disabled={!has_input} class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-not-allowed disabled:opacity-40">
+                    <button type="button" title="Clear drawing or image" aria-label="Clear drawing or image" onclick={props.on_clear.clone()} disabled={!has_input} class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-theme-disabled disabled:opacity-40">
                         <Icon data={IconData::LUCIDE_TRASH_2} width="19px" height="19px" />
                     </button>
                 </div>

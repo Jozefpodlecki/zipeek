@@ -53,10 +53,18 @@ impl WritingSession {
         self.scores = vec![None; self.prefilled];
         self
     }
-    pub fn accepted_attempts(&self) -> usize { self.accepted_attempts }
-    pub fn assistance_used(&self) -> usize { self.assistance_used }
-    pub fn prefilled(&self) -> usize { self.prefilled }
-    pub fn learner_completed(&self) -> usize { self.completed() - self.prefilled }
+    pub fn accepted_attempts(&self) -> usize {
+        self.accepted_attempts
+    }
+    pub fn assistance_used(&self) -> usize {
+        self.assistance_used
+    }
+    pub fn prefilled(&self) -> usize {
+        self.prefilled
+    }
+    pub fn learner_completed(&self) -> usize {
+        self.completed() - self.prefilled
+    }
     pub fn total(&self) -> usize {
         self.reference.len()
     }
@@ -67,7 +75,11 @@ impl WritingSession {
         self.completed() == self.total()
     }
     pub fn assisted_strokes(&self) -> usize {
-        self.scores.iter().skip(self.prefilled).filter(|score| score.is_none()).count()
+        self.scores
+            .iter()
+            .skip(self.prefilled)
+            .filter(|score| score.is_none())
+            .count()
     }
     pub fn mistakes(&self) -> usize {
         self.mistakes
@@ -180,13 +192,18 @@ mod tests {
     #[test]
     fn prefix_is_not_learner_credit_and_survives_undo_and_reset() {
         let a = stroke((0.1, 0.2), (0.9, 0.2));
-        let mut session = WritingSession::new(vec![a.clone(); 10]).unwrap().with_prefilled(5);
+        let mut session = WritingSession::new(vec![a.clone(); 10])
+            .unwrap()
+            .with_prefilled(5);
         assert_eq!(session.prefilled(), 5);
         assert_eq!(session.completed(), 5);
         assert_eq!(session.accepted_attempts(), 0);
         assert_eq!(session.assisted_strokes(), 0);
         assert!(!session.undo());
-        assert!(matches!(session.apply(&a, MatchConfig::default()), StrokeOutcome::Accepted { .. }));
+        assert!(matches!(
+            session.apply(&a, MatchConfig::default()),
+            StrokeOutcome::Accepted { .. }
+        ));
         assert_eq!(session.accepted_attempts(), 1);
         assert!(session.undo());
         assert!(!session.undo());

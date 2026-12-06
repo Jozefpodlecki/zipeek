@@ -1,4 +1,7 @@
-use super::super::{records::{HistoryDayRow, SectionPayload}, source::RecordedStatisticsSource};
+use super::super::{
+    records::{HistoryDayRow, SectionPayload},
+    source::RecordedStatisticsSource,
+};
 use super::request_queue::LatestRequestQueue;
 use super::state::{DashboardState, DashboardTab};
 use crate::platform::service_hooks::use_database_service;
@@ -123,11 +126,9 @@ pub fn use_history_calendar(
                     if !pending.get() {
                         return;
                     }
-                    let result = source.load_calendar(
-                        request.days,
-                        request.filter.clone(),
-                        request.week.clone(),
-                    ).await;
+                    let result = source
+                        .load_calendar(request.days, request.filter.clone(), request.week.clone())
+                        .await;
                     if pending.get() {
                         let state = match result {
                             Ok(rows) => CalendarLoadState::Ready(Rc::new(rows)),

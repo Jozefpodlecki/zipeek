@@ -1,8 +1,8 @@
 mod compatibility;
 mod generation;
 
-use generation::{choose_review_words, choose_words, shuffle};
 pub use generation::supports;
+use generation::{choose_review_words, choose_words, shuffle};
 
 use std::collections::BTreeMap;
 use zipeek_core::{HskLevel, Word, normalize_for_comparison};
@@ -155,10 +155,13 @@ impl Round {
             .collect();
         shuffle(&mut tiles, seed.wrapping_add(0x9e37_79b9_7f4a_7c15));
         Self {
-            pairs: vec![PairState {
-                mistakes: 0,
-                status: PairStatus::Available,
-            }; words.len()],
+            pairs: vec![
+                PairState {
+                    mistakes: 0,
+                    status: PairStatus::Available,
+                };
+                words.len()
+            ],
             mistake_limit: config.mistake_limit,
             assistance: config.assistance,
             reveal_failed: config.reveal_failed,
@@ -187,11 +190,16 @@ impl Round {
         if !self.can_review(config) {
             return None;
         }
-        let targets = self.words.iter().enumerate()
+        let targets = self
+            .words
+            .iter()
+            .enumerate()
             .filter(|(index, _)| self.requires_review(*index, config))
             .map(|(_, candidate)| candidate.clone())
             .collect::<Vec<_>>();
-        let count = [4, 6, 8, 12].into_iter().find(|&count| count >= targets.len())?;
+        let count = [4, 6, 8, 12]
+            .into_iter()
+            .find(|&count| count >= targets.len())?;
         let words = choose_review_words(&targets, pool, &self.words, count, seed)?;
         Some(Self::from_words(words, seed, config))
     }
@@ -274,7 +282,10 @@ impl Round {
         self.selection
     }
     pub fn matched(&self, index: usize) -> bool {
-        matches!(self.outcome(index), Some(Outcome::Matched | Outcome::Assisted))
+        matches!(
+            self.outcome(index),
+            Some(Outcome::Matched | Outcome::Assisted)
+        )
     }
     pub fn matched_count(&self) -> usize {
         (0..self.pairs.len())
@@ -315,7 +326,10 @@ impl Round {
                 } else {
                     let index = first.word_index;
                     self.pairs[index].mistakes += 1;
-                    if self.mistake_limit.count().is_some_and(|limit| self.pairs[index].mistakes >= limit)
+                    if self
+                        .mistake_limit
+                        .count()
+                        .is_some_and(|limit| self.pairs[index].mistakes >= limit)
                     {
                         let should_fail = match self.assistance {
                             Assistance::Fail => true,
@@ -350,8 +364,8 @@ impl Round {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::compatibility::{compatible, similar_icons};
+    use super::*;
 
     #[test]
     fn assistance_resolves_only_the_prompt_pair() {
@@ -370,7 +384,8 @@ mod tests {
         }
         assert!(board.hinted(0));
         assert!(!board.failed(0));
-        board.choose(prompt); board.choose(wrong);
+        board.choose(prompt);
+        board.choose(wrong);
         assert!(board.failed(0));
         assert!(!board.resolved(1));
         assert_eq!(board.outcomes(), vec![Outcome::Failed]);
@@ -386,11 +401,17 @@ mod tests {
             (Assistance::HintThenFail, MistakeLimit::Two, Outcome::Failed),
             (Assistance::Fail, MistakeLimit::Unlimited, Outcome::Matched),
         ] {
-            let mut board = Round::new(&pool(), 4, 17, GameConfig {
-                assistance,
-                mistake_limit: limit,
-                ..GameConfig::default()
-            }).unwrap();
+            let mut board = Round::new(
+                &pool(),
+                4,
+                17,
+                GameConfig {
+                    assistance,
+                    mistake_limit: limit,
+                    ..GameConfig::default()
+                },
+            )
+            .unwrap();
             let prompt = Tile {
                 word_index: 0,
                 icon: true,
@@ -414,15 +435,28 @@ mod tests {
             }
             assert_eq!(board.outcomes(), vec![expected]);
             assert_eq!(board.history()[0].outcome, expected);
-            assert_eq!(board.history()[0].mistakes, if assistance == Assistance::Fail && limit != MistakeLimit::Unlimited { 2 } else { 3 });
-            assert_eq!(board.matched_count(), if expected == Outcome::Failed { 0 } else { 1 });
+            assert_eq!(
+                board.history()[0].mistakes,
+                if assistance == Assistance::Fail && limit != MistakeLimit::Unlimited {
+                    2
+                } else {
+                    3
+                }
+            );
+            assert_eq!(
+                board.matched_count(),
+                if expected == Outcome::Failed { 0 } else { 1 }
+            );
             assert!(!board.resolved(1));
             let attempts = board.attempts();
             board.choose(prompt);
             assert_eq!(board.attempts(), attempts);
             for index in 1..4 {
                 for icon in [true, false] {
-                    board.choose(Tile { word_index: index, icon });
+                    board.choose(Tile {
+                        word_index: index,
+                        icon,
+                    });
                 }
             }
             assert!(board.complete());
@@ -445,7 +479,16 @@ mod tests {
     #[test]
     fn boards_have_no_catalogued_cross_matches() {
         for seed in 1..20 {
-            let board = Round::new(&pool(), 12, seed, GameConfig { mistake_limit: MistakeLimit::Unlimited, ..GameConfig::default() }).unwrap();
+            let board = Round::new(
+                &pool(),
+                12,
+                seed,
+                GameConfig {
+                    mistake_limit: MistakeLimit::Unlimited,
+                    ..GameConfig::default()
+                },
+            )
+            .unwrap();
             for (index, word) in board.words().iter().enumerate() {
                 assert!(
                     board
@@ -460,7 +503,16 @@ mod tests {
 
     #[test]
     fn inspection_requires_a_match_and_does_not_change_score() {
-        let mut board = Round::new(&pool(), 4, 17, GameConfig { mistake_limit: MistakeLimit::Unlimited, ..GameConfig::default() }).unwrap();
+        let mut board = Round::new(
+            &pool(),
+            4,
+            17,
+            GameConfig {
+                mistake_limit: MistakeLimit::Unlimited,
+                ..GameConfig::default()
+            },
+        )
+        .unwrap();
         let icon = Tile {
             word_index: 0,
             icon: true,
@@ -489,7 +541,16 @@ mod tests {
 
     #[test]
     fn same_kind_reselects_and_stale_feedback_cannot_clear_new_feedback() {
-        let mut board = Round::new(&pool(), 6, 17, GameConfig { mistake_limit: MistakeLimit::Unlimited, ..GameConfig::default() }).unwrap();
+        let mut board = Round::new(
+            &pool(),
+            6,
+            17,
+            GameConfig {
+                mistake_limit: MistakeLimit::Unlimited,
+                ..GameConfig::default()
+            },
+        )
+        .unwrap();
         let first = Tile {
             word_index: 0,
             icon: true,
@@ -586,7 +647,18 @@ mod tests {
                 .clone();
             assert!(!compatible(&left, &right));
             assert!(!compatible(&right, &left));
-            assert!(Round::new(&[left, right], 2, 17, GameConfig { mistake_limit: MistakeLimit::Unlimited, ..GameConfig::default() }).is_none());
+            assert!(
+                Round::new(
+                    &[left, right],
+                    2,
+                    17,
+                    GameConfig {
+                        mistake_limit: MistakeLimit::Unlimited,
+                        ..GameConfig::default()
+                    }
+                )
+                .is_none()
+            );
         }
     }
 
@@ -751,7 +823,18 @@ mod tests {
                 .clone();
             assert!(!compatible(&left, &right));
             assert!(!compatible(&right, &left));
-            assert!(Round::new(&[left, right], 2, 17, GameConfig { mistake_limit: MistakeLimit::Unlimited, ..GameConfig::default() }).is_none());
+            assert!(
+                Round::new(
+                    &[left, right],
+                    2,
+                    17,
+                    GameConfig {
+                        mistake_limit: MistakeLimit::Unlimited,
+                        ..GameConfig::default()
+                    }
+                )
+                .is_none()
+            );
         }
         let wrench = candidates
             .iter()
@@ -764,6 +847,17 @@ mod tests {
             .unwrap()
             .clone();
         assert!(compatible(&wrench, &hammer));
-        assert!(Round::new(&[wrench, hammer], 2, 17, GameConfig { mistake_limit: MistakeLimit::Unlimited, ..GameConfig::default() }).is_some());
+        assert!(
+            Round::new(
+                &[wrench, hammer],
+                2,
+                17,
+                GameConfig {
+                    mistake_limit: MistakeLimit::Unlimited,
+                    ..GameConfig::default()
+                }
+            )
+            .is_some()
+        );
     }
 }

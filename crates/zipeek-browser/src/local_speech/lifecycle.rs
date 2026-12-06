@@ -56,10 +56,9 @@ impl Drop for PlaybackListeners {
     fn drop(&mut self) {
         self.audio.set_onended(None);
         self.audio.set_onerror(None);
-        let _ = self.signal.remove_event_listener_with_callback(
-            "abort",
-            self.on_abort.as_ref().unchecked_ref(),
-        );
+        let _ = self
+            .signal
+            .remove_event_listener_with_callback("abort", self.on_abort.as_ref().unchecked_ref());
     }
 }
 
@@ -80,7 +79,8 @@ impl RecorderListeners {
     }
 
     pub fn on_stop(&mut self, callback: Closure<dyn FnMut()>) {
-        self.recorder.set_onstop(Some(callback.as_ref().unchecked_ref()));
+        self.recorder
+            .set_onstop(Some(callback.as_ref().unchecked_ref()));
         self._on_stop = Some(callback);
     }
 }

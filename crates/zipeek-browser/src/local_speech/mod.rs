@@ -466,9 +466,7 @@ async fn playback_blob(
             }
         })
     };
-    let _listeners = PlaybackListeners::new(
-        &audio, abort.signal(), on_end, on_error, on_abort,
-    )?;
+    let _listeners = PlaybackListeners::new(&audio, abort.signal(), on_end, on_error, on_abort)?;
     JsFuture::from(audio.play()?).await?;
     if !active(generation) {
         return Err(SpeechError::Cancelled.into());

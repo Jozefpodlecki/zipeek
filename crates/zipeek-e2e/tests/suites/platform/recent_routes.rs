@@ -201,7 +201,16 @@ pub async fn background_presets_persist_without_changing_display_mode(
         ).await?.convert::<String>()?;
         zipeek_e2e::e2e_ensure!(artwork.starts_with("url("));
         zipeek_e2e::e2e_ensure!(cursor_art.insert(artwork));
-        driver.query_single(format!("[data-background-preset='{preset}'] [data-cursor-preview='{preset}']")).await?;
+        zipeek_e2e::e2e_ensure!(driver.execute(
+            "const b = document.createElement('button'); b.disabled = true; document.body.append(b); const actual = getComputedStyle(b).cursor; const expected = getComputedStyle(document.documentElement).getPropertyValue('--theme-cursor-disabled').trim(); b.remove(); return actual.includes('data:image/svg+xml') && expected.includes('data:image/svg+xml') && actual.includes('not-allowed');",
+            vec![],
+        ).await?.convert::<bool>()?);
+
+        driver
+            .query_single(format!(
+                "[data-background-preset='{preset}'] [data-cursor-preview='{preset}']"
+            ))
+            .await?;
         let image = driver.find_css("#app-background").await?;
         zipeek_e2e::e2e_ensure!(
             image

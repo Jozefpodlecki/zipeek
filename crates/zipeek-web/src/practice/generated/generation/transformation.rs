@@ -1,8 +1,10 @@
 use super::error::GenerationTrace;
 use crate::courses::CourseRepository;
+use crate::dictionary::complete_pinyin;
+use crate::practice::PracticeRepository;
 use crate::practice::grammar_selection::GrammarSelection;
+use zipeek_ai_protocol::prompts::sentence_transformation::TransformationDraft;
 use zipeek_ai_protocol::structured_schema::sentence_transformation;
-use zipeek_exercises::sentence_transformation::GeneratedTransformation;
 
 use super::super::GeneratedInstance;
 use crate::platform::ai::AiRuntime;
@@ -67,8 +69,9 @@ pub async fn generate(
     if raw.len() > 262_144 {
         return Err("AI transformation exceeds the allowed response size".to_owned());
     }
-    let content: GeneratedTransformation =
+    let draft: TransformationDraft =
         serde_json::from_str(&raw).map_err(|_| "Invalid AI transformation JSON".to_owned())?;
+    let content = draft.into_content();
     content.validate_target(&entry.label)?;
     if !vocabulary.iter().any(|word| {
         content.original.contains(word.as_str())
@@ -83,4 +86,32 @@ pub async fn generate(
         return Err("Generated transformation does not retain selected vocabulary".to_owned());
     }
     Ok(GeneratedInstance::SentenceTransformation { content })
+}
+
+/// Preserve saved source readings and resolve only newly generated text.
+pub async fn enrich_readings(instance: &mut GeneratedInstance, repository: &PracticeRepository) {
+    let GeneratedInstance::SentenceTransformation { content } = instance else {
+        return;
+    };
+    let text = std::iter::once(content.original.as_str())
+        .chain(content.bank.iter().map(String::as_str))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let candidates = match repository.text_reading_candidates(&text).await {
+        Ok(candidates) => candidates,
+        Err(error) => {
+            log::warn!("Transformation pronunciation unavailable: {error}");
+            return;
+        }
+    };
+    if content.original_pinyin.is_empty() {
+        content.original_pinyin = complete_pinyin(&content.original, &candidates)
+            .filter(|reading| reading.chars().count() <= 400)
+            .unwrap_or_default();
+    }
+    for (tile, reading) in content.bank.iter().zip(&mut content.bank_pinyin) {
+        *reading = complete_pinyin(tile, &candidates)
+            .filter(|value| value.chars().count() <= 100)
+            .unwrap_or_default();
+    }
 }

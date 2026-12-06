@@ -156,9 +156,9 @@ impl PracticeDraft {
     }
 
     pub fn accepts_saved_sentences(&self) -> bool {
-        DEFINITIONS.iter().any(|entry| {
-            self.has_exercise(entry.id) && entry.material.accepts_saved_sentences()
-        })
+        DEFINITIONS
+            .iter()
+            .any(|entry| self.has_exercise(entry.id) && entry.material.accepts_saved_sentences())
     }
 
     pub fn uses_saved_sentences(&self) -> bool {

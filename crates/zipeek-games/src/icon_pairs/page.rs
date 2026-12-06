@@ -168,7 +168,7 @@ pub fn icon_pairs(props: &IconPairsProps) -> Html {
                     <SessionSummary totals={session.totals()} reason={*reason} can_review={session.can_review()} {on_review} {on_setup} on_exit={props.on_exit.reform(|_: MouseEvent| ())} />
                 </div>
             }
-        },
+        }
     };
     html! {
         <main data-component="icon-pairs-game" class="relative flex h-full min-h-0 w-full flex-col overflow-hidden">

@@ -4,10 +4,12 @@ use super::detail_loader::DetailLoadState;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_games::{OutcomeProgress, SegmentState};
-use zipeek_pedagogy::learning::{LearningEventKind, RecordingSource};
 use zipeek_pedagogy::learning::assessment::{AssessmentCapability, ExerciseOutcome};
 use zipeek_pedagogy::learning::games::{Game, GameResult, RoundOutcome};
-use zipeek_pedagogy::learning::recorded_games::{IconPairObservation, IconPairOutcome, RecordedGameDetails};
+use zipeek_pedagogy::learning::recorded_games::{
+    IconPairObservation, IconPairOutcome, RecordedGameDetails,
+};
+use zipeek_pedagogy::learning::{LearningEventKind, RecordingSource};
 
 const ATTEMPTS_PER_PAGE: usize = 20;
 
@@ -23,18 +25,22 @@ pub fn history_details(props: &HistoryDetailsProps) -> Html {
     let page = use_state_eq(|| 0usize);
     let event = match &props.detail {
         DetailLoadState::Ready(event) => event,
-        DetailLoadState::Loading => return html! {
-            <div class="my-3 rounded-xl bg-raised p-3 text-sm text-muted" role="status" data-history-detail-loading="">
-                {"Loading saved evidence…"}
-            </div>
-        },
-        DetailLoadState::Failed(error) => return html! {
-            <div class="my-3 rounded-xl bg-raised p-3 text-sm" role="alert" data-history-evidence-error="">
-                <p class="font-medium">{"This record could not be read"}</p>
-                <p class="mt-1 break-words text-muted">{error}</p>
-                <p class="mt-1 break-all text-xs text-muted">{&props.entry.id}</p>
-            </div>
-        },
+        DetailLoadState::Loading => {
+            return html! {
+                <div class="my-3 rounded-xl bg-raised p-3 text-sm text-muted" role="status" data-history-detail-loading="">
+                    {"Loading saved evidence…"}
+                </div>
+            };
+        }
+        DetailLoadState::Failed(error) => {
+            return html! {
+                <div class="my-3 rounded-xl bg-raised p-3 text-sm" role="alert" data-history-evidence-error="">
+                    <p class="font-medium">{"This record could not be read"}</p>
+                    <p class="mt-1 break-words text-muted">{error}</p>
+                    <p class="mt-1 break-all text-xs text-muted">{&props.entry.id}</p>
+                </div>
+            };
+        }
     };
     let toggle_technical = {
         let open = technical_open.clone();
@@ -82,7 +88,9 @@ pub fn history_details(props: &HistoryDetailsProps) -> Html {
                 {game_details(result)}
             </>
         },
-        LearningEventKind::StudySet(set) => html! { <p class="text-sm">{format!("{} acquired with {} items.", set.title, set.items.len())}</p> },
+        LearningEventKind::StudySet(set) => {
+            html! { <p class="text-sm">{format!("{} acquired with {} items.", set.title, set.items.len())}</p> }
+        }
     };
     html! {
         <div class="my-3 space-y-3 rounded-xl bg-raised p-3" data-history-details="">
@@ -116,7 +124,11 @@ fn icon_pairs(result: &GameResult) -> Option<&[IconPairObservation]> {
 
 fn game_session_label(result: &GameResult) -> String {
     let summary = result.summary();
-    let status = if summary.completed { "Completed" } else { "Incomplete" };
+    let status = if summary.completed {
+        "Completed"
+    } else {
+        "Incomplete"
+    };
     match summary.elapsed_seconds {
         Some(seconds) => format!("{status} · {}m {:02}s", seconds / 60, seconds % 60),
         None => status.to_owned(),
@@ -126,18 +138,42 @@ fn game_session_label(result: &GameResult) -> String {
 fn synthetic_outcomes(result: &GameResult) -> Vec<&RoundOutcome> {
     match result {
         GameResult::Recorded(_) => Vec::new(),
-        GameResult::IconPairs(recorded) => recorded.rounds.iter().map(|round| &round.outcome).collect(),
-        GameResult::ProvinceQuest(recorded) => recorded.rounds.iter().map(|round| &round.outcome).collect(),
-        GameResult::TimeWeaver(recorded) => recorded.rounds.iter().map(|round| &round.outcome).collect(),
-        GameResult::ToneDetective(recorded) => recorded.rounds.iter().map(|round| &round.outcome).collect(),
-        GameResult::CloudMatch(recorded) => recorded.rounds.iter().map(|round| &round.outcome).collect(),
-        GameResult::Crosswords(recorded) => recorded.rounds.iter().map(|round| &round.outcome).collect(),
-        GameResult::ClassifierMarket(recorded) => recorded.rounds.iter().map(|round| &round.outcome).collect(),
-        GameResult::ListeningNavigator(recorded) => recorded.rounds.iter().map(|round| &round.outcome).collect(),
-        GameResult::SentenceRelay(recorded) => recorded.rounds.iter().map(|round| &round.outcome).collect(),
-        GameResult::MarketBargain(recorded) => recorded.rounds.iter().map(|round| &round.outcome).collect(),
-        GameResult::RadicalForge(recorded) => recorded.rounds.iter().map(|round| &round.outcome).collect(),
-        GameResult::DialogueQuest(recorded) => recorded.rounds.iter().map(|round| &round.outcome).collect(),
+        GameResult::IconPairs(recorded) => {
+            recorded.rounds.iter().map(|round| &round.outcome).collect()
+        }
+        GameResult::ProvinceQuest(recorded) => {
+            recorded.rounds.iter().map(|round| &round.outcome).collect()
+        }
+        GameResult::TimeWeaver(recorded) => {
+            recorded.rounds.iter().map(|round| &round.outcome).collect()
+        }
+        GameResult::ToneDetective(recorded) => {
+            recorded.rounds.iter().map(|round| &round.outcome).collect()
+        }
+        GameResult::CloudMatch(recorded) => {
+            recorded.rounds.iter().map(|round| &round.outcome).collect()
+        }
+        GameResult::Crosswords(recorded) => {
+            recorded.rounds.iter().map(|round| &round.outcome).collect()
+        }
+        GameResult::ClassifierMarket(recorded) => {
+            recorded.rounds.iter().map(|round| &round.outcome).collect()
+        }
+        GameResult::ListeningNavigator(recorded) => {
+            recorded.rounds.iter().map(|round| &round.outcome).collect()
+        }
+        GameResult::SentenceRelay(recorded) => {
+            recorded.rounds.iter().map(|round| &round.outcome).collect()
+        }
+        GameResult::MarketBargain(recorded) => {
+            recorded.rounds.iter().map(|round| &round.outcome).collect()
+        }
+        GameResult::RadicalForge(recorded) => {
+            recorded.rounds.iter().map(|round| &round.outcome).collect()
+        }
+        GameResult::DialogueQuest(recorded) => {
+            recorded.rounds.iter().map(|round| &round.outcome).collect()
+        }
     }
 }
 
@@ -153,15 +189,18 @@ fn synthetic_outcomes_view(props: &SyntheticOutcomesProps) -> Html {
     let current = (*page).min(page_count - 1);
     let start = current * ATTEMPTS_PER_PAGE;
     let visible = &props.outcomes[start..(start + ATTEMPTS_PER_PAGE).min(props.outcomes.len())];
-    let segments = visible.iter().map(|outcome| {
-        if !outcome.correct {
-            SegmentState::Failed
-        } else if outcome.hints_used > 0 {
-            SegmentState::Assisted
-        } else {
-            SegmentState::Matched
-        }
-    }).collect::<Vec<_>>();
+    let segments = visible
+        .iter()
+        .map(|outcome| {
+            if !outcome.correct {
+                SegmentState::Failed
+            } else if outcome.hints_used > 0 {
+                SegmentState::Assisted
+            } else {
+                SegmentState::Matched
+            }
+        })
+        .collect::<Vec<_>>();
     html! {
         <div class="space-y-2" data-history-synthetic-rounds="">
             <p class="text-xs text-muted">{"Synthetic rounds; numerical prompt identities are not vocabulary evidence."}</p>
@@ -199,11 +238,14 @@ fn synthetic_outcomes_view(props: &SyntheticOutcomesProps) -> Html {
 fn game_details(result: &GameResult) -> Html {
     if let Some(pairs) = icon_pairs(result) {
         let catalogue = zipeek_games::icon_pairs::all_words();
-        let segments = pairs.iter().map(|pair| match pair.outcome {
-            IconPairOutcome::Matched => SegmentState::Matched,
-            IconPairOutcome::Assisted => SegmentState::Assisted,
-            IconPairOutcome::Failed => SegmentState::Failed,
-        }).collect::<Vec<_>>();
+        let segments = pairs
+            .iter()
+            .map(|pair| match pair.outcome {
+                IconPairOutcome::Matched => SegmentState::Matched,
+                IconPairOutcome::Assisted => SegmentState::Assisted,
+                IconPairOutcome::Failed => SegmentState::Failed,
+            })
+            .collect::<Vec<_>>();
         return html! {
             <div class="space-y-3" data-history-icon-pairs="">
                 <OutcomeProgress {segments} label="Recorded pair outcomes" />
@@ -237,23 +279,94 @@ fn game_details(result: &GameResult) -> Html {
         };
     }
     if !matches!(result, GameResult::Recorded(_)) {
-        let outcomes = synthetic_outcomes(result).into_iter().cloned().collect::<Vec<_>>();
+        let outcomes = synthetic_outcomes(result)
+            .into_iter()
+            .cloned()
+            .collect::<Vec<_>>();
         return html! { <SyntheticOutcomes {outcomes} /> };
     }
     let detail = if let GameResult::Recorded(recorded) = result {
         match &recorded.details {
-            RecordedGameDetails::IconPairs { words, pair_attempts, .. } => format!("{pair_attempts} attempts · {}", words.iter().take(24).cloned().collect::<Vec<_>>().join("、")),
-            RecordedGameDetails::CloudMatch { best_combo, timed_out_waves, .. } => format!("Best combo: {best_combo} · Timed-out waves: {timed_out_waves}"),
-            RecordedGameDetails::ProvinceQuest { region_ids, .. } => format!("Recorded regions: {}", region_ids.iter().take(24).cloned().collect::<Vec<_>>().join(", ")),
+            RecordedGameDetails::IconPairs {
+                words,
+                pair_attempts,
+                ..
+            } => format!(
+                "{pair_attempts} attempts · {}",
+                words
+                    .iter()
+                    .take(24)
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join("、")
+            ),
+            RecordedGameDetails::CloudMatch {
+                best_combo,
+                timed_out_waves,
+                ..
+            } => format!("Best combo: {best_combo} · Timed-out waves: {timed_out_waves}"),
+            RecordedGameDetails::ProvinceQuest { region_ids, .. } => format!(
+                "Recorded regions: {}",
+                region_ids
+                    .iter()
+                    .take(24)
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
             RecordedGameDetails::TimeWeaver { mode, .. } => format!("Mode: {mode}"),
-            RecordedGameDetails::ToneDetective { missed_tones, .. } => format!("Missed tones: {}", missed_tones.iter().take(24).map(|(syllable, tone)| format!("{syllable} {tone}")).collect::<Vec<_>>().join(", ")),
-            RecordedGameDetails::MarketBargain { mistakes, difficulty, support, .. } => format!("{difficulty} · {support} · {mistakes} mistakes"),
-            RecordedGameDetails::Crosswords { words, .. } => format!("Recorded words: {}", words.iter().take(24).cloned().collect::<Vec<_>>().join("、")),
-            RecordedGameDetails::ClassifierMarket { question_indices, .. } => format!("Question indices: {:?}", question_indices.iter().take(24).collect::<Vec<_>>()),
-            RecordedGameDetails::ListeningNavigator { final_position, .. } => format!("Final position: ({}, {})", final_position.0, final_position.1),
-            RecordedGameDetails::SentenceRelay { sentences, .. } => sentences.iter().take(24).cloned().collect::<Vec<_>>().join(" · "),
-            RecordedGameDetails::RadicalForge { characters, .. } => characters.iter().take(24).cloned().collect::<Vec<_>>().join("、"),
-            RecordedGameDetails::DialogueQuest { prompts, .. } => prompts.iter().take(24).cloned().collect::<Vec<_>>().join(" · "),
+            RecordedGameDetails::ToneDetective { missed_tones, .. } => format!(
+                "Missed tones: {}",
+                missed_tones
+                    .iter()
+                    .take(24)
+                    .map(|(syllable, tone)| format!("{syllable} {tone}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            RecordedGameDetails::MarketBargain {
+                mistakes,
+                difficulty,
+                support,
+                ..
+            } => format!("{difficulty} · {support} · {mistakes} mistakes"),
+            RecordedGameDetails::Crosswords { words, .. } => format!(
+                "Recorded words: {}",
+                words
+                    .iter()
+                    .take(24)
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join("、")
+            ),
+            RecordedGameDetails::ClassifierMarket {
+                question_indices, ..
+            } => format!(
+                "Question indices: {:?}",
+                question_indices.iter().take(24).collect::<Vec<_>>()
+            ),
+            RecordedGameDetails::ListeningNavigator { final_position, .. } => format!(
+                "Final position: ({}, {})",
+                final_position.0, final_position.1
+            ),
+            RecordedGameDetails::SentenceRelay { sentences, .. } => sentences
+                .iter()
+                .take(24)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" · "),
+            RecordedGameDetails::RadicalForge { characters, .. } => characters
+                .iter()
+                .take(24)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("、"),
+            RecordedGameDetails::DialogueQuest { prompts, .. } => prompts
+                .iter()
+                .take(24)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" · "),
             RecordedGameDetails::IconPairsObservations { .. }
             | RecordedGameDetails::SimulatedIconPairsObservations { .. } => String::new(),
         }
@@ -274,7 +387,8 @@ fn outcome_label(outcome: &ExerciseOutcome) -> String {
         ExerciseOutcome::Skipped => "Skipped".into(),
         ExerciseOutcome::Scored { earned, possible } => format!("{earned} / {possible}"),
         ExerciseOutcome::Assessed(assessment) => format!(
-            "{:?} · {} attempts · {} mistakes", assessment.verdict, assessment.attempts, assessment.mistakes
+            "{:?} · {} attempts · {} mistakes",
+            assessment.verdict, assessment.attempts, assessment.mistakes
         ),
     }
 }

@@ -41,7 +41,9 @@ pub struct ReportingPeriod {
     pub end_ms: Option<i64>,
 }
 
-pub use super::history_query::{HistoryCategory, HistoryFilter, HistoryOrigin, HistoryPageSize, HistoryWeek};
+pub use super::history_query::{
+    HistoryCategory, HistoryFilter, HistoryOrigin, HistoryPageSize, HistoryWeek,
+};
 use super::history_query::{history_calendar_sql, history_page_sql};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

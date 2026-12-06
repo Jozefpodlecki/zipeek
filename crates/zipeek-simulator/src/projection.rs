@@ -65,6 +65,17 @@ pub fn project(scenario: &Scenario) -> Result<RecognitionProjection, ScenarioBui
                 return Err(ScenarioBuildError::InvalidItemIndex);
             }
             seen.insert((attempt.subject, attempt.item_index));
+            // Optional rehearsals are never eligible for the exact-stage projector.
+            // They are scored separately by the synthetic Knowledge Points preview.
+            if let Some(context) = attempt.synthetic_context {
+                if !scenario.configuration.repeated_practice
+                    || attempt.qualifying_recognition
+                    || usize::from(context) >= super::rehearsal::MAX_CONTEXTS_PER_DAY
+                {
+                    return Err(ScenarioBuildError::InvalidSyntheticRehearsal);
+                }
+                continue;
+            }
             if !matches!(
                 attempt.subject,
                 LearningSubject::Vocabulary | LearningSubject::Hanzi

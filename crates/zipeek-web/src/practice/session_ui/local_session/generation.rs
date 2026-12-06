@@ -9,22 +9,28 @@ pub async fn reconcile_generation(
     generated: Result<String, GenerationError>,
 ) -> Option<Result<PracticeSession, PracticeSessionError>> {
     let step_id = step_id.to_owned();
-    let result = store.update(session_id, move |current| {
-        let update = match generated {
-            Ok(instance) => current.generation_succeeded(&step_id, attempt, instance),
-            Err(error) => current.generation_failed(&step_id, attempt, error.into_failure()),
-        };
-        match update {
-            Ok(()) => {
-                if !current.is_completed() {
-                    current.start_current()?;
+    let result = store
+        .update(session_id, move |current| {
+            let update = match generated {
+                Ok(instance) => current.generation_succeeded(&step_id, attempt, instance),
+                Err(error) => current.generation_failed(&step_id, attempt, error.into_failure()),
+            };
+            match update {
+                Ok(()) => {
+                    if !current.is_completed() {
+                        current.start_current()?;
+                    }
+                    Ok(true)
                 }
-                Ok(true)
+                Err(
+                    PracticeSessionError::StaleGeneration
+                    | PracticeSessionError::NotReady
+                    | PracticeSessionError::AlreadyFinished,
+                ) => Ok(false),
+                Err(error) => Err(error),
             }
-            Err(PracticeSessionError::StaleGeneration | PracticeSessionError::NotReady | PracticeSessionError::AlreadyFinished) => Ok(false),
-            Err(error) => Err(error),
-        }
-    }).await;
+        })
+        .await;
     match result {
         Err(PracticeSessionError::NotFound) => None,
         other => Some(other),

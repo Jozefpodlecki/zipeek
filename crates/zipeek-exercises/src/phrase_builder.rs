@@ -76,17 +76,23 @@ pub struct PhraseDraft {
 impl PhraseDraft {
     pub fn answer_groups(&self, options: PhraseOptions) -> Vec<Vec<String>> {
         let whole_word = if options.granularity == PhraseGranularity::Mixed {
-            self.segments.iter().position(|segment| segment.chars().count() > 1)
+            self.segments
+                .iter()
+                .position(|segment| segment.chars().count() > 1)
         } else {
             None
         };
-        self.segments.iter().enumerate().map(|(index, segment)| {
-            if options.granularity == PhraseGranularity::Words || whole_word == Some(index) {
-                vec![segment.clone()]
-            } else {
-                segment.chars().map(|ch| ch.to_string()).collect()
-            }
-        }).collect()
+        self.segments
+            .iter()
+            .enumerate()
+            .map(|(index, segment)| {
+                if options.granularity == PhraseGranularity::Words || whole_word == Some(index) {
+                    vec![segment.clone()]
+                } else {
+                    segment.chars().map(|ch| ch.to_string()).collect()
+                }
+            })
+            .collect()
     }
 
     pub fn answer_tiles(&self, options: PhraseOptions) -> Vec<String> {
@@ -102,7 +108,10 @@ impl PhraseDraft {
             || !self.phrase.contains(target)
             || self.phrase == target
             || !(2..=6).contains(&self.segments.len())
-            || self.segments.iter().any(|part| !is_hanzi(part) || part.chars().count() > 5)
+            || self
+                .segments
+                .iter()
+                .any(|part| !is_hanzi(part) || part.chars().count() > 5)
             || self.segments.concat() != self.phrase
         {
             return Err("The phrase must be a short Hanzi combination containing the target");
@@ -115,7 +124,10 @@ impl PhraseDraft {
             return Err("Invalid English phrase cue");
         }
         if options.granularity == PhraseGranularity::Mixed
-            && !self.segments.iter().any(|segment| segment.chars().count() > 1)
+            && !self
+                .segments
+                .iter()
+                .any(|segment| segment.chars().count() > 1)
         {
             return Err("Mixed tiles require at least one multi-character word");
         }
@@ -164,7 +176,11 @@ impl PhraseChallenge {
     }
 
     pub fn answer_len(&self) -> usize {
-        self.draft.answer_groups(self.options).iter().map(Vec::len).sum()
+        self.draft
+            .answer_groups(self.options)
+            .iter()
+            .map(Vec::len)
+            .sum()
     }
 
     pub fn group_starts(&self) -> Vec<usize> {
@@ -172,11 +188,16 @@ impl PhraseChallenge {
             return Vec::new();
         }
         let mut offset = 0;
-        self.draft.answer_groups(self.options).iter().map(|group| {
-            let start = offset;
-            offset += group.len();
-            start
-        }).skip(1).collect()
+        self.draft
+            .answer_groups(self.options)
+            .iter()
+            .map(|group| {
+                let start = offset;
+                offset += group.len();
+                start
+            })
+            .skip(1)
+            .collect()
     }
 
     pub fn bank_len(&self) -> usize {
@@ -186,7 +207,10 @@ impl PhraseChallenge {
     pub fn bank(&self, seed: u64) -> Vec<(String, Option<String>)> {
         let mut bank = self.draft.answer_tiles(self.options);
         bank.extend(self.draft.distractors.iter().cloned());
-        let mut tiles = bank.into_iter().zip(self.readings.iter().cloned()).collect::<Vec<_>>();
+        let mut tiles = bank
+            .into_iter()
+            .zip(self.readings.iter().cloned())
+            .collect::<Vec<_>>();
         let mut state = seed | 1;
         for index in (1..tiles.len()).rev() {
             state ^= state << 13;
@@ -199,7 +223,10 @@ impl PhraseChallenge {
 
     pub fn answer_reading(&self) -> Option<String> {
         let readings = self.readings.get(..self.answer_len())?;
-        let syllables = readings.iter().map(Option::as_deref).collect::<Option<Vec<_>>>()?;
+        let syllables = readings
+            .iter()
+            .map(Option::as_deref)
+            .collect::<Option<Vec<_>>>()?;
         Some(syllables.join(" "))
     }
 
@@ -262,7 +289,10 @@ impl PhraseState {
             self.selected.get(*index).and_then(|tile| bank.get(*tile)) != Some(*text)
         });
         if let Some((position, text)) = first_mismatch {
-            self.hint = Some(PhraseHint { position, text: text.clone() });
+            self.hint = Some(PhraseHint {
+                position,
+                text: text.clone(),
+            });
             self.hint_count = self.hint_count.saturating_add(1);
         }
     }
@@ -288,7 +318,8 @@ impl PhraseState {
     pub fn check(&mut self, challenge: &PhraseChallenge, bank: &[String]) {
         if self.verdict.is_none()
             && !self.selected.is_empty()
-            && (challenge.options.layout == PhraseLayout::FreeForm || self.selected.len() == challenge.answer_len())
+            && (challenge.options.layout == PhraseLayout::FreeForm
+                || self.selected.len() == challenge.answer_len())
         {
             self.verdict = Some(challenge.accepts(bank, &self.selected));
         }
@@ -297,7 +328,9 @@ impl PhraseState {
 
 #[cfg(test)]
 mod tests {
-    use super::{PhraseChallenge, PhraseDraft, PhraseGranularity, PhraseLayout, PhraseOptions, PhraseState};
+    use super::{
+        PhraseChallenge, PhraseDraft, PhraseGranularity, PhraseLayout, PhraseOptions, PhraseState,
+    };
     use zipeek_core::sentence_tiles::TileMove;
 
     fn challenge() -> PhraseChallenge {
@@ -309,7 +342,10 @@ mod tests {
                 meaning: "train a model".into(),
                 distractors: vec!["狗".into(), "人".into()],
             },
-            options: PhraseOptions { distractors: 2, ..PhraseOptions::default() },
+            options: PhraseOptions {
+                distractors: 2,
+                ..PhraseOptions::default()
+            },
             readings: vec![None; 6],
         }
     }
@@ -318,8 +354,21 @@ mod tests {
     fn answer_does_not_require_distractors() {
         let challenge = challenge();
         assert!(challenge.validate().is_ok());
-        let bank = challenge.bank(42).into_iter().map(|(text, _)| text).collect::<Vec<_>>();
-        let selected = challenge.draft.phrase.chars().map(|ch| bank.iter().position(|text| text == &ch.to_string()).unwrap()).collect::<Vec<_>>();
+        let bank = challenge
+            .bank(42)
+            .into_iter()
+            .map(|(text, _)| text)
+            .collect::<Vec<_>>();
+        let selected = challenge
+            .draft
+            .phrase
+            .chars()
+            .map(|ch| {
+                bank.iter()
+                    .position(|text| text == &ch.to_string())
+                    .unwrap()
+            })
+            .collect::<Vec<_>>();
         assert!(challenge.accepts(&bank, &selected));
         let mut extra = selected.clone();
         extra.push(bank.iter().position(|text| text == "狗").unwrap());
@@ -362,7 +411,10 @@ mod tests {
         challenge.options.layout = PhraseLayout::GroupedSlots;
         challenge.readings = vec![None; 5];
         assert!(challenge.validate().is_ok());
-        assert_eq!(challenge.draft.answer_tiles(challenge.options), ["训练", "模", "型"]);
+        assert_eq!(
+            challenge.draft.answer_tiles(challenge.options),
+            ["训练", "模", "型"]
+        );
         assert_eq!(challenge.group_starts(), vec![1]);
         assert_eq!(challenge.answer_len(), 3);
         assert!(challenge.options.assisted());
@@ -371,7 +423,14 @@ mod tests {
     #[test]
     fn hints_are_counted_once_and_do_not_modify_selection() {
         let mut challenge = challenge();
-        let bank = vec!["训".into(), "练".into(), "模".into(), "型".into(), "狗".into(), "人".into()];
+        let bank = vec![
+            "训".into(),
+            "练".into(),
+            "模".into(),
+            "型".into(),
+            "狗".into(),
+            "人".into(),
+        ];
         let mut state = PhraseState::default();
         state.reveal_hint(&challenge, &bank);
         assert_eq!(state.hint().map(|hint| hint.text.as_str()), Some("训"));
@@ -392,7 +451,14 @@ mod tests {
         challenge.draft.phrase = "学习学习".into();
         challenge.draft.segments = vec!["学习".into(), "学习".into()];
         assert!(challenge.validate().is_ok());
-        let bank = vec!["学".into(), "习".into(), "学".into(), "习".into(), "狗".into(), "人".into()];
+        let bank = vec![
+            "学".into(),
+            "习".into(),
+            "学".into(),
+            "习".into(),
+            "狗".into(),
+            "人".into(),
+        ];
         assert!(challenge.accepts(&bank, &[0, 1, 2, 3]));
         assert!(!challenge.accepts(&bank, &[0, 1, 0, 1]));
     }

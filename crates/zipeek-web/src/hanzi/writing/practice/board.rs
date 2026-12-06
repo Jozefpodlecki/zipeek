@@ -1,5 +1,5 @@
+use super::animation::{ACCEPT_MS, DEMO_FADE_MS, WritingAnimation};
 use crate::practice::WritingGuidance;
-use super::animation::{WritingAnimation, ACCEPT_MS, DEMO_FADE_MS};
 use crate::settings::HanziAnimationSpeed;
 
 use super::{
@@ -43,9 +43,15 @@ fn canonical_stroke_overlay(props: &CanonicalStrokeOverlayProps) -> Html {
     let replay = props.animation.replay();
     let replaying = replay.is_some();
     let replay_start = replay.map_or(completed, |(_, start, _)| start);
-    let assist = match &props.animation { WritingAnimation::Assisting { epoch, index } => Some((*epoch, *index)), _ => None };
+    let assist = match &props.animation {
+        WritingAnimation::Assisting { epoch, index } => Some((*epoch, *index)),
+        _ => None,
+    };
     let assisting = assist.is_some();
-    let accepting = match &props.animation { WritingAnimation::Accepting { epoch, index, ink } => Some((*epoch, *index, ink)), _ => None };
+    let accepting = match &props.animation {
+        WritingAnimation::Accepting { epoch, index, ink } => Some((*epoch, *index, ink)),
+        _ => None,
+    };
     html! {
         <svg
             class="pointer-events-none absolute inset-0 h-full w-full"

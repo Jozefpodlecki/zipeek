@@ -20,12 +20,20 @@ pub fn use_canvas_resize(
     {
         let epoch = epoch.clone();
         use_effect_with((), move |_| {
-            let previous = Cell::new(canvas.cast::<HtmlCanvasElement>().map(|element| CanvasGeometry::read(&element)));
+            let previous = Cell::new(
+                canvas
+                    .cast::<HtmlCanvasElement>()
+                    .map(|element| CanvasGeometry::read(&element)),
+            );
             let observed_canvas = canvas.clone();
             let on_resize = Rc::new(move || {
-                let Some(element) = canvas.cast::<HtmlCanvasElement>() else { return; };
+                let Some(element) = canvas.cast::<HtmlCanvasElement>() else {
+                    return;
+                };
                 let next = CanvasGeometry::read(&element);
-                if previous.replace(Some(next)) == Some(next) { return; }
+                if previous.replace(Some(next)) == Some(next) {
+                    return;
+                }
                 cancel_capture(&element, &state, &capture);
                 let mut revision = counter.borrow_mut();
                 *revision = revision.wrapping_add(1);
@@ -33,13 +41,20 @@ pub fn use_canvas_resize(
             });
             let window_callback = on_resize.clone();
             let listener = EventListener::new(&window, "resize", move |_| window_callback());
-            let observer_callback = Closure::wrap(Box::new(move |_: js_sys::Array, _: ResizeObserver| on_resize()) as Box<dyn FnMut(js_sys::Array, ResizeObserver)>);
+            let observer_callback = Closure::wrap(Box::new(
+                move |_: js_sys::Array, _: ResizeObserver| on_resize(),
+            )
+                as Box<dyn FnMut(js_sys::Array, ResizeObserver)>);
             let observer = ResizeObserver::new(observer_callback.as_ref().unchecked_ref()).ok();
-            if let (Some(observer), Some(element)) = (&observer, observed_canvas.cast::<HtmlCanvasElement>()) {
+            if let (Some(observer), Some(element)) =
+                (&observer, observed_canvas.cast::<HtmlCanvasElement>())
+            {
                 observer.observe(&element);
             }
             move || {
-                if let Some(observer) = observer { observer.disconnect(); }
+                if let Some(observer) = observer {
+                    observer.disconnect();
+                }
                 drop(observer_callback);
                 drop(listener);
             }

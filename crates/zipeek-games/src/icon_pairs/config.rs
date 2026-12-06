@@ -158,7 +158,13 @@ pub enum MistakeLimit {
 }
 
 impl MistakeLimit {
-    pub const ALL: [Self; 5] = [Self::Unlimited, Self::One, Self::Two, Self::Three, Self::Four];
+    pub const ALL: [Self; 5] = [
+        Self::Unlimited,
+        Self::One,
+        Self::Two,
+        Self::Three,
+        Self::Four,
+    ];
 
     pub const fn count(self) -> Option<usize> {
         match self {

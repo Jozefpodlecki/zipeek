@@ -75,6 +75,10 @@ impl DbConnection {
         Self::new(value.clone().unchecked_into())
     }
 
+    pub(super) fn is_unusable(&self) -> bool {
+        self.state.get() == ConnectionState::Unusable
+    }
+
     fn ensure_usable(&self) -> Result<(), JsValue> {
         if self.state.get() == ConnectionState::Unusable {
             Err(JsValue::from_str(
@@ -87,7 +91,15 @@ impl DbConnection {
 
     pub async fn query(&self, sql: &str) -> Result<JsValue, JsValue> {
         self.ensure_usable()?;
-        self.raw.query(sql).await
+        let result = self.raw.query(sql).await;
+        if let Err(error) = &result {
+            if super::js_interop::JsInteropError::new("Executing DuckDB query", error.clone())
+                .is_memory_trap()
+            {
+                self.state.set(ConnectionState::Unusable);
+            }
+        }
+        result
     }
 
     pub async fn prepare(&self, sql: &str) -> Result<DuckDbPreparedStatement, JsValue> {

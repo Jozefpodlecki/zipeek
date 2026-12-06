@@ -17,9 +17,24 @@ pub struct SessionSummaryProps {
 pub fn session_summary(props: &SessionSummaryProps) -> Html {
     let totals = &props.totals;
     let outcomes = [
-        ("Independent matches", totals.matched.saturating_sub(totals.assisted), IconData::LUCIDE_CHECK, "text-brand-action"),
-        ("Assisted matches", totals.assisted, IconData::LUCIDE_LIGHTBULB, "text-accent"),
-        ("Failed pairs", totals.failed, IconData::LUCIDE_X, "text-danger"),
+        (
+            "Independent matches",
+            totals.matched.saturating_sub(totals.assisted),
+            IconData::LUCIDE_CHECK,
+            "text-brand-action",
+        ),
+        (
+            "Assisted matches",
+            totals.assisted,
+            IconData::LUCIDE_LIGHTBULB,
+            "text-accent",
+        ),
+        (
+            "Failed pairs",
+            totals.failed,
+            IconData::LUCIDE_X,
+            "text-danger",
+        ),
     ];
     html! {
         <section class="m-auto w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-5" aria-label="Icon Pairs results">

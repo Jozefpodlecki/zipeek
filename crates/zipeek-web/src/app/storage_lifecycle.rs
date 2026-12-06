@@ -4,9 +4,7 @@ use gloo::{events::EventListener, timers::callback::Interval};
 use web_sys::{Document, Window};
 use yew::prelude::*;
 
-use crate::platform::storage::{
-    StorageGeneration, StorageGenerationError, reload_for_onboarding,
-};
+use crate::platform::storage::{StorageGeneration, StorageGenerationError, reload_for_onboarding};
 
 const CHECK_INTERVAL_MS: u32 = 1_000;
 

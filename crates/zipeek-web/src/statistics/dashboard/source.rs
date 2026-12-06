@@ -3,9 +3,11 @@ use super::view::state::{DashboardState, DashboardTab, EvidenceView};
 use crate::statistics::LearningHistoryRepository;
 use chrono::{DateTime, Duration, Utc};
 use serde::de::DeserializeOwned;
-use zipeek_db::contracts::HistoryRow;
-use zipeek_db::learning::queries::{HistoryFilter, HistoryWeek, LearningQuery, PAGE_SIZE, ReportingPeriod};
 use std::rc::Rc;
+use zipeek_db::contracts::HistoryRow;
+use zipeek_db::learning::queries::{
+    HistoryFilter, HistoryWeek, LearningQuery, PAGE_SIZE, ReportingPeriod,
+};
 use zipeek_pedagogy::learning::LearningEvent;
 use zipeek_services::database::DatabaseService;
 
@@ -35,8 +37,15 @@ impl RecordedStatisticsSource {
         Ok(!self.query::<T>(query).await?.is_empty())
     }
 
-    pub async fn load_history_detail(&self, entry: &HistoryEntry) -> Result<Rc<LearningEvent>, String> {
-        let rows = self.query::<HistoryRow>(LearningQuery::Event { id: entry.id.clone() }).await?;
+    pub async fn load_history_detail(
+        &self,
+        entry: &HistoryEntry,
+    ) -> Result<Rc<LearningEvent>, String> {
+        let rows = self
+            .query::<HistoryRow>(LearningQuery::Event {
+                id: entry.id.clone(),
+            })
+            .await?;
         if rows.len() != 1 {
             return Err("Saved activity no longer exists or has an invalid identity".into());
         }
@@ -55,7 +64,8 @@ impl RecordedStatisticsSource {
             period: reporting_period(days, Utc::now()),
             filter,
             week,
-        }).await
+        })
+        .await
     }
 
     pub async fn load(&self, request: &DashboardState) -> Result<SectionPayload, String> {
@@ -66,11 +76,13 @@ impl RecordedStatisticsSource {
         let overview = if tab == DashboardTab::History {
             Overview::default()
         } else {
-            self.query::<Overview>(LearningQuery::Overview { period: period.clone() })
-                .await?
-                .into_iter()
-                .next()
-                .ok_or("Missing statistics totals")?
+            self.query::<Overview>(LearningQuery::Overview {
+                period: period.clone(),
+            })
+            .await?
+            .into_iter()
+            .next()
+            .ok_or("Missing statistics totals")?
         };
         let mut payload = SectionPayload {
             page: PageMetadata {
@@ -186,7 +198,6 @@ impl RecordedStatisticsSource {
                     .map(HistoryPageRow::into_entry)
                     .collect::<Result<_, _>>()?;
                 payload.page.visible = payload.history.len();
-
             }
         }
         if matches!(
@@ -209,8 +220,7 @@ impl RecordedStatisticsSource {
 
 fn reporting_period(days: u16, now: DateTime<Utc>) -> ReportingPeriod {
     ReportingPeriod {
-        start_ms: (days != 0)
-            .then(|| (now - Duration::days(i64::from(days))).timestamp_millis()),
+        start_ms: (days != 0).then(|| (now - Duration::days(i64::from(days))).timestamp_millis()),
         end_ms: None,
     }
 }

@@ -92,3 +92,83 @@ pub fn activity_timeline(props: &ActivityTimelineProps) -> Html {
         </section>
     }
 }
+
+/// Mounted only on the generated-learning report tab, after recording ends.
+#[function_component(DailyActivityChart)]
+pub fn daily_activity_chart(props: &ActivityTimelineProps) -> Html {
+    use serde::Serialize;
+    use std::cell::{Cell, RefCell};
+    use wasm_bindgen_futures::spawn_local;
+    use web_sys::HtmlCanvasElement;
+    use zipeek_browser::charts::ChartInstance;
+
+    let canvas = use_node_ref();
+    let unavailable = use_state(|| false);
+    {
+        let canvas = canvas.clone();
+        let unavailable = unavailable.clone();
+        use_effect_with(props.scenario.clone(), move |scenario| {
+            let active = Rc::new(Cell::new(true));
+            let instance = Rc::new(RefCell::new(None::<ChartInstance>));
+            if let Some(canvas) = canvas.cast::<HtmlCanvasElement>() {
+                let mut counts = BTreeMap::<String, (usize, usize)>::new();
+                for session in &scenario.sessions {
+                    let day = session.completed_at.format("%Y-%m-%d").to_string();
+                    let count = counts.entry(day).or_default();
+                    match &session.activity {
+                        SimulatedActivity::Practice(_) => count.0 += 1,
+                        SimulatedActivity::Game(_) => count.1 += 1,
+                    }
+                }
+                let config = serde_json::json!({
+                    "type": "bar",
+                    "data": {
+                        "labels": counts.keys().collect::<Vec<_>>(),
+                        "datasets": [
+                            {"label": "Practice", "data": counts.values().map(|count| count.0).collect::<Vec<_>>(), "backgroundColor": "#6199cf"},
+                            {"label": "Games", "data": counts.values().map(|count| count.1).collect::<Vec<_>>(), "backgroundColor": "#52a78c"}
+                        ]
+                    },
+                    "options": {
+                        "responsive": true, "maintainAspectRatio": false, "animation": false,
+                        "scales": {"x": {"stacked": true}, "y": {"stacked": true, "beginAtZero": true, "ticks": {"precision": 0}}}
+                    }
+                });
+                let active = active.clone();
+                let instance = instance.clone();
+                unavailable.set(false);
+                spawn_local(async move {
+                    let result = match config.serialize(&serde_wasm_bindgen::Serializer::json_compatible()) {
+                        Ok(config) => ChartInstance::create(&canvas, &config).await,
+                        Err(error) => Err(wasm_bindgen::JsValue::from_str(&error.to_string())),
+                    };
+                    if active.get() {
+                        match result {
+                            Ok(chart) => *instance.borrow_mut() = Some(chart),
+                            Err(error) => {
+                                log::warn!("Simulator daily activity chart unavailable: {error:?}");
+                                unavailable.set(true);
+                            }
+                        }
+                    }
+                });
+            }
+            move || {
+                active.set(false);
+                instance.borrow_mut().take();
+            }
+        });
+    }
+    html! {
+        <section class="space-y-2 rounded-xl border border-line bg-surface p-4" data-simulator-daily-chart="">
+            <h4 class="font-semibold text-ink">{"Daily generated activity (UTC)"}</h4>
+            <div class={classes!("relative", "h-64", if *unavailable { Some("hidden") } else { None })}>
+                <canvas ref={canvas} role="img" aria-label="Stacked bars of generated Practice and game sessions on active days" />
+            </div>
+            if *unavailable {
+                <p class="text-xs text-muted">{"Chart unavailable. Monthly activity and the generated session list remain available below."}</p>
+            }
+            <p class="text-xs text-muted">{"Practice: blue · Games: green. Days with generated activity only; counts are generated, not committed."}</p>
+        </section>
+    }
+}

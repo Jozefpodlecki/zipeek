@@ -131,16 +131,28 @@ fn ambient_glyph(props: &AmbientGlyphProps) -> Html {
     let glyph_classes = classes!(
         "absolute",
         "font-welcome-hanzi",
-        if props.practice { "text-[length:clamp(16px,2vw,var(--glyph-size))]" } else { "text-[length:clamp(22px,3vw,var(--glyph-size))]" },
+        if props.practice {
+            "text-[length:clamp(16px,2vw,var(--glyph-size))]"
+        } else {
+            "text-[length:clamp(22px,3vw,var(--glyph-size))]"
+        },
         props.practice.then_some("[writing-mode:vertical-rl]"),
         "whitespace-nowrap",
-        if props.practice { "text-ink" } else { "text-white" },
+        if props.practice {
+            "text-ink"
+        } else {
+            "text-white"
+        },
         "select-none",
         "opacity-0",
         (!props.practice).then_some("[text-shadow:0_2px_14px_#17212b]"),
         "animate-welcome-breathe",
         "motion-reduce:animate-none",
-        if props.practice { "motion-reduce:hidden" } else { "motion-reduce:opacity-[0.15]" },
+        if props.practice {
+            "motion-reduce:hidden"
+        } else {
+            "motion-reduce:opacity-[0.15]"
+        },
         "motion-reduce:-translate-x-1/2",
         "motion-reduce:-translate-y-1/2",
         if props.desktop_only {
@@ -202,8 +214,19 @@ fn glyphs(pool: &[String], positions: &[GlyphPosition], practice: bool) -> Html 
 #[function_component(AmbientField)]
 pub fn ambient_field(props: &AmbientFieldProps) -> Html {
     if props.practice {
-        let left = props.characters.iter().step_by(2).cloned().collect::<Vec<_>>();
-        let right = props.characters.iter().skip(1).step_by(2).cloned().collect::<Vec<_>>();
+        let left = props
+            .characters
+            .iter()
+            .step_by(2)
+            .cloned()
+            .collect::<Vec<_>>();
+        let right = props
+            .characters
+            .iter()
+            .skip(1)
+            .step_by(2)
+            .cloned()
+            .collect::<Vec<_>>();
         html! {
             <div aria-hidden="true" lang="zh-Hans" class="pointer-events-none absolute inset-0 hidden overflow-hidden xl:block motion-reduce:hidden" data-practice-ambient-vocabulary="">
                 <div class="absolute inset-y-0 left-0 w-[max(0px,calc((100%_-_60rem)/2))] overflow-hidden">
@@ -222,4 +245,3 @@ pub fn ambient_field(props: &AmbientFieldProps) -> Html {
         }
     }
 }
-

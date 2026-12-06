@@ -126,6 +126,14 @@ impl DbSession {
     }
 
     pub async fn close(mut self) -> Result<(), DbError> {
+        if self.connection.is_unusable() {
+            self.worker.terminate();
+            self.closed = true;
+            return Err(DbError::Operation {
+                operation: "Closing DuckDB session",
+                message: "Unusable connection; worker terminated without further SQL".into(),
+            });
+        }
         let connection_result = self
             .connection
             .close_connection()
@@ -155,6 +163,10 @@ impl DbSession {
 impl Drop for DbSession {
     fn drop(&mut self) {
         if self.closed {
+            return;
+        }
+        if self.connection.is_unusable() {
+            self.worker.terminate();
             return;
         }
         let connection = self.connection.duplicate_for_cleanup();

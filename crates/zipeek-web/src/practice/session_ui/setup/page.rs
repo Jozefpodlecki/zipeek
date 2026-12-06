@@ -11,13 +11,13 @@ use crate::word_sets::use_word_sets;
 use super::ai_readiness::use_ai_readiness;
 use super::image_readiness::use_image_readiness;
 use super::profiles::use_profile_controls;
+use super::sentence_sources::use_sentence_sources;
 use super::speech_readiness::start_gate_message;
 use super::speech_readiness::use_speech_readiness;
 use super::validation::evaluate;
-use super::sentence_sources::use_sentence_sources;
+use super::validation::needs_local_tts;
 use crate::practice::components::setup::sentence_source::PracticeSentenceSource;
 use zipeek_exercises::material::SentenceSource;
-use super::validation::needs_local_tts;
 
 use zipeek_exercises::material::MaterialPlan;
 
@@ -95,9 +95,11 @@ pub fn practice_setup() -> Html {
     let profiles = use_profile_controls(flow.clone());
     let draft = &flow.draft;
     let sentence_sources = use_sentence_sources(draft.accepts_saved_sentences());
-    let sentence_ready = !draft.uses_saved_sentences() || sentence_sources.as_ref()
-        .and_then(|result| result.as_ref().ok())
-        .is_some_and(|sources| sources.available(&draft.sentence_source));
+    let sentence_ready = !draft.uses_saved_sentences()
+        || sentence_sources
+            .as_ref()
+            .and_then(|result| result.as_ref().ok())
+            .is_some_and(|sources| sources.available(&draft.sentence_source));
     let on_sentence_source = {
         let flow = flow.clone();
         Callback::from(move |source: SentenceSource| {
@@ -167,8 +169,7 @@ pub fn practice_setup() -> Html {
         cap_preferences.image_server_url(),
         cap_native_image.clone(),
     );
-    let needs_ai = MaterialPlan::from_draft(draft)
-        .is_ok_and(|plan| plan.requires_text_ai())
+    let needs_ai = MaterialPlan::from_draft(draft).is_ok_and(|plan| plan.requires_text_ai())
         || (draft.has_exercise("matching") && flow.exercise_options.matching_ai_generated);
     let ai_handle = use_ai_service(needs_ai && cap_ai.enabled());
     let ai_readiness = use_ai_readiness(needs_ai, ai_handle, cap_ai.clone());

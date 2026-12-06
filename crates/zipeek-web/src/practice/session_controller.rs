@@ -1,18 +1,18 @@
 use super::recall_review::{RecallReviewError, RecallReviewSource, use_recall_review_source};
 use std::collections::BTreeMap;
 
+use crate::platform::service_hooks::use_database_service;
 use crate::shared::randomness::random_seed;
 use crate::speech::{SpeechError, SpeechService, use_speech_service};
 use thiserror::Error;
 use zipeek_core::practice::ExerciseVariant;
+use zipeek_db::sentence_bank::{SentenceBankQuery, SentenceBankResponse};
 use zipeek_exercises::definition::needs_generated_content;
 use zipeek_exercises::material::{MaterialPlan, SentenceSource};
-use zipeek_db::sentence_bank::{SentenceBankQuery, SentenceBankResponse};
-use zipeek_services::database::DatabaseService;
-use crate::platform::service_hooks::use_database_service;
 use zipeek_exercises::practice_draft::{
     MatchingColumnOrder, PracticeDraft, SessionLength, TranslationDirection, VocabularySource,
 };
+use zipeek_services::database::DatabaseService;
 
 use super::session_hooks::use_practice_session_store;
 use crate::platform::ai::{AiRuntime, use_ai_runtime};
@@ -22,7 +22,8 @@ use yew::prelude::*;
 use super::filter_source::encode;
 use super::options::PracticeExerciseOptions;
 use super::session_store::{
-    ExerciseConfiguration, PracticeSession, PracticeSessionError, PracticeSessionStore, SentenceSnapshot, SessionMode,
+    ExerciseConfiguration, PracticeSession, PracticeSessionError, PracticeSessionStore,
+    SentenceSnapshot, SessionMode,
 };
 
 fn personal_set_ids<'a>(
@@ -153,19 +154,26 @@ impl SessionController {
             SentenceSource::AllSaved => None,
             SentenceSource::GeneratedFromVocabulary => return Ok(None),
         };
-        let response = self.database
+        let response = self
+            .database
             .sentence_bank_query(SentenceBankQuery::PracticeSentences { set_id })
             .await
             .map_err(|error| SessionLaunchError::SentenceMaterial(error.to_string()))?;
         let SentenceBankResponse::Sentences(records) = response else {
-            return Err(SessionLaunchError::SentenceMaterial("Unexpected database response".to_owned()));
+            return Err(SessionLaunchError::SentenceMaterial(
+                "Unexpected database response".to_owned(),
+            ));
         };
-        let snapshot = SentenceSnapshot::new(records)
-            .map_err(SessionLaunchError::SentenceMaterial)?;
+        let snapshot =
+            SentenceSnapshot::new(records).map_err(SessionLaunchError::SentenceMaterial)?;
         if draft.has_exercise("sentence-translation") {
             let directions = match draft.translation.direction {
-                TranslationDirection::ChineseToEnglish => &[zipeek_exercises::translation::TranslationDirection::ChineseToEnglish][..],
-                TranslationDirection::EnglishToChinese => &[zipeek_exercises::translation::TranslationDirection::EnglishToChinese][..],
+                TranslationDirection::ChineseToEnglish => {
+                    &[zipeek_exercises::translation::TranslationDirection::ChineseToEnglish][..]
+                }
+                TranslationDirection::EnglishToChinese => {
+                    &[zipeek_exercises::translation::TranslationDirection::EnglishToChinese][..]
+                }
                 TranslationDirection::Mixed => &[
                     zipeek_exercises::translation::TranslationDirection::ChineseToEnglish,
                     zipeek_exercises::translation::TranslationDirection::EnglishToChinese,
@@ -174,7 +182,11 @@ impl SessionController {
             for direction in directions {
                 let eligible = snapshot.records().iter().any(|record| {
                     record.material().is_ok_and(|material| {
-                        zipeek_ai_protocol::saved_sentence_exercises::prepare_translation(material.content(), *direction).is_ok()
+                        zipeek_ai_protocol::saved_sentence_exercises::prepare_translation(
+                            material.content(),
+                            *direction,
+                        )
+                        .is_ok()
                     })
                 });
                 if !eligible {
@@ -260,13 +272,12 @@ impl SessionController {
         if !draft.supports_local_vocabulary_session() {
             return Err(SessionLaunchError::UnsupportedSession);
         }
-        let plan = MaterialPlan::from_draft(draft)
-            .map_err(|_| SessionLaunchError::UnsupportedSession)?;
+        let plan =
+            MaterialPlan::from_draft(draft).map_err(|_| SessionLaunchError::UnsupportedSession)?;
         if draft.validate().is_err() {
             return Err(SessionLaunchError::InvalidExerciseSettings);
         }
-        if plan.requires_text_ai() && self.ai.configuration().model.trim().is_empty()
-        {
+        if plan.requires_text_ai() && self.ai.configuration().model.trim().is_empty() {
             return Err(SessionLaunchError::MissingAiModel);
         }
         if draft.has_exercise("matching")

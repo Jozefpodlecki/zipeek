@@ -41,7 +41,10 @@ impl SentenceSnapshot {
             .map_err(|error| error.to_string())?
             .len();
         if size > MAX_SNAPSHOT_BYTES {
-            return Err("The sentence source is too large for a resumable session; choose a smaller set".to_owned());
+            return Err(
+                "The sentence source is too large for a resumable session; choose a smaller set"
+                    .to_owned(),
+            );
         }
         Ok(())
     }

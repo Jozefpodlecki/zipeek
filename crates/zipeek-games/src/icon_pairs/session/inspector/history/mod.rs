@@ -122,7 +122,9 @@ pub fn history_panel(props: &HistoryPanelProps) -> Html {
         HistoryFilter::Outcome(Outcome::Assisted),
         HistoryFilter::Outcome(Outcome::Failed),
     ];
-    let on_previous = props.on_change.reform(move |_: MouseEvent| query.previous());
+    let on_previous = props
+        .on_change
+        .reform(move |_: MouseEvent| query.previous());
     let on_next = props.on_change.reform(move |_: MouseEvent| query.next());
     let pagination_class = classes!(CONTROL_CLASS, "border-line", "hover:bg-raised");
     html! {

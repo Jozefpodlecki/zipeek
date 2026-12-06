@@ -13,11 +13,14 @@ pub struct GeneratedMatchingResponse {
 #[serde(deny_unknown_fields)]
 pub struct MatchingCandidate {
     pub hanzi: String,
-    pub pinyin: String,
     pub meaning: String,
 }
 
 pub fn validate_matching_words(words: &[QuizWord]) -> Result<(), String> {
+    validate_words(words, true)
+}
+
+fn validate_words(words: &[QuizWord], require_reading: bool) -> Result<(), String> {
     if !(2..=7).contains(&words.len()) {
         return Err("Matching requires 2 to 7 distinct pairs".to_owned());
     }
@@ -31,7 +34,7 @@ pub fn validate_matching_words(words: &[QuizWord]) -> Result<(), String> {
                 .hanzi
                 .chars()
                 .all(|ch| matches!(ch as u32, 0x3400..=0x9fff | 0x20000..=0x2fa1f))
-            || word.pinyin.trim().is_empty()
+            || (require_reading && word.pinyin.trim().is_empty())
             || word.pinyin.chars().count() > 80
             || word.pinyin.chars().any(char::is_control)
             || word.meaning.trim().is_empty()
@@ -63,13 +66,33 @@ pub fn parse_generated_matching(raw: &str, count: usize) -> Result<Vec<QuizWord>
         .map(|(index, candidate)| QuizWord {
             id: index as i32 + 1,
             hanzi: candidate.hanzi,
-            pinyin: candidate.pinyin,
+            pinyin: String::new(),
             meaning: candidate.meaning,
             sense_id: None,
             parts_of_speech: Vec::new(),
             categories: Vec::new(),
         })
         .collect::<Vec<_>>();
-    validate_matching_words(&words)?;
+    validate_words(&words, false)?;
     Ok(words)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn model_readings_are_rejected_and_final_readings_are_required() {
+        let raw = r#"{"words":[{"hanzi":"猫","meaning":"cat"},{"hanzi":"狗","meaning":"dog"}]}"#;
+        let mut words = parse_generated_matching(raw, 2).unwrap();
+        assert!(validate_matching_words(&words).is_err());
+        words[0].pinyin = "māo".to_owned();
+        words[1].pinyin = "gǒu".to_owned();
+        assert!(validate_matching_words(&words).is_ok());
+        let unsolicited = raw.replace(
+            "\"meaning\":\"cat\"",
+            "\"meaning\":\"cat\",\"pinyin\":\"māo\"",
+        );
+        assert!(parse_generated_matching(&unsolicited, 2).is_err());
+    }
 }

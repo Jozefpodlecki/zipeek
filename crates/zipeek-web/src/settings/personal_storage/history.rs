@@ -14,7 +14,7 @@ use crate::simulator::SimulatorTaskContext;
 use crate::simulator::TaskPhase;
 use crate::statistics::{LearningHistoryRepository, wipe_progress};
 
-const ACTION_CLASS: &str = "grid size-9 shrink-0 place-items-center rounded-lg border border-line text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
+const ACTION_CLASS: &str = "grid size-9 shrink-0 place-items-center rounded-lg border border-line text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Operation {

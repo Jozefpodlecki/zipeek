@@ -24,7 +24,7 @@ pub fn ai_translation_settings() -> Html {
     let local = state.provider() == AiProvider::Local && cap_is_desktop;
     let provider_card = "flex min-h-20 flex-col items-start gap-2 rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
     let field = "min-h-11 w-full rounded-lg border border-line bg-raised px-3 text-sm font-normal text-ink focus-visible:outline-2 focus-visible:outline-accent";
-    let action = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm font-medium transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50";
+    let action = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm font-medium transition-colors hover:bg-raised disabled:cursor-theme-disabled disabled:opacity-50";
     let busy = state.test_busy() || state.model_discovery.is_some();
     let discovered_model = state.models.iter().any(|name| name == &state.model);
 

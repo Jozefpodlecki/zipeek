@@ -1,5 +1,7 @@
 use super::error::GenerationTrace;
 use crate::courses::CourseRepository;
+use crate::dictionary::{TextReadingCandidates, resolve_text_readings};
+use crate::practice::PracticeRepository;
 use crate::practice::grammar_selection::GrammarSelection;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -11,7 +13,7 @@ use zipeek_ai_protocol::{
     },
     structured_schema::{conversation_draft, reading_draft, story_sentences},
 };
-use zipeek_exercises::ai_narrative::NarrativeSettings;
+use zipeek_exercises::ai_narrative::{NarrativeSettings, is_story_hanzi, valid_story_pinyin};
 
 use crate::platform::ai::AiRuntime;
 
@@ -179,5 +181,73 @@ pub async fn generate(
             generate_plan(ai, url, model, plan, &grammar, trace).await
         }
         _ => Err("This exercise is not a narrative generator".to_owned()),
+    }
+}
+
+fn passage_reading(text: &str, candidates: &TextReadingCandidates) -> String {
+    let syllables: Option<Vec<String>> = resolve_text_readings(text, candidates)
+        .into_iter()
+        .filter(|glyph| is_story_hanzi(glyph.character))
+        .map(|glyph| glyph.pinyin)
+        .collect();
+    let reading = syllables.map(|parts| parts.join(" ")).unwrap_or_default();
+    if valid_story_pinyin(text, &reading) {
+        reading
+    } else {
+        String::new()
+    }
+}
+
+pub async fn enrich_readings(instance: &mut GeneratedInstance, repository: &PracticeRepository) {
+    let sentences = match instance {
+        GeneratedInstance::StoryBuilder { content } => content
+            .sentences
+            .iter()
+            .enumerate()
+            .map(|(index, sentence)| {
+                match content
+                    .gaps
+                    .iter()
+                    .find(|gap| usize::from(gap.sentence_index) == index)
+                {
+                    Some(gap) => sentence.replacen("____", &gap.answer, 1),
+                    None => sentence.clone(),
+                }
+            })
+            .collect::<Vec<_>>(),
+        GeneratedInstance::ReadingComprehension { content } => content.sentences.clone(),
+        GeneratedInstance::ConversationPractice { content } => content
+            .turns
+            .iter()
+            .map(|turn| turn.speaker_text.clone())
+            .collect(),
+        _ => return,
+    };
+    let candidates = match repository
+        .text_reading_candidates(&sentences.join("\n"))
+        .await
+    {
+        Ok(candidates) => candidates,
+        Err(error) => {
+            log::warn!("Narrative pronunciation unavailable: {error}");
+            return;
+        }
+    };
+    let readings = sentences
+        .iter()
+        .map(|text| passage_reading(text, &candidates));
+    match instance {
+        GeneratedInstance::StoryBuilder { content } => {
+            content.sentence_pinyin = readings.collect();
+        }
+        GeneratedInstance::ReadingComprehension { content } => {
+            content.sentence_pinyin = readings.collect();
+        }
+        GeneratedInstance::ConversationPractice { content } => {
+            for (turn, reading) in content.turns.iter_mut().zip(readings) {
+                turn.speaker_pinyin = reading;
+            }
+        }
+        _ => {}
     }
 }

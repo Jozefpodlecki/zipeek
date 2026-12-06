@@ -15,13 +15,22 @@ pub struct PhraseSettingsProps {
 pub fn phrase_settings(props: &PhraseSettingsProps) -> Html {
     let options = props.options;
     let on_target = props.on_action.reform(move |show_target| {
-        PracticeSetupAction::SetPhraseOptions(PhraseOptions { show_target, ..options })
+        PracticeSetupAction::SetPhraseOptions(PhraseOptions {
+            show_target,
+            ..options
+        })
     });
     let on_pinyin = props.on_action.reform(move |show_pinyin| {
-        PracticeSetupAction::SetPhraseOptions(PhraseOptions { show_pinyin, ..options })
+        PracticeSetupAction::SetPhraseOptions(PhraseOptions {
+            show_pinyin,
+            ..options
+        })
     });
     let on_hint = props.on_action.reform(move |enable_hint| {
-        PracticeSetupAction::SetPhraseOptions(PhraseOptions { enable_hint, ..options })
+        PracticeSetupAction::SetPhraseOptions(PhraseOptions {
+            enable_hint,
+            ..options
+        })
     });
     html! {
         <ConfigPanel>

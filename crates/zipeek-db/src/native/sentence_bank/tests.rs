@@ -361,24 +361,39 @@ fn attaching_an_assessed_sentence_checks_both_revisions_without_copying_content(
     let environment = Environment::new().unwrap();
     let database = environment.open(StorageLocation::InMemory).unwrap();
     let connection = database.connect().unwrap();
-    NativeLearningRepository::new(&connection).initialize().unwrap();
+    NativeLearningRepository::new(&connection)
+        .initialize()
+        .unwrap();
     let repository = NativeSentenceBank::new(&connection);
     let original = sentence(FIRST);
-    repository.mutate(SentenceBankMutation::InsertSentence {
-        sentence: Box::new(original.clone()),
-        add_to: None,
-    }).unwrap();
-    repository.mutate(SentenceBankMutation::CreateSet {
-        set: set(TRAVEL, "Travel", Vec::new()),
-    }).unwrap();
+    repository
+        .mutate(SentenceBankMutation::InsertSentence {
+            sentence: Box::new(original.clone()),
+            add_to: None,
+        })
+        .unwrap();
+    repository
+        .mutate(SentenceBankMutation::CreateSet {
+            set: set(TRAVEL, "Travel", Vec::new()),
+        })
+        .unwrap();
     let mut stale = original.clone();
     stale.revision = "2".into();
-    let target = SetTarget { id: TRAVEL.into(), expected_revision: "1".into() };
-    assert!(repository.mutate(SentenceBankMutation::AttachSentence {
-        sentence: Box::new(stale), target: target.clone(),
-    }).is_err());
+    let target = SetTarget {
+        id: TRAVEL.into(),
+        expected_revision: "1".into(),
+    };
+    assert!(
+        repository
+            .mutate(SentenceBankMutation::AttachSentence {
+                sentence: Box::new(stale),
+                target: target.clone(),
+            })
+            .is_err()
+    );
     let attach = SentenceBankMutation::AttachSentence {
-        sentence: Box::new(original.clone()), target,
+        sentence: Box::new(original.clone()),
+        target,
     };
     repository.mutate(attach.clone()).unwrap();
     assert!(repository.mutate(attach).is_err());
@@ -386,9 +401,16 @@ fn attaching_an_assessed_sentence_checks_both_revisions_without_copying_content(
     let saved = get_set(&repository, TRAVEL);
     assert_eq!(saved[0].members, vec![FIRST.to_owned()]);
     assert_eq!(saved[0].revision, "2");
-    assert!(repository.mutate(SentenceBankMutation::AttachSentence {
-        sentence: Box::new(original),
-        target: SetTarget { id: TRAVEL.into(), expected_revision: "2".into() },
-    }).is_err());
+    assert!(
+        repository
+            .mutate(SentenceBankMutation::AttachSentence {
+                sentence: Box::new(original),
+                target: SetTarget {
+                    id: TRAVEL.into(),
+                    expected_revision: "2".into()
+                },
+            })
+            .is_err()
+    );
     assert_eq!(get_set(&repository, TRAVEL), saved);
 }

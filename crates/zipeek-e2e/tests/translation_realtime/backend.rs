@@ -82,8 +82,7 @@ impl GenerationBackend for TranslationBackend {
                             .lock()
                             .unwrap()
                             .get_or_insert_with(|| chinese.clone());
-                        json!({"chinese":chinese, "english":"I study this word."})
-                            .to_string()
+                        json!({"chinese":chinese, "english":"I study this word."}).to_string()
                     }
                 }
                 GenerationFormat::TranslationEvaluation => {

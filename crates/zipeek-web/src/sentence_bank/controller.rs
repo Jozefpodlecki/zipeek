@@ -23,7 +23,9 @@ pub struct BankSnapshot {
 
 impl BankSnapshot {
     pub fn selected_set(&self) -> Option<&SentenceSetRecord> {
-        self.sets.iter().find(|set| Some(&set.id) == self.selected.as_ref())
+        self.sets
+            .iter()
+            .find(|set| Some(&set.id) == self.selected.as_ref())
     }
 }
 
@@ -78,55 +80,90 @@ impl BankController {
         Self { database, ai }
     }
 
-    pub async fn load(&self, selected: Option<String>, offset: u32) -> Result<BankSnapshot, BankError> {
-        let SentenceBankResponse::Sets(sets) = self.database
-            .sentence_bank_query(SentenceBankQuery::ListSets).await? else {
+    pub async fn load(
+        &self,
+        selected: Option<String>,
+        offset: u32,
+    ) -> Result<BankSnapshot, BankError> {
+        let SentenceBankResponse::Sets(sets) = self
+            .database
+            .sentence_bank_query(SentenceBankQuery::ListSets)
+            .await?
+        else {
             return Err(BankError::UnexpectedResponse);
         };
-        let chosen = selected.as_ref().and_then(|id| sets.iter().find(|set| &set.id == id))
+        let chosen = selected
+            .as_ref()
+            .and_then(|id| sets.iter().find(|set| &set.id == id))
             .or_else(|| sets.first());
         let (selected, sentences, offset) = match chosen {
             Some(set) => {
                 let last = (set.members.len().saturating_sub(1) as u32 / PAGE_SIZE) * PAGE_SIZE;
                 let offset = offset.min(last);
-                let SentenceBankResponse::Sentences(sentences) = self.database
+                let SentenceBankResponse::Sentences(sentences) = self
+                    .database
                     .sentence_bank_query(SentenceBankQuery::ListSetSentences {
-                        id: set.id.clone(), offset, limit: PAGE_SIZE,
-                    }).await? else {
+                        id: set.id.clone(),
+                        offset,
+                        limit: PAGE_SIZE,
+                    })
+                    .await?
+                else {
                     return Err(BankError::UnexpectedResponse);
                 };
                 (Some(set.id.clone()), sentences, offset)
             }
             None => (None, Vec::new(), 0),
         };
-        Ok(BankSnapshot { sets, selected, sentences, offset })
+        Ok(BankSnapshot {
+            sets,
+            selected,
+            sentences,
+            offset,
+        })
     }
 
     pub async fn create_set(&self, name: &str) -> Result<String, BankError> {
-        let id = uuid::Uuid::now_v7().simple().to_string().parse()
+        let id = uuid::Uuid::now_v7()
+            .simple()
+            .to_string()
+            .parse()
             .map_err(|_| BankError::InvalidIdentity)?;
         let set = SentenceSet::new(id, name, Revision::INITIAL, Vec::new())
             .map_err(|error| BankError::InvalidSet(format!("{error:?}")))?;
         let record = SentenceSetRecord::from(&set);
         let id = record.id.clone();
-        self.database.sentence_bank_mutate(SentenceBankMutation::CreateSet { set: record }).await?;
+        self.database
+            .sentence_bank_mutate(SentenceBankMutation::CreateSet { set: record })
+            .await?;
         Ok(id)
     }
 
     pub async fn assess(&self, hanzi: &str, context: &str) -> Result<Review, BankError> {
         let draft = SentenceDraft::new(hanzi, Some(context))
             .map_err(|error| BankError::InvalidDraft(format!("{error:?}")))?;
-        let SentenceBankResponse::Sentences(mut existing) = self.database
+        let SentenceBankResponse::Sentences(mut existing) = self
+            .database
             .sentence_bank_query(SentenceBankQuery::FindSentence {
                 hanzi: draft.hanzi().to_owned(),
-            }).await? else {
+            })
+            .await?
+        else {
             return Err(BankError::UnexpectedResponse);
         };
         match existing.len() {
-            0 => self.ai.assess_sentence(&draft).await.map(Review::Assessed).map_err(BankError::Assessment),
+            0 => self
+                .ai
+                .assess_sentence(&draft)
+                .await
+                .map(Review::Assessed)
+                .map_err(BankError::Assessment),
             1 => {
                 let sentence = existing.pop().ok_or(BankError::UnexpectedResponse)?;
-                Ok(Review::Existing { draft, sentence: Box::new(sentence) })
+                Ok(Review::Existing {
+                    draft,
+                    sentence: Box::new(sentence),
+                })
             }
             _ => Err(BankError::UnexpectedResponse),
         }
@@ -138,10 +175,16 @@ impl BankController {
         target: SentenceSetRecord,
         origin: SentenceOrigin,
     ) -> Result<(), BankError> {
-        let target = SetTarget { id: target.id, expected_revision: target.revision };
+        let target = SetTarget {
+            id: target.id,
+            expected_revision: target.revision,
+        };
         let change = match content {
             SaveContent::New(content) => {
-                let id = uuid::Uuid::now_v7().simple().to_string().parse()
+                let id = uuid::Uuid::now_v7()
+                    .simple()
+                    .to_string()
+                    .parse()
                     .map_err(|_| BankError::InvalidIdentity)?;
                 let material = SentenceMaterial::new(id, Revision::INITIAL, origin, *content);
                 SentenceBankMutation::InsertSentence {
@@ -149,7 +192,9 @@ impl BankController {
                     add_to: Some(target),
                 }
             }
-            SaveContent::Existing(sentence) => SentenceBankMutation::AttachSentence { sentence, target },
+            SaveContent::Existing(sentence) => {
+                SentenceBankMutation::AttachSentence { sentence, target }
+            }
         };
         self.database.sentence_bank_mutate(change).await?;
         Ok(())

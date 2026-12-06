@@ -207,7 +207,7 @@ pub fn games_page() -> Html {
                 <button
                     type="button"
                     aria-label="Previous games page"
-                    class="grid size-10 place-items-center rounded-xl border border-line bg-surface text-ink transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40"
+                    class="grid size-10 place-items-center rounded-xl border border-line bg-surface text-ink transition-colors hover:bg-raised disabled:cursor-theme-disabled disabled:opacity-40"
                     disabled={page_index == 0}
                     onclick={previous_page}
                 >
@@ -219,7 +219,7 @@ pub fn games_page() -> Html {
                 <button
                     type="button"
                     aria-label="Next games page"
-                    class="grid size-10 place-items-center rounded-xl border border-line bg-surface text-ink transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40"
+                    class="grid size-10 place-items-center rounded-xl border border-line bg-surface text-ink transition-colors hover:bg-raised disabled:cursor-theme-disabled disabled:opacity-40"
                     disabled={page_index + 1 == page_count}
                     onclick={next_page}
                 >

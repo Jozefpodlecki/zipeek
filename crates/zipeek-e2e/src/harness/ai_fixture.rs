@@ -299,38 +299,29 @@ fn transformation_fixture(body: &Value) -> Result<Value, String> {
     let word = request["vocabulary"][0]
         .as_str()
         .ok_or("Missing vocabulary")?;
-    let pinyin = request["vocabulary_metadata"][0]["pinyin"]
-        .as_str()
-        .unwrap_or("cí");
     let pattern = request["target_structure"]
         .as_str()
         .ok_or("Missing pattern")?;
-    let (original, original_pinyin, bank, bank_pinyin, order) = match pattern {
+    let (original, bank, order) = match pattern {
         "是……的" => (
             format!("我昨天写了{word}。"),
-            format!("wǒ zuótiān xiě le {pinyin}"),
             vec!["我", "是", "昨天", "写", word, "的", "了"],
-            vec!["wǒ", "shì", "zuótiān", "xiě", pinyin, "de", "le"],
             vec![0, 1, 2, 3, 4, 5],
         ),
         "把" | "Basic 把 sentence" => (
             format!("我拿走了{word}。"),
-            format!("wǒ názǒu le {pinyin}"),
             vec!["我", "把", word, "拿走", "了", "在"],
-            vec!["wǒ", "bǎ", pinyin, "názǒu", "le", "zài"],
             vec![0, 1, 2, 3, 4],
         ),
         "比" => (
             format!("我喜欢{word}，他没有我那么喜欢。"),
-            format!("wǒ xǐhuan {pinyin}, tā méiyǒu wǒ nàme xǐhuan"),
             vec!["我", "比", "他", "更", "喜欢", word, "很"],
-            vec!["wǒ", "bǐ", "tā", "gèng", "xǐhuan", pinyin, "hěn"],
             vec![0, 1, 2, 3, 4, 5],
         ),
         _ => return Err("Unsupported fixture pattern".to_owned()),
     };
     Ok(
-        json!({"original":original,"original_pinyin":original_pinyin,"target_structure":pattern,"instruction":"Rewrite using the target construction.","bank":bank,"bank_pinyin":bank_pinyin,"accepted_orders":[order],"explanation":"Use the selected grammar construction.","incorrect_feedback":"Check the order of the tiles."}),
+        json!({"original":original,"target_structure":pattern,"instruction":"Rewrite using the target construction.","bank":bank,"accepted_orders":[order],"explanation":"Use the selected grammar construction.","incorrect_feedback":"Check the order of the tiles."}),
     )
 }
 
@@ -409,8 +400,8 @@ fn game_dialogues() -> Value {
 }
 
 fn assess_sentence(body: &Value) -> Result<Value, String> {
-    let request: Value = serde_json::from_str(message(body, "user"))
-        .map_err(|error| error.to_string())?;
+    let request: Value =
+        serde_json::from_str(message(body, "user")).map_err(|error| error.to_string())?;
     let source = request["hanzi"].as_str().ok_or("Missing sentence")?;
     let context = &request["intended_meaning"];
     match source {
@@ -513,7 +504,9 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
             }
             let system = message(&body, "system");
             let narrative = super::narrative_fixture::NarrativeKind::detect(&system);
-            let assessment = system.contains("Assess the submitted Mandarin sentence for a personal language-learning library");
+            let assessment = system.contains(
+                "Assess the submitted Mandarin sentence for a personal language-learning library",
+            );
             let analysis = system.contains("provide useful language-learning analysis");
             let translator = system.contains("You are a careful Mandarin-English translator");
             let generation = system.contains(

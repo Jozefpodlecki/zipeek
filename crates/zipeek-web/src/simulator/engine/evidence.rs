@@ -40,7 +40,9 @@ fn outcome(
         .unwrap_or_else(|| format!("Radical {}", attempt.item_index + 1));
     let capability = match attempt.subject {
         LearningSubject::Vocabulary => AssessmentCapability::VocabularyMeaningMatching,
-        LearningSubject::Hanzi if attempt.qualifying_recognition => {
+        LearningSubject::Hanzi
+            if attempt.qualifying_recognition || attempt.synthetic_context.is_some() =>
+        {
             AssessmentCapability::HanziRecognition
         }
         LearningSubject::Hanzi => AssessmentCapability::HanziTyping,
@@ -104,7 +106,7 @@ pub fn encode_practice_event(
     let learning = LearningEvent {
         version: EVIDENCE_VERSION,
         id: EventId(id.clone()),
-        started_at_ms: Some(completed_at.utc_ms),
+        started_at_ms: Some(event.started_at.timestamp_millis()),
         completed_at,
         source: RecordingSource::Simulator,
         context: None,

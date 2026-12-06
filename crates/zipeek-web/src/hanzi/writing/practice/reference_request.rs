@@ -22,7 +22,15 @@ pub fn use_reference_request(
     let sequence = use_mut_ref(|| 0_u64);
     let target = state.target;
     use_effect_with(
-        (character, selected_target, retry, queries, mode, prefill, seed),
+        (
+            character,
+            selected_target,
+            retry,
+            queries,
+            mode,
+            prefill,
+            seed,
+        ),
         move |(character, _, _, queries, mode, prefill, seed)| {
             let (mode, prefill, seed) = (*mode, *prefill, *seed);
             let queries = queries.clone();

@@ -66,7 +66,7 @@ impl GeneratedTransformation {
         };
         if !bounded(&self.original, 120)
             || !has_hanzi(&self.original)
-            || !bounded(&self.original_pinyin, 400)
+            || (!self.original_pinyin.is_empty() && !bounded(&self.original_pinyin, 400))
             || !bounded(&self.target_structure, 200)
             || !bounded(&self.instruction, 400)
             || !bounded(&self.explanation, 600)
@@ -76,7 +76,10 @@ impl GeneratedTransformation {
                 .bank
                 .iter()
                 .any(|tile| !bounded(tile, 24) || !has_hanzi(tile))
-            || self.bank_pinyin.iter().any(|pinyin| !bounded(pinyin, 100))
+            || self
+                .bank_pinyin
+                .iter()
+                .any(|pinyin| !pinyin.is_empty() && !bounded(pinyin, 100))
             || !(1..=8).contains(&self.accepted_orders.len())
             || self
                 .accepted_orders
@@ -336,9 +339,7 @@ pub fn validate(item: &TransformationItem<'_>) -> bool {
         && !item.instruction.trim().is_empty()
         && !item.explanation.trim().is_empty()
         && !item.incorrect_feedback.trim().is_empty()
-        && !item.original_pinyin.is_empty()
         && item.bank_pinyin.len() == len
-        && item.bank_pinyin.iter().all(|pinyin| !pinyin.is_empty())
         && len >= 2
         && item.bank.iter().all(|tile| !tile.trim().is_empty())
         && !item.accepted_orders.is_empty()

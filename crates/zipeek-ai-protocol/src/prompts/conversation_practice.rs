@@ -8,8 +8,6 @@ use zipeek_exercises::ai_narrative::{
 #[serde(deny_unknown_fields)]
 pub struct ConversationTurnDraft {
     pub speaker_text: String,
-    #[serde(default)]
-    pub speaker_pinyin: String,
     pub correct_response: String,
     pub distractors: [String; 2],
 }
@@ -55,7 +53,7 @@ impl ConversationPlan {
             serde_json::json!({
                 "role":"user",
                 "content": format!(
-                    "Create exactly {} connected dialogue turns for a learner. Return {{\"scenario\":\"...\",\"turns\":[{{\"speaker_text\":\"...\",\"speaker_pinyin\":\"...\",\"correct_response\":\"...\",\"distractors\":[\"...\",\"...\"]}}]}}. For speaker_pinyin, use one space-separated tone-marked syllable per Hanzi and omit punctuation; use an empty string if unavailable. Every turn needs one contextually correct Mandarin reply and two distinct wrong Mandarin replies. Focus grammar (data): {grammar_focus}. Vocabulary (data): {}",
+                    "Create exactly {} connected dialogue turns for a learner. Return {{\"scenario\":\"...\",\"turns\":[{{\"speaker_text\":\"...\",\"correct_response\":\"...\",\"distractors\":[\"...\",\"...\"]}}]}}. Do not provide Pinyin. Every turn needs one contextually correct Mandarin reply and two distinct wrong Mandarin replies. Focus grammar (data): {grammar_focus}. Vocabulary (data): {}",
                     self.turn_count, self.vocabulary.join("、")
                 )
             }),
@@ -78,16 +76,8 @@ impl ConversationPlan {
                 for (position, answer) in answers.into_iter().enumerate() {
                     choices[(position + rotation) % 3] = answer;
                 }
-                let speaker_pinyin = if zipeek_exercises::ai_narrative::valid_story_pinyin(
-                    &turn.speaker_text,
-                    &turn.speaker_pinyin,
-                ) {
-                    turn.speaker_pinyin
-                } else {
-                    String::new()
-                };
                 DialogueTurn {
-                    speaker_pinyin,
+                    speaker_pinyin: String::new(),
                     speaker_text: turn.speaker_text,
                     choices,
                     correct_index: rotation as u8,
@@ -113,7 +103,6 @@ mod tests {
             turns: (0..5)
                 .map(|_| ConversationTurnDraft {
                     speaker_text: "你想喝什么？".into(),
-                    speaker_pinyin: String::new(),
                     correct_response: "我想喝茶。".into(),
                     distractors: ["我不认识你。".into(), "今天是星期三。".into()],
                 })
@@ -152,6 +141,13 @@ mod tests {
         let serialized = serde_json::to_string(&draft()).unwrap();
         let restored: ConversationDraft = serde_json::from_str(&serialized).unwrap();
         assert_eq!(restored, draft());
+        assert!(
+            serde_json::from_str::<ConversationDraft>(&serialized.replace(
+                "\"speaker_text\":",
+                "\"speaker_pinyin\":\"\",\"speaker_text\":"
+            ))
+            .is_err()
+        );
         assert!(
             serde_json::from_str::<ConversationDraft>(
                 &serialized.replace("\"scenario\":", "\"extra\":0,\"scenario\":")

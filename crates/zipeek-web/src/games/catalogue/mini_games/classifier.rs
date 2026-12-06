@@ -30,7 +30,7 @@ pub fn classifier_round(props: &ClassifierRoundProps) -> Html {
                             data-classifier-choice={index.to_string()}
                             disabled={props.game.last_wrong_choice == Some(index)}
                             onclick={on_answer}
-                            class="min-h-20 rounded-xl border border-line bg-surface text-3xl font-bold hover:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+                            class="min-h-20 rounded-xl border border-line bg-surface text-3xl font-bold hover:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40"
                         >
                             {*choice}
                         </button>

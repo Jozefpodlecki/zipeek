@@ -90,7 +90,7 @@ pub fn learning_settings() -> Html {
                             aria-pressed={selected.to_string()} aria-controls="learning-settings-panel"
                             aria-selected={selected.to_string()} disabled={locked}
                             title={if locked { "Enable learning first" } else { target.label() }}
-                            {onclick} class={classes!(CONFIG_NAV_ITEM_CLASS, "sm:w-auto", "disabled:opacity-40", "disabled:cursor-not-allowed")}>
+                            {onclick} class={classes!(CONFIG_NAV_ITEM_CLASS, "sm:w-auto", "disabled:opacity-40", "disabled:cursor-theme-disabled")}>
                             <Icon data={target.icon()} width="16px" height="16px" />
                             {target.label()}
                         </button>

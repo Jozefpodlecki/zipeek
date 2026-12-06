@@ -1,3 +1,5 @@
+use super::error_page::ErrorPage;
+use super::storage_lifecycle::{StorageLifecycle, use_storage_lifecycle};
 use crate::documents::DocumentService;
 use crate::home::LandingPage;
 use crate::platform::ai::AiRuntime;
@@ -6,8 +8,6 @@ use crate::platform::storage::use_local_storage;
 use crate::platform::storage::{
     AppStorageSession, StorageGeneration, finish_reset_onboarding, personal_data::OpfsStore,
 };
-use super::storage_lifecycle::{StorageLifecycle, use_storage_lifecycle};
-use super::error_page::ErrorPage;
 use crate::practice::PracticeProfilesStore;
 use crate::practice::PracticeSessionStore;
 use crate::settings::PREFERENCES_KEY;
@@ -48,8 +48,8 @@ pub fn app(props: &AppEnvironment) -> Html {
         let enabled = lifecycle == StorageLifecycle::Ready
             && props.services.runtime() == zipeek_services::RuntimeKind::Browser;
         use_effect_with(enabled, move |enabled| {
-            let deterrent = (*enabled)
-                .then(|| super::release_deterrent::ReleaseDeterrent::start(document));
+            let deterrent =
+                (*enabled).then(|| super::release_deterrent::ReleaseDeterrent::start(document));
             move || drop(deterrent)
         });
     }

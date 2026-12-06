@@ -23,6 +23,10 @@ impl JsInteropError {
         self.operation
     }
 
+    pub(super) fn is_memory_trap(&self) -> bool {
+        self.message.to_ascii_lowercase().contains("memory access out of bounds")
+    }
+
     pub fn message(&self) -> &str {
         &self.message
     }

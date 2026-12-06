@@ -62,7 +62,10 @@ impl HistorySummary {
         let elapsed_seconds = match &event.activity {
             LearningEventKind::Game(result) => result.summary().elapsed_seconds.map(u64::from),
             _ => event.started_at_ms.and_then(|start| {
-                event.completed_at.utc_ms.checked_sub(start)
+                event
+                    .completed_at
+                    .utc_ms
+                    .checked_sub(start)
                     .and_then(|elapsed| u64::try_from(elapsed / 1000).ok())
             }),
         }
@@ -103,10 +106,14 @@ impl HistorySummary {
             return Err("History summary exceeds its size limit".into());
         }
         let value: Self = serde_json::from_str(summary).map_err(|error| error.to_string())?;
-        value.completed_at.validate().map_err(|error| error.to_string())?;
-        if value.elapsed_seconds.is_some_and(|seconds| {
-            seconds == 0 || seconds > (MAX_TIMESTAMP_MS / 1000) as u64
-        }) || !value.activity.valid()
+        value
+            .completed_at
+            .validate()
+            .map_err(|error| error.to_string())?;
+        if value
+            .elapsed_seconds
+            .is_some_and(|seconds| seconds == 0 || seconds > (MAX_TIMESTAMP_MS / 1000) as u64)
+            || !value.activity.valid()
         {
             return Err("Invalid history summary".into());
         }
@@ -126,9 +133,12 @@ impl HistoryActivitySummary {
     fn valid(&self) -> bool {
         match self {
             Self::Practice { attempts } => (1..=MAX_ATTEMPTS).contains(attempts),
-            Self::Game { game, rounds, correct, details } => {
-                *rounds <= 10_000 && correct <= rounds && details.valid(*game, *rounds, *correct)
-            }
+            Self::Game {
+                game,
+                rounds,
+                correct,
+                details,
+            } => *rounds <= 10_000 && correct <= rounds && details.valid(*game, *rounds, *correct),
             Self::StudySet { title, items } => {
                 !title.trim().is_empty() && title.chars().count() <= 80 && (1..=100).contains(items)
             }
@@ -154,14 +164,32 @@ impl GameListDetails {
                         IconPairOutcome::Failed => failed += 1,
                     }
                 }
-                Self::IconPairs { matched, assisted, failed }
+                Self::IconPairs {
+                    matched,
+                    assisted,
+                    failed,
+                }
             }
-            RecordedGameDetails::CloudMatch { matched_pairs, score, mistakes, .. } => {
-                Self::CloudMatch { matched_pairs: *matched_pairs, score: *score, mistakes: *mistakes }
-            }
-            RecordedGameDetails::Crosswords { filled_cells, total_cells, mistakes, .. } => {
-                Self::Crosswords { filled_cells: *filled_cells, total_cells: *total_cells, mistakes: *mistakes }
-            }
+            RecordedGameDetails::CloudMatch {
+                matched_pairs,
+                score,
+                mistakes,
+                ..
+            } => Self::CloudMatch {
+                matched_pairs: *matched_pairs,
+                score: *score,
+                mistakes: *mistakes,
+            },
+            RecordedGameDetails::Crosswords {
+                filled_cells,
+                total_cells,
+                mistakes,
+                ..
+            } => Self::Crosswords {
+                filled_cells: *filled_cells,
+                total_cells: *total_cells,
+                mistakes: *mistakes,
+            },
             RecordedGameDetails::ClassifierMarket { mistakes, .. }
             | RecordedGameDetails::ListeningNavigator { mistakes, .. }
             | RecordedGameDetails::SentenceRelay { mistakes, .. }
@@ -176,19 +204,28 @@ impl GameListDetails {
     fn valid(&self, game: Game, rounds: usize, correct: usize) -> bool {
         match self {
             Self::Aggregate => true,
-            Self::IconPairs { matched, assisted, failed } => {
+            Self::IconPairs {
+                matched,
+                assisted,
+                failed,
+            } => {
                 game == Game::IconPairs
                     && matched.checked_add(*assisted) == Some(correct)
                     && correct.checked_add(*failed) == Some(rounds)
             }
             Self::CloudMatch { .. } => game == Game::CloudMatch,
-            Self::Crosswords { filled_cells, total_cells, .. } => {
-                game == Game::Crosswords && filled_cells <= total_cells
-            }
+            Self::Crosswords {
+                filled_cells,
+                total_cells,
+                ..
+            } => game == Game::Crosswords && filled_cells <= total_cells,
             Self::Mistakes { .. } => matches!(
                 game,
-                Game::ClassifierMarket | Game::ListeningNavigator | Game::SentenceRelay
-                    | Game::RadicalForge | Game::DialogueQuest
+                Game::ClassifierMarket
+                    | Game::ListeningNavigator
+                    | Game::SentenceRelay
+                    | Game::RadicalForge
+                    | Game::DialogueQuest
             ),
         }
     }

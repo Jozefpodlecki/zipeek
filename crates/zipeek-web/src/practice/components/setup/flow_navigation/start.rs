@@ -23,7 +23,7 @@ pub fn practice_start_button(props: &Props) -> Html {
             aria-label={if props.launching { "Preparing practice" } else { "Start practice" }} title="Start practice"
             aria-describedby={(!props.can_start).then_some("practice-start-gate")}
             disabled={!props.can_start} onclick={on_start}
-            class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60">
+            class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-60">
             if props.launching {
                 <span class="loading-spinner size-5" aria-hidden="true" />
             } else {

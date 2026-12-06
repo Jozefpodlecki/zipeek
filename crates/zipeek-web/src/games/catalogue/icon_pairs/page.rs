@@ -18,24 +18,29 @@ struct IconPairsRecordingProps {
 
 #[function_component(IconPairsRecording)]
 fn icon_pairs_recording(props: &IconPairsRecordingProps) -> Html {
-    let details = props
-        .snapshot
-        .result
-        .as_ref()
-        .map(|result| RecordedGameDetails::IconPairsObservations {
-            pairs: result.pairs.iter().map(|pair| IconPairObservation {
-                hanzi: pair.hanzi.clone(),
-                pinyin: pair.pinyin.clone(),
-                icon_key: pair.icon_key.clone(),
-                dictionary_id: pair.dictionary_id,
-                outcome: match pair.outcome {
-                    Outcome::Matched => IconPairOutcome::Matched,
-                    Outcome::Assisted => IconPairOutcome::Assisted,
-                    Outcome::Failed => IconPairOutcome::Failed,
-                },
-                mistakes: pair.mistakes,
-            }).collect(),
-        });
+    let details =
+        props
+            .snapshot
+            .result
+            .as_ref()
+            .map(|result| RecordedGameDetails::IconPairsObservations {
+                pairs: result
+                    .pairs
+                    .iter()
+                    .map(|pair| IconPairObservation {
+                        hanzi: pair.hanzi.clone(),
+                        pinyin: pair.pinyin.clone(),
+                        icon_key: pair.icon_key.clone(),
+                        dictionary_id: pair.dictionary_id,
+                        outcome: match pair.outcome {
+                            Outcome::Matched => IconPairOutcome::Matched,
+                            Outcome::Assisted => IconPairOutcome::Assisted,
+                            Outcome::Failed => IconPairOutcome::Failed,
+                        },
+                        mistakes: pair.mistakes,
+                    })
+                    .collect(),
+            });
     use_game_recording(props.snapshot.active, details)
 }
 

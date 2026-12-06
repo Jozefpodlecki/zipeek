@@ -3,8 +3,8 @@ use std::rc::Rc;
 use yew::Reducible;
 use zipeek_hanzi_writing::{InkCapture, MatchConfig, Point, StrokeOutcome, StrokeRejection};
 
-use super::stroke_loading::StrokeStudy;
 use super::animation::{AnimationCompletion, WritingAnimation};
+use super::stroke_loading::StrokeStudy;
 use super::targets::TARGETS;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -114,7 +114,10 @@ pub enum WritingAction {
 
 impl WritingState {
     pub fn hosted(lock_completed: bool) -> Self {
-        Self { lock_completed, ..Self::default() }
+        Self {
+            lock_completed,
+            ..Self::default()
+        }
     }
 
     fn clear_transient_writing(&mut self) {
@@ -131,7 +134,13 @@ impl Reducible for WritingState {
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         if self.lock_completed
             && matches!(&self.study, Some(Ok(study)) if study.session.is_complete())
-            && matches!(&action, WritingAction::Undo | WritingAction::Clear | WritingAction::Replay | WritingAction::ToggleGuide)
+            && matches!(
+                &action,
+                WritingAction::Undo
+                    | WritingAction::Clear
+                    | WritingAction::Replay
+                    | WritingAction::ToggleGuide
+            )
         {
             return self;
         }
@@ -157,7 +166,11 @@ impl Reducible for WritingState {
                 state.study = None;
                 state.reference_request = Some(request);
             }
-            WritingAction::Load { character, request, result } => {
+            WritingAction::Load {
+                character,
+                request,
+                result,
+            } => {
                 if state.character != character || state.reference_request != Some(request) {
                     return self;
                 }
@@ -193,7 +206,11 @@ impl Reducible for WritingState {
                             StrokeOutcome::Accepted { completed, .. } => {
                                 state.rejection_count = 0;
                                 state.replay_counter = state.replay_counter.wrapping_add(1);
-                                state.animation = WritingAnimation::Accepting { epoch: state.replay_counter, index: completed - 1, ink: stroke.clone() };
+                                state.animation = WritingAnimation::Accepting {
+                                    epoch: state.replay_counter,
+                                    index: completed - 1,
+                                    ink: stroke.clone(),
+                                };
                                 AttemptFeedback::Accepted
                             }
                             StrokeOutcome::Rejected(reason) => {
@@ -204,7 +221,10 @@ impl Reducible for WritingState {
                                     .is_some_and(|threshold| state.rejection_count >= threshold)
                                 {
                                     state.replay_counter = state.replay_counter.wrapping_add(1);
-                                    state.animation = WritingAnimation::Assisting { epoch: state.replay_counter, index: study.session.completed() };
+                                    state.animation = WritingAnimation::Assisting {
+                                        epoch: state.replay_counter,
+                                        index: study.session.completed(),
+                                    };
                                     AttemptFeedback::Assisting
                                 } else {
                                     AttemptFeedback::Rejected(reason)
@@ -221,7 +241,9 @@ impl Reducible for WritingState {
                 }
             }
             WritingAction::Undo => {
-                if !state.animation.is_idle() || state.ink.is_drawing() { return self; }
+                if !state.animation.is_idle() || state.ink.is_drawing() {
+                    return self;
+                }
                 state.clear_transient_writing();
                 if let Some(Ok(study)) = &mut state.study {
                     study.session.undo();
@@ -230,46 +252,89 @@ impl Reducible for WritingState {
             WritingAction::Clear => {
                 state.clear_transient_writing();
                 if let Some(Ok(study)) = &mut state.study {
-                    if state.lock_completed { study.session.reset_preserving_mistakes(); } else { study.session.reset(); state.watch_count = 0; }
+                    if state.lock_completed {
+                        study.session.reset_preserving_mistakes();
+                    } else {
+                        study.session.reset();
+                        state.watch_count = 0;
+                    }
                 }
             }
             WritingAction::ToggleGuide => state.guide = !state.guide,
             WritingAction::ConfigureAssistance(assistance) => state.assistance = assistance,
             WritingAction::Replay => {
-                let Some(Ok(study)) = &state.study else { return self; };
-                if state.ink.is_drawing() || !state.animation.is_idle() { return self; }
-                let start = if study.session.is_complete() { 0 } else { study.session.completed() };
+                let Some(Ok(study)) = &state.study else {
+                    return self;
+                };
+                if state.ink.is_drawing() || !state.animation.is_idle() {
+                    return self;
+                }
+                let start = if study.session.is_complete() {
+                    0
+                } else {
+                    study.session.completed()
+                };
                 state.replay_counter = state.replay_counter.wrapping_add(1);
-                state.animation = WritingAnimation::Demonstrating { epoch: state.replay_counter, start };
+                state.animation = WritingAnimation::Demonstrating {
+                    epoch: state.replay_counter,
+                    start,
+                };
                 state.watch_count = state.watch_count.saturating_add(1);
             }
-            WritingAction::AnimationFinished(completion) => {
-                match (&state.animation, completion) {
-                    (WritingAnimation::Assisting { epoch: active, index }, AnimationCompletion::Assisting(epoch)) if *active == epoch => {
-                        let index = *index;
-                        let Some(Ok(study)) = &mut state.study else { return self; };
-                        if study.session.completed() != index { return self; }
-                        state.animation = WritingAnimation::Idle;
-                        state.rejection_count = 0;
-                        if study.session.assist_next() {
-                            state.feedback = Some(if study.session.is_complete() { AttemptFeedback::Complete } else { AttemptFeedback::Assisted });
-                        }
+            WritingAction::AnimationFinished(completion) => match (&state.animation, completion) {
+                (
+                    WritingAnimation::Assisting {
+                        epoch: active,
+                        index,
+                    },
+                    AnimationCompletion::Assisting(epoch),
+                ) if *active == epoch => {
+                    let index = *index;
+                    let Some(Ok(study)) = &mut state.study else {
+                        return self;
+                    };
+                    if study.session.completed() != index {
+                        return self;
                     }
-                    (WritingAnimation::Accepting { epoch: active, .. }, AnimationCompletion::Accepting(epoch)) if *active == epoch => {
-                        state.animation = WritingAnimation::Idle;
-                        if matches!(&state.study, Some(Ok(study)) if study.session.is_complete()) {
-                            state.feedback = Some(AttemptFeedback::Complete);
-                        }
+                    state.animation = WritingAnimation::Idle;
+                    state.rejection_count = 0;
+                    if study.session.assist_next() {
+                        state.feedback = Some(if study.session.is_complete() {
+                            AttemptFeedback::Complete
+                        } else {
+                            AttemptFeedback::Assisted
+                        });
                     }
-                    (WritingAnimation::Demonstrating { epoch: active, start }, AnimationCompletion::Demonstrating(epoch)) if *active == epoch => {
-                        state.animation = WritingAnimation::FadingDemo { epoch, start: *start };
-                    }
-                    (WritingAnimation::FadingDemo { epoch: active, .. }, AnimationCompletion::FadingDemo(epoch)) if *active == epoch => {
-                        state.animation = WritingAnimation::Idle;
-                    }
-                    _ => return self,
                 }
-            }
+                (
+                    WritingAnimation::Accepting { epoch: active, .. },
+                    AnimationCompletion::Accepting(epoch),
+                ) if *active == epoch => {
+                    state.animation = WritingAnimation::Idle;
+                    if matches!(&state.study, Some(Ok(study)) if study.session.is_complete()) {
+                        state.feedback = Some(AttemptFeedback::Complete);
+                    }
+                }
+                (
+                    WritingAnimation::Demonstrating {
+                        epoch: active,
+                        start,
+                    },
+                    AnimationCompletion::Demonstrating(epoch),
+                ) if *active == epoch => {
+                    state.animation = WritingAnimation::FadingDemo {
+                        epoch,
+                        start: *start,
+                    };
+                }
+                (
+                    WritingAnimation::FadingDemo { epoch: active, .. },
+                    AnimationCompletion::FadingDemo(epoch),
+                ) if *active == epoch => {
+                    state.animation = WritingAnimation::Idle;
+                }
+                _ => return self,
+            },
         }
         Rc::new(state)
     }

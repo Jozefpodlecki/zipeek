@@ -115,11 +115,9 @@ impl JsonShape {
 pub fn sentence_transformation() -> Value {
     JsonShape::object([
         ("original", JsonShape::string()),
-        ("original_pinyin", JsonShape::string()),
         ("target_structure", JsonShape::string()),
         ("instruction", JsonShape::string()),
         ("bank", JsonShape::array(JsonShape::string())),
-        ("bank_pinyin", JsonShape::array(JsonShape::string())),
         (
             "accepted_orders",
             JsonShape::array(JsonShape::array(JsonShape::integer())),
@@ -152,7 +150,6 @@ pub fn matching() -> Value {
         "words",
         JsonShape::array(JsonShape::object([
             ("hanzi", JsonShape::string()),
-            ("pinyin", JsonShape::string()),
             ("meaning", JsonShape::string()),
         ])),
     )])
@@ -160,11 +157,7 @@ pub fn matching() -> Value {
 }
 
 pub fn story_sentences() -> Value {
-    JsonShape::object([
-        ("sentences", JsonShape::array(JsonShape::string())),
-        ("sentence_pinyin", JsonShape::array(JsonShape::string())),
-    ])
-    .as_value()
+    JsonShape::object([("sentences", JsonShape::array(JsonShape::string()))]).as_value()
 }
 
 pub fn story_builder() -> Value {
@@ -187,7 +180,6 @@ pub fn story_builder() -> Value {
 pub fn reading_draft() -> Value {
     JsonShape::object([
         ("sentences", JsonShape::array(JsonShape::string())),
-        ("sentence_pinyin", JsonShape::array(JsonShape::string())),
         (
             "question_type",
             JsonShape::choice(&["main_idea", "character_action", "circumstances"]),
@@ -226,7 +218,6 @@ pub fn conversation_draft() -> Value {
             "turns",
             JsonShape::array(JsonShape::object([
                 ("speaker_text", JsonShape::string()),
-                ("speaker_pinyin", JsonShape::string()),
                 ("correct_response", JsonShape::string()),
                 (
                     "distractors",

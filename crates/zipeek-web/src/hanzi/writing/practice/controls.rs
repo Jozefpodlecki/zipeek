@@ -22,7 +22,8 @@ pub struct WritingControlsProps {
 
 #[function_component(WritingControls)]
 pub fn writing_controls(props: &WritingControlsProps) -> Html {
-    let has_progress = matches!(&props.study, Some(Ok(current)) if current.session.learner_completed() > 0);
+    let has_progress =
+        matches!(&props.study, Some(Ok(current)) if current.session.learner_completed() > 0);
     let has_attempts = matches!(&props.study, Some(Ok(current)) if current.session.learner_completed() > 0 || current.session.last_rejection().is_some());
     let has_reference = matches!(&props.study, Some(Ok(_)));
 

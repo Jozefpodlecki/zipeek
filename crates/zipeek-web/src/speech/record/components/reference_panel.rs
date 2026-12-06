@@ -2,8 +2,8 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use super::waveform::{Waveform, use_playback_progress};
-use crate::speech::record::controller::ReferenceStatus;
 use crate::dictionary::ReadingGlyph;
+use crate::speech::record::controller::ReferenceStatus;
 use crate::speech::record::state::Playback;
 use crate::speech::record::state::RecordState;
 use crate::speech::record::state::RecordingStage;

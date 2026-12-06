@@ -1,5 +1,5 @@
-use super::Candidate;
 use super::super::catalogue::associated;
+use super::Candidate;
 
 pub fn similar_icons(a: &str, b: &str) -> bool {
     const GROUPS: &[&[&str]] = &[
@@ -757,4 +757,3 @@ pub fn compatible(a: &Candidate, b: &Candidate) -> bool {
         && !associated(a.icon_key, b.hanzi)
         && !associated(b.icon_key, a.hanzi)
 }
-

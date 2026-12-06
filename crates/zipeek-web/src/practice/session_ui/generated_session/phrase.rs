@@ -42,7 +42,10 @@ impl PhraseRound {
     fn new(challenge: PhraseChallenge, seed: u64) -> Self {
         let (words, readings): (Vec<_>, Vec<_>) = challenge.bank(seed).into_iter().unzip();
         let pinyin = if challenge.options.show_pinyin {
-            readings.into_iter().map(Option::unwrap_or_default).collect()
+            readings
+                .into_iter()
+                .map(Option::unwrap_or_default)
+                .collect()
         } else {
             Vec::new()
         };
@@ -55,12 +58,15 @@ impl PhraseRound {
     }
 
     fn slots(&self) -> Option<usize> {
-        (self.challenge.options.layout != PhraseLayout::FreeForm).then(|| self.challenge.answer_len())
+        (self.challenge.options.layout != PhraseLayout::FreeForm)
+            .then(|| self.challenge.answer_len())
     }
 
     fn can_check(&self) -> bool {
         !self.state.selected().is_empty()
-            && self.slots().is_none_or(|count| self.state.selected().len() == count)
+            && self
+                .slots()
+                .is_none_or(|count| self.state.selected().len() == count)
     }
 
     fn assessment(&self) -> Option<ExerciseAssessment> {

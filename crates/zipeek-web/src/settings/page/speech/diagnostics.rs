@@ -47,7 +47,7 @@ pub fn speech_diagnostics(props: &SpeechDiagnosticsProps) -> Html {
                 <button type="button" data-speech-test-stt=""
                     title={label} aria-label={label} onclick={action}
                     disabled={busy && !recording}
-                    class="inline-flex size-10 items-center justify-center gap-2 rounded-lg bg-brand-action font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                    class="inline-flex size-10 items-center justify-center gap-2 rounded-lg bg-brand-action font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-theme-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
                 >
                     <Icon data={icon} width="18px" height="18px" />
                 </button>

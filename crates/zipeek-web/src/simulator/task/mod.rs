@@ -2,9 +2,9 @@ mod error;
 mod run;
 mod verification;
 
-use crate::platform::storage::use_storage_generation;
 use crate::platform::performance_clock::{PerformanceClock, use_performance_clock};
 use crate::platform::service_hooks::use_database_service;
+use crate::platform::storage::use_storage_generation;
 use crate::shared::notifications::use_notification_bus;
 use std::rc::Rc;
 
@@ -25,7 +25,9 @@ mod report;
 mod state;
 use chrono::{DateTime, Utc};
 use state::TaskAction;
-pub use state::{RunMilestone, RunMode, SimulatorStage, SimulatorTaskState, StoragePhase, TaskPhase};
+pub use state::{
+    RunMilestone, RunMode, SimulatorStage, SimulatorTaskState, StoragePhase, TaskPhase,
+};
 
 #[derive(Clone, PartialEq)]
 pub struct SimulatorTaskContext {
@@ -36,7 +38,12 @@ pub struct SimulatorTaskContext {
 }
 
 impl SimulatorTaskContext {
-    pub fn start(&self, configuration: ScenarioConfiguration, end_at: DateTime<Utc>, mode: RunMode) {
+    pub fn start(
+        &self,
+        configuration: ScenarioConfiguration,
+        end_at: DateTime<Utc>,
+        mode: RunMode,
+    ) {
         self.start.emit((configuration, end_at, mode));
     }
 
@@ -65,6 +72,17 @@ impl SimulatorTaskController {
             now_ms: self.1.now_ms() as u64,
         });
     }
+    fn batch_progress(&self) -> impl FnMut(usize, usize) + 'static + use<> {
+        let controller = self.clone();
+        let mut last_ms = 0.0;
+        move |completed, total| {
+            let now = controller.1.now_ms();
+            if completed == 0 || completed == total || now - last_ms >= 250.0 {
+                last_ms = now;
+                controller.dispatch(TaskAction::BatchStatements(completed, total));
+            }
+        }
+    }
     fn recorded(&self, audit: RecordingAudit) {
         self.dispatch(TaskAction::Recorded(audit));
     }
@@ -75,11 +93,7 @@ impl SimulatorTaskController {
         let report = Rc::new(report::ScenarioReport::prepare(&scenario));
         self.dispatch(TaskAction::Generated { scenario, report });
     }
-    fn finish(
-        &self,
-        result: Result<Option<RecordingAudit>, SimulatorTaskError>,
-        cancelled: bool,
-    ) {
+    fn finish(&self, result: Result<Option<RecordingAudit>, SimulatorTaskError>, cancelled: bool) {
         self.dispatch(TaskAction::Finish {
             result: result.map_err(SimulatorFailure::new),
             cancelled,
@@ -128,7 +142,11 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
         let database = cap_database_service.clone();
         let notifications = cap_notifications.learning.clone();
         Callback::from(
-            move |(configuration, end_at, mode): (ScenarioConfiguration, DateTime<Utc>, RunMode)| {
+            move |(configuration, end_at, mode): (
+                ScenarioConfiguration,
+                DateTime<Utc>,
+                RunMode,
+            )| {
                 if active.borrow().is_some() {
                     return;
                 }
@@ -140,7 +158,8 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                     *sequence
                 };
                 *active.borrow_mut() = Some((run_id, token.clone()));
-                let controller = SimulatorTaskController(controller.0.clone(), controller.1.clone(), run_id);
+                let controller =
+                    SimulatorTaskController(controller.0.clone(), controller.1.clone(), run_id);
                 controller.dispatch(TaskAction::Begin(
                     configuration,
                     end_at,
@@ -257,7 +276,7 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
             }
             if *report_open {
                 if let Some(configuration) = state.configuration {
-                    <crate::shared::ui::Drawer title="Execution report" on_close={close_report}>
+                    <crate::shared::ui::Drawer wide={true} title="Execution report" on_close={close_report}>
                         <super::page::ExecutionReport task={(*state).clone()} {configuration} />
                         if state.running() {
                             <button type="button" onclick={onstop} disabled={state.phase == TaskPhase::Stopping} class="mt-3 rounded-lg border border-line px-3 py-2 text-sm">{"Stop simulation"}</button>

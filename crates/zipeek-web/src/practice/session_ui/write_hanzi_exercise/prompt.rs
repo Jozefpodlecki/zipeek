@@ -15,7 +15,6 @@ pub struct WritingPromptProps {
 
 #[function_component(WritingPrompt)]
 pub fn writing_prompt(props: &WritingPromptProps) -> Html {
-
     let word = &props.word;
     html! {
         <header class="min-w-0 space-y-2 text-center" data-writing-word-prompt="">

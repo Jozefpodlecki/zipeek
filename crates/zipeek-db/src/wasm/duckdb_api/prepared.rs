@@ -23,6 +23,16 @@ pub enum PreparedError {
     },
 }
 
+impl PreparedError {
+    fn is_memory_trap(&self) -> bool {
+        match self {
+            Self::Prepare(error) | Self::Execute(error) | Self::Cleanup(error) => error.is_memory_trap(),
+            Self::Decode(_) => false,
+            Self::ExecuteAndCleanup { execution, cleanup } => execution.is_memory_trap() || cleanup.is_memory_trap(),
+        }
+    }
+}
+
 impl DbConnection {
     pub async fn execute_prepared(
         &self,
@@ -31,7 +41,11 @@ impl DbConnection {
         operation: &'static str,
     ) -> Result<JsValue, PreparedError> {
         let statement = self.prepare(sql).await.map_err(|error| {
-            PreparedError::Prepare(JsInteropError::new("Preparing DuckDB statement", error))
+            let error = PreparedError::Prepare(JsInteropError::new("Preparing DuckDB statement", error));
+            if error.is_memory_trap() {
+                self.state.set(super::ConnectionState::Unusable);
+            }
+            error
         })?;
         let queried = statement
             .query_parameters(parameters)
@@ -45,9 +59,16 @@ impl DbConnection {
                     ))
                 })
             });
+        if queried.as_ref().is_err_and(PreparedError::is_memory_trap) {
+            self.state.set(super::ConnectionState::Unusable);
+            return queried;
+        }
         let closed = statement.close_statement().await.map_err(|error| {
             PreparedError::Cleanup(JsInteropError::new("Closing DuckDB statement", error))
         });
+        if closed.as_ref().is_err_and(PreparedError::is_memory_trap) {
+            self.state.set(super::ConnectionState::Unusable);
+        }
         resolve_query_and_close(queried, closed)
     }
 }

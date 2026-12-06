@@ -22,7 +22,9 @@ pub fn translation_settings(props: &TranslationSettingsProps) -> Html {
     let on_pinyin = props
         .on_action
         .reform(PracticeSetupAction::SetTranslationShowPinyin);
-    let on_slots = props.on_action.reform(PracticeSetupAction::SetTranslationShowSlots);
+    let on_slots = props
+        .on_action
+        .reform(PracticeSetupAction::SetTranslationShowSlots);
     let on_boundary = props
         .on_action
         .reform(PracticeSetupAction::SetTranslationHighlightBoundaryWords);

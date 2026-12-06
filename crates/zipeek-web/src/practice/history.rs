@@ -90,19 +90,23 @@ pub async fn finalize_completed(
         .map_err(|error| format!("Invalid completed session: {error:?}"))?;
     let id = session.id.clone();
     let notifications = notifications.clone();
-    store.finalize(&session, move || async move {
-        let preference = recording_preference(&storage).map_err(PracticeSessionError::Storage)?;
-        if preference == RecordingPreference::Enabled {
-            LearningHistoryRepository::new(database)
-                .commit(&id, &evidence)
-                .await
-                .map_err(|error| PracticeSessionError::Storage(error.to_string()))?;
-            notifications.publish();
-        }
-        Ok(if preference == RecordingPreference::Enabled {
-            CompletionDisposition::Recorded
-        } else {
-            CompletionDisposition::NotRecorded
+    store
+        .finalize(&session, move || async move {
+            let preference =
+                recording_preference(&storage).map_err(PracticeSessionError::Storage)?;
+            if preference == RecordingPreference::Enabled {
+                LearningHistoryRepository::new(database)
+                    .commit(&id, &evidence)
+                    .await
+                    .map_err(|error| PracticeSessionError::Storage(error.to_string()))?;
+                notifications.publish();
+            }
+            Ok(if preference == RecordingPreference::Enabled {
+                CompletionDisposition::Recorded
+            } else {
+                CompletionDisposition::NotRecorded
+            })
         })
-    }).await.map_err(|error| error.to_string())
+        .await
+        .map_err(|error| error.to_string())
 }

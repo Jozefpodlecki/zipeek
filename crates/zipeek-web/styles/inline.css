@@ -51,7 +51,7 @@ body {
     border-radius: 8px;
     background: #ffffff22;
     color: white;
-    cursor: pointer;
+    cursor: var(--theme-cursor-pointer, pointer);
     font-weight: bold;
 }
 

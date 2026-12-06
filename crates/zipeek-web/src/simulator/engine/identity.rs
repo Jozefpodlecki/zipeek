@@ -1,8 +1,8 @@
+use super::icon_pairs::IconPairCatalogue;
 use crate::courses::{CourseRadical, CourseRepository};
 use crate::platform::database::queries::DbError;
 use crate::simulator::{SimulatorCharacter, SimulatorRepository, SimulatorVocabulary};
 use thiserror::Error;
-use super::icon_pairs::IconPairCatalogue;
 use zipeek_pedagogy::learning::games::GameResult;
 
 use zipeek_simulator::{LearningSubject, ScenarioConfiguration, SimulatedAttempt};
@@ -139,7 +139,12 @@ impl SimulatorCatalogue {
         })
     }
 
-    pub fn game_result(&self, seed: u64, sequence: usize, result: &GameResult) -> Result<GameResult, String> {
+    pub fn game_result(
+        &self,
+        seed: u64,
+        sequence: usize,
+        result: &GameResult,
+    ) -> Result<GameResult, String> {
         match result {
             GameResult::IconPairs(round) => self.icon_pairs.resolve(seed, sequence, round),
             _ => Ok(result.clone()),

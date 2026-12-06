@@ -5,8 +5,8 @@ pub mod exercises_panel;
 pub mod flow_navigation;
 mod format_settings;
 pub mod panels;
-pub mod sentence_source;
 pub mod path_selector;
+pub mod sentence_source;
 pub mod summary;
 mod vocabulary_source;
 

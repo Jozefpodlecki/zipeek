@@ -60,7 +60,7 @@ pub fn navigator_round(props: &NavigatorRoundProps) -> Html {
                             data-navigator-direction={direction.label()}
                             disabled={props.game.last_wrong_direction == Some(direction)}
                             onclick={on_move}
-                            class="min-h-12 rounded-xl border border-line bg-surface font-semibold hover:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+                            class="min-h-12 rounded-xl border border-line bg-surface font-semibold hover:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40"
                         >
                             {direction.label()}
                         </button>

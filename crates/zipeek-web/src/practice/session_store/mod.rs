@@ -8,9 +8,9 @@ use zipeek_exercises::practice_queue::{Preparation, schedule};
 mod assessment;
 mod generation;
 mod model;
+mod sentences;
 mod transitions;
 mod validation;
-mod sentences;
 pub use sentences::SentenceSnapshot;
 
 pub const SESSION_KEY_PREFIX: &str = "zipeek.practice.session.v1.";

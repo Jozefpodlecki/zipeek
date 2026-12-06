@@ -46,6 +46,7 @@ impl RecognitionAttemptSimulator for WeightedRecognitionAttempts<'_> {
                 RecognitionOutcome::Qualifying | RecognitionOutcome::RehearsalSuccess
             ),
             qualifying_recognition: outcome == RecognitionOutcome::Qualifying,
+            synthetic_context: None,
         }
     }
 }

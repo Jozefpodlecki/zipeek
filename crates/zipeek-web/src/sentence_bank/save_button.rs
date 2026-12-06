@@ -36,7 +36,11 @@ pub fn save_sentence_button(props: &SaveSentenceButtonProps) -> Html {
         })
     };
     let valid = SentenceDraft::new(&props.hanzi, None).is_ok();
-    let label = if *saved { "Saved sentence — manage sets" } else { "Save to Sentence Bank" };
+    let label = if *saved {
+        "Saved sentence — manage sets"
+    } else {
+        "Save to Sentence Bank"
+    };
     html! {
         <>
             <button type="button" data-save-sentence="" aria-label={label} title={label} disabled={!valid} onclick={on_open} class={classes!("rounded-lg", "p-2", "hover:bg-surface", "disabled:opacity-40", if *saved {"text-accent"} else {"text-muted"})}>

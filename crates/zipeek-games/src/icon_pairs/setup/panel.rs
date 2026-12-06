@@ -2,7 +2,9 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::HskSystem;
 
-use super::super::config::{Assistance, ConfigAction, FontSize, GameConfig, MistakeLimit, PairCount, RoundLimit, Source};
+use super::super::config::{
+    Assistance, ConfigAction, FontSize, GameConfig, MistakeLimit, PairCount, RoundLimit, Source,
+};
 use super::super::coverage::{CatalogueStatus, Coverage};
 
 #[derive(Properties, PartialEq)]

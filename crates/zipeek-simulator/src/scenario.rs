@@ -10,9 +10,11 @@ use super::{
     distribution::{StageAllocation, StageDistribution},
     error::{ScenarioBuildError, ScenarioConfigError},
     games::{self, GameResult},
+    knowledge_preview::{self, KnowledgePreview},
     learner::LearnerMemory,
     random::{RandomDomain, SimulationRng},
     recognition::{RecognitionScheduler, WeightedRecognitionAttempts},
+    rehearsal,
 };
 
 const MAX_ITEMS: usize = 10_000;
@@ -23,6 +25,11 @@ const SESSIONS_PER_QUALIFYING_DAY: usize = 3;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScenarioConfiguration {
     pub seed: u64,
+    pub repeated_practice: bool,
+    pub session_spacing_hours: u8,
+    pub practice_duration_minutes: u8,
+    pub revisit_min_days: u8,
+    pub revisit_max_days: u8,
     pub months: u8,
     pub vocabulary_items: usize,
     pub hanzi_items: usize,
@@ -36,6 +43,11 @@ impl Default for ScenarioConfiguration {
     fn default() -> Self {
         Self {
             seed: 0x711_2026,
+            repeated_practice: false,
+            session_spacing_hours: 6,
+            practice_duration_minutes: 0,
+            revisit_min_days: 1,
+            revisit_max_days: 4,
             months: 4,
             vocabulary_items: 400,
             hanzi_items: 300,
@@ -50,6 +62,13 @@ impl Default for ScenarioConfiguration {
 impl ScenarioConfiguration {
     pub fn validate(self) -> Result<(), ScenarioConfigError> {
         self.activity_distribution.validate()?;
+        if !(2..=6).contains(&self.session_spacing_hours)
+            || self.practice_duration_minutes > 60
+            || !(1..=14).contains(&self.revisit_min_days)
+            || !(self.revisit_min_days..=14).contains(&self.revisit_max_days)
+        {
+            return Err(ScenarioConfigError::InvalidTiming);
+        }
         if self.radical_items > 0 && !self.activity_distribution.supports::<RadicalPolicy>() {
             return Err(ScenarioConfigError::NoExercisesForSubject {
                 subject: RadicalPolicy::DOMAIN.label(),
@@ -65,7 +84,7 @@ impl ScenarioConfiguration {
         {
             return Err(ScenarioConfigError::RecognitionDisabled);
         }
-        if !(3..=6).contains(&self.months) {
+        if !(1..=6).contains(&self.months) {
             return Err(ScenarioConfigError::InvalidMonths {
                 months: self.months,
             });
@@ -100,6 +119,24 @@ impl ScenarioConfiguration {
             .checked_mul(7 * RECOGNITIONS_PER_DAY)
             .and_then(|value| value.checked_add((self.radical_items + self.grammar_items) * 5))
             .ok_or(ScenarioConfigError::EventLimitExceeded)?;
+        let predicted_events = if self.repeated_practice {
+            // Include legacy preparatory rehearsals and incidental vocabulary
+            // events as well as the maximum optional repeated-practice volume.
+            predicted_events
+                .checked_add(9 * (self.vocabulary_items + self.hanzi_items) + qualifying_days)
+                .and_then(|value| {
+                    value.checked_add(
+                        (self.vocabulary_items
+                            + self.hanzi_items
+                            + self.radical_items
+                            + self.grammar_items)
+                            .checked_mul(rehearsal::MAX_ATTEMPTS_PER_ITEM.min(qualifying_days.div_ceil(usize::from(self.revisit_min_days)) * rehearsal::MAX_CONTEXTS_PER_DAY))?,
+                    )
+                })
+                .ok_or(ScenarioConfigError::EventLimitExceeded)?
+        } else {
+            predicted_events
+        };
         if qualifying_days < 7 || predicted_events > MAX_EVENTS {
             return Err(ScenarioConfigError::EventLimitExceeded);
         }
@@ -133,6 +170,7 @@ pub struct SimulatedAttempt {
     pub exercise_id: &'static str,
     pub correct: bool,
     pub qualifying_recognition: bool,
+    pub synthetic_context: Option<u16>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -158,6 +196,7 @@ pub struct Scenario {
     pub correct_recognitions: usize,
     pub failed_attempts: usize,
     pub game_visits: usize,
+    pub knowledge_preview: Option<KnowledgePreview>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -197,6 +236,8 @@ pub struct ScenarioBuilder {
     rng: SimulationRng,
     recognition_rng: SimulationRng,
     game_rng: SimulationRng,
+    rehearsal_rng: SimulationRng,
+    rehearsal_events: BTreeMap<(usize, usize), Vec<SimulatedAttempt>>,
     events: BTreeMap<(usize, usize), Vec<SimulatedAttempt>>,
     phase: usize,
     index: usize,
@@ -236,6 +277,11 @@ impl ScenarioBuilder {
             rng,
             recognition_rng,
             game_rng,
+            rehearsal_rng: SimulationRng::seeded(
+                configuration.seed,
+                RandomDomain::RepeatedPractice,
+            ),
+            rehearsal_events: BTreeMap::new(),
             events: BTreeMap::new(),
             phase: 0,
             index: 0,
@@ -309,6 +355,7 @@ impl ScenarioBuilder {
                 exercise_id: exercise.slug(),
                 correct,
                 qualifying_recognition: false,
+                synthetic_context: None,
             });
         Ok(())
     }
@@ -429,6 +476,23 @@ impl ScenarioBuilder {
                 }
                 _ => {}
             }
+            if self.configuration.repeated_practice && self.phase < 4 {
+                let subject = match self.phase {
+                    0 => LearningSubject::Vocabulary,
+                    1 => LearningSubject::Hanzi,
+                    2 => LearningSubject::Radical,
+                    _ => LearningSubject::Grammar,
+                };
+                rehearsal::schedule(
+                    &mut self.rehearsal_events,
+                    &self.configuration.activity_distribution,
+                    &mut self.rehearsal_rng,
+                    subject,
+                    index,
+                    self.days,
+                    self.configuration.revisit_min_days..=self.configuration.revisit_max_days,
+                )?;
+            }
             self.index += 1;
             performed += 1;
         }
@@ -463,10 +527,25 @@ impl ScenarioBuilder {
             self.sessions.push(SimulatedSession {
                 completed_at: self.earliest
                     + Duration::days(day as i64)
-                    + Duration::hours([8, 14, 20][slot])
+                    + Duration::hours(
+                        8 + i64::from(self.configuration.session_spacing_hours) * slot as i64,
+                    )
                     + Duration::minutes(minute_offset),
                 activity: SimulatedActivity::Practice(attempts),
             });
+        }
+        for ((day, slot), attempts) in self.rehearsal_events {
+            for batch in attempts.chunks(rehearsal::SESSION_ATTEMPT_LIMIT) {
+                self.failed_attempts += batch.iter().filter(|attempt| !attempt.correct).count();
+                self.sessions.push(SimulatedSession {
+                    completed_at: self.earliest
+                        + Duration::days(day as i64)
+                        + Duration::hours(
+                            9 + i64::from(self.configuration.session_spacing_hours) * slot as i64,
+                        ),
+                    activity: SimulatedActivity::Practice(batch.to_vec()),
+                });
+            }
         }
         self.sessions.sort_by_key(|session| session.completed_at);
         if self
@@ -476,6 +555,11 @@ impl ScenarioBuilder {
         {
             return Err(ScenarioBuildError::OutsideTimeline);
         }
+        let knowledge_preview = if self.configuration.repeated_practice {
+            Some(knowledge_preview::project(&self.sessions)?)
+        } else {
+            None
+        };
         let scenario = Scenario {
             configuration: self.configuration,
             sessions: self.sessions,
@@ -486,6 +570,7 @@ impl ScenarioBuilder {
             correct_recognitions: self.correct_recognitions,
             failed_attempts: self.failed_attempts,
             game_visits: self.game_visits,
+            knowledge_preview,
         };
         verify(&scenario)?;
         Ok(scenario)
@@ -584,6 +669,77 @@ mod tests {
         assert!((0..25).any(|index| distinct_days(LearningSubject::Radical, index).len() > 1));
         assert!((0..25).any(|index| distinct_days(LearningSubject::Grammar, index).len() > 1));
         verify(&scenario).unwrap();
+    }
+
+    #[test]
+    fn repeated_practice_preserves_exact_recognition_targets_and_seeded_base_events() {
+        let baseline = ScenarioConfiguration {
+            vocabulary_items: 6,
+            hanzi_items: 6,
+            radical_items: 3,
+            grammar_items: 6,
+            ..ScenarioConfiguration::default()
+        };
+        let base = generate(baseline, end()).unwrap();
+        let config = ScenarioConfiguration {
+            repeated_practice: true,
+            ..baseline
+        };
+        let repeated = generate(config, end()).unwrap();
+        assert_eq!(repeated, generate(config, end()).unwrap());
+        assert_eq!(repeated.stage_counts, base.stage_counts);
+        assert_eq!(repeated.word_stage_counts, base.word_stage_counts);
+        assert_eq!(repeated.correct_recognitions, base.correct_recognitions);
+        let original = repeated
+            .sessions
+            .iter()
+            .filter(|session| match &session.activity {
+                SimulatedActivity::Practice(attempts) => attempts
+                    .iter()
+                    .all(|attempt| attempt.synthetic_context.is_none()),
+                SimulatedActivity::Game(_) => true,
+            })
+            .cloned()
+            .collect::<Vec<_>>();
+        assert_eq!(original, base.sessions);
+        assert!(base.knowledge_preview.is_none());
+        let preview = repeated.knowledge_preview.as_ref().unwrap();
+        assert_eq!(preview.rows.len(), 3);
+        for row in &preview.rows {
+            assert_eq!(row.items_by_chunks.iter().sum::<usize>(), 6);
+            assert!(row.attempts > row.successes);
+            assert!(row.successes > 0);
+        }
+        for session in &repeated.sessions {
+            if let SimulatedActivity::Practice(attempts) = &session.activity {
+                if attempts
+                    .iter()
+                    .any(|attempt| attempt.synthetic_context.is_some())
+                {
+                    assert!(attempts.len() <= rehearsal::SESSION_ATTEMPT_LIMIT);
+                    assert!(
+                        attempts
+                            .iter()
+                            .all(|attempt| !attempt.qualifying_recognition)
+                    );
+                }
+            }
+        }
+        verify(&repeated).unwrap();
+    }
+
+    #[test]
+    fn repeated_practice_rejects_unbounded_targets() {
+        let config = ScenarioConfiguration {
+            repeated_practice: true,
+            vocabulary_items: 4000,
+            hanzi_items: 4000,
+            ..ScenarioConfiguration::default()
+        };
+        assert_eq!(
+            config.validate(),
+            Err(ScenarioConfigError::EventLimitExceeded)
+        );
     }
 
     #[test]
@@ -696,14 +852,46 @@ mod tests {
     }
 
     #[test]
+    fn one_month_is_supported() {
+        assert!(ScenarioConfiguration { months: 1, ..ScenarioConfiguration::default() }.validate().is_ok());
+    }
+
+    #[test]
     fn configuration_reports_structured_error() {
         let configuration = ScenarioConfiguration {
-            months: 2,
+            months: 0,
             ..ScenarioConfiguration::default()
         };
         assert_eq!(
             configuration.validate(),
-            Err(ScenarioConfigError::InvalidMonths { months: 2 }),
+            Err(ScenarioConfigError::InvalidMonths { months: 0 }),
+        );
+    }
+
+    #[test]
+    fn custom_session_spacing_preserves_qualifying_stages() {
+        let configuration = ScenarioConfiguration {
+            session_spacing_hours: 3,
+            revisit_min_days: 2,
+            revisit_max_days: 5,
+            repeated_practice: true,
+            vocabulary_items: 6,
+            hanzi_items: 6,
+            radical_items: 3,
+            grammar_items: 6,
+            ..ScenarioConfiguration::default()
+        };
+        let scenario = generate(configuration, end()).unwrap();
+        assert_eq!(scenario, generate(configuration, end()).unwrap());
+        verify(&scenario).unwrap();
+        assert_eq!(
+            ScenarioConfiguration {
+                revisit_min_days: 6,
+                revisit_max_days: 5,
+                ..configuration
+            }
+            .validate(),
+            Err(ScenarioConfigError::InvalidTiming)
         );
     }
 

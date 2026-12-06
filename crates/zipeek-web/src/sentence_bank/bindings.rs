@@ -55,7 +55,9 @@ pub fn use_bank_commands(
             spawn_local(async move {
                 let mut refreshing = operation == Operation::Loading;
                 let result = match command {
-                    Command::Load(selected, offset) => controller.load(selected, offset).await.map(Action::Loaded),
+                    Command::Load(selected, offset) => {
+                        controller.load(selected, offset).await.map(Action::Loaded)
+                    }
                     Command::Create => match controller.create_set(&state.set_name).await {
                         Ok(id) => {
                             refreshing = true;
@@ -67,10 +69,17 @@ pub fn use_bank_commands(
                         }
                         Err(error) => Err(error),
                     },
-                    Command::Assess => controller.assess(&state.hanzi, &state.context).await.map(Action::Assessed),
+                    Command::Assess => controller
+                        .assess(&state.hanzi, &state.context)
+                        .await
+                        .map(Action::Assessed),
                     Command::Save => {
                         let accepted = state.save_content();
-                        let target = state.snapshot.as_ref().and_then(|snapshot| snapshot.selected_set()).cloned();
+                        let target = state
+                            .snapshot
+                            .as_ref()
+                            .and_then(|snapshot| snapshot.selected_set())
+                            .cloned();
                         match (accepted, target) {
                             (Some(content), Some(target)) => {
                                 let id = target.id.clone();
@@ -121,4 +130,3 @@ pub fn click(command: &Callback<Command>, value: Command) -> Callback<MouseEvent
     let command = command.clone();
     Callback::from(move |_| command.emit(value.clone()))
 }
-

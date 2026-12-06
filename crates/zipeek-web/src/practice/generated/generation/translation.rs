@@ -3,9 +3,9 @@ use zipeek_ai_protocol::{generation_messages_for_vocabulary, parse_sentence_for_
 use zipeek_exercises::translation::TranslationDirection;
 
 use crate::dictionary::complete_pinyin;
-use crate::practice::PracticeRepository;
 use crate::platform::ai::AiRuntime;
 use crate::platform::ai::TranslationTask;
+use crate::practice::PracticeRepository;
 
 use super::{super::GeneratedInstance, vocabulary::sentence_vocabulary};
 use zipeek_core::Word;

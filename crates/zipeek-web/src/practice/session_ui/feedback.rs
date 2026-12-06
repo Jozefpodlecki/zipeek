@@ -117,7 +117,7 @@ pub(super) fn exercise_primary_action(props: &ExercisePrimaryActionProps) -> Htm
     html! {
         <button
             type="button"
-            class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             onclick={props.on_activate.clone()}
             disabled={props.disabled}
             title={props.label.clone()} aria-label={props.label.clone()}
@@ -145,7 +145,7 @@ pub(super) fn exercise_submit_action(props: &ExerciseSubmitActionProps) -> Html 
     html! {
         <button
             type="submit"
-            class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             disabled={props.disabled}
             title={props.label.clone()} aria-label={props.label.clone()}
             data-practice-primary-action=""
@@ -213,7 +213,7 @@ pub fn continue_exercise(props: &ContinueExerciseProps) -> Html {
         >
             <button
                 type="button"
-                class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 title={label.clone()}
                 aria-label={label}
                 onclick={props.on_continue.clone()}

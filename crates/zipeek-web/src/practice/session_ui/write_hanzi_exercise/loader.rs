@@ -33,11 +33,21 @@ pub struct PreparedWritingWord {
 
 impl PreparedWritingWord {
     fn prepare(word: Word, policy: WritingCharacterPolicy) -> Option<Self> {
-        let targets = word.simplified.chars().enumerate()
+        let targets = word
+            .simplified
+            .chars()
+            .enumerate()
             .filter(|(_, character)| is_hanzi_character(*character) && policy.allows(*character))
-            .map(|(source_index, character)| WritingTarget { character, source_index })
+            .map(|(source_index, character)| WritingTarget {
+                character,
+                source_index,
+            })
             .collect::<Vec<_>>();
-        if targets.is_empty() || targets.len() > 160 { None } else { Some(Self { word, targets }) }
+        if targets.is_empty() || targets.len() > 160 {
+            None
+        } else {
+            Some(Self { word, targets })
+        }
     }
 }
 
@@ -56,7 +66,11 @@ pub struct WritingWord {
 }
 
 #[hook]
-pub fn use_writing_word(vocabulary: &HashMap<String, String>, seed: u64, policy: WritingCharacterPolicy) -> WritingWord {
+pub fn use_writing_word(
+    vocabulary: &HashMap<String, String>,
+    seed: u64,
+    policy: WritingCharacterPolicy,
+) -> WritingWord {
     let repository = use_practice_repository();
     let retry = use_state(|| 0_u64);
     let sequence = use_mut_ref(|| 0_u64);
@@ -81,7 +95,9 @@ pub fn use_writing_word(vocabulary: &HashMap<String, String>, seed: u64, policy:
             let active = Rc::new(Cell::new(true));
             let live = active.clone();
             spawn_local(async move {
-                let preparation = match load_words(&request.repository, &request.vocabulary, false).await {
+                let preparation = match load_words(&request.repository, &request.vocabulary, false)
+                    .await
+                {
                     Ok(words) => {
                         let words = words
                             .into_iter()
@@ -109,5 +125,9 @@ pub fn use_writing_word(vocabulary: &HashMap<String, String>, seed: u64, policy:
         .map(|(_, preparation)| preparation.clone())
         .unwrap_or(WordPreparation::Loading);
     let retry = Callback::from(move |_: MouseEvent| retry.set((*retry).wrapping_add(1)));
-    WritingWord { identity: *identity, preparation, retry }
+    WritingWord {
+        identity: *identity,
+        preparation,
+        retry,
+    }
 }

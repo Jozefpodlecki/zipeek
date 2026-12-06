@@ -86,10 +86,7 @@ async fn conflicting_stage_remains_unpublished() {
 async fn concurrent_writers_cannot_replace_a_committed_record() {
     let (directory, first, image) = store().await;
     let second = ImageStore::new(directory.clone()).await.unwrap();
-    let (left, right) = tokio::join!(
-        first.put(&image, b"first"),
-        second.put(&image, b"second"),
-    );
+    let (left, right) = tokio::join!(first.put(&image, b"first"), second.put(&image, b"second"),);
     assert_ne!(left.is_ok(), right.is_ok());
     let expected: &[u8] = if left.is_ok() { b"first" } else { b"second" };
     assert_eq!(first.get(image.id).await.unwrap().unwrap().1, expected);
@@ -141,6 +138,9 @@ async fn duplicate_id_with_different_media_type_is_rejected() {
     let error = store.put(&duplicate, b"<svg/>").await.unwrap_err();
     assert_eq!(error.kind(), ErrorKind::AlreadyExists);
     assert!(!store.path(image.id, "svg").exists());
-    assert_eq!(store.get(image.id).await.unwrap().unwrap().1, b"image bytes");
+    assert_eq!(
+        store.get(image.id).await.unwrap().unwrap().1,
+        b"image bytes"
+    );
     fs::remove_dir_all(directory).unwrap();
 }

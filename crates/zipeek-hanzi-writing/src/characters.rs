@@ -7,7 +7,9 @@ pub fn is_hanzi_character(character: char) -> bool {
 }
 
 pub fn hanzi_characters(text: &str) -> Vec<char> {
-    text.chars().filter(|character| is_hanzi_character(*character)).collect()
+    text.chars()
+        .filter(|character| is_hanzi_character(*character))
+        .collect()
 }
 
 #[cfg(test)]

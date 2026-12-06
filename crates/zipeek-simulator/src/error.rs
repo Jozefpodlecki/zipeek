@@ -8,8 +8,10 @@ pub enum ScenarioConfigError {
     NoExercisesForSubject { subject: &'static str },
     #[error("Recognition exercises cannot both be disabled when recognition is requested")]
     RecognitionDisabled,
-    #[error("History months {months} must be between 3 and 6")]
+    #[error("History months {months} must be between 1 and 6")]
     InvalidMonths { months: u8 },
+    #[error("Session spacing must be 2–6 hours, Practice duration 0–60 minutes and revision intervals ordered within 1–14 days")]
+    InvalidTiming,
     #[error("Recognition stages total {total}%, expected 100%")]
     InvalidStageTotal { total: u16 },
     #[error("{subject} target {requested} exceeds the maximum {maximum}")]
@@ -56,6 +58,10 @@ pub enum ScenarioBuildError {
     RecognitionTooSoon,
     #[error("Generated recognition stage totals do not match configuration")]
     StageMismatch,
+    #[error("Invalid synthetic rehearsal context or recognition credit")]
+    InvalidSyntheticRehearsal,
+    #[error("Synthetic knowledge projection failed: {0:?}")]
+    KnowledgeProjection(zipeek_pedagogy::knowledge::KnowledgeError),
     #[error("Generated observed-item totals do not match configuration")]
     ObservedItemMismatch,
 }

@@ -105,9 +105,17 @@ fn recording_is_atomic_idempotent_and_queries_normalized_evidence() {
     assert!(history[0].get("evidence").is_none());
     let summary = crate::learning::history_summary::HistorySummary::decode(
         history[0]["summary_json"].as_str().unwrap(),
-    ).unwrap();
-    assert_eq!(summary, crate::learning::history_summary::HistorySummary::from_event(&event));
-    let detail = repository.query(LearningQuery::Event { id: event.id.0.clone() }).unwrap();
+    )
+    .unwrap();
+    assert_eq!(
+        summary,
+        crate::learning::history_summary::HistorySummary::from_event(&event)
+    );
+    let detail = repository
+        .query(LearningQuery::Event {
+            id: event.id.0.clone(),
+        })
+        .unwrap();
     assert_eq!(detail[0]["evidence"], evidence);
 
     let item = repository
@@ -266,28 +274,31 @@ fn history_cursor_orders_equal_timestamps_by_stable_identity() {
         (HistoryPageSize::Fifty, 51),
         (HistoryPageSize::Hundred, 101),
     ] {
-        let page = repository.query(LearningQuery::History {
-            period: Default::default(),
-            filter: Default::default(),
-            before: None,
-            at_or_before: None,
-            page_size,
-        }).unwrap();
+        let page = repository
+            .query(LearningQuery::History {
+                period: Default::default(),
+                filter: Default::default(),
+                before: None,
+                at_or_before: None,
+                page_size,
+            })
+            .unwrap();
         assert_eq!(page.len(), expected);
         assert!(page.iter().all(|row| row.get("evidence").is_none()));
     }
 
-    let anchored = repository.query(LearningQuery::History {
-        period: Default::default(),
-        filter: Default::default(),
-        before: None,
-        at_or_before: Some((time(0, 8).utc_ms, "fixture-090".into())),
-        page_size: HistoryPageSize::TwentyFive,
-    }).unwrap();
+    let anchored = repository
+        .query(LearningQuery::History {
+            period: Default::default(),
+            filter: Default::default(),
+            before: None,
+            at_or_before: Some((time(0, 8).utc_ms, "fixture-090".into())),
+            page_size: HistoryPageSize::TwentyFive,
+        })
+        .unwrap();
     assert_eq!(anchored.len(), 26);
     assert_eq!(anchored[0]["session_id"], "fixture-090");
     assert_eq!(anchored[25]["session_id"], "fixture-065");
-
 
     let skill = repository
         .query(LearningQuery::Skills {
@@ -476,7 +487,9 @@ fn history_filters_and_calendar_preserve_cursor_and_provenance() {
     let mut simulator = practice(1, 0);
     simulator.source = RecordingSource::Simulator;
     for event in [learner, simulator] {
-        repository.record(&event.id.0, &event.encode().unwrap()).unwrap();
+        repository
+            .record(&event.id.0, &event.encode().unwrap())
+            .unwrap();
     }
     let filter = HistoryFilter {
         category: HistoryCategory::Practice,
@@ -484,28 +497,43 @@ fn history_filters_and_calendar_preserve_cursor_and_provenance() {
         search: "水".into(),
         day: Some("2026-11-02".into()),
     };
-    let page = repository.query(LearningQuery::History {
-        period: Default::default(),
-        filter: filter.clone(),
-        before: None,
+    let page = repository
+        .query(LearningQuery::History {
+            period: Default::default(),
+            filter: filter.clone(),
+            before: None,
             at_or_before: None,
             page_size: crate::learning::queries::HistoryPageSize::Hundred,
-    }).unwrap();
+        })
+        .unwrap();
     assert_eq!(page.len(), 1);
     assert_eq!(page[0]["session_id"], "fixture-1-0");
     assert_eq!(page[0]["source"], "simulator");
     assert_eq!(page[0]["local_day"], "2026-11-02");
-    let calendar = repository.query(LearningQuery::HistoryCalendar {
-        period: Default::default(),
-        filter: HistoryFilter { origin: HistoryOrigin::All, ..filter.clone() },
-        week: HistoryWeek { start: "2026-11-01".into(), end: "2026-11-07".into() },
-    }).unwrap();
+    let calendar = repository
+        .query(LearningQuery::HistoryCalendar {
+            period: Default::default(),
+            filter: HistoryFilter {
+                origin: HistoryOrigin::All,
+                ..filter.clone()
+            },
+            week: HistoryWeek {
+                start: "2026-11-01".into(),
+                end: "2026-11-07".into(),
+            },
+        })
+        .unwrap();
     assert_eq!(calendar.len(), 2);
     assert_eq!(calendar[0]["practice"], json!(1));
-    let literal = repository.query(LearningQuery::History {
-        period: Default::default(),
-        filter: HistoryFilter { search: "' OR 1=1 --".into(), ..filter },
-        before: None,
-    }).unwrap();
+    let literal = repository
+        .query(LearningQuery::History {
+            period: Default::default(),
+            filter: HistoryFilter {
+                search: "' OR 1=1 --".into(),
+                ..filter
+            },
+            before: None,
+        })
+        .unwrap();
     assert!(literal.is_empty());
 }

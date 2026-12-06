@@ -2,8 +2,8 @@ use crate::practice::components::descriptor::descriptor;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::practice::ExerciseVariant;
-use zipeek_exercises::practice_draft::{MatchingColumnOrder, PracticeDraft, VocabularySource};
 use zipeek_exercises::material::SentenceSource;
+use zipeek_exercises::practice_draft::{MatchingColumnOrder, PracticeDraft, VocabularySource};
 
 use super::{exercise_label, format_label, vocabulary_label};
 

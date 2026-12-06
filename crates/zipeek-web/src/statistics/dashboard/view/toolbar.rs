@@ -155,11 +155,17 @@ pub fn page_controls(props: &PageControlsProps) -> Html {
             .history
             .last()
             .map(|entry| (entry.cursor_ms, entry.id.clone()));
-        let newest = props.data.history.first().map(|entry| (entry.cursor_ms, entry.id.clone()));
-        Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::Next {
-            cursor: cursor.clone(),
-            newest: newest.clone(),
-        }))
+        let newest = props
+            .data
+            .history
+            .first()
+            .map(|entry| (entry.cursor_ms, entry.id.clone()));
+        Callback::from(move |_: MouseEvent| {
+            state.dispatch(DashboardAction::Next {
+                cursor: cursor.clone(),
+                newest: newest.clone(),
+            })
+        })
     };
     let count = props.data.page.visible;
     let page = props.data.page.index;
@@ -167,17 +173,15 @@ pub fn page_controls(props: &PageControlsProps) -> Html {
     let range = if count == 0 {
         "No records on this page".to_owned()
     } else {
-        format!(
-            "Records {} to {}",
-            page * size + 1,
-            page * size + count
-        )
+        format!("Records {} to {}", page * size + 1, page * size + count)
     };
     let disabled = props.busy;
     let on_page_size = {
         let state = state.clone();
         Callback::from(move |event: Event| {
-            let value = event.target_unchecked_into::<web_sys::HtmlSelectElement>().value();
+            let value = event
+                .target_unchecked_into::<web_sys::HtmlSelectElement>()
+                .value();
             let size = match value.as_str() {
                 "25" => HistoryPageSize::TwentyFive,
                 "50" => HistoryPageSize::Fifty,

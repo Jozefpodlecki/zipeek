@@ -57,7 +57,10 @@ impl Reducible for SessionState {
             other => other,
         };
         let next = match action {
-            SessionAction::BeginRestore(epoch) => Self { snapshot: None, epoch },
+            SessionAction::BeginRestore(epoch) => Self {
+                snapshot: None,
+                epoch,
+            },
             SessionAction::Restored { epoch, result } if self.epoch == epoch => Self {
                 snapshot: Some(result),
                 epoch,
@@ -76,14 +79,13 @@ impl Reducible for SessionState {
                 if !applicable {
                     return self;
                 }
-                Self { snapshot: Some(result), epoch: self.epoch }
+                Self {
+                    snapshot: Some(result),
+                    epoch: self.epoch,
+                }
             }
             _ => return self,
         };
-        if next == *self {
-            self
-        } else {
-            Rc::new(next)
-        }
+        if next == *self { self } else { Rc::new(next) }
     }
 }

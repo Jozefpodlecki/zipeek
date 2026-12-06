@@ -8,8 +8,8 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use crate::dictionary::use_word_query_service;
-use crate::practice::use_practice_repository;
 use crate::practice::session_ui::vocabulary_exercises::load_words;
+use crate::practice::use_practice_repository;
 use crate::settings::use_preferences_service;
 use crate::shared::{AmbientField, shuffle_ambient_pool};
 
@@ -67,14 +67,17 @@ fn practice_ambient_field(props: &AmbientVocabularyProps) -> Html {
             let vocabulary = vocabulary.clone();
             let active = cancelled.clone();
             spawn_local(async move {
-                let result = if !vocabulary.contains_key("source")
-                    && !vocabulary.contains_key("set_ids")
-                {
-                    queries.ambient_vocabulary().await.map_err(|error| error.to_string())
-                } else {
-                    load_words(&practice, &vocabulary, false).await
-                        .map(|words| words.into_iter().map(|word| word.simplified).collect())
-                };
+                let result =
+                    if !vocabulary.contains_key("source") && !vocabulary.contains_key("set_ids") {
+                        queries
+                            .ambient_vocabulary()
+                            .await
+                            .map_err(|error| error.to_string())
+                    } else {
+                        load_words(&practice, &vocabulary, false)
+                            .await
+                            .map(|words| words.into_iter().map(|word| word.simplified).collect())
+                    };
                 if active.get() {
                     return;
                 }

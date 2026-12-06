@@ -1,6 +1,6 @@
 use zipeek_exercises::ai_narrative::NarrativeSettings;
-use zipeek_exercises::phrase_builder::PhraseOptions;
 use zipeek_exercises::image_questions::ImageVocabularyOptions;
+use zipeek_exercises::phrase_builder::PhraseOptions;
 
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::sentence_transformation::AnswerMode;

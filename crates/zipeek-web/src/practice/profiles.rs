@@ -161,9 +161,10 @@ impl PracticeProfile {
         draft.sentence_source = match self.sentence_source.as_deref() {
             None => SentenceSource::GeneratedFromVocabulary,
             Some("all") => SentenceSource::AllSaved,
-            Some(id) => SentenceSource::PersonalSet(id.parse().map_err(|_| {
-                "Saved profile references an invalid Sentence Set".to_owned()
-            })?),
+            Some(id) => SentenceSource::PersonalSet(
+                id.parse()
+                    .map_err(|_| "Saved profile references an invalid Sentence Set".to_owned())?,
+            ),
         };
         draft.length = self
             .fixed_rounds

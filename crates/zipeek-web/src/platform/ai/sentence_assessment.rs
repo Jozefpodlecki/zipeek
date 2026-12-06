@@ -4,7 +4,10 @@ use zipeek_core::material::SentenceDraft;
 use super::AiRuntime;
 
 impl AiRuntime {
-    pub async fn assess_sentence(&self, draft: &SentenceDraft) -> Result<SentenceAssessment, String> {
+    pub async fn assess_sentence(
+        &self,
+        draft: &SentenceDraft,
+    ) -> Result<SentenceAssessment, String> {
         let configured = self.configuration();
         let raw = self
             .complete_exercise_json(

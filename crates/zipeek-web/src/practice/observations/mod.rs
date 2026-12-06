@@ -2,13 +2,13 @@ mod error;
 mod model;
 mod storage;
 
+use crate::practice::history::{RecordingPreference, recording_preference};
 use crate::practice::session_store::{PracticeSession, PracticeSessionError, PracticeStep};
 use web_sys::Storage;
-use crate::practice::history::{RecordingPreference, recording_preference};
 
 pub use error::ObservationFailure;
-pub use model::PracticeObservation;
 use error::ObservationStorageError;
+pub use model::PracticeObservation;
 
 fn recording_enabled(storage: &Storage) -> Result<bool, String> {
     Ok(recording_preference(storage)? == RecordingPreference::Enabled)
@@ -45,7 +45,11 @@ pub fn reconcile_progress(
         return Ok(());
     }
     session.validate()?;
-    if let Some(step) = session.current.checked_sub(1).and_then(|index| session.steps.get(index)) {
+    if let Some(step) = session
+        .current
+        .checked_sub(1)
+        .and_then(|index| session.steps.get(index))
+    {
         if step.outcome.is_some() {
             record_step(storage, session, step)?;
         }

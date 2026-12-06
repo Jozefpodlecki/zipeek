@@ -9,8 +9,8 @@ use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::use_local_storage;
 use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::session_store::PracticeSessionError;
-use crate::shared::notifications::use_notification_bus;
 use crate::practice::session_ui::session_unavailable::SessionUnavailable;
+use crate::shared::notifications::use_notification_bus;
 
 use super::content::{
     CompletionFeedback, ExerciseActions, PreparationFailureView, SessionContent, SessionRestoring,

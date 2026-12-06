@@ -55,7 +55,7 @@ pub fn exercise_stage_tabs(props: &PracticeExerciseStageTabsProps) -> Html {
                 disabled={!props.has_exercises}
                 class={classes!("flex", "min-h-11", "shrink-0", "items-center", "justify-center", "gap-2", "rounded-lg", "px-3", "text-sm", "font-semibold", "transition-colors",
                     if props.selected == ExerciseStage::Configure {classes!("bg-brand-action", "text-white")} else {classes!("text-ui-secondary", "hover:bg-raised", "hover:text-ink")},
-                    if !props.has_exercises {classes!("cursor-not-allowed", "opacity-50")} else {classes!()})}
+                    if !props.has_exercises {classes!("cursor-theme-disabled", "opacity-50")} else {classes!()})}
                 onclick={{let on_select = props.on_select.clone(); Callback::from(move |_| on_select.emit(ExerciseStage::Configure))}}>
                 <Icon data={IconData::LUCIDE_SETTINGS} width="17px" height="17px" />
                 {"Configure"}

@@ -84,7 +84,9 @@ pub fn resolve(text: &str, candidates: &TextReadingCandidates) -> Vec<ReadingGly
             let key = fragment.iter().collect::<String>();
             if let Some(readings) = word_readings.get(key.as_str()) {
                 let aligned = if readings.len() == 1 {
-                    readings.first().and_then(|reading| aligned_syllables(&key, reading))
+                    readings
+                        .first()
+                        .and_then(|reading| aligned_syllables(&key, reading))
                 } else {
                     None
                 };
@@ -94,7 +96,10 @@ pub fn resolve(text: &str, candidates: &TextReadingCandidates) -> Vec<ReadingGly
         }
         if let Some((count, syllables)) = found {
             for (offset, character) in source[index..index + count].iter().copied().enumerate() {
-                let pinyin = syllables.as_ref().and_then(|parts| parts.get(offset)).cloned();
+                let pinyin = syllables
+                    .as_ref()
+                    .and_then(|parts| parts.get(offset))
+                    .cloned();
                 result.push(ReadingGlyph { character, pinyin });
             }
             index += count;
@@ -131,7 +136,10 @@ pub fn resolve_segment_readings(
         }
         return vec![None; text.chars().count()];
     }
-    resolve(text, candidates).into_iter().map(|glyph| glyph.pinyin).collect()
+    resolve(text, candidates)
+        .into_iter()
+        .map(|glyph| glyph.pinyin)
+        .collect()
 }
 
 /// Resolve complete display Pinyin; an unknown or ambiguous Hanzi suppresses the hint.
@@ -142,7 +150,10 @@ pub fn complete_pinyin(text: &str, candidates: &TextReadingCandidates) -> Option
             result.push(glyph.pinyin?);
         } else if glyph.character.is_whitespace() {
             continue;
-        } else if matches!(glyph.character, '。' | '，' | '！' | '？' | '、' | '；' | '：' | '.' | ',' | '!' | '?' | ';' | ':') {
+        } else if matches!(
+            glyph.character,
+            '。' | '，' | '！' | '？' | '、' | '；' | '：' | '.' | ',' | '!' | '?' | ';' | ':'
+        ) {
             if let Some(previous) = result.last_mut() {
                 previous.push(glyph.character);
             }

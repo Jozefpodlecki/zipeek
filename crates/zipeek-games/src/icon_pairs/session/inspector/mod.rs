@@ -102,11 +102,7 @@ impl Reducible for InspectorView {
             },
             _ => return self,
         };
-        if next == *self {
-            self
-        } else {
-            Rc::new(next)
-        }
+        if next == *self { self } else { Rc::new(next) }
     }
 }
 
@@ -114,9 +110,9 @@ impl Reducible for InspectorView {
 pub fn inspector(props: &InspectorProps) -> Html {
     let view = use_reducer_eq(InspectorView::default);
     let reviewed = match &*view {
-        InspectorView::Reviewed { entry, inspected, .. } if inspected == &props.candidate => {
-            Some(entry)
-        }
+        InspectorView::Reviewed {
+            entry, inspected, ..
+        } if inspected == &props.candidate => Some(entry),
         _ => None,
     };
     let candidate = reviewed

@@ -185,7 +185,10 @@ pub fn use_exercise_generation(
                                 practice_generated::GenerationRequest {
                                     exercise_id: &exercise_id,
                                     vocabulary: &vocabulary,
-                                    saved_sentences: started.sentences.as_ref().map(|snapshot| snapshot.records()),
+                                    saved_sentences: started
+                                        .sentences
+                                        .as_ref()
+                                        .map(|snapshot| snapshot.records()),
                                     seed,
                                     translation_direction: started.translation_direction(),
                                     translation_ordinal,
@@ -198,11 +201,9 @@ pub fn use_exercise_generation(
                                                 .exercise_configurations
                                                 .get(&step.configuration_id)
                                         }) {
-                                        Some(
-                                            ExerciseConfiguration::SentenceTransformation(
-                                                options,
-                                            ),
-                                        ) => options.patterns,
+                                        Some(ExerciseConfiguration::SentenceTransformation(
+                                            options,
+                                        )) => options.patterns,
                                         _ => Default::default(),
                                     },
                                     matching_pairs,
@@ -223,8 +224,13 @@ pub fn use_exercise_generation(
                                         _ => Default::default(),
                                     },
                                     image_options,
-                                    phrase_options: match started.exercise_configurations.get(&exercise_id) {
-                                        Some(ExerciseConfiguration::PhraseBuilder(options)) => *options,
+                                    phrase_options: match started
+                                        .exercise_configurations
+                                        .get(&exercise_id)
+                                    {
+                                        Some(ExerciseConfiguration::PhraseBuilder(options)) => {
+                                            *options
+                                        }
                                         _ => Default::default(),
                                     },
                                 },
@@ -250,7 +256,8 @@ pub fn use_exercise_generation(
                                 &step_id,
                                 attempt,
                                 result,
-                            ).await;
+                            )
+                            .await;
                             result.map(|result| SessionAction::Applied {
                                 identity: completion_identity,
                                 result,
@@ -282,7 +289,7 @@ pub fn use_exercise_generation(
                             }
                             match result {
                                 Ok(Some(action)) => task_state.dispatch(action),
-                                Ok(None) => {},
+                                Ok(None) => {}
                                 Err(error) => task_state.dispatch(SessionAction::Applied {
                                     identity: task_identity,
                                     result: Err(error),

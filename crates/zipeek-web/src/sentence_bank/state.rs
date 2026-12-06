@@ -33,7 +33,10 @@ impl BankState {
 
     pub fn inspected_sentence(&self) -> Option<&SentenceRecord> {
         let snapshot = self.snapshot.as_ref()?;
-        snapshot.sentences.iter().find(|sentence| Some(&sentence.id) == self.inspected.as_ref())
+        snapshot
+            .sentences
+            .iter()
+            .find(|sentence| Some(&sentence.id) == self.inspected.as_ref())
     }
 
     pub fn draft(&self) -> Option<SentenceDraft> {
@@ -47,11 +50,17 @@ impl BankState {
         let target = self.snapshot.as_ref()?.selected_set()?;
         let draft = self.draft()?;
         match self.review.as_ref()? {
-            Review::Assessed(SentenceAssessment::Accepted(content)) if content.draft() == &draft => {
+            Review::Assessed(SentenceAssessment::Accepted(content))
+                if content.draft() == &draft =>
+            {
                 Some(SaveContent::New(content.clone()))
             }
-            Review::Existing { draft: assessed, sentence } if assessed == &draft
-                && !target.members.contains(&sentence.id) => Some(SaveContent::Existing(sentence.clone())),
+            Review::Existing {
+                draft: assessed,
+                sentence,
+            } if assessed == &draft && !target.members.contains(&sentence.id) => {
+                Some(SaveContent::Existing(sentence.clone()))
+            }
             _ => None,
         }
     }
@@ -89,8 +98,14 @@ impl Reducible for BankState {
             }
             Action::Loaded(snapshot) => {
                 let previous = next.inspected.take();
-                next.inspected = previous.filter(|id| snapshot.sentences.iter().any(|sentence| &sentence.id == id))
-                    .or_else(|| snapshot.sentences.first().map(|sentence| sentence.id.clone()));
+                next.inspected = previous
+                    .filter(|id| snapshot.sentences.iter().any(|sentence| &sentence.id == id))
+                    .or_else(|| {
+                        snapshot
+                            .sentences
+                            .first()
+                            .map(|sentence| sentence.id.clone())
+                    });
                 next.snapshot = Some(snapshot);
                 next.operation = None;
                 next.load_error = false;
@@ -109,7 +124,11 @@ impl Reducible for BankState {
                 next.operation = None;
             }
             Action::UseRevision if !next.busy() => {
-                if let Some(Review::Assessed(SentenceAssessment::NeedsCorrection { suggested_revision, .. })) = &next.review {
+                if let Some(Review::Assessed(SentenceAssessment::NeedsCorrection {
+                    suggested_revision,
+                    ..
+                })) = &next.review
+                {
                     next.hanzi = suggested_revision.hanzi().to_owned();
                     next.review = None;
                 }

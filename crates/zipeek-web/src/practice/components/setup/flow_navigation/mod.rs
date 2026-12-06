@@ -57,7 +57,7 @@ pub fn flow_navigation(props: &PracticeFlowNavigationProps) -> Html {
                     aria-label={back_label} title={back_label}
                     disabled={props.current == PracticeStep::Path}
                     onclick={on_back}
-                    class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40">
+                    class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40">
                     <span aria-hidden="true"><Icon data={IconData::LUCIDE_ARROW_LEFT} width="20px" height="20px" /></span>
                 </button>
                 <div class="relative min-w-0 flex-1">
@@ -107,7 +107,7 @@ pub fn flow_navigation(props: &PracticeFlowNavigationProps) -> Html {
                                                 "focus-visible:outline-2",
                                                 "focus-visible:outline-offset-2",
                                                 "focus-visible:outline-brand-action",
-                                                if available {"cursor-theme-pointer hover:text-ink"} else {"cursor-not-allowed"},
+                                                if available {"cursor-theme-pointer hover:text-ink"} else {"cursor-theme-disabled"},
                                             );
                             let element_classes_2 = classes!(
                                                     "z-10",
@@ -171,7 +171,7 @@ pub fn flow_navigation(props: &PracticeFlowNavigationProps) -> Html {
                         aria-label={continue_label} title={continue_label}
                         disabled={props.current == PracticeStep::Path || !props.can_continue}
                         onclick={on_continue}
-                        class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40">
+                        class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40">
                         <span aria-hidden="true"><Icon data={IconData::LUCIDE_ARROW_RIGHT} width="20px" height="20px" /></span>
                     </button>
                 }

@@ -38,17 +38,18 @@ async fn generate(
 ) -> Result<String, GenerationError> {
     let ai = services.ai_client;
     let config = ai.configuration();
-    let local_translation = request.exercise_id == "sentence-translation"
-        && request.saved_sentences.is_some();
+    let local_translation =
+        request.exercise_id == "sentence-translation" && request.saved_sentences.is_some();
     if !local_translation && config.model.trim().is_empty() {
         return Err(GenerationError::MissingModel);
     }
     let kind = GenerationKind::try_from(request.exercise_id)?;
-    let generated = match kind {
+    let mut generated = match kind {
         GenerationKind::Matching => matching::generate(
             ai,
             &config.url,
             &config.model,
+            services.practice,
             request.matching_pairs,
             trace,
         )
@@ -80,8 +81,13 @@ async fn generate(
         GenerationKind::SentenceTransformation if request.saved_sentences.is_some() => {
             saved::transformation(
                 request.saved_sentences.unwrap_or_default(),
-                ai, request.seed, request.transformation_pattern, trace,
-            ).await.map_err(GenerationError::Workflow)?
+                ai,
+                request.seed,
+                request.transformation_pattern,
+                trace,
+            )
+            .await
+            .map_err(GenerationError::Workflow)?
         }
         GenerationKind::SentenceTransformation => {
             let words = load_words(services.practice, request.vocabulary, false)
@@ -139,8 +145,11 @@ async fn generate(
         GenerationKind::SentenceTranslation if request.saved_sentences.is_some() => {
             saved::translation(
                 request.saved_sentences.unwrap_or_default(),
-                request.seed, request.translation_direction, request.translation_ordinal,
-            ).map_err(GenerationError::Workflow)?
+                request.seed,
+                request.translation_direction,
+                request.translation_ordinal,
+            )
+            .map_err(GenerationError::Workflow)?
         }
         GenerationKind::SentenceTranslation => {
             let words = load_words(services.practice, request.vocabulary, false)
@@ -179,6 +188,8 @@ async fn generate(
             .map_err(GenerationError::Workflow)?
         }
     };
+    narrative::enrich_readings(&mut generated, services.practice).await;
+    transformation::enrich_readings(&mut generated, services.practice).await;
     let raw = serde_json::to_string(&generated)?;
     GeneratedInstance::decode(&raw, request.exercise_id).map_err(GenerationError::InvalidOutput)?;
     Ok(raw)

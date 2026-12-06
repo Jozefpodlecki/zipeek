@@ -95,14 +95,23 @@ impl Session {
 
     pub fn result(&self) -> Option<RoundResult> {
         self.round.complete().then(|| RoundResult {
-            pairs: self.round.history().into_iter().map(|entry| PairResult {
-                hanzi: entry.candidate.association.hanzi.to_owned(),
-                pinyin: entry.candidate.reading,
-                icon_key: entry.candidate.association.icon_key.to_owned(),
-                dictionary_id: entry.candidate.dictionary.as_ref().map(|word| word.id.as_i32()),
-                outcome: entry.outcome,
-                mistakes: entry.mistakes,
-            }).collect(),
+            pairs: self
+                .round
+                .history()
+                .into_iter()
+                .map(|entry| PairResult {
+                    hanzi: entry.candidate.association.hanzi.to_owned(),
+                    pinyin: entry.candidate.reading,
+                    icon_key: entry.candidate.association.icon_key.to_owned(),
+                    dictionary_id: entry
+                        .candidate
+                        .dictionary
+                        .as_ref()
+                        .map(|word| word.id.as_i32()),
+                    outcome: entry.outcome,
+                    mistakes: entry.mistakes,
+                })
+                .collect(),
         })
     }
 
@@ -137,7 +146,10 @@ impl Session {
 
     pub fn last_round(&self) -> bool {
         let regular = self.completed_regular + usize::from(!self.is_review());
-        self.config.rounds.limit().is_some_and(|limit| regular >= limit)
+        self.config
+            .rounds
+            .limit()
+            .is_some_and(|limit| regular >= limit)
     }
 
     fn advance(&mut self, round: Round, seed: u64, kind: RoundKind) {
@@ -251,9 +263,13 @@ impl Reducible for State {
             (Phase::Setup(_), Action::Configure(_)) => true,
             (Phase::Setup(_), Action::Start { config, .. }) => *config == self.config,
             (Phase::Playing(session), Action::Select(identity, tile)) => {
-                session.board_identity() == *identity && tile.word_index < session.round.words().len()
+                session.board_identity() == *identity
+                    && tile.word_index < session.round.words().len()
             }
-            (Phase::Playing(session) | Phase::Confirm(session, _), Action::ClearIncorrect(identity, revision)) => {
+            (
+                Phase::Playing(session) | Phase::Confirm(session, _),
+                Action::ClearIncorrect(identity, revision),
+            ) => {
                 session.board_identity() == *identity
                     && matches!(session.round.selection(), Selection::Incorrect { revision: current, .. } if current == *revision)
             }
@@ -263,7 +279,9 @@ impl Reducible for State {
             (Phase::Playing(session) | Phase::Finished(session, _), Action::Review(identity)) => {
                 session.board_identity() == *identity && session.can_review()
             }
-            (Phase::Playing(session), Action::Finish(identity)) => session.board_identity() == *identity,
+            (Phase::Playing(session), Action::Finish(identity)) => {
+                session.board_identity() == *identity
+            }
             (Phase::Playing(_), Action::RequestLeave(_)) => true,
             (Phase::Confirm(_, _), Action::CancelLeave) => true,
             (Phase::Confirm(_, Destination::Setup) | Phase::Finished(_, _), Action::Setup) => true,
@@ -322,9 +340,12 @@ impl Reducible for State {
                         next.phase = Phase::Finished(session.clone(), Termination::Completed);
                     } else {
                         let seed = session.seed.wrapping_add(0x9e37_79b9);
-                        if let Some(round) =
-                            Round::new(&session.pool, session.config.pairs.count(), seed, session.config)
-                        {
+                        if let Some(round) = Round::new(
+                            &session.pool,
+                            session.config.pairs.count(),
+                            seed,
+                            session.config,
+                        ) {
                             session.advance(round, seed, RoundKind::Regular);
                         } else {
                             next.phase = Phase::Finished(session.clone(), Termination::NoBoard);
@@ -362,11 +383,7 @@ impl Reducible for State {
             Action::Setup => next.phase = Phase::Setup(None),
             _ => {}
         }
-        if next == *self {
-            self
-        } else {
-            Rc::new(next)
-        }
+        if next == *self { self } else { Rc::new(next) }
     }
 }
 
@@ -379,7 +396,10 @@ mod tests {
     #[test]
     fn invalid_actions_preserve_state_identity() {
         let state = Rc::new(State::default());
-        let identity = BoardIdentity { session: 0, round: 0 };
+        let identity = BoardIdentity {
+            session: 0,
+            round: 0,
+        };
         let next = state.clone().reduce(Action::Next(identity));
         assert!(Rc::ptr_eq(&state, &next));
         let next = state.clone().reduce(Action::Setup);
@@ -430,7 +450,16 @@ mod tests {
         let identity = session.board_identity();
         let count = session.round.words().len();
         let failed = session.round.words()[0].clone();
-        for tile in [Tile { word_index: 0, icon: true }, Tile { word_index: 1, icon: false }] {
+        for tile in [
+            Tile {
+                word_index: 0,
+                icon: true,
+            },
+            Tile {
+                word_index: 1,
+                icon: false,
+            },
+        ] {
             state = state.reduce(Action::Select(identity, tile));
         }
         for word_index in 1..count {
@@ -452,9 +481,13 @@ mod tests {
         assert_eq!(session.completed_regular, 1);
         assert!(session.round.words().contains(&failed));
         assert_eq!(session.totals().failed, 1);
-        assert!(session.history.entries().iter().any(|entry| {
-            entry.candidate == failed && entry.outcome == Outcome::Failed
-        }));
+        assert!(
+            session
+                .history
+                .entries()
+                .iter()
+                .any(|entry| { entry.candidate == failed && entry.outcome == Outcome::Failed })
+        );
     }
 
     #[test]
@@ -479,9 +512,12 @@ mod tests {
         let recorded = state.recording();
         let result = recorded.result.as_ref().unwrap();
         assert_eq!(result.pairs.len(), count);
-        assert!(result.pairs.iter().all(|pair| {
-            pair.outcome == Outcome::Matched && pair.mistakes == 0
-        }));
+        assert!(
+            result
+                .pairs
+                .iter()
+                .all(|pair| { pair.outcome == Outcome::Matched && pair.mistakes == 0 })
+        );
         state = state.reduce(Action::Next(identity));
         assert!(matches!(
             state.phase,

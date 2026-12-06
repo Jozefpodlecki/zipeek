@@ -78,21 +78,27 @@ impl PracticeSessionStore {
     {
         let locks = self.lock_service()?;
         let store = self.clone();
-        locks.exclusive(LOCK_NAME, move || async move {
-            store.ensure_current()?;
-            operation().await
-        }).await
+        locks
+            .exclusive(LOCK_NAME, move || async move {
+                store.ensure_current()?;
+                operation().await
+            })
+            .await
     }
 
     fn ensure_current(&self) -> Result<(), PracticeSessionError> {
         if let Some(generation) = &self.generation {
-            generation.ensure_current().map_err(|error| PracticeSessionError::Storage(error.to_string()))?;
+            generation
+                .ensure_current()
+                .map_err(|error| PracticeSessionError::Storage(error.to_string()))?;
         }
         Ok(())
     }
 
     fn lock_service(&self) -> Result<&BrowserLockService, PracticeSessionError> {
-        self.locks.as_ref().map_err(|error| PracticeSessionError::Lock(error.clone()))
+        self.locks
+            .as_ref()
+            .map_err(|error| PracticeSessionError::Lock(error.clone()))
     }
 
     pub async fn with_generation<T, F, Fut>(&self, operation: F) -> Result<T, PracticeSessionError>
@@ -102,48 +108,63 @@ impl PracticeSessionStore {
         Fut: Future<Output = Result<T, PracticeSessionError>> + 'static,
     {
         let store = self.clone();
-        self.lock_service()?.exclusive(GENERATION_LOCK_NAME, move || async move {
-            store.ensure_current()?;
-            operation().await
-        }).await
+        self.lock_service()?
+            .exclusive(GENERATION_LOCK_NAME, move || async move {
+                store.ensure_current()?;
+                operation().await
+            })
+            .await
     }
 
     pub async fn create(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
         let store = self.clone();
         let session = session.clone();
-        self.locked(move || async move { store.create_locked(&session) }).await
+        self.locked(move || async move { store.create_locked(&session) })
+            .await
     }
 
     pub async fn save(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
         let store = self.clone();
         let session = session.clone();
-        self.locked(move || async move { store.save_locked(&session) }).await
+        self.locked(move || async move { store.save_locked(&session) })
+            .await
     }
 
     pub async fn discard(&self, expected: &PracticeSession) -> Result<(), PracticeSessionError> {
         let store = self.clone();
         let expected = expected.clone();
-        self.locked(move || async move { store.discard_locked(&expected) }).await
+        self.locked(move || async move { store.discard_locked(&expected) })
+            .await
     }
 
     pub async fn clear_invalid_sessions(&self) -> Result<usize, PracticeSessionError> {
         let store = self.clone();
-        self.locked(move || async move { store.clear_invalid_sessions_locked() }).await
+        self.locked(move || async move { store.clear_invalid_sessions_locked() })
+            .await
     }
 
     pub async fn restore(&self, id: &str) -> Result<PracticeSession, PracticeSessionError> {
         let store = self.clone();
         let owned_id = id.to_owned();
-        let recovery = self.lock_service()?.try_exclusive(GENERATION_LOCK_NAME, move || async move {
-            store.restore_locked(&owned_id, true).await
-        }).await;
+        let recovery = self
+            .lock_service()?
+            .try_exclusive(GENERATION_LOCK_NAME, move || async move {
+                store.restore_locked(&owned_id, true).await
+            })
+            .await;
         match recovery {
-            Err(PracticeSessionError::Lock(BrowserLockError::Busy)) => self.restore_locked(id, false).await,
+            Err(PracticeSessionError::Lock(BrowserLockError::Busy)) => {
+                self.restore_locked(id, false).await
+            }
             result => result,
         }
     }
 
-    async fn restore_locked(&self, id: &str, recover_generation: bool) -> Result<PracticeSession, PracticeSessionError> {
+    async fn restore_locked(
+        &self,
+        id: &str,
+        recover_generation: bool,
+    ) -> Result<PracticeSession, PracticeSessionError> {
         let store = self.clone();
         let id = id.to_owned();
         self.locked(move || async move {
@@ -156,29 +177,46 @@ impl PracticeSessionStore {
                 store.save_locked(&session)?;
             }
             if session.start_current()? {
-                session.revision = session.revision.checked_add(1)
+                session.revision = session
+                    .revision
+                    .checked_add(1)
                     .ok_or(PracticeSessionError::OutOfDate)?;
                 store.save_locked(&session)?;
             }
             Ok(session)
-        }).await
+        })
+        .await
     }
 
-    pub async fn update<F>(&self, id: &str, operation: F) -> Result<PracticeSession, PracticeSessionError>
+    pub async fn update<F>(
+        &self,
+        id: &str,
+        operation: F,
+    ) -> Result<PracticeSession, PracticeSessionError>
     where
         F: FnOnce(&mut PracticeSession) -> Result<bool, PracticeSessionError> + 'static,
     {
         self.update_with(id, operation, MutationKind::Save).await
     }
 
-    pub async fn update_progress<F>(&self, id: &str, operation: F) -> Result<PracticeSession, PracticeSessionError>
+    pub async fn update_progress<F>(
+        &self,
+        id: &str,
+        operation: F,
+    ) -> Result<PracticeSession, PracticeSessionError>
     where
         F: FnOnce(&mut PracticeSession) -> Result<bool, PracticeSessionError> + 'static,
     {
-        self.update_with(id, operation, MutationKind::Progress).await
+        self.update_with(id, operation, MutationKind::Progress)
+            .await
     }
 
-    async fn update_with<F>(&self, id: &str, operation: F, kind: MutationKind) -> Result<PracticeSession, PracticeSessionError>
+    async fn update_with<F>(
+        &self,
+        id: &str,
+        operation: F,
+        kind: MutationKind,
+    ) -> Result<PracticeSession, PracticeSessionError>
     where
         F: FnOnce(&mut PracticeSession) -> Result<bool, PracticeSessionError> + 'static,
     {
@@ -195,10 +233,15 @@ impl PracticeSessionStore {
                 store.reconcile_observations(&session)?;
             }
             Ok(session)
-        }).await
+        })
+        .await
     }
 
-    pub async fn finalize<T, F, Fut>(&self, expected: &PracticeSession, commit: F) -> Result<T, PracticeSessionError>
+    pub async fn finalize<T, F, Fut>(
+        &self,
+        expected: &PracticeSession,
+        commit: F,
+    ) -> Result<T, PracticeSessionError>
     where
         T: 'static,
         F: FnOnce() -> Fut + 'static,
@@ -214,7 +257,8 @@ impl PracticeSessionStore {
             store.ensure_current()?;
             store.remove_completed_locked(&expected)?;
             Ok(result)
-        }).await
+        })
+        .await
     }
 
     fn inventory_keys(&self) -> Result<Vec<String>, PracticeSessionError> {
@@ -313,12 +357,18 @@ impl PracticeSessionStore {
         reconcile(&self.storage, session)
     }
 
-    fn record_progress_locked(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
+    fn record_progress_locked(
+        &self,
+        session: &PracticeSession,
+    ) -> Result<(), PracticeSessionError> {
         self.save_locked(session)?;
         reconcile_progress(&self.storage, session)
     }
 
-    fn remove_completed_locked(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
+    fn remove_completed_locked(
+        &self,
+        session: &PracticeSession,
+    ) -> Result<(), PracticeSessionError> {
         session.validate()?;
         let stored = self.load(&session.id)?;
         completed_removal_allowed(&stored, session)?;

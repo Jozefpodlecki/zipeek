@@ -28,7 +28,10 @@ pub fn recorded_statistics() -> Html {
     let history_view = use_state_eq(HistoryView::default);
     let revision = use_reducer_eq(Revision::default);
     let simulator = use_context::<SimulatorTaskContext>();
-    let phase = simulator.as_ref().filter(|context| context.state.mode == RunMode::Replace).map(|context| context.state.phase);
+    let phase = simulator
+        .as_ref()
+        .filter(|context| context.state.mode == RunMode::Replace)
+        .map(|context| context.state.phase);
     let paused = matches!(phase, Some(TaskPhase::Running | TaskPhase::Stopping));
     {
         let revision = revision.dispatcher();

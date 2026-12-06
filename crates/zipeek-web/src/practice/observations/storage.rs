@@ -40,12 +40,12 @@ pub fn record(storage: &Storage, observation: &PracticeObservation) -> StorageRe
         Some(existing) if existing == encoded => Ok(()),
         Some(_) => Err(ObservationStorageError::Conflict),
         None => {
-            storage
-                .set_item(key.as_str(), &encoded)
-                .map_err(|error| ObservationStorageError::browser(StorageOperation::Write, error))?;
-            let committed = storage
-                .get_item(key.as_str())
-                .map_err(|error| ObservationStorageError::browser(StorageOperation::Verify, error))?;
+            storage.set_item(key.as_str(), &encoded).map_err(|error| {
+                ObservationStorageError::browser(StorageOperation::Write, error)
+            })?;
+            let committed = storage.get_item(key.as_str()).map_err(|error| {
+                ObservationStorageError::browser(StorageOperation::Verify, error)
+            })?;
             match committed.as_deref() {
                 Some(value) if value == encoded => Ok(()),
                 Some(_) => Err(ObservationStorageError::Conflict),

@@ -21,7 +21,8 @@ use crate::statistics::LearningHistoryRepository;
 use zipeek_db::learning::simulation::IMPORT_BATCH_EVENTS;
 
 use super::{
-    RunMode, SimulatorStage, SimulatorTaskController, StoragePhase, error::SimulatorTaskError, verification,
+    RunMode, SimulatorStage, SimulatorTaskController, StoragePhase, error::SimulatorTaskError,
+    verification,
 };
 
 const GENERATION_PROGRESS: usize = 35;
@@ -53,7 +54,11 @@ pub async fn execute(
     controller.generated(scenario.clone());
     cancellation.ensure_not_cancelled()?;
     if mode == RunMode::Preview {
-        controller.publish(100, SimulatorStage::Complete, "Preview ready; history unchanged".to_owned());
+        controller.publish(
+            100,
+            SimulatorStage::Complete,
+            "Preview ready; history unchanged".to_owned(),
+        );
         return Ok(None);
     }
     if scenario.sessions.len() <= scenario.game_visits {
@@ -180,13 +185,12 @@ async fn record(
         "Writing simulated events".to_owned(),
     );
     let total_events = scenario.sessions.len().max(1);
-    let mut reported = GENERATION_PROGRESS;
     let mut audit = RecordingAudit::default();
     for batch in sets.chunks(IMPORT_BATCH_EVENTS) {
         cancellation.ensure_not_cancelled()?;
         ensure_generation(generation)?;
         database
-            .import_simulation_batch(batch.to_vec())
+            .import_simulation_batch(batch.to_vec(), controller.batch_progress())
             .await
             .map_err(|source| SimulatorTaskError::SaveStudySet {
                 id: batch[0].session_id.clone(),
@@ -208,7 +212,10 @@ async fn record(
         if rows.len() >= IMPORT_BATCH_EVENTS || completed == total_events {
             ensure_generation(generation)?;
             database
-                .import_simulation_batch(std::mem::replace(&mut rows, Vec::with_capacity(IMPORT_BATCH_EVENTS)))
+                .import_simulation_batch(
+                    std::mem::replace(&mut rows, Vec::with_capacity(IMPORT_BATCH_EVENTS)),
+                    controller.batch_progress(),
+                )
                 .await
                 .map_err(|source| EventPersistenceError::Storage {
                     sequence: completed,
@@ -217,14 +224,11 @@ async fn record(
             audit = pending_audit;
             controller.recorded(audit);
             let percentage = GENERATION_PROGRESS + completed * RECORDING_PROGRESS / total_events;
-            if percentage != reported {
-                reported = percentage;
-                controller.publish(
-                    percentage,
-                    SimulatorStage::Recording,
-                    format!("{completed} of {total_events} events"),
-                );
-            }
+            controller.publish(
+                percentage,
+                SimulatorStage::Recording,
+                format!("{completed} of {total_events} events"),
+            );
             yield_to_browser().await;
         }
     }
@@ -232,7 +236,7 @@ async fn record(
         cancellation.ensure_not_cancelled()?;
         ensure_generation(generation)?;
         database
-            .import_simulation_batch(rows)
+            .import_simulation_batch(rows, controller.batch_progress())
             .await
             .map_err(|source| EventPersistenceError::Storage {
                 sequence: completed,

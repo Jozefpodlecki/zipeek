@@ -108,7 +108,7 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
         }
     };
     let error = service.error.as_deref();
-    let button_classes = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-raised size-9 text-sm font-medium transition-colors hover:border-accent/50 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
+    let button_classes = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-raised size-9 text-sm font-medium transition-colors hover:border-accent/50 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40";
 
     html! {
         <section class="rounded-2xl border border-line bg-surface p-4 sm:p-5" data-native-service={service.name} aria-busy={service.busy.to_string()}>

@@ -17,6 +17,10 @@ The configured passage sentence count is *not* the number of exercises in the Pr
 
 Playable count differences are warnings, not failed exercises. Actual narrative length must remain between one and sixteen sentences or turns, and Story Builder must retain one to six valid gaps with a distractor. Invalid answer references, malformed responses and unusable content remain blocking. Optional missing pinyin does not block play; gap pinyin is hidden before submission. Failed generation exposes always-visible diagnostics and the available model completion (bounded to 32 KiB, with configured API key redaction); retry or skip clears the previous response.
 
+## Dictionary-derived pronunciation
+
+Story, reading and conversation generation schemas accept Chinese content without Pinyin. After structural validation, the web generator requests dictionary reading candidates for the whole passage in one repository call (at most two SQL queries), then resolves each sentence or speaker utterance independently. Story gaps are restored for lookup, and the existing display masks the corresponding syllables before submission. Missing or ambiguous readings suppress the entire affected line; dictionary failures are logged and do not prevent otherwise valid exercise play. The persisted exercise structure and scoring are unchanged. Rebuild the AI server and web client together because the response schemas have changed.
+
 ## Trust and scoring
 
 All model responses are untrusted. The parser rejects unknown fields, missing text, invalid answer indices, duplicate choices, malformed story gaps, oversized passages and mismatched exercise kinds. The server-generated answer key, rather than a second model judgement, determines the learner's result. This is automated answer-key grading, not verified reading proficiency or pedagogical mastery. The question's factual answerability and stylistic quality still require model-backed human acceptance tests.

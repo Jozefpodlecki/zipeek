@@ -19,8 +19,11 @@ impl IconPairCatalogue {
         let mut words = BTreeSet::new();
         let mut icons = BTreeSet::new();
         catalogue.retain(|word| {
-            if word.hanzi.is_empty() || word.pinyin.is_empty() || word.icon_key.is_empty()
-                || words.contains(word.hanzi) || icons.contains(word.icon_key)
+            if word.hanzi.is_empty()
+                || word.pinyin.is_empty()
+                || word.icon_key.is_empty()
+                || words.contains(word.hanzi)
+                || icons.contains(word.icon_key)
             {
                 return false;
             }
@@ -50,7 +53,10 @@ impl IconPairCatalogue {
             return Err("Invalid synthetic Icon Pairs size".into());
         }
         for (index, round) in result.rounds.iter().enumerate() {
-            let hash = fnv1a64(&format!("sim-icon-pairs:{seed:016x}:{sequence}:{index}:{}", round.icon_index));
+            let hash = fnv1a64(&format!(
+                "sim-icon-pairs:{seed:016x}:{sequence}:{index}:{}",
+                round.icon_index
+            ));
             let start = (hash % self.0.len() as u64) as usize;
             let position = (0..self.0.len())
                 .map(|offset| (start + offset) % self.0.len())

@@ -340,7 +340,12 @@ async fn complete(ctx: ScenarioContext, exercise: Exercise) -> HarnessResult<()>
     driver.query_single("[data-practice-mistakes]").await?;
     ctx.checkpoint(&format!("{}-practice-finished", exercise.id()))
         .await?;
-    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-practice-history-notice]").await?.is_empty());
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .find_all_css("[data-practice-history-notice]")
+            .await?
+            .is_empty()
+    );
     driver.refresh().await?;
     driver
         .query_single(
@@ -401,8 +406,12 @@ async fn session_probe(driver: &WebDriver) -> HarnessResult<SessionProbe> {
 async fn concurrent_cloze_continue(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/settings?section=learning").await?;
-    driver.click("[data-personal-learning-history-toggle]").await?;
-    driver.query_with_text("[data-learning-recording-status]", "Learning is enabled").await?;
+    driver
+        .click("[data-personal-learning-history-toggle]")
+        .await?;
+    driver
+        .query_with_text("[data-learning-recording-status]", "Learning is enabled")
+        .await?;
     let total = launch(&ctx, Exercise::FillBlank).await?;
     zipeek_e2e::e2e_ensure!(total >= 2);
     grade_cloze(driver).await?;
@@ -411,28 +420,51 @@ async fn concurrent_cloze_continue(ctx: ScenarioContext) -> HarnessResult<()> {
     let other = driver.new_tab().await?;
     driver.switch_to_window(other.clone()).await?;
     driver.goto(url.as_str()).await?;
-    driver.query_with_text("[data-practice-step-progress]", &format!("Exercise 1 of {total}")).await?;
+    driver
+        .query_with_text(
+            "[data-practice-step-progress]",
+            &format!("Exercise 1 of {total}"),
+        )
+        .await?;
     grade_cloze(driver).await?;
     let before = session_probe(driver).await?;
     zipeek_e2e::e2e_ensure_eq!(before.current, Some(0));
     driver.switch_to_window(original.clone()).await?;
-    let held = driver.execute_async(
-        include_str!("../fixtures/browser_probes/practice/hold_session_lock.js"), vec![],
-    ).await?.convert::<bool>()?;
+    let held = driver
+        .execute_async(
+            include_str!("../fixtures/browser_probes/practice/hold_session_lock.js"),
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(held);
     let continue_selector = "[data-practice-authored-exercise] [data-practice-feedback] button";
     driver.click(continue_selector).await?;
     driver.switch_to_window(other.clone()).await?;
     driver.click(continue_selector).await?;
-    let queued = driver.execute_async(
-        include_str!("../fixtures/browser_probes/practice/await_session_lock_contenders.js"), vec![],
-    ).await?.convert::<bool>()?;
+    let queued = driver
+        .execute_async(
+            include_str!("../fixtures/browser_probes/practice/await_session_lock_contenders.js"),
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
     driver.switch_to_window(original.clone()).await?;
-    driver.execute("window.releasePracticeMutationLock();", vec![]).await?;
-    zipeek_e2e::e2e_ensure!(queued, "Both Continue actions must queue behind the same lock");
+    driver
+        .execute("window.releasePracticeMutationLock();", vec![])
+        .await?;
+    zipeek_e2e::e2e_ensure!(
+        queued,
+        "Both Continue actions must queue behind the same lock"
+    );
     for window in [original.clone(), other.clone()] {
         driver.switch_to_window(window).await?;
-        driver.query_with_text("[data-practice-step-progress]", &format!("Exercise 2 of {total}")).await?;
+        driver
+            .query_with_text(
+                "[data-practice-step-progress]",
+                &format!("Exercise 2 of {total}"),
+            )
+            .await?;
         let saved = session_probe(driver).await?;
         zipeek_e2e::e2e_ensure_eq!(saved.current, Some(1));
         zipeek_e2e::e2e_ensure_eq!(saved.observations, 1);
@@ -466,7 +498,10 @@ async fn concurrent_cloze_continue(ctx: ScenarioContext) -> HarnessResult<()> {
         )
         .await?
         .convert::<bool>()?;
-    zipeek_e2e::e2e_ensure!(reconciled, "Finalisation must repair missing evidence before removing the session");
+    zipeek_e2e::e2e_ensure!(
+        reconciled,
+        "Finalisation must repair missing evidence before removing the session"
+    );
     Ok(())
 }
 

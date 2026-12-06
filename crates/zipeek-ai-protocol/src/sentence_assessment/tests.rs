@@ -155,3 +155,44 @@ fn incompatible_transformation_is_distinct_from_invalid_ai_output() {
         Err(TransformationError::SourceMismatch)
     );
 }
+
+#[test]
+fn saved_transformation_copies_the_validated_source_reading() {
+    use crate::saved_sentence_exercises::{
+        TransformationPreparation, TransformationRequest, parse_transformation,
+    };
+    let SentenceAssessment::Accepted(sentence) = parse(&accepted().to_string(), &draft()).unwrap()
+    else {
+        panic!("expected accepted sentence");
+    };
+    let request = TransformationRequest {
+        sentence: &sentence,
+        grammar_pattern_id: 42,
+        grammar_label: "Topic fronting",
+        grammar_explanation: "Place the destination first as a topic.",
+    };
+    let mut response = json!({
+        "source": sentence.draft().hanzi(),
+        "grammar_pattern_id": 42,
+        "status": "ready",
+        "reason": null,
+        "challenge": {
+            "original": sentence.draft().hanzi(),
+            "target_structure": "Topic fronting",
+            "instruction": "Place the destination first.",
+            "bank": ["学校", "我", "去"],
+            "accepted_orders": [[0, 1, 2]],
+            "explanation": "The destination is the topic.",
+            "incorrect_feedback": "Check the order."
+        }
+    });
+    let TransformationPreparation::Ready(content) =
+        parse_transformation(&response.to_string(), request).unwrap()
+    else {
+        panic!("expected ready transformation");
+    };
+    assert_eq!(content.original_pinyin, sentence.pinyin());
+    assert_eq!(content.bank_pinyin, vec![String::new(); 3]);
+    response["challenge"]["bank_pinyin"] = json!(["untrusted", "untrusted", "untrusted"]);
+    assert!(parse_transformation(&response.to_string(), request).is_err());
+}

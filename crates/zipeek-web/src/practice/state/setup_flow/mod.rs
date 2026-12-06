@@ -410,8 +410,12 @@ impl Reducible for PracticeSetupFlow {
                     next.exercise_options.matching_pairs = count;
                 }
             }
-            PracticeSetupAction::SetWritingMode(mode) => next.exercise_options.write_hanzi.mode = mode,
-            PracticeSetupAction::SetWritingPrefill(amount) => next.exercise_options.write_hanzi.prefill = amount,
+            PracticeSetupAction::SetWritingMode(mode) => {
+                next.exercise_options.write_hanzi.mode = mode
+            }
+            PracticeSetupAction::SetWritingPrefill(amount) => {
+                next.exercise_options.write_hanzi.prefill = amount
+            }
             PracticeSetupAction::SetWritingCharacterPolicy(policy) => {
                 next.exercise_options.write_hanzi.character_policy = policy;
             }

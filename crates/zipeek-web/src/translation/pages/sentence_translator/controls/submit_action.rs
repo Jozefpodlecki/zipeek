@@ -23,7 +23,7 @@ pub fn translation_submit_action(props: &TranslationSubmitActionProps) -> Html {
                 onclick={props.on_submit.clone()}
                 aria-label={if props.analyse_only { "Analyse sentence" } else { "Translate and analyse" }}
                 title={if props.analyse_only { "Analyse · Ctrl+Enter / ⌘+Enter" } else { "Translate · Ctrl+Enter / ⌘+Enter" }}
-                class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+                class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-50"
             >
                 <Icon
                     data={if props.analyse_only { IconData::LUCIDE_SEARCH } else { IconData::LUCIDE_LANGUAGES }}

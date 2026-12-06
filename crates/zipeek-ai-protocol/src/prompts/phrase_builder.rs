@@ -6,10 +6,17 @@ use crate::structured_schema::JsonShape;
 pub fn schema(options: PhraseOptions) -> Value {
     JsonShape::object([
         ("phrase", JsonShape::string()),
-        ("segments", JsonShape::bounded_array(JsonShape::string(), 2, 6)),
+        (
+            "segments",
+            JsonShape::bounded_array(JsonShape::string(), 2, 6),
+        ),
         ("meaning", JsonShape::string()),
-        ("distractors", JsonShape::fixed_array(JsonShape::string(), usize::from(options.distractors))),
-    ]).as_value()
+        (
+            "distractors",
+            JsonShape::fixed_array(JsonShape::string(), usize::from(options.distractors)),
+        ),
+    ])
+    .as_value()
 }
 
 pub fn messages(target: &str, meaning: &str, options: PhraseOptions) -> Vec<Value> {
@@ -45,11 +52,17 @@ mod tests {
 
     #[test]
     fn protocol_does_not_accept_model_readings() {
-        let options = PhraseOptions { distractors: 0, ..PhraseOptions::default() };
+        let options = PhraseOptions {
+            distractors: 0,
+            ..PhraseOptions::default()
+        };
         let good = r#"{"phrase":"勤奋学习","segments":["勤奋","学习"],"meaning":"study diligently","distractors":[]}"#;
         assert!(parse(good, "勤奋", options).is_ok());
         assert!(schema(options)["properties"].get("pinyin").is_none());
-        let bad = good.replace("\"distractors\":[]", "\"distractors\":[],\"pinyin\":\"incorrect\"");
+        let bad = good.replace(
+            "\"distractors\":[]",
+            "\"distractors\":[],\"pinyin\":\"incorrect\"",
+        );
         assert!(parse(&bad, "勤奋", options).is_err());
     }
 }

@@ -49,7 +49,7 @@ pub fn start_controls(props: &StartControlsProps) -> Html {
     html! {
         <>
             <div role="status" aria-live="polite" data-cloud-match-eligibility={readiness} class="rounded-lg border border-line bg-raised p-4 text-sm">{eligibility_message}</div>
-            <button type="button" data-cloud-match-start="" data-cloud-match-start-state={readiness} class="rounded-xl bg-brand-action px-5 py-4 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40" disabled={playable_count < required_count} onclick={props.on_start.clone()}>
+            <button type="button" data-cloud-match-start="" data-cloud-match-start-state={readiness} class="rounded-xl bg-brand-action px-5 py-4 font-bold text-white disabled:cursor-theme-disabled disabled:opacity-40" disabled={playable_count < required_count} onclick={props.on_start.clone()}>
                 <span class="inline-flex items-center justify-center gap-2"><Icon data={IconData::LUCIDE_PLAY} width="19" height="19"/>{"Start"}</span>
             </button>
             {if props.setup_error.is_empty() {Html::default()} else {html! {<p role="alert" data-cloud-match-setup-error="" class="text-sm text-rose-500">{props.setup_error.clone()}</p>}}}

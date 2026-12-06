@@ -21,14 +21,22 @@ pub struct WriteHanziExerciseProps {
 
 #[function_component(WriteHanziExercise)]
 pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
-    let loaded = use_writing_word(&props.vocabulary, props.seed, props.options.character_policy);
+    let loaded = use_writing_word(
+        &props.vocabulary,
+        props.seed,
+        props.options.character_policy,
+    );
     {
         let on_ready_change = props.on_ready_change.clone();
         use_effect_with(loaded.identity, move |_| on_ready_change.emit(false));
     }
     match loaded.preparation {
-        WordPreparation::Loading => html! { <p role="status">{"Loading writing vocabulary..."}</p> },
-        WordPreparation::Empty => html! { <p role="alert">{"No eligible characters for this writing configuration. Change the character policy or vocabulary source."}</p> },
+        WordPreparation::Loading => {
+            html! { <p role="status">{"Loading writing vocabulary..."}</p> }
+        }
+        WordPreparation::Empty => {
+            html! { <p role="alert">{"No eligible characters for this writing configuration. Change the character policy or vocabulary source."}</p> }
+        }
         WordPreparation::Failed(error) => html! {
             <div class="space-y-3" role="alert">
                 <p>{error}</p>
@@ -63,7 +71,9 @@ fn writing_exercise_instance(props: &WritingExerciseInstanceProps) -> Html {
     {
         let on_completed = props.on_completed.clone();
         use_effect_with(progress.assessment(), move |assessment| {
-            if let Some(assessment) = assessment { on_completed.emit(assessment.clone()); }
+            if let Some(assessment) = assessment {
+                on_completed.emit(assessment.clone());
+            }
         });
     }
     let index = match position {

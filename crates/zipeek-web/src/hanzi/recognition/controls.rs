@@ -22,7 +22,7 @@ pub fn recognition_controls(props: &RecognitionControlsProps) -> Html {
                 type="button"
                 onclick={props.on_strokes.clone()}
                 disabled={state.busy || !state.input.accepts_strokes()}
-                class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-action px-4 py-3 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-not-allowed disabled:opacity-50"
+                class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-action px-4 py-3 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-theme-disabled disabled:opacity-50"
                 data-recognition-strokes=""
                 title={if state.input == super::state::InputKind::Image || state.input == super::state::InputKind::Mixed { "Recognize strokes works with drawings only" } else { "Recognize a drawn Chinese character offline" }}
                 aria-busy={recognizing_strokes.to_string()}
@@ -34,7 +34,7 @@ pub fn recognition_controls(props: &RecognitionControlsProps) -> Html {
                 type="button"
                 onclick={props.on_ai.clone()}
                 disabled={state.busy || !props.model_configured || !state.input.has_input()}
-                class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-raised px-4 py-3 text-sm font-semibold text-ink hover:border-brand-action hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-not-allowed disabled:opacity-50"
+                class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-raised px-4 py-3 text-sm font-semibold text-ink hover:border-brand-action hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-theme-disabled disabled:opacity-50"
                 data-recognition-submit=""
                 data-recognition-ai=""
                 title={if props.model_configured { "Recognize drawn or uploaded Chinese characters using AI" } else { "Configure an image-capable AI model in Settings" }}

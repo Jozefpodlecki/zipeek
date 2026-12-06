@@ -84,7 +84,7 @@ pub fn sentence_actions(props: &SentenceActionsProps) -> Html {
                 </button>
             }
             if let Some(check) = &props.check {
-                <button type="button" class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
+                <button type="button" class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white transition-colors hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
                     data-sentence-transformation-check={transformation.then_some("")} data-practice-primary-action={transformation.then_some("")} data-generated-translation-submit={translation.then_some("")} data-sentence-builder-check={builder.then_some("")}
                     disabled={!props.can_check || props.evaluating} onclick={check.clone()} aria-label="Check answer" title="Check answer">
                     <Icon data={IconData::LUCIDE_CHECK} width="20" height="20" />

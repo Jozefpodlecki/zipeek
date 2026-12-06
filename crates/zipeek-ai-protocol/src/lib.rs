@@ -403,12 +403,19 @@ mod tests {
     #[test]
     fn model_pinyin_is_not_accepted() {
         let set = starter_set("travel").unwrap();
-        assert!(parse_sentence(
-            r#"{"chinese":"我坐地铁。","english":"I take the subway.","pinyin":"invented"}"#,
-            set,
-        ).is_err());
+        assert!(
+            parse_sentence(
+                r#"{"chinese":"我坐地铁。","english":"I take the subway.","pinyin":"invented"}"#,
+                set,
+            )
+            .is_err()
+        );
         assert!(parse_sentence(PAIR, set).unwrap().pinyin.is_empty());
-        assert!(sentence_pair_json_schema()["properties"].get("pinyin").is_none());
+        assert!(
+            sentence_pair_json_schema()["properties"]
+                .get("pinyin")
+                .is_none()
+        );
     }
 
     #[test]

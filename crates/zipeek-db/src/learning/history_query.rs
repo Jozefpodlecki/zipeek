@@ -130,12 +130,14 @@ pub fn history_page_sql(
     }
     if let Some((time, id)) = at_or_before {
         validate_cursor(*time, id)?;
-        predicates.push("(e.completed_at_ms < ? OR (e.completed_at_ms = ? AND e.event_id <= ?))".into());
+        predicates
+            .push("(e.completed_at_ms < ? OR (e.completed_at_ms = ? AND e.event_id <= ?))".into());
         parameters.extend([json!(time), json!(time), json!(id)]);
     }
     if let Some((time, id)) = before {
         validate_cursor(*time, id)?;
-        predicates.push("(e.completed_at_ms < ? OR (e.completed_at_ms = ? AND e.event_id < ?))".into());
+        predicates
+            .push("(e.completed_at_ms < ? OR (e.completed_at_ms = ? AND e.event_id < ?))".into());
         parameters.extend([json!(time), json!(time), json!(id)]);
     }
     let condition = if predicates.is_empty() {
@@ -144,7 +146,8 @@ pub fn history_page_sql(
         format!("WHERE {}", predicates.join(" AND "))
     };
     let limit = page_size.limit() + 1;
-    Ok(format!(r#"
+    Ok(format!(
+        r#"
 SELECT e.event_id AS session_id, e.summary_json, e.kind,
        CAST(e.completed_at_ms AS VARCHAR) AS cursor_ms,
        CAST(e.local_day AS VARCHAR) AS local_day, e.source
@@ -152,7 +155,8 @@ FROM events e
 {condition}
 ORDER BY e.completed_at_ms DESC, e.event_id DESC
 LIMIT {limit}
-"#))
+"#
+    ))
 }
 
 fn validate_cursor(time: i64, id: &str) -> Result<(), String> {
@@ -176,7 +180,8 @@ pub fn history_calendar_sql(
     predicates.push("e.local_day BETWEEN CAST(? AS DATE) AND CAST(? AS DATE)".into());
     parameters.extend([json!(week.start), json!(week.end)]);
     let condition = predicates.join(" AND ");
-    Ok(format!(r#"
+    Ok(format!(
+        r#"
 SELECT CAST(e.local_day AS VARCHAR) AS day,
        count(*) FILTER (WHERE e.kind = 'practice')::INTEGER AS practice,
        count(*) FILTER (WHERE e.kind = 'game')::INTEGER AS games,
@@ -185,5 +190,6 @@ FROM events e
 WHERE {condition}
 GROUP BY e.local_day
 ORDER BY e.local_day
-"#))
+"#
+    ))
 }

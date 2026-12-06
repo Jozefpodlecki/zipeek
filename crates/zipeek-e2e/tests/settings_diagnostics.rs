@@ -174,6 +174,13 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
     );
     zipeek_e2e::e2e_ensure!(!driver.is_present("[data-simulator-status]").await?);
 
+    driver.click_with_text("button", "One-month diagnostic preset").await?;
+    driver.click_with_text("nav[aria-label='Simulation workflow'] button", "Timing").await?;
+    let revisit = driver.element("[data-simulator-range='revisit-min'] input[type='number']").await?;
+    revisit.clear().await?;
+    revisit.send_keys("14").await?;
+    revisit.send_keys(Key::Tab).await?;
+    driver.click_with_text("nav[aria-label='Simulation workflow'] button", "Targets").await?;
     let count = driver
         .element("[data-simulator-range='vocabulary'] input[type='number']")
         .await?;
@@ -219,6 +226,18 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
             .is_present("[data-simulator-execution] [role='progressbar']")
             .await?
     );
+    let elapsed_metric = "[data-simulator-metric='elapsed']";
+    let elapsed = driver.element(elapsed_metric).await?.text().await?;
+    zipeek_e2e::e2e_ensure!(elapsed.contains("Elapsed"));
+    zipeek_e2e::e2e_ensure!(!elapsed.contains("last update"));
+    tokio::time::sleep(std::time::Duration::from_millis(1200)).await;
+    zipeek_e2e::e2e_ensure_eq!(
+        driver.element(elapsed_metric).await?.text().await?,
+        elapsed
+    );
+    zipeek_e2e::e2e_ensure!(
+        !driver.is_present("[aria-label='Current batch SQL statements']").await?
+    );
     driver
         .click_with_text("dialog[data-context-drawer] button", "Close")
         .await?;
@@ -238,15 +257,29 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
     );
     ctx.checkpoint("simulator-preflight-failure-before-replacement")
         .await?;
-    driver.click("button[aria-label='Preview simulation']").await?;
-    let preview_error = driver.query_wait_single(
-        "[data-simulator-error]",
-        std::time::Duration::from_secs(90),
-        std::time::Duration::from_millis(250),
-    ).await?.text().await?;
+    driver
+        .click("button[aria-label='Preview simulation']")
+        .await?;
+    let preview_error = driver
+        .query_wait_single(
+            "[data-simulator-error]",
+            std::time::Duration::from_secs(90),
+            std::time::Duration::from_millis(250),
+        )
+        .await?
+        .text()
+        .await?;
     zipeek_e2e::e2e_ensure!(preview_error.contains("eligible vocabulary items"));
-    zipeek_e2e::e2e_ensure!(driver.element("[data-simulator-storage-status]").await?.text().await?.contains("replacement has not started"));
-    ctx.checkpoint("simulator-preview-preflight-non-destructive").await?;
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .element("[data-simulator-storage-status]")
+            .await?
+            .text()
+            .await?
+            .contains("replacement has not started")
+    );
+    ctx.checkpoint("simulator-preview-preflight-non-destructive")
+        .await?;
 
     Ok(())
 }

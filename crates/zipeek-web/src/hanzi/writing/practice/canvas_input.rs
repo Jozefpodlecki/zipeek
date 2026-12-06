@@ -51,7 +51,9 @@ pub fn cancel_capture(
 ) {
     let active = capture.borrow_mut().take();
     if let Some(active) = active {
-        state.dispatch(WritingAction::Cancel { pointer: i64::from(active.id) });
+        state.dispatch(WritingAction::Cancel {
+            pointer: i64::from(active.id),
+        });
         release(canvas, active.id);
     }
 }
@@ -91,19 +93,27 @@ pub fn canvas_pointer_handlers(
         let state = state.clone();
         let capture = capture.clone();
         Callback::from(move |event: PointerEvent| {
-            if !enabled || !event.is_primary() || event.button() != 0 || capture.borrow().is_some() {
+            if !enabled || !event.is_primary() || event.button() != 0 || capture.borrow().is_some()
+            {
                 return;
             }
-            let Some(element) = canvas.cast::<HtmlCanvasElement>() else { return; };
-            let Some(point) = normalized_pointer(&event, &element) else { return; };
-            if element.set_pointer_capture(event.pointer_id()).is_err() { return; }
+            let Some(element) = canvas.cast::<HtmlCanvasElement>() else {
+                return;
+            };
+            let Some(point) = normalized_pointer(&event, &element) else {
+                return;
+            };
+            if element.set_pointer_capture(event.pointer_id()).is_err() {
+                return;
+            }
             *capture.borrow_mut() = Some(ActivePointer {
                 id: event.pointer_id(),
                 geometry: CanvasGeometry::read(&element),
             });
             event.prevent_default();
             state.dispatch(WritingAction::Begin {
-                pointer: i64::from(event.pointer_id()), point,
+                pointer: i64::from(event.pointer_id()),
+                point,
             });
         })
     };
@@ -112,11 +122,20 @@ pub fn canvas_pointer_handlers(
         let state = state.clone();
         let capture = capture.clone();
         Callback::from(move |event: PointerEvent| {
-            let Some(element) = canvas.cast::<HtmlCanvasElement>() else { return; };
-            if !valid_capture(&element, &state, &capture, event.pointer_id()) { return; }
-            let Some(point) = normalized_pointer(&event, &element) else { return; };
+            let Some(element) = canvas.cast::<HtmlCanvasElement>() else {
+                return;
+            };
+            if !valid_capture(&element, &state, &capture, event.pointer_id()) {
+                return;
+            }
+            let Some(point) = normalized_pointer(&event, &element) else {
+                return;
+            };
             event.prevent_default();
-            state.dispatch(WritingAction::Move { pointer: i64::from(event.pointer_id()), point });
+            state.dispatch(WritingAction::Move {
+                pointer: i64::from(event.pointer_id()),
+                point,
+            });
         })
     };
     let up = {
@@ -124,12 +143,19 @@ pub fn canvas_pointer_handlers(
         let state = state.clone();
         let capture = capture.clone();
         Callback::from(move |event: PointerEvent| {
-            let Some(element) = canvas.cast::<HtmlCanvasElement>() else { return; };
-            if !valid_capture(&element, &state, &capture, event.pointer_id()) { return; }
+            let Some(element) = canvas.cast::<HtmlCanvasElement>() else {
+                return;
+            };
+            if !valid_capture(&element, &state, &capture, event.pointer_id()) {
+                return;
+            }
             let point = normalized_pointer(&event, &element);
             capture.borrow_mut().take();
             event.prevent_default();
-            state.dispatch(WritingAction::Finish { pointer: i64::from(event.pointer_id()), point });
+            state.dispatch(WritingAction::Finish {
+                pointer: i64::from(event.pointer_id()),
+                point,
+            });
             release(&element, event.pointer_id());
         })
     };
@@ -141,7 +167,12 @@ pub fn canvas_pointer_handlers(
             }
         }
     });
-    CanvasPointerHandlers { down, move_pointer, up, cancel }
+    CanvasPointerHandlers {
+        down,
+        move_pointer,
+        up,
+        cancel,
+    }
 }
 
 #[hook]

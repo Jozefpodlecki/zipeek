@@ -15,8 +15,11 @@ async fn saved_profile_restores_word_set_and_launches_only_its_words(
     let driver = &context.driver;
     let fixture = vocabulary::create_word_set(&context, "Familiar nouns", &FAMILIAR_NOUNS).await?;
     zipeek_e2e::page_objects::browser::set_preference(
-        driver, "ambient_practice_vocabulary", serde_json::json!(true),
-    ).await?;
+        driver,
+        "ambient_practice_vocabulary",
+        serde_json::json!(true),
+    )
+    .await?;
     driver.refresh().await?;
     let setup = PracticeSetup::new(&context);
     setup.choose_only(ExerciseId::Matching).await?;
@@ -62,10 +65,15 @@ async fn assert_ambient_membership(driver: &WebDriver, allowed: &[String]) -> Ha
     let glyphs = driver.find_all_css(selector).await?;
     zipeek_e2e::e2e_ensure!(!glyphs.is_empty() && glyphs.len() <= 16);
     for glyph in glyphs {
-        let text = glyph.prop("textContent").await?.ok_or("Missing ambient vocabulary")?;
+        let text = glyph
+            .prop("textContent")
+            .await?
+            .ok_or("Missing ambient vocabulary")?;
         zipeek_e2e::e2e_ensure!(allowed.contains(&text), "Unexpected ambient word: {text}");
     }
-    let layer = driver.query_single("[data-practice-ambient-vocabulary]").await?;
+    let layer = driver
+        .query_single("[data-practice-ambient-vocabulary]")
+        .await?;
     zipeek_e2e::e2e_ensure_eq!(layer.attr("aria-hidden").await?.as_deref(), Some("true"));
     Ok(())
 }

@@ -728,8 +728,8 @@ async fn check_narrative_contracts(server: &mut ServerProcess, address: SocketAd
 
 async fn check_matching_contract(server: &mut ServerProcess, address: SocketAddr) {
     let messages = vec![
-        serde_json::json!({"role":"system","content":"Generate accurate educational Mandarin vocabulary. Return only a JSON object with a words array, no Markdown. Each item must have exactly hanzi, pinyin with tone marks, and a concise English meaning. All meanings and words must be unique. Never include IDs or additional fields."}),
-        serde_json::json!({"role":"user","content":"Create exactly 2 distinct beginner Mandarin vocabulary pairs, each 1 to 6 Chinese characters. The JSON format is an object with one words array and each word contains exactly hanzi, pinyin and meaning fields. No extra text."}),
+        serde_json::json!({"role":"system","content":"Generate accurate educational Mandarin vocabulary. Return only a JSON object with a words array, no Markdown. Each item must have exactly hanzi and a concise English meaning. All meanings and words must be unique. Never include IDs or additional fields."}),
+        serde_json::json!({"role":"user","content":"Create exactly 2 distinct beginner Mandarin vocabulary pairs, each 1 to 6 Chinese characters. The JSON format is an object with one words array and each word contains exactly hanzi and meaning fields. No extra text."}),
     ];
     let raw = generated_exercise_json(
         server,
@@ -747,10 +747,10 @@ async fn check_matching_contract(server: &mut ServerProcess, address: SocketAddr
 
 #[tokio::test]
 async fn spawned_server_matching_uses_the_exact_web_validator() {
-    let valid = r#"{"words":[{"hanzi":"猫","pinyin":"māo","meaning":"cat"},{"hanzi":"狗","pinyin":"gǒu","meaning":"dog"}]}"#;
+    let valid = r#"{"words":[{"hanzi":"猫","meaning":"cat"},{"hanzi":"狗","meaning":"dog"}]}"#;
     let raw = scripted_text_completion(&[valid], false).await;
     assert_eq!(parse_generated_matching(&raw, 2).unwrap().len(), 2);
-    let invalid = r#"{"words":[{"hanzi":"猫","pinyin":"māo","meaning":"cat"},{"hanzi":"猫","pinyin":"māo","meaning":"cat"}]}"#;
+    let invalid = r#"{"words":[{"hanzi":"猫","meaning":"cat"},{"hanzi":"猫","meaning":"cat"}]}"#;
     let raw = scripted_text_completion(&[invalid], false).await;
     assert!(parse_generated_matching(&raw, 2).is_err());
 }

@@ -89,7 +89,8 @@ impl PracticeSession {
             .map_err(|_| PracticeSessionError::InvalidResult)?;
         if let GeneratedInstance::PhraseBuilder { content } = &generated {
             match self.exercise_configurations.get(&step.configuration_id) {
-                Some(ExerciseConfiguration::PhraseBuilder(options)) if *options == content.options => {}
+                Some(ExerciseConfiguration::PhraseBuilder(options))
+                    if *options == content.options => {}
                 _ => return Err(PracticeSessionError::InvalidResult),
             }
         }

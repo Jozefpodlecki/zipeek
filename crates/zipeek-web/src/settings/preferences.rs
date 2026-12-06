@@ -1,6 +1,6 @@
-use crate::platform::storage::StorageGeneration;
 use crate::platform::image_generation::DEFAULT_URL;
 use crate::platform::image_generation::validate_api_url;
+use crate::platform::storage::StorageGeneration;
 use crate::speech::{SttProvider, TtsProvider};
 
 use serde::{Deserialize, Serialize};
@@ -386,7 +386,9 @@ impl PreferencesStore {
 
     fn ensure_current(&self) -> Result<(), String> {
         if let Some(generation) = &self.generation {
-            generation.ensure_current().map_err(|error| error.to_string())?;
+            generation
+                .ensure_current()
+                .map_err(|error| error.to_string())?;
         }
         Ok(())
     }

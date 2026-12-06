@@ -53,13 +53,7 @@ pub fn supports(pool: &[Candidate], count: usize) -> bool {
     choose_words(pool, count, 17).is_some()
 }
 
-
-fn fill_review(
-    selected: &mut Vec<Candidate>,
-    pool: &[Candidate],
-    count: usize,
-    seed: u64,
-) {
+fn fill_review(selected: &mut Vec<Candidate>, pool: &[Candidate], count: usize, seed: u64) {
     let mut order: Vec<_> = pool.iter().collect();
     shuffle(&mut order, seed);
     for candidate in order {

@@ -106,7 +106,9 @@ impl GeneratedInstance {
                     .map_err(GeneratedInstanceError::InvalidSentence)?;
             }
             (Self::PhraseBuilder { content }, "phrase-builder") => {
-                content.validate().map_err(|error| GeneratedInstanceError::InvalidSentence(error.to_owned()))?;
+                content
+                    .validate()
+                    .map_err(|error| GeneratedInstanceError::InvalidSentence(error.to_owned()))?;
             }
             (Self::SentenceTranslation { sentence }, "sentence-translation") => {
                 let vocabulary = SentenceVocabulary::new(
@@ -127,7 +129,9 @@ impl GeneratedInstance {
                     || sentence.pinyin.chars().count() > 840
                     || sentence.pinyin.chars().any(char::is_control)
                 {
-                    return Err(GeneratedInstanceError::InvalidSentence("Invalid saved pronunciation".to_owned()));
+                    return Err(GeneratedInstanceError::InvalidSentence(
+                        "Invalid saved pronunciation".to_owned(),
+                    ));
                 }
                 expected.pinyin.clone_from(&sentence.pinyin);
                 if *sentence != expected {

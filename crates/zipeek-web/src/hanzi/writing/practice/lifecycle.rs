@@ -1,33 +1,60 @@
-use gloo::timers::callback::Timeout;
-use yew::prelude::*;
-use super::animation::{AnimationCompletion, WritingAnimation, ACCEPT_MS, DEMO_HOLD_MS, DEMO_FADE_MS};
+use super::animation::{
+    ACCEPT_MS, AnimationCompletion, DEMO_FADE_MS, DEMO_HOLD_MS, WritingAnimation,
+};
 use super::controller::{WritingAction, WritingState};
 use crate::practice::StrokeAssistance;
 use crate::settings::HanziAnimationSpeed;
+use gloo::timers::callback::Timeout;
+use yew::prelude::*;
 
 #[hook]
-pub fn use_writing_assistance(state: UseReducerHandle<WritingState>, assistance: StrokeAssistance, speed: HanziAnimationSpeed) {
+pub fn use_writing_assistance(
+    state: UseReducerHandle<WritingState>,
+    assistance: StrokeAssistance,
+    speed: HanziAnimationSpeed,
+) {
     {
         let state = state.clone();
-        use_effect_with(assistance, move |assistance| state.dispatch(WritingAction::ConfigureAssistance(*assistance)));
-    }
-    let total = match &state.study { Some(Ok(study)) => study.session.total(), _ => 0 };
-    let animation = state.animation.clone();
-    use_effect_with((animation, speed, total), move |(animation, speed, total)| {
-        let scheduled = match animation {
-            WritingAnimation::Idle => None,
-            WritingAnimation::Accepting { epoch, .. } => Some((ACCEPT_MS, AnimationCompletion::Accepting(*epoch))),
-            WritingAnimation::Assisting { epoch, .. } => Some((speed.stroke_interval_ms() as u32, AnimationCompletion::Assisting(*epoch))),
-            WritingAnimation::Demonstrating { epoch, start } => {
-                let duration = total.saturating_sub(*start).saturating_mul(speed.stroke_interval_ms()).saturating_add(DEMO_HOLD_MS as usize).min(u32::MAX as usize) as u32;
-                Some((duration, AnimationCompletion::Demonstrating(*epoch)))
-            }
-            WritingAnimation::FadingDemo { epoch, .. } => Some((DEMO_FADE_MS, AnimationCompletion::FadingDemo(*epoch))),
-        };
-        let timer = scheduled.map(|(duration, completion)| {
-            let state = state.clone();
-            Timeout::new(duration, move || state.dispatch(WritingAction::AnimationFinished(completion)))
+        use_effect_with(assistance, move |assistance| {
+            state.dispatch(WritingAction::ConfigureAssistance(*assistance))
         });
-        move || drop(timer)
-    });
+    }
+    let total = match &state.study {
+        Some(Ok(study)) => study.session.total(),
+        _ => 0,
+    };
+    let animation = state.animation.clone();
+    use_effect_with(
+        (animation, speed, total),
+        move |(animation, speed, total)| {
+            let scheduled = match animation {
+                WritingAnimation::Idle => None,
+                WritingAnimation::Accepting { epoch, .. } => {
+                    Some((ACCEPT_MS, AnimationCompletion::Accepting(*epoch)))
+                }
+                WritingAnimation::Assisting { epoch, .. } => Some((
+                    speed.stroke_interval_ms() as u32,
+                    AnimationCompletion::Assisting(*epoch),
+                )),
+                WritingAnimation::Demonstrating { epoch, start } => {
+                    let duration = total
+                        .saturating_sub(*start)
+                        .saturating_mul(speed.stroke_interval_ms())
+                        .saturating_add(DEMO_HOLD_MS as usize)
+                        .min(u32::MAX as usize) as u32;
+                    Some((duration, AnimationCompletion::Demonstrating(*epoch)))
+                }
+                WritingAnimation::FadingDemo { epoch, .. } => {
+                    Some((DEMO_FADE_MS, AnimationCompletion::FadingDemo(*epoch)))
+                }
+            };
+            let timer = scheduled.map(|(duration, completion)| {
+                let state = state.clone();
+                Timeout::new(duration, move || {
+                    state.dispatch(WritingAction::AnimationFinished(completion))
+                })
+            });
+            move || drop(timer)
+        },
+    );
 }

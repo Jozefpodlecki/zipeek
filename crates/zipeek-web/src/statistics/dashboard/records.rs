@@ -91,10 +91,11 @@ pub struct HistoryEntry {
 
 impl HistoryPageRow {
     pub fn into_entry(self) -> Result<HistoryEntry, String> {
-        let cursor_ms = self.cursor_ms.parse::<i64>()
+        let cursor_ms = self
+            .cursor_ms
+            .parse::<i64>()
             .map_err(|_| "Invalid history cursor timestamp")?;
-        if !(1..=MAX_TIMESTAMP_MS).contains(&cursor_ms)
-            || !EventId(self.session_id.clone()).valid()
+        if !(1..=MAX_TIMESTAMP_MS).contains(&cursor_ms) || !EventId(self.session_id.clone()).valid()
         {
             return Err("Invalid saved history cursor".into());
         }

@@ -16,10 +16,14 @@ pub struct WritingSettingsProps {
 
 #[function_component(WritingSettings)]
 pub fn writing_settings(props: &WritingSettingsProps) -> Html {
-    use zipeek_pedagogy::writing::{WritingCharacterPolicy, WritingMode, PrefillAmount};
+    use zipeek_pedagogy::writing::{PrefillAmount, WritingCharacterPolicy, WritingMode};
     let on_mode = props.on_action.reform(PracticeSetupAction::SetWritingMode);
-    let on_prefill = props.on_action.reform(PracticeSetupAction::SetWritingPrefill);
-    let on_policy = props.on_action.reform(PracticeSetupAction::SetWritingCharacterPolicy);
+    let on_prefill = props
+        .on_action
+        .reform(PracticeSetupAction::SetWritingPrefill);
+    let on_policy = props
+        .on_action
+        .reform(PracticeSetupAction::SetWritingCharacterPolicy);
     let on_guidance = props
         .on_action
         .reform(PracticeSetupAction::SetWritingGuidance);

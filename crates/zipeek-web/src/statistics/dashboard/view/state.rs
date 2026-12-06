@@ -1,7 +1,9 @@
 use chrono::{Datelike, Duration, NaiveDate, Utc};
 use std::rc::Rc;
 use yew::Reducible;
-use zipeek_db::learning::queries::{HistoryCategory, HistoryFilter, HistoryOrigin, HistoryPageSize, HistoryWeek, PAGE_SIZE};
+use zipeek_db::learning::queries::{
+    HistoryCategory, HistoryFilter, HistoryOrigin, HistoryPageSize, HistoryWeek, PAGE_SIZE,
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DashboardTab {
@@ -158,7 +160,9 @@ impl DashboardState {
             .and_then(|time| NaiveDate::parse_from_str(&time.local_date, "%Y-%m-%d").ok())
             .unwrap_or_else(|| now.date_naive());
         Self {
-            history_week: Some(today - Duration::days(i64::from(today.weekday().num_days_from_monday()))),
+            history_week: Some(
+                today - Duration::days(i64::from(today.weekday().num_days_from_monday())),
+            ),
             ..Self::default()
         }
     }
@@ -247,7 +251,10 @@ pub enum DashboardAction {
     HistoryDay(Option<NaiveDate>),
     HistorySearch(String),
     HistoryPageSize(HistoryPageSize),
-    Next { cursor: Option<HistoryCursor>, newest: Option<HistoryCursor> },
+    Next {
+        cursor: Option<HistoryCursor>,
+        newest: Option<HistoryCursor>,
+    },
     HistoryChanged,
     Previous,
     First,
@@ -306,7 +313,10 @@ impl Reducible for DashboardState {
                 if next.tab != DashboardTab::History || !matches!(direction, -1 | 1) {
                     return self;
                 }
-                let Some(week) = next.history_week.and_then(|start| start.checked_add_signed(Duration::weeks(direction))) else {
+                let Some(week) = next
+                    .history_week
+                    .and_then(|start| start.checked_add_signed(Duration::weeks(direction)))
+                else {
                     return self;
                 };
                 if !(1..=9998).contains(&week.year()) {
@@ -322,7 +332,10 @@ impl Reducible for DashboardState {
                     return self;
                 }
                 if let Some(date) = day {
-                    if !next.history_week.is_some_and(|start| (0..7).contains(&(date - start).num_days())) {
+                    if !next
+                        .history_week
+                        .is_some_and(|start| (0..7).contains(&(date - start).num_days()))
+                    {
                         return self;
                     }
                 }
@@ -335,7 +348,11 @@ impl Reducible for DashboardState {
             }
             DashboardAction::HistorySearch(search) => {
                 let search = search.trim();
-                if next.tab != DashboardTab::History || search.chars().count() > 256 || search.chars().any(char::is_control) || next.history_filter.search == search {
+                if next.tab != DashboardTab::History
+                    || search.chars().count() > 256
+                    || search.chars().any(char::is_control)
+                    || next.history_filter.search == search
+                {
                     return self;
                 }
                 next.history_filter.search = search.to_owned();

@@ -27,7 +27,10 @@ pub struct WorkspaceProps {
 #[function_component(SentenceBankWorkspace)]
 pub fn sentence_bank_workspace(props: &WorkspaceProps) -> Html {
     let initial_hanzi = props.initial_hanzi.clone();
-    let state = use_reducer_eq(move || BankState { hanzi: initial_hanzi, ..BankState::default() });
+    let state = use_reducer_eq(move || BankState {
+        hanzi: initial_hanzi,
+        ..BankState::default()
+    });
     let command = use_bank_commands(state.clone(), props.origin, props.on_saved.clone());
     let on_name = {
         let state = state.clone();
@@ -56,7 +59,13 @@ pub fn sentence_bank_workspace(props: &WorkspaceProps) -> Html {
     };
     let snapshot = state.snapshot.as_ref();
     let selected = snapshot.and_then(|snapshot| snapshot.selected_set());
-    let refresh = click(&command, Command::Load(snapshot.and_then(|snapshot| snapshot.selected.clone()), snapshot.map_or(0, |snapshot| snapshot.offset)));
+    let refresh = click(
+        &command,
+        Command::Load(
+            snapshot.and_then(|snapshot| snapshot.selected.clone()),
+            snapshot.map_or(0, |snapshot| snapshot.offset),
+        ),
+    );
     let busy = state.busy();
     html! {
         <section data-component="sentence-sets" class="space-y-4">

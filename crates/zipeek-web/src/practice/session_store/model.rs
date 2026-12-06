@@ -4,8 +4,8 @@ use crate::practice::options::AuthoredOptions;
 use crate::practice::options::MosaicOptions;
 use crate::practice::options::SentenceTransformationOptions;
 use zipeek_exercises::ai_narrative::NarrativeSettings;
-use zipeek_exercises::phrase_builder::PhraseOptions;
 use zipeek_exercises::image_questions::ImageVocabularyOptions;
+use zipeek_exercises::phrase_builder::PhraseOptions;
 
 use super::assessment::ExerciseOutcome;
 use crate::practice::observations::ObservationFailure;

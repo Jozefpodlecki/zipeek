@@ -19,9 +19,10 @@ impl SentenceSources {
         match source {
             SentenceSource::GeneratedFromVocabulary => true,
             SentenceSource::AllSaved => self.has_saved,
-            SentenceSource::PersonalSet(id) => self.sets.iter().any(|set| {
-                set.id == id.as_str() && !set.members.is_empty()
-            }),
+            SentenceSource::PersonalSet(id) => self
+                .sets
+                .iter()
+                .any(|set| set.id == id.as_str() && !set.members.is_empty()),
         }
     }
 }
@@ -29,20 +30,32 @@ impl SentenceSources {
 async fn load(database: DatabaseService) -> Result<SentenceSources, String> {
     let SentenceBankResponse::Sets(sets) = database
         .sentence_bank_query(SentenceBankQuery::ListSets)
-        .await.map_err(|error| error.to_string())? else {
+        .await
+        .map_err(|error| error.to_string())?
+    else {
         return Err("Unexpected Sentence Set response".to_owned());
     };
     let SentenceBankResponse::Sentences(saved) = database
         .sentence_bank_query(SentenceBankQuery::ListSentences {
-            search: String::new(), offset: 0, limit: 1,
-        }).await.map_err(|error| error.to_string())? else {
+            search: String::new(),
+            offset: 0,
+            limit: 1,
+        })
+        .await
+        .map_err(|error| error.to_string())?
+    else {
         return Err("Unexpected sentence response".to_owned());
     };
-    Ok(SentenceSources { sets, has_saved: !saved.is_empty() })
+    Ok(SentenceSources {
+        sets,
+        has_saved: !saved.is_empty(),
+    })
 }
 
 #[hook]
-pub fn use_sentence_sources(required: bool) -> UseStateHandle<Option<Result<SentenceSources, String>>> {
+pub fn use_sentence_sources(
+    required: bool,
+) -> UseStateHandle<Option<Result<SentenceSources, String>>> {
     let database = use_database_service();
     let state = use_state(|| None);
     {

@@ -5,15 +5,32 @@ use zipeek_hanzi_writing::Stroke;
 pub enum WritingAnimation {
     #[default]
     Idle,
-    Accepting { epoch: u64, index: usize, ink: Stroke },
-    Assisting { epoch: u64, index: usize },
-    Demonstrating { epoch: u64, start: usize },
-    FadingDemo { epoch: u64, start: usize },
+    Accepting {
+        epoch: u64,
+        index: usize,
+        ink: Stroke,
+    },
+    Assisting {
+        epoch: u64,
+        index: usize,
+    },
+    Demonstrating {
+        epoch: u64,
+        start: usize,
+    },
+    FadingDemo {
+        epoch: u64,
+        start: usize,
+    },
 }
 
 impl WritingAnimation {
-    pub fn is_idle(&self) -> bool { matches!(self, Self::Idle) }
-    pub fn permits_drawing(&self) -> bool { matches!(self, Self::Idle | Self::Demonstrating { .. }) }
+    pub fn is_idle(&self) -> bool {
+        matches!(self, Self::Idle)
+    }
+    pub fn permits_drawing(&self) -> bool {
+        matches!(self, Self::Idle | Self::Demonstrating { .. })
+    }
     pub fn replay(&self) -> Option<(u64, usize, bool)> {
         match *self {
             Self::Demonstrating { epoch, start } => Some((epoch, start, false)),
@@ -24,7 +41,12 @@ impl WritingAnimation {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AnimationCompletion { Accepting(u64), Assisting(u64), Demonstrating(u64), FadingDemo(u64) }
+pub enum AnimationCompletion {
+    Accepting(u64),
+    Assisting(u64),
+    Demonstrating(u64),
+    FadingDemo(u64),
+}
 
 pub const ACCEPT_MS: u32 = 220;
 pub const DEMO_HOLD_MS: u32 = 400;

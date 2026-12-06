@@ -122,7 +122,7 @@ pub fn grammar_ai_example(props: &GrammarAiExampleProps) -> Html {
                     <p class="text-xs text-muted">{"Optional AI-generated practice, not verified curriculum or assessment evidence."}</p>
                 </div>
                 <button type="button" onclick={generate} disabled={!available || *busy}
-                    class="rounded-lg border border-line bg-raised px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50">
+                    class="rounded-lg border border-line bg-raised px-3 py-2 text-sm font-semibold disabled:cursor-theme-disabled disabled:opacity-50">
                     {if *busy {"Generating..."} else if result.is_some() {"Generate again"} else {"Generate example"}}
                 </button>
             </div>

@@ -1,5 +1,5 @@
 # Knowledge Points
-**Status:** Product rules approved on 2026-11-22; R612 extends the standalone pure-Rust scoring-core candidate, not connected to live Practice, AI, persistence or Statistics. Cargo compilation/tests are unverified in this environment.
+**Status:** Product rules approved on 2026-11-22; R612 extends the standalone pure-Rust scoring-core candidate, not connected to live Practice, AI, persistence or Statistics. R816 adds an isolated synthetic Simulator preview. Cargo compilation/tests are unverified in this environment.
 
 ## Canonical catalogue and access
 
@@ -45,3 +45,9 @@ AI evaluation failures after bounded retries are technical failures. AI-only ses
 ## Remaining integration work
 
 Validate actual fixed catalogue IDs and polyphonic reading manifests; implement exercise authorization, semantic context certification, durable storage/transaction boundaries, AI/locally assessed report adapters and statistics projection. The pure Rust core is not an authoritative live learner score until connected and tested.
+
+## Synthetic repeated-practice preview (R816 WIP)
+
+The Learning Simulator Targets tab offers an opt-in **Repeated practice and Knowledge Points preview**. The existing exact recognition stage targets and their seeded activity stream remain intact. A separate seeded rehearsal stream introduces each vocabulary, Hanzi, radical and grammar item during the first half of the virtual timeline, with 12–24 scheduled practice days (truncated at the timeline end), 10–20 attempts per visit, and 1–4 virtual days between visits. Initial familiarity, learning rate, retention loss and confidence ceiling vary per item. Corrective feedback increases familiarity even after an incorrect response. Virtual dates, not real-time sleeps, drive forgetting and qualification.
+
+Rehearsal attempts carry synthetic context-family markers only in the scenario. The separate preview feeds those markers, chronological simulated dates and outcomes directly to the existing `KnowledgeEngine`; arbitrary fixture identifiers are **not** genuine semantic context certification and are never authorized as live learning credit. The preview excludes the predetermined recognition credits and covers Hanzi and vocabulary recognition and grammar application only. Radical practice remains unscored; Pinyin and other competencies are not independently simulated. The Generated history report displays points, successes, debt and chunk distributions. The preview remains in memory; replacement runs persist ordinary Simulator-provenance practice outcomes, not Knowledge Points or context certification. Real Practice scoring, durable knowledge ledger, all other competencies and the full natural-learning replacement for exact stage targets remain outstanding.

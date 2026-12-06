@@ -146,10 +146,7 @@ fn publication_lock(store: &ImageStore) -> Result<File> {
 }
 
 fn write_staged(path: &Path, data: &[u8]) -> Result<()> {
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(path)?;
+    let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
     file.write_all(data)?;
     file.sync_all()
 }

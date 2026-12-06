@@ -132,9 +132,10 @@ impl MaterialPlan {
 
     pub fn requires_text_ai(&self) -> bool {
         self.requires_preparation_service(ExternalService::AiText)
-            || self.exercises.iter().any(|entry| {
-                entry.assessment_authority == VerdictAuthority::TranslationEvaluator
-            })
+            || self
+                .exercises
+                .iter()
+                .any(|entry| entry.assessment_authority == VerdictAuthority::TranslationEvaluator)
     }
 
     pub fn from_draft(draft: &PracticeDraft) -> Result<Self, MaterialPlanError> {

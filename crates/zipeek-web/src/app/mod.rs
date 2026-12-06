@@ -3,9 +3,9 @@ mod environment;
 mod error_page;
 mod not_found;
 mod query_params;
-mod reset;
 #[cfg(all(not(debug_assertions), not(feature = "release-e2e")))]
 mod release_deterrent;
+mod reset;
 mod root;
 mod route_placeholder;
 mod routing;

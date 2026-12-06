@@ -62,7 +62,9 @@ pub fn use_game_recording(active: bool, details: Option<RecordedGameDetails>) ->
                 if let Some(details) = details {
                     let result: Result<Option<LearningEvent>, String> = (|| {
                         if let Some(generation) = &generation {
-                            generation.ensure_current().map_err(|error| error.to_string())?;
+                            generation
+                                .ensure_current()
+                                .map_err(|error| error.to_string())?;
                         }
                         if recording_preference(&storage)? == RecordingPreference::Disabled {
                             return Ok(None);

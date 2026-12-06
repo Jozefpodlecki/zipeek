@@ -136,12 +136,14 @@ mod tests {
         let schema = schema_for(&GenerationFormat::ReadingComprehension).unwrap();
         let valid = json!({
             "sentences": ["今天我们去学校。"],
-            "sentence_pinyin": ["jīn tiān wǒ men qù xué xiào"],
             "question_type": "circumstances", "question": "什么时候？",
             "correct_answer": "今天", "distractors": ["昨天", "明天"],
             "explanation": "文章说今天。"
         });
         assert!(matches_schema(&valid, &schema));
+        let mut invented_reading = valid.clone();
+        invented_reading["sentence_pinyin"] = json!(["invented"]);
+        assert!(!matches_schema(&invented_reading, &schema));
         let mut extra = valid.clone();
         extra["distractors"] = json!(["昨天", "明天", "后天"]);
         assert!(!matches_schema(&extra, &schema));

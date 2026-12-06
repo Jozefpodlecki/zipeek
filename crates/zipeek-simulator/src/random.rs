@@ -7,6 +7,7 @@ pub enum RandomDomain {
     Timeline,
     Recognition,
     Games,
+    RepeatedPractice,
 }
 
 impl RandomDomain {
@@ -15,6 +16,7 @@ impl RandomDomain {
             Self::Timeline => 0x7cf3_c4ee_26a9_41e1,
             Self::Recognition => 0x1dc4_953e_713a_a6b5,
             Self::Games => 0xf891_152d_e910_348b,
+            Self::RepeatedPractice => 0x9374_19e5_0b2d_86c1,
         }
     }
 }

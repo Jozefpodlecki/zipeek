@@ -256,6 +256,7 @@ impl PersonalLearningHistory {
     pub async fn import_simulation_batch(
         &self,
         rows: Vec<crate::contracts::HistoryRow>,
+        mut progress: impl FnMut(usize, usize) + 'static,
     ) -> Result<(), DbError> {
         let batch = crate::learning::simulation::SimulationBatch::prepare(&rows)
             .map_err(PersonalHistoryError::Validation)?;
@@ -267,16 +268,26 @@ impl PersonalLearningHistory {
                     initialize(session.connection()).await?;
                     let mut transaction = session.begin_transaction().await?;
                     let operation = async {
-                        for insert in batch.inserts {
+                        let total = batch.inserts.len() + 2 * batch.affected.len()
+                            + batch.affected.len().div_ceil(ANALYSIS_BATCH_ITEMS);
+                        let mut completed = 0;
+                        progress(completed, total);
+                        for (index, insert) in batch.inserts.into_iter().enumerate() {
                             let params = parameters(&insert.parameters)?;
                             transaction
                                 .connection()
                                 .execute_prepared(
                                     &insert.sql,
                                     &params,
-                                    "Importing simulated evidence",
+                                    insert.operation,
                                 )
-                                .await?;
+                                .await
+                                .map_err(|error| {
+                                    log::error!("Simulator statement {} ({}; {} parameters) failed: {}", index + 1, insert.operation, insert.parameters.len(), error);
+                                    error
+                                })?;
+                            completed += 1;
+                            progress(completed, total);
                         }
                         let items = batch.affected.keys().cloned().collect::<Vec<_>>();
                         for (item, as_of) in batch.affected {
@@ -292,6 +303,8 @@ impl PersonalLearningHistory {
                                     "Reading imported recognition evidence",
                                 )
                                 .await?;
+                            completed += 1;
+                            progress(completed, total);
                             let values = project_rows(&item, decode_rows(raw)?, as_of)
                                 .map_err(PersonalHistoryError::Validation)?;
                             transaction
@@ -302,6 +315,8 @@ impl PersonalLearningHistory {
                                     "Saving imported recognition projection",
                                 )
                                 .await?;
+                            completed += 1;
+                            progress(completed, total);
                         }
                         for items in items.chunks(ANALYSIS_BATCH_ITEMS) {
                             let source = source_revision_plan(items)
@@ -314,6 +329,8 @@ impl PersonalLearningHistory {
                                     "Updating recognition source revision",
                                 )
                                 .await?;
+                            completed += 1;
+                            progress(completed, total);
                         }
                         Ok(())
                     }

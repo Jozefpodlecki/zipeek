@@ -4,7 +4,7 @@ use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use super::charts::{ActivityTimeline, StageChart};
+use super::charts::{ActivityTimeline, DailyActivityChart, StageChart};
 
 fn relative_time(then: DateTime<Utc>, now: DateTime<Utc>) -> String {
     let elapsed = now.signed_duration_since(then);
@@ -75,6 +75,45 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                     <span>{"· UTC"}</span>
                 </div>
             </section>
+            if let Some(preview) = &value.knowledge_preview {
+                <section class="space-y-2 border-t border-line pt-3" data-simulator-knowledge-preview="">
+                    <h4 class="text-sm font-semibold text-ink">{"Synthetic Knowledge Points preview"}</h4>
+                    <p class="text-xs text-muted">{"Repeated-practice evidence only. Hanzi and vocabulary cover recognition; grammar covers application. These points are not saved as learner mastery. Radicals are not scored."}</p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="text-xs text-muted"><tr><th scope="col">{"Subject"}</th><th scope="col">{"Successes / attempts"}</th><th scope="col">{"Points"}</th><th scope="col">{"7/7"}</th><th scope="col">{"Debt"}</th></tr></thead>
+                            <tbody>{for preview.rows.iter().map(|row| {
+                                use zipeek_simulator::LearningSubject;
+                                let label = match row.subject {
+                                    LearningSubject::Hanzi => "Hanzi recognition",
+                                    LearningSubject::Vocabulary => "Vocabulary recognition",
+                                    LearningSubject::Grammar => "Grammar application",
+                                    LearningSubject::Radical => "Radical",
+                                };
+                                let points = row.points();
+                                html! {<tr class="border-t border-line"><th scope="row" class="py-2 font-normal">{label}</th><td class="tabular-nums">{format!("{} / {}", row.successes, row.attempts)}</td><td class="tabular-nums">{format!("{points:.2}")}</td><td class="tabular-nums">{row.mastered_items()}</td><td class="tabular-nums">{row.debt_units}</td></tr>}
+                            })}</tbody>
+                        </table>
+                    </div>
+                    {for preview.rows.iter().map(|row| {
+                        let total = row.items_by_chunks.iter().sum::<usize>().max(1);
+                        html! {
+                            <div class="space-y-1 text-xs text-muted">
+                                <p>{format!("{} — items by currently earned chunks", row.subject.label())}</p>
+                                <div class="grid gap-1" style={format!("grid-template-columns: repeat({}, minmax(0, 1fr))", row.items_by_chunks.len())}>
+                                    {for row.items_by_chunks.iter().enumerate().map(|(chunks, count)| html! {
+                                        <div class="min-w-0 text-center" title={format!("{chunks} chunks: {count} items")}>
+                                            <div class="flex h-10 items-end overflow-hidden rounded bg-raised"><div class="w-full bg-accent/80" style={format!("height: {}%", 100 * count / total)} /></div>
+                                            <span class="block tabular-nums">{format!("{chunks}: {count}")}</span>
+                                        </div>
+                                    })}
+                                </div>
+                            </div>
+                        }
+                    })}
+                </section>
+            }
+            <DailyActivityChart scenario={value.clone()} />
             <ActivityTimeline scenario={value.clone()} />
             <div class="grid gap-3 lg:grid-cols-2" data-simulator-recognition-stages="">
                 <StageChart label="Hanzi recognition" counts={value.stage_counts} />

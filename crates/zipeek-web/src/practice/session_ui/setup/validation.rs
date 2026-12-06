@@ -44,23 +44,23 @@ pub fn evaluate(
         }
         VocabularySource::PersonalSet { .. } | VocabularySource::RecallReview => true,
     };
-    let vocabulary_ready = !draft.requires_vocabulary() || match &draft.vocabulary {
-        VocabularySource::PersonalSet { reference } => personal_sets
-            .as_ref()
-            .ok()
-            .and_then(|sets| word_sets::practice_snapshot(sets, reference).ok().flatten())
-            .is_some_and(|ids| ids.len() >= word_sets::MIN_PRACTICE_WORDS),
-        VocabularySource::Dictionary(_) => dictionary_filters_valid,
-        VocabularySource::RecallReview => {
-            review_count.is_some_and(|count| count >= word_sets::MIN_PRACTICE_WORDS)
-        }
-    };
+    let vocabulary_ready = !draft.requires_vocabulary()
+        || match &draft.vocabulary {
+            VocabularySource::PersonalSet { reference } => personal_sets
+                .as_ref()
+                .ok()
+                .and_then(|sets| word_sets::practice_snapshot(sets, reference).ok().flatten())
+                .is_some_and(|ids| ids.len() >= word_sets::MIN_PRACTICE_WORDS),
+            VocabularySource::Dictionary(_) => dictionary_filters_valid,
+            VocabularySource::RecallReview => {
+                review_count.is_some_and(|count| count >= word_sets::MIN_PRACTICE_WORDS)
+            }
+        };
     let material = MaterialPlan::from_draft(draft);
     let missing_ai_model = !matches!(ai_readiness, AiReadiness::Ready)
-        && material
-            .as_ref()
-            .is_ok_and(|plan| plan.requires_text_ai()
-                || (draft.has_exercise("matching") && matching_ai_generated));
+        && material.as_ref().is_ok_and(|plan| {
+            plan.requires_text_ai() || (draft.has_exercise("matching") && matching_ai_generated)
+        });
     let needs_image = material
         .as_ref()
         .is_ok_and(|plan| plan.requires_preparation_service(ExternalService::ImageGeneration));
@@ -87,7 +87,10 @@ pub fn evaluate(
             None,
         )
     } else if !sentence_ready {
-        ("Choose an available, nonempty Sentence Set or all saved sentences.".to_owned(), None)
+        (
+            "Choose an available, nonempty Sentence Set or all saved sentences.".to_owned(),
+            None,
+        )
     } else if !review_exercises_valid {
         ("Recall review supports Multiple Choice and dictionary-based Matching. Choose those exercises or change vocabulary source.".to_owned(), None)
     } else if matches!(draft.vocabulary, VocabularySource::RecallReview) && !vocabulary_ready {

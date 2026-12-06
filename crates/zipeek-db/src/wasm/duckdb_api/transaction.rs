@@ -57,6 +57,9 @@ impl DbTransaction<'_> {
     }
 
     pub async fn commit(mut self) -> Result<(), DbError> {
+        if self.connection.is_unusable() {
+            return Err(TransactionError::Unavailable.into());
+        }
         match self.connection.raw.query("COMMIT").await {
             Ok(_) => {
                 self.connection.state.set(ConnectionState::Ready);
@@ -64,10 +67,12 @@ impl DbTransaction<'_> {
                 Ok(())
             }
             Err(error) => {
-                let commit = TransactionError::Commit(JsInteropError::new(
-                    "Committing DuckDB transaction",
-                    error,
-                ));
+                let cause = JsInteropError::new("Committing DuckDB transaction", error);
+                if cause.is_memory_trap() {
+                    self.connection.state.set(ConnectionState::Unusable);
+                    return Err(TransactionError::Commit(cause).into());
+                }
+                let commit = TransactionError::Commit(cause);
                 self.finish_rollback(Err(commit.into())).await
             }
         }
@@ -78,6 +83,12 @@ impl DbTransaction<'_> {
     }
 
     pub async fn complete<T>(self, result: Result<T, DbError>) -> Result<T, DbError> {
+        if self.connection.is_unusable() {
+            return match result {
+                Err(error) => Err(error),
+                Ok(_) => Err(TransactionError::Unavailable.into()),
+            };
+        }
         match result {
             Ok(value) => {
                 self.commit().await?;
@@ -96,6 +107,9 @@ impl DbTransaction<'_> {
     }
 
     async fn finish_rollback(&mut self, original: Result<(), DbError>) -> Result<(), DbError> {
+        if self.connection.is_unusable() {
+            return original.and(Err(TransactionError::Unavailable.into()));
+        }
         match self.connection.raw.query("ROLLBACK").await {
             Ok(_) => {
                 self.connection.state.set(ConnectionState::Ready);

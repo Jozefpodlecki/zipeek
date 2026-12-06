@@ -4,10 +4,12 @@ mod distribution;
 mod error;
 mod events;
 pub mod games;
+mod knowledge_preview;
 mod learner;
 mod projection;
 mod random;
 mod recognition;
+mod rehearsal;
 mod scenario;
 
 pub use cancellation::CancellationToken;
@@ -21,6 +23,7 @@ pub use events::{
     EventSequence, GameCompleted, PracticeCompleted, SimulationEvent, SimulationEventKind,
 };
 pub use games::{GameResult, GameStyle};
+pub use knowledge_preview::{KnowledgePreview, KnowledgePreviewRow};
 pub use projection::{RecognitionProgress, RecognitionProjection, project as project_recognition};
 pub use random::{RandomDomain, SimulationRng};
 pub use recognition::{

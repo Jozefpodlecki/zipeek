@@ -127,7 +127,13 @@ impl SentenceBankMutation {
                 ));
                 write_analysis(&mut writes, sentence)?;
                 if let Some(target) = add_to {
-                    append_member(&mut guards, &mut writes, &mut postconditions, &sentence.id, target)?;
+                    append_member(
+                        &mut guards,
+                        &mut writes,
+                        &mut postconditions,
+                        &sentence.id,
+                        target,
+                    )?;
                 }
                 (
                     SentenceBankQuery::GetSentence {
@@ -139,9 +145,17 @@ impl SentenceBankMutation {
             Self::AttachSentence { sentence, target } => {
                 sentence.material()?;
                 guards.push(sentence_revision_guard(&sentence.id, &sentence.revision));
-                append_member(&mut guards, &mut writes, &mut postconditions, &sentence.id, target)?;
+                append_member(
+                    &mut guards,
+                    &mut writes,
+                    &mut postconditions,
+                    &sentence.id,
+                    target,
+                )?;
                 (
-                    SentenceBankQuery::GetSentence { id: sentence.id.clone() },
+                    SentenceBankQuery::GetSentence {
+                        id: sentence.id.clone(),
+                    },
                     SentenceBankResponse::Sentences(vec![sentence.as_ref().clone()]),
                 )
             }
@@ -364,7 +378,11 @@ fn append_member(
     ));
     postconditions.push(Guard::new(
         sql::MEMBERSHIP_AT_REVISION,
-        vec![json!(target.id), json!(sentence), json!(next.get().to_string())],
+        vec![
+            json!(target.id),
+            json!(sentence),
+            json!(next.get().to_string()),
+        ],
         "Sentence membership read-back failed",
     ));
     Ok(())

@@ -20,9 +20,16 @@ pub struct WritingObservation {
 impl WritingObservation {
     pub fn evidence(self, character: char) -> AssessmentEvidence {
         let mistakes = bounded(self.rejected_attempts);
-        let attempts = bounded(self.accepted_attempts.saturating_add(self.rejected_attempts)).max(1);
-        let hints = bounded(self.automatic_assistance.saturating_add(self.demonstrations)
-            .saturating_add(self.full_outline as usize));
+        let attempts = bounded(
+            self.accepted_attempts
+                .saturating_add(self.rejected_attempts),
+        )
+        .max(1);
+        let hints = bounded(
+            self.automatic_assistance
+                .saturating_add(self.demonstrations)
+                .saturating_add(self.full_outline as usize),
+        );
         let assisted = self.prefilled > 0 || hints > 0;
         let verdict = if self.independently_drawn == 0 {
             ExerciseVerdict::Incorrect
@@ -53,17 +60,28 @@ fn bounded(count: usize) -> u16 {
 /// Aggregate a completed ordered word exercise. The host remains responsible
 /// for accepting each character result at most once and advancing the session.
 pub fn summarize(evidence: &[AssessmentEvidence]) -> Option<ExerciseAssessment> {
-    if evidence.is_empty() || evidence.len() > 160 || evidence.iter().any(|item| {
-        item.capability != AssessmentCapability::HandwritingStrokeCompletion || !item.valid()
-    }) {
+    if evidence.is_empty()
+        || evidence.len() > 160
+        || evidence.iter().any(|item| {
+            item.capability != AssessmentCapability::HandwritingStrokeCompletion || !item.valid()
+        })
+    {
         return None;
     }
     let count = |field: fn(&AssessmentEvidence) -> u16| {
-        evidence.iter().fold(0u16, |total, item| total.saturating_add(field(item)))
+        evidence
+            .iter()
+            .fold(0u16, |total, item| total.saturating_add(field(item)))
     };
-    let verdict = if evidence.iter().all(|item| item.verdict == ExerciseVerdict::Correct) {
+    let verdict = if evidence
+        .iter()
+        .all(|item| item.verdict == ExerciseVerdict::Correct)
+    {
         ExerciseVerdict::Correct
-    } else if evidence.iter().all(|item| item.verdict == ExerciseVerdict::Incorrect) {
+    } else if evidence
+        .iter()
+        .all(|item| item.verdict == ExerciseVerdict::Incorrect)
+    {
         ExerciseVerdict::Incorrect
     } else {
         ExerciseVerdict::PartiallyCorrect
@@ -89,7 +107,8 @@ mod tests {
             independently_drawn: 5,
             accepted_attempts: 5,
             ..WritingObservation::default()
-        }.evidence('意');
+        }
+        .evidence('意');
         assert_eq!(item.attempts, 5);
         assert_eq!(item.mistakes, 0);
         assert!(item.assisted);
@@ -104,7 +123,8 @@ mod tests {
             independently_drawn: 4,
             accepted_attempts: 4,
             ..WritingObservation::default()
-        }.evidence('学');
+        }
+        .evidence('学');
         assert_eq!(first.verdict, ExerciseVerdict::Correct);
         let second = WritingObservation {
             prefilled: 3,
@@ -112,7 +132,8 @@ mod tests {
             automatic_assistance: 2,
             demonstrations: 1,
             ..WritingObservation::default()
-        }.evidence('习');
+        }
+        .evidence('习');
         assert_eq!(second.verdict, ExerciseVerdict::Incorrect);
         let result = summarize(&[first, second]).unwrap();
         assert_eq!(result.verdict, ExerciseVerdict::PartiallyCorrect);

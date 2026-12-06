@@ -67,7 +67,7 @@ impl NarrativeKind {
                             .unwrap_or_else(|| "大家都很高兴。".into())
                     })
                     .collect::<Vec<_>>();
-                Ok(json!({"sentences":sentences,"sentence_pinyin":vec!["";count]}))
+                Ok(json!({"sentences":sentences}))
             }
             Self::Reading => {
                 let lines = [
@@ -78,11 +78,11 @@ impl NarrativeKind {
                     "放学以后他们回家。",
                 ];
                 Ok(
-                    json!({"sentences":(0..count).map(|index| lines[index % lines.len()]).collect::<Vec<_>>(),"sentence_pinyin":vec!["";count],"question_type":"circumstances","question":"小明今天去了哪里？","correct_answer":"学校","distractors":["医院","商店"],"explanation":"第一句说明小明今天去学校。"}),
+                    json!({"sentences":(0..count).map(|index| lines[index % lines.len()]).collect::<Vec<_>>(),"question_type":"circumstances","question":"小明今天去了哪里？","correct_answer":"学校","distractors":["医院","商店"],"explanation":"第一句说明小明今天去学校。"}),
                 )
             }
             Self::Conversation => Ok(
-                json!({"scenario":"Greeting a friend","turns":(0..count).map(|_| json!({"speaker_text":"你叫什么名字？","speaker_pinyin":"","correct_response":"我叫小明。","distractors":["今天下雨。","这是一只猫。"]})).collect::<Vec<_>>()}),
+                json!({"scenario":"Greeting a friend","turns":(0..count).map(|_| json!({"speaker_text":"你叫什么名字？","correct_response":"我叫小明。","distractors":["今天下雨。","这是一只猫。"]})).collect::<Vec<_>>()}),
             ),
         }
     }

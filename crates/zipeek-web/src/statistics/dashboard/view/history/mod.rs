@@ -1,6 +1,6 @@
 mod calendar;
-mod details;
 mod detail_loader;
+mod details;
 
 use super::super::records::{HistoryEntry, SectionPayload};
 use super::loader::CalendarLoadState;
@@ -13,8 +13,8 @@ use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::learning::history_summary::{GameListDetails, HistoryActivitySummary};
-use zipeek_pedagogy::learning::games::Game;
 use zipeek_pedagogy::learning::RecordingSource;
+use zipeek_pedagogy::learning::games::Game;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum HistoryView {
@@ -55,7 +55,10 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
     let selected_entry = if props.busy {
         None
     } else {
-        entries.iter().find(|entry| selected == Some(entry.id.as_str())).cloned()
+        entries
+            .iter()
+            .find(|entry| selected == Some(entry.id.as_str()))
+            .cloned()
     };
     let detail = use_history_detail(selected_entry, props.revision, props.refresh);
     html! {
@@ -197,7 +200,11 @@ fn timestamp(entry: &HistoryEntry) -> String {
     if let Ok(summary) = &entry.summary {
         let time = &summary.completed_at;
         if let Some(offset) = FixedOffset::east_opt(time.offset_minutes * 60) {
-            return format!("{} · {}", utc.with_timezone(&offset).format("%d %b %Y %H:%M %:z"), time.timezone_iana);
+            return format!(
+                "{} · {}",
+                utc.with_timezone(&offset).format("%d %b %Y %H:%M %:z"),
+                time.timezone_iana
+            );
         }
     }
     utc.format("%d %b %Y %H:%M UTC").to_string()
@@ -218,19 +225,42 @@ fn entry_summary(entry: &HistoryEntry) -> String {
     let outcome = match &summary.activity {
         HistoryActivitySummary::Practice { attempts } => format!("{attempts} attempts"),
         HistoryActivitySummary::StudySet { items, .. } => format!("{items} items acquired"),
-        HistoryActivitySummary::Game { game, rounds, correct, details } => match details {
-            GameListDetails::IconPairs { matched, assisted, failed } => {
+        HistoryActivitySummary::Game {
+            game,
+            rounds,
+            correct,
+            details,
+        } => match details {
+            GameListDetails::IconPairs {
+                matched,
+                assisted,
+                failed,
+            } => {
                 format!("{matched} matched · {assisted} assisted · {failed} failed")
             }
-            GameListDetails::CloudMatch { matched_pairs, score, mistakes } => {
+            GameListDetails::CloudMatch {
+                matched_pairs,
+                score,
+                mistakes,
+            } => {
                 format!("{matched_pairs} matched · {score} points · {mistakes} mistakes")
             }
-            GameListDetails::Crosswords { filled_cells, total_cells, mistakes } => {
+            GameListDetails::Crosswords {
+                filled_cells,
+                total_cells,
+                mistakes,
+            } => {
                 format!("{filled_cells}/{total_cells} cells · {mistakes} mistakes")
             }
-            GameListDetails::Mistakes { mistakes } => format!("{rounds} items · {mistakes} mistakes"),
+            GameListDetails::Mistakes { mistakes } => {
+                format!("{rounds} items · {mistakes} mistakes")
+            }
             GameListDetails::Aggregate => {
-                let label = if *game == Game::IconPairs { "pairs matched" } else { "correct" };
+                let label = if *game == Game::IconPairs {
+                    "pairs matched"
+                } else {
+                    "correct"
+                };
                 format!("{correct} / {rounds} {label}")
             }
         },

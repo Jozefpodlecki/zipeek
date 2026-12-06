@@ -44,7 +44,9 @@ pub async fn transformation(
     if records.is_empty() {
         return Err("No saved sentences".to_owned());
     }
-    let pattern = patterns.pick(seed).ok_or_else(|| "Invalid grammar selection".to_owned())?;
+    let pattern = patterns
+        .pick(seed)
+        .ok_or_else(|| "Invalid grammar selection".to_owned())?;
     let config = ai.configuration();
     let start = (seed % records.len() as u64) as usize;
     let mut reason = String::new();
@@ -58,16 +60,20 @@ pub async fn transformation(
             grammar_explanation: pattern.explanation,
         };
         trace.requesting();
-        let raw = ai.complete_exercise_json(
-            &config.url,
-            &config.model,
-            transformation_messages(request),
-            "saved_sentence_transformation",
-            transformation_json_schema(),
-            2048,
-        ).await?;
+        let raw = ai
+            .complete_exercise_json(
+                &config.url,
+                &config.model,
+                transformation_messages(request),
+                "saved_sentence_transformation",
+                transformation_json_schema(),
+                2048,
+            )
+            .await?;
         trace.received(&raw);
-        match parse_transformation(&raw, request).map_err(|error| format!("Invalid saved transformation: {error:?}"))? {
+        match parse_transformation(&raw, request)
+            .map_err(|error| format!("Invalid saved transformation: {error:?}"))?
+        {
             TransformationPreparation::Ready(content) => {
                 return Ok(GeneratedInstance::SentenceTransformation { content: *content });
             }
@@ -76,5 +82,8 @@ pub async fn transformation(
             }
         }
     }
-    Err(format!("No compatible saved sentence for {} in the bounded search: {reason}", pattern.label))
+    Err(format!(
+        "No compatible saved sentence for {} in the bounded search: {reason}",
+        pattern.label
+    ))
 }

@@ -13,15 +13,25 @@ pub struct HistoryCalendarProps {
 
 #[function_component(HistoryCalendar)]
 pub fn history_calendar(props: &HistoryCalendarProps) -> Html {
-    let days = (0..7).filter_map(|offset| props.start.checked_add_signed(Duration::days(offset)))
+    let days = (0..7)
+        .filter_map(|offset| props.start.checked_add_signed(Duration::days(offset)))
         .map(|date| {
             let key = date.format("%Y-%m-%d").to_string();
-            let counts = props.rows.iter().find(|row| row.day == key)
-                .map(|row| [row.practice, row.games, row.study_sets]).unwrap_or_default();
+            let counts = props
+                .rows
+                .iter()
+                .find(|row| row.day == key)
+                .map(|row| [row.practice, row.games, row.study_sets])
+                .unwrap_or_default();
             (date, key, counts)
-        }).collect::<Vec<_>>();
-    let max_count = days.iter().map(|(_, _, counts)| counts.iter().map(|count| *count as u128).sum::<u128>())
-        .max().unwrap_or(0).max(1);
+        })
+        .collect::<Vec<_>>();
+    let max_count = days
+        .iter()
+        .map(|(_, _, counts)| counts.iter().map(|count| *count as u128).sum::<u128>())
+        .max()
+        .unwrap_or(0)
+        .max(1);
     html! {
         <div class="mt-4 border-y border-line py-3" data-stats-history-calendar="">
             <div class="grid grid-cols-7 gap-1" aria-label="Activity by saved local date">

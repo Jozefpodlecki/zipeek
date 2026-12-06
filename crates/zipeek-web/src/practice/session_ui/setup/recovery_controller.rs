@@ -71,9 +71,8 @@ pub fn recovery_controller(props: &RecoveryControllerProps) -> Html {
                     Ok(()) => {
                         blocked_feedback.set(None);
                     }
-                    Err(error) => blocked_feedback.set(Some(format!(
-                        "Could not remove the saved session: {error}"
-                    ))),
+                    Err(error) => blocked_feedback
+                        .set(Some(format!("Could not remove the saved session: {error}"))),
                 }
                 refresh.emit(());
             });
@@ -94,9 +93,8 @@ pub fn recovery_controller(props: &RecoveryControllerProps) -> Html {
                         refresh.emit(());
                     }
                     Err(error) => {
-                        blocked_feedback.set(Some(format!(
-                            "Could not discard saved sessions: {error:?}"
-                        )));
+                        blocked_feedback
+                            .set(Some(format!("Could not discard saved sessions: {error:?}")));
                     }
                 }
             });

@@ -30,9 +30,7 @@ pub struct IconPairObservation {
 impl IconPairObservation {
     fn valid(&self, simulated: bool) -> bool {
         let valid_text = |value: &str| {
-            !value.trim().is_empty()
-                && value.len() <= 4096
-                && !value.chars().any(char::is_control)
+            !value.trim().is_empty() && value.len() <= 4096 && !value.chars().any(char::is_control)
         };
         valid_text(&self.hanzi)
             && valid_text(&self.pinyin)
@@ -146,7 +144,8 @@ impl RecordedGameDetails {
     pub fn round_count(&self) -> usize {
         match self {
             Self::IconPairs { words, .. } | Self::Crosswords { words, .. } => words.len(),
-            Self::IconPairsObservations { pairs } | Self::SimulatedIconPairsObservations { pairs } => pairs.len(),
+            Self::IconPairsObservations { pairs }
+            | Self::SimulatedIconPairsObservations { pairs } => pairs.len(),
             Self::ProvinceQuest { answered, .. } => *answered,
             Self::TimeWeaver { questions, .. }
             | Self::ToneDetective { questions, .. }
@@ -167,7 +166,8 @@ impl RecordedGameDetails {
     pub fn correct_rounds(&self) -> usize {
         match self {
             Self::IconPairs { matched_pairs, .. } => *matched_pairs,
-            Self::IconPairsObservations { pairs } | Self::SimulatedIconPairsObservations { pairs } => pairs
+            Self::IconPairsObservations { pairs }
+            | Self::SimulatedIconPairsObservations { pairs } => pairs
                 .iter()
                 .filter(|pair| pair.outcome.successful())
                 .count(),
@@ -202,7 +202,8 @@ impl RecordedGameDetails {
                     && *matched_pairs <= words.len()
                     && pair_attempts >= matched_pairs
             }
-            Self::IconPairsObservations { pairs } | Self::SimulatedIconPairsObservations { pairs } => {
+            Self::IconPairsObservations { pairs }
+            | Self::SimulatedIconPairsObservations { pairs } => {
                 let simulated = matches!(self, Self::SimulatedIconPairsObservations { .. });
                 let mut words = BTreeSet::new();
                 let mut icons = BTreeSet::new();
@@ -210,19 +211,18 @@ impl RecordedGameDetails {
                     (6..=14).contains(&pairs.len())
                 } else {
                     matches!(pairs.len(), 4 | 6 | 8 | 12)
-                })
-                    && pairs.iter().all(|pair| {
-                        pair.valid(simulated)
-                            && words.insert(pair.hanzi.as_str())
-                            && icons.insert(pair.icon_key.as_str())
+                }) && pairs.iter().all(|pair| {
+                    pair.valid(simulated)
+                        && words.insert(pair.hanzi.as_str())
+                        && icons.insert(pair.icon_key.as_str())
+                }) && pairs
+                    .iter()
+                    .try_fold(0usize, |total, pair| {
+                        total
+                            .checked_add(pair.mistakes)?
+                            .checked_add(usize::from(pair.outcome.successful()))
                     })
-                    && pairs
-                        .iter()
-                        .try_fold(0usize, |total, pair| {
-                            total.checked_add(pair.mistakes)?
-                                .checked_add(usize::from(pair.outcome.successful()))
-                        })
-                        .is_some()
+                    .is_some()
             }
             Self::ProvinceQuest {
                 region_ids,
@@ -288,14 +288,16 @@ mod tests {
             ("旗", "qí", "flag", IconPairOutcome::Matched, 1),
         ]
         .into_iter()
-        .map(|(hanzi, pinyin, icon, outcome, mistakes)| IconPairObservation {
-            hanzi: hanzi.to_owned(),
-            pinyin: pinyin.to_owned(),
-            icon_key: format!("fixture:{icon}"),
-            dictionary_id: None,
-            outcome,
-            mistakes,
-        })
+        .map(
+            |(hanzi, pinyin, icon, outcome, mistakes)| IconPairObservation {
+                hanzi: hanzi.to_owned(),
+                pinyin: pinyin.to_owned(),
+                icon_key: format!("fixture:{icon}"),
+                dictionary_id: None,
+                outcome,
+                mistakes,
+            },
+        )
         .collect()
     }
 
@@ -343,17 +345,27 @@ mod tests {
 
     #[test]
     fn synthetic_pairs_preserve_zero_mistake_assistance_and_require_simulator_source() {
-        use crate::learning::{EVIDENCE_VERSION, EventId, LearningEvent, LearningEventKind, LearningTime, RecordingSource};
+        use crate::learning::{
+            EVIDENCE_VERSION, EventId, LearningEvent, LearningEventKind, LearningTime,
+            RecordingSource,
+        };
         let mut pairs = observations();
         pairs[1].mistakes = 0;
         for (hanzi, pinyin, icon) in [("水", "shuǐ", "water"), ("火", "huǒ", "fire")] {
             pairs.push(IconPairObservation {
-                hanzi: hanzi.into(), pinyin: pinyin.into(), icon_key: icon.into(),
-                dictionary_id: None, outcome: IconPairOutcome::Matched, mistakes: 0,
+                hanzi: hanzi.into(),
+                pinyin: pinyin.into(),
+                icon_key: icon.into(),
+                dictionary_id: None,
+                outcome: IconPairOutcome::Matched,
+                mistakes: 0,
             });
         }
         let result = GameResult::Recorded(RecordedGameResult {
-            summary: GameSummary { elapsed_seconds: Some(60), completed: true },
+            summary: GameSummary {
+                elapsed_seconds: Some(60),
+                completed: true,
+            },
             details: RecordedGameDetails::SimulatedIconPairsObservations { pairs },
         });
         assert!(result.is_valid());
@@ -363,7 +375,12 @@ mod tests {
             version: EVIDENCE_VERSION,
             id: EventId("sim-pairs-fixture".into()),
             started_at_ms: None,
-            completed_at: LearningTime { utc_ms: 86_400_000, local_date: "1970-01-02".into(), timezone_iana: "UTC".into(), offset_minutes: 0 },
+            completed_at: LearningTime {
+                utc_ms: 86_400_000,
+                local_date: "1970-01-02".into(),
+                timezone_iana: "UTC".into(),
+                offset_minutes: 0,
+            },
             source: RecordingSource::Simulator,
             context: None,
             activity: LearningEventKind::Game(result),

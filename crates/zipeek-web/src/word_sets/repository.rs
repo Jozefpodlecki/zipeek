@@ -172,10 +172,15 @@ impl WordSetRepository {
         Fut: Future<Output = Result<T, String>> + 'static,
     {
         let preferences = self.preferences.clone();
-        let locks = self.locks.as_ref().map_err(|error| WordSetError::Lock(error.clone()))?;
+        let locks = self
+            .locks
+            .as_ref()
+            .map_err(|error| WordSetError::Lock(error.clone()))?;
         locks
             .exclusive(LOCK_NAME, move || async move {
-                preferences.ensure_current().map_err(WordSetError::Storage)?;
+                preferences
+                    .ensure_current()
+                    .map_err(WordSetError::Storage)?;
                 task().await.map_err(WordSetError::Storage)
             })
             .await

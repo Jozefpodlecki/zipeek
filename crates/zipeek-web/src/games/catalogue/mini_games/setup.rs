@@ -74,7 +74,7 @@ pub fn game_setup(props: &GameSetupProps) -> Html {
             </div>
             <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-raised p-4">
                 <span data-game-available="" class="text-sm text-muted">{format!("{} available rounds", props.available)}</span>
-                <button type="button" data-game-start="" class="min-h-12 rounded-xl bg-brand-action px-6 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40" disabled={props.available == 0} onclick={props.on_start.clone()}>{"Start game"}</button>
+                <button type="button" data-game-start="" class="min-h-12 rounded-xl bg-brand-action px-6 font-semibold text-white disabled:cursor-theme-disabled disabled:opacity-40" disabled={props.available == 0} onclick={props.on_start.clone()}>{"Start game"}</button>
             </div>
         </section>
     }
